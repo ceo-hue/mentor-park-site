@@ -75,6 +75,13 @@ export function Chrome() {
               {c.label}
             </a>
           ))}
+          {/* 멘토링 예약 페이지 (모든 화면 크기에서 보인다) */}
+          <a
+            href="/mentoring"
+            className={`rounded-full border px-3.5 py-1.5 text-sm font-bold transition-colors ${dark ? "border-white/30 text-white hover:border-white" : "border-planet-ink/30 text-planet-ink hover:border-planet-ink"}`}
+          >
+            멘토링
+          </a>
           <a href="#m-contact" className={`rounded-full px-4 py-2 text-sm font-bold transition-colors ${dark ? "bg-white text-ink hover:bg-planet-soft" : "bg-ink text-white hover:bg-planet-ink"}`}>
             프로젝트 문의
           </a>

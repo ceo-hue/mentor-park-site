@@ -40,3 +40,5 @@ next-env.d.ts
 /profile/
 # 제안서 등 업무 문서 (사이트와 별개, 공개하지 않음)
 /documents/
+# 개발용 멘토링 임시 저장소
+/.data/

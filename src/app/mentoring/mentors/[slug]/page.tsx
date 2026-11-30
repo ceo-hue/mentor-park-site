@@ -1,0 +1,187 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { findMentor, mentors } from "@/content/mentors";
+import { institutionRecords, proof, specialties } from "@/content/site";
+
+export function generateStaticParams() {
+  return mentors.map((m) => ({ slug: m.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const m = findMentor((await params).slug);
+  return { title: m ? `${m.name} 멘토 | 온에어플래닛 멘토링` : "멘토 | 온에어플래닛 멘토링" };
+}
+
+export default async function MentorProfilePage({ params }: { params: Promise<{ slug: string }> }) {
+  const m = findMentor((await params).slug);
+  if (!m) notFound();
+  const p = m.profile;
+
+  return (
+    <main className="mx-auto max-w-6xl px-5 pt-6 md:px-8">
+      <Link href="/mentoring/mentors" className="text-sm font-bold text-mute hover:text-planet-ink">
+        ← 멘토 목록
+      </Link>
+
+      {/* 멘토 프로필 */}
+      <section className="motion-surface mt-3 overflow-hidden">
+        <div className="holo relative flex h-24 items-end overflow-hidden px-6 pb-3 md:h-28 md:px-8" aria-hidden="true">
+          <span className="font-display text-[clamp(3.25rem,8vw,5.5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">PROFILE</span>
+          <span className="dots absolute inset-0 opacity-40" />
+        </div>
+        <div className="grid gap-6 p-6 md:grid-cols-[9rem_1.1fr_1fr] md:items-center md:p-8">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={m.photo} alt={`${m.name} 멘토 사진`} width={600} height={800} className="h-44 w-32 rounded-2xl object-cover shadow-lg md:h-48 md:w-36" />
+          <div>
+            <p className="motion-kicker">멘토 소개</p>
+            <h1 className="mt-1 text-4xl font-black tracking-tight">
+              {m.name}
+              {(m.hanja || m.en) && (
+                <span className="ml-3 font-mono text-sm font-medium tracking-wide text-mute">{[m.hanja, m.en].filter(Boolean).join(" · ")}</span>
+              )}
+            </h1>
+            <p className="mt-2 text-lg font-extrabold text-planet-ink">{m.title}</p>
+            <p className="mt-3 text-sm leading-relaxed text-mute">{m.summary}</p>
+            <Link href={`/mentoring/schedule?mentor=${m.slug}`} className="mt-5 inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white hover:bg-planet-ink">
+              이 멘토와 일정 예약하기 →
+            </Link>
+          </div>
+          {p && (
+            <dl className="grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-1.5 text-sm">
+              {p.info.map((i) => (
+                <div key={i.label} className="contents">
+                  <dt className="pt-0.5 font-mono text-[11px] tracking-wider text-mute">{i.label}</dt>
+                  <dd className="font-semibold">{i.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+      </section>
+
+      {p && p.videos.length > 0 && (
+        <section className="mt-14">
+          <p className="motion-kicker">창업 교육 영상</p>
+          <h2 className="motion-heading mt-1">
+            <span className="title-gradient">사업계획서 강의, 영상으로 공개되어 있습니다</span>
+          </h2>
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            {p.videos.map((v) => (
+              <a key={v.url} href={v.url} target="_blank" rel="noopener noreferrer" className="motion-surface group block overflow-hidden">
+                <div className="relative aspect-video overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={v.image} alt={`${v.channel} 강의 화면`} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <span className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-ink/50" />
+                  <span className="absolute left-1/2 top-1/2 grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-planet shadow-lg">▶</span>
+                  <span className="absolute bottom-2.5 left-3 rounded-full bg-planet-ink/90 px-2.5 py-0.5 text-[11px] font-bold text-white">{v.channel}</span>
+                </div>
+                <div className="border-t-[3px] border-planet/70 p-4">
+                  <p className="font-mono text-[11px] text-mute">{v.note}</p>
+                  <p className="mt-1 font-black leading-snug">{v.topic}</p>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {p?.specialties && (
+        <section className="mt-14">
+          <p className="motion-kicker">전문 분야</p>
+          <div className="mt-3 grid gap-4 md:grid-cols-3">
+            {specialties.map((s, i) => (
+              <div key={s.id} className="motion-surface overflow-hidden">
+                <div className="holo relative flex h-14 items-end overflow-hidden px-4 pb-1.5" aria-hidden="true">
+                  <span className="font-display text-3xl leading-none text-white/90">0{i + 1}</span>
+                  <span className="dots absolute inset-0 opacity-40" />
+                </div>
+                <div className="p-4">
+                  <p className="text-lg font-black text-planet-ink">{s.title}</p>
+                  <p className="mt-1 text-sm font-bold">{s.outcome}</p>
+                  <ul className="mt-3 flex flex-wrap gap-1.5">
+                    {s.features.map((f) => (
+                      <li key={f} className="rounded-full border border-ink/10 px-2.5 py-0.5 text-xs font-semibold">
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {p && (
+        <section className="mt-14 grid gap-4 lg:grid-cols-2">
+          <div className="space-y-4">
+            {p.startups && (
+              <div className="motion-surface p-5">
+                <p className="motion-kicker">창업 이력</p>
+                <ul className="mt-2 space-y-2">
+                  {proof.startups.map((s, i) => (
+                    <li key={s.org} className="relative overflow-hidden rounded-xl bg-sky-0 py-2.5 pl-5 pr-3">
+                      <span className={`absolute inset-y-0 left-0 w-1.5 ${i === 0 ? "bg-gradient-to-b from-[#3a74e0] via-[#7454f0] to-[#1595ad]" : "bg-ink/10"}`} />
+                      <p className="font-mono text-[11px] text-mute">
+                        {s.period} · {s.field}
+                      </p>
+                      <p className="font-black">
+                        {s.org} <span className="ml-1 text-sm font-bold text-planet-ink">{s.role}</span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="motion-surface p-5">
+              <p className="motion-kicker">학력 · 자격</p>
+              <ul className="mt-2 divide-y divide-ink/10 text-sm">
+                {p.education.map((e) => (
+                  <li key={e.name} className="flex flex-wrap justify-between gap-x-3 py-2">
+                    <span className="font-mono text-xs text-mute">{e.period}</span>
+                    <span className="flex-1 font-bold">{e.name}</span>
+                    <span className="text-xs font-bold text-planet-ink">{e.note}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="motion-kicker mt-4">스타트업 멘토 풀 등록</p>
+              <ul className="mt-2 divide-y divide-ink/10 text-sm">
+                {p.pools.map((x) => (
+                  <li key={x.org + x.role} className="flex flex-wrap gap-x-3 py-2">
+                    <span className="w-24 font-mono text-xs text-mute">{x.period}</span>
+                    <span>
+                      <b>{x.org}</b> <span className="text-mute">· {x.role}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <div className="motion-surface p-5">
+            <p className="motion-kicker">주요 경력</p>
+            <ul className="mt-2 divide-y divide-ink/10 text-sm">
+              {p.career.map((c) => (
+                <li key={c.org + c.period} className="grid grid-cols-[1fr_auto] gap-x-3 py-2.5">
+                  <span>
+                    <span className="block font-mono text-[11px] text-mute">{c.period}</span>
+                    <b>{c.org}</b> <span className="text-mute">· {c.duty}</span>
+                  </span>
+                  <span className="self-end text-xs font-bold text-planet-ink">{c.pos}</span>
+                </li>
+              ))}
+            </ul>
+            {p.records && (
+              <Link href="/#m-network" className="mt-5 flex items-center justify-between rounded-2xl bg-sky-0 px-4 py-3 text-sm font-bold text-planet-ink hover:bg-sky-1">
+                <span>
+                  기관 멘토링 {institutionRecords.mentoring.length}건 · 기관 강의 {institutionRecords.lecture.length}건 전체 보기
+                </span>
+                <span aria-hidden="true">→</span>
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
