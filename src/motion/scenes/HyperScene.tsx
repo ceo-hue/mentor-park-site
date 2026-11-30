@@ -84,54 +84,49 @@ function fillBig(el: HTMLElement, lines: readonly string[]) {
 }
 
 /* ---------- ON AIR 신호 ----------
- * 방송 기호 ((•))처럼 가운데 신호점에서 좌우로 호가 퍼진다. 빛줄기와 같은 정면 원근.
- * 호는 스크롤을 따라 나아가고(멈추면 아주 천천히), 문구가 켜지면 그 문구 쪽으로 강조 신호가 한 번 날아간다. */
-const ARCS = 6; // 한쪽의 기본 호 수
-const ARC_R = 470; // 가장 바깥 호의 반지름 (viewBox 단위)
-const ARC_SPAN = (36 * Math.PI) / 180; // 호의 반각
-const PHRASE_SIDE = [1, 1, -1, -1]; // 문구 a·b는 오른쪽, c·d는 왼쪽
+ * 가운데 신호점에서 전파가 원 전체로 퍼진다. 빛줄기와 같은 정면 원근.
+ * 원은 스크롤을 따라 퍼지고(멈추면 아주 천천히), 문구가 켜지면 밝은 강조 전파가 한 번 크게 퍼진다. */
+const RINGS_N = 6; // 기본 전파 원 수
+const ARC_R = 470; // 가장 바깥 원의 반지름 (viewBox 단위)
 type SignalEls = {
-  ambient: SVGPathElement[]; // [오른쪽 ARCS개, 왼쪽 ARCS개]
+  ambient: SVGPathElement[];
   accent: SVGPathElement[];
   trail: SVGPathElement[];
   core: SVGCircleElement;
   ring: SVGCircleElement;
 };
 const fract = (v: number) => v - Math.floor(v);
-function setArc(el: SVGPathElement, side: number, r: number, alpha: number) {
+function setRing(el: SVGPathElement, r: number, alpha: number) {
   if (alpha <= 0.004 || r <= 0.02) {
     el.setAttribute("visibility", "hidden");
     return;
   }
-  const R = r * ARC_R;
-  const x = side * R * Math.cos(ARC_SPAN);
-  const y = R * Math.sin(ARC_SPAN);
+  const R = (r * ARC_R).toFixed(2);
   el.setAttribute("visibility", "visible");
-  el.setAttribute("d", `M${x.toFixed(2)} ${(-y).toFixed(2)}A${R.toFixed(2)} ${R.toFixed(2)} 0 0 ${side > 0 ? 1 : 0} ${x.toFixed(2)} ${y.toFixed(2)}`);
+  // 원 하나 = 반원 두 개
+  el.setAttribute("d", `M${R} 0A${R} ${R} 0 1 1 -${R} 0A${R} ${R} 0 1 1 ${R} 0Z`);
   el.setAttribute("stroke-opacity", alpha.toFixed(3));
 }
 function signalDraw(w: SignalEls, p: number, t: number, accentStart: number[], nowMs: number, motion: boolean) {
-  // 기본 호: 스크롤 진행(p)으로 나아가고, 가만히 있어도 아주 천천히 흐른다. 바깥으로 갈수록 옅어진다
+  // 기본 전파: 스크롤 진행(p)으로 퍼지고, 가만히 있어도 아주 천천히 흐른다. 바깥으로 갈수록 옅어진다
   const phase = motion ? p * 2.2 + t * 0.03 : 0.5;
-  for (let k = 0; k < ARCS * 2; k++) {
-    const side = k < ARCS ? 1 : -1;
-    const i = k % ARCS;
-    const r = fract(phase + i / ARCS);
-    setArc(w.ambient[k], side, r, 0.7 * Math.pow(1 - r, 1.5) * smooth(r / 0.08));
-  }
-  // 강조 신호: 문구가 켜진 순간부터 1.5초 동안 그 문구 쪽으로. 뒤에 옅은 잔상 호가 따라간다
+  w.ambient.forEach((el, i) => {
+    const r = fract(phase + i / RINGS_N);
+    setRing(el, r, 0.7 * Math.pow(1 - r, 1.5) * smooth(r / 0.08));
+  });
+  // 강조 전파: 문구가 켜진 순간부터 1.5초 동안 원 전체로 한 번. 뒤에 옅은 잔상 원이 따라간다
   w.accent.forEach((el, k) => {
     const start = accentStart[k];
     const age = start < 0 || !motion ? 2 : (nowMs - start) / 1500;
     if (age >= 1) {
-      setArc(el, 1, 0, 0);
-      setArc(w.trail[k], 1, 0, 0);
+      setRing(el, 0, 0);
+      setRing(w.trail[k], 0, 0);
       return;
     }
     const r = 1 - Math.pow(1 - age, 3);
     const a = Math.pow(1 - age, 1.2);
-    setArc(el, PHRASE_SIDE[k], r, a);
-    setArc(w.trail[k], PHRASE_SIDE[k], Math.max(0, r - 0.05), a * 0.45);
+    setRing(el, r, a);
+    setRing(w.trail[k], Math.max(0, r - 0.05), a * 0.45);
   });
   // 신호점: 스크롤과 시간에 맞춰 은은하게 맥박
   const pulse = motion ? Math.sin(t * 3.2 + p * 12) * 0.5 + 0.5 : 0.5;
@@ -203,7 +198,7 @@ export function HyperScene() {
       return el;
     };
     const signal: SignalEls = {
-      ambient: Array.from({ length: ARCS * 2 }, () => makeArc("arc")),
+      ambient: Array.from({ length: RINGS_N }, () => makeArc("arc")),
       trail: Array.from({ length: 4 }, () => makeArc("arc-trail")),
       accent: Array.from({ length: 4 }, () => makeArc("arc-accent")),
       ring: makeCircle("sig-ring"),

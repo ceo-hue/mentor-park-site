@@ -35,3 +35,8 @@ next-env.d.ts
 .vercel
 .env*.local
 .claude/
+
+# 개인정보가 들어 있는 멘토 프로필 (제출용, 공개하지 않음)
+/profile/
+# 제안서 등 업무 문서 (사이트와 별개, 공개하지 않음)
+/documents/
