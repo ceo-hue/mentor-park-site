@@ -1,13 +1,16 @@
 # 멘토링 예약 설정 안내
 
-`/mentoring/mentors`(멘토 소개), `/mentoring/schedule`(일정 예약), `/mentoring/admin`(멘토 관리), `/mentoring/request/[링크]`(신청 상태)를 실제로 운영하려면 아래 세 가지를 연결합니다.
+`/mentoring/mentors`(멘토 소개), `/mentoring/schedule`(일정 예약), `/mentoring/admin`(멘토 관리), `/mentoring/request/[링크]`(신청 상태)를 운영할 때 필요한 설정입니다.
 키가 없으면 개발 중(`npm run dev`)에는 `.data/mentoring.json` 임시 저장소로 동작하고, 운영에서는 "준비 중" 안내가 나옵니다.
 
 ## 1. Supabase (예약 저장)
 
 1. https://supabase.com 에서 프로젝트를 만듭니다. (지역: Northeast Asia (Seoul) 권장)
-2. **SQL Editor**에서 `supabase/schema.sql` 내용을 붙여 넣고 실행합니다.
-   - 표 두 개(`availability` 멘토 가능 시간, `bookings` 신청)가 만들어지고, 12/4·8·15·16·18의 14~18시가 열립니다.
+2. 새 프로젝트의 **SQL Editor**에서 `supabase/schema.sql`, `supabase/mentor_schedule_passwords.sql`, `supabase/mentor_login.sql`, `supabase/mentor_meeting_modes.sql`, `supabase/mentor_meeting_details.sql`을 차례대로 실행합니다.
+   - `schema.sql`은 가능 시간과 신청을 저장할 표를 만들고 초기 시간대를 엽니다.
+   - 기존 예약 시스템에는 필요한 비밀번호 및 로그인 마이그레이션을 적용합니다. 이전 이메일 로그인용 SQL을 실행했다면 현재 `mentor_login.sql`도 실행합니다.
+   - 기존 예약 시스템에도 `supabase/mentor_meeting_modes.sql`을 적용하면 시간대별 대면·비대면 선택과 신청 방식 저장을 사용할 수 있습니다.
+   - `supabase/mentor_meeting_details.sql`은 확정 때 멘토가 등록하는 대면 장소와 비대면 접속 링크 열을 추가합니다.
 3. **Project Settings → API**에서 두 값을 복사합니다.
    - Project URL → `SUPABASE_URL`
    - `service_role` 키 → `SUPABASE_SERVICE_ROLE_KEY` (서버 전용 비밀 키. 브라우저나 코드에 넣지 마세요)
@@ -17,14 +20,23 @@
 1. https://resend.com 에서 계정을 만들고 **Domains**에 `onairplanet.com`을 추가한 뒤, 안내하는 DNS 레코드를 도메인 관리 화면에 등록해 인증합니다.
 2. **API Keys**에서 키를 만듭니다 → `RESEND_API_KEY`
 3. 보내는 주소를 정합니다 → `MAIL_FROM` 예: `온에어플래닛 멘토링 <mentoring@onairplanet.com>`
-4. (선택) 새 신청 알림을 받을 주소 → `MENTOR_EMAIL` (기본값 ceo@onairplanet.com)
+4. (선택) 기본 멘토가 새 신청 알림을 받을 주소 → `MENTOR_EMAIL` (기본값 ceo@onairplanet.com)
 
-키가 없으면 메일은 보내지 않고 서버 로그에만 남습니다. 예약 자체는 동작합니다.
+`RESEND_API_KEY`와 `MAIL_FROM`은 예약 알림 발송에 사용합니다.
 
-## 3. 멘토 관리 비밀번호
+## 3. 멘토 로그인과 관리자 로그인
 
-- `ADMIN_PASSWORD`: `/mentoring/admin` 로그인 비밀번호 (길고 추측하기 어렵게)
-- `ADMIN_SECRET`: 로그인 쿠키 서명용 임의의 긴 문자열 (예: 비밀번호 생성기로 만든 40자)
+- `MENTOR_LOGIN_PASSWORD_PARK_YONGGEUN`에는 박용근 멘토가 관리 화면에 로그인할 비밀번호를 설정합니다. 다른 멘토는 `MENTOR_LOGIN_PASSWORD_` 뒤에 slug를 대문자로 적고 하이픈을 밑줄로 바꿉니다.
+- `MENTOR_LOGIN_SECRET`에는 멘토 로그인 쿠키에 서명할 임의의 긴 문자열을 등록합니다. 이 값이 없으면 `ADMIN_SECRET`을 사용합니다.
+- `SITE_URL`에는 예약 알림 이메일에 넣을 사이트 주소를 등록합니다.
+- `ADMIN_PASSWORD`를 등록하면 `/mentoring/admin`의 **관리자 로그인**에서 모든 멘토를 관리할 수 있습니다.
+- 로그인에 15분 이내에 5회 실패하면 해당 멘토의 추가 시도를 잠시 제한합니다. 로그인한 멘토는 자신의 신청, 가능 시간, 일정 예약 비밀번호를 관리할 수 있습니다.
+
+## 4. 멘토별 일정 예약 비밀번호
+
+- 로그인한 멘토가 관리 화면에서 멘티에게 안내할 **일정 예약 비밀번호**를 설정합니다. 멘토 소개와 프로필은 누구나 볼 수 있습니다.
+- 일정 페이지에서 해당 멘토의 비밀번호를 확인하면 같은 브라우저에서 24시간 동안 이용할 수 있습니다. 비밀번호를 변경하면 새 비밀번호를 입력해야 합니다.
+- 멘토가 비밀번호를 설정하면 해당 멘토의 일정 예약을 시작할 수 있습니다.
 
 ## 환경 변수 등록
 
@@ -39,16 +51,18 @@ MAIL_FROM=온에어플래닛 멘토링 <mentoring@onairplanet.com>
 MENTOR_EMAIL=ceo@onairplanet.com
 ADMIN_PASSWORD=...
 ADMIN_SECRET=...
+MENTOR_LOGIN_SECRET=...
+MENTOR_LOGIN_PASSWORD_PARK_YONGGEUN=...
 SITE_URL=https://onairplanet.com
 ```
 
 ## 멘토 추가
 
-`src/content/mentors.ts`의 `mentors` 배열에 항목을 하나 더 넣습니다. `slug`(영문, 바꾸지 않는 고유 이름), 이름, 직함, 사진(`public/mentoring/`), 알림 받을 이메일, 소개를 적으면 멘토 소개와 일정 예약, 관리 화면에 함께 나타납니다. 예약 데이터는 멘토별로 따로 저장됩니다.
+`src/content/mentors.ts`의 `mentors` 배열에 항목을 하나 더 넣습니다. `slug`(영문 소문자, 숫자, 하이픈으로 된 고유 이름), 이름, 직함, 사진(`public/mentoring/`), 알림 이메일, 소개를 적습니다. 해당 slug에 맞는 로그인 비밀번호를 환경 변수에 등록합니다.
 
 ## 운영 흐름
 
-1. 멘토가 `/mentoring/admin`에서 멘토를 고르고 가능한 날짜·시간 칸을 엽니다.
-2. 멘티가 `/mentoring/schedule`에서 멘토와 칸을 골라 매칭 신청 → 멘토에게 메일, 멘티에게 접수 메일과 확인 링크
+1. 멘토가 로그인한 뒤 가능한 날짜와 시간대를 열고 **대면**, **비대면**을 체크합니다. 두 방식 모두 제공할 수 있으며, 기존 일정이나 체크하지 않은 시간은 **방식 협의**로 표시됩니다.
+2. 멘티가 안내받은 비밀번호를 입력하고 시간대를 고릅니다. 두 방식이 가능하면 한 가지를 선택해 신청합니다. 멘토에게 알림 메일을 보내고 멘티에게는 접수 메일과 확인 링크를 보냅니다.
 3. 멘토가 관리 화면에서 **확정** 또는 **거절** → 멘티에게 메일
-4. 확정된 칸은 공개 달력에 "예약 완료"로 표시되고, 거절되면 다시 열립니다.
+4. 확정된 칸은 일정 예약 달력에 "예약 완료"로 표시되고, 거절되면 다시 열립니다.

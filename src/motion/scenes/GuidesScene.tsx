@@ -80,12 +80,14 @@ export function GuidesScene() {
                     </a>
                   </div>
                 )}
-                <div className="mt-5 border-t border-ink/10 pt-4 text-sm">
-                  <p className="text-mute">{g.reference.description}</p>
-                  <a href={g.reference.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block font-semibold underline underline-offset-4">
-                    {g.reference.label}
-                  </a>
-                </div>
+                {g.reference && (
+                  <div className="mt-5 border-t border-ink/10 pt-4 text-sm">
+                    <p className="text-mute">{g.reference.description}</p>
+                    <a href={g.reference.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block font-semibold underline underline-offset-4">
+                      {g.reference.label}
+                    </a>
+                  </div>
+                )}
               </div>
             </article>
           );

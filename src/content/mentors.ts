@@ -1,11 +1,11 @@
 /**
  * 멘토 목록. 멘토를 추가하려면 이 배열에 항목을 하나 더 넣는다.
  * - slug: 주소와 예약 데이터에 쓰이는 고유 이름 (영문 소문자·하이픈, 한 번 정하면 바꾸지 않는다)
- * - email: 새 신청 알림을 받을 주소
+ * - email: 새 신청 알림을 받을 멘토별 이메일 주소
  * - profile: 상세 페이지 내용 (없으면 카드 정보만 보인다)
  */
 import { person, specialties } from "./site";
-import { career, education, eduVideos, mentor as parkInfo, pools } from "./mentor-profile";
+import { career, education, eduVideos, institutionRecords, mentor as parkInfo, pools, startups, type InstitutionRecords } from "./mentor-profile";
 
 export type Mentor = {
   slug: string;
@@ -24,14 +24,15 @@ export type Mentor = {
     pools: typeof pools;
     videos: typeof eduVideos;
     specialties: boolean; // 사이트의 전문 분야 3가지를 보여 줄지
-    startups: boolean; // 창업 이력을 보여 줄지
-    records: boolean; // 기관 활동 이력 링크
+    startups?: typeof startups;
+    records?: InstitutionRecords;
+    research?: string;
   };
 };
 
 export const mentors: Mentor[] = [
   {
-    slug: "park-yonggeun",
+    slug: person.slug,
     name: parkInfo.name,
     hanja: parkInfo.hanja,
     en: parkInfo.en,
@@ -47,11 +48,13 @@ export const mentors: Mentor[] = [
       pools,
       videos: eduVideos,
       specialties: true,
-      startups: true,
-      records: true,
+      startups,
+      records: institutionRecords,
+      research: person.research,
     },
   },
 ];
 
 export const findMentor = (slug: string | null | undefined) => mentors.find((m) => m.slug === slug) ?? null;
 export const defaultMentor = mentors[0];
+export const mentorLoginOptions = mentors.map(({ slug, name }) => ({ slug, name }));

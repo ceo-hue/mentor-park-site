@@ -1,4 +1,4 @@
-import { dateLabel, slotLabel, type Booking } from "./config";
+import { dateLabel, meetingModeLabel, slotLabel, type Booking } from "./config";
 import { defaultMentor, findMentor } from "@/content/mentors";
 
 /**
@@ -18,14 +18,14 @@ async function send(to: string, subject: string, html: string) {
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from, to, subject, html }),
     });
-    if (!res.ok) console.error(`[mentoring mail failed] ${res.status} ${await res.text()}`);
+    if (!res.ok) console.error(`[mentoring mail failed] ${res.status}`);
   } catch (e) {
     console.error("[mentoring mail error]", e);
   }
 }
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const when = (b: Booking) => `${dateLabel(b.date)} ${slotLabel(b.hour)}`;
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const when = (b: Booking) => `${dateLabel(b.date)} ${slotLabel(b.hour)} · ${meetingModeLabel(b.meeting_mode)}`;
 const mentorOf = (b: Booking) => findMentor(b.mentor) ?? defaultMentor;
 const wrap = (b: Booking, body: string) => {
   const m = mentorOf(b);
@@ -35,7 +35,7 @@ const wrap = (b: Booking, body: string) => {
 };
 const noteBox = (s: string) =>
   s ? `<p style="white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px">${esc(s)}</p>` : "";
-const link = (href: string, text: string) => `<p><a href="${href}" style="color:#215a98;font-weight:700">${text} →</a></p>`;
+const link = (href: string, text: string) => `<p><a href="${esc(href)}" style="color:#215a98;font-weight:700">${text} →</a></p>`;
 
 /** 새 신청 → 해당 멘토에게 */
 export function mailNewRequest(b: Booking, adminUrl: string) {
@@ -68,16 +68,26 @@ export function mailReceived(b: Booking, statusUrl: string) {
   );
 }
 
-/** 확정 또는 거절 → 멘티에게 */
-export function mailDecision(b: Booking, statusUrl: string) {
+/** 대면 장소 · 비대면 접속 링크 안내 */
+const detailsBox = (b: Booking) => {
+  const rows = [
+    b.meeting_place && `<b>장소</b> ${esc(b.meeting_place)}`,
+    b.meeting_link && `<b>접속 링크</b> <a href="${esc(b.meeting_link)}" style="color:#215a98;font-weight:700">${esc(b.meeting_link)}</a>`,
+  ].filter(Boolean);
+  return rows.length ? `<p style="border:1px solid #c9d9fb;border-radius:10px;padding:12px">${rows.join("<br/>")}</p>` : "";
+};
+
+/** 확정 또는 거절 → 멘티에게 (updated: 확정 뒤 장소·링크가 바뀐 경우) */
+export function mailDecision(b: Booking, statusUrl: string, updated = false) {
   const m = mentorOf(b);
   const ok = b.status === "confirmed";
   const head = ok
-    ? `<h2 style="margin:0 0 12px">예약이 확정되었습니다</h2><p><b>멘토</b> ${esc(m.name)}<br/><b>일정</b> ${when(b)}</p>`
+    ? `<h2 style="margin:0 0 12px">${updated ? "멘토링 진행 정보가 바뀌었습니다" : "예약이 확정되었습니다"}</h2><p><b>멘토</b> ${esc(m.name)}<br/><b>일정</b> ${when(b)}</p>${detailsBox(b)}`
     : `<h2 style="margin:0 0 12px">신청하신 시간에는 진행이 어렵습니다</h2><p>신청 일정: ${when(b)}<br/>다른 가능한 시간으로 다시 신청해 주세요.</p>`;
   return send(
     b.email,
-    ok ? `[온에어플래닛] ${m.name} 멘토 멘토링 예약이 확정되었습니다 · ${dateLabel(b.date)}` : `[온에어플래닛] 멘토링 일정 조정이 필요합니다`,
+    ok
+      ? `[온에어플래닛] ${m.name} 멘토 멘토링 ${updated ? "진행 정보 변경" : "예약이 확정되었습니다"} · ${dateLabel(b.date)}` : `[온에어플래닛] 멘토링 일정 조정이 필요합니다`,
     wrap(b, `${head}${noteBox(b.mentor_note)}${link(statusUrl, "신청 상태 확인하기")}`)
   );
 }

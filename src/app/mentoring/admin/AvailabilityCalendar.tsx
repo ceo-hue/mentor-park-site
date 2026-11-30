@@ -1,0 +1,174 @@
+import Link from "next/link";
+import { SLOT_HOURS, dateLabel, meetingModesFor, slotLabel, type Booking } from "@/lib/mentoring/config";
+import type { Avail } from "@/lib/mentoring/store";
+import { toggleDay, toggleSlot } from "../actions";
+import { DaySchedulePopover } from "./DaySchedulePopover";
+import { MeetingModeCheckboxes } from "./MeetingModeCheckboxes";
+
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+const monthLabel = (month: string) => `${month.slice(0, 4)}년 ${Number(month.slice(5))}월`;
+const monthButton = "grid size-10 place-items-center rounded-xl border border-ink/10 bg-white text-xl leading-none transition-colors hover:border-planet-ink hover:text-planet-ink";
+const openAvailabilityColors = "bg-planet-ink text-white hover:bg-ink";
+
+type AvailabilityCalendarProps = {
+  mentor: string;
+  name: string;
+  today: string;
+  requestedMonth?: string;
+  requestedDate?: string;
+  availability: Avail[];
+  bookings: Booking[];
+};
+
+export function AvailabilityCalendar({ mentor, name, today, requestedMonth, requestedDate, availability, bookings }: AvailabilityCalendarProps) {
+  const [year, currentMonth] = today.split("-").map(Number);
+  const months = Array.from({ length: 3 }, (_, i) => new Date(Date.UTC(year, currentMonth - 1 + i, 1)).toISOString().slice(0, 7));
+  const month = requestedMonth && months.includes(requestedMonth) ? requestedMonth : months[0];
+  const index = months.indexOf(month);
+  const previous = months[index - 1];
+  const next = months[index + 1];
+  const [visibleYear, visibleMonth] = month.split("-").map(Number);
+  const firstWeekday = new Date(Date.UTC(visibleYear, visibleMonth - 1, 1)).getUTCDay();
+  const dayCount = new Date(Date.UTC(visibleYear, visibleMonth, 0)).getUTCDate();
+  const dates = Array.from({ length: dayCount }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
+  const selected = requestedDate && dates.includes(requestedDate) && requestedDate >= today ? requestedDate : null;
+  const open = new Map(availability.map((entry) => [`${entry.date}-${entry.hour}`, entry]));
+  const busy = new Map<string, Booking>();
+  for (const booking of bookings) {
+    if (booking.status === "requested" || booking.status === "confirmed") busy.set(`${booking.date}-${booking.hour}`, booking);
+  }
+
+  const calendarLink = (target: string, date?: string) => `/mentoring/admin?${new URLSearchParams({ mentor, m: target, ...(date ? { date } : {}) })}`;
+  const monthLink = (target: string) => `${calendarLink(target)}#availability`;
+
+  return (
+    <section id="availability" aria-labelledby="availability-heading" className="mt-8 scroll-mt-24">
+      <h2 id="availability-heading" className="text-lg font-black">{name} 멘토 가능 시간 관리</h2>
+      <div className="mt-3 rounded-3xl border border-ink/10 bg-white p-3.5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 px-1 pb-4">
+          <h3 className="text-3xl font-black leading-none tracking-tight tabular-nums sm:text-4xl">{monthLabel(month)}</h3>
+          <nav aria-label="달력 월 이동" className="flex items-center gap-2">
+            {index > 0 && <Link href={monthLink(months[0])} className="inline-flex min-h-10 items-center rounded-lg px-2 text-sm font-semibold text-planet-ink hover:bg-sky-0">이번 달</Link>}
+            {previous ? (
+              <Link href={monthLink(previous)} aria-label={`${monthLabel(previous)} 보기`} className={monthButton}><span aria-hidden="true">‹</span></Link>
+            ) : <span aria-hidden="true" className={`${monthButton} opacity-30`}>‹</span>}
+            {next ? (
+              <Link href={monthLink(next)} aria-label={`${monthLabel(next)} 보기`} className={monthButton}><span aria-hidden="true">›</span></Link>
+            ) : <span aria-hidden="true" className={`${monthButton} opacity-30`}>›</span>}
+          </nav>
+        </div>
+
+        <p className="mt-3 px-1 text-sm leading-relaxed text-mute">날짜의 <strong className="font-semibold text-ink">하루 열기</strong>를 눌러 09:00~22:00의 예약 시간을 편성하세요.</p>
+        <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-mute sm:gap-2.5">
+          {WEEKDAYS.map((day, i) => <div key={day} className={i === 0 ? "text-[#a94949]" : i === 6 ? "text-planet-ink" : ""}>{day}</div>)}
+        </div>
+        <div className="mt-2 grid grid-cols-7 gap-1.5 sm:gap-2.5" aria-label={`${monthLabel(month)} 달력`}>
+          {Array.from({ length: firstWeekday }, (_, i) => <div key={`empty-${i}`} aria-hidden="true" />)}
+          {dates.map((date, i) => {
+            if (date < today) return <div key={date} className="min-h-12 rounded-lg bg-sky-0/55 p-1.5 text-sm tabular-nums text-mute/75 sm:min-h-[4.5rem] sm:p-2.5">{i + 1}</div>;
+
+            const count = SLOT_HOURS.filter((hour) => open.has(`${date}-${hour}`) && !busy.has(`${date}-${hour}`)).length;
+            const isToday = date === today;
+            const isSelected = date === selected;
+            const label = isSelected ? "하루 접기" : "하루 열기";
+            const appearance = isToday
+              ? "holo relative isolate overflow-hidden border-ink/10 text-ink"
+              : isSelected ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/10 bg-white text-ink hover:border-planet-ink hover:bg-sky-0";
+            return (
+              <Link
+                key={date}
+                id={`availability-day-${date}`}
+                href={calendarLink(month, isSelected ? undefined : date)}
+                prefetch={false}
+                scroll={false}
+                aria-current={isToday ? "date" : undefined}
+                aria-expanded={isSelected}
+                aria-haspopup="dialog"
+                aria-controls={isSelected ? "availability-times" : undefined}
+                aria-label={`${dateLabel(date)}${isToday ? " 오늘" : ""} ${label}, 예약 가능 ${count}개`}
+                className={`flex min-h-12 min-w-0 flex-col justify-between rounded-lg border p-1 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-planet-ink sm:min-h-[4.5rem] sm:rounded-xl sm:p-2.5 ${appearance} ${isToday && isSelected ? "ring-2 ring-planet-ink ring-offset-2" : ""}`}
+              >
+                {isToday && <span aria-hidden="true" className="dots pointer-events-none absolute inset-0 -z-10 opacity-40" />}
+                <span className="flex flex-wrap items-baseline justify-between gap-x-1">
+                  <span className="text-sm font-black tabular-nums sm:text-lg">{i + 1}</span>
+                  {isToday && <span className="rounded-full bg-white/65 px-0.5 text-[9px] font-bold leading-tight text-planet-ink sm:px-1.5 sm:py-0.5 sm:text-[11px]">오늘</span>}
+                </span>
+                <span className="mt-1 flex flex-wrap items-baseline justify-between gap-x-1">
+                  <span className="text-[9px] font-semibold leading-tight text-planet-ink sm:text-xs">{label}</span>
+                  {count > 0 && <span className="hidden text-xs font-bold tabular-nums text-mute sm:inline">{count}개</span>}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      {selected && (
+        <DaySchedulePopover key={`${mentor}-${selected}`} anchorId={`availability-day-${selected}`} closeHref={calendarLink(month)} title={`${dateLabel(selected)} 시간 편성`}>
+          <DaySchedule date={selected} mentor={mentor} open={open} busy={busy} />
+        </DaySchedulePopover>
+      )}
+    </section>
+  );
+}
+
+function DaySchedule({ date, mentor, open, busy }: { date: string; mentor: string; open: Map<string, Avail>; busy: Map<string, Booking> }) {
+  const editableHours = SLOT_HOURS.filter((hour) => !busy.has(`${date}-${hour}`));
+  const openCount = editableHours.filter((hour) => open.has(`${date}-${hour}`)).length;
+
+  return (
+    <div className="bg-white/55 p-3.5">
+      <div className="flex flex-wrap gap-2">
+        {openCount < editableHours.length && (
+          <form action={toggleDay}>
+            <input type="hidden" name="mentor" value={mentor} />
+            <input type="hidden" name="date" value={date} />
+            <input type="hidden" name="open" value="1" />
+            <button type="submit" className={`min-h-9 rounded-lg px-3 text-xs font-bold ${openAvailabilityColors}`}>모든 시간 열기</button>
+          </form>
+        )}
+        {openCount > 0 && (
+          <form action={toggleDay}>
+            <input type="hidden" name="mentor" value={mentor} />
+            <input type="hidden" name="date" value={date} />
+            <input type="hidden" name="open" value="0" />
+            <button type="submit" className="min-h-9 rounded-lg border border-ink/15 bg-white/90 px-3 text-xs font-bold text-mute hover:border-planet-ink hover:text-planet-ink">열린 시간 닫기</button>
+          </form>
+        )}
+      </div>
+      <p className="mt-2 text-xs leading-relaxed text-mute">시간을 연 뒤 가능한 방식을 체크하세요. 체크하지 않은 시간은 방식 협의로 표시됩니다.</p>
+      <ul className="mt-3 grid grid-cols-2 gap-1.5 min-[380px]:grid-cols-3">
+        {SLOT_HOURS.map((hour) => {
+          const key = `${date}-${hour}`;
+          const availability = open.get(key);
+          const booking = busy.get(key);
+          const time = slotLabel(hour);
+          return (
+            <li key={hour}>
+              {booking ? (
+                <div title={`${booking.org} ${booking.name}`} className={`rounded-lg border px-2 py-2 ${booking.status === "confirmed" ? "border-[#cae5d8] bg-[#edf8f1] text-[#1d6a45]" : "border-[#f0dfc1] bg-[#fff5e4] text-[#865510]"}`}>
+                  <span className="block text-xs font-bold tabular-nums">{time}</span>
+                  <span className="block text-xs font-semibold">{booking.status === "confirmed" ? "확정" : "신청 대기"}</span>
+                </div>
+              ) : (
+                <>
+                  <form action={toggleSlot}>
+                    <input type="hidden" name="mentor" value={mentor} />
+                    <input type="hidden" name="date" value={date} />
+                    <input type="hidden" name="hour" value={hour} />
+                    <input type="hidden" name="open" value={availability ? "0" : "1"} />
+                    <button type="submit" aria-label={`${time} 예약 ${availability ? "닫기" : "열기"}`} className={`w-full rounded-lg border px-2 py-2 text-left transition-colors hover:border-planet-ink ${availability ? `border-transparent ${openAvailabilityColors}` : "border-ink/10 bg-white text-mute hover:bg-sky-0"}`}>
+                      <span className="block text-xs font-bold tabular-nums">{time}</span>
+                      <span className="block text-xs font-semibold">{availability ? "열림" : "닫힘"}</span>
+                    </button>
+                  </form>
+                  {availability && <MeetingModeCheckboxes mentor={mentor} date={date} hour={hour} modes={meetingModesFor(availability)} />}
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

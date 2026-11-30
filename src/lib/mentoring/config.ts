@@ -1,7 +1,10 @@
 /** 멘토링 예약 설정 */
 
-/** 하루 시간 칸 (시작 시각). 1시간 단위 */
-export const SLOT_HOURS = [14, 15, 16, 17] as const;
+export const SCHEDULE_PASSWORD_MIN_LENGTH = 8;
+export const SCHEDULE_PASSWORD_MAX_LENGTH = 128;
+
+/** 09:00부터 22:00까지 1시간 단위의 시작 시각 */
+export const SLOT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21] as const;
 
 export const slotLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00 ~ ${String(hour + 1).padStart(2, "0")}:00`;
 
@@ -20,7 +23,18 @@ export function todayKST() {
 
 /** 처음 열어 둘 시간 칸 (Supabase schema.sql과 같다). 개발용 임시 저장소에서만 쓴다 */
 export const SEED_DATES = ["2026-12-04", "2026-12-08", "2026-12-15", "2026-12-16", "2026-12-18"];
+export const SEED_HOURS = [14, 15, 16, 17] as const;
 
+export const MEETING_MODES = ["in_person", "remote"] as const;
+export type MeetingMode = (typeof MEETING_MODES)[number];
+export const MEETING_MODE_LABEL: Record<MeetingMode, string> = { in_person: "대면", remote: "비대면" };
+export const meetingModeLabel = (mode: MeetingMode | null) => mode ? MEETING_MODE_LABEL[mode] : "방식 협의";
+export const isMeetingMode = (value: unknown): value is MeetingMode => value === "in_person" || value === "remote";
+export const meetingModesFor = (options: Partial<Record<MeetingMode, boolean>>) => MEETING_MODES.filter((mode) => options[mode]);
+
+export function allowsMeetingMode(options: Partial<Record<MeetingMode, boolean>>, mode: MeetingMode | null) {
+  return mode ? options[mode] === true : meetingModesFor(options).length === 0;
+}
 
 export type BookingStatus = "requested" | "confirmed" | "declined" | "cancelled";
 export const STATUS_LABEL: Record<BookingStatus, string> = {
@@ -36,6 +50,7 @@ export type Booking = {
   mentor: string; // 멘토 slug
   date: string;
   hour: number;
+  meeting_mode: MeetingMode | null;
   name: string;
   org: string;
   email: string;
@@ -43,9 +58,23 @@ export type Booking = {
   message: string;
   status: BookingStatus;
   mentor_note: string;
+  /** 대면: 멘토가 등록한 만날 장소 */
+  meeting_place: string;
+  /** 비대면: 멘토가 등록한 접속 링크 */
+  meeting_link: string;
   created_at: string;
   decided_at: string | null;
 };
 
+/** 접속 링크는 http(s) 주소만 받는다. 아니면 빈 문자열 */
+export function safeMeetingLink(value: string) {
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : "";
+  } catch {
+    return "";
+  }
+}
+
 export type SlotState = "open" | "pending" | "booked";
-export type Slot = { date: string; hour: number; state: SlotState };
+export type Slot = { date: string; hour: number; state: SlotState; modes: MeetingMode[] };

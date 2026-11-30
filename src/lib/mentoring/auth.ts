@@ -1,11 +1,15 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { findMentor, type Mentor } from "@/content/mentors";
 
 /**
  * 멘토 관리 화면 로그인: 비밀번호 하나(ADMIN_PASSWORD)로 들어가고, 서명한 쿠키로 유지한다.
  * 개발 중에 ADMIN_PASSWORD가 없으면 "dev-admin"을 쓴다. 운영에서 없으면 관리 화면을 막는다.
  */
 const COOKIE = "om_mentor";
+const ADMIN_SESSION_SECONDS = 14 * 24 * 60 * 60;
+const MENTOR_COOKIE = "om_mentor_session";
+const MENTOR_SESSION_SECONDS = 7 * 24 * 60 * 60;
 
 function password() {
   return process.env.ADMIN_PASSWORD || (process.env.NODE_ENV !== "production" ? "dev-admin" : "");
@@ -19,12 +23,14 @@ export function adminEnabled() {
   return Boolean(password());
 }
 
+function passwordMatches(input: string, expected: string | undefined) {
+  if (!expected) return false;
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(input), digest(expected));
+}
+
 export function checkPassword(input: string) {
-  const pw = password();
-  if (!pw) return false;
-  const a = Buffer.from(input);
-  const b = Buffer.from(pw);
-  return a.length === b.length && timingSafeEqual(a, b);
+  return passwordMatches(input, password());
 }
 
 export async function setAdminCookie() {
@@ -34,7 +40,7 @@ export async function setAdminCookie() {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/mentoring",
-    maxAge: 60 * 60 * 24 * 14,
+    maxAge: ADMIN_SESSION_SECONDS,
   });
 }
 
@@ -44,10 +50,79 @@ export async function clearAdminCookie() {
 
 export async function isAdmin() {
   if (!adminEnabled()) return false;
-  const v = (await cookies()).get(COOKIE)?.value;
-  if (!v) return false;
-  const [issued, sig] = v.split(".");
-  if (!issued || !sig) return false;
-  const expected = sign(issued);
-  return sig.length === expected.length && timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+  const value = (await cookies()).get(COOKIE)?.value;
+  const match = value?.match(/^(\d{13})\.([A-Za-z0-9_-]{43})$/);
+  if (!match) return false;
+  const [, issued, signature] = match;
+  const age = Date.now() - Number(issued);
+  if (age < 0 || age >= ADMIN_SESSION_SECONDS * 1000) return false;
+  return timingSafeEqual(Buffer.from(signature), Buffer.from(sign(issued)));
+}
+
+function mentorPassword(slug: string) {
+  const suffix = slug.replace(/-/g, "_").toUpperCase();
+  return process.env[`MENTOR_LOGIN_PASSWORD_${suffix}`];
+}
+
+function mentorSessionKey() {
+  return process.env.MENTOR_LOGIN_SECRET || process.env.ADMIN_SECRET;
+}
+
+export function mentorLoginEnabled(slug: string) {
+  return Boolean(mentorSessionKey() && mentorPassword(slug));
+}
+
+export function checkMentorPassword(slug: string, input: string) {
+  return passwordMatches(input, mentorPassword(slug));
+}
+
+function signMentorSession(slug: string, expires: string) {
+  const key = mentorSessionKey();
+  const configuredPassword = mentorPassword(slug);
+  if (!key || !configuredPassword) return null;
+  return createHmac("sha256", key)
+    .update(JSON.stringify(["mentor-password-login", slug, configuredPassword, expires]))
+    .digest("base64url");
+}
+
+export async function setMentorSession(mentor: Mentor) {
+  const expires = String(Math.floor(Date.now() / 1000) + MENTOR_SESSION_SECONDS);
+  const signature = signMentorSession(mentor.slug, expires);
+  if (!signature) throw new Error("Mentor password sign-in is missing its configuration");
+  (await cookies()).set(MENTOR_COOKIE, `${mentor.slug}.${expires}.${signature}`, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/mentoring",
+    maxAge: MENTOR_SESSION_SECONDS,
+  });
+}
+
+export async function clearMentorSession() {
+  (await cookies()).delete({ name: MENTOR_COOKIE, path: "/mentoring" });
+}
+
+async function signedInMentor() {
+  if (!mentorSessionKey()) return null;
+  const cookie = (await cookies()).get(MENTOR_COOKIE)?.value;
+  const match = cookie?.match(/^([a-z0-9-]+)\.(\d{10,})\.([A-Za-z0-9_-]{43})$/);
+  if (!match) return null;
+  const [, slug, expires, signature] = match;
+  const mentor = findMentor(slug);
+  if (!mentor || Number(expires) <= Math.floor(Date.now() / 1000)) return null;
+  const expected = signMentorSession(slug, expires);
+  return expected && timingSafeEqual(Buffer.from(signature), Buffer.from(expected)) ? mentor : null;
+}
+
+type ManagementAccess = { role: "admin" } | { role: "mentor"; mentor: Mentor };
+
+export async function managementAccess(): Promise<ManagementAccess | null> {
+  const mentor = await signedInMentor();
+  if (mentor) return { role: "mentor", mentor };
+  return (await isAdmin()) ? { role: "admin" } : null;
+}
+
+export async function canManageMentor(slug: string) {
+  const access = await managementAccess();
+  return access?.role === "admin" || (access?.role === "mentor" && access.mentor.slug === slug);
 }

@@ -1,17 +1,42 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { mentors } from "@/content/mentors";
+import { mentorLoginOptions, mentors } from "@/content/mentors";
+import { managementAccess } from "@/lib/mentoring/auth";
+import { MentorLoginForm } from "../MentorLoginForm";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "멘토 소개 | 온에어플래닛 멘토링" };
 
-export default function MentorsPage() {
+export default async function MentorsPage() {
+  const access = await managementAccess();
+
   return (
     <main className="mx-auto max-w-6xl px-5 pt-8 md:px-8">
-      <p className="motion-kicker">멘토 소개</p>
-      <h1 className="motion-heading mt-1">
-        <span className="title-gradient">함께할 멘토를 만나 보세요</span>
-      </h1>
-      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-mute">멘토의 이력과 전문 분야를 확인하고, 일정 예약에서 가능한 시간에 매칭을 신청하세요.</p>
+      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+        <div>
+          <p className="motion-kicker">멘토 소개</p>
+          <h1 className="motion-heading mt-1">
+            <span className="title-gradient">함께할 멘토를 만나 보세요</span>
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-mute">멘토의 이력과 전문 분야를 확인하고, 일정 예약에서 가능한 시간에 매칭을 신청하세요.</p>
+        </div>
+        {access ? (
+          <Link href="/mentoring/admin" className="w-fit shrink-0 rounded-full border border-ink/15 bg-white px-4 py-2 text-sm font-bold hover:border-planet-ink hover:text-planet-ink">
+            멘토 관리
+          </Link>
+        ) : (
+          <details className="group w-full max-w-sm shrink-0 md:w-72">
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-2 rounded-full border border-ink/15 bg-white px-4 py-2 text-sm font-bold hover:border-planet-ink hover:text-planet-ink md:ml-auto [&::-webkit-details-marker]:hidden">
+              멘토 로그인
+              <span aria-hidden="true" className="text-mute group-open:hidden">+</span>
+              <span aria-hidden="true" className="hidden text-mute group-open:inline">−</span>
+            </summary>
+            <div className="motion-surface mt-3 p-4">
+              <MentorLoginForm mentors={mentorLoginOptions} />
+            </div>
+          </details>
+        )}
+      </div>
 
       <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {mentors.map((m) => (
@@ -41,7 +66,7 @@ export default function MentorsPage() {
                 <Link href={`/mentoring/mentors/${m.slug}`} className="flex-1 rounded-full border border-ink/15 bg-white py-2.5 text-center text-sm font-bold hover:border-planet-ink hover:text-planet-ink">
                   프로필 보기
                 </Link>
-                <Link href={`/mentoring/schedule?mentor=${m.slug}`} className="flex-1 rounded-full bg-ink py-2.5 text-center text-sm font-bold text-white hover:bg-planet-ink">
+                <Link href={`/mentoring/mentors/${m.slug}?sheet=schedule`} className="flex-1 rounded-full bg-ink py-2.5 text-center text-sm font-bold text-white hover:bg-planet-ink">
                   일정 예약 →
                 </Link>
               </div>

@@ -1,10 +1,9 @@
 /**
  * 메인 사이트(/, 기업형 모션그래픽)의 콘텐츠.
- * 사실 정보(서비스, 진행 과정, 기관 이력, 연락처)는 모두 src/content/site.ts에서 가져온다.
+ * 사실 정보(서비스, 진행 과정, 연락처)는 src/content/site.ts에서 가져온다.
  * 이 파일에는 기업형 어조의 문장과 장면 구성만 둔다. 숫자·고객사·성과를 새로 만들지 않는다.
  */
-import { brand, institutionRecords, person, process, proof, specialties } from "@/content/site";
-import { insights as siteInsights, person as sitePerson } from "@/content/site";
+import { brand, insights as siteInsights, person, process, specialties } from "@/content/site";
 
 export { brand };
 
@@ -60,20 +59,6 @@ export const mvpBuild = {
   checks: ["시작 화면", "핵심 기능 하나", "예외 상황 처리", "완료 상태 확인"],
 };
 
-/** 5. 기관 활동 — 대표로 운영한 회사와 기관 멘토링·강의 이력 (평가·심사 활동은 공개하지 않는다) */
-export const network = {
-  title: "기관 활동",
-  startups: proof.startups,
-  mentoring: institutionRecords.mentoring,
-  lecture: institutionRecords.lecture,
-};
-
-export const leader = {
-  name: person.name,
-  role: person.role,
-  body: person.body,
-};
-
 export const cta = {
   title: ["첫 상담에서", "검증할 순서를 정합니다."],
   body: "현재 단계와 가장 막히는 일을 알려 주세요. 인터뷰 기록, IR 덱 또는 데모가 있다면 함께 보내 주세요.",
@@ -81,13 +66,14 @@ export const cta = {
   subject: "온에어플래닛 프로젝트 문의",
 };
 
+export const mentorProfileHref = `/mentoring/mentors/${person.slug}`;
+
 export const chapters = [
   { id: "m-intro", label: "처음", nav: false },
   { id: "m-problem", label: "첫 상담", nav: false },
   { id: "m-method", label: "진행 과정", nav: true },
   { id: "m-practice", label: "지원 분야", nav: true },
   { id: "m-guides", label: "실무 가이드", nav: true },
-  { id: "m-network", label: "멘토 이력", nav: true },
   { id: "m-contact", label: "문의", nav: false },
 ] as const;
 
@@ -122,7 +108,7 @@ export const guides = specialties.map((s) => ({
   summary: s.guide.summary,
   points: [...s.guide.points],
   source: s.guide.source,
-  reference: s.reference,
+  reference: s.id === "vibe-coding" ? s.reference : undefined,
 }));
 
 export const resources = {
@@ -132,5 +118,3 @@ export const resources = {
   videos: siteInsights.videos.map((v) => ({ ...v })),
   businessPlan: siteInsights.businessPlan,
 };
-
-export const research = sitePerson.research;

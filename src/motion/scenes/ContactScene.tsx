@@ -1,8 +1,7 @@
 "use client";
 
-import { brand, cta, leader, research } from "../content";
+import { brand, cta } from "../content";
 import { gsap, useScene } from "../engine";
-import { BrandLogo } from "@/components/ui/LogoMark";
 
 /** 실무 가이드 카드의 위쪽 띠: 홀로그램 색 + 점 무늬 + 큰 흰 글자 */
 function HoloBand({ label }: { label: string }) {
@@ -16,7 +15,7 @@ function HoloBand({ label }: { label: string }) {
   );
 }
 
-/** 운영자 소개와 첫 상담으로 이어지는 문의 영역 */
+/** 첫 상담으로 이어지는 문의 영역 */
 export function ContactScene() {
   const ref = useScene((root) => {
     const q = gsap.utils.selector(root);
@@ -41,26 +40,7 @@ export function ContactScene() {
 
   return (
     <section id="m-contact" ref={ref} className="relative overflow-hidden pt-24 pb-10">
-      <div className="grid items-start gap-6 px-6 md:px-14 lg:grid-cols-[0.82fr_1.18fr] lg:px-20">
-        <div data-up className="motion-surface overflow-hidden">
-          {/* 실무 가이드 카드와 같은 홀로그램 띠 + 흰 글자 하나 */}
-          <HoloBand label="MENTOR" />
-          <div className="px-6 pt-6 md:px-8 md:pt-7">
-            <p className="motion-kicker">멘토 소개</p>
-            <div className="mt-4 flex items-center gap-5">
-              <BrandLogo className="w-28 shrink-0 md:w-32" />
-              <div>
-                <p className="text-2xl font-black tracking-tight">{leader.name}</p>
-                <p className="text-sm font-semibold text-planet-ink">{leader.role}</p>
-              </div>
-            </div>
-          </div>
-          <div className="px-6 pt-4 pb-6 md:px-8 md:pb-8">
-            <p className="text-base leading-relaxed text-mute">{leader.body}</p>
-            <p className="mt-3 rounded-xl bg-sky-1/80 px-4 py-3 text-sm leading-relaxed text-ink/80">{research}</p>
-          </div>
-        </div>
-
+      <div className="mx-auto max-w-5xl px-6 md:px-14">
         <div className="motion-surface overflow-hidden">
           <HoloBand label="CONTACT" />
           <div className="px-6 pt-7 pb-5 md:px-10 md:pt-9 md:pb-6">
@@ -73,30 +53,30 @@ export function ContactScene() {
             </h2>
           </div>
           <div className="px-6 pb-6 md:px-10 md:pb-10">
-          <p data-up className="max-w-lg text-base leading-relaxed text-mute">{cta.body}</p>
-          <div data-up className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <a
-              href={`tel:${brand.phone.replace(/\./g, "")}`}
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-ink/15 bg-white px-5 py-3 text-base font-bold tabular-nums transition-colors hover:border-planet-ink hover:text-planet-ink"
-            >
-              <span aria-hidden="true">☎</span>
-              {brand.phone}
-            </a>
-            <a
-              href={`mailto:${brand.email}`}
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-ink/15 bg-white px-5 py-3 text-base font-bold transition-colors hover:border-planet-ink hover:text-planet-ink"
-            >
-              <span aria-hidden="true">✉</span>
-              {brand.email}
-            </a>
-            <a
-              href={mail}
-              className="inline-flex items-center justify-center gap-3 rounded-full bg-ink px-6 py-3 text-base font-bold text-white transition-colors hover:bg-planet-ink"
-            >
-              {cta.button}
-              <span aria-hidden="true">→</span>
-            </a>
-          </div>
+            <p data-up className="max-w-lg text-base leading-relaxed text-mute">{cta.body}</p>
+            <div data-up className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <a
+                href={`tel:${brand.phone.replace(/\./g, "")}`}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-ink/15 bg-white px-5 py-3 text-base font-bold tabular-nums transition-colors hover:border-planet-ink hover:text-planet-ink"
+              >
+                <span aria-hidden="true">☎</span>
+                {brand.phone}
+              </a>
+              <a
+                href={`mailto:${brand.email}`}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-ink/15 bg-white px-5 py-3 text-base font-bold transition-colors hover:border-planet-ink hover:text-planet-ink"
+              >
+                <span aria-hidden="true">✉</span>
+                {brand.email}
+              </a>
+              <a
+                href={mail}
+                className="inline-flex items-center justify-center gap-3 rounded-full bg-ink px-6 py-3 text-base font-bold text-white transition-colors hover:bg-planet-ink"
+              >
+                {cta.button}
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
           </div>
         </div>
       </div>

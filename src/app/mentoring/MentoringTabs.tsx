@@ -11,7 +11,7 @@ const TABS = [
 /** 멘토링 하위 메뉴: 멘토 소개 | 일정 예약 */
 export function MentoringTabs() {
   const path = usePathname();
-  if (path.startsWith("/mentoring/admin") || path.startsWith("/mentoring/request")) return null;
+  if (path === "/mentoring/login" || path.startsWith("/mentoring/admin") || path.startsWith("/mentoring/request")) return null;
   return (
     <nav className="mx-auto flex max-w-6xl gap-2 px-5 pt-5 md:px-8" aria-label="멘토링 메뉴">
       {TABS.map((t) => {

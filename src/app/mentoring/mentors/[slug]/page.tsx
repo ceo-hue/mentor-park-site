@@ -1,22 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { findMentor, mentors } from "@/content/mentors";
-import { institutionRecords, proof, specialties } from "@/content/site";
+import { findMentor } from "@/content/mentors";
+import { specialties } from "@/content/site";
+import { InstitutionActivity } from "../InstitutionActivity";
+import { SHEET_COLOR, SheetTabs, type Sheet } from "../SheetTabs";
+import { ScheduleSheet } from "../../ScheduleSheet";
 
-export function generateStaticParams() {
-  return mentors.map((m) => ({ slug: m.slug }));
-}
+// 일정 시트는 예약 상태가 바로 보여야 하므로 매번 새로 그린다
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const m = findMentor((await params).slug);
   return { title: m ? `${m.name} 멘토 | 온에어플래닛 멘토링` : "멘토 | 온에어플래닛 멘토링" };
 }
 
-export default async function MentorProfilePage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function MentorProfilePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ sheet?: string | string[] }>;
+}) {
   const m = findMentor((await params).slug);
   if (!m) notFound();
   const p = m.profile;
+  const sheet: Sheet = (await searchParams).sheet === "schedule" ? "schedule" : "profile";
 
   return (
     <main className="mx-auto max-w-6xl px-5 pt-6 md:px-8">
@@ -24,8 +33,31 @@ export default async function MentorProfilePage({ params }: { params: Promise<{ 
         ← 멘토 목록
       </Link>
 
+      <div className="mt-3">
+        <SheetTabs mentor={m.slug} mentorName={m.name} active={sheet} />
+      </div>
+
+      {sheet === "schedule" ? (
+        <section aria-label={`${m.name} 멘토링 일정`} className={`rounded-b-3xl rounded-tr-3xl border border-t-4 border-ink/15 ${SHEET_COLOR.schedule.line} bg-white/60 p-3 sm:p-5`}>
+          <div className="holo relative mb-4 flex min-h-24 items-end justify-between gap-4 overflow-hidden rounded-2xl px-5 pb-3 pt-4 md:min-h-28 md:px-7">
+            <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />
+            <span aria-hidden="true" className="relative font-display text-[clamp(2.75rem,7vw,5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">SCHEDULE</span>
+            <span className="relative flex items-center gap-3 rounded-2xl bg-white/85 py-1.5 pl-1.5 pr-4 shadow-sm backdrop-blur">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={m.photo} alt="" width={600} height={800} className="h-12 w-9 rounded-lg object-cover" />
+              <span>
+                <b className="block text-sm">{m.name} 멘토</b>
+                <span className="text-[11px] font-semibold text-mute">멘토링 일정 · 1시간 단위</span>
+              </span>
+            </span>
+          </div>
+          <ScheduleSheet mentor={m} from="sheet" />
+        </section>
+      ) : (
+      <div className={`rounded-b-3xl rounded-tr-3xl border border-t-4 border-ink/15 ${SHEET_COLOR.profile.line} bg-white/60 p-3 pb-6 sm:p-5 sm:pb-8`}>
+
       {/* 멘토 프로필 */}
-      <section className="motion-surface mt-3 overflow-hidden">
+      <section className="motion-surface overflow-hidden">
         <div className="holo relative flex h-24 items-end overflow-hidden px-6 pb-3 md:h-28 md:px-8" aria-hidden="true">
           <span className="font-display text-[clamp(3.25rem,8vw,5.5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">PROFILE</span>
           <span className="dots absolute inset-0 opacity-40" />
@@ -43,9 +75,7 @@ export default async function MentorProfilePage({ params }: { params: Promise<{ 
             </h1>
             <p className="mt-2 text-lg font-extrabold text-planet-ink">{m.title}</p>
             <p className="mt-3 text-sm leading-relaxed text-mute">{m.summary}</p>
-            <Link href={`/mentoring/schedule?mentor=${m.slug}`} className="mt-5 inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white hover:bg-planet-ink">
-              이 멘토와 일정 예약하기 →
-            </Link>
+            {p?.research && <p className="mt-3 text-sm leading-relaxed text-mute">{p.research}</p>}
           </div>
           {p && (
             <dl className="grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-1.5 text-sm">
@@ -114,73 +144,76 @@ export default async function MentorProfilePage({ params }: { params: Promise<{ 
       )}
 
       {p && (
-        <section className="mt-14 grid gap-4 lg:grid-cols-2">
-          <div className="space-y-4">
-            {p.startups && (
+        <section id="mentor-history" aria-labelledby="mentor-history-heading" className="mt-14 scroll-mt-24">
+          <h2 id="mentor-history-heading" className="motion-heading"><span className="title-gradient">멘토 이력</span></h2>
+          <div className="mt-5 grid gap-4 lg:grid-cols-2">
+            <div className="space-y-4">
+              {p.startups && (
+                <div className="motion-surface p-5">
+                  <h3 className="motion-kicker">창업 이력</h3>
+                  <ul className="mt-2 space-y-2">
+                    {p.startups.map((s, i) => (
+                      <li key={s.org} className="relative overflow-hidden rounded-xl bg-sky-0 py-2.5 pl-5 pr-3">
+                        <span className={`absolute inset-y-0 left-0 w-1.5 ${i === 0 ? "bg-gradient-to-b from-[#3a74e0] via-[#7454f0] to-[#1595ad]" : "bg-ink/10"}`} />
+                        <p className="font-mono text-[11px] text-mute">
+                          {s.period} · {s.field}
+                        </p>
+                        <p className="font-black">
+                          {s.org} <span className="ml-1 text-sm font-bold text-planet-ink">{s.role}</span>
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <div className="motion-surface p-5">
-                <p className="motion-kicker">창업 이력</p>
-                <ul className="mt-2 space-y-2">
-                  {proof.startups.map((s, i) => (
-                    <li key={s.org} className="relative overflow-hidden rounded-xl bg-sky-0 py-2.5 pl-5 pr-3">
-                      <span className={`absolute inset-y-0 left-0 w-1.5 ${i === 0 ? "bg-gradient-to-b from-[#3a74e0] via-[#7454f0] to-[#1595ad]" : "bg-ink/10"}`} />
-                      <p className="font-mono text-[11px] text-mute">
-                        {s.period} · {s.field}
-                      </p>
-                      <p className="font-black">
-                        {s.org} <span className="ml-1 text-sm font-bold text-planet-ink">{s.role}</span>
-                      </p>
+                <h3 className="motion-kicker">학력 · 자격</h3>
+                <ul className="mt-2 divide-y divide-ink/10 text-sm">
+                  {p.education.map((e) => (
+                    <li key={e.name} className="flex flex-wrap justify-between gap-x-3 py-2">
+                      <span className="font-mono text-xs text-mute">{e.period}</span>
+                      <span className="flex-1 font-bold">{e.name}</span>
+                      <span className="text-xs font-bold text-planet-ink">{e.note}</span>
+                    </li>
+                  ))}
+                </ul>
+                <h3 className="motion-kicker mt-4">스타트업 멘토 풀 등록</h3>
+                <ul className="mt-2 divide-y divide-ink/10 text-sm">
+                  {p.pools.map((x) => (
+                    <li key={x.org + x.role} className="flex flex-wrap gap-x-3 py-2">
+                      <span className="w-24 font-mono text-xs text-mute">{x.period}</span>
+                      <span>
+                        <b>{x.org}</b> <span className="text-mute">· {x.role}</span>
+                      </span>
                     </li>
                   ))}
                 </ul>
               </div>
-            )}
+            </div>
             <div className="motion-surface p-5">
-              <p className="motion-kicker">학력 · 자격</p>
+              <h3 className="motion-kicker">주요 경력</h3>
               <ul className="mt-2 divide-y divide-ink/10 text-sm">
-                {p.education.map((e) => (
-                  <li key={e.name} className="flex flex-wrap justify-between gap-x-3 py-2">
-                    <span className="font-mono text-xs text-mute">{e.period}</span>
-                    <span className="flex-1 font-bold">{e.name}</span>
-                    <span className="text-xs font-bold text-planet-ink">{e.note}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="motion-kicker mt-4">스타트업 멘토 풀 등록</p>
-              <ul className="mt-2 divide-y divide-ink/10 text-sm">
-                {p.pools.map((x) => (
-                  <li key={x.org + x.role} className="flex flex-wrap gap-x-3 py-2">
-                    <span className="w-24 font-mono text-xs text-mute">{x.period}</span>
+                {p.career.map((c) => (
+                  <li key={c.org + c.period} className="grid grid-cols-[1fr_auto] gap-x-3 py-2.5">
                     <span>
-                      <b>{x.org}</b> <span className="text-mute">· {x.role}</span>
+                      <span className="block font-mono text-[11px] text-mute">{c.period}</span>
+                      <b>{c.org}</b> <span className="text-mute">· {c.duty}</span>
                     </span>
+                    <span className="self-end text-xs font-bold text-planet-ink">{c.pos}</span>
                   </li>
                 ))}
               </ul>
+              {p.records && (
+                <a href="#institution-activity" className="mt-5 flex items-center justify-between rounded-2xl bg-sky-0 px-4 py-3 text-sm font-bold text-planet-ink hover:bg-sky-1">
+                  기관 멘토링·강의 이력 보기 <span aria-hidden="true">↓</span>
+                </a>
+              )}
             </div>
           </div>
-          <div className="motion-surface p-5">
-            <p className="motion-kicker">주요 경력</p>
-            <ul className="mt-2 divide-y divide-ink/10 text-sm">
-              {p.career.map((c) => (
-                <li key={c.org + c.period} className="grid grid-cols-[1fr_auto] gap-x-3 py-2.5">
-                  <span>
-                    <span className="block font-mono text-[11px] text-mute">{c.period}</span>
-                    <b>{c.org}</b> <span className="text-mute">· {c.duty}</span>
-                  </span>
-                  <span className="self-end text-xs font-bold text-planet-ink">{c.pos}</span>
-                </li>
-              ))}
-            </ul>
-            {p.records && (
-              <Link href="/#m-network" className="mt-5 flex items-center justify-between rounded-2xl bg-sky-0 px-4 py-3 text-sm font-bold text-planet-ink hover:bg-sky-1">
-                <span>
-                  기관 멘토링 {institutionRecords.mentoring.length}건 · 기관 강의 {institutionRecords.lecture.length}건 전체 보기
-                </span>
-                <span aria-hidden="true">→</span>
-              </Link>
-            )}
-          </div>
+          {p.records && <InstitutionActivity records={p.records} />}
         </section>
+      )}
+      </div>
       )}
     </main>
   );

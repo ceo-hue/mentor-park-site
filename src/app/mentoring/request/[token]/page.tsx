@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getStore } from "@/lib/mentoring/store";
 import { STATUS_LABEL, dateLabel, slotLabel } from "@/lib/mentoring/config";
+import { MeetingModeBadge } from "../../MeetingModeBadge";
 import { defaultMentor, findMentor } from "@/content/mentors";
 
 export const dynamic = "force-dynamic";
@@ -38,9 +39,10 @@ export default async function RequestStatusPage({ params }: { params: Promise<{ 
           <h1 className="mt-4 text-2xl font-black">
             {dateLabel(b.date)} · {slotLabel(b.hour)}
           </h1>
-          <p className="mt-1 text-sm text-mute">
-            <b className="text-ink">{mentor.name} 멘토</b> · {b.name} · {b.org}
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-mute">
+            <p><b className="text-ink">{mentor.name} 멘토</b> · {b.name} · {b.org}</p>
+            <MeetingModeBadge mode={b.meeting_mode} />
+          </div>
 
           {(b.status === "requested" || b.status === "confirmed") && (
             <ol className="mt-6 grid grid-cols-3 gap-2">
@@ -56,6 +58,38 @@ export default async function RequestStatusPage({ params }: { params: Promise<{ 
           {b.status === "requested" && <p className="mt-5 text-sm leading-relaxed text-mute">멘토가 일정을 확인하고 있습니다. 확정되면 {b.email}로 알려 드립니다.</p>}
           {b.status === "confirmed" && <p className="mt-5 text-sm leading-relaxed">예약이 확정되었습니다. 이 시간에 뵙겠습니다.</p>}
           {b.status === "declined" && <p className="mt-5 text-sm leading-relaxed">신청하신 시간에는 진행이 어렵습니다. 다른 가능한 시간으로 다시 신청해 주세요.</p>}
+          {b.status === "confirmed" && (b.meeting_place || b.meeting_link) && (
+            <div className="mt-5 overflow-hidden rounded-2xl border border-planet/30">
+              <p className="bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] px-4 py-2 font-mono text-[11px] font-semibold tracking-[0.16em] text-white">MEETING · 진행 정보</p>
+              <dl className="grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-3 p-4 text-sm">
+                {b.meeting_place && (
+                  <>
+                    <dt className="font-bold text-mute">대면 장소</dt>
+                    <dd>
+                      <b className="block">{b.meeting_place}</b>
+                      <a href={`https://map.naver.com/p/search/${encodeURIComponent(b.meeting_place)}`} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-bold text-planet-ink underline underline-offset-4">
+                        지도에서 보기 ↗
+                      </a>
+                    </dd>
+                  </>
+                )}
+                {b.meeting_link && (
+                  <>
+                    <dt className="font-bold text-mute">접속 링크</dt>
+                    <dd className="min-w-0">
+                      <a href={b.meeting_link} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-full bg-ink px-4 py-2 text-sm font-bold text-white hover:bg-planet-ink">
+                        비대면 멘토링 접속하기 ↗
+                      </a>
+                      <span className="mt-1 block break-all font-mono text-[11px] text-mute">{b.meeting_link}</span>
+                    </dd>
+                  </>
+                )}
+              </dl>
+            </div>
+          )}
+          {b.status === "requested" && b.meeting_mode && (
+            <p className="mt-3 text-xs text-mute">확정되면 {b.meeting_mode === "in_person" ? "만날 장소" : "접속 링크"}를 이 페이지와 메일로 알려 드립니다.</p>
+          )}
           {b.mentor_note && <p className="mt-4 whitespace-pre-wrap rounded-xl bg-sky-0 p-4 text-sm">{b.mentor_note}</p>}
 
           {b.message && (

@@ -14,7 +14,7 @@ export default function MentoringLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-svh bg-sky-0 text-ink">
       <ScrollUnlock />
-      <header className="sticky top-0 z-40 border-b border-ink/5 bg-sky-0/85 backdrop-blur-md">
+      <header id="mentoring-site-header" className="sticky top-0 z-40 border-b border-ink/5 bg-sky-0/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 md:h-20 md:px-8">
           <Link href="/" aria-label={`${brand.nameKo} 홈`}>
             <BrandLogo className="w-28 md:w-[8.5rem]" />

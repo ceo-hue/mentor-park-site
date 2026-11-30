@@ -2,64 +2,85 @@
 
 import { useActionState, useMemo, useState } from "react";
 import { requestBooking, type FormState } from "./actions";
-import { SLOT_HOURS, dateLabel, slotLabel, type Slot } from "@/lib/mentoring/config";
+import { dateLabel, MEETING_MODE_LABEL, slotLabel, type MeetingMode, type Slot } from "@/lib/mentoring/config";
+import { MeetingModeBadge, MEETING_MODE_COLORS } from "./MeetingModeBadge";
 
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
-const STATE_LABEL = { open: "신청 가능", pending: "신청 중", booked: "예약 완료" } as const;
+const STATE_LABEL = { open: "신청 가능", pending: "확인 중", booked: "예약 완료" } as const;
+const shortDate = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}(${DOW[new Date(`${d}T00:00:00`).getDay()]})`;
+const monthLabel = (month: string) => `${month.slice(0, 4)}년 ${Number(month.slice(5))}월`;
+const preferredDate = (slots: Slot[]) => slots.find((slot) => slot.state === "open")?.date ?? slots[0]?.date ?? null;
+const MONTH_BUTTON = "grid h-9 w-9 place-items-center rounded-full border border-ink/10 bg-white text-2xl leading-none text-ink transition-colors enabled:hover:border-planet-ink enabled:hover:text-planet-ink disabled:opacity-35";
+const FIELD_INPUT = "mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-base outline-none focus:border-planet-ink focus:ring-2 focus:ring-planet-ink/20";
 
 export function BookingPanel({ mentor, mentorName, slots }: { mentor: string; mentorName: string; slots: Slot[] }) {
-  // 날짜별 칸
   const byDate = useMemo(() => {
     const m = new Map<string, Slot[]>();
     for (const s of slots) m.set(s.date, [...(m.get(s.date) ?? []), s]);
     return m;
   }, [slots]);
   const months = useMemo(() => Array.from(new Set(slots.map((s) => s.date.slice(0, 7)))).sort(), [slots]);
-  const firstOpenDate = slots.find((s) => s.state === "open")?.date ?? slots[0]?.date ?? null;
-
-  const [month, setMonth] = useState(firstOpenDate?.slice(0, 7) ?? months[0] ?? "");
-  const [date, setDate] = useState<string | null>(firstOpenDate);
+  const firstDate = preferredDate(slots);
+  const [month, setMonth] = useState(firstDate?.slice(0, 7) ?? "");
+  const [date, setDate] = useState(firstDate);
   const [hour, setHour] = useState<number | null>(null);
   const [state, action, pending] = useActionState<FormState, FormData>(requestBooking, {});
 
   if (!months.length) {
     return (
-      <div className="motion-surface p-8 text-center">
-        <p className="text-lg font-black">지금은 {mentorName} 멘토의 열린 일정이 없습니다</p>
-        <p className="mt-2 text-sm text-mute">새 일정이 열리면 이 페이지에 표시됩니다.</p>
-      </div>
+      <section className="rounded-3xl border border-ink/10 bg-white p-6 sm:p-8">
+        <h2 className="text-lg font-bold">아직 예약 가능한 일정이 없습니다</h2>
+        <p className="mt-1.5 text-sm leading-relaxed text-mute">{mentorName} 멘토가 새 일정을 열면 이곳에서 확인할 수 있습니다.</p>
+      </section>
     );
   }
 
-  const [y, m] = month.split("-").map(Number);
+  const visibleMonth = months.includes(month) ? month : (firstDate?.slice(0, 7) ?? months[0]);
+  const monthIndex = months.indexOf(visibleMonth);
+  const previousMonth = months[monthIndex - 1];
+  const nextMonth = months[monthIndex + 1];
+  const [y, m] = visibleMonth.split("-").map(Number);
   const firstDow = new Date(y, m - 1, 1).getDay();
   const days = new Date(y, m, 0).getDate();
-  const daySlots = date ? (byDate.get(date) ?? []) : [];
+  const activeDate = date?.startsWith(visibleMonth) && byDate.has(date)
+    ? date
+    : preferredDate(slots.filter((slot) => slot.date.startsWith(visibleMonth)));
+  const daySlots = activeDate ? (byDate.get(activeDate) ?? []) : [];
+  const activeSlot = date === activeDate ? daySlots.find((slot) => slot.hour === hour && slot.state === "open") : undefined;
+
+  function moveToMonth(target: string) {
+    setMonth(target);
+    setDate(preferredDate(slots.filter((slot) => slot.date.startsWith(target))));
+    setHour(null);
+  }
+
+  const openDates = Array.from(byDate.entries())
+    .filter(([d, list]) => d.startsWith(visibleMonth) && list.some((slot) => slot.state === "open"))
+    .map(([d]) => d)
+    .sort();
+  const pickDate = (d: string) => {
+    setDate(d);
+    setHour(null);
+  };
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1.05fr_1fr]">
-      {/* 달력 */}
-      <div className="motion-surface p-5 md:p-6">
-        <div className="flex items-center justify-between">
-          <p className="font-display text-3xl leading-none text-planet">
+    <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <section aria-labelledby="booking-date" className="rounded-3xl border border-ink/10 bg-white p-4 sm:p-6">
+        <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-planet-ink">STEP 01 · 날짜 선택</p>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <h2 id="booking-date" aria-live="polite" className="font-display text-4xl leading-none text-planet sm:text-5xl">
             {y}. {String(m).padStart(2, "0")}
-          </p>
-          {months.length > 1 && (
-            <div className="flex gap-1.5">
-              {months.map((mo) => (
-                <button
-                  key={mo}
-                  type="button"
-                  onClick={() => setMonth(mo)}
-                  className={`rounded-full px-3 py-1 text-xs font-bold ${mo === month ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute"}`}
-                >
-                  {Number(mo.slice(5))}월
-                </button>
-              ))}
-            </div>
-          )}
+          </h2>
+          <div className="flex gap-1.5">
+            <button type="button" onClick={() => moveToMonth(previousMonth)} disabled={pending || !previousMonth} aria-label={previousMonth ? `${monthLabel(previousMonth)} 보기` : "이전 달"} className={MONTH_BUTTON}>
+              <span aria-hidden="true">‹</span>
+            </button>
+            <button type="button" onClick={() => moveToMonth(nextMonth)} disabled={pending || !nextMonth} aria-label={nextMonth ? `${monthLabel(nextMonth)} 보기` : "다음 달"} className={MONTH_BUTTON}>
+              <span aria-hidden="true">›</span>
+            </button>
+          </div>
         </div>
-        <div className="mt-4 grid grid-cols-7 gap-1.5 text-center font-mono text-[11px] text-mute">
+        <div className="mt-4 grid grid-cols-7 gap-1.5 text-center font-mono text-[11px] font-semibold text-mute">
           {DOW.map((d, i) => (
             <div key={d} className={i === 0 ? "text-[#c95b5b]" : i === 6 ? "text-[#4a6fb5]" : ""}>
               {d}
@@ -68,16 +89,18 @@ export function BookingPanel({ mentor, mentorName, slots }: { mentor: string; me
         </div>
         <div className="mt-1.5 grid grid-cols-7 gap-1.5">
           {Array.from({ length: firstDow }, (_, i) => (
-            <div key={`e${i}`} />
+            <div key={`e${i}`} aria-hidden="true" />
           ))}
           {Array.from({ length: days }, (_, i) => {
-            const d = `${month}-${String(i + 1).padStart(2, "0")}`;
-            const s = byDate.get(d);
-            const open = s?.filter((x) => x.state === "open").length ?? 0;
-            const selected = d === date;
-            if (!s)
+            const d = `${visibleMonth}-${String(i + 1).padStart(2, "0")}`;
+            const dow = (firstDow + i) % 7;
+            const dowTone = dow === 0 ? "text-[#c95b5b]" : dow === 6 ? "text-[#4a6fb5]" : "text-[#8a93a8]";
+            const slotsForDate = byDate.get(d);
+            const open = slotsForDate?.filter((slot) => slot.state === "open").length ?? 0;
+            const selected = d === activeDate;
+            if (!slotsForDate)
               return (
-                <div key={d} className="grid h-14 place-items-start rounded-xl bg-white/60 p-1.5 font-mono text-xs text-mute/60">
+                <div key={d} aria-hidden="true" className={`h-14 rounded-xl bg-sky-0 p-1.5 font-mono text-xs font-semibold sm:h-16 ${dowTone}`}>
                   {i + 1}
                 </div>
               );
@@ -85,122 +108,193 @@ export function BookingPanel({ mentor, mentorName, slots }: { mentor: string; me
               <button
                 key={d}
                 type="button"
-                onClick={() => {
-                  setDate(d);
-                  setHour(null);
-                }}
-                className={`relative h-14 rounded-xl p-1.5 text-left transition ${
+                disabled={pending}
+                aria-label={`${dateLabel(d)} ${open ? `신청 가능한 시간 ${open}개` : "마감"}`}
+                aria-pressed={selected}
+                onClick={() => pickDate(d)}
+                className={`relative h-14 rounded-xl p-1.5 text-left transition sm:h-16 ${
                   selected
-                    ? "bg-ink text-white shadow-lg"
+                    ? "bg-ink text-white shadow-lg ring-2 ring-planet-soft ring-offset-2"
                     : open
                       ? "bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] text-white shadow-[0_8px_16px_-10px_rgba(58,116,224,0.9)] hover:brightness-110"
                       : "bg-sky-1 text-mute"
                 }`}
               >
                 <span className="font-mono text-xs font-semibold">{i + 1}</span>
-                <span className="absolute bottom-1.5 left-1.5 text-[10px] font-bold opacity-90">{open ? `${open}칸` : "마감"}</span>
+                <span className="absolute bottom-1.5 left-1.5 text-[10px] font-extrabold opacity-90">{open ? `${open}칸` : "마감"}</span>
               </button>
             );
           })}
         </div>
-        <p className="mt-3 flex flex-wrap gap-4 text-xs text-mute">
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-mute">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded bg-[#3a74e0]" /> 신청 가능한 날
+            <span aria-hidden="true" className="h-3 w-3 rounded bg-[#3a74e0]" /> 멘토 가능일
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded bg-sky-1" /> 모두 신청됨
+            <span aria-hidden="true" className="h-3 w-3 rounded bg-sky-1" /> 모두 신청됨
           </span>
-          <span>하루 4칸 · 14:00 ~ 18:00 · 1시간 단위</span>
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="h-3 w-3 rounded border border-ink/10 bg-sky-0" /> 운영 안 함
+          </span>
         </p>
-      </div>
+        {openDates.length > 0 && (
+          <div className="mt-4 border-t border-ink/10 pt-3">
+            <p className="font-mono text-[10px] font-semibold tracking-[0.16em] text-mute">{Number(visibleMonth.slice(5))}월 가능일</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {openDates.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  disabled={pending}
+                  onClick={() => pickDate(d)}
+                  className={`rounded-full border px-3 py-1 text-xs font-extrabold transition-colors ${
+                    d === activeDate ? "border-ink bg-ink text-white" : "border-planet-ink/25 bg-white text-planet-ink hover:border-planet-ink"
+                  }`}
+                >
+                  {shortDate(d)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
 
-      {/* 시간과 신청서 */}
-      <div className="motion-surface p-5 md:p-6">
-        {date ? (
+      <section aria-labelledby="booking-time" className="rounded-3xl border border-ink/10 bg-white p-4 sm:p-6">
+        <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-planet-ink">STEP 02 · 시간 선택</p>
+        {activeDate ? (
           <>
-            <p className="motion-kicker">시간 선택</p>
-            <p className="mt-1 text-xl font-black">{dateLabel(date)}</p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {SLOT_HOURS.map((h) => {
-                const s = daySlots.find((x) => x.hour === h);
-                const st = s?.state;
+            <div className="mt-3 flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+              <h2 id="booking-time" aria-live="polite" className="text-xl font-black tracking-tight">{dateLabel(activeDate)}</h2>
+              <p className="font-mono text-[11px] text-mute">KST · 1시간 단위</p>
+            </div>
+            <div className="mt-3" role="group" aria-label="하루 시간표">
+              <div className="grid grid-cols-[8.25rem_1fr_auto] gap-2 border-b-2 border-ink px-2 pb-1.5 font-mono text-[10px] font-semibold tracking-[0.12em] text-mute">
+                <span>TIME</span>
+                <span>상태</span>
+                <span>방식</span>
+              </div>
+              {daySlots.map(({ hour: h, state: st, modes }) => {
                 const can = st === "open";
-                const on = hour === h;
+                const on = activeSlot?.hour === h;
                 return (
                   <button
                     key={h}
                     type="button"
-                    disabled={!can}
-                    onClick={() => setHour(h)}
-                    className={`rounded-xl border px-3 py-2.5 text-left transition ${
-                      on ? "border-ink bg-ink text-white" : can ? "border-planet/40 bg-white hover:border-planet-ink" : "border-ink/5 bg-sky-1/70 text-mute/70"
+                    disabled={pending || !can}
+                    aria-pressed={on}
+                    onClick={() => {
+                      setDate(activeDate);
+                      setHour(h);
+                    }}
+                    className={`grid w-full grid-cols-[8.25rem_1fr_auto] items-center gap-2 border-b px-2 py-2.5 text-left transition-colors ${
+                      on ? "rounded-xl border-transparent bg-ink text-white" : can ? "border-ink/10 hover:bg-sky-0" : "cursor-not-allowed border-ink/10"
                     }`}
                   >
-                    <span className="block font-mono text-sm font-semibold">{slotLabel(h)}</span>
-                    <span className={`text-[11px] font-bold ${on ? "text-planet-soft" : can ? "text-planet-ink" : ""}`}>{st ? STATE_LABEL[st] : "운영 안 함"}</span>
+                    <span className={`whitespace-nowrap font-mono text-xs font-semibold sm:text-sm ${on ? "text-planet-soft" : can ? "text-planet-ink" : "text-mute/60 line-through"}`}>{slotLabel(h)}</span>
+                    <span className={`text-sm font-bold ${on ? "text-white" : can ? "text-ink" : "text-mute/70"}`}>{on ? "선택됨" : STATE_LABEL[st]}</span>
+                    <span className="flex flex-wrap justify-end gap-1">
+                      {can ? (
+                        modes.length ? modes.map((mode) => <MeetingModeBadge key={mode} mode={mode} />) : <MeetingModeBadge mode={null} />
+                      ) : (
+                        <span className="text-xs text-mute/60">—</span>
+                      )}
+                    </span>
                   </button>
                 );
               })}
             </div>
 
-            {hour !== null && (
-              <form action={action} className="mt-5 space-y-3 border-t border-ink/10 pt-5">
+            {activeSlot ? (
+              <form action={action} className="mt-5 space-y-4 border-t border-ink/10 pt-5" aria-labelledby="booking-application">
                 <input type="hidden" name="mentor" value={mentor} />
-                <input type="hidden" name="date" value={date} />
-                <input type="hidden" name="hour" value={hour} />
+                <input type="hidden" name="date" value={activeDate} />
+                <input type="hidden" name="hour" value={activeSlot.hour} />
                 {/* 자동 입력 방지 (사람에게는 보이지 않음) */}
                 <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
-                <p className="motion-kicker">매칭 신청서</p>
-                <p className="text-sm font-bold text-planet-ink">
-                  {mentorName} 멘토 · {dateLabel(date)} · {slotLabel(hour)}
-                </p>
+                <div>
+                  <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-planet-ink">STEP 03 · 멘토링 신청</p>
+                  <h3 id="booking-application" className="sr-only">멘토링 신청</h3>
+                  <p className="mt-2 rounded-xl bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] px-3.5 py-2.5 text-sm font-bold text-white shadow-[0_8px_16px_-10px_rgba(58,116,224,0.9)]">
+                    {mentorName} 멘토 · {dateLabel(activeDate)} · {slotLabel(activeSlot.hour)}
+                  </p>
+                </div>
+                <BookingModeField key={`${activeDate}-${activeSlot.hour}-${activeSlot.modes.join("-")}`} modes={activeSlot.modes} />
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Field name="name" label="이름" required autoComplete="name" />
-                  <Field name="org" label="소속 (회사·팀)" required autoComplete="organization" />
+                  <Field name="name" label="이름" required autoComplete="name" maxLength={40} />
+                  <Field name="org" label="소속 (회사·팀)" required autoComplete="organization" maxLength={80} />
                   <Field name="email" label="이메일" type="email" required autoComplete="email" />
-                  <Field name="phone" label="연락처" type="tel" required autoComplete="tel" placeholder="010-0000-0000" />
+                  <Field name="phone" label="연락처" type="tel" required autoComplete="tel" maxLength={30} placeholder="010-0000-0000" />
                 </div>
                 <label className="block">
-                  <span className="text-xs font-bold text-mute">신청 내용</span>
+                  <span className="text-sm font-semibold">신청 내용 <span className="text-xs font-normal text-mute">(선택)</span></span>
                   <textarea
                     name="message"
                     rows={4}
                     maxLength={2000}
-                    placeholder="사업 소개, 현재 단계, 멘토링에서 다루고 싶은 내용 (예: IR 덱 5장 피드백)"
-                    className="mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink"
+                    placeholder="멘토링에서 이야기하고 싶은 내용을 적어 주세요."
+                    className={FIELD_INPUT}
                   />
                 </label>
-                <label className="flex items-start gap-2 text-xs text-mute">
-                  <input type="checkbox" name="consent" required className="mt-0.5" />
+                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-mute">
+                  <input type="checkbox" name="consent" required className="mt-0.5 h-4 w-4 shrink-0 accent-planet-ink" />
                   <span>
                     멘토링 일정 조율과 진행 안내를 위해 이름, 소속, 이메일, 연락처, 신청 내용을 수집·이용하는 데 동의합니다. 멘토링 종료 후 1년이 지나면 파기합니다.
                   </span>
                 </label>
-                {state.error && <p className="rounded-xl bg-[#fdecec] px-3 py-2 text-sm font-semibold text-[#b33d3d]">{state.error}</p>}
+                {state.error && <p role="alert" className="rounded-xl bg-[#fdecec] px-3 py-2 text-sm font-semibold text-[#b33d3d]">{state.error}</p>}
                 <button
                   type="submit"
                   disabled={pending}
-                  className="w-full rounded-full bg-ink py-3 text-sm font-bold text-white transition-colors hover:bg-planet-ink disabled:opacity-60"
+                  className="w-full rounded-xl bg-planet-ink px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-ink disabled:opacity-60"
                 >
-                  {pending ? "신청하는 중…" : "매칭 신청하기 →"}
+                  {pending ? "신청 중…" : "멘토링 신청하기"}
                 </button>
-                <p className="text-center text-[11px] text-mute">멘토가 확정하면 예약이 완료되고 메일로 알려 드립니다.</p>
+                <p className="text-center text-xs text-mute">멘토가 확정하면 이메일로 알려 드립니다.</p>
               </form>
+            ) : (
+              <p className="mt-4 text-sm leading-relaxed text-mute">
+                {daySlots.some((slot) => slot.state === "open") ? "시간을 선택하면 신청서를 작성할 수 있습니다." : "이 날짜는 예약이 마감됐습니다. 다른 날짜를 선택해 주세요."}
+              </p>
             )}
-            {hour === null && <p className="mt-5 text-sm text-mute">신청할 시간을 선택하면 신청서가 열립니다.</p>}
           </>
         ) : (
-          <p className="text-sm text-mute">달력에서 날짜를 선택해 주세요.</p>
+          <p className="mt-4 text-sm text-mute">달력에서 날짜를 선택해 주세요.</p>
         )}
-      </div>
+      </section>
     </div>
+  );
+}
+
+function BookingModeField({ modes }: { modes: MeetingMode[] }) {
+  if (modes.length <= 1) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+        <span>멘토링 방식</span>
+        <MeetingModeBadge mode={modes[0] ?? null} />
+        {modes[0] && <input type="hidden" name="meeting_mode" value={modes[0]} />}
+      </div>
+    );
+  }
+
+  return (
+    <fieldset>
+      <legend className="text-sm font-semibold">멘토링 방식</legend>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {modes.map((mode) => (
+          <label key={mode} className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-bold ${MEETING_MODE_COLORS[mode]}`}>
+            <input type="radio" name="meeting_mode" value={mode} required className="size-4 accent-current" />
+            {MEETING_MODE_LABEL[mode]}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
 function Field({ name, label, ...rest }: { name: string; label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="block">
-      <span className="text-xs font-bold text-mute">
+      <span className="text-sm font-semibold">
         {label}
         {rest.required && <span className="text-planet-ink"> *</span>}
       </span>
@@ -208,7 +302,7 @@ function Field({ name, label, ...rest }: { name: string; label: string } & React
         name={name}
         maxLength={120}
         {...rest}
-        className="mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink"
+        className={FIELD_INPUT}
       />
     </label>
   );

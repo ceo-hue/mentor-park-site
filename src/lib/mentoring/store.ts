@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { promises as fs } from "node:fs";
+import { mkdirSync, promises as fs, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { SEED_DATES, SLOT_HOURS, todayKST, type Booking, type BookingStatus, type Slot } from "./config";
+import { allowsMeetingMode, meetingModesFor, SEED_DATES, SEED_HOURS, SLOT_HOURS, todayKST, type Booking, type BookingStatus, type MeetingMode, type Slot } from "./config";
 
 /**
  * 예약 저장소. 멘토마다(slug) 가능 시간과 신청을 따로 둔다.
@@ -10,21 +10,28 @@ import { SEED_DATES, SLOT_HOURS, todayKST, type Booking, type BookingStatus, typ
  */
 
 export class SlotTakenError extends Error {}
+export class SlotChangedError extends Error {}
 
-export type Avail = { mentor: string; date: string; hour: number };
+export type Avail = { mentor: string; date: string; hour: number } & Partial<Record<MeetingMode, boolean>>;
 
 type Store = {
+  allowMentorLoginAttempt(mentor: string, valid: boolean): Promise<boolean>;
+  getSchedulePasswordHash(mentor: string): Promise<string | null>;
+  setSchedulePasswordHash(mentor: string, passwordHash: string): Promise<void>;
   listAvailability(mentor?: string): Promise<Avail[]>;
-  setAvailability(mentor: string, date: string, hour: number, open: boolean): Promise<void>;
+  setAvailability(mentor: string, date: string, hours: readonly number[], open: boolean): Promise<void>;
+  setAvailabilityMode(mentor: string, date: string, hour: number, mode: MeetingMode, enabled: boolean): Promise<boolean>;
   listBookings(mentor?: string): Promise<Booking[]>;
   getBookingByToken(token: string): Promise<Booking | null>;
-  createBooking(input: Omit<Booking, "id" | "token" | "status" | "mentor_note" | "created_at" | "decided_at">): Promise<Booking>;
-  updateBooking(id: string, patch: Partial<Pick<Booking, "status" | "mentor_note" | "decided_at">>): Promise<Booking | null>;
+  createBooking(input: Omit<Booking, "id" | "token" | "status" | "mentor_note" | "meeting_place" | "meeting_link" | "created_at" | "decided_at">): Promise<Booking>;
+  updateBooking(id: string, patch: Partial<Pick<Booking, "status" | "mentor_note" | "meeting_place" | "meeting_link" | "decided_at">>, mentor?: string): Promise<Booking | null>;
 };
 
 const SEED_MENTOR = "park-yonggeun";
 const newToken = () => randomBytes(18).toString("base64url");
 const active = (s: BookingStatus) => s === "requested" || s === "confirmed";
+// 장소·링크 열을 추가하기 전의 행도 같은 모양으로
+const withDetails = (b: Booking): Booking => ({ ...b, meeting_place: b.meeting_place ?? "", meeting_link: b.meeting_link ?? "" });
 
 /* ---------- Supabase ---------- */
 function supabaseStore(url: string, key: string): Store {
@@ -33,29 +40,56 @@ function supabaseStore(url: string, key: string): Store {
   const req = async (pathAndQuery: string, init: RequestInit = {}) => {
     const res = await fetch(`${base}${pathAndQuery}`, { ...init, headers: { ...headers, ...(init.headers ?? {}) }, cache: "no-store" });
     if (res.status === 409) throw new SlotTakenError("slot taken");
-    if (!res.ok) throw new Error(`Supabase ${res.status}: ${await res.text()}`);
     const text = await res.text();
+    if (!res.ok) {
+      if (text.includes("mentoring_slot_changed")) throw new SlotChangedError("slot changed");
+      throw new Error(`Supabase ${res.status}: ${text}`);
+    }
     return text ? JSON.parse(text) : null;
   };
   const m = (mentor?: string) => (mentor ? `&mentor=eq.${encodeURIComponent(mentor)}` : "");
   return {
-    listAvailability: (mentor) => req(`/availability?select=mentor,date,hour${m(mentor)}&order=date.asc,hour.asc`),
-    async setAvailability(mentor, date, hour, open) {
-      if (open)
-        await req(`/availability`, { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({ mentor, date, hour }) });
-      else await req(`/availability?mentor=eq.${encodeURIComponent(mentor)}&date=eq.${date}&hour=eq.${hour}`, { method: "DELETE" });
+    async allowMentorLoginAttempt(mentor, valid) {
+      return (await req("/rpc/allow_mentor_login_attempt", {
+        method: "POST",
+        body: JSON.stringify({ p_mentor: mentor, p_valid: valid }),
+      })) === true;
     },
-    listBookings: (mentor) => req(`/bookings?select=*${m(mentor)}&order=date.asc,hour.asc,created_at.desc`),
+    async getSchedulePasswordHash(mentor) {
+      const rows = await req(`/mentor_schedule_passwords?select=password_hash${m(mentor)}&limit=1`);
+      return rows?.[0]?.password_hash ?? null;
+    },
+    async setSchedulePasswordHash(mentor, passwordHash) {
+      await req("/mentor_schedule_passwords", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates" },
+        body: JSON.stringify({ mentor, password_hash: passwordHash }),
+      });
+    },
+    listAvailability: (mentor) => req(`/availability?select=mentor,date,hour,in_person,remote${m(mentor)}&order=date.asc,hour.asc`),
+    async setAvailability(mentor, date, hours, open) {
+      if (!hours.length) return;
+      if (open)
+        await req(`/availability`, { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify(hours.map((hour) => ({ mentor, date, hour }))) });
+      else await req(`/availability?mentor=eq.${encodeURIComponent(mentor)}&date=eq.${date}&hour=in.(${hours.join(",")})`, { method: "DELETE" });
+    },
+    async setAvailabilityMode(mentor, date, hour, mode, enabled) {
+      const rows = await req(`/availability?select=hour${m(mentor)}&date=eq.${encodeURIComponent(date)}&hour=eq.${hour}`, {
+        method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ [mode]: enabled }),
+      });
+      return rows.length === 1;
+    },
+    listBookings: async (mentor) => ((await req(`/bookings?select=*${m(mentor)}&order=date.asc,hour.asc,created_at.desc`)) as Booking[]).map(withDetails),
     async getBookingByToken(token) {
       const rows = await req(`/bookings?select=*&token=eq.${encodeURIComponent(token)}&limit=1`);
-      return rows?.[0] ?? null;
+      return rows?.[0] ? withDetails(rows[0]) : null;
     },
     async createBooking(input) {
       const rows = await req(`/bookings`, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...input, token: newToken() }) });
       return rows[0];
     },
-    async updateBooking(id, patch) {
-      const rows = await req(`/bookings?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch) });
+    async updateBooking(id, patch, mentor) {
+      const rows = await req(`/bookings?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch) });
       return rows?.[0] ?? null;
     },
   };
@@ -64,60 +98,152 @@ function supabaseStore(url: string, key: string): Store {
 /* ---------- 개발용 임시 저장소 ---------- */
 type FileData = { availability: Avail[]; bookings: Booking[] };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
-async function readFile(): Promise<FileData> {
+const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
+const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
+const LOGIN_DIR = path.join(path.dirname(FILE), "mentor-login-attempts");
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const MAX_LOGIN_FAILURES = 5;
+type LoginAttempts = { started: number; failures: number };
+
+function readPrivateFile(file: string) {
   try {
-    const d: FileData = JSON.parse(await fs.readFile(FILE, "utf8"));
-    // 멘토 구분 이전에 만든 데이터는 기본 멘토로
-    d.availability = d.availability.map((a) => ({ ...a, mentor: a.mentor ?? SEED_MENTOR }));
-    d.bookings = d.bookings.map((b) => ({ ...b, mentor: b.mentor ?? SEED_MENTOR }));
-    return d;
-  } catch {
-    const seed: FileData = {
-      availability: SEED_DATES.flatMap((date) => SLOT_HOURS.map((hour) => ({ mentor: SEED_MENTOR, date, hour }))),
-      bookings: [],
-    };
-    await writeFile(seed);
-    return seed;
+    // React development traces may serialize the resolved value of an asynchronous file read.
+    return readFileSync(file, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
   }
 }
-async function writeFile(data: FileData) {
-  await fs.mkdir(path.dirname(FILE), { recursive: true });
-  await fs.writeFile(FILE, JSON.stringify(data, null, 2), "utf8");
+
+async function writePrivateFile(target: string, content: string) {
+  const temporary = `${target}.${randomUUID()}.tmp`;
+  await fs.mkdir(path.dirname(target), { recursive: true });
+  try {
+    await fs.writeFile(temporary, content, { encoding: "utf8", flag: "wx", mode: 0o600 });
+    await fs.rename(temporary, target);
+  } finally {
+    await fs.rm(temporary, { force: true });
+  }
+}
+
+// The development server can load the action and page in separate bundles of the same process.
+const devGlobal = globalThis as typeof globalThis & { onairMentoringWrites?: Map<string, Promise<unknown>> };
+
+async function withFileWrite<T>(file: string, update: () => Promise<T>) {
+  const writes = (devGlobal.onairMentoringWrites ??= new Map());
+  const pending = (writes.get(file)?.catch(() => undefined) ?? Promise.resolve()).then(update);
+  writes.set(file, pending);
+  try {
+    return await pending;
+  } finally {
+    if (writes.get(file) === pending) writes.delete(file);
+  }
+}
+
+function allowMentorLoginAttempt(mentor: string, valid: boolean) {
+  const file = path.join(LOGIN_DIR, `${encodeURIComponent(mentor)}.json`);
+  return withFileWrite(file, async () => {
+    const stored = readPrivateFile(file);
+    const previousAttempts: LoginAttempts | null = stored ? JSON.parse(stored) : null;
+    const now = Date.now();
+    const active = previousAttempts && now - previousAttempts.started < LOGIN_WINDOW_MS ? previousAttempts : null;
+    if (active && active.failures >= MAX_LOGIN_FAILURES) return false;
+
+    const next = valid ? { started: now, failures: 0 } : { started: active?.started ?? now, failures: (active?.failures ?? 0) + 1 };
+    await writePrivateFile(file, JSON.stringify(next));
+    return true;
+  });
+}
+
+function readFile(): FileData {
+  const stored = readPrivateFile(FILE);
+  if (stored !== null) {
+    const d: FileData = JSON.parse(stored);
+    // 멘토 구분 이전에 만든 데이터는 기본 멘토로
+    d.availability = d.availability.map((a) => ({ ...a, mentor: a.mentor ?? SEED_MENTOR }));
+    d.bookings = d.bookings.map((b) => ({
+      ...b,
+      mentor: b.mentor ?? SEED_MENTOR,
+      meeting_mode: b.meeting_mode ?? null,
+      meeting_place: b.meeting_place ?? "",
+      meeting_link: b.meeting_link ?? "",
+    }));
+    return d;
+  }
+  const seed: FileData = {
+    availability: SEED_DATES.flatMap((date) => SEED_HOURS.map((hour) => ({ mentor: SEED_MENTOR, date, hour }))),
+    bookings: [],
+  };
+  mkdirSync(path.dirname(FILE), { recursive: true });
+  writeFileSync(FILE, JSON.stringify(seed, null, 2), { mode: 0o600 });
+  return seed;
+}
+function writeFile(data: FileData) {
+  return writePrivateFile(FILE, JSON.stringify(data, null, 2));
 }
 const byDate = (a: { date: string; hour: number }, b: { date: string; hour: number }) => a.date.localeCompare(b.date) || a.hour - b.hour;
 function fileStore(): Store {
   return {
+    allowMentorLoginAttempt,
+    getSchedulePasswordHash: async (mentor) => readPrivateFile(passwordFile(mentor)),
+    setSchedulePasswordHash: (mentor, passwordHash) => writePrivateFile(passwordFile(mentor), passwordHash),
     async listAvailability(mentor) {
-      return (await readFile()).availability.filter((a) => !mentor || a.mentor === mentor).sort(byDate);
+      return readFile().availability.filter((a) => !mentor || a.mentor === mentor).sort(byDate);
     },
-    async setAvailability(mentor, date, hour, open) {
-      const d = await readFile();
-      d.availability = d.availability.filter((a) => !(a.mentor === mentor && a.date === date && a.hour === hour));
-      if (open) d.availability.push({ mentor, date, hour });
-      await writeFile(d);
+    async setAvailability(mentor, date, hours, open) {
+      if (!hours.length) return;
+      await withFileWrite(FILE, async () => {
+        const d = readFile();
+        const sameDay = (entry: Avail) => entry.mentor === mentor && entry.date === date;
+        if (open) {
+          const existing = new Set(d.availability.filter(sameDay).map((entry) => entry.hour));
+          d.availability.push(...hours.filter((hour) => !existing.has(hour)).map((hour) => ({ mentor, date, hour })));
+        } else {
+          const busy = new Set(d.bookings.filter((b) => sameDay(b) && active(b.status)).map((b) => b.hour));
+          d.availability = d.availability.filter((entry) => !sameDay(entry) || !hours.includes(entry.hour) || busy.has(entry.hour));
+        }
+        await writeFile(d);
+      });
+    },
+    setAvailabilityMode(mentor, date, hour, mode, enabled) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const sameTime = (entry: Avail) => entry.mentor === mentor && entry.date === date && entry.hour === hour;
+        const slot = d.availability.find(sameTime);
+        if (!slot || d.bookings.some((b) => sameTime(b) && active(b.status))) return false;
+        slot[mode] = enabled;
+        await writeFile(d);
+        return true;
+      });
     },
     async listBookings(mentor) {
-      return (await readFile()).bookings.filter((b) => !mentor || b.mentor === mentor).sort(byDate);
+      return readFile().bookings.filter((b) => !mentor || b.mentor === mentor).sort(byDate);
     },
     async getBookingByToken(token) {
-      return (await readFile()).bookings.find((b) => b.token === token) ?? null;
+      return readFile().bookings.find((b) => b.token === token) ?? null;
     },
-    async createBooking(input) {
-      const d = await readFile();
-      if (d.bookings.some((b) => b.mentor === input.mentor && b.date === input.date && b.hour === input.hour && active(b.status)))
-        throw new SlotTakenError("slot taken");
-      const b: Booking = { ...input, id: randomUUID(), token: newToken(), status: "requested", mentor_note: "", created_at: new Date().toISOString(), decided_at: null };
-      d.bookings.push(b);
-      await writeFile(d);
-      return b;
+    createBooking(input) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const sameTime = (entry: Avail) => entry.mentor === input.mentor && entry.date === input.date && entry.hour === input.hour;
+        const slot = d.availability.find(sameTime);
+        if (!slot || !allowsMeetingMode(slot, input.meeting_mode)) throw new SlotChangedError("slot changed");
+        if (d.bookings.some((b) => sameTime(b) && active(b.status))) throw new SlotTakenError("slot taken");
+        const b: Booking = { ...input, id: randomUUID(), token: newToken(), status: "requested", mentor_note: "", meeting_place: "", meeting_link: "", created_at: new Date().toISOString(), decided_at: null };
+        d.bookings.push(b);
+        await writeFile(d);
+        return b;
+      });
     },
-    async updateBooking(id, patch) {
-      const d = await readFile();
-      const b = d.bookings.find((x) => x.id === id);
-      if (!b) return null;
-      Object.assign(b, patch);
-      await writeFile(d);
-      return b;
+    updateBooking(id, patch, mentor) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const b = d.bookings.find((x) => x.id === id && (!mentor || x.mentor === mentor));
+        if (!b) return null;
+        Object.assign(b, patch);
+        await writeFile(d);
+        return b;
+      });
     },
   };
 }
@@ -138,9 +264,9 @@ export async function publicSlots(store: Store, mentor: string): Promise<Slot[]>
   const taken = new Map<string, BookingStatus>();
   for (const b of bookings) if (active(b.status)) taken.set(`${b.date}-${b.hour}`, b.status);
   return avail
-    .filter((a) => a.date >= today)
+    .filter((a) => a.date >= today && SLOT_HOURS.some((hour) => hour === a.hour))
     .map((a) => {
       const s = taken.get(`${a.date}-${a.hour}`);
-      return { date: a.date, hour: a.hour, state: s === "confirmed" ? "booked" : s === "requested" ? "pending" : "open" } as Slot;
+      return { date: a.date, hour: a.hour, state: s === "confirmed" ? "booked" : s === "requested" ? "pending" : "open", modes: s ? [] : meetingModesFor(a) };
     });
 }

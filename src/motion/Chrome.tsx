@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/ui/LogoMark";
-import { brand, chapters } from "./content";
+import { brand, chapters, mentorProfileHref } from "./content";
 import { ScrollTrigger } from "./engine";
 
 /** 고정 UI: 상단 로고·메뉴, 진행 막대, 현재 장 표시 */
@@ -75,6 +75,9 @@ export function Chrome() {
               {c.label}
             </a>
           ))}
+          <a href={`${mentorProfileHref}#mentor-history`} className={`hidden transition-colors hover:text-planet-ink lg:inline ${dark ? "text-white/70" : "text-mute"}`}>
+            멘토 이력
+          </a>
           {/* 멘토링 예약 페이지 (모든 화면 크기에서 보인다) */}
           <a
             href="/mentoring"

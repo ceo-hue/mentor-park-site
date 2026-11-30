@@ -2,7 +2,7 @@
 -- 서버만 service_role 키로 접근한다. RLS를 켜고 정책을 두지 않아 브라우저(anon 키)로는 읽고 쓸 수 없다.
 -- mentor 열은 src/content/mentors.ts의 slug와 같다 (예: park-yonggeun)
 
--- 멘토가 열어 둔 시간 칸: 멘토 + 날짜 + 시작 시각(14·15·16·17)
+-- 멘토가 열어 둔 시간 칸: 멘토 + 날짜 + 시작 시각(09~21시, 종료 22시)
 create table if not exists public.availability (
   mentor text not null,
   date date not null,
