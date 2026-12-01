@@ -1,0 +1,44 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+
+const menus = [
+  ["schedule", "일정"],
+  ["requests", "신청 관리"],
+  ["projects", "프로젝트"],
+  ["settings", "설정"],
+] as const;
+
+export type ManagementView = (typeof menus)[number][0];
+
+export function ManagementNav({ view, mentor, pending }: { view: ManagementView; mentor: string; pending: number }) {
+  const search = useSearchParams();
+
+  return (
+    <nav aria-label="멘토링 관리 메뉴" className="mt-5 flex flex-wrap gap-1 border-b border-ink/10 pb-2 sm:gap-2">
+      {menus.map(([id, label]) => {
+        const params = new URLSearchParams(search.toString());
+        params.set("mentor", mentor);
+        if (id === "schedule") params.delete("tab");
+        else params.set("tab", id);
+        const active = view === id;
+
+        return (
+          <Link
+            key={id}
+            href={`/mentoring/admin?${params}`}
+            scroll={false}
+            aria-current={active ? "page" : undefined}
+            className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-sm font-bold transition-colors sm:px-4 ${active ? "holo text-planet-ink" : "text-mute hover:bg-sky-1 hover:text-ink"}`}
+          >
+            {label}
+            {id === "requests" && pending > 0 && (
+              <span className="rounded-full bg-planet-ink px-1.5 py-0.5 text-xs leading-none text-white" aria-label={`처리 대기 ${pending}건`}>{pending}</span>
+            )}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

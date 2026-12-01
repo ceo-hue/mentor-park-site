@@ -4,7 +4,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
-import { allowsMeetingMode, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, safeMeetingLink, MAX_PROPOSAL_OPTIONS, MAX_PROJECT_SESSIONS, teamKey, type MeetingMode, type Project, type ProposalOption } from "@/lib/mentoring/config";
+import { availabilityKey, availabilitySettings, type AvailabilityChange, type AvailabilitySettings } from "@/lib/mentoring/availability";
+import { allowsMeetingMode, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, safeMeetingLink, MAX_PROPOSAL_OPTIONS, MAX_PROJECT_SESSIONS, teamKey, type Project, type ProposalOption } from "@/lib/mentoring/config";
 import { buildInvite, previewMail, mailDecision, mailEnabled, mailInvite, mailNewProposal, mailNewRequest, mailProposalDeclined, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
 import QRCode from "qrcode";
 import { DEFAULT_MAIL, MAIL_KINDS, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
@@ -125,7 +126,7 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
 
   const base = await baseUrl();
   await Promise.all([
-    mailNewRequest(booking, `${base}/mentoring/admin?mentor=${mentor.slug}`),
+    mailNewRequest(booking, `${base}/mentoring/admin?mentor=${mentor.slug}&tab=requests`),
     mailReceived(booking, `${base}/mentoring/request/${booking.token}`, project),
   ]);
   revalidatePath("/mentoring/schedule");
@@ -246,97 +247,57 @@ export async function saveMeetingDetails(form: FormData) {
   revalidatePath("/mentoring/admin");
 }
 
-/** 멘토 가능 시간 칸 열기·닫기 */
-export async function toggleSlot(form: FormData) {
-  const store = getStore();
-  if (!store) return;
-  const mentor = findMentor(str(form, "mentor", 60));
-  const date = str(form, "date", 10);
-  const hour = Number(form.get("hour"));
-  if (!mentor || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayKST() || !SLOT_HOURS.includes(hour as (typeof SLOT_HOURS)[number])) return;
-  if (!(await canManageMentor(mentor.slug))) return;
-  const project = await editableProject(store, mentor.slug, str(form, "project", 40));
-  if (project === undefined) return;
-  await setHours(store, mentor.slug, date, [hour], form.get("open") === "1", project, false);
+function isAvailabilitySettings(value: unknown): value is AvailabilitySettings | null {
+  if (value === null) return true;
+  if (typeof value !== "object" || Array.isArray(value)) return false;
+  const { project, in_person, remote } = value as Record<string, unknown>;
+  return (project === null || (typeof project === "string" && project.length > 0 && project.length <= 40))
+    && typeof in_person === "boolean" && typeof remote === "boolean";
 }
 
-export async function toggleMeetingMode(form: FormData): Promise<FormState> {
-  const mentor = findMentor(str(form, "mentor", 60));
-  const date = str(form, "date", 10);
-  const hour = Number(form.get("hour"));
-  const mode = form.get("mode");
-  const enabled = form.get("enabled");
-  if (!mentor || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayKST() || !SLOT_HOURS.some((h) => h === hour) || !isMeetingMode(mode) || (enabled !== "0" && enabled !== "1")) {
-    return { error: "날짜, 시간, 멘토링 방식을 다시 확인해 주세요." };
-  }
-  if (!(await canManageMentor(mentor.slug))) return { error: "이 멘토의 예약을 관리할 권한이 없습니다." };
+export async function saveAvailability(mentorSlug: string, changes: AvailabilityChange[]): Promise<FormState> {
+  const mentor = findMentor(mentorSlug);
+  if (!mentor || !(await canManageMentor(mentor.slug))) return { error: "이 멘토의 일정을 변경할 권한이 없습니다." };
   const store = getStore();
   if (!store) return { error: "예약 저장소가 연결되지 않았습니다." };
+  if (!Array.isArray(changes) || changes.length === 0 || changes.length > 93 * SLOT_HOURS.length) {
+    return { error: "저장할 시간을 다시 확인해 주세요." };
+  }
+
+  const today = todayKST();
+  const keys = new Set<string>();
+  const validated: AvailabilityChange[] = [];
+  for (const change of changes) {
+    if (!change || typeof change.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(change.date)
+      || change.date < today || !SLOT_HOURS.some((hour) => hour === change.hour)
+      || !isAvailabilitySettings(change.before) || !isAvailabilitySettings(change.after)) {
+      return { error: "저장할 날짜와 시간을 다시 확인해 주세요." };
+    }
+    const date = new Date(change.date + "T00:00:00Z");
+    const key = availabilityKey(change.date, change.hour);
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== change.date || keys.has(key)) {
+      return { error: "저장할 날짜와 시간을 다시 확인해 주세요." };
+    }
+    keys.add(key);
+    validated.push({
+      date: change.date, hour: change.hour,
+      before: availabilitySettings(change.before ?? undefined),
+      after: availabilitySettings(change.after ?? undefined),
+    });
+  }
 
   try {
-    const bookings = await store.listBookings(mentor.slug);
-    const busy = bookings.some((b) => b.date === date && b.hour === hour && (b.status === "requested" || b.status === "confirmed"));
-    if (busy) return { error: "신청을 받았거나 확정된 시간의 방식은 바꿀 수 없습니다." };
-    if (!(await store.setAvailabilityMode(mentor.slug, date, hour, mode, enabled === "1"))) {
-      return { error: "시간이 닫혔거나 신청이 접수됐습니다. 일정을 다시 확인해 주세요." };
+    await store.saveAvailability(mentor.slug, validated);
+  } catch (error) {
+    if (error instanceof SlotChangedError || error instanceof SlotTakenError) {
+      revalidatePath("/mentoring/admin");
+      return { error: "일정이 바뀌었거나 새 예약이 들어왔습니다. 변경 취소를 눌러 최신 일정을 확인한 뒤 다시 편성해 주세요." };
     }
-  } catch {
-    return { error: "멘토링 방식을 저장하지 못했습니다. 다시 시도해 주세요." };
+    return { error: "시간 편성을 저장하지 못했습니다. 다시 시도해 주세요." };
   }
-
-  revalidatePath("/mentoring/admin");
+  revalidateMentoring();
   revalidatePath("/mentoring/schedule");
-  revalidatePath("/mentoring/mentors/[slug]", "page");
   return { ok: true };
-}
-
-/** 편성할 시트: ""면 기본 일정(null), 진행 중인 프로젝트면 그 id, 아니면 undefined(거부) */
-async function editableProject(store: AnyStore, mentor: string, id: string) {
-  if (!id) return null;
-  const project = (await store.listProjects(mentor)).find((x) => x.id === id);
-  return project && project.status === "active" ? project.id : undefined;
-}
-
-async function setHours(store: AnyStore, mentor: string, date: string, hours: readonly number[], open: boolean, project: string | null = null, onlyThisSheet = true) {
-  const avail = (await store.listAvailability(mentor)).filter((a) => a.date === date);
-  let target = [...hours];
-  if (open) {
-    // 이미 다른 시트로 열린 시간은 건드리지 않는다
-    const taken = new Set(avail.map((a) => a.hour));
-    target = target.filter((hour) => !taken.has(hour));
-  } else {
-    // 신청을 받았거나 확정된 시간은 닫지 않는다. 하루 닫기는 고른 시트의 시간만
-    const busy = new Set(
-      (await store.listBookings(mentor)).filter((b) => b.date === date && (b.status === "requested" || b.status === "confirmed")).map((b) => b.hour)
-    );
-    const mine = new Set(avail.filter((a) => (a.project ?? null) === project).map((a) => a.hour));
-    target = target.filter((hour) => !busy.has(hour) && (!onlyThisSheet || mine.has(hour)));
-  }
-  // 프로젝트 시트로 열면 그 날짜가 속한 회차의 방식(대면·비대면)을 자동으로 체크한다.
-  // 방식이 맞지 않으면 참가자 화면에 시간이 보이지 않기 때문
-  let modes: Partial<Record<MeetingMode, boolean>> = {};
-  if (open && project) {
-    const plan = (await store.listProjects(mentor)).find((x) => x.id === project)?.plan ?? [];
-    const fits = [...new Set(plan.filter((p) => (!p.from || date >= p.from) && (!p.until || date <= p.until)).map((p) => p.mode))];
-    if (fits.length) modes = Object.fromEntries(fits.map((m) => [m, true]));
-  }
-  await store.setAvailability(mentor, date, target, open, project, modes);
-  revalidatePath("/mentoring/admin");
-  revalidatePath("/mentoring/schedule");
-  revalidatePath("/mentoring/mentors/[slug]", "page");
-}
-
-/** 하루 시간대 전체 열기·닫기 */
-export async function toggleDay(form: FormData) {
-  const store = getStore();
-  if (!store) return;
-  const mentor = findMentor(str(form, "mentor", 60));
-  const date = str(form, "date", 10);
-  if (!mentor || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayKST()) return;
-  if (!(await canManageMentor(mentor.slug))) return;
-  const project = await editableProject(store, mentor.slug, str(form, "project", 40));
-  if (project === undefined) return;
-  await setHours(store, mentor.slug, date, SLOT_HOURS, form.get("open") === "1", project);
 }
 
 /* ---------- 역제안 ---------- */
@@ -389,7 +350,7 @@ export async function requestProposal(_prev: FormState, form: FormData): Promise
   }
   const base = await baseUrl();
   await Promise.all([
-    mailNewProposal(proposal, `${base}/mentoring/admin?mentor=${mentor.slug}`),
+    mailNewProposal(proposal, `${base}/mentoring/admin?mentor=${mentor.slug}&tab=requests`),
     mailProposalReceived(proposal, `${base}/mentoring/request/${proposal.token}`, project),
   ]);
   revalidatePath("/mentoring/admin");
@@ -762,4 +723,34 @@ export async function previewMailText(_prev: { html?: string; subject?: string; 
   const qr = await QRCode.toDataURL(`${await baseUrl()}${mentorSheetPath(project.mentor, `p-${project.id}`)}`, { width: 260, margin: 2 });
   const mail = previewMail(kind, { mentor: project.mentor, name: project.name, intro: project.intro ?? "", mail: { ...(project.mail ?? {}), [kind]: draft }, plan }, sample, qr);
   return { subject: mail.subject, html: mail.html };
+}
+
+/** 멘토 관리: 참가자 명단 저장 (신청한 사람의 이메일은 바꾸거나 뺄 수 없다: 회차 기록이 이메일로 이어지기 때문) */
+export async function saveRoster(_prev: FormState, form: FormData): Promise<FormState> {
+  const found = await managedProject(str(form, "id", 40));
+  if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
+  const { store, project, scope } = found;
+  const names = form.getAll("name").map((v) => String(v).trim().slice(0, 40));
+  const emails = form.getAll("email").map((v) => String(v).trim().slice(0, 120));
+  const phones = form.getAll("phone").map((v) => String(v).trim().slice(0, 30));
+  const items = form.getAll("item").map((v) => String(v).trim().slice(0, 120));
+  const roster = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < names.length; i++) {
+    if (!names[i] && !emails[i]) continue;
+    if (!names[i] || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emails[i])) return { error: `${i + 1}번째 줄의 이름과 이메일을 확인해 주세요.` };
+    const key = teamKey(emails[i]);
+    if (seen.has(key)) return { error: `${emails[i]} 이메일이 두 번 들어 있습니다.` };
+    seen.add(key);
+    roster.push({ name: names[i], email: emails[i], phone: phones[i] ?? "", ...(items[i] ? { item: items[i] } : {}) });
+  }
+  if (roster.length > 200) return { error: "명단은 200명까지 넣을 수 있습니다." };
+  const booked = new Set(
+    (await store.listBookings(project.mentor)).filter((b) => b.project === project.id && (b.status === "requested" || b.status === "confirmed")).map((b) => teamKey(b.email))
+  );
+  const missing = (project.roster ?? []).filter((r) => booked.has(teamKey(r.email)) && !seen.has(teamKey(r.email)));
+  if (missing.length) return { error: `이미 신청한 ${missing.map((r) => r.name).join(", ")}님은 명단에서 빼거나 이메일을 바꿀 수 없습니다. 먼저 신청을 취소해 주세요.` };
+  await store.updateProject(project.id, { roster: roster.length ? roster : null }, scope);
+  revalidateMentoring();
+  return { ok: true };
 }

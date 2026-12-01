@@ -8,6 +8,7 @@ import { SchedulePasswordForm } from "./SchedulePasswordForm";
 import { MeetingDefaultsForm } from "./MeetingDefaultsForm";
 import { MentorLoginForm } from "../MentorLoginForm";
 import { AvailabilityCalendar } from "./AvailabilityCalendar";
+import { ManagementNav, type ManagementView } from "./ManagementNav";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { ShareKit } from "./ShareKit";
 import { projectTone } from "@/lib/mentoring/palette";
@@ -18,10 +19,10 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "멘토링 관리 | 온에어플래닛", robots: { index: false, follow: false } };
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto max-w-6xl px-5 pt-8 md:px-8">{children}</main>;
+  return <main className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 md:px-8">{children}</main>;
 }
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ m?: string; mentor?: string; date?: string; proj?: string }> }) {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ m?: string; mentor?: string; date?: string; proj?: string; tab?: string }> }) {
   const sp = await searchParams;
   const access = await managementAccess();
   if (!access) {
@@ -60,6 +61,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
 
   const mentor = access.role === "mentor" ? access.mentor : (findMentor(sp.mentor) ?? defaultMentor);
+  const view: ManagementView = sp.tab === "requests" || sp.tab === "projects" || sp.tab === "settings" ? sp.tab : "schedule";
   const [bookings, avail, passwordHash, defaults, proposals, projects] = await Promise.all([
     store.listBookings(mentor.slug),
     store.listAvailability(mentor.slug),
@@ -68,13 +70,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     store.listProposals(mentor.slug),
     store.listProjects(mentor.slug),
   ]);
-  const projectById = new Map(projects.map((x) => [x.id, x]));
   const openProposals = proposals.filter((x) => x.status === "requested");
-  const busyTimes = new Set(bookings.filter((b) => b.status === "requested" || b.status === "confirmed").map((b) => `${b.date}-${b.hour}`));
   const today = todayKST();
   const pending = bookings.filter((b) => b.status === "requested");
-  const upcoming = bookings.filter((b) => b.status === "confirmed" && b.date >= today);
-  const past = bookings.filter((b) => !(b.status === "requested") && !(b.status === "confirmed" && b.date >= today));
 
   return (
     <Shell>
@@ -97,7 +95,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           return (
             <a
               key={x.slug}
-              href={`?mentor=${x.slug}`}
+              href={`?mentor=${x.slug}${view === "schedule" ? "" : `&tab=${view}`}`}
               className={`flex items-center gap-2.5 rounded-2xl border py-1.5 pl-1.5 pr-4 text-sm font-bold ${on ? "border-ink bg-ink text-white" : "border-ink/10 bg-white text-mute hover:text-ink"}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -108,36 +106,69 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         })}
       </nav>}
 
-      <section className="motion-surface mt-6 p-5 sm:p-6">
-        <h2 className="text-lg font-black">{mentor.name} 멘토 일정 예약 비밀번호</h2>
-        <p className="mt-1 text-sm text-mute">
-          {passwordHash
-            ? "비밀번호를 변경하면 멘티는 새 비밀번호를 입력해야 일정을 볼 수 있습니다."
-            : "멘티에게 안내할 비밀번호를 설정하면 일정 예약을 시작할 수 있습니다."}
-        </p>
-        <SchedulePasswordForm key={mentor.slug} mentor={mentor.slug} configured={Boolean(passwordHash)} />
-        <div className="mt-4 border-t border-ink/10 pt-4">
-          <ShareKit key={mentor.slug} path={`/mentoring/mentors/${mentor.slug}?sheet=schedule`} title={`${mentor.name} 멘토 멘토링`} mentorName={mentor.name} fileName={`${mentor.slug}-schedule`} />
-        </div>
-      </section>
+      <ManagementNav view={view} mentor={mentor.slug} pending={pending.length + openProposals.length} />
+      <div className="mt-5 sm:mt-6">
+        <AvailabilityCalendar
+          key={mentor.slug}
+          visible={view === "schedule"}
+          projects={projects}
+          activeProject={sp.proj}
+          mentor={mentor.slug}
+          name={mentor.name}
+          today={today}
+          requestedMonth={sp.m}
+          requestedDate={sp.date}
+          availability={avail}
+          bookings={bookings}
+        />
+        {view === "requests" && <RequestsPanel bookings={bookings} pending={pending} proposals={openProposals} projects={projects} defaults={defaults} today={today} />}
+        {view === "projects" && <ProjectsPanel key={mentor.slug} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} />}
+        {view === "settings" && <SettingsPanel key={mentor.slug} mentor={mentor.slug} name={mentor.name} configured={Boolean(passwordHash)} defaults={defaults} />}
+      </div>
+    </Shell>
+  );
+}
 
-      <section className="motion-surface mt-4 p-5 sm:p-6">
-        <h2 className="text-lg font-black">{mentor.name} 멘토 진행 정보</h2>
+function SettingsPanel({ mentor, name, configured, defaults }: { mentor: string; name: string; configured: boolean; defaults: MeetingDefaults }) {
+  return (
+    <section aria-label="멘토링 설정" className="grid items-start gap-4 min-[840px]:grid-cols-2">
+      <div className="motion-surface min-w-0 p-4 sm:p-5">
+        <h2 className="text-lg font-black">일반 예약</h2>
+        <h3 className="mt-4 text-sm font-bold">일정 예약 비밀번호</h3>
         <p className="mt-1 text-sm text-mute">
-          대면은 만날 장소, 비대면은 접속 링크를 등록해 두세요. 신청에 자동으로 붙고, 확정되면 멘티가 신청 상태 페이지와 메일에서 확인합니다. 예약마다 확정할 때 바꿀 수도 있습니다.
+          {configured ? "비밀번호를 바꾸면 멘티는 새 비밀번호로 일정을 열 수 있습니다." : "멘티에게 안내할 비밀번호를 설정하면 일정 예약을 시작할 수 있습니다."}
         </p>
-        <MeetingDefaultsForm key={mentor.slug} mentor={mentor.slug} defaults={defaults} />
-      </section>
+        <SchedulePasswordForm mentor={mentor} configured={configured} />
+        <details className="@container mt-4 border-t border-ink/10 pt-3">
+          <summary className="cursor-pointer py-1 text-sm font-bold">예약 링크·QR·안내 문구</summary>
+          <div className="mt-3"><ShareKit path={`/mentoring/mentors/${mentor}?sheet=schedule`} title={`${name} 멘토 멘토링`} mentorName={name} fileName={`${mentor}-schedule`} /></div>
+        </details>
+      </div>
+      <div className="motion-surface min-w-0 p-4 sm:p-5">
+        <h2 className="text-lg font-black">기본 진행 정보</h2>
+        <p className="mt-1 text-sm text-mute">대면 장소와 비대면 접속 링크를 등록하면 새 신청에 자동으로 입력됩니다. 예약을 확정할 때 바꿀 수 있습니다.</p>
+        <MeetingDefaultsForm mentor={mentor} defaults={defaults} />
+      </div>
+    </section>
+  );
+}
 
-      {/* 확인 대기 */}
-      <section className="mt-8">
+function RequestsPanel({ bookings, pending, proposals, projects, defaults, today }: { bookings: Booking[]; pending: Booking[]; proposals: Proposal[]; projects: Project[]; defaults: MeetingDefaults; today: string }) {
+  const projectById = new Map(projects.map((x) => [x.id, x]));
+  const busyTimes = new Set(bookings.filter((b) => b.status === "requested" || b.status === "confirmed").map((b) => `${b.date}-${b.hour}`));
+  const upcoming = bookings.filter((b) => b.status === "confirmed" && b.date >= today);
+  const past = bookings.filter((b) => b.status !== "requested" && (b.status !== "confirmed" || b.date < today));
+
+  return (
+    <div className="grid items-start gap-4 min-[840px]:grid-cols-2">
+      <section className="min-w-0 rounded-3xl border border-ink/10 bg-white/80 p-4 sm:p-5">
         <h2 className="flex items-center gap-2 text-lg font-black">
           확인 대기 <span className="rounded-full bg-planet px-2.5 py-0.5 text-sm text-white">{pending.length}</span>
         </h2>
         {pending.length === 0 ? (
-          <p className="mt-3 rounded-2xl bg-white px-4 py-6 text-center text-sm text-mute">새 신청이 없습니다.</p>
+          <p className="mt-2 text-sm text-mute">새 신청이 없습니다.</p>
         ) : (
-          <div className="mt-3 grid gap-3 md:grid-cols-2">
+          <div className="mt-3 grid gap-3">
             {pending.map((b) => (
               <BookingCard key={b.id} b={b} defaults={defaults} project={b.project ? projectById.get(b.project) : undefined} actionable />
             ))}
@@ -145,28 +176,26 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         )}
       </section>
 
-      {/* 역제안 */}
-      <section className="mt-10">
+      <section className="min-w-0 rounded-3xl border border-ink/10 bg-white/80 p-4 sm:p-5">
         <h2 className="flex items-center gap-2 text-lg font-black">
-          멘티 역제안 <span className="rounded-full bg-[#7454f0] px-2.5 py-0.5 text-sm text-white">{openProposals.length}</span>
+          멘티 역제안 <span className="rounded-full bg-[#7454f0] px-2.5 py-0.5 text-sm text-white">{proposals.length}</span>
         </h2>
-        <p className="mt-1 text-sm text-mute">열린 시간이 맞지 않는 멘티가 원하는 시간을 제안했습니다. 하나를 고르면 그 시간이 열리고 바로 예약이 확정됩니다.</p>
-        {openProposals.length === 0 ? (
-          <p className="mt-3 rounded-2xl bg-white px-4 py-6 text-center text-sm text-mute">새 역제안이 없습니다.</p>
+        {proposals.length === 0 ? (
+          <p className="mt-2 text-sm text-mute">새 역제안이 없습니다.</p>
         ) : (
-          <div className="mt-3 grid gap-3 md:grid-cols-2">
-            {openProposals.map((x) => (
+          <div className="mt-3 grid gap-3">
+            <p className="text-sm text-mute">제안된 시간 중 하나를 고르면 예약이 확정됩니다.</p>
+            {proposals.map((x) => (
               <ProposalCard key={x.id} x={x} busyTimes={busyTimes} today={today} project={x.project ? projectById.get(x.project) : undefined} />
             ))}
           </div>
         )}
       </section>
 
-      {/* 확정된 일정 */}
-      <section className="mt-10">
-        <h2 className="text-lg font-black">확정된 일정 ({upcoming.length})</h2>
+      <details className="motion-surface col-span-full min-w-0 px-4 py-3 sm:px-5">
+        <summary className="cursor-pointer py-1 text-base font-bold">확정된 일정 ({upcoming.length})</summary>
         {upcoming.length === 0 ? (
-          <p className="mt-3 rounded-2xl bg-white px-4 py-6 text-center text-sm text-mute">확정된 일정이 없습니다.</p>
+          <p className="mt-2 text-sm text-mute">확정된 일정이 없습니다.</p>
         ) : (
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {upcoming.map((b) => (
@@ -174,26 +203,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             ))}
           </div>
         )}
-      </section>
+      </details>
 
-      <ProjectsPanel mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} />
-
-      <AvailabilityCalendar
-        projects={projects}
-        activeProject={sp.proj}
-        mentor={mentor.slug}
-        name={mentor.name}
-        today={today}
-        requestedMonth={sp.m}
-        requestedDate={sp.date}
-        availability={avail}
-        bookings={bookings}
-      />
-
-      {/* 지난 기록 */}
-      {past.length > 0 && (
-        <section className="mt-10">
-          <h2 className="text-lg font-black">지난 기록 · 거절 · 취소 ({past.length})</h2>
+      <details className="motion-surface col-span-full min-w-0 px-4 py-3 sm:px-5">
+        <summary className="cursor-pointer py-1 text-base font-bold">지난 기록 ({past.length})</summary>
+        {past.length === 0 ? <p className="mt-2 text-sm text-mute">지난 기록이 없습니다.</p> : (
           <ul className="mt-3 divide-y divide-ink/10 rounded-2xl bg-white text-sm">
             {past.map((b) => (
               <li key={b.id} className="flex flex-wrap items-center gap-x-3 px-4 py-2.5">
@@ -207,9 +221,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               </li>
             ))}
           </ul>
-        </section>
-      )}
-    </Shell>
+        )}
+      </details>
+    </div>
   );
 }
 

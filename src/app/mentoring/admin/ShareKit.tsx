@@ -70,7 +70,7 @@ export function ShareKit({ path, title, mentorName, sessions, fileName }: Props)
   }
 
   return (
-    <div className="grid gap-4 rounded-2xl border border-ink/10 bg-white p-4 md:grid-cols-[10rem_1fr]">
+    <div className="grid gap-4 rounded-2xl border border-ink/10 bg-white p-4 @min-[30rem]:grid-cols-[10rem_minmax(0,1fr)]">
       <div className="text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={kit.qr} alt={`${title} 신청 페이지 QR 코드`} width={160} height={160} className="mx-auto size-40 rounded-xl border border-ink/10" />

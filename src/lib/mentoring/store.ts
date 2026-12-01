@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, promises as fs, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { allowsMeetingMode, meetingModesFor, SEED_DATES, SEED_HOURS, SLOT_HOURS, todayKST, type Booking, type BookingStatus, type MeetingDefaults, type MeetingMode, type Project, type Proposal, type Slot } from "./config";
+import { availabilityKey, availabilitySettings, sameAvailability, type AvailabilityChange } from "./availability";
 
 /**
  * 예약 저장소. 멘토마다(slug) 가능 시간과 신청을 따로 둔다.
@@ -21,6 +22,7 @@ type Store = {
   setMeetingDefaults(mentor: string, defaults: MeetingDefaults): Promise<void>;
   setSchedulePasswordHash(mentor: string, passwordHash: string): Promise<void>;
   listAvailability(mentor?: string): Promise<Avail[]>;
+  saveAvailability(mentor: string, changes: readonly AvailabilityChange[]): Promise<void>;
   /** open일 때 project로 연다 (null이면 기본 멘토링 일정) */
   setAvailability(mentor: string, date: string, hours: readonly number[], open: boolean, project?: string | null, modes?: Partial<Record<MeetingMode, boolean>>): Promise<void>;
   listProjects(mentor?: string): Promise<Project[]>;
@@ -106,6 +108,9 @@ function supabaseStore(url: string, key: string): Store {
       });
     },
     listAvailability: (mentor) => req(`/availability?select=mentor,date,hour,in_person,remote,project${m(mentor)}&order=date.asc,hour.asc`),
+    async saveAvailability(mentor, changes) {
+      await req("/rpc/save_mentoring_availability", { method: "POST", body: JSON.stringify({ p_mentor: mentor, p_changes: changes }) });
+    },
     async setAvailability(mentor, date, hours, open, project = null, modes = {}) {
       if (!hours.length) return;
       if (open)
@@ -261,6 +266,27 @@ function fileStore(): Store {
     async listAvailability(mentor) {
       return readFile().availability.filter((a) => !mentor || a.mentor === mentor).sort(byDate);
     },
+    saveAvailability(mentor, changes) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const slots = new Map(data.availability.filter((a) => a.mentor === mentor).map((a) => [availabilityKey(a.date, a.hour), a]));
+        const busy = new Set(data.bookings.filter((b) => b.mentor === mentor && active(b.status)).map((b) => availabilityKey(b.date, b.hour)));
+        const projects = new Set(data.projects?.filter((p) => p.mentor === mentor && p.status === "active").map((p) => p.id));
+
+        for (const { date, hour, before, after } of changes) {
+          const key = availabilityKey(date, hour);
+          const saved = availabilitySettings(slots.get(key));
+          if (sameAvailability(saved, after)) continue;
+          if (!sameAvailability(saved, before) || busy.has(key)) throw new SlotChangedError("slot changed");
+          if (after?.project && after.project !== saved?.project && !projects.has(after.project)) throw new SlotChangedError("project changed");
+          if (after) slots.set(key, { mentor, date, hour, ...after });
+          else slots.delete(key);
+        }
+
+        data.availability = [...data.availability.filter((a) => a.mentor !== mentor), ...slots.values()];
+        await writeFile(data);
+      });
+    },
     async setAvailability(mentor, date, hours, open, project = null, modes = {}) {
       if (!hours.length) return;
       await withFileWrite(FILE, async () => {
@@ -345,7 +371,9 @@ function fileStore(): Store {
         const d = readFile();
         const sameTime = (entry: Avail) => entry.mentor === input.mentor && entry.date === input.date && entry.hour === input.hour;
         const slot = d.availability.find(sameTime);
-        if (!slot || !allowsMeetingMode(slot, input.meeting_mode)) throw new SlotChangedError("slot changed");
+        if (!slot || (slot.project ?? null) !== (input.project ?? null) || !allowsMeetingMode(slot, input.meeting_mode)) {
+          throw new SlotChangedError("slot changed");
+        }
         if (d.bookings.some((b) => sameTime(b) && active(b.status))) throw new SlotTakenError("slot taken");
         const b: Booking = { ...input, id: randomUUID(), token: newToken(), status: "requested", mentor_note: "", meeting_place: input.meeting_place ?? "", meeting_link: input.meeting_link ?? "", project: input.project ?? null, session_no: input.session_no ?? null, session_done: false, created_at: new Date().toISOString(), decided_at: null };
         d.bookings.push(b);

@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState, useRef, useState, useTransition } from "react";
-import type { SessionPlan } from "@/lib/mentoring/config";
+import type { RosterEntry, SessionPlan } from "@/lib/mentoring/config";
 import { DEFAULT_MAIL, MAIL_KINDS, MAIL_VARS, mailTextFor, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
-import { previewMailText, saveMailText, saveProjectInfo, type FormState } from "../actions";
+import { previewMailText, saveMailText, saveProjectInfo, saveRoster, type FormState } from "../actions";
 
 type Props = {
   id: string;
@@ -13,6 +13,9 @@ type Props = {
   plan: SessionPlan[];
   instant: boolean;
   mail: MailTexts;
+  roster: RosterEntry[];
+  /** 이미 신청한 참가자의 이메일 (명단에서 빼거나 바꿀 수 없다) */
+  bookedEmails: string[];
 };
 
 const INPUT = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
@@ -27,7 +30,7 @@ const FIELDS: { key: keyof MailText; label: string; rows?: number }[] = [
 /** 멘토 관리: 프로젝트 정보와 메일 문구를 고친다 (디자인은 그대로, 글만 바뀐다) */
 export function ProjectEditor(props: Props) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"info" | "mail">("info");
+  const [tab, setTab] = useState<"info" | "roster" | "mail">("info");
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 text-xs font-bold hover:border-planet-ink hover:text-planet-ink">
@@ -42,6 +45,7 @@ export function ProjectEditor(props: Props) {
           {(
             [
               ["info", "프로젝트 정보"],
+              ["roster", `참가자 명단 (${props.roster.length})`],
               ["mail", "메일 문구"],
             ] as const
           ).map(([k, label]) => (
@@ -59,7 +63,7 @@ export function ProjectEditor(props: Props) {
           닫기
         </button>
       </div>
-      {tab === "info" ? <InfoForm {...props} /> : <MailForm {...props} />}
+      {tab === "info" ? <InfoForm {...props} /> : tab === "roster" ? <RosterForm {...props} /> : <MailForm {...props} />}
     </div>
   );
 }
@@ -250,5 +254,79 @@ function MailForm({ id, mail }: Props) {
         </div>
       )}
     </div>
+  );
+}
+
+type Row = RosterEntry & { key: number };
+
+/** 참가자 명단: 이름·이메일·연락처·아이템. 신청 페이지에는 이름만 보이고 연락처는 서버에서만 쓴다 */
+function RosterForm({ id, roster, bookedEmails }: Props) {
+  const [state, action, pending] = useActionState<FormState, FormData>(saveRoster, {});
+  const [, start] = useTransition();
+  const [rows, setRows] = useState<Row[]>(() => (roster.length ? roster : [{ name: "", email: "", phone: "" }]).map((r, i) => ({ ...r, key: i })));
+  const nextKey = useRef(rows.length);
+  const booked = new Set(bookedEmails.map((e) => e.trim().toLowerCase()));
+  const isBooked = (r: Row) => roster.some((o) => o.email === r.email) && booked.has(r.email.trim().toLowerCase());
+  const set = (key: number, field: keyof RosterEntry, value: string) => setRows((x) => x.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
+  const cell = "min-w-0 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-planet-ink disabled:bg-sky-0 disabled:text-mute";
+
+  return (
+    <form
+      className="mt-4 space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        start(() => action(data));
+      }}
+    >
+      <input type="hidden" name="id" value={id} />
+      <p className="text-xs text-mute">신청 페이지에는 이름만 보입니다. 이메일로 회차가 이어지므로, 이미 신청한 사람의 이메일은 바꾸거나 뺄 수 없습니다.</p>
+      <div className="grid gap-1.5">
+        <div className="hidden grid-cols-[2rem_1fr_1.4fr_1fr_1.4fr_2.25rem] gap-1.5 px-1 text-[11px] font-bold text-mute sm:grid">
+          <span>#</span>
+          <span>이름 *</span>
+          <span>이메일 *</span>
+          <span>연락처</span>
+          <span>아이템·소속</span>
+          <span />
+        </div>
+        {rows.map((r, i) => {
+          const locked = isBooked(r);
+          return (
+            <div key={r.key} className="grid grid-cols-2 gap-1.5 rounded-xl bg-sky-0 p-2 sm:grid-cols-[2rem_1fr_1.4fr_1fr_1.4fr_2.25rem] sm:items-center sm:bg-transparent sm:p-0">
+              <span className="col-span-2 font-mono text-xs font-bold text-mute sm:col-span-1">{i + 1}{locked && <span className="ml-1 text-[#1d6a45]">신청함</span>}</span>
+              <input name="name" value={r.name} onChange={(e) => set(r.key, "name", e.target.value)} placeholder="이름" maxLength={40} className={cell} aria-label={`${i + 1}번 이름`} />
+              <input name="email" type="email" value={r.email} onChange={(e) => set(r.key, "email", e.target.value)} readOnly={locked} placeholder="이메일" maxLength={120} className={`${cell} ${locked ? "bg-sky-0 text-mute" : ""}`} aria-label={`${i + 1}번 이메일`} />
+              <input name="phone" value={r.phone} onChange={(e) => set(r.key, "phone", e.target.value)} placeholder="010-0000-0000" maxLength={30} className={cell} aria-label={`${i + 1}번 연락처`} />
+              <input name="item" value={r.item ?? ""} onChange={(e) => set(r.key, "item", e.target.value)} placeholder="아이템·소속" maxLength={120} className={cell} aria-label={`${i + 1}번 아이템`} />
+              <button
+                type="button"
+                disabled={locked}
+                onClick={() => setRows((x) => x.filter((y) => y.key !== r.key))}
+                aria-label={`${i + 1}번 빼기`}
+                title={locked ? "신청한 참가자는 뺄 수 없습니다" : "명단에서 빼기"}
+                className="grid size-9 place-items-center rounded-lg text-mute hover:bg-white hover:text-[#b33d3d] disabled:opacity-30"
+              >
+                ×
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setRows((x) => [...x, { name: "", email: "", phone: "", key: nextKey.current++ }])}
+          className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink"
+        >
+          + 참가자 추가
+        </button>
+        <button type="submit" disabled={pending} className="rounded-full bg-ink px-5 py-2 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">
+          {pending ? "저장 중…" : "명단 저장"}
+        </button>
+        {state.error && <span role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</span>}
+        {state.ok && <span role="status" className="text-xs font-semibold text-planet-ink">저장했습니다. 신청 페이지와 안내 메일 명단에 바로 반영됩니다.</span>}
+      </div>
+    </form>
   );
 }

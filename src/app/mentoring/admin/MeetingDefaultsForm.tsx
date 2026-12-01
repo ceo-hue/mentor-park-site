@@ -17,7 +17,7 @@ export function MeetingDefaultsForm({ mentor, defaults }: { mentor: string; defa
   return (
     <form action={action} className="mt-4 space-y-3">
       <input type="hidden" name="mentor" value={mentor} />
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3">
         <label className="block rounded-2xl border border-ink/10 bg-white p-3.5">
           <span className="flex items-center gap-2 text-sm font-bold">
             <span className={`rounded-full border px-2 py-0.5 text-[11px] ${MEETING_MODE_COLORS.in_person}`}>대면</span>
