@@ -106,7 +106,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <ManagementNav view={view} mentor={mentor.slug} pending={pending.length + openProposals.length} />
       <div className="mt-5 sm:mt-6">
         <AvailabilityCalendar
-          key={mentor.slug}
+          key={`availability-${mentor.slug}`}
           visible={view === "schedule"}
           projects={projects}
           activeProject={sp.proj}
@@ -119,8 +119,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           bookings={bookings}
         />
         {view === "requests" && <RequestsPanel bookings={bookings} pending={pending} proposals={openProposals} projects={projects} defaults={defaults} today={today} />}
-        {view === "projects" && <ProjectsPanel key={mentor.slug} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} />}
-        {view === "settings" && <SettingsPanel key={mentor.slug} mentor={mentor.slug} defaults={defaults} />}
+        {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} />}
+        {view === "settings" && <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} defaults={defaults} />}
       </div>
     </Shell>
   );

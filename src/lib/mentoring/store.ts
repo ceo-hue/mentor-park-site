@@ -26,10 +26,11 @@ type Store = {
   /** open일 때 project로 연다 (null이면 기본 멘토링 일정) */
   setAvailability(mentor: string, date: string, hours: readonly number[], open: boolean, project?: string | null, modes?: Partial<Record<MeetingMode, boolean>>): Promise<void>;
   listProjects(mentor?: string): Promise<Project[]>;
+  getProject(id: string): Promise<Project | null>;
   createProject(input: Omit<Project, "id" | "status" | "created_at" | "completed_at">): Promise<Project>;
   updateProject(
     id: string,
-    patch: Partial<Pick<Project, "name" | "sessions" | "status" | "password_hash" | "completed_at" | "roster" | "plan" | "instant" | "intro" | "mail">>,
+    patch: Partial<Pick<Project, "name" | "sessions" | "status" | "password_hash" | "completed_at" | "roster" | "plan" | "instant" | "intro" | "mail" | "managers">>,
     mentor?: string
   ): Promise<Project | null>;
   setAvailabilityMode(mentor: string, date: string, hour: number, mode: MeetingMode, enabled: boolean): Promise<boolean>;
@@ -129,6 +130,9 @@ function supabaseStore(url: string, key: string): Store {
       return rows?.[0] ? withDetails(rows[0]) : null;
     },
     listProjects: (mentor) => req(`/mentor_projects?select=*${m(mentor)}&order=created_at.asc`),
+    async getProject(id) {
+      return (await req(`/mentor_projects?select=*&id=eq.${encodeURIComponent(id)}&limit=1`))?.[0] ?? null;
+    },
     async createProject(input) {
       const rows = await req(`/mentor_projects`, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...input, id: newProjectId() }) });
       return rows[0];
@@ -182,7 +186,7 @@ function readPrivateFile(file: string) {
   }
 }
 
-async function writePrivateFile(target: string, content: string) {
+export async function writePrivateFile(target: string, content: string | Buffer) {
   const temporary = `${target}.${randomUUID()}.tmp`;
   await fs.mkdir(path.dirname(target), { recursive: true });
   try {
@@ -321,6 +325,9 @@ function fileStore(): Store {
     },
     async listProjects(mentor) {
       return (readFile().projects ?? []).filter((x) => !mentor || x.mentor === mentor).sort((a, b) => a.created_at.localeCompare(b.created_at));
+    },
+    async getProject(id) {
+      return (readFile().projects ?? []).find((project) => project.id === id) ?? null;
     },
     createProject(input) {
       return withFileWrite(FILE, async () => {

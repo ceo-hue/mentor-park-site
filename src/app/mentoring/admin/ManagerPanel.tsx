@@ -1,0 +1,131 @@
+"use client";
+
+import { useActionState, useState, useTransition } from "react";
+import { renewManagerLink, saveManagers, sendReport } from "./report-actions";
+
+type ManagerView = { name: string; org: string; email: string; path: string };
+type Row = { key: number; name: string; org: string; email: string };
+const btn = "inline-flex min-h-9 items-center rounded-lg border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink hover:text-planet-ink disabled:opacity-50";
+const dark = "inline-flex min-h-9 items-center rounded-lg bg-ink px-3 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-50";
+const cell = "w-full min-w-0 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-planet-ink";
+
+/** 멘토 관리: 기관 담당자 등록 · 진행 현황 링크 · 보고 메일 */
+export function ManagerPanel({ projectId, managers, mailReady, mentorEmail }: { projectId: string; managers: ManagerView[]; mailReady: boolean; mentorEmail: string }) {
+  const [editing, setEditing] = useState(managers.length === 0);
+  return (
+    <details className="rounded-2xl border border-ink/10 bg-white" open={managers.length > 0 || undefined}>
+      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
+        <span className="text-sm font-black">담당자 진행 보고 <span className="font-semibold text-mute">({managers.length}명)</span></span>
+        <span className="text-xs font-semibold text-mute">담당자는 참가자별 회차 현황만 봅니다 · 연락처·메모·자료는 보이지 않습니다</span>
+      </summary>
+      <div className="space-y-3 border-t border-ink/10 p-4">
+        <div className="flex flex-wrap gap-1.5">
+          <a href={`/mentoring/report/${projectId}/preview`} target="_blank" rel="noreferrer" className={btn}>보고서 미리 보기 ↗</a>
+          <button type="button" className={btn} onClick={() => setEditing(!editing)}>{editing ? "담당자 편집 닫기" : "담당자 추가·수정"}</button>
+        </div>
+        {editing && <ManagerForm projectId={projectId} managers={managers} onSaved={() => setEditing(false)} />}
+        {managers.length > 0 && (
+          <ul className="grid gap-2">
+            {managers.map((m) => <ManagerRow key={m.email} projectId={projectId} manager={m} mailReady={mailReady} mentorEmail={mentorEmail} />)}
+          </ul>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function ManagerRow({ projectId, manager, mailReady, mentorEmail }: { projectId: string; manager: ManagerView; mailReady: boolean; mentorEmail: string }) {
+  const [compose, setCompose] = useState(false);
+  const [note, setNote] = useState("");
+  const [notice, setNotice] = useState<{ error?: string; text?: string }>({});
+  const [busy, start] = useTransition();
+  const url = () => new URL(manager.path, window.location.origin).href;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url());
+      setNotice({ text: "담당자 링크를 복사했습니다." });
+    } catch {
+      setNotice({ error: "복사하지 못했습니다. 링크 열기에서 주소를 복사해 주세요." });
+    }
+  }
+  function renew() {
+    if (!window.confirm(`${manager.name} 담당자님의 링크를 새로 만들까요?\n이전 링크는 더 이상 열리지 않습니다.`)) return;
+    setNotice({});
+    start(async () => {
+      const r = await renewManagerLink(projectId, manager.email);
+      setNotice(r.ok ? { text: "새 링크를 만들었습니다. 다시 복사해 보내 주세요." } : { error: r.error });
+    });
+  }
+  function send(test: boolean) {
+    if (!test && !window.confirm(`${manager.name} 담당자님(${manager.email})께 진행 현황 메일을 보낼까요?`)) return;
+    setNotice({});
+    start(async () => {
+      const r = await sendReport(projectId, manager.email, note, test);
+      setNotice(r.ok ? { text: test ? `${mentorEmail}로 테스트 메일을 보냈습니다.` : `${manager.name} 담당자님께 보고 메일을 보냈습니다.` } : { error: r.error });
+    });
+  }
+
+  return (
+    <li className="rounded-xl bg-sky-0 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 text-sm">
+          <b>{manager.name}</b> <span className="text-mute">{[manager.org, manager.email].filter(Boolean).join(" · ")}</span>
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" className={btn} onClick={copy}>링크 복사</button>
+          <a href={manager.path} target="_blank" rel="noreferrer" className={btn}>링크 열기 ↗</a>
+          <button type="button" className={dark} onClick={() => setCompose(!compose)} aria-expanded={compose}>보고 메일</button>
+          <button type="button" className={btn} onClick={renew} disabled={busy}>링크 새로 만들기</button>
+        </div>
+      </div>
+      {compose && (
+        <div className="mt-3 space-y-2 rounded-xl bg-white p-3">
+          <label className="block text-xs font-bold">
+            덧붙일 말 (선택)
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} rows={3} placeholder="예: 1회차가 마무리되어 진행 현황 공유드립니다." className={`${cell} mt-1`} />
+          </label>
+          <p className="text-xs text-mute">요약 수치와 참가자별 회차 상태, 진행 현황 링크가 함께 갑니다.</p>
+          {!mailReady && <p className="text-xs font-semibold text-[#9a3030]">이 서버에 메일 발송 설정이 필요합니다.</p>}
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" className={btn} disabled={busy || !mailReady} onClick={() => send(true)}>나에게 테스트</button>
+            <button type="button" className={dark} disabled={busy || !mailReady} onClick={() => send(false)}>{busy ? "보내는 중…" : "담당자에게 보내기"}</button>
+          </div>
+        </div>
+      )}
+      {notice.error && <p role="alert" className="mt-2 text-xs font-semibold text-[#9a3030]">{notice.error}</p>}
+      {notice.text && <p role="status" className="mt-2 text-xs font-semibold text-[#1d6a45]">{notice.text}</p>}
+    </li>
+  );
+}
+
+function ManagerForm({ projectId, managers, onSaved }: { projectId: string; managers: ManagerView[]; onSaved: () => void }) {
+  const [rows, setRows] = useState<Row[]>(() => (managers.length ? managers : [{ name: "", org: "", email: "" }]).map((m, i) => ({ key: i, name: m.name, org: m.org, email: m.email })));
+  const [state, action, pending] = useActionState(async (prev: { error?: string; ok?: boolean }, data: FormData) => {
+    const result = await saveManagers(prev, data);
+    if (result.ok) onSaved();
+    return result;
+  }, {});
+  const set = (key: number, field: "name" | "org" | "email", value: string) => setRows((all) => all.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
+  return (
+    <form action={action} className="space-y-2 rounded-xl bg-sky-0 p-3">
+      <input type="hidden" name="id" value={projectId} />
+      <div className="grid gap-1.5">
+        {rows.map((r, i) => (
+          <div key={r.key} className="grid grid-cols-2 gap-1.5 md:grid-cols-[1fr_1.2fr_1.5fr_2.25rem] md:items-center">
+            <input name="name" value={r.name} onChange={(e) => set(r.key, "name", e.target.value)} placeholder="담당자 이름" maxLength={40} className={cell} aria-label={`${i + 1}번 담당자 이름`} />
+            <input name="org" value={r.org} onChange={(e) => set(r.key, "org", e.target.value)} placeholder="기관·부서" maxLength={80} className={cell} aria-label={`${i + 1}번 기관`} />
+            <input name="email" type="email" value={r.email} onChange={(e) => set(r.key, "email", e.target.value)} placeholder="이메일" maxLength={120} className={`${cell} col-span-2 md:col-span-1`} aria-label={`${i + 1}번 이메일`} />
+            <button type="button" onClick={() => setRows((all) => all.filter((x) => x.key !== r.key))} className="col-span-2 rounded-lg border border-ink/15 bg-white py-1.5 text-xs font-bold text-mute hover:text-ink md:col-span-1" aria-label={`${i + 1}번 담당자 빼기`}>×</button>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button type="button" className={btn} onClick={() => setRows((all) => [...all, { key: Math.max(-1, ...all.map((x) => x.key)) + 1, name: "", org: "", email: "" }])}>+ 담당자 추가</button>
+        <button type="submit" className={dark} disabled={pending}>{pending ? "저장 중…" : "담당자 저장"}</button>
+        {state.error && <p role="alert" className="text-xs font-semibold text-[#9a3030]">{state.error}</p>}
+      </div>
+      <p className="text-xs text-mute">이메일이 같으면 기존 링크가 유지됩니다. 담당자를 빼면 그 링크는 열리지 않습니다.</p>
+    </form>
+  );
+}

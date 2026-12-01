@@ -98,8 +98,11 @@ export type Project = {
   intro?: string | null;
   /** 메일 종류별로 바꾼 문구 (없으면 기본 문구) */
   mail?: MailTexts | null;
+  /** 진행 현황을 보는 기관 담당자. key로 담당자별 보고서 링크를 만든다 (서버 전용) */
+  managers?: ProjectManager[] | null;
 };
-export type RosterEntry = { name: string; email: string; phone: string; item?: string };
+export type ProjectManager = { name: string; email: string; org?: string; key: string };
+export type RosterEntry = { name: string; email: string; phone: string; company?: string; item?: string };
 export type SessionPlan = {
   no: number;
   title: string;

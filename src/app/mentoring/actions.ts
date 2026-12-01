@@ -502,7 +502,7 @@ export async function rosterBook(_prev: RosterState, form: FormData): Promise<Ro
     try {
       const created = await store.createBooking({
         mentor: mentor.slug, date, hour, meeting_mode: plan.mode,
-        name: person.name, org: person.item || project.name, email: person.email, phone: person.phone,
+        name: person.name, org: person.company || person.item || project.name, email: person.email, phone: person.phone,
         message: `${project.name} ${plan.no}회차 · ${plan.title}`,
         project: project.id, session_no: plan.no,
         meeting_place: plan.mode === "in_person" ? defaults.place : "",
@@ -711,6 +711,7 @@ export async function saveRoster(_prev: FormState, form: FormData): Promise<Form
   const emails = form.getAll("email").map((v) => String(v).trim().slice(0, 120));
   const phones = form.getAll("phone").map((v) => String(v).trim().slice(0, 30));
   const items = form.getAll("item").map((v) => String(v).trim().slice(0, 120));
+  const companies = form.getAll("company").map((v) => String(v).trim().slice(0, 120));
   const roster = [];
   const seen = new Set<string>();
   for (let i = 0; i < names.length; i++) {
@@ -719,7 +720,7 @@ export async function saveRoster(_prev: FormState, form: FormData): Promise<Form
     const key = teamKey(emails[i]);
     if (seen.has(key)) return { error: `${emails[i]} 이메일이 두 번 들어 있습니다.` };
     seen.add(key);
-    roster.push({ name: names[i], email: emails[i], phone: phones[i] ?? "", ...(items[i] ? { item: items[i] } : {}) });
+    roster.push({ name: names[i], email: emails[i], phone: phones[i] ?? "", ...(companies[i] ? { company: companies[i] } : {}), ...(items[i] ? { item: items[i] } : {}) });
   }
   if (roster.length > 200) return { error: "명단은 200명까지 넣을 수 있습니다." };
   const booked = new Set(

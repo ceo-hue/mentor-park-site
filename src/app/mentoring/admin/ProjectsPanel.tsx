@@ -1,14 +1,16 @@
-import { dateLabel, slotLabel, teamKey, type Booking, type Project } from "@/lib/mentoring/config";
+import { teamKey, todayKST, type Booking, type Project } from "@/lib/mentoring/config";
 import { projectTone } from "@/lib/mentoring/palette";
-import { markSession, setProjectStatus } from "../actions";
+import { setProjectStatus } from "../actions";
+import { projectParticipants } from "@/lib/mentoring/participants";
+import { ParticipantCards } from "./ParticipantCards";
+import { ManagerPanel } from "./ManagerPanel";
+import { reportPath } from "@/lib/mentoring/report";
 import { CreateProjectForm, ProjectPasswordForm } from "./ProjectForms";
 import { ShareKit } from "./ShareKit";
 import { InvitePanel } from "./InvitePanel";
 import { ProjectEditor } from "./ProjectEditor";
 import { mailEnabled } from "@/lib/mentoring/mail";
 import { findMentor } from "@/content/mentors";
-
-type Team = { key: string; org: string; name: string; sessions: Booking[] };
 
 /** 프로젝트별 팀 진행 현황: 팀마다 회차를 칸으로 보여 주고, 멘토가 진행 완료를 체크한다 */
 export function ProjectsPanel({ mentor, mentorName, projects, bookings }: { mentor: string; mentorName: string; projects: Project[]; bookings: Booking[] }) {
@@ -38,19 +40,11 @@ export function ProjectsPanel({ mentor, mentorName, projects, bookings }: { ment
 function ProjectCard({ project, mentorName, bookings }: { project: Project; mentorName: string; bookings: Booking[] }) {
   const tone = projectTone(project.color);
   const done = project.status === "completed";
-  const teams = new Map<string, Team>();
-  // 참가자 명단이 있으면 아직 신청하지 않은 사람도 보이게 먼저 채운다
-  for (const r of project.roster ?? []) teams.set(teamKey(r.email), { key: teamKey(r.email), org: r.name, name: r.item ?? "", sessions: [] });
-  for (const b of bookings) {
-    if (b.status !== "requested" && b.status !== "confirmed") continue;
-    const key = teamKey(b.email);
-    const team = teams.get(key) ?? { key, org: b.org, name: b.name, sessions: [] };
-    team.sessions.push(b);
-    teams.set(key, team);
-  }
-  const list = [...teams.values()].map((t) => ({ ...t, sessions: t.sessions.sort((a, b) => (a.session_no ?? 0) - (b.session_no ?? 0)) }));
-  const total = list.length * project.sessions;
-  const finished = list.reduce((n, t) => n + t.sessions.filter((s) => s.session_done).length, 0);
+  const participants = projectParticipants(project, bookings);
+  const bookedByEmail = new Map(participants.map((person) => [person.email, person.rounds.length]));
+  const total = participants.length * project.sessions;
+  const finished = participants.reduce((count, person) => count + person.rounds.filter((round) => round.session_done).length, 0);
+  const ready = mailEnabled();
   const percent = total ? Math.round((finished / total) * 100) : 0;
 
   return (
@@ -88,54 +82,10 @@ function ProjectCard({ project, mentorName, bookings }: { project: Project; ment
             </button>
           </form>
         </div>
-        {list.length === 0 ? (
-          <p className="text-sm text-mute">아직 신청한 팀이 없습니다. 달력에서 이 프로젝트의 시간을 열고 시트 비밀번호를 멘티에게 알려 주세요.</p>
+        {participants.length === 0 ? (
+          <p className="text-sm text-mute">아직 등록된 참가자가 없습니다. 프로젝트 설정에서 참가자 명단을 등록해 주세요.</p>
         ) : (
-          <ul className="grid gap-2">
-            {list.map((t) => (
-              <li key={t.key} className="grid gap-2 rounded-xl border border-ink/10 bg-white p-3 md:grid-cols-[12rem_1fr] md:items-center">
-                <p className="min-w-0">
-                  <b className="block truncate">{t.org}</b>
-                  <span className="text-xs text-mute">
-                    {t.name} · {t.sessions.filter((s) => s.session_done).length}/{project.sessions}회 완료
-                  </span>
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {Array.from({ length: project.sessions }, (_, i) => {
-                    const s = t.sessions.find((x) => x.session_no === i + 1);
-                    if (!s)
-                      return (
-                        <span key={i} className="inline-flex min-h-9 items-center rounded-lg border border-dashed border-ink/15 px-2.5 text-xs font-bold text-mute/70">
-                          {i + 1}회차 · 미신청
-                        </span>
-                      );
-                    return (
-                      <form key={i} action={markSession}>
-                        <input type="hidden" name="id" value={s.id} />
-                        <input type="hidden" name="done" value={s.session_done ? "0" : "1"} />
-                        <button
-                          type="submit"
-                          disabled={s.status !== "confirmed"}
-                          title={s.status === "confirmed" ? (s.session_done ? "진행 완료 해제" : "진행 완료로 체크") : "멘토 확정 전입니다"}
-                          className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-left text-xs font-bold transition-colors ${
-                            s.session_done
-                              ? `${tone.solid} border-transparent text-white`
-                              : s.status === "confirmed"
-                                ? `${tone.soft} ${tone.text} border-transparent hover:brightness-95`
-                                : "border-[#f0dfc1] bg-[#fff5e4] text-[#865510]"
-                          }`}
-                        >
-                          <span aria-hidden="true">{s.session_done ? "✓" : s.status === "confirmed" ? "○" : "…"}</span>
-                          {i + 1}회차 · {dateLabel(s.date)} {slotLabel(s.hour).slice(0, 5)}
-                          {s.status !== "confirmed" && " · 확인 대기"}
-                        </button>
-                      </form>
-                    );
-                  })}
-                </div>
-              </li>
-            ))}
-          </ul>
+          <ParticipantCards project={{ id: project.id, name: project.name, sessions: project.sessions, status: project.status }} participants={participants} today={todayKST()} mailReady={ready} />
         )}
         <div className="@container mt-3 space-y-3 border-t border-ink/10 pt-3">
           <ProjectEditor
@@ -147,7 +97,13 @@ function ProjectCard({ project, mentorName, bookings }: { project: Project; ment
             instant={Boolean(project.instant)}
             mail={project.mail ?? {}}
             roster={project.roster ?? []}
-            bookedEmails={[...teams.values()].filter((t) => t.sessions.length > 0).map((t) => t.key)}
+            bookedEmails={participants.filter((person) => person.rounds.length > 0).map((person) => person.email)}
+          />
+          <ManagerPanel
+            projectId={project.id}
+            managers={(project.managers ?? []).map((m) => ({ name: m.name, org: m.org ?? "", email: m.email, path: reportPath(project, m) }))}
+            mailReady={ready}
+            mentorEmail={findMentor(project.mentor)?.email ?? ""}
           />
           {!done && project.roster?.length ? (
             <InvitePanel
@@ -155,9 +111,9 @@ function ProjectCard({ project, mentorName, bookings }: { project: Project; ment
               projectName={project.name}
               sessions={project.sessions}
               path={`/mentoring/mentors/${project.mentor}?sheet=p-${project.id}`}
-              people={project.roster.map((r) => ({ name: r.name, email: r.email, booked: teams.get(teamKey(r.email))?.sessions.length ?? 0 }))}
+              people={project.roster.map((r) => ({ name: r.name, email: r.email, booked: bookedByEmail.get(teamKey(r.email)) ?? 0 }))}
               mentorEmail={findMentor(project.mentor)?.email ?? ""}
-              mailReady={mailEnabled()}
+              mailReady={ready}
             />
           ) : null}
           {!done && (

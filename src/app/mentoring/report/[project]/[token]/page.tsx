@@ -1,0 +1,139 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { findMentor } from "@/content/mentors";
+import { dateLabel, slotLabel } from "@/lib/mentoring/config";
+import { buildReport, percent, reportAccess, SESSION_STATE_LABEL, type ReportSession } from "@/lib/mentoring/report";
+import { PrintButton } from "./PrintButton";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "멘토링 진행 현황 | 온에어플래닛", robots: { index: false, follow: false }, referrer: "no-referrer" };
+
+const STATE_TONE: Record<ReportSession["state"], string> = {
+  none: "bg-sky-0 text-mute",
+  requested: "bg-[#fff5e4] text-[#865510]",
+  confirmed: "bg-sky-1 text-planet-ink",
+  done: "bg-[#e7f6ee] text-[#1d6a45]",
+};
+const md = (d: string) => `${Number(d.slice(5, 7))}. ${Number(d.slice(8))}.`;
+const period = (p: { from?: string; until?: string }) =>
+  p.from && p.until ? (p.from === p.until ? md(p.from) : `${md(p.from)} ~ ${md(p.until)}`) : p.until ? `${md(p.until)}까지` : p.from ? `${md(p.from)}부터` : "";
+
+/** 기관 담당자용 진행 현황 (읽기 전용) */
+export default async function ProjectReportPage({ params }: { params: Promise<{ project: string; token: string }> }) {
+  const { project: id, token } = await params;
+  const access = await reportAccess(id, token);
+  if (!access) notFound();
+  const report = buildReport(access.project, access.bookings);
+  const mentor = findMentor(report.mentor);
+  const { totals } = report;
+  const asOf = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
+  const stats = [
+    { label: "참가 팀", value: `${totals.teams}팀`, sub: `${totals.started}팀 신청 시작` },
+    { label: "회차 신청", value: `${percent(totals.booked, totals.slots)}%`, sub: `${totals.booked} / ${totals.slots}회` },
+    { label: "확정·완료", value: `${totals.confirmed}회`, sub: `${percent(totals.confirmed, totals.slots)}%` },
+    { label: "진행 완료", value: `${percent(totals.done, totals.slots)}%`, sub: `${totals.done} / ${totals.slots}회` },
+  ];
+
+  return (
+    <main className="mx-auto max-w-6xl px-4 pb-14 pt-6 sm:px-6 print:max-w-none print:p-0">
+      {!access.manager && (
+        <p className="mb-3 rounded-xl border border-[#f0dfc1] bg-[#fff5e4] px-4 py-2 text-xs font-semibold text-[#865510] print:hidden">
+          멘토 미리 보기입니다. 담당자에게는 담당자별 링크로 이 화면이 보입니다.
+        </p>
+      )}
+      <section className="motion-surface overflow-hidden">
+        <div className="holo relative flex min-h-24 items-end justify-between gap-4 overflow-hidden px-5 pb-3 pt-4 md:px-7">
+          <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />
+          <span aria-hidden="true" className="relative font-display text-[clamp(2.75rem,7vw,5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">REPORT</span>
+          <span className="relative print:hidden"><PrintButton /></span>
+        </div>
+        <div className="p-5 md:p-7">
+          <p className="motion-kicker">멘토링 진행 현황</p>
+          <h1 className="mt-1 text-2xl font-black tracking-tight md:text-3xl">{report.name}</h1>
+          <p className="mt-2 text-sm text-mute">
+            {mentor ? `${mentor.name} 멘토 · ` : ""}팀당 {report.sessions}회차 · {report.status === "completed" ? "프로젝트 완료" : "진행 중"}
+            <span className="ml-2 whitespace-nowrap font-semibold">{asOf} 기준</span>
+          </p>
+          {access.manager && <p className="mt-1 text-xs text-mute">{[access.manager.org, `${access.manager.name} 담당자님`].filter(Boolean).join(" · ")}께 공유된 화면입니다.</p>}
+
+          <dl className="mt-5 grid grid-cols-2 gap-2 md:grid-cols-4">
+            {stats.map((s) => (
+              <div key={s.label} className="rounded-2xl border border-ink/10 bg-white px-4 py-3">
+                <dt className="text-xs font-bold text-mute">{s.label}</dt>
+                <dd className="mt-1 text-2xl font-black tabular-nums">{s.value}</dd>
+                <dd className="text-xs font-semibold tabular-nums text-mute">{s.sub}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-3" aria-hidden="true">
+            <div className="flex h-2.5 overflow-hidden rounded-full bg-sky-1">
+              <span className="bg-[#2f9a64]" style={{ width: `${percent(totals.done, totals.slots)}%` }} />
+              <span className="bg-planet-ink" style={{ width: `${percent(totals.confirmed - totals.done, totals.slots)}%` }} />
+              <span className="bg-[#e3b25f]" style={{ width: `${percent(totals.booked - totals.confirmed, totals.slots)}%` }} />
+            </div>
+            <p className="mt-1.5 flex flex-wrap gap-3 text-[11px] font-semibold text-mute">
+              <span><i className="mr-1 inline-block size-2 rounded-full bg-[#2f9a64]" />완료</span>
+              <span><i className="mr-1 inline-block size-2 rounded-full bg-planet-ink" />예정</span>
+              <span><i className="mr-1 inline-block size-2 rounded-full bg-[#e3b25f]" />신청 대기</span>
+              <span><i className="mr-1 inline-block size-2 rounded-full bg-sky-1" />미신청</span>
+            </p>
+          </div>
+
+          {report.plan.length > 0 && (
+            <ul className="mt-5 grid gap-2 md:grid-cols-2">
+              {report.plan.map((p) => {
+                const cells = report.rows.map((r) => r.sessions[p.no - 1]).filter(Boolean);
+                const done = cells.filter((c) => c.state === "done").length;
+                const booked = cells.filter((c) => c.state !== "none").length;
+                return (
+                  <li key={p.no} className="rounded-2xl bg-sky-0 px-4 py-3 text-sm">
+                    <b>{p.no}회차</b> <span className="text-mute">· {p.mode === "remote" ? "비대면" : "대면"}{period(p) ? ` · ${period(p)}` : ""}</span>
+                    <p className="mt-0.5 font-semibold">{p.title}</p>
+                    <p className="mt-1 text-xs font-semibold tabular-nums text-mute">신청 {booked}/{cells.length}팀 · 완료 {done}/{cells.length}팀</p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      <section aria-label="참가자별 현황" className="motion-surface mt-4 overflow-hidden">
+        <h2 className="border-b border-ink/10 px-5 py-3 text-base font-black md:px-7">참가자별 현황</h2>
+        {report.rows.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-mute md:px-7">아직 등록된 참가자가 없습니다.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[36rem] text-left text-sm">
+              <thead className="bg-sky-0 text-xs font-bold text-mute">
+                <tr>
+                  <th scope="col" className="w-10 px-3 py-2 text-center md:pl-7">#</th>
+                  <th scope="col" className="px-3 py-2">참가자</th>
+                  {Array.from({ length: report.sessions }, (_, i) => <th key={i} scope="col" className="px-3 py-2">{i + 1}회차</th>)}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink/10">
+                {report.rows.map((r, i) => (
+                  <tr key={i} className="align-top">
+                    <td className="px-3 py-2.5 text-center font-mono text-xs text-mute md:pl-7">{i + 1}</td>
+                    <td className="px-3 py-2.5">
+                      <b className="block">{r.name}</b>
+                      <span className="block text-xs text-mute">{[r.company, r.item].filter(Boolean).join(" · ") || "-"}</span>
+                    </td>
+                    {r.sessions.map((s) => (
+                      <td key={s.no} className="px-3 py-2.5">
+                        <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-bold ${STATE_TONE[s.state]}`}>{SESSION_STATE_LABEL[s.state]}</span>
+                        {s.date && s.hour !== undefined && <span className="mt-0.5 block text-[11px] tabular-nums text-mute">{dateLabel(s.date)} {slotLabel(s.hour).slice(0, 5)}</span>}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      <p className="mt-3 text-center text-xs text-mute print:hidden">이 화면은 담당자에게만 공유된 링크입니다. 다른 사람과 공유하지 마세요.</p>
+    </main>
+  );
+}

@@ -282,23 +282,25 @@ function RosterForm({ id, roster, bookedEmails }: Props) {
       <input type="hidden" name="id" value={id} />
       <p className="text-xs text-mute">신청 페이지에는 이름만 보입니다. 이메일로 회차가 이어지므로, 이미 신청한 사람의 이메일은 바꾸거나 뺄 수 없습니다.</p>
       <div className="grid gap-1.5">
-        <div className="hidden grid-cols-[2rem_1fr_1.4fr_1fr_1.4fr_2.25rem] gap-1.5 px-1 text-[11px] font-bold text-mute sm:grid">
+        <div className="hidden grid-cols-[2rem_1fr_1.4fr_1fr_1.1fr_1.4fr_2.25rem] gap-1.5 px-1 text-[11px] font-bold text-mute md:grid">
           <span>#</span>
           <span>이름 *</span>
           <span>이메일 *</span>
           <span>연락처</span>
-          <span>아이템·소속</span>
+          <span>회사명</span>
+          <span>아이템명</span>
           <span />
         </div>
         {rows.map((r, i) => {
           const locked = isBooked(r);
           return (
-            <div key={r.key} className="grid grid-cols-2 gap-1.5 rounded-xl bg-sky-0 p-2 sm:grid-cols-[2rem_1fr_1.4fr_1fr_1.4fr_2.25rem] sm:items-center sm:bg-transparent sm:p-0">
-              <span className="col-span-2 font-mono text-xs font-bold text-mute sm:col-span-1">{i + 1}{locked && <span className="ml-1 text-[#1d6a45]">신청함</span>}</span>
+            <div key={r.key} className="grid grid-cols-2 gap-1.5 rounded-xl bg-sky-0 p-2 md:grid-cols-[2rem_1fr_1.4fr_1fr_1.1fr_1.4fr_2.25rem] md:items-center md:bg-transparent md:p-0">
+              <span className="col-span-2 font-mono text-xs font-bold text-mute md:col-span-1">{i + 1}{locked && <span className="ml-1 text-[#1d6a45]">신청함</span>}</span>
               <input name="name" value={r.name} onChange={(e) => set(r.key, "name", e.target.value)} placeholder="이름" maxLength={40} className={cell} aria-label={`${i + 1}번 이름`} />
               <input name="email" type="email" value={r.email} onChange={(e) => set(r.key, "email", e.target.value)} readOnly={locked} placeholder="이메일" maxLength={120} className={`${cell} ${locked ? "bg-sky-0 text-mute" : ""}`} aria-label={`${i + 1}번 이메일`} />
               <input name="phone" value={r.phone} onChange={(e) => set(r.key, "phone", e.target.value)} placeholder="010-0000-0000" maxLength={30} className={cell} aria-label={`${i + 1}번 연락처`} />
-              <input name="item" value={r.item ?? ""} onChange={(e) => set(r.key, "item", e.target.value)} placeholder="아이템·소속" maxLength={120} className={cell} aria-label={`${i + 1}번 아이템`} />
+              <input name="company" value={r.company ?? ""} onChange={(e) => set(r.key, "company", e.target.value)} placeholder="회사명" maxLength={120} className={cell} aria-label={`${i + 1}번 회사명`} />
+              <input name="item" value={r.item ?? ""} onChange={(e) => set(r.key, "item", e.target.value)} placeholder="아이템명" maxLength={120} className={cell} aria-label={`${i + 1}번 아이템명`} />
               <button
                 type="button"
                 disabled={locked}

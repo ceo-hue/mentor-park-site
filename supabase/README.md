@@ -6,7 +6,7 @@
 ## 1. Supabase (예약 저장)
 
 1. https://supabase.com 에서 프로젝트를 만듭니다. (지역: Northeast Asia (Seoul) 권장)
-2. 새 프로젝트의 **SQL Editor**에서 `supabase/schema.sql`, `supabase/mentor_schedule_passwords.sql`, `supabase/mentor_login.sql`, `supabase/mentor_meeting_modes.sql`, `supabase/mentor_meeting_details.sql`, `supabase/mentor_proposals.sql`, `supabase/mentor_projects.sql`, `supabase/mentor_project_roster.sql`, `supabase/mentor_project_mail.sql`, `supabase/mentor_availability_save.sql`을 차례대로 실행합니다.
+2. 새 프로젝트의 **SQL Editor**에서 `supabase/schema.sql`, `supabase/mentor_schedule_passwords.sql`, `supabase/mentor_login.sql`, `supabase/mentor_meeting_modes.sql`, `supabase/mentor_meeting_details.sql`, `supabase/mentor_proposals.sql`, `supabase/mentor_projects.sql`, `supabase/mentor_project_roster.sql`, `supabase/mentor_project_mail.sql`, `supabase/mentor_availability_save.sql`, `supabase/mentor_participant_materials.sql`, `supabase/mentor_project_managers.sql`을 차례대로 실행합니다.
    - `schema.sql`은 가능 시간과 신청을 저장할 표를 만들고 초기 시간대를 엽니다.
    - 기존 예약 시스템에는 필요한 비밀번호 및 로그인 마이그레이션을 적용합니다. 이전 이메일 로그인용 SQL을 실행했다면 현재 `mentor_login.sql`도 실행합니다.
    - 기존 예약 시스템에도 `supabase/mentor_meeting_modes.sql`을 적용하면 시간대별 대면·비대면 선택과 신청 방식 저장을 사용할 수 있습니다.
@@ -16,6 +16,8 @@
    - `supabase/mentor_project_roster.sql`은 프로젝트에 참가자 명단·회차 계획·즉시 확정 설정 열을 추가합니다.
    - `supabase/mentor_project_mail.sql`은 프로젝트별로 고친 메일 문구를 저장하는 열을 추가합니다.
    - 기존 운영 환경에서는 새 앱 버전을 배포하기 전에 `supabase/mentor_availability_save.sql`을 실행합니다. 시간 편성 변경을 한 번에 저장하는 함수를 추가합니다.
+   - 프로젝트의 참가자 메모와 자료를 사용하려면 `supabase/mentor_participant_materials.sql`도 실행합니다. 회사명은 기존 참가자 명단에 선택 항목으로 저장됩니다.
+   - 기관 담당자에게 진행 현황 보고서를 보내려면 `supabase/mentor_project_managers.sql`도 실행합니다.
 3. **Project Settings → API**에서 두 값을 복사합니다.
    - Project URL → `SUPABASE_URL`
    - `service_role` 키 → `SUPABASE_SERVICE_ROLE_KEY` (서버 전용 비밀 키. 브라우저나 코드에 넣지 마세요)
@@ -71,3 +73,5 @@ SITE_URL=https://onairplanet.com
 2. 멘티가 안내받은 비밀번호를 입력하고 시간대를 고릅니다. 두 방식이 가능하면 한 가지를 선택해 신청합니다. 멘토에게 알림 메일을 보내고 멘티에게는 접수 메일과 확인 링크를 보냅니다.
 3. 멘토가 관리 화면에서 **확정** 또는 **거절** → 멘티에게 메일
 4. 확정된 칸은 일정 예약 달력에 "예약 완료"로 표시되고, 거절되면 다시 열립니다.
+
+프로젝트의 참가자 카드에서 개인 안내 메일을 작성하고, **메모·자료**에서 멘토 전용 메모와 파일을 관리합니다. 첨부 자료는 개당 4MB까지 올릴 수 있습니다. PDF와 이미지는 미리 볼 수 있고 한글과 오피스 파일은 내려받아 엽니다. 공유 자료는 참가자별 링크로 열며, 링크 유효기간은 약 30일입니다. 파일을 **멘토만 보기**로 바꾸면 기존 링크에서도 숨겨집니다. 메일 발송에는 SMTP 또는 Resend 설정이 필요합니다.
