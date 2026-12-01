@@ -8,6 +8,7 @@ type Person = { name: string; email: string; booked: number };
 /** 멘토 관리: 명단 참가자에게 신청 안내 메일 보내기 (자동 발송 또는 Gmail로 직접 쓰기) */
 export function InvitePanel({
   embedded = false,
+  mailPassword = "",
   projectId,
   projectName,
   sessions,
@@ -16,6 +17,8 @@ export function InvitePanel({
   mentorEmail,
   mailReady,
 }: {
+  /** 안내 메일에 넣을 시트 비밀번호 (시트 비밀번호 탭에서 정한 값, 없으면 빈칸) */
+  mailPassword?: string;
   embedded?: boolean;
   projectId: string;
   projectName: string;
@@ -27,7 +30,7 @@ export function InvitePanel({
 }) {
   const [open, setOpen] = useState(embedded);
   const [picked, setPicked] = useState<number[]>(() => people.map((_, i) => i));
-  const [password, setPassword] = useState("");
+  const password = mailPassword;
   const [state, action, pending] = useActionState<InviteState, FormData>(sendInvites, {});
   const [, start] = useTransition();
   const [preview, previewAction, previewing] = useActionState<{ html?: string; subject?: string; error?: string }, FormData>(previewInvite, {});
@@ -35,7 +38,6 @@ export function InvitePanel({
   const openPreview = () => {
     const data = new FormData();
     data.set("project", projectId);
-    data.set("password", password);
     picked.forEach((i) => data.append("to", String(i)));
     setShowPreview(true);
     start(() => previewAction(data));
@@ -44,7 +46,6 @@ export function InvitePanel({
   const submit = (test: boolean) => {
     const data = new FormData();
     data.set("project", projectId);
-    data.set("password", password);
     if (test) data.set("test", "1");
     picked.forEach((i) => data.append("to", String(i)));
     start(() => action(data));
@@ -119,17 +120,9 @@ export function InvitePanel({
         ))}
       </ul>
 
-      <label className="mt-3 block text-xs font-bold text-mute">
-        메일에 넣을 시트 비밀번호 (저장하지 않고 이번 메일에만 씁니다)
-        <input
-          type="text"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="off"
-          placeholder="비워 두면 비밀번호 없이 보냅니다"
-          className="mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm font-normal text-ink outline-none focus:border-planet-ink"
-        />
-      </label>
+      <p className={`mt-3 rounded-xl px-3 py-2 text-xs font-semibold ${password ? "bg-[#edf8f1] text-[#1d6a45]" : "bg-[#fff5e4] text-[#865510]"}`}>
+        {password ? "시트 비밀번호가 메일에 함께 들어갑니다." : "메일에 비밀번호가 들어가지 않습니다. '시트 비밀번호' 탭에서 '안내 메일에 넣기'를 체크해 저장하세요."}
+      </p>
 
       <div className="mt-3 flex flex-wrap gap-2">
         <button

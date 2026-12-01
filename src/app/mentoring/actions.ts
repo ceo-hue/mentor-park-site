@@ -12,6 +12,7 @@ import { DEFAULT_MAIL, MAIL_KINDS, type MailKind, type MailText, type MailTexts 
 import { canManageMentor, checkPassword, clearAdminCookie, clearMentorSession, managementAccess, setAdminCookie } from "@/lib/mentoring/auth";
 import { accessKey, checkSchedulePassword, hasScheduleAccess, hashSchedulePassword, mentorSheetPath, setScheduleAccessCookie } from "@/lib/mentoring/access";
 import { findMentor } from "@/content/mentors";
+import { seal, unseal } from "@/lib/mentoring/secretBox";
 
 export type FormState = { error?: string; ok?: boolean };
 
@@ -440,10 +441,30 @@ export async function resetProjectPassword(_prev: FormState, form: FormData): Pr
   if (password.length < SCHEDULE_PASSWORD_MIN_LENGTH || password.length > SCHEDULE_PASSWORD_MAX_LENGTH) {
     return { error: `${SCHEDULE_PASSWORD_MIN_LENGTH}자 이상으로 입력해 주세요.` };
   }
-  const updated = await store.updateProject(str(form, "id", 40), { password_hash: await hashSchedulePassword(password) }, access.role === "mentor" ? access.mentor.slug : undefined);
+  const inMail = form.get("in_mail") === "on";
+  const updated = await store.updateProject(
+    str(form, "id", 40),
+    { password_hash: await hashSchedulePassword(password), mail_password: inMail ? seal(password) : null },
+    access.role === "mentor" ? access.mentor.slug : undefined
+  );
   if (!updated) return { error: "프로젝트를 찾지 못했습니다." };
   revalidateMentoring();
   return { ok: true };
+}
+
+/** 멘토 관리: 안내 메일에서 시트 비밀번호 빼기 (시트 비밀번호는 그대로) */
+export async function clearMailPassword(form: FormData) {
+  const access = await managementAccess();
+  const store = getStore();
+  if (!access || !store) return;
+  await store.updateProject(str(form, "id", 40), { mail_password: null }, access.role === "mentor" ? access.mentor.slug : undefined);
+  revalidateMentoring();
+}
+
+/** 안내 메일에 넣을 시트 비밀번호. 저장한 값이 지금 비밀번호와 다르면 넣지 않는다 */
+async function mailPasswordOf(project: Project) {
+  const password = unseal(project.mail_password);
+  return password && (await checkSchedulePassword(password, project.password_hash)) ? password : "";
 }
 
 /** 멘토 관리: 회차 진행 완료 체크 / 해제 */
@@ -544,10 +565,7 @@ export async function sendInvites(_prev: InviteState, form: FormData): Promise<I
   const mentor = findMentor(project.mentor);
   if (!mentor) return { error: "멘토를 찾지 못했습니다." };
 
-  const password = String(form.get("password") ?? "").trim();
-  if (password && !(await checkSchedulePassword(password, project.password_hash))) {
-    return { error: "입력한 비밀번호가 이 시트 비밀번호와 다릅니다. 다시 확인해 주세요." };
-  }
+  const password = await mailPasswordOf(project);
 
   const picked = form.getAll("to").map(Number).filter((i) => project.roster![i]);
   if (!picked.length) return { error: "받을 사람을 한 명 이상 골라 주세요." };
@@ -615,7 +633,7 @@ export async function previewInvite(_prev: { html?: string; error?: string }, fo
       period: p.from && p.until ? (p.from === p.until ? md(p.from) : `${md(p.from)} ~ ${md(p.until)}`) : p.until ? `${md(p.until)}까지` : p.from ? `${md(p.from)}부터` : "",
     })),
     url,
-    password: String(form.get("password") ?? "").trim(),
+    password: await mailPasswordOf(project),
     qr,
   });
   return { subject: mail.subject, html: mail.html.replace("cid:signup-qr", `data:image/png;base64,${qr.toString("base64")}`) };

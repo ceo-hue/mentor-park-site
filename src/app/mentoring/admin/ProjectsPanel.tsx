@@ -6,6 +6,7 @@ import { ParticipantCards } from "./ParticipantCards";
 import { ManagerPanel } from "./ManagerPanel";
 import { ProjectTools } from "./ProjectTools";
 import { reportPath } from "@/lib/mentoring/report";
+import { unseal } from "@/lib/mentoring/secretBox";
 import { CreateProjectForm, ProjectPasswordForm } from "./ProjectForms";
 import { ShareKit } from "./ShareKit";
 import { InvitePanel } from "./InvitePanel";
@@ -49,6 +50,8 @@ function ProjectCard({ project, mentorName, bookings }: { project: Project; ment
   const percent = total ? Math.round((finished / total) * 100) : 0;
   const sheet = `/mentoring/mentors/${project.mentor}?sheet=p-${project.id}`;
   const mentorEmail = findMentor(project.mentor)?.email ?? "";
+  // 비밀번호를 바꿀 때마다 함께 저장하거나 지우므로 지금 비밀번호와 같다 (보낼 때 서버가 한 번 더 확인)
+  const mailPassword = unseal(project.mail_password) ?? "";
   const managers = (project.managers ?? []).map((m) => ({ name: m.name, org: m.org ?? "", email: m.email, path: reportPath(project, m) }));
 
   return (
@@ -103,6 +106,7 @@ function ProjectCard({ project, mentorName, bookings }: { project: Project; ment
                     node: (
                       <InvitePanel
                         embedded
+                        mailPassword={mailPassword}
                         projectId={project.id}
                         projectName={project.name}
                         sessions={project.sessions}
@@ -155,8 +159,8 @@ function ProjectCard({ project, mentorName, bookings }: { project: Project; ment
                 id: "password",
                 label: "시트 비밀번호",
                 icon: "🔒",
-                hint: "새 비밀번호로 바꾸면 이미 접속한 참가자도 다시 입력해야 합니다. 바꾼 뒤 참가자에게 새 비밀번호를 알려 주세요.",
-                node: <ProjectPasswordForm id={project.id} />,
+                hint: "참가자가 신청 페이지를 열 때 쓰는 비밀번호입니다. 안내 메일에 넣을지도 여기서 정합니다.",
+                node: <ProjectPasswordForm id={project.id} inMail={Boolean(mailPassword)} />,
               },
             ]}
           />

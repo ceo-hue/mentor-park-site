@@ -100,6 +100,8 @@ export type Project = {
   mail?: MailTexts | null;
   /** 진행 현황을 보는 기관 담당자. key로 담당자별 보고서 링크를 만든다 (서버 전용) */
   managers?: ProjectManager[] | null;
+  /** 안내 메일에 넣을 시트 비밀번호 (서버 비밀값으로 암호화, 서버 전용). 없으면 메일에 넣지 않는다 */
+  mail_password?: string | null;
 };
 export type ProjectManager = { name: string; email: string; org?: string; key: string };
 export type RosterEntry = { name: string; email: string; phone: string; company?: string; item?: string };
