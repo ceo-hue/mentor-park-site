@@ -121,7 +121,7 @@ export function InvitePanel({
       </ul>
 
       <p className={`mt-3 rounded-xl px-3 py-2 text-xs font-semibold ${password ? "bg-[#edf8f1] text-[#1d6a45]" : "bg-[#fff5e4] text-[#865510]"}`}>
-        {password ? <>STEP 2에 들어갈 시트 비밀번호: <b className="font-mono tracking-wider">{password}</b></> : "STEP 2에 비밀번호가 들어가지 않고 '따로 안내드린 비밀번호를 입력해 주세요'로 나갑니다. '시트 비밀번호' 탭에서 비밀번호를 저장하고 '안내 메일에 넣기'를 체크하세요."}
+        {password ? <>2단계에 들어갈 시트 비밀번호: <b className="font-mono tracking-wider">{password}</b></> : "2단계에 비밀번호가 들어가지 않고 '따로 안내드린 비밀번호를 입력해 주세요'로 나갑니다. '시트 비밀번호' 탭에서 비밀번호를 저장하고 '안내 메일에 넣기'를 체크하세요."}
       </p>
 
       <div className="mt-3 flex flex-wrap gap-2">

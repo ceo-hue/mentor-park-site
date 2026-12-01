@@ -4,7 +4,7 @@
  * - email: 새 신청 알림을 받을 멘토별 이메일 주소
  * - profile: 상세 페이지 내용 (없으면 카드 정보만 보인다)
  */
-import { person, specialties } from "./site";
+import { brand, person, specialties } from "./site";
 import { career, education, eduVideos, institutionRecords, mentor as parkInfo, pools, startups, type InstitutionRecords } from "./mentor-profile";
 
 export type Mentor = {
@@ -15,6 +15,8 @@ export type Mentor = {
   title: string;
   photo: string;
   email: string;
+  /** 급할 때 연락할 휴대폰 번호 (메일 속 매칭 멘토 카드에 보인다) */
+  phone?: string;
   summary: string;
   tags: string[];
   profile?: {
@@ -39,6 +41,7 @@ export const mentors: Mentor[] = [
     title: parkInfo.title,
     photo: parkInfo.photo,
     email: process.env.MENTOR_EMAIL || "ceo@onairplanet.com",
+    phone: brand.phone.replace(/\./g, "-"),
     summary: `${person.body} 첫 고객, 첫 투자자 미팅, 첫 MVP까지 함께 준비합니다.`,
     tags: specialties.map((s) => s.title),
     profile: {

@@ -79,33 +79,59 @@ const HOLO = "background-color:#e3e6ff;background-image:linear-gradient(115deg,#
 const GRADIENT = "background-color:#3a74e0;background-image:linear-gradient(135deg,#3a74e0 0%,#5a63e6 100%)";
 
 /** 모든 메일의 틀: 그라데이션 머리 + 흰 카드 + 멘토 서명 */
-const wrap = (b: { mentor: string }, body: string, head: { word?: string; kicker?: string; title?: string; sub?: string } = {}) => {
+const wrap = (b: { mentor: string }, body: string, head: { word?: string; title?: string; sub?: string } = {}) => {
   const m = mentorOf(b);
+  // 매칭 멘토: 제목 바로 아래에 둔다 (누구와 진행하는지 먼저 보이게)
+  const mentorCard = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;border-radius:16px;background:#f3f6ff;border:1px solid #dfe6f5">
+      <tr>
+        <td width="64" style="padding:12px 0 12px 12px;vertical-align:middle"><img src="${site()}/mentoring/photo.jpg" width="52" height="68" alt="${esc(m.name)} 멘토" style="display:block;width:52px;height:68px;border-radius:10px;object-fit:cover;border:0" /></td>
+        <td style="padding:12px 14px;vertical-align:middle;font-size:13px;line-height:1.55;color:#56607a">
+          <span style="display:inline-block;background:#ffffff;border:1px solid #c9d9fb;border-radius:999px;padding:1px 9px;font-size:11px;font-weight:800;color:#215a98">매칭 멘토</span><br/>
+          <b style="display:inline-block;margin-top:4px;color:#0a0f1c;font-size:16px;font-weight:900">${esc(m.name)} 멘토</b> <span style="color:#33405a">· ${esc(m.title)}</span><br/>
+          ${m.phone ? `<a href="tel:${esc(m.phone.replace(/[^\d+]/g, ""))}" style="color:#215a98;text-decoration:none;font-weight:700">휴대폰 ${esc(m.phone)}</a> · ` : ""}<a href="mailto:${esc(m.email)}" style="color:#215a98;text-decoration:none;font-weight:700">${esc(m.email)}</a>
+          ${m.phone ? `<br/><span style="font-size:12px;color:#8a93a8">급한 일은 휴대폰으로 연락해 주세요.</span>` : ""}
+        </td>
+      </tr>
+    </table>`;
   return `<!doctype html><html><body style="margin:0;padding:0;background:#eef3ff">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef3ff;font-family:${FONT};color:#0a0f1c">
 <tr><td align="center" style="padding:28px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;border-radius:22px;box-shadow:0 18px 40px -28px rgba(33,90,152,.45)">
   <tr><td style="${HOLO};border-radius:22px 22px 0 0;padding:0;line-height:0;font-size:0">
-    <img src="${site()}/mentoring/mail/holo-${(head.word ?? "MENTORING").toLowerCase()}.gif?v=2" width="600" height="150" alt="ONAIR PLANET · ${esc(head.word ?? "MENTORING")}" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:22px 22px 0 0" />
+    <img src="${site()}/mentoring/mail/holo-${(head.word ?? "MENTORING").toLowerCase()}.gif?v=2" width="600" height="150" alt="온에어플래닛 멘토링" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:22px 22px 0 0" />
   </td></tr>
-  <tr><td style="background:#ffffff;border-radius:0 0 22px 22px;padding:26px 28px 28px;font-size:15px;line-height:1.7;box-shadow:0 18px 40px -28px rgba(33,90,152,.45)">
-    <img src="${site()}/mentoring/mail/logo.png" width="104" height="34" alt="온에어플래닛" style="display:block;border:0;margin:0 0 16px" />
+  <tr><td style="background:#ffffff;padding:26px 28px 28px;font-size:15px;line-height:1.7">
     ${head.title ? `<h1 style="margin:0;font-size:25px;line-height:1.3;font-weight:900;color:#0a0f1c;letter-spacing:-.01em">${esc(head.title)}</h1>` : ""}
     ${head.sub ? `<p style="margin:4px 0 0;font-size:14px;font-weight:600;color:#33405a">${esc(head.sub)}</p>` : ""}
-    ${head.kicker ? `<p style="margin:10px 0 0"><span style="display:inline-block;background:#f3f6ff;border:1px solid #dfe6f5;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;color:#0a0f1c">${esc(head.kicker)}</span></p>` : ""}
-    ${head.title ? `<div style="height:1px;background:#e3e9f6;margin:22px 0"></div>` : ""}
+    ${mentorCard}
+    <div style="height:1px;background:#e3e9f6;margin:22px 0"></div>
     ${body}
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;border-top:1px solid #e3e9f6">
+  </td></tr>
+  <tr><td style="background:#f7f9ff;border-top:1px solid #e3e9f6;border-radius:0 0 22px 22px;padding:20px 28px 22px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
       <tr>
-        <td width="56" style="padding-top:18px;vertical-align:top"><img src="${site()}/mentoring/photo.jpg" width="44" height="58" alt="" style="display:block;border-radius:10px;object-fit:cover" /></td>
-        <td style="padding-top:18px;vertical-align:top;font-size:13px;line-height:1.6;color:#56607a">
-          <b style="color:#0a0f1c;font-size:14px">${esc(m.name)} 멘토</b><br/>${esc(m.title)}<br/>
-          <a href="mailto:${esc(m.email)}" style="color:#215a98;text-decoration:none">${esc(m.email)}</a> · <a href="${site()}" style="color:#215a98;text-decoration:none">onairplanet.com</a>
+        <td width="52" style="vertical-align:middle"><a href="${site()}" style="text-decoration:none"><img src="${site()}/mentoring/mail/icon.png" width="40" height="40" alt="온에어플래닛" style="display:block;width:40px;height:40px;border:0;border-radius:11px" /></a></td>
+        <td style="vertical-align:middle;line-height:1.45">
+          <b style="font-size:15px;font-weight:900;color:#0a0f1c">온에어플래닛</b><br/>
+          <span style="font-size:12px;color:#56607a">극초기 스타트업 멘토링 · PMF · IR · 바이브 코딩</span>
         </td>
       </tr>
     </table>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:14px;font-size:12px;line-height:1.5">
+      <tr>
+        <td style="padding:3px 14px 3px 0;color:#8a93a8;font-weight:700;white-space:nowrap">웹사이트</td>
+        <td style="padding:3px 0"><a href="${site()}" style="color:#215a98;text-decoration:none;font-weight:700">onairplanet.com</a></td>
+      </tr>
+      <tr>
+        <td style="padding:3px 14px 3px 0;color:#8a93a8;font-weight:700;white-space:nowrap">이메일</td>
+        <td style="padding:3px 0"><a href="mailto:ceo@onairplanet.com" style="color:#215a98;text-decoration:none;font-weight:700">ceo@onairplanet.com</a></td>
+      </tr>
+    </table>
+    <p style="margin:14px 0 0;padding-top:12px;border-top:1px solid #e3e9f6;font-size:11px;line-height:1.6;color:#8a93a8">
+      이 메일은 온에어플래닛 멘토링 안내를 위해 발송되었습니다. 문의는 이 메일에 회신해 주세요.<br/>
+      <span style="white-space:nowrap">&copy; ${new Date().getFullYear()} 온에어플래닛</span>
+    </p>
   </td></tr>
-  <tr><td style="padding:14px 8px 0;text-align:center;font-size:11px;color:#8a93a8">이 메일은 온에어플래닛 멘토링 일정 안내를 위해 발송되었습니다. 문의는 이 메일에 회신해 주세요.</td></tr>
 </table>
 </td></tr></table></body></html>`;
 };
@@ -167,10 +193,10 @@ export function mailReport(args: {
 const noteBox = (s: string, label = "멘토 메모") =>
   s
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;border-radius:14px;background:#f3f6ff"><tr><td style="padding:14px 16px">
-        <p style="margin:0;font-size:11px;letter-spacing:.16em;font-weight:800;color:#215a98">${label}</p>
+        <p style="margin:0;font-size:12px;letter-spacing:.02em;font-weight:800;color:#215a98">${label}</p>
         <p style="margin:6px 0 0;white-space:pre-wrap;font-size:14px;color:#0a0f1c">${esc(s)}</p></td></tr></table>`
     : "";
-const sectionLabel = (s: string) => `<p style="margin:24px 0 10px;font-size:11px;letter-spacing:.18em;font-weight:800;color:#215a98">${s}</p>`;
+const sectionLabel = (s: string) => `<p style="margin:24px 0 10px;font-size:12px;letter-spacing:.02em;font-weight:800;color:#215a98">${s}</p>`;
 const chip = (text: string, tone: "ink" | "remote" | "in_person" | "soft" = "soft") => {
   const t = {
     ink: "background:#0a0f1c;color:#ffffff",
@@ -228,7 +254,7 @@ function bookingCard(b: Booking) {
   const row = (k: string, v: string) =>
     `<tr><td style="padding:7px 0;width:84px;font-size:13px;color:#56607a;vertical-align:top">${k}</td><td style="padding:7px 0;font-size:15px;font-weight:700;color:#0a0f1c">${v}</td></tr>`;
   const mode = b.meeting_mode ? chip(meetingModeLabel(b.meeting_mode), b.meeting_mode) : chip("방식 협의");
-  return `${sectionLabel("SCHEDULE · 일정")}
+  return `${sectionLabel("일정")}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3e9f6;border-radius:16px;background:#f8faff"><tr><td style="padding:10px 18px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
         ${row("일시", esc(`${dateLabel(b.date)} ${slotLabel(b.hour)}`))}
@@ -269,7 +295,7 @@ export function mailDecision(b: Booking, statusUrl: string, updated = false, pro
 }
 
 const optionList = (p: Proposal) =>
-  `${sectionLabel("PROPOSAL · 제안한 시간")}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${p.options
+  `${sectionLabel("제안한 시간")}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${p.options
     .map(
       (o, i) =>
         `<tr><td style="padding:0 0 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3e9f6;border-radius:12px;background:#f8faff"><tr><td style="padding:10px 14px;font-size:14px">${chip(`${i + 1}안`, "ink")} <b>${esc(dateLabel(o.date))}</b> ${esc(slotLabel(o.hour))}</td></tr></table></td></tr>`
@@ -369,12 +395,12 @@ export function buildInvite(args: InviteArgs) {
   const access = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 4px;table-layout:fixed"><tr>
       ${tile(
         `<a href="${esc(args.url)}" style="display:block;text-decoration:none;color:#ffffff">
-          <span style="display:block;font-size:11px;letter-spacing:.16em;font-weight:800;color:rgba(255,255,255,.82)">STEP 1 · 신청</span>
+          <span style="display:block;font-size:12px;letter-spacing:.02em;font-weight:800;color:rgba(255,255,255,.82)">1단계 · 신청</span>
           <span style="display:block;margin-top:6px;font-size:18px;font-weight:900;color:#ffffff">신청 페이지 열기 &rarr;</span></a>`,
         `${GRADIENT};box-shadow:0 12px 24px -14px rgba(58,116,224,.95)`
       )}
       ${tile(
-        `<span style="display:block;font-size:11px;letter-spacing:.16em;font-weight:800;color:#215a98">STEP 2 · 비밀번호</span>
+        `<span style="display:block;font-size:12px;letter-spacing:.02em;font-weight:800;color:#215a98">2단계 · 비밀번호</span>
          ${
            args.password
              ? `<span style="display:inline-block;margin-top:6px;font-family:Menlo,Consolas,monospace;font-size:19px;font-weight:800;letter-spacing:.08em;color:#0a0f1c">${esc(args.password)}</span>`
@@ -386,19 +412,19 @@ export function buildInvite(args: InviteArgs) {
     <p style="margin:8px 5px 0;font-size:12px;color:#8a93a8">신청 페이지를 열고 비밀번호를 입력하면 일정을 볼 수 있습니다.</p>`;
   const body = `
     ${c.lead}
-    ${args.sessions.length ? `${sectionLabel("SESSIONS · 진행 회차")}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${sessionRows}</table>` : ""}
+    ${args.sessions.length ? `${sectionLabel("진행 회차")}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${sessionRows}</table>` : ""}
     ${access}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px;border-radius:16px;background:#f3f6ff">
       <tr>
         <td width="150" style="padding:16px;vertical-align:middle"><img src="cid:signup-qr" width="130" height="130" alt="신청 페이지 QR" style="display:block;border-radius:10px;background:#ffffff;border:1px solid #dfe6f5" /></td>
         <td style="padding:16px 16px 16px 0;vertical-align:middle">
-          <p style="margin:0;font-size:11px;letter-spacing:.18em;font-weight:800;color:#215a98">QR · 휴대폰으로 바로</p>
+          <p style="margin:0;font-size:12px;letter-spacing:.02em;font-weight:800;color:#215a98">휴대폰으로 바로</p>
           <p style="margin:6px 0 0;font-size:14px;font-weight:700">카메라로 QR을 찍으면 신청 페이지가 열립니다.</p>
           <p style="margin:4px 0 0;font-size:12px;color:#56607a">QR 이미지는 첨부 파일로도 함께 보내 드렸습니다.</p>
         </td>
       </tr>
     </table>
-    ${sectionLabel("HOW TO · 신청 방법")}
+    ${sectionLabel("신청 방법")}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
       ${step("01", "이름 체크", "명단에서 본인 이름을 고릅니다")}
       ${step("02", "시간 선택", "회차별로 원하는 시간을 고릅니다")}
@@ -406,7 +432,7 @@ export function buildInvite(args: InviteArgs) {
     </tr></table>`;
   return {
     subject: c.subject,
-    html: wrap(args, body, { word: "INVITATION", title: c.title, sub: c.sub, kicker: `${m.name} 멘토 · 1회 1시간` }),
+    html: wrap(args, body, { word: "INVITATION", title: c.title, sub: c.sub }),
     replyTo: m.email,
   };
 }

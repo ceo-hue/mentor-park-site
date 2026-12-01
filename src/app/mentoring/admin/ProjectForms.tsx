@@ -100,7 +100,7 @@ export function ProjectPasswordForm({ id, password, inMail }: { id: string; pass
         </div>
         <label className="flex items-center gap-2 text-sm font-semibold">
           <input type="checkbox" checked={mailOn} disabled={toggling} onChange={(e) => toggleMail(e.target.checked)} className="size-4 accent-planet-ink" />
-          안내 메일 STEP 2에 이 비밀번호 넣기
+          안내 메일 2단계에 이 비밀번호 넣기
         </label>
         <p className={`text-xs font-semibold ${mailOn ? "text-[#1d6a45]" : "text-[#865510]"}`}>
           {mailState.error ?? (mailOn ? "안내 메일에 이 비밀번호가 들어갑니다." : "안내 메일에는 '따로 안내드린 비밀번호를 입력해 주세요'로 나갑니다.")}
@@ -148,7 +148,7 @@ export function ProjectPasswordForm({ id, password, inMail }: { id: string; pass
       </div>
       <label className="flex items-center gap-2 text-sm font-semibold">
         <input type="checkbox" name="in_mail" defaultChecked={password ? inMail : true} className="size-4 accent-planet-ink" />
-        안내 메일 STEP 2에 이 비밀번호 넣기
+        안내 메일 2단계에 이 비밀번호 넣기
       </label>
       {state.error && <p role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</p>}
     </form>
