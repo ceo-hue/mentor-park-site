@@ -208,6 +208,9 @@ function DaySchedule({ date, mentor, open, busy, active, projects }: { date: str
                     </button>
                   </form>
                   {availability && <MeetingModeCheckboxes mentor={mentor} date={date} hour={hour} modes={meetingModesFor(availability)} />}
+                  {availability && hiddenFromRoster(projects, availability) && (
+                    <p className="mt-1 rounded-md bg-[#fdecec] px-1.5 py-0.5 text-[10px] font-bold leading-snug text-[#b33d3d]">참가자에게 안 보임 · {hiddenFromRoster(projects, availability)}</p>
+                  )}
                 </>
               )}
             </li>
@@ -216,4 +219,13 @@ function DaySchedule({ date, mentor, open, busy, active, projects }: { date: str
       </ul>
     </div>
   );
+}
+
+/** 회차 계획이 있는 프로젝트 시트에서, 그 날짜 회차의 방식이 체크되지 않아 참가자에게 안 보이는 칸이면 필요한 방식 이름 */
+function hiddenFromRoster(projects: Project[], slot: Avail): string | null {
+  const plan = projects.find((x) => x.id === slot.project)?.plan;
+  if (!plan?.length) return null;
+  const fits = plan.filter((p) => (!p.from || slot.date >= p.from) && (!p.until || slot.date <= p.until));
+  if (!fits.length) return "회차 기간 밖의 날짜";
+  return fits.some((p) => slot[p.mode]) ? null : `${[...new Set(fits.map((p) => (p.mode === "remote" ? "비대면" : "대면")))].join("/")} 체크 필요`;
 }

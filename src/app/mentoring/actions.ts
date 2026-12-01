@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
-import { allowsMeetingMode, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, safeMeetingLink, MAX_PROPOSAL_OPTIONS, MAX_PROJECT_SESSIONS, teamKey, type Project, type ProposalOption } from "@/lib/mentoring/config";
+import { allowsMeetingMode, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, safeMeetingLink, MAX_PROPOSAL_OPTIONS, MAX_PROJECT_SESSIONS, teamKey, type MeetingMode, type Project, type ProposalOption } from "@/lib/mentoring/config";
 import { buildInvite, previewMail, mailDecision, mailEnabled, mailInvite, mailNewProposal, mailNewRequest, mailProposalDeclined, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
 import QRCode from "qrcode";
 import { DEFAULT_MAIL, MAIL_KINDS, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
@@ -312,7 +312,15 @@ async function setHours(store: AnyStore, mentor: string, date: string, hours: re
     const mine = new Set(avail.filter((a) => (a.project ?? null) === project).map((a) => a.hour));
     target = target.filter((hour) => !busy.has(hour) && (!onlyThisSheet || mine.has(hour)));
   }
-  await store.setAvailability(mentor, date, target, open, project);
+  // 프로젝트 시트로 열면 그 날짜가 속한 회차의 방식(대면·비대면)을 자동으로 체크한다.
+  // 방식이 맞지 않으면 참가자 화면에 시간이 보이지 않기 때문
+  let modes: Partial<Record<MeetingMode, boolean>> = {};
+  if (open && project) {
+    const plan = (await store.listProjects(mentor)).find((x) => x.id === project)?.plan ?? [];
+    const fits = [...new Set(plan.filter((p) => (!p.from || date >= p.from) && (!p.until || date <= p.until)).map((p) => p.mode))];
+    if (fits.length) modes = Object.fromEntries(fits.map((m) => [m, true]));
+  }
+  await store.setAvailability(mentor, date, target, open, project, modes);
   revalidatePath("/mentoring/admin");
   revalidatePath("/mentoring/schedule");
   revalidatePath("/mentoring/mentors/[slug]", "page");

@@ -22,7 +22,7 @@ type Store = {
   setSchedulePasswordHash(mentor: string, passwordHash: string): Promise<void>;
   listAvailability(mentor?: string): Promise<Avail[]>;
   /** open일 때 project로 연다 (null이면 기본 멘토링 일정) */
-  setAvailability(mentor: string, date: string, hours: readonly number[], open: boolean, project?: string | null): Promise<void>;
+  setAvailability(mentor: string, date: string, hours: readonly number[], open: boolean, project?: string | null, modes?: Partial<Record<MeetingMode, boolean>>): Promise<void>;
   listProjects(mentor?: string): Promise<Project[]>;
   createProject(input: Omit<Project, "id" | "status" | "created_at" | "completed_at">): Promise<Project>;
   updateProject(
@@ -106,10 +106,10 @@ function supabaseStore(url: string, key: string): Store {
       });
     },
     listAvailability: (mentor) => req(`/availability?select=mentor,date,hour,in_person,remote,project${m(mentor)}&order=date.asc,hour.asc`),
-    async setAvailability(mentor, date, hours, open, project = null) {
+    async setAvailability(mentor, date, hours, open, project = null, modes = {}) {
       if (!hours.length) return;
       if (open)
-        await req(`/availability`, { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify(hours.map((hour) => ({ mentor, date, hour, project }))) });
+        await req(`/availability`, { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify(hours.map((hour) => ({ mentor, date, hour, project, in_person: Boolean(modes.in_person), remote: Boolean(modes.remote) }))) });
       else await req(`/availability?mentor=eq.${encodeURIComponent(mentor)}&date=eq.${date}&hour=in.(${hours.join(",")})`, { method: "DELETE" });
     },
     async setAvailabilityMode(mentor, date, hour, mode, enabled) {
@@ -261,14 +261,14 @@ function fileStore(): Store {
     async listAvailability(mentor) {
       return readFile().availability.filter((a) => !mentor || a.mentor === mentor).sort(byDate);
     },
-    async setAvailability(mentor, date, hours, open, project = null) {
+    async setAvailability(mentor, date, hours, open, project = null, modes = {}) {
       if (!hours.length) return;
       await withFileWrite(FILE, async () => {
         const d = readFile();
         const sameDay = (entry: Avail) => entry.mentor === mentor && entry.date === date;
         if (open) {
           const existing = new Set(d.availability.filter(sameDay).map((entry) => entry.hour));
-          d.availability.push(...hours.filter((hour) => !existing.has(hour)).map((hour) => ({ mentor, date, hour, project })));
+          d.availability.push(...hours.filter((hour) => !existing.has(hour)).map((hour) => ({ mentor, date, hour, project, ...modes })));
         } else {
           const busy = new Set(d.bookings.filter((b) => sameDay(b) && active(b.status)).map((b) => b.hour));
           d.availability = d.availability.filter((entry) => !sameDay(entry) || !hours.includes(entry.hour) || busy.has(entry.hour));
