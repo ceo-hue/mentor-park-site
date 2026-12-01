@@ -86,7 +86,7 @@ const wrap = (b: { mentor: string }, body: string, head: { word?: string; kicker
 <tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
   <tr><td style="${HOLO};border-radius:22px 22px 0 0;padding:0;line-height:0;font-size:0">
-    <img src="${site()}/mentoring/mail/holo-${(head.word ?? "MENTORING").toLowerCase()}.gif" width="600" height="150" alt="ONAIR PLANET · ${esc(head.word ?? "MENTORING")}" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:22px 22px 0 0" />
+    <img src="${site()}/mentoring/mail/holo-${(head.word ?? "MENTORING").toLowerCase()}.gif?v=2" width="600" height="150" alt="ONAIR PLANET · ${esc(head.word ?? "MENTORING")}" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:22px 22px 0 0" />
   </td></tr>
   <tr><td style="background:#ffffff;border-radius:0 0 22px 22px;padding:26px 28px 28px;font-size:15px;line-height:1.7;box-shadow:0 18px 40px -28px rgba(33,90,152,.45)">
     ${head.title ? `<h1 style="margin:0;font-size:25px;line-height:1.3;font-weight:900;color:#0a0f1c;letter-spacing:-.01em">${esc(head.title)}</h1>` : ""}
