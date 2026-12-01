@@ -10,8 +10,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H = 600, 150  # 메일에 보이는 크기 그대로 (용량 때문에 1배)
-FRAMES = 24
-FRAME_MS = 170  # 한 바퀴 약 4초
+FRAMES = 48
+FRAME_MS = 167  # 한 바퀴 약 8초 (사이트 .holo와 같은 속도)
+COLORS = 96
 STOPS = ["#c6d6ff", "#f3d3ff", "#d2fff1", "#fff3c4", "#c6d6ff"]  # globals.css --spectrum-stops
 CENTER = (0.65, 0.54)  # .motion-spectrum 중심
 FONT = Path("C:/Windows/Fonts/Anton-Regular.ttf")
@@ -43,7 +44,7 @@ step = 9
 for y in range(step // 2, H, step):
     for x in range(step // 2, W, step):
         d.ellipse((x - 0.8, y - 0.8, x + 0.8, y + 0.8), fill=255)
-dots_a = np.asarray(dots, dtype=np.float32)[..., None] / 255 * 0.07  # 검정 7%
+dots_a = np.asarray(dots, dtype=np.float32)[..., None] / 255 * 0.04  # 검정 4% (GIF 용량 때문에 사이트보다 옅게)
 
 
 def word_layer(word: str):
@@ -60,20 +61,30 @@ def word_layer(word: str):
     return shadow, layer
 
 
-def build(word: str):
+def render(word: str):
     shadow, layer = word_layer(word)
-    frames = []
+    out = []
     for k in range(FRAMES):
         rgb = gradient(360 * k / FRAMES)
         rgb = rgb * (1 - dots_a)
         img = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
         img = Image.alpha_composite(img, shadow)
-        img = Image.alpha_composite(img, layer).convert("RGB")
-        frames.append(img.quantize(colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG))
+        out.append(Image.alpha_composite(img, layer).convert("RGB"))
+    return out
+
+
+def build(word: str):
+    frames = render(word)
+    # 모든 프레임이 같은 팔레트를 쓰게 해서 프레임마다 색이 흔들리지 않게 한다 (점 흩뿌리기 없음)
+    sample = Image.new("RGB", (W, H * 6))
+    for i, f in enumerate(frames[:: max(1, len(frames) // 6)][:6]):
+        sample.paste(f, (0, H * i))
+    palette = sample.quantize(colors=COLORS, method=Image.Quantize.MEDIANCUT)
+    gif = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"holo-{word.lower()}.gif"
-    frames[0].save(path, save_all=True, append_images=frames[1:], duration=FRAME_MS, loop=0, optimize=True, disposal=1)
-    print(path.name, f"{path.stat().st_size / 1024:.0f}KB")
+    gif[0].save(path, save_all=True, append_images=gif[1:], duration=FRAME_MS, loop=0, optimize=True, disposal=1)
+    print(path.name, f"{path.stat().st_size / 1024:.0f}KB", f"{FRAMES} frames x {FRAME_MS}ms")
 
 
 for w in ["INVITATION", "MENTORING"]:

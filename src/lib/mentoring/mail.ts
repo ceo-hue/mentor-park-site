@@ -255,9 +255,27 @@ export function buildInvite(args: InviteArgs) {
       <p style="margin:0;font-size:20px;font-weight:900;color:#4289d8;font-family:monospace">${n}</p>
       <p style="margin:2px 0 0;font-size:13px;font-weight:800">${t}</p><p style="margin:2px 0 0;font-size:12px;color:#56607a;line-height:1.5">${d}</p>
     </td></tr></table></td>`;
-  const pw = args.password
-    ? `<tr><td style="padding:4px 0;font-size:13px;color:#56607a;width:76px">비밀번호</td><td style="padding:4px 0"><span style="display:inline-block;font-family:monospace;font-size:16px;font-weight:800;letter-spacing:.06em;background:#0a0f1c;color:#ffffff;border-radius:8px;padding:3px 12px">${esc(args.password)}</span></td></tr>`
-    : "";
+  // 신청 버튼과 비밀번호를 나란히 두 칸으로 (긴 주소 글자는 보이지 않게)
+  const tile = (inner: string, style: string) =>
+    `<td width="50%" style="padding:0 5px;vertical-align:top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:16px;${style}"><tr><td style="padding:16px 18px;height:72px;vertical-align:middle">${inner}</td></tr></table></td>`;
+  const access = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 4px;table-layout:fixed"><tr>
+      ${tile(
+        `<a href="${esc(args.url)}" style="display:block;text-decoration:none;color:#ffffff">
+          <span style="display:block;font-size:11px;letter-spacing:.16em;font-weight:800;color:rgba(255,255,255,.82)">STEP 1 · 신청</span>
+          <span style="display:block;margin-top:6px;font-size:18px;font-weight:900;color:#ffffff">신청 페이지 열기 &rarr;</span></a>`,
+        `${GRADIENT};box-shadow:0 12px 24px -14px rgba(58,116,224,.95)`
+      )}
+      ${tile(
+        `<span style="display:block;font-size:11px;letter-spacing:.16em;font-weight:800;color:#215a98">STEP 2 · 비밀번호</span>
+         ${
+           args.password
+             ? `<span style="display:inline-block;margin-top:6px;font-family:Menlo,Consolas,monospace;font-size:19px;font-weight:800;letter-spacing:.08em;color:#0a0f1c">${esc(args.password)}</span>`
+             : `<span style="display:block;margin-top:6px;font-size:13px;font-weight:700;color:#33405a">따로 안내드린 비밀번호를 입력해 주세요</span>`
+         }`,
+        "background:#f3f6ff;border:1px solid #c9d9fb"
+      )}
+    </tr></table>
+    <p style="margin:8px 5px 0;font-size:12px;color:#8a93a8">신청 페이지를 열고 비밀번호를 입력하면 일정을 볼 수 있습니다.</p>`;
   const body = `
     <p style="margin:0;font-size:17px;font-weight:800">${esc(args.name)}님, 안녕하세요.</p>
     ${args.intro ? `<p style="margin:12px 0 0;white-space:pre-wrap;color:#33405a">${esc(args.intro)}</p>` : ""}
@@ -265,11 +283,7 @@ export function buildInvite(args: InviteArgs) {
     <p style="margin:26px 0 10px;font-size:11px;letter-spacing:.18em;font-weight:800;color:#215a98">SESSIONS · 진행 회차</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${sessionRows}</table>
 
-    ${button(args.url, "신청 페이지 열기")}
-    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:8px">
-      <tr><td style="padding:4px 0;font-size:13px;color:#56607a;width:76px">신청 링크</td><td style="padding:4px 0;font-size:13px"><a href="${esc(args.url)}" style="color:#215a98;word-break:break-all">${esc(args.url)}</a></td></tr>
-      ${pw}
-    </table>
+    ${access}
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px;border-radius:16px;background:#f3f6ff">
       <tr>
