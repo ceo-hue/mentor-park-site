@@ -26,9 +26,9 @@ async function baseUrl() {
 const str = (f: FormData, k: string, max = 200) => String(f.get(k) ?? "").trim().slice(0, max);
 type AnyStore = NonNullable<ReturnType<typeof getStore>>;
 
-/** 시트(기본 일정 또는 프로젝트)의 비밀번호 해시와 프로젝트 */
+/** 프로젝트 시트의 비밀번호 해시와 프로젝트. 일반 일정 시트는 멘토 전용이라 멘티가 열 수 없다 (hash null) */
 async function sheetOf(store: AnyStore, mentor: string, projectId: string) {
-  if (!projectId) return { project: null as Project | null, hash: await store.getSchedulePasswordHash(mentor) };
+  if (!projectId) return { project: null as Project | null, hash: null as string | null };
   const project = (await store.listProjects(mentor)).find((x) => x.id === projectId) ?? null;
   return { project, hash: project?.password_hash || null };
 }
@@ -46,7 +46,7 @@ async function projectFor(store: AnyStore, mentor: string, id: string | null | u
   return id ? (await store.listProjects(mentor)).find((x) => x.id === id) ?? null : null;
 }
 
-const sheetPath = (mentor: string, project: Project | null) => mentorSheetPath(mentor, project ? `p-${project.id}` : "schedule");
+const sheetPath = (mentor: string, project: Project | null) => mentorSheetPath(mentor, project ? `p-${project.id}` : "profile");
 const revalidateMentoring = () => {
   revalidatePath("/mentoring/admin");
   revalidatePath("/mentoring/mentors/[slug]", "page");
@@ -62,7 +62,7 @@ export async function unlockSchedule(_prev: FormState, form: FormData): Promise<
   const store = getStore();
   if (!store) return { error: "예약 시스템을 준비하고 있습니다." };
   const { project, hash: passwordHash } = await sheetOf(store, mentor.slug, str(form, "project", 40));
-  if (!passwordHash) return { error: "멘토가 아직 일정 예약 비밀번호를 설정하지 않았습니다." };
+  if (!passwordHash) return { error: project ? "멘토가 아직 이 시트의 비밀번호를 설정하지 않았습니다." : "안내받은 프로젝트 링크로 접속해 주세요." };
   if (!(await checkSchedulePassword(password, passwordHash))) return { error: "비밀번호가 맞지 않습니다." };
 
   await setScheduleAccessCookie(accessKey(mentor.slug, project?.id), passwordHash);
@@ -147,29 +147,6 @@ export async function managementLogout() {
   await clearAdminCookie();
   await clearMentorSession();
   redirect("/mentoring/mentors");
-}
-
-export async function saveSchedulePassword(_prev: FormState, form: FormData): Promise<FormState> {
-  const mentor = findMentor(str(form, "mentor", 60));
-  if (!mentor) return { error: "멘토를 다시 선택해 주세요." };
-  if (!(await canManageMentor(mentor.slug))) return { error: "이 멘토의 일정 예약 비밀번호를 변경할 권한이 없습니다." };
-  const store = getStore();
-  if (!store) return { error: "예약 저장소가 연결되지 않았습니다." };
-
-  const password = form.get("password");
-  if (typeof password !== "string" || !password.trim() || password.length < SCHEDULE_PASSWORD_MIN_LENGTH || password.length > SCHEDULE_PASSWORD_MAX_LENGTH) {
-    return { error: `비밀번호를 ${SCHEDULE_PASSWORD_MIN_LENGTH}자 이상 ${SCHEDULE_PASSWORD_MAX_LENGTH}자 이하로 입력해 주세요.` };
-  }
-  try {
-    await store.setSchedulePasswordHash(mentor.slug, await hashSchedulePassword(password));
-  } catch (error) {
-    console.error(error);
-    return { error: "비밀번호를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
-  }
-  revalidatePath("/mentoring/admin");
-  revalidatePath("/mentoring/schedule");
-  revalidatePath("/mentoring/mentors/[slug]", "page");
-  return { ok: true };
 }
 
 /** 신청을 확정·거절·취소. 버튼마다 따로 연결한다(버튼 값은 서버로 전달되지 않는다) */

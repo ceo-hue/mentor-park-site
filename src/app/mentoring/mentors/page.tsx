@@ -18,7 +18,7 @@ export default async function MentorsPage() {
           <h1 className="motion-heading mt-1">
             <span className="title-gradient">함께할 멘토를 만나 보세요</span>
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-mute">멘토의 이력과 전문 분야를 확인하고, 일정 예약에서 가능한 시간에 매칭을 신청하세요.</p>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-mute">멘토의 이력과 전문 분야를 확인하세요. 멘토링 신청은 프로그램 안내로 받은 링크와 비밀번호로 진행합니다.</p>
         </div>
         {access ? (
           <Link href="/mentoring/admin" className="w-fit shrink-0 rounded-full border border-ink/15 bg-white px-4 py-2 text-sm font-bold hover:border-planet-ink hover:text-planet-ink">
@@ -63,11 +63,8 @@ export default async function MentorsPage() {
                 ))}
               </ul>
               <div className="mt-5 flex gap-2 pt-1 md:mt-auto">
-                <Link href={`/mentoring/mentors/${m.slug}`} className="flex-1 rounded-full border border-ink/15 bg-white py-2.5 text-center text-sm font-bold hover:border-planet-ink hover:text-planet-ink">
-                  프로필 보기
-                </Link>
-                <Link href={`/mentoring/mentors/${m.slug}?sheet=schedule`} className="flex-1 rounded-full bg-ink py-2.5 text-center text-sm font-bold text-white hover:bg-planet-ink">
-                  일정 예약 →
+                <Link href={`/mentoring/mentors/${m.slug}`} className="flex-1 rounded-full bg-ink py-2.5 text-center text-sm font-bold text-white hover:bg-planet-ink">
+                  프로필 보기 →
                 </Link>
               </div>
             </div>

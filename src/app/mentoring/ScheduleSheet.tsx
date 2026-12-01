@@ -7,10 +7,10 @@ import { RosterBooking } from "./RosterBooking";
 import { AccessForm } from "./schedule/AccessForm";
 import { ProposalForm } from "./ProposalForm";
 
-/** 한 시트의 예약 일정: 비밀번호 확인 → 달력과 신청서. project가 있으면 그 프로젝트 시트 */
-export async function ScheduleSheet({ mentor, project = null }: { mentor: Mentor; project?: Project | null }) {
+/** 프로젝트 시트의 예약 일정: 비밀번호 확인 → 달력과 신청서. 일반 일정은 멘토 전용이라 여기서 다루지 않는다 */
+export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; project: Project }) {
   const store = getStore();
-  const passwordHash = !store ? null : project ? project.password_hash || null : await store.getSchedulePasswordHash(mentor.slug);
+  const passwordHash = store ? project.password_hash || null : null;
   const unlocked = Boolean(store && passwordHash && (await hasScheduleAccess(accessKey(mentor.slug, project?.id), passwordHash)));
 
   if (project?.status === "completed") {

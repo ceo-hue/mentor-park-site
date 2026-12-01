@@ -7,9 +7,10 @@ import { InstitutionActivity } from "../InstitutionActivity";
 import { SheetTabs, type SheetInfo } from "../SheetTabs";
 import { ScheduleSheet } from "../../ScheduleSheet";
 import { getStore } from "@/lib/mentoring/store";
-import { PROFILE_TONE, SCHEDULE_TONE, projectTone } from "@/lib/mentoring/palette";
+import { PROFILE_TONE, projectTone } from "@/lib/mentoring/palette";
 
-// 일정 시트는 예약 상태가 바로 보여야 하므로 매번 새로 그린다
+// 프로젝트 시트는 예약 상태가 바로 보여야 하므로 매번 새로 그린다.
+// 일반 '멘토링 일정' 시트는 멘토 전용 전체 보기로 바뀌어 멘티 화면에는 없다.
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -31,7 +32,6 @@ export default async function MentorProfilePage({
   const projects = store ? await store.listProjects(m.slug) : [];
   const sheets: SheetInfo[] = [
     { id: "profile", label: "프로필", en: "PROFILE", tone: PROFILE_TONE },
-    { id: "schedule", label: "멘토링 일정", en: "SCHEDULE", tone: SCHEDULE_TONE },
     ...projects.map((x) => ({ id: `p-${x.id}`, label: x.name, en: `${x.sessions}회차`, tone: projectTone(x.color), done: x.status === "completed" })),
   ];
   const requested = (await searchParams).sheet;
@@ -54,7 +54,7 @@ export default async function MentorProfilePage({
         <SheetTabs mentor={m.slug} mentorName={m.name} sheets={sheets} active={sheet} />
       </div>
 
-      {sheet !== "profile" ? (
+      {project ? (
         <section aria-label={`${m.name} ${project ? project.name : "멘토링 일정"}`} className={`rounded-b-3xl rounded-tr-3xl border border-t-4 border-ink/15 ${tone.line} bg-white/60 p-3 sm:p-5`}>
           <div className="holo relative mb-4 flex min-h-24 items-end justify-between gap-4 overflow-hidden rounded-2xl px-5 pb-3 pt-4 md:min-h-28 md:px-7">
             <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />

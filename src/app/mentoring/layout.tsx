@@ -6,7 +6,7 @@ import { ScrollUnlock } from "./ScrollUnlock";
 
 export const metadata: Metadata = {
   title: `멘토링 예약 | ${brand.nameKo}`,
-  description: "온에어플래닛 멘토 소개와 멘토링 일정 예약. 멘토의 가능 시간에 매칭을 신청하세요.",
+  description: "온에어플래닛 멘토 소개와 프로그램별 멘토링 일정 신청.",
 };
 
 export default function MentoringLayout({ children }: { children: React.ReactNode }) {

@@ -4,13 +4,11 @@ import { adminEnabled, managementAccess } from "@/lib/mentoring/auth";
 import { STATUS_LABEL, dateLabel, slotLabel, todayKST, type Booking, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
 import { acceptProposal, cancelBooking, confirmBooking, declineBooking, declineProposal, managementLogout, saveMeetingDetails } from "../actions";
 import { LoginForm } from "./LoginForm";
-import { SchedulePasswordForm } from "./SchedulePasswordForm";
 import { MeetingDefaultsForm } from "./MeetingDefaultsForm";
 import { MentorLoginForm } from "../MentorLoginForm";
 import { AvailabilityCalendar } from "./AvailabilityCalendar";
 import { ManagementNav, type ManagementView } from "./ManagementNav";
 import { ProjectsPanel } from "./ProjectsPanel";
-import { ShareKit } from "./ShareKit";
 import { projectTone } from "@/lib/mentoring/palette";
 import { MeetingModeBadge } from "../MeetingModeBadge";
 import { defaultMentor, findMentor, mentorLoginOptions, mentors } from "@/content/mentors";
@@ -62,10 +60,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   const mentor = access.role === "mentor" ? access.mentor : (findMentor(sp.mentor) ?? defaultMentor);
   const view: ManagementView = sp.tab === "requests" || sp.tab === "projects" || sp.tab === "settings" ? sp.tab : "schedule";
-  const [bookings, avail, passwordHash, defaults, proposals, projects] = await Promise.all([
+  const [bookings, avail, defaults, proposals, projects] = await Promise.all([
     store.listBookings(mentor.slug),
     store.listAvailability(mentor.slug),
-    store.getSchedulePasswordHash(mentor.slug),
     store.getMeetingDefaults(mentor.slug),
     store.listProposals(mentor.slug),
     store.listProjects(mentor.slug),
@@ -123,31 +120,26 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         />
         {view === "requests" && <RequestsPanel bookings={bookings} pending={pending} proposals={openProposals} projects={projects} defaults={defaults} today={today} />}
         {view === "projects" && <ProjectsPanel key={mentor.slug} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} />}
-        {view === "settings" && <SettingsPanel key={mentor.slug} mentor={mentor.slug} name={mentor.name} configured={Boolean(passwordHash)} defaults={defaults} />}
+        {view === "settings" && <SettingsPanel key={mentor.slug} mentor={mentor.slug} defaults={defaults} />}
       </div>
     </Shell>
   );
 }
 
-function SettingsPanel({ mentor, name, configured, defaults }: { mentor: string; name: string; configured: boolean; defaults: MeetingDefaults }) {
+function SettingsPanel({ mentor, defaults }: { mentor: string; defaults: MeetingDefaults }) {
   return (
     <section aria-label="멘토링 설정" className="grid items-start gap-4 min-[840px]:grid-cols-2">
-      <div className="motion-surface min-w-0 p-4 sm:p-5">
-        <h2 className="text-lg font-black">일반 예약</h2>
-        <h3 className="mt-4 text-sm font-bold">일정 예약 비밀번호</h3>
-        <p className="mt-1 text-sm text-mute">
-          {configured ? "비밀번호를 바꾸면 멘티는 새 비밀번호로 일정을 열 수 있습니다." : "멘티에게 안내할 비밀번호를 설정하면 일정 예약을 시작할 수 있습니다."}
-        </p>
-        <SchedulePasswordForm mentor={mentor} configured={configured} />
-        <details className="@container mt-4 border-t border-ink/10 pt-3">
-          <summary className="cursor-pointer py-1 text-sm font-bold">예약 링크·QR·안내 문구</summary>
-          <div className="mt-3"><ShareKit path={`/mentoring/mentors/${mentor}?sheet=schedule`} title={`${name} 멘토 멘토링`} mentorName={name} fileName={`${mentor}-schedule`} /></div>
-        </details>
-      </div>
       <div className="motion-surface min-w-0 p-4 sm:p-5">
         <h2 className="text-lg font-black">기본 진행 정보</h2>
         <p className="mt-1 text-sm text-mute">대면 장소와 비대면 접속 링크를 등록하면 새 신청에 자동으로 입력됩니다. 예약을 확정할 때 바꿀 수 있습니다.</p>
         <MeetingDefaultsForm mentor={mentor} defaults={defaults} />
+      </div>
+      <div className="motion-surface min-w-0 p-4 sm:p-5">
+        <h2 className="text-lg font-black">멘티 공개 범위</h2>
+        <p className="mt-1 text-sm leading-relaxed text-mute">
+          멘티는 프로젝트 시트만 봅니다. 신청 링크·QR·비밀번호·안내 메일은 &lsquo;프로젝트&rsquo; 탭에서 프로젝트별로 관리하세요.
+          &lsquo;일정&rsquo; 탭의 전체 보기는 멘토만 볼 수 있습니다.
+        </p>
       </div>
     </section>
   );

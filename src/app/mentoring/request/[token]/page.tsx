@@ -116,8 +116,8 @@ export default async function RequestStatusPage({ params }: { params: Promise<{ 
             </div>
           )}
 
-          <Link href={mentorSheetPath(mentor.slug, project ? `p-${project.id}` : "schedule")} className="mt-6 inline-block text-sm font-bold text-planet-ink underline underline-offset-4">
-            멘토링 일정 보기
+          <Link href={mentorSheetPath(mentor.slug, project ? `p-${project.id}` : "profile")} className="mt-6 inline-block text-sm font-bold text-planet-ink underline underline-offset-4">
+            {project ? "멘토링 일정 보기" : "멘토 프로필 보기"}
           </Link>
         </div>
       </section>
@@ -161,8 +161,8 @@ function ProposalStatusView({ p }: { p: Proposal }) {
               <p className="mt-1 whitespace-pre-wrap text-sm text-mute">{p.message}</p>
             </div>
           )}
-          <Link href={mentorSheetPath(mentor.slug, "schedule")} className="mt-6 inline-block text-sm font-bold text-planet-ink underline underline-offset-4">
-            멘토링 일정 보기
+          <Link href={mentorSheetPath(mentor.slug, p.project ? `p-${p.project}` : "profile")} className="mt-6 inline-block text-sm font-bold text-planet-ink underline underline-offset-4">
+            {p.project ? "멘토링 일정 보기" : "멘토 프로필 보기"}
           </Link>
         </div>
       </section>
