@@ -1,0 +1,171 @@
+"use client";
+
+import { useActionState, useState, useTransition } from "react";
+import { sendInvites, type InviteState } from "../actions";
+
+type Person = { name: string; email: string; booked: number };
+
+/** 멘토 관리: 명단 참가자에게 신청 안내 메일 보내기 (자동 발송 또는 Gmail로 직접 쓰기) */
+export function InvitePanel({
+  projectId,
+  projectName,
+  sessions,
+  path,
+  people,
+  mentorEmail,
+  mailReady,
+}: {
+  projectId: string;
+  projectName: string;
+  sessions: number;
+  path: string;
+  people: Person[];
+  mentorEmail: string;
+  mailReady: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<number[]>(() => people.map((_, i) => i));
+  const [password, setPassword] = useState("");
+  const [state, action, pending] = useActionState<InviteState, FormData>(sendInvites, {});
+  const [, start] = useTransition();
+
+  const submit = (test: boolean) => {
+    const data = new FormData();
+    data.set("project", projectId);
+    data.set("password", password);
+    if (test) data.set("test", "1");
+    picked.forEach((i) => data.append("to", String(i)));
+    start(() => action(data));
+  };
+
+  const gmailUrl = () => {
+    const url = new URL(path, window.location.origin).toString();
+    const body = [
+      "안녕하세요.",
+      `${projectName} 일정 신청 안내드립니다.`,
+      "",
+      `- 진행: 팀당 ${sessions}회차, 1회 1시간`,
+      `- 신청 링크: ${url}`,
+      `- 비밀번호: ${password || "[여기에 시트 비밀번호를 적어 주세요]"}`,
+      "",
+      "페이지에서 본인 이름에 체크하고 회차별로 원하는 시간을 고르면 바로 신청이 완료됩니다.",
+      "(휴대폰은 첨부한 QR을 찍어도 신청 페이지가 열립니다)",
+    ].join("\n");
+    const q = new URLSearchParams({
+      view: "cm",
+      fs: "1",
+      authuser: mentorEmail,
+      bcc: picked.map((i) => people[i].email).join(","),
+      su: `[온에어플래닛 멘토링] ${projectName} 일정 신청 안내`,
+      body,
+    });
+    return `https://mail.google.com/mail/?${q}`;
+  };
+
+  if (!open) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-bold text-white hover:bg-planet-ink">
+          ✉ 참가자에게 안내 메일
+        </button>
+        <span className="text-xs text-mute">명단 {people.length}명에게 신청 링크·QR·비밀번호를 보냅니다.</span>
+      </div>
+    );
+  }
+
+  const all = picked.length === people.length;
+  return (
+    <div className="rounded-2xl border border-ink/10 bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-black">참가자에게 안내 메일</p>
+        <button type="button" onClick={() => setOpen(false)} className="text-xs font-bold text-mute hover:text-ink">
+          닫기
+        </button>
+      </div>
+
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <p className="text-xs font-bold text-mute">받는 사람 ({picked.length}/{people.length})</p>
+        <button type="button" onClick={() => setPicked(all ? [] : people.map((_, i) => i))} className="text-xs font-bold text-planet-ink">
+          {all ? "모두 해제" : "모두 선택"}
+        </button>
+      </div>
+      <ul className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
+        {people.map((p, i) => (
+          <li key={p.email}>
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-ink/10 px-3 py-2 text-sm has-[:checked]:border-planet-ink has-[:checked]:bg-sky-0">
+              <input
+                type="checkbox"
+                checked={picked.includes(i)}
+                onChange={(e) => setPicked((x) => (e.target.checked ? [...x, i].sort((a, b) => a - b) : x.filter((y) => y !== i)))}
+                className="size-4 accent-planet-ink"
+              />
+              <b>{p.name}</b>
+              <span className="min-w-0 truncate text-xs text-mute">{p.email}</span>
+              {p.booked > 0 && <span className="ml-auto shrink-0 rounded-full bg-[#edf8f1] px-2 py-0.5 text-[10px] font-bold text-[#1d6a45]">{p.booked}회 신청</span>}
+            </label>
+          </li>
+        ))}
+      </ul>
+
+      <label className="mt-3 block text-xs font-bold text-mute">
+        메일에 넣을 시트 비밀번호 (저장하지 않고 이번 메일에만 씁니다)
+        <input
+          type="text"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="off"
+          placeholder="비워 두면 비밀번호 없이 보냅니다"
+          className="mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm font-normal text-ink outline-none focus:border-planet-ink"
+        />
+      </label>
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={!mailReady || pending || !picked.length}
+          onClick={() => submit(true)}
+          className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink disabled:opacity-50"
+        >
+          나에게 테스트 보내기
+        </button>
+        <button
+          type="button"
+          disabled={!mailReady || pending || !picked.length}
+          onClick={() => {
+            if (window.confirm(`${picked.length}명에게 안내 메일을 보냅니다. 보낼까요?`)) submit(false);
+          }}
+          className="rounded-full bg-planet-ink px-4 py-2 text-xs font-bold text-white hover:bg-ink disabled:opacity-50"
+        >
+          {pending ? "보내는 중…" : `선택한 ${picked.length}명에게 보내기`}
+        </button>
+        <a
+          href={picked.length ? gmailUrl() : undefined}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-disabled={!picked.length}
+          className={`rounded-full border border-[#c9d9fb] bg-sky-0 px-4 py-2 text-xs font-bold text-planet-ink hover:border-planet-ink ${picked.length ? "" : "pointer-events-none opacity-50"}`}
+        >
+          Gmail로 쓰기 ↗
+        </a>
+      </div>
+
+      {!mailReady && (
+        <p className="mt-2 text-xs leading-relaxed text-mute">
+          자동 발송은 Gmail 앱 비밀번호를 등록하면 켜집니다. 지금은 <b>Gmail로 쓰기</b>로 받는 사람(숨은 참조)·제목·본문이 채워진 메일을 열어 QR 이미지를 첨부해 보내세요.
+        </p>
+      )}
+      {state.error && (
+        <p role="alert" className="mt-2 rounded-xl bg-[#fdecec] px-3 py-2 text-xs font-semibold text-[#b33d3d]">
+          {state.error}
+        </p>
+      )}
+      {state.sent && (
+        <p role="status" className="mt-2 rounded-xl bg-[#edf8f1] px-3 py-2 text-xs font-semibold text-[#1d6a45]">
+          {state.test ? "테스트 메일을 보냈습니다: " : `${state.sent.length}명에게 보냈습니다: `}
+          {state.sent.join(", ")}
+          {state.failed?.length ? ` · 실패: ${state.failed.join(", ")}` : ""}
+        </p>
+      )}
+    </div>
+  );
+}

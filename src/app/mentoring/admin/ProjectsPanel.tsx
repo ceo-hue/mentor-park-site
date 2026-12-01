@@ -3,6 +3,9 @@ import { projectTone } from "@/lib/mentoring/palette";
 import { markSession, setProjectStatus } from "../actions";
 import { CreateProjectForm, ProjectPasswordForm } from "./ProjectForms";
 import { ShareKit } from "./ShareKit";
+import { InvitePanel } from "./InvitePanel";
+import { mailEnabled } from "@/lib/mentoring/mail";
+import { findMentor } from "@/content/mentors";
 
 type Team = { key: string; org: string; name: string; sessions: Booking[] };
 
@@ -130,6 +133,17 @@ function ProjectCard({ project, mentorName, bookings }: { project: Project; ment
           </ul>
         )}
         <div className="mt-3 space-y-3 border-t border-ink/10 pt-3">
+          {!done && project.roster?.length ? (
+            <InvitePanel
+              projectId={project.id}
+              projectName={project.name}
+              sessions={project.sessions}
+              path={`/mentoring/mentors/${project.mentor}?sheet=p-${project.id}`}
+              people={project.roster.map((r) => ({ name: r.name, email: r.email, booked: teams.get(teamKey(r.email))?.sessions.length ?? 0 }))}
+              mentorEmail={findMentor(project.mentor)?.email ?? ""}
+              mailReady={mailEnabled()}
+            />
+          ) : null}
           {!done && (
             <ShareKit
               path={`/mentoring/mentors/${project.mentor}?sheet=p-${project.id}`}

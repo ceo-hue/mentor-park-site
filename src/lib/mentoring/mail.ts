@@ -2,25 +2,67 @@ import { dateLabel, meetingModeLabel, slotLabel, type Booking, type Proposal } f
 import { defaultMentor, findMentor } from "@/content/mentors";
 
 /**
- * 이메일 알림 (Resend). RESEND_API_KEY와 MAIL_FROM이 없으면 보내지 않고 서버 로그만 남긴다.
- * MAIL_FROM 예: "온에어플래닛 멘토링 <mentoring@onairplanet.com>" (Resend에서 도메인 인증 필요)
+ * 이메일 발송. 아래 순서로 설정된 것을 쓴다. 둘 다 없으면 보내지 않고 서버 로그만 남긴다.
+ * 1) Gmail(구글 워크스페이스): SMTP_USER(예: ceo@onairplanet.com) + SMTP_PASS(구글 앱 비밀번호)
+ * 2) Resend: RESEND_API_KEY + MAIL_FROM (도메인 인증 필요)
+ * MAIL_FROM은 보내는 이름 표시용 (예: "온에어플래닛 멘토링 <ceo@onairplanet.com>")
  */
-async function send(to: string, subject: string, html: string) {
-  const key = process.env.RESEND_API_KEY;
-  const from = process.env.MAIL_FROM;
-  if (!key || !from) {
-    console.info(`[mentoring mail skipped] to=${to} subject=${subject}`);
-    return;
-  }
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to, subject, html }),
+export type MailAttachment = { filename: string; content: Buffer; cid?: string };
+
+export const mailEnabled = () => Boolean((process.env.SMTP_USER && process.env.SMTP_PASS) || (process.env.RESEND_API_KEY && process.env.MAIL_FROM));
+export const mailSender = () => process.env.MAIL_FROM || (process.env.SMTP_USER ? `온에어플래닛 멘토링 <${process.env.SMTP_USER}>` : "");
+
+let transport: import("nodemailer").Transporter | null = null;
+async function smtp() {
+  if (!transport) {
+    const nodemailer = await import("nodemailer");
+    transport = nodemailer.createTransport({
+      host: process.env.SMTP_HOST || "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
     });
-    if (!res.ok) console.error(`[mentoring mail failed] ${res.status}`);
+  }
+  return transport;
+}
+
+/** 보냈으면 true */
+export async function send(to: string, subject: string, html: string, attachments: MailAttachment[] = [], replyTo?: string): Promise<boolean> {
+  try {
+    if (process.env.SMTP_USER && process.env.SMTP_PASS) {
+      await (await smtp()).sendMail({
+        from: mailSender(),
+        to,
+        replyTo,
+        subject,
+        html,
+        attachments: attachments.map((a) => ({ filename: a.filename, content: a.content, cid: a.cid })),
+      });
+      return true;
+    }
+    const key = process.env.RESEND_API_KEY;
+    const from = process.env.MAIL_FROM;
+    if (key && from) {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from,
+          to,
+          subject,
+          html,
+          reply_to: replyTo,
+          attachments: attachments.map((a) => ({ filename: a.filename, content: a.content.toString("base64"), content_id: a.cid })),
+        }),
+      });
+      if (!res.ok) console.error(`[mentoring mail failed] ${res.status}`);
+      return res.ok;
+    }
+    console.info(`[mentoring mail skipped] to=${to} subject=${subject}`);
+    return false;
   } catch (e) {
     console.error("[mentoring mail error]", e);
+    return false;
   }
 }
 
@@ -135,5 +177,41 @@ export function mailProposalDeclined(p: Proposal, statusUrl: string) {
       `<h2 style="margin:0 0 12px">제안하신 시간에는 진행이 어렵습니다</h2>${optionList(p)}${noteBox(p.mentor_note)}
       <p>멘토링 일정에서 열린 시간을 고르거나 다른 시간을 다시 제안해 주세요.</p>${link(statusUrl, "제안 상태 확인하기")}`
     )
+  );
+}
+
+/** 프로젝트 초대 → 참가자에게 (QR은 본문에 넣고 파일로도 첨부) */
+export function mailInvite(args: {
+  mentor: string;
+  to: string;
+  name: string;
+  projectName: string;
+  intro: string;
+  sessionsLine: string;
+  url: string;
+  password: string;
+  qr: Buffer;
+}) {
+  const m = mentorOf(args);
+  const pw = args.password
+    ? `<p style="margin:4px 0"><b>비밀번호</b> <span style="font-family:monospace;font-size:15px;background:#f6f8ff;border-radius:6px;padding:2px 8px">${esc(args.password)}</span></p>`
+    : "";
+  return send(
+    args.to,
+    `[온에어플래닛 멘토링] ${args.projectName} 일정 신청 안내`,
+    wrap(
+      args,
+      `<h2 style="margin:0 0 12px">${esc(args.name)}님, ${esc(args.projectName)} 일정 신청 안내드립니다</h2>
+      ${args.intro ? `<p style="white-space:pre-wrap">${esc(args.intro)}</p>` : ""}
+      <p style="margin:4px 0"><b>진행</b> ${esc(args.sessionsLine)}</p>
+      <p style="margin:4px 0"><b>신청 링크</b> <a href="${esc(args.url)}" style="color:#215a98;font-weight:700">${esc(args.url)}</a></p>
+      ${pw}
+      <p style="margin:16px 0 6px">휴대폰으로 아래 QR을 찍어도 신청 페이지가 열립니다.</p>
+      <img src="cid:signup-qr" alt="신청 페이지 QR" width="180" height="180" style="border:1px solid #dfe6f5;border-radius:12px" />
+      <p>페이지에서 본인 이름에 체크하고 회차별로 원하는 시간을 고르면 바로 신청이 완료됩니다.</p>
+      ${link(args.url, "신청 페이지 열기")}`
+    ),
+    [{ filename: "신청페이지-QR.png", content: args.qr, cid: "signup-qr" }],
+    m.email
   );
 }
