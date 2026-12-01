@@ -4,6 +4,7 @@ import { markSession, setProjectStatus } from "../actions";
 import { CreateProjectForm, ProjectPasswordForm } from "./ProjectForms";
 import { ShareKit } from "./ShareKit";
 import { InvitePanel } from "./InvitePanel";
+import { ProjectEditor } from "./ProjectEditor";
 import { mailEnabled } from "@/lib/mentoring/mail";
 import { findMentor } from "@/content/mentors";
 
@@ -133,6 +134,15 @@ function ProjectCard({ project, mentorName, bookings }: { project: Project; ment
           </ul>
         )}
         <div className="mt-3 space-y-3 border-t border-ink/10 pt-3">
+          <ProjectEditor
+            id={project.id}
+            name={project.name}
+            sessions={project.sessions}
+            intro={project.intro ?? ""}
+            plan={project.plan ?? []}
+            instant={Boolean(project.instant)}
+            mail={project.mail ?? {}}
+          />
           {!done && project.roster?.length ? (
             <InvitePanel
               projectId={project.id}

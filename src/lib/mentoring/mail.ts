@@ -1,4 +1,5 @@
 import { dateLabel, meetingModeLabel, slotLabel, type Booking, type Proposal } from "./config";
+import { fillVars, mailTextFor, type MailKind, type MailTexts } from "./mailText";
 import { defaultMentor, findMentor } from "@/content/mentors";
 
 /**
@@ -89,6 +90,7 @@ const wrap = (b: { mentor: string }, body: string, head: { word?: string; kicker
     <img src="${site()}/mentoring/mail/holo-${(head.word ?? "MENTORING").toLowerCase()}.gif?v=2" width="600" height="150" alt="ONAIR PLANET · ${esc(head.word ?? "MENTORING")}" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:22px 22px 0 0" />
   </td></tr>
   <tr><td style="background:#ffffff;border-radius:0 0 22px 22px;padding:26px 28px 28px;font-size:15px;line-height:1.7;box-shadow:0 18px 40px -28px rgba(33,90,152,.45)">
+    <img src="${site()}/mentoring/mail/logo.png" width="104" height="34" alt="온에어플래닛" style="display:block;border:0;margin:0 0 16px" />
     ${head.title ? `<h1 style="margin:0;font-size:25px;line-height:1.3;font-weight:900;color:#0a0f1c;letter-spacing:-.01em">${esc(head.title)}</h1>` : ""}
     ${head.sub ? `<p style="margin:4px 0 0;font-size:14px;font-weight:600;color:#33405a">${esc(head.sub)}</p>` : ""}
     ${head.kicker ? `<p style="margin:10px 0 0"><span style="display:inline-block;background:#f3f6ff;border:1px solid #dfe6f5;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;color:#0a0f1c">${esc(head.kicker)}</span></p>` : ""}
@@ -113,11 +115,82 @@ const button = (href: string, text: string) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 6px"><tr><td style="${GRADIENT};border-radius:14px;box-shadow:0 10px 22px -12px rgba(58,116,224,.9)">
     <a href="${esc(href)}" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:800;color:#ffffff;text-decoration:none">${esc(text)} &rarr;</a>
   </td></tr></table>`;
-const noteBox = (s: string) =>
-  s ? `<p style="white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px">${esc(s)}</p>` : "";
-const link = (href: string, text: string) => `<p><a href="${esc(href)}" style="color:#215a98;font-weight:700">${text} →</a></p>`;
+const noteBox = (s: string, label = "멘토 메모") =>
+  s
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;border-radius:14px;background:#f3f6ff"><tr><td style="padding:14px 16px">
+        <p style="margin:0;font-size:11px;letter-spacing:.16em;font-weight:800;color:#215a98">${label}</p>
+        <p style="margin:6px 0 0;white-space:pre-wrap;font-size:14px;color:#0a0f1c">${esc(s)}</p></td></tr></table>`
+    : "";
+const sectionLabel = (s: string) => `<p style="margin:24px 0 10px;font-size:11px;letter-spacing:.18em;font-weight:800;color:#215a98">${s}</p>`;
+const chip = (text: string, tone: "ink" | "remote" | "in_person" | "soft" = "soft") => {
+  const t = {
+    ink: "background:#0a0f1c;color:#ffffff",
+    remote: "background:#f0e8ff;color:#59368f;border:1px solid #c9b8ec",
+    in_person: "background:#e5efff;color:#204b83;border:1px solid #a5c6f2",
+    soft: "background:#f3f6ff;color:#0a0f1c;border:1px solid #dfe6f5",
+  }[tone];
+  return `<span style="display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;${t}">${esc(text)}</span>`;
+};
 
-/** 새 신청 → 해당 멘토에게 */
+/* ---------- 문구(편집 가능) + 고정 디자인 블록 ---------- */
+
+type Vars = Record<string, string>;
+type ProjectText = { name?: string; intro?: string | null; mail?: MailTexts | null } | null | undefined;
+
+/** 본문 문단: 빈 줄로 문단을 나누고 줄바꿈은 그대로 */
+const paragraphs = (text: string) =>
+  text
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p style="margin:12px 0 0;white-space:pre-wrap;color:#33405a">${esc(p)}</p>`)
+    .join("");
+
+/** 편집 가능한 글(인사·본문)을 그린다. 값은 자리표시에 넣기 전에 이스케이프하지 않고, 결과 전체를 이스케이프한다 */
+function composed(kind: MailKind, project: ProjectText, vars: Vars) {
+  const t = mailTextFor(kind, project?.mail);
+  const f = (s: string) => fillVars(s, vars).trim();
+  return {
+    subject: f(t.subject).replace(/\s+/g, " "),
+    title: f(t.title),
+    sub: f(t.sub).replace(/^·\s*|\s*·$/g, ""),
+    lead: `${t.greeting ? `<p style="margin:0;font-size:17px;font-weight:800">${esc(f(t.greeting))}</p>` : ""}${paragraphs(f(t.body))}`,
+  };
+}
+
+const bookingVars = (b: Booking, project: ProjectText): Vars => {
+  const m = mentorOf(b);
+  return {
+    이름: b.name,
+    소속: b.org,
+    멘토: m.name,
+    프로젝트: project?.name || "멘토링",
+    소개: project?.intro ?? "",
+    일시: `${dateLabel(b.date)} ${slotLabel(b.hour)}`,
+    회차: b.session_no ? `${b.session_no}회차` : "",
+    방식: meetingModeLabel(b.meeting_mode),
+    장소: b.meeting_place,
+    접속링크: b.meeting_link,
+  };
+};
+
+/** 고정 블록: 예약 일정 카드 */
+function bookingCard(b: Booking) {
+  const row = (k: string, v: string) =>
+    `<tr><td style="padding:7px 0;width:84px;font-size:13px;color:#56607a;vertical-align:top">${k}</td><td style="padding:7px 0;font-size:15px;font-weight:700;color:#0a0f1c">${v}</td></tr>`;
+  const mode = b.meeting_mode ? chip(meetingModeLabel(b.meeting_mode), b.meeting_mode) : chip("방식 협의");
+  return `${sectionLabel("SCHEDULE · 일정")}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3e9f6;border-radius:16px;background:#f8faff"><tr><td style="padding:10px 18px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        ${row("일시", esc(`${dateLabel(b.date)} ${slotLabel(b.hour)}`))}
+        ${b.session_no ? row("회차", chip(`${b.session_no}회차`, "ink")) : ""}
+        ${row("방식", mode)}
+        ${b.meeting_place ? row("장소", `${esc(b.meeting_place)}<br/><a href="https://map.naver.com/p/search/${encodeURIComponent(b.meeting_place)}" style="font-size:12px;color:#215a98">지도에서 보기 ↗</a>`) : ""}
+        ${b.meeting_link ? row("접속", `<a href="${esc(b.meeting_link)}" style="display:inline-block;${GRADIENT};color:#ffffff;text-decoration:none;border-radius:10px;padding:8px 14px;font-size:14px;font-weight:800">비대면 멘토링 접속하기 &rarr;</a>`) : ""}
+      </table></td></tr></table>`;
+}
+
+/** 새 신청 → 해당 멘토에게 (멘토용 알림이라 문구는 고정) */
 export function mailNewRequest(b: Booking, adminUrl: string) {
   const m = mentorOf(b);
   return send(
@@ -125,57 +198,49 @@ export function mailNewRequest(b: Booking, adminUrl: string) {
     `[멘토링 신청] ${m.name} 멘토 · ${dateLabel(b.date)} ${b.hour}시 · ${b.org} ${b.name}`,
     wrap(
       b,
-      `<h2 style="margin:0 0 12px">새 멘토링 신청이 들어왔습니다</h2>
-      <p><b>멘토</b> ${esc(m.name)}<br/><b>일정</b> ${when(b)}<br/><b>신청자</b> ${esc(b.name)} · ${esc(b.org)}<br/><b>연락처</b> ${esc(b.phone)} · ${esc(b.email)}</p>
-      ${noteBox(b.message || "(신청 내용 없음)")}${link(adminUrl, "관리 화면에서 확정하기")}`
+      `<p style="margin:0;font-size:15px">신청자 <b>${esc(b.name)}</b> · ${esc(b.org)}<br/>${esc(b.phone)} · ${esc(b.email)}</p>
+      ${bookingCard(b)}${noteBox(b.message || "(신청 내용 없음)", "신청 내용")}${button(adminUrl, "관리 화면에서 확정하기")}`,
+      { title: "새 멘토링 신청", sub: `${m.name} 멘토 · ${dateLabel(b.date)}` }
     )
   );
 }
 
 /** 신청 접수 → 멘티에게 */
-export function mailReceived(b: Booking, statusUrl: string) {
-  const m = mentorOf(b);
-  return send(
-    b.email,
-    `[온에어플래닛] ${m.name} 멘토 멘토링 신청이 접수되었습니다 · ${dateLabel(b.date)}`,
-    wrap(
-      b,
-      `<h2 style="margin:0 0 12px">${esc(b.name)}님, 신청이 접수되었습니다</h2>
-      <p><b>멘토</b> ${esc(m.name)}<br/><b>신청 일정</b> ${when(b)}</p>
-      <p>멘토가 확인한 뒤 확정되면 메일로 알려 드립니다. 진행 상태는 아래 링크에서도 확인할 수 있습니다.</p>
-      ${link(statusUrl, "신청 상태 확인하기")}`
-    )
-  );
+export function mailReceived(b: Booking, statusUrl: string, project?: ProjectText) {
+  const c = composed("received", project, bookingVars(b, project));
+  return send(b.email, c.subject, wrap(b, `${c.lead}${bookingCard(b)}${button(statusUrl, "신청 상태 확인하기")}`, { title: c.title, sub: c.sub }), [], mentorOf(b).email);
 }
 
-/** 대면 장소 · 비대면 접속 링크 안내 */
-const detailsBox = (b: Booking) => {
-  const rows = [
-    b.meeting_place && `<b>장소</b> ${esc(b.meeting_place)}`,
-    b.meeting_link && `<b>접속 링크</b> <a href="${esc(b.meeting_link)}" style="color:#215a98;font-weight:700">${esc(b.meeting_link)}</a>`,
-  ].filter(Boolean);
-  return rows.length ? `<p style="border:1px solid #c9d9fb;border-radius:10px;padding:12px">${rows.join("<br/>")}</p>` : "";
-};
-
 /** 확정 또는 거절 → 멘티에게 (updated: 확정 뒤 장소·링크가 바뀐 경우) */
-export function mailDecision(b: Booking, statusUrl: string, updated = false) {
-  const m = mentorOf(b);
-  const ok = b.status === "confirmed";
-  const head = ok
-    ? `<h2 style="margin:0 0 12px">${updated ? "멘토링 진행 정보가 바뀌었습니다" : "예약이 확정되었습니다"}</h2><p><b>멘토</b> ${esc(m.name)}<br/><b>일정</b> ${when(b)}</p>${detailsBox(b)}`
-    : `<h2 style="margin:0 0 12px">신청하신 시간에는 진행이 어렵습니다</h2><p>신청 일정: ${when(b)}<br/>다른 가능한 시간으로 다시 신청해 주세요.</p>`;
-  return send(
-    b.email,
-    ok
-      ? `[온에어플래닛] ${m.name} 멘토 멘토링 ${updated ? "진행 정보 변경" : "예약이 확정되었습니다"} · ${dateLabel(b.date)}` : `[온에어플래닛] 멘토링 일정 조정이 필요합니다`,
-    wrap(b, `${head}${noteBox(b.mentor_note)}${link(statusUrl, "신청 상태 확인하기")}`)
-  );
+export function mailDecision(b: Booking, statusUrl: string, updated = false, project?: ProjectText) {
+  const kind: MailKind = b.status === "confirmed" ? (updated ? "updated" : "confirmed") : "declined";
+  const c = composed(kind, project, bookingVars(b, project));
+  const body = `${c.lead}${bookingCard(b)}${noteBox(b.mentor_note)}${button(statusUrl, kind === "declined" ? "다른 시간 고르기" : "신청 상태 확인하기")}`;
+  return send(b.email, c.subject, wrap(b, body, { word: kind === "declined" ? "MENTORING" : "MENTORING", title: c.title, sub: c.sub }), [], mentorOf(b).email);
 }
 
 const optionList = (p: Proposal) =>
-  `<ol style="margin:8px 0;padding-left:20px">${p.options.map((o) => `<li>${dateLabel(o.date)} ${slotLabel(o.hour)}</li>`).join("")}</ol>`;
+  `${sectionLabel("PROPOSAL · 제안한 시간")}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${p.options
+    .map(
+      (o, i) =>
+        `<tr><td style="padding:0 0 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3e9f6;border-radius:12px;background:#f8faff"><tr><td style="padding:10px 14px;font-size:14px">${chip(`${i + 1}안`, "ink")} <b>${esc(dateLabel(o.date))}</b> ${esc(slotLabel(o.hour))}</td></tr></table></td></tr>`
+    )
+    .join("")}</table>`;
 
-/** 역제안 → 해당 멘토에게 */
+const proposalVars = (p: Proposal, project: ProjectText): Vars => ({
+  이름: p.name,
+  소속: p.org,
+  멘토: mentorOf(p).name,
+  프로젝트: project?.name || "멘토링",
+  소개: project?.intro ?? "",
+  일시: "",
+  회차: "",
+  방식: meetingModeLabel(p.meeting_mode),
+  장소: "",
+  접속링크: "",
+});
+
+/** 역제안 → 해당 멘토에게 (멘토용, 문구 고정) */
 export function mailNewProposal(p: Proposal, adminUrl: string) {
   const m = mentorOf(p);
   return send(
@@ -183,47 +248,33 @@ export function mailNewProposal(p: Proposal, adminUrl: string) {
     `[멘토링 역제안] ${m.name} 멘토 · ${p.org} ${p.name} · 후보 ${p.options.length}개`,
     wrap(
       p,
-      `<h2 style="margin:0 0 12px">멘티가 다른 시간을 제안했습니다</h2>
-      <p><b>신청자</b> ${esc(p.name)} · ${esc(p.org)}<br/><b>연락처</b> ${esc(p.phone)} · ${esc(p.email)}<br/><b>방식</b> ${meetingModeLabel(p.meeting_mode)}</p>
-      ${optionList(p)}${noteBox(p.message)}${link(adminUrl, "관리 화면에서 시간 고르기")}`
+      `<p style="margin:0;font-size:15px">신청자 <b>${esc(p.name)}</b> · ${esc(p.org)}<br/>${esc(p.phone)} · ${esc(p.email)} · ${meetingModeLabel(p.meeting_mode)}</p>
+      ${optionList(p)}${noteBox(p.message, "제안 내용")}${button(adminUrl, "관리 화면에서 시간 고르기")}`,
+      { title: "멘티가 다른 시간을 제안했습니다", sub: `${m.name} 멘토` }
     )
   );
 }
 
 /** 역제안 접수 → 멘티에게 */
-export function mailProposalReceived(p: Proposal, statusUrl: string) {
-  const m = mentorOf(p);
-  return send(
-    p.email,
-    `[온에어플래닛] ${m.name} 멘토에게 시간 제안이 전달되었습니다`,
-    wrap(
-      p,
-      `<h2 style="margin:0 0 12px">${esc(p.name)}님, 제안하신 시간이 전달되었습니다</h2>
-      ${optionList(p)}<p>멘토가 이 중 한 시간을 고르면 예약이 확정되고 메일로 알려 드립니다.</p>${link(statusUrl, "제안 상태 확인하기")}`
-    )
-  );
+export function mailProposalReceived(p: Proposal, statusUrl: string, project?: ProjectText) {
+  const c = composed("proposal_received", project, proposalVars(p, project));
+  return send(p.email, c.subject, wrap(p, `${c.lead}${optionList(p)}${button(statusUrl, "제안 상태 확인하기")}`, { title: c.title, sub: c.sub }), [], mentorOf(p).email);
 }
 
 /** 역제안 거절 → 멘티에게 */
-export function mailProposalDeclined(p: Proposal, statusUrl: string) {
-  const m = mentorOf(p);
-  return send(
-    p.email,
-    `[온에어플래닛] ${m.name} 멘토 일정 조정이 필요합니다`,
-    wrap(
-      p,
-      `<h2 style="margin:0 0 12px">제안하신 시간에는 진행이 어렵습니다</h2>${optionList(p)}${noteBox(p.mentor_note)}
-      <p>멘토링 일정에서 열린 시간을 고르거나 다른 시간을 다시 제안해 주세요.</p>${link(statusUrl, "제안 상태 확인하기")}`
-    )
-  );
+export function mailProposalDeclined(p: Proposal, statusUrl: string, project?: ProjectText) {
+  const c = composed("proposal_declined", project, proposalVars(p, project));
+  return send(p.email, c.subject, wrap(p, `${c.lead}${optionList(p)}${noteBox(p.mentor_note)}${button(statusUrl, "제안 상태 확인하기")}`, { title: c.title, sub: c.sub }), [], mentorOf(p).email);
 }
 
 export type InviteArgs = {
   mentor: string;
   to: string;
   name: string;
+  org?: string;
   projectName: string;
   intro: string;
+  mail?: MailTexts | null;
   sessions: { no: number; mode: "remote" | "in_person"; title: string; period: string }[];
   url: string;
   password: string;
@@ -233,17 +284,25 @@ export type InviteArgs = {
 /** 초대 메일 제목·본문 (보내기와 미리보기가 함께 쓴다) */
 export function buildInvite(args: InviteArgs) {
   const m = mentorOf(args);
-  const modeChip = (mode: "remote" | "in_person") =>
-    mode === "remote"
-      ? `<span style="display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;background:#f0e8ff;color:#59368f;border:1px solid #c9b8ec">비대면</span>`
-      : `<span style="display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;background:#e5efff;color:#204b83;border:1px solid #a5c6f2">대면</span>`;
+  const project = { name: args.projectName, intro: args.intro, mail: args.mail };
+  const c = composed("invite", project, {
+    이름: args.name,
+    소속: args.org ?? "",
+    멘토: m.name,
+    프로젝트: args.projectName,
+    소개: args.intro,
+    일시: "",
+    회차: `${args.sessions.length}회`,
+    방식: "",
+    장소: "",
+    접속링크: "",
+  });
   const sessionRows = args.sessions
     .map(
       (x) => `<tr><td style="padding:0 0 10px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3e9f6;border-radius:14px;background:#f8faff">
         <tr><td style="padding:14px 16px">
-          <span style="display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900;background:#0a0f1c;color:#ffffff">${x.no}회차</span>
-          ${modeChip(x.mode)}
+          ${chip(`${x.no}회차`, "ink")} ${chip(x.mode === "remote" ? "비대면" : "대면", x.mode)}
           <span style="font-size:12px;font-weight:700;color:#56607a;font-family:monospace">&nbsp;${esc(x.period)}</span>
           <p style="margin:8px 0 0;font-size:15px;font-weight:800;color:#0a0f1c">${esc(x.title)}</p>
         </td></tr>
@@ -277,14 +336,9 @@ export function buildInvite(args: InviteArgs) {
     </tr></table>
     <p style="margin:8px 5px 0;font-size:12px;color:#8a93a8">신청 페이지를 열고 비밀번호를 입력하면 일정을 볼 수 있습니다.</p>`;
   const body = `
-    <p style="margin:0;font-size:17px;font-weight:800">${esc(args.name)}님, 안녕하세요.</p>
-    ${args.intro ? `<p style="margin:12px 0 0;white-space:pre-wrap;color:#33405a">${esc(args.intro)}</p>` : ""}
-
-    <p style="margin:26px 0 10px;font-size:11px;letter-spacing:.18em;font-weight:800;color:#215a98">SESSIONS · 진행 회차</p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${sessionRows}</table>
-
+    ${c.lead}
+    ${args.sessions.length ? `${sectionLabel("SESSIONS · 진행 회차")}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${sessionRows}</table>` : ""}
     ${access}
-
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px;border-radius:16px;background:#f3f6ff">
       <tr>
         <td width="150" style="padding:16px;vertical-align:middle"><img src="cid:signup-qr" width="130" height="130" alt="신청 페이지 QR" style="display:block;border-radius:10px;background:#ffffff;border:1px solid #dfe6f5" /></td>
@@ -295,16 +349,15 @@ export function buildInvite(args: InviteArgs) {
         </td>
       </tr>
     </table>
-
-    <p style="margin:26px 0 10px;font-size:11px;letter-spacing:.18em;font-weight:800;color:#215a98">HOW TO · 신청 방법</p>
+    ${sectionLabel("HOW TO · 신청 방법")}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
       ${step("01", "이름 체크", "명단에서 본인 이름을 고릅니다")}
       ${step("02", "시간 선택", "회차별로 원하는 시간을 고릅니다")}
       ${step("03", "신청 완료", "누르면 바로 확정됩니다")}
     </tr></table>`;
   return {
-    subject: `[온에어플래닛 멘토링] ${args.projectName} 일정 신청 안내`,
-    html: wrap(args, body, { word: "INVITATION", title: args.projectName, sub: "1:1 맞춤 멘토링 일정 신청 안내", kicker: `${m.name} 멘토 · 1회 1시간` }),
+    subject: c.subject,
+    html: wrap(args, body, { word: "INVITATION", title: c.title, sub: c.sub, kicker: `${m.name} 멘토 · 1회 1시간` }),
     replyTo: m.email,
   };
 }
@@ -313,4 +366,68 @@ export function buildInvite(args: InviteArgs) {
 export function mailInvite(args: InviteArgs) {
   const mail = buildInvite(args);
   return send(args.to, mail.subject, mail.html, [{ filename: "신청페이지-QR.png", content: args.qr, cid: "signup-qr" }], mail.replyTo);
+}
+
+/* ---------- 미리보기 (멘토 관리 문구 편집기) ---------- */
+
+/** 저장 전 문구로 메일 모양을 그린다. 예시 값으로 채운다 */
+export function previewMail(kind: MailKind, project: { mentor: string; name: string; intro: string; mail: MailTexts; plan: { no: number; mode: "remote" | "in_person"; title: string; period: string }[] }, sample: { name: string; org: string }, qrDataUrl: string) {
+  if (kind === "invite") {
+    const mail = buildInvite({
+      mentor: project.mentor,
+      to: "",
+      name: sample.name,
+      org: sample.org,
+      projectName: project.name,
+      intro: project.intro,
+      mail: project.mail,
+      sessions: project.plan,
+      url: `${site()}/mentoring`,
+      password: "비밀번호",
+      qr: Buffer.from(""),
+    });
+    return { subject: mail.subject, html: mail.html.replace("cid:signup-qr", qrDataUrl) };
+  }
+  const first = project.plan[0];
+  const b: Booking = {
+    id: "preview",
+    token: "preview",
+    mentor: project.mentor,
+    date: "2026-12-08",
+    hour: 14,
+    meeting_mode: first?.mode ?? "in_person",
+    name: sample.name,
+    org: sample.org,
+    email: "",
+    phone: "",
+    message: "",
+    status: kind === "declined" ? "declined" : "confirmed",
+    mentor_note: kind === "received" || kind.startsWith("proposal") ? "" : "준비물: 노트북, IR 자료 초안",
+    meeting_place: first?.mode === "remote" ? "" : "서울 관악구 ○○로 12, 3층 회의실",
+    meeting_link: first?.mode === "remote" ? "https://meet.google.com/abc-defg-hij" : "",
+    project: "preview",
+    session_no: first ? first.no : null,
+    session_done: false,
+    created_at: "",
+    decided_at: null,
+  };
+  const proj = { name: project.name, intro: project.intro, mail: project.mail };
+  if (kind === "proposal_received" || kind === "proposal_declined") {
+    const p: Proposal = {
+      id: "preview", token: "preview", mentor: project.mentor, project: "preview",
+      options: [{ date: "2026-12-09", hour: 10 }, { date: "2026-12-10", hour: 15 }],
+      meeting_mode: b.meeting_mode, name: sample.name, org: sample.org, email: "", phone: "", message: "",
+      status: kind === "proposal_declined" ? "declined" : "requested", mentor_note: kind === "proposal_declined" ? "이번 주는 어렵습니다. 다음 주로 다시 제안해 주세요." : "",
+      booking_token: null, created_at: "", decided_at: null,
+    };
+    const c = composed(kind, proj, proposalVars(p, proj));
+    const extra = kind === "proposal_declined" ? noteBox(p.mentor_note) : "";
+    return { subject: c.subject, html: wrap(p, `${c.lead}${optionList(p)}${extra}${button("#", "제안 상태 확인하기")}`, { title: c.title, sub: c.sub }) };
+  }
+  if (kind === "received") b.status = "requested";
+  const c = composed(kind, proj, bookingVars(b, proj));
+  const body = kind === "received"
+    ? `${c.lead}${bookingCard(b)}${button("#", "신청 상태 확인하기")}`
+    : `${c.lead}${bookingCard(b)}${noteBox(b.mentor_note)}${button("#", kind === "declined" ? "다른 시간 고르기" : "신청 상태 확인하기")}`;
+  return { subject: c.subject, html: wrap(b, body, { title: c.title, sub: c.sub }) };
 }

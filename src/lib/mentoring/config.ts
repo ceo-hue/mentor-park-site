@@ -1,3 +1,4 @@
+import type { MailTexts } from "./mailText";
 /** 멘토링 예약 설정 */
 
 export const SCHEDULE_PASSWORD_MIN_LENGTH = 8;
@@ -95,6 +96,8 @@ export type Project = {
   instant?: boolean | null;
   /** 시트 위에 보일 프로그램 소개 */
   intro?: string | null;
+  /** 메일 종류별로 바꾼 문구 (없으면 기본 문구) */
+  mail?: MailTexts | null;
 };
 export type RosterEntry = { name: string; email: string; phone: string; item?: string };
 export type SessionPlan = {

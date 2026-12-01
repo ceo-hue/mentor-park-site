@@ -1,0 +1,93 @@
+/**
+ * 메일 문구 (디자인은 고정, 글만 바꾼다). 서버의 메일 발송과 멘토 관리의 문구 편집기가 함께 쓴다.
+ * {이름} 같은 자리표시는 보낼 때 실제 값으로 바뀐다.
+ */
+
+export type MailKind = "invite" | "received" | "confirmed" | "updated" | "declined" | "proposal_received" | "proposal_declined";
+
+/** 편집할 수 있는 칸: 제목(메일 제목줄), 큰 제목, 부제, 인사, 본문 */
+export type MailText = { subject: string; title: string; sub: string; greeting: string; body: string };
+export type MailTexts = Partial<Record<MailKind, Partial<MailText>>>;
+
+export const MAIL_KINDS: { kind: MailKind; label: string; when: string; fixed: string }[] = [
+  { kind: "invite", label: "참가 안내", when: "멘토 관리에서 '참가자에게 안내 메일'을 보낼 때", fixed: "회차 카드 · 신청 버튼과 비밀번호 · QR · 신청 방법" },
+  { kind: "received", label: "신청 접수", when: "멘토 확인이 필요한 신청이 들어왔을 때 (멘티에게)", fixed: "신청 일정 카드 · 신청 상태 버튼" },
+  { kind: "confirmed", label: "예약 확정", when: "멘토가 확정했거나 즉시 확정 신청을 했을 때", fixed: "일정 카드(일시·회차·방식·장소·접속 링크) · 멘토 메모 · 상태 버튼" },
+  { kind: "updated", label: "진행 정보 변경", when: "확정된 예약의 장소·링크·메모를 바꿨을 때", fixed: "일정 카드 · 멘토 메모 · 상태 버튼" },
+  { kind: "declined", label: "일정 조정", when: "멘토가 신청을 거절했을 때", fixed: "신청했던 일정 · 멘토 메모 · 상태 버튼" },
+  { kind: "proposal_received", label: "역제안 접수", when: "멘티가 다른 시간을 제안했을 때 (멘티에게)", fixed: "제안한 시간 목록 · 상태 버튼" },
+  { kind: "proposal_declined", label: "역제안 조정", when: "멘토가 역제안을 거절했을 때", fixed: "제안했던 시간 목록 · 멘토 메모 · 상태 버튼" },
+];
+
+/** 자리표시: 보낼 때 실제 값으로 바뀐다 */
+export const MAIL_VARS: { key: string; desc: string }[] = [
+  { key: "이름", desc: "받는 사람 이름" },
+  { key: "소속", desc: "받는 사람 소속·아이템" },
+  { key: "멘토", desc: "멘토 이름" },
+  { key: "프로젝트", desc: "프로젝트 이름 (없으면 '멘토링')" },
+  { key: "소개", desc: "프로젝트 소개 문구" },
+  { key: "일시", desc: "예: 12월 8일 (화) 14:00 ~ 15:00" },
+  { key: "회차", desc: "예: 2회차" },
+  { key: "방식", desc: "대면 / 비대면" },
+  { key: "장소", desc: "대면 장소" },
+  { key: "접속링크", desc: "비대면 접속 링크" },
+];
+
+export const DEFAULT_MAIL: Record<MailKind, MailText> = {
+  invite: {
+    subject: "[온에어플래닛 멘토링] {프로젝트} 일정 신청 안내",
+    title: "{프로젝트}",
+    sub: "1:1 맞춤 멘토링 일정 신청 안내",
+    greeting: "{이름}님, 안녕하세요.",
+    body: "{소개}",
+  },
+  received: {
+    subject: "[온에어플래닛] {멘토} 멘토 멘토링 신청이 접수되었습니다 · {일시}",
+    title: "신청이 접수되었습니다",
+    sub: "{프로젝트} · {멘토} 멘토",
+    greeting: "{이름}님, 안녕하세요.",
+    body: "멘토가 일정을 확인한 뒤 확정되면 메일로 알려 드립니다.\n진행 상태는 아래 버튼에서도 확인할 수 있습니다.",
+  },
+  confirmed: {
+    subject: "[온에어플래닛] {프로젝트} {회차} 예약이 확정되었습니다 · {일시}",
+    title: "예약이 확정되었습니다",
+    sub: "{프로젝트} · {멘토} 멘토",
+    greeting: "{이름}님, 안녕하세요.",
+    body: "신청하신 멘토링 일정이 확정되었습니다. 아래 일정을 확인해 주세요.\n일정 변경이 필요하면 이 메일에 회신해 주세요.",
+  },
+  updated: {
+    subject: "[온에어플래닛] {프로젝트} 멘토링 진행 정보가 바뀌었습니다 · {일시}",
+    title: "진행 정보가 바뀌었습니다",
+    sub: "{프로젝트} · {멘토} 멘토",
+    greeting: "{이름}님, 안녕하세요.",
+    body: "확정된 멘토링의 진행 정보가 바뀌었습니다. 바뀐 내용을 아래에서 확인해 주세요.",
+  },
+  declined: {
+    subject: "[온에어플래닛] 멘토링 일정 조정이 필요합니다",
+    title: "일정 조정이 필요합니다",
+    sub: "{프로젝트} · {멘토} 멘토",
+    greeting: "{이름}님, 안녕하세요.",
+    body: "신청하신 시간에는 진행이 어렵습니다.\n신청 페이지에서 다른 가능한 시간을 골라 다시 신청해 주세요.",
+  },
+  proposal_received: {
+    subject: "[온에어플래닛] {멘토} 멘토에게 시간 제안이 전달되었습니다",
+    title: "시간 제안이 전달되었습니다",
+    sub: "{프로젝트} · {멘토} 멘토",
+    greeting: "{이름}님, 안녕하세요.",
+    body: "멘토가 아래 시간 중 하나를 고르면 예약이 확정되고 메일로 알려 드립니다.",
+  },
+  proposal_declined: {
+    subject: "[온에어플래닛] {멘토} 멘토 일정 조정이 필요합니다",
+    title: "제안하신 시간에는 진행이 어렵습니다",
+    sub: "{프로젝트} · {멘토} 멘토",
+    greeting: "{이름}님, 안녕하세요.",
+    body: "신청 페이지에서 열린 시간을 고르거나 다른 시간을 다시 제안해 주세요.",
+  },
+};
+
+/** 프로젝트에 저장된 문구와 기본 문구를 합친다 */
+export const mailTextFor = (kind: MailKind, saved?: MailTexts | null): MailText => ({ ...DEFAULT_MAIL[kind], ...(saved?.[kind] ?? {}) });
+
+/** {이름} 같은 자리표시를 값으로 바꾼다. 값이 없으면 빈칸 */
+export const fillVars = (text: string, vars: Record<string, string>) =>
+  text.replace(/\{([^{}\s]{1,10})\}/g, (all, key: string) => (key in vars ? vars[key] : all));

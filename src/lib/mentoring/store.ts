@@ -27,7 +27,7 @@ type Store = {
   createProject(input: Omit<Project, "id" | "status" | "created_at" | "completed_at">): Promise<Project>;
   updateProject(
     id: string,
-    patch: Partial<Pick<Project, "name" | "sessions" | "status" | "password_hash" | "completed_at" | "roster" | "plan" | "instant" | "intro">>,
+    patch: Partial<Pick<Project, "name" | "sessions" | "status" | "password_hash" | "completed_at" | "roster" | "plan" | "instant" | "intro" | "mail">>,
     mentor?: string
   ): Promise<Project | null>;
   setAvailabilityMode(mentor: string, date: string, hour: number, mode: MeetingMode, enabled: boolean): Promise<boolean>;

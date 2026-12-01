@@ -1,0 +1,254 @@
+"use client";
+
+import { useActionState, useRef, useState, useTransition } from "react";
+import type { SessionPlan } from "@/lib/mentoring/config";
+import { DEFAULT_MAIL, MAIL_KINDS, MAIL_VARS, mailTextFor, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
+import { previewMailText, saveMailText, saveProjectInfo, type FormState } from "../actions";
+
+type Props = {
+  id: string;
+  name: string;
+  sessions: number;
+  intro: string;
+  plan: SessionPlan[];
+  instant: boolean;
+  mail: MailTexts;
+};
+
+const INPUT = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
+const FIELDS: { key: keyof MailText; label: string; rows?: number }[] = [
+  { key: "subject", label: "메일 제목 (받은편지함에 보이는 줄)" },
+  { key: "title", label: "큰 제목" },
+  { key: "sub", label: "부제" },
+  { key: "greeting", label: "인사" },
+  { key: "body", label: "본문 (빈 줄로 문단을 나눕니다)", rows: 6 },
+];
+
+/** 멘토 관리: 프로젝트 정보와 메일 문구를 고친다 (디자인은 그대로, 글만 바뀐다) */
+export function ProjectEditor(props: Props) {
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<"info" | "mail">("info");
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 text-xs font-bold hover:border-planet-ink hover:text-planet-ink">
+        ✎ 프로젝트 정보·메일 문구
+      </button>
+    );
+  }
+  return (
+    <div className="rounded-2xl border border-ink/10 bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex gap-1.5">
+          {(
+            [
+              ["info", "프로젝트 정보"],
+              ["mail", "메일 문구"],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setTab(k)}
+              className={`rounded-full px-4 py-1.5 text-xs font-black ${tab === k ? "bg-ink text-white" : "bg-sky-0 text-mute hover:text-ink"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => setOpen(false)} className="text-xs font-bold text-mute hover:text-ink">
+          닫기
+        </button>
+      </div>
+      {tab === "info" ? <InfoForm {...props} /> : <MailForm {...props} />}
+    </div>
+  );
+}
+
+function InfoForm({ id, name, sessions, intro, plan, instant }: Props) {
+  const [state, action, pending] = useActionState<FormState, FormData>(saveProjectInfo, {});
+  const [, start] = useTransition();
+  return (
+    <form
+      className="mt-4 space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        start(() => action(data));
+      }}
+    >
+      <p className="text-xs text-mute">여기 적은 글이 신청 페이지 맨 위와 메일의 {"{프로젝트}"}·{"{소개}"}·회차 카드에 그대로 들어갑니다.</p>
+      <input type="hidden" name="id" value={id} />
+      <label className="block text-xs font-bold">
+        프로젝트 이름
+        <input name="name" defaultValue={name} maxLength={60} required className={INPUT} />
+      </label>
+      <label className="block text-xs font-bold">
+        소개 문구
+        <textarea name="intro" defaultValue={intro} rows={6} maxLength={2000} className={INPUT} placeholder="운영 기관 인사, 프로그램 목적, 회차별 일정 등" />
+      </label>
+      <div>
+        <p className="text-xs font-bold">회차 계획 (팀당 {sessions}회차)</p>
+        <div className="mt-1 grid gap-2">
+          {Array.from({ length: sessions }, (_, i) => {
+            const p = plan.find((x) => x.no === i + 1);
+            return (
+              <div key={i} className="grid gap-2 rounded-xl bg-sky-0 p-2.5 sm:grid-cols-[3rem_1fr_7rem_9rem_9rem] sm:items-center">
+                <span className="font-mono text-xs font-bold text-planet-ink">{i + 1}회차</span>
+                <input name={`title_${i + 1}`} defaultValue={p?.title ?? ""} placeholder="회차 내용 (예: 사업계획서 검토)" maxLength={120} className="rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm" />
+                <select name={`mode_${i + 1}`} defaultValue={p?.mode ?? "in_person"} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm">
+                  <option value="remote">비대면</option>
+                  <option value="in_person">대면</option>
+                </select>
+                <input type="date" name={`from_${i + 1}`} defaultValue={p?.from ?? ""} aria-label={`${i + 1}회차 시작일`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
+                <input type="date" name={`until_${i + 1}`} defaultValue={p?.until ?? ""} aria-label={`${i + 1}회차 마지막 날`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-1 text-[11px] text-mute">회차 내용을 비우면 그 회차는 계획 없이 신청을 받습니다. 기간은 비워 두어도 됩니다.</p>
+      </div>
+      <label className="flex items-center gap-2 text-xs font-bold">
+        <input type="checkbox" name="instant" defaultChecked={instant} className="size-4 accent-planet-ink" />
+        신청하면 바로 확정 (멘토 확인 없이)
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="submit" disabled={pending} className="rounded-full bg-ink px-5 py-2 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">
+          {pending ? "저장 중…" : "프로젝트 정보 저장"}
+        </button>
+        {state.error && <span role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</span>}
+        {state.ok && <span role="status" className="text-xs font-semibold text-planet-ink">저장했습니다.</span>}
+      </div>
+    </form>
+  );
+}
+
+function MailForm({ id, mail }: Props) {
+  const [kind, setKind] = useState<MailKind>("invite");
+  const [texts, setTexts] = useState<Record<MailKind, MailText>>(() => Object.fromEntries(MAIL_KINDS.map((k) => [k.kind, mailTextFor(k.kind, mail)])) as Record<MailKind, MailText>);
+  const [state, action, pending] = useActionState<FormState, FormData>(saveMailText, {});
+  const [preview, previewAction, previewing] = useActionState<{ html?: string; subject?: string; error?: string }, FormData>(previewMailText, {});
+  const [showPreview, setShowPreview] = useState(false);
+  const [, start] = useTransition();
+  const focused = useRef<{ key: keyof MailText; el: HTMLInputElement | HTMLTextAreaElement } | null>(null);
+  const t = texts[kind];
+  const info = MAIL_KINDS.find((k) => k.kind === kind)!;
+  const changed = (Object.keys(t) as (keyof MailText)[]).some((f) => t[f] !== DEFAULT_MAIL[kind][f]);
+
+  const set = (key: keyof MailText, value: string) => setTexts((x) => ({ ...x, [kind]: { ...x[kind], [key]: value } }));
+  const insertVar = (v: string) => {
+    const f = focused.current;
+    const key = f?.key ?? "body";
+    const el = f?.el;
+    const cur = t[key];
+    const token = `{${v}}`;
+    if (el && el.selectionStart !== null) {
+      const s = el.selectionStart;
+      const e = el.selectionEnd ?? s;
+      set(key, cur.slice(0, s) + token + cur.slice(e));
+      requestAnimationFrame(() => {
+        el.focus();
+        el.setSelectionRange(s + token.length, s + token.length);
+      });
+    } else set(key, cur + token);
+  };
+  const formData = (extra: Record<string, string> = {}) => {
+    const data = new FormData();
+    data.set("id", id);
+    data.set("kind", kind);
+    (Object.keys(t) as (keyof MailText)[]).forEach((f) => data.set(f, t[f]));
+    Object.entries(extra).forEach(([k, v]) => data.set(k, v));
+    return data;
+  };
+
+  return (
+    <div className="mt-4 space-y-3">
+      <div className="flex flex-wrap gap-1.5">
+        {MAIL_KINDS.map((k) => (
+          <button
+            key={k.kind}
+            type="button"
+            onClick={() => {
+              setKind(k.kind);
+              setShowPreview(false);
+            }}
+            className={`rounded-full border px-3 py-1 text-xs font-bold ${kind === k.kind ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/10 bg-white text-mute hover:text-ink"}`}
+          >
+            {k.label}
+          </button>
+        ))}
+      </div>
+      <p className="rounded-xl bg-sky-0 px-3 py-2 text-xs leading-relaxed text-mute">
+        <b className="text-ink">보내는 때</b> {info.when}
+        <br />
+        <b className="text-ink">고정 디자인</b> {info.fixed} (홀로그램 띠·로고·서명 포함, 글을 바꿔도 그대로 유지)
+      </p>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[11px] font-bold text-mute">자리표시 넣기</span>
+        {MAIL_VARS.map((v) => (
+          <button key={v.key} type="button" title={v.desc} onMouseDown={(e) => e.preventDefault()} onClick={() => insertVar(v.key)} className="rounded-md border border-planet/30 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-planet-ink hover:bg-sky-0">
+            {`{${v.key}}`}
+          </button>
+        ))}
+      </div>
+
+      {FIELDS.map((f) => (
+        <label key={f.key} className="block text-xs font-bold">
+          {f.label}
+          {f.rows ? (
+            <textarea value={t[f.key]} rows={f.rows} onFocus={(e) => (focused.current = { key: f.key, el: e.currentTarget })} onChange={(e) => set(f.key, e.target.value)} className={INPUT} />
+          ) : (
+            <input value={t[f.key]} onFocus={(e) => (focused.current = { key: f.key, el: e.currentTarget })} onChange={(e) => set(f.key, e.target.value)} className={INPUT} />
+          )}
+        </label>
+      ))}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={previewing}
+          onClick={() => {
+            setShowPreview(true);
+            start(() => previewAction(formData()));
+          }}
+          className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink disabled:opacity-50"
+        >
+          {previewing ? "불러오는 중…" : "미리보기"}
+        </button>
+        <button type="button" disabled={pending} onClick={() => start(() => action(formData()))} className="rounded-full bg-ink px-5 py-2 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">
+          {pending ? "저장 중…" : "이 문구 저장"}
+        </button>
+        {changed && (
+          <button
+            type="button"
+            onClick={() => {
+              setTexts((x) => ({ ...x, [kind]: { ...DEFAULT_MAIL[kind] } }));
+              start(() => action(formData({ reset: "1" })));
+            }}
+            className="text-xs font-bold text-mute hover:text-ink"
+          >
+            기본 문구로 되돌리기
+          </button>
+        )}
+        {state.error && <span role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</span>}
+        {state.ok && <span role="status" className="text-xs font-semibold text-planet-ink">저장했습니다. 다음 메일부터 이 문구로 나갑니다.</span>}
+      </div>
+
+      {showPreview && (preview.html || preview.error) && (
+        <div className="overflow-hidden rounded-2xl border border-ink/10">
+          <div className="flex items-center justify-between gap-2 bg-sky-0 px-3 py-2">
+            <p className="min-w-0 truncate text-xs font-bold">제목: {preview.subject ?? "미리보기"}</p>
+            <button type="button" onClick={() => setShowPreview(false)} className="shrink-0 text-xs font-bold text-mute hover:text-ink">
+              닫기
+            </button>
+          </div>
+          {preview.error ? (
+            <p className="p-3 text-xs font-semibold text-[#b33d3d]">{preview.error}</p>
+          ) : (
+            <iframe title="메일 미리보기" srcDoc={preview.html} sandbox="" className="h-[900px] w-full bg-[#eef3ff]" />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

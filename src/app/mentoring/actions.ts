@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
 import { allowsMeetingMode, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, safeMeetingLink, MAX_PROPOSAL_OPTIONS, MAX_PROJECT_SESSIONS, teamKey, type Project, type ProposalOption } from "@/lib/mentoring/config";
-import { buildInvite, mailDecision, mailEnabled, mailInvite, mailNewProposal, mailNewRequest, mailProposalDeclined, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
+import { buildInvite, previewMail, mailDecision, mailEnabled, mailInvite, mailNewProposal, mailNewRequest, mailProposalDeclined, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
 import QRCode from "qrcode";
+import { DEFAULT_MAIL, MAIL_KINDS, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
 import { canManageMentor, checkPassword, clearAdminCookie, clearMentorSession, managementAccess, setAdminCookie } from "@/lib/mentoring/auth";
 import { accessKey, checkSchedulePassword, hasScheduleAccess, hashSchedulePassword, mentorSheetPath, setScheduleAccessCookie } from "@/lib/mentoring/access";
 import { findMentor } from "@/content/mentors";
@@ -37,6 +38,11 @@ async function nextSession(store: AnyStore, project: Project, email: string) {
     (b) => b.project === project.id && teamKey(b.email) === teamKey(email) && (b.status === "requested" || b.status === "confirmed")
   ).length;
   return used < project.sessions ? used + 1 : null;
+}
+
+/** 메일 문구를 가져올 프로젝트 (없으면 null) */
+async function projectFor(store: AnyStore, mentor: string, id: string | null | undefined) {
+  return id ? (await store.listProjects(mentor)).find((x) => x.id === id) ?? null : null;
 }
 
 const sheetPath = (mentor: string, project: Project | null) => mentorSheetPath(mentor, project ? `p-${project.id}` : "schedule");
@@ -120,7 +126,7 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
   const base = await baseUrl();
   await Promise.all([
     mailNewRequest(booking, `${base}/mentoring/admin?mentor=${mentor.slug}`),
-    mailReceived(booking, `${base}/mentoring/request/${booking.token}`),
+    mailReceived(booking, `${base}/mentoring/request/${booking.token}`, project),
   ]);
   revalidatePath("/mentoring/schedule");
   revalidatePath("/mentoring/mentors/[slug]", "page");
@@ -189,7 +195,7 @@ async function decide(form: FormData, status: "confirmed" | "declined" | "cancel
     access.role === "mentor" ? access.mentor.slug : undefined
   );
   if (updated && (status === "confirmed" || status === "declined")) {
-    await mailDecision(updated, `${await baseUrl()}/mentoring/request/${updated.token}`);
+    await mailDecision(updated, `${await baseUrl()}/mentoring/request/${updated.token}`, false, await projectFor(store, updated.mentor, updated.project));
   }
   revalidatePath("/mentoring/admin");
   revalidatePath("/mentoring/schedule");
@@ -236,7 +242,7 @@ export async function saveMeetingDetails(form: FormData) {
     { mentor_note: str(form, "note", 1000), ...meetingDetails(form) },
     access.role === "mentor" ? access.mentor.slug : undefined
   );
-  if (updated?.status === "confirmed") await mailDecision(updated, `${await baseUrl()}/mentoring/request/${updated.token}`, true);
+  if (updated?.status === "confirmed") await mailDecision(updated, `${await baseUrl()}/mentoring/request/${updated.token}`, true, await projectFor(store, updated.mentor, updated.project));
   revalidatePath("/mentoring/admin");
 }
 
@@ -376,7 +382,7 @@ export async function requestProposal(_prev: FormState, form: FormData): Promise
   const base = await baseUrl();
   await Promise.all([
     mailNewProposal(proposal, `${base}/mentoring/admin?mentor=${mentor.slug}`),
-    mailProposalReceived(proposal, `${base}/mentoring/request/${proposal.token}`),
+    mailProposalReceived(proposal, `${base}/mentoring/request/${proposal.token}`, project),
   ]);
   revalidatePath("/mentoring/admin");
   redirect(`/mentoring/request/${proposal.token}`);
@@ -413,7 +419,7 @@ export async function acceptProposal(form: FormData) {
     });
     const booking = await store.updateBooking(created.id, { status: "confirmed", mentor_note: str(form, "note", 1000), decided_at: new Date().toISOString() }, mentor);
     await store.updateProposal(proposal.id, { status: "accepted", booking_token: created.token, mentor_note: str(form, "note", 1000), decided_at: new Date().toISOString() }, mentor);
-    if (booking) await mailDecision(booking, `${await baseUrl()}/mentoring/request/${booking.token}`);
+    if (booking) await mailDecision(booking, `${await baseUrl()}/mentoring/request/${booking.token}`, false, project);
   } catch (e) {
     // 그 사이 다른 신청이 들어왔거나 방식이 맞지 않으면 제안을 그대로 둔다
     console.error("[mentoring proposal accept]", e);
@@ -433,7 +439,7 @@ export async function declineProposal(form: FormData) {
     { status: "declined", mentor_note: str(form, "note", 1000), decided_at: new Date().toISOString() },
     access.role === "mentor" ? access.mentor.slug : undefined
   );
-  if (updated) await mailProposalDeclined(updated, `${await baseUrl()}/mentoring/request/${updated.token}`);
+  if (updated) await mailProposalDeclined(updated, `${await baseUrl()}/mentoring/request/${updated.token}`, await projectFor(store, updated.mentor, updated.project));
   revalidatePath("/mentoring/admin");
 }
 
@@ -562,7 +568,7 @@ export async function rosterBook(_prev: RosterState, form: FormData): Promise<Ro
       if (done) {
         booked.push({ no: plan.no, date, hour, token: done.token });
         const url = `${await baseUrl()}/mentoring/request/${done.token}`;
-        await (project.instant ? mailDecision(done, url) : mailReceived(done, url));
+        await (project.instant ? mailDecision(done, url, false, project) : mailReceived(done, url, project));
       }
     } catch (e) {
       revalidateMentoring();
@@ -622,8 +628,10 @@ export async function sendInvites(_prev: InviteState, form: FormData): Promise<I
       mentor: mentor.slug,
       to: r.email,
       name: r.name,
+      org: r.item,
       projectName: project.name,
       intro: project.intro ?? "",
+      mail: project.mail,
       sessions,
       url,
       password,
@@ -665,4 +673,85 @@ export async function previewInvite(_prev: { html?: string; error?: string }, fo
     qr,
   });
   return { subject: mail.subject, html: mail.html.replace("cid:signup-qr", `data:image/png;base64,${qr.toString("base64")}`) };
+}
+
+/* ---------- 프로젝트 정보·메일 문구 (멘토 관리) ---------- */
+
+async function managedProject(id: string) {
+  const access = await managementAccess();
+  const store = getStore();
+  if (!access || !store) return null;
+  const scope = access.role === "mentor" ? access.mentor.slug : undefined;
+  const project = (await store.listProjects(scope)).find((x) => x.id === id);
+  return project ? { store, project, scope } : null;
+}
+
+/** 멘토 관리: 프로젝트 이름·소개·회차 계획·즉시 확정 저장 (신청 페이지와 메일에 그대로 쓰인다) */
+export async function saveProjectInfo(_prev: FormState, form: FormData): Promise<FormState> {
+  const found = await managedProject(str(form, "id", 40));
+  if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
+  const { store, project, scope } = found;
+  const name = str(form, "name", 60);
+  if (!name) return { error: "프로젝트 이름을 입력해 주세요." };
+  const intro = String(form.get("intro") ?? "").trim().slice(0, 2000);
+  const plan = [];
+  for (let no = 1; no <= project.sessions; no++) {
+    const title = str(form, `title_${no}`, 120);
+    const mode = form.get(`mode_${no}`);
+    const from = str(form, `from_${no}`, 10);
+    const until = str(form, `until_${no}`, 10);
+    if (!title) continue;
+    if (!isMeetingMode(mode)) return { error: `${no}회차 방식을 골라 주세요.` };
+    if ((from && !/^\d{4}-\d{2}-\d{2}$/.test(from)) || (until && !/^\d{4}-\d{2}-\d{2}$/.test(until))) return { error: `${no}회차 기간을 다시 확인해 주세요.` };
+    if (from && until && from > until) return { error: `${no}회차 시작일이 끝나는 날보다 늦습니다.` };
+    plan.push({ no, title, mode, ...(from ? { from } : {}), ...(until ? { until } : {}) });
+  }
+  await store.updateProject(project.id, { name, intro, plan: plan.length ? plan : null, instant: form.get("instant") === "on" }, scope);
+  revalidateMentoring();
+  return { ok: true };
+}
+
+const MAIL_FIELDS: (keyof MailText)[] = ["subject", "title", "sub", "greeting", "body"];
+const isMailKind = (v: unknown): v is MailKind => MAIL_KINDS.some((k) => k.kind === v);
+
+/** 멘토 관리: 메일 종류별 문구 저장 (기본 문구와 같은 칸은 저장하지 않는다) */
+export async function saveMailText(_prev: FormState, form: FormData): Promise<FormState> {
+  const found = await managedProject(str(form, "id", 40));
+  if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
+  const kind = form.get("kind");
+  if (!isMailKind(kind)) return { error: "메일 종류를 다시 골라 주세요." };
+  const { store, project, scope } = found;
+  const next: Partial<MailText> = {};
+  for (const f of MAIL_FIELDS) {
+    const v = String(form.get(f) ?? "").replace(/\r\n/g, "\n").slice(0, f === "body" ? 3000 : 200);
+    if (form.get("reset") !== "1" && v.trim() !== DEFAULT_MAIL[kind][f]) next[f] = v;
+  }
+  const mail: MailTexts = { ...(project.mail ?? {}) };
+  if (Object.keys(next).length) mail[kind] = next;
+  else delete mail[kind];
+  await store.updateProject(project.id, { mail }, scope);
+  revalidateMentoring();
+  return { ok: true };
+}
+
+/** 멘토 관리: 저장 전 문구로 메일 미리보기 */
+export async function previewMailText(_prev: { html?: string; subject?: string; error?: string }, form: FormData): Promise<{ html?: string; subject?: string; error?: string }> {
+  const found = await managedProject(str(form, "id", 40));
+  if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
+  const kind = form.get("kind");
+  if (!isMailKind(kind)) return { error: "메일 종류를 다시 골라 주세요." };
+  const { project } = found;
+  const draft: Partial<MailText> = {};
+  for (const f of MAIL_FIELDS) draft[f] = String(form.get(f) ?? "");
+  const md = (d: string) => `${Number(d.slice(5, 7))}. ${Number(d.slice(8))}.`;
+  const plan = [...(project.plan ?? [])].sort((a, b) => a.no - b.no).map((p) => ({
+    no: p.no,
+    mode: p.mode,
+    title: p.title,
+    period: p.from && p.until ? (p.from === p.until ? md(p.from) : `${md(p.from)} ~ ${md(p.until)}`) : p.until ? `${md(p.until)}까지` : p.from ? `${md(p.from)}부터` : "",
+  }));
+  const sample = project.roster?.[0] ? { name: project.roster[0].name, org: project.roster[0].item ?? "" } : { name: "홍길동", org: "온에어팀" };
+  const qr = await QRCode.toDataURL(`${await baseUrl()}${mentorSheetPath(project.mentor, `p-${project.id}`)}`, { width: 260, margin: 2 });
+  const mail = previewMail(kind, { mentor: project.mentor, name: project.name, intro: project.intro ?? "", mail: { ...(project.mail ?? {}), [kind]: draft }, plan }, sample, qr);
+  return { subject: mail.subject, html: mail.html };
 }
