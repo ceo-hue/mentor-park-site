@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
 import { allowsMeetingMode, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, safeMeetingLink, MAX_PROPOSAL_OPTIONS, MAX_PROJECT_SESSIONS, teamKey, type Project, type ProposalOption } from "@/lib/mentoring/config";
-import { mailDecision, mailEnabled, mailInvite, mailNewProposal, mailNewRequest, mailProposalDeclined, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
+import { buildInvite, mailDecision, mailEnabled, mailInvite, mailNewProposal, mailNewRequest, mailProposalDeclined, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
 import QRCode from "qrcode";
 import { canManageMentor, checkPassword, clearAdminCookie, clearMentorSession, managementAccess, setAdminCookie } from "@/lib/mentoring/auth";
 import { accessKey, checkSchedulePassword, hasScheduleAccess, hashSchedulePassword, mentorSheetPath, setScheduleAccessCookie } from "@/lib/mentoring/access";
@@ -603,10 +603,16 @@ export async function sendInvites(_prev: InviteState, form: FormData): Promise<I
 
   const url = `${await baseUrl()}${mentorSheetPath(mentor.slug, `p-${project.id}`)}`;
   const qr = await QRCode.toBuffer(url, { width: 480, margin: 2, color: { dark: "#0a0f1c", light: "#ffffff" } });
+  const md = (d: string) => `${Number(d.slice(5, 7))}. ${Number(d.slice(8))}.`;
   const plan = [...(project.plan ?? [])].sort((a, b) => a.no - b.no);
-  const sessionsLine = plan.length
-    ? plan.map((p) => `${p.no}회차 ${p.mode === "remote" ? "비대면" : "대면"} (${p.title})`).join(" / ")
-    : `팀당 ${project.sessions}회차, 1회 1시간`;
+  const sessions = plan.length
+    ? plan.map((p) => ({
+        no: p.no,
+        mode: p.mode,
+        title: p.title,
+        period: p.from && p.until ? (p.from === p.until ? md(p.from) : `${md(p.from)} ~ ${md(p.until)}`) : p.until ? `${md(p.until)}까지` : p.from ? `${md(p.from)}부터` : "",
+      }))
+    : Array.from({ length: project.sessions }, (_, i) => ({ no: i + 1, mode: "in_person" as const, title: "1:1 멘토링", period: "" }));
 
   const targets = test ? [{ ...project.roster[picked[0]], email: mentor.email }] : picked.map((i) => project.roster![i]);
   const sent: string[] = [];
@@ -618,7 +624,7 @@ export async function sendInvites(_prev: InviteState, form: FormData): Promise<I
       name: r.name,
       projectName: project.name,
       intro: project.intro ?? "",
-      sessionsLine,
+      sessions,
       url,
       password,
       qr,
@@ -626,4 +632,37 @@ export async function sendInvites(_prev: InviteState, form: FormData): Promise<I
     (ok ? sent : failed).push(test ? `${r.name}(테스트 → ${mentor.email})` : r.name);
   }
   return { sent, failed, test };
+}
+
+/** 멘토 관리: 초대 메일 미리보기 (보내지 않음) */
+export async function previewInvite(_prev: { html?: string; error?: string }, form: FormData): Promise<{ html?: string; subject?: string; error?: string }> {
+  const access = await managementAccess();
+  const store = getStore();
+  if (!access || !store) return { error: "권한이 없습니다. 다시 로그인해 주세요." };
+  const scope = access.role === "mentor" ? access.mentor.slug : undefined;
+  const project = (await store.listProjects(scope)).find((x) => x.id === str(form, "project", 40));
+  const mentor = project && findMentor(project.mentor);
+  if (!project?.roster?.length || !mentor) return { error: "프로젝트를 찾지 못했습니다." };
+  const person = project.roster[Number(form.getAll("to")[0] ?? 0)] ?? project.roster[0];
+  const url = `${await baseUrl()}${mentorSheetPath(mentor.slug, `p-${project.id}`)}`;
+  const qr = await QRCode.toBuffer(url, { width: 480, margin: 2, color: { dark: "#0a0f1c", light: "#ffffff" } });
+  const md = (d: string) => `${Number(d.slice(5, 7))}. ${Number(d.slice(8))}.`;
+  const plan = [...(project.plan ?? [])].sort((a, b) => a.no - b.no);
+  const mail = buildInvite({
+    mentor: mentor.slug,
+    to: person.email,
+    name: person.name,
+    projectName: project.name,
+    intro: project.intro ?? "",
+    sessions: plan.map((p) => ({
+      no: p.no,
+      mode: p.mode,
+      title: p.title,
+      period: p.from && p.until ? (p.from === p.until ? md(p.from) : `${md(p.from)} ~ ${md(p.until)}`) : p.until ? `${md(p.until)}까지` : p.from ? `${md(p.from)}부터` : "",
+    })),
+    url,
+    password: String(form.get("password") ?? "").trim(),
+    qr,
+  });
+  return { subject: mail.subject, html: mail.html.replace("cid:signup-qr", `data:image/png;base64,${qr.toString("base64")}`) };
 }

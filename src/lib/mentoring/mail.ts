@@ -70,12 +70,47 @@ export async function send(to: string, subject: string, html: string, attachment
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const when = (b: Booking) => `${dateLabel(b.date)} ${slotLabel(b.hour)} · ${meetingModeLabel(b.meeting_mode)}${b.session_no ? ` · ${b.session_no}회차` : ""}`;
 const mentorOf = (b: { mentor: string }) => findMentor(b.mentor) ?? defaultMentor;
-const wrap = (b: { mentor: string }, body: string) => {
+/** 사이트 주소 (메일 속 이미지·링크용) */
+const site = () => (process.env.SITE_URL || "https://onairplanet.com").replace(/\/$/, "");
+const FONT = "Pretendard,'Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',sans-serif";
+/** 그라데이션 (지원하지 않는 메일 앱은 단색으로) */
+const GRADIENT = "background-color:#3a74e0;background-image:linear-gradient(120deg,#3a74e0 0%,#7454f0 55%,#1595ad 100%)";
+
+/** 모든 메일의 틀: 그라데이션 머리 + 흰 카드 + 멘토 서명 */
+const wrap = (b: { mentor: string }, body: string, head: { kicker?: string; title?: string; sub?: string } = {}) => {
   const m = mentorOf(b);
-  return `<div style="font-family:Pretendard,Apple SD Gothic Neo,Malgun Gothic,sans-serif;color:#0a0f1c;line-height:1.6;max-width:560px">
-    <p style="font-size:12px;letter-spacing:.18em;color:#215a98;margin:0 0 8px">ONAIR PLANET · 멘토링</p>${body}
-    <p style="font-size:12px;color:#56607a;margin-top:24px">온에어플래닛 · ${esc(m.name)} 멘토 · ${esc(m.email)}</p></div>`;
+  return `<!doctype html><html><body style="margin:0;padding:0;background:#eef3ff">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef3ff;font-family:${FONT};color:#0a0f1c">
+<tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
+  <tr><td style="${GRADIENT};border-radius:22px 22px 0 0;padding:26px 28px 24px">
+    <p style="margin:0;font-size:11px;letter-spacing:.24em;font-weight:700;color:rgba(255,255,255,.82)">ONAIR PLANET · MENTORING</p>
+    <p style="margin:6px 0 0;font-size:15px;font-weight:800;color:#ffffff">온에어플래닛</p>
+    ${head.title ? `<h1 style="margin:18px 0 0;font-size:26px;line-height:1.3;font-weight:900;color:#ffffff;letter-spacing:-.01em">${esc(head.title)}</h1>` : ""}
+    ${head.sub ? `<p style="margin:6px 0 0;font-size:14px;color:rgba(255,255,255,.88)">${esc(head.sub)}</p>` : ""}
+    ${head.kicker ? `<p style="margin:14px 0 0"><span style="display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;color:#ffffff">${esc(head.kicker)}</span></p>` : ""}
+  </td></tr>
+  <tr><td style="background:#ffffff;border-radius:0 0 22px 22px;padding:28px;font-size:15px;line-height:1.7;box-shadow:0 18px 40px -28px rgba(33,90,152,.45)">
+    ${body}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;border-top:1px solid #e3e9f6">
+      <tr>
+        <td width="56" style="padding-top:18px;vertical-align:top"><img src="${site()}/mentoring/photo.jpg" width="44" height="58" alt="" style="display:block;border-radius:10px;object-fit:cover" /></td>
+        <td style="padding-top:18px;vertical-align:top;font-size:13px;line-height:1.6;color:#56607a">
+          <b style="color:#0a0f1c;font-size:14px">${esc(m.name)} 멘토</b><br/>${esc(m.title)}<br/>
+          <a href="mailto:${esc(m.email)}" style="color:#215a98;text-decoration:none">${esc(m.email)}</a> · <a href="${site()}" style="color:#215a98;text-decoration:none">onairplanet.com</a>
+        </td>
+      </tr>
+    </table>
+  </td></tr>
+  <tr><td style="padding:14px 8px 0;text-align:center;font-size:11px;color:#8a93a8">이 메일은 온에어플래닛 멘토링 일정 안내를 위해 발송되었습니다. 문의는 이 메일에 회신해 주세요.</td></tr>
+</table>
+</td></tr></table></body></html>`;
 };
+/** 그라데이션 버튼 */
+const button = (href: string, text: string) =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 6px"><tr><td style="${GRADIENT};border-radius:14px;box-shadow:0 10px 22px -12px rgba(58,116,224,.9)">
+    <a href="${esc(href)}" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:800;color:#ffffff;text-decoration:none">${esc(text)} &rarr;</a>
+  </td></tr></table>`;
 const noteBox = (s: string) =>
   s ? `<p style="white-space:pre-wrap;background:#f6f8ff;border-radius:10px;padding:12px">${esc(s)}</p>` : "";
 const link = (href: string, text: string) => `<p><a href="${esc(href)}" style="color:#215a98;font-weight:700">${text} →</a></p>`;
@@ -181,38 +216,85 @@ export function mailProposalDeclined(p: Proposal, statusUrl: string) {
   );
 }
 
-/** 프로젝트 초대 → 참가자에게 (QR은 본문에 넣고 파일로도 첨부) */
-export function mailInvite(args: {
+export type InviteArgs = {
   mentor: string;
   to: string;
   name: string;
   projectName: string;
   intro: string;
-  sessionsLine: string;
+  sessions: { no: number; mode: "remote" | "in_person"; title: string; period: string }[];
   url: string;
   password: string;
   qr: Buffer;
-}) {
+};
+
+/** 초대 메일 제목·본문 (보내기와 미리보기가 함께 쓴다) */
+export function buildInvite(args: InviteArgs) {
   const m = mentorOf(args);
+  const modeChip = (mode: "remote" | "in_person") =>
+    mode === "remote"
+      ? `<span style="display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;background:#f0e8ff;color:#59368f;border:1px solid #c9b8ec">비대면</span>`
+      : `<span style="display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;background:#e5efff;color:#204b83;border:1px solid #a5c6f2">대면</span>`;
+  const sessionRows = args.sessions
+    .map(
+      (x) => `<tr><td style="padding:0 0 10px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3e9f6;border-radius:14px;background:#f8faff">
+        <tr><td style="padding:14px 16px">
+          <span style="display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900;background:#0a0f1c;color:#ffffff">${x.no}회차</span>
+          ${modeChip(x.mode)}
+          <span style="font-size:12px;font-weight:700;color:#56607a;font-family:monospace">&nbsp;${esc(x.period)}</span>
+          <p style="margin:8px 0 0;font-size:15px;font-weight:800;color:#0a0f1c">${esc(x.title)}</p>
+        </td></tr>
+      </table></td></tr>`
+    )
+    .join("");
+  const step = (n: string, t: string, d: string) =>
+    `<td width="33%" style="padding:0 4px;vertical-align:top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3e9f6;border-radius:12px"><tr><td style="padding:12px">
+      <p style="margin:0;font-size:20px;font-weight:900;color:#4289d8;font-family:monospace">${n}</p>
+      <p style="margin:2px 0 0;font-size:13px;font-weight:800">${t}</p><p style="margin:2px 0 0;font-size:12px;color:#56607a;line-height:1.5">${d}</p>
+    </td></tr></table></td>`;
   const pw = args.password
-    ? `<p style="margin:4px 0"><b>비밀번호</b> <span style="font-family:monospace;font-size:15px;background:#f6f8ff;border-radius:6px;padding:2px 8px">${esc(args.password)}</span></p>`
+    ? `<tr><td style="padding:4px 0;font-size:13px;color:#56607a;width:76px">비밀번호</td><td style="padding:4px 0"><span style="display:inline-block;font-family:monospace;font-size:16px;font-weight:800;letter-spacing:.06em;background:#0a0f1c;color:#ffffff;border-radius:8px;padding:3px 12px">${esc(args.password)}</span></td></tr>`
     : "";
-  return send(
-    args.to,
-    `[온에어플래닛 멘토링] ${args.projectName} 일정 신청 안내`,
-    wrap(
-      args,
-      `<h2 style="margin:0 0 12px">${esc(args.name)}님, ${esc(args.projectName)} 일정 신청 안내드립니다</h2>
-      ${args.intro ? `<p style="white-space:pre-wrap">${esc(args.intro)}</p>` : ""}
-      <p style="margin:4px 0"><b>진행</b> ${esc(args.sessionsLine)}</p>
-      <p style="margin:4px 0"><b>신청 링크</b> <a href="${esc(args.url)}" style="color:#215a98;font-weight:700">${esc(args.url)}</a></p>
+  const body = `
+    <p style="margin:0;font-size:17px;font-weight:800">${esc(args.name)}님, 안녕하세요.</p>
+    ${args.intro ? `<p style="margin:12px 0 0;white-space:pre-wrap;color:#33405a">${esc(args.intro)}</p>` : ""}
+
+    <p style="margin:26px 0 10px;font-size:11px;letter-spacing:.18em;font-weight:800;color:#215a98">SESSIONS · 진행 회차</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${sessionRows}</table>
+
+    ${button(args.url, "신청 페이지 열기")}
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:8px">
+      <tr><td style="padding:4px 0;font-size:13px;color:#56607a;width:76px">신청 링크</td><td style="padding:4px 0;font-size:13px"><a href="${esc(args.url)}" style="color:#215a98;word-break:break-all">${esc(args.url)}</a></td></tr>
       ${pw}
-      <p style="margin:16px 0 6px">휴대폰으로 아래 QR을 찍어도 신청 페이지가 열립니다.</p>
-      <img src="cid:signup-qr" alt="신청 페이지 QR" width="180" height="180" style="border:1px solid #dfe6f5;border-radius:12px" />
-      <p>페이지에서 본인 이름에 체크하고 회차별로 원하는 시간을 고르면 바로 신청이 완료됩니다.</p>
-      ${link(args.url, "신청 페이지 열기")}`
-    ),
-    [{ filename: "신청페이지-QR.png", content: args.qr, cid: "signup-qr" }],
-    m.email
-  );
+    </table>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px;border-radius:16px;background:#f3f6ff">
+      <tr>
+        <td width="150" style="padding:16px;vertical-align:middle"><img src="cid:signup-qr" width="130" height="130" alt="신청 페이지 QR" style="display:block;border-radius:10px;background:#ffffff;border:1px solid #dfe6f5" /></td>
+        <td style="padding:16px 16px 16px 0;vertical-align:middle">
+          <p style="margin:0;font-size:11px;letter-spacing:.18em;font-weight:800;color:#215a98">QR · 휴대폰으로 바로</p>
+          <p style="margin:6px 0 0;font-size:14px;font-weight:700">카메라로 QR을 찍으면 신청 페이지가 열립니다.</p>
+          <p style="margin:4px 0 0;font-size:12px;color:#56607a">QR 이미지는 첨부 파일로도 함께 보내 드렸습니다.</p>
+        </td>
+      </tr>
+    </table>
+
+    <p style="margin:26px 0 10px;font-size:11px;letter-spacing:.18em;font-weight:800;color:#215a98">HOW TO · 신청 방법</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      ${step("01", "이름 체크", "명단에서 본인 이름을 고릅니다")}
+      ${step("02", "시간 선택", "회차별로 원하는 시간을 고릅니다")}
+      ${step("03", "신청 완료", "누르면 바로 확정됩니다")}
+    </tr></table>`;
+  return {
+    subject: `[온에어플래닛 멘토링] ${args.projectName} 일정 신청 안내`,
+    html: wrap(args, body, { title: args.projectName, sub: "1:1 맞춤 멘토링 일정 신청 안내", kicker: `${m.name} 멘토 · 1회 1시간` }),
+    replyTo: m.email,
+  };
+}
+
+/** 프로젝트 초대 → 참가자에게 (QR은 본문에 넣고 파일로도 첨부) */
+export function mailInvite(args: InviteArgs) {
+  const mail = buildInvite(args);
+  return send(args.to, mail.subject, mail.html, [{ filename: "신청페이지-QR.png", content: args.qr, cid: "signup-qr" }], mail.replyTo);
 }

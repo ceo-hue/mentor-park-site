@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { sendInvites, type InviteState } from "../actions";
+import { previewInvite, sendInvites, type InviteState } from "../actions";
 
 type Person = { name: string; email: string; booked: number };
 
@@ -28,6 +28,16 @@ export function InvitePanel({
   const [password, setPassword] = useState("");
   const [state, action, pending] = useActionState<InviteState, FormData>(sendInvites, {});
   const [, start] = useTransition();
+  const [preview, previewAction, previewing] = useActionState<{ html?: string; subject?: string; error?: string }, FormData>(previewInvite, {});
+  const [showPreview, setShowPreview] = useState(false);
+  const openPreview = () => {
+    const data = new FormData();
+    data.set("project", projectId);
+    data.set("password", password);
+    picked.forEach((i) => data.append("to", String(i)));
+    setShowPreview(true);
+    start(() => previewAction(data));
+  };
 
   const submit = (test: boolean) => {
     const data = new FormData();
@@ -122,6 +132,14 @@ export function InvitePanel({
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
+          disabled={previewing}
+          onClick={openPreview}
+          className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink disabled:opacity-50"
+        >
+          {previewing ? "불러오는 중…" : "미리보기"}
+        </button>
+        <button
+          type="button"
           disabled={!mailReady || pending || !picked.length}
           onClick={() => submit(true)}
           className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink disabled:opacity-50"
@@ -149,6 +167,21 @@ export function InvitePanel({
         </a>
       </div>
 
+      {showPreview && (preview.html || preview.error) && (
+        <div className="mt-3 overflow-hidden rounded-2xl border border-ink/10">
+          <div className="flex items-center justify-between gap-2 bg-sky-0 px-3 py-2">
+            <p className="min-w-0 truncate text-xs font-bold">{preview.subject ?? "미리보기"}</p>
+            <button type="button" onClick={() => setShowPreview(false)} className="shrink-0 text-xs font-bold text-mute hover:text-ink">
+              닫기
+            </button>
+          </div>
+          {preview.error ? (
+            <p className="p-3 text-xs font-semibold text-[#b33d3d]">{preview.error}</p>
+          ) : (
+            <iframe title="메일 미리보기" srcDoc={preview.html} sandbox="" className="h-[880px] w-full bg-[#eef3ff]" />
+          )}
+        </div>
+      )}
       {!mailReady && (
         <p className="mt-2 text-xs leading-relaxed text-mute">
           자동 발송은 Gmail 앱 비밀번호를 등록하면 켜집니다. 지금은 <b>Gmail로 쓰기</b>로 받는 사람(숨은 참조)·제목·본문이 채워진 메일을 열어 QR 이미지를 첨부해 보내세요.
