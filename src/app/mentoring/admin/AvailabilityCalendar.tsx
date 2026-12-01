@@ -41,7 +41,10 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   // 날짜·달·시트 고르기는 서버를 거치지 않고 바로 바꾼다 (주소만 따라 바꿔 새로고침해도 유지)
   const [month, setMonthState] = useState(requestedMonth && months.includes(requestedMonth) ? requestedMonth : months[0]);
   const [picked, setPicked] = useState<string | null>(() => requestedDate === undefined ? (month === months[0] ? today : null) : requestedDate || null);
-  const [sheet, setSheet] = useState(activeProject ?? "");
+  // 진행 중인 프로젝트가 있으면 그 시트를 먼저 고른다 (일반 시트로 잘못 열어 참가자에게 안 보이는 일을 막는다)
+  const [sheet, setSheet] = useState(() =>
+    activeProject === "default" ? "" : activeProject && editable.some((x) => x.id === activeProject) ? activeProject : (editable.at(-1)?.id ?? "")
+  );
   const [draft, setDraft] = useState(() => new Map<string, AvailabilityChange>());
   const [result, setResult] = useState<FormState>({});
   const [saving, startSaving] = useTransition();
@@ -52,6 +55,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   const syncUrl = (next: { m: string; date: string | null; proj: string }) => {
     const q = new URLSearchParams({ mentor, m: next.m, date: next.date ?? "" });
     if (next.proj) q.set("proj", next.proj);
+    else if (editable.length) q.set("proj", "default");
     window.history.replaceState(null, "", `/mentoring/admin?${q}${window.location.hash}`);
   };
   const choose = (date: string | null) => {
@@ -133,6 +137,13 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
 
   function save() {
     if (!dirty || saving) return;
+    const generalOpened = [...draft.values()].filter((c) => c.after && c.after.project === null && c.before?.project !== null).length;
+    if (generalOpened && editable.length) {
+      const names = editable.map((x) => x.name).join(", ");
+      if (!window.confirm(`'멘토링 일정'(일반) 시트로 연 시간이 ${generalOpened}칸 있습니다.
+이 시간은 ${names} 참가자에게 보이지 않습니다.
+그대로 저장할까요?`)) return;
+    }
     setResult({});
     startSaving(async () => {
       try {
@@ -182,6 +193,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
               );
             })}
           </div>
+          {!active.id && editable.length > 0 && <GeneralSheetWarning names={editable.map((x) => x.name)} />}
           <p className="mt-3 px-1 text-xs leading-relaxed text-mute">날짜를 선택해 시간을 편성하세요. 칸 아래 색은 열린 시간의 시트를 나타냅니다.</p>
           <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-mute sm:gap-2.5">
             {WEEKDAYS.map((day, i) => <div key={day} className={i === 0 ? "text-[#a94949]" : i === 6 ? "text-planet-ink" : ""}>{day}</div>)}
@@ -312,6 +324,7 @@ function DaySchedule({ date, open, saved, busy, active, projects, saving, onEdit
           <button type="button" disabled={saving} onClick={() => onEdit(onThisSheet.map((hour) => ({ hour, after: null })))} className="min-h-9 rounded-lg border border-ink/15 bg-white/90 px-3 text-xs font-bold text-mute hover:border-planet-ink hover:text-planet-ink disabled:opacity-50">{active.name} 시간 닫기</button>
         )}
       </div>
+      {!active.id && projects.some((p) => p.status === "active") && <GeneralSheetWarning names={projects.filter((p) => p.status === "active").map((p) => p.name)} compact />}
       <p className="mt-2 text-xs leading-relaxed text-mute"><b className={active.tone.text}>{active.name}</b> 시트의 시간과 방식을 편성하세요. 저장하면 멘티 화면에 반영됩니다.</p>
       <ul className="mt-3 grid grid-cols-2 gap-1.5 @min-[19rem]:grid-cols-3">
         {SLOT_HOURS.map((hour) => {
@@ -360,4 +373,14 @@ function hiddenFromRoster(projects: Project[], slot: Avail): string | null {
   const fits = plansOnDate(project, slot.date);
   if (!fits.length) return "회차 기간 밖의 날짜";
   return fits.some((p) => slot[p.mode]) ? null : `${[...new Set(fits.map((p) => (p.mode === "remote" ? "비대면" : "대면")))].join("/")} 체크 필요`;
+}
+
+/** 일반 시트를 고른 상태 경고: 여기서 연 시간은 프로젝트 참가자에게 보이지 않는다 */
+function GeneralSheetWarning({ names, compact = false }: { names: string[]; compact?: boolean }) {
+  return (
+    <p role="note" className={`rounded-xl border border-[#f0dfc1] bg-[#fff5e4] font-semibold leading-relaxed text-[#865510] ${compact ? "mt-2 px-2.5 py-1.5 text-[11px]" : "mt-3 px-3 py-2 text-xs"}`}>
+      ⚠ 지금은 <b>멘토링 일정(일반)</b> 시트입니다. 여기서 연 시간은 <b>{names.join(", ")}</b> 참가자에게 보이지 않습니다.
+      {!compact && " 프로젝트 시간을 열려면 위 '편성할 시트'에서 해당 프로젝트를 먼저 고르세요."}
+    </p>
+  );
 }
