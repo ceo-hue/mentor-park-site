@@ -1,6 +1,6 @@
 /**
  * 멘토링 페이지(/mentoring)에 보이는 박용근 멘토 프로필.
- * 제출용 프로필과 같은 내용이다(주소·생년월일·전화 포함, 공개 페이지에 노출된다).
+ * 제출용 프로필에서 생년월일·주소는 빼고 공개한다 (전화·이메일은 공개).
  * 평가위원·심의위원 활동은 넣지 않는다.
  */
 import { brand, mentorActivities, person } from "./site";
@@ -13,11 +13,9 @@ export const mentor = {
   photo: person.photo,
   info: [
     { label: "회사·직책", value: "온에어플래닛 · 대표" },
-    { label: "생년월일", value: "1979. 04. 28" },
     { label: "전화", value: "010-2078-2285" },
     { label: "이메일", value: brand.email },
     { label: "웹사이트", value: brand.url },
-    { label: "주소", value: "경기도 광주시 고산별빛1로 11, 오포자이디오브 303동 1004호" },
   ],
 };
 
