@@ -7,6 +7,7 @@ type Person = { name: string; email: string; booked: number };
 
 /** 멘토 관리: 명단 참가자에게 신청 안내 메일 보내기 (자동 발송 또는 Gmail로 직접 쓰기) */
 export function InvitePanel({
+  embedded = false,
   projectId,
   projectName,
   sessions,
@@ -15,6 +16,7 @@ export function InvitePanel({
   mentorEmail,
   mailReady,
 }: {
+  embedded?: boolean;
   projectId: string;
   projectName: string;
   sessions: number;
@@ -23,7 +25,7 @@ export function InvitePanel({
   mentorEmail: string;
   mailReady: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(embedded);
   const [picked, setPicked] = useState<number[]>(() => people.map((_, i) => i));
   const [password, setPassword] = useState("");
   const [state, action, pending] = useActionState<InviteState, FormData>(sendInvites, {});
@@ -85,8 +87,8 @@ export function InvitePanel({
 
   const all = picked.length === people.length;
   return (
-    <div className="rounded-2xl border border-ink/10 bg-white p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className={embedded ? "" : "rounded-2xl border border-ink/10 bg-white p-4"}>
+      <div className={embedded ? "hidden" : "flex flex-wrap items-center justify-between gap-2"}>
         <p className="text-sm font-black">참가자에게 안내 메일</p>
         <button type="button" onClick={() => setOpen(false)} className="text-xs font-bold text-mute hover:text-ink">
           닫기

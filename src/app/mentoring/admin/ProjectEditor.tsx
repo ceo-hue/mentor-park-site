@@ -16,6 +16,8 @@ type Props = {
   roster: RosterEntry[];
   /** 이미 신청한 참가자의 이메일 (명단에서 빼거나 바꿀 수 없다) */
   bookedEmails: string[];
+  /** 도구 모음 안에서 바로 펼친 채로 보인다 */
+  embedded?: boolean;
 };
 
 const INPUT = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
@@ -29,7 +31,7 @@ const FIELDS: { key: keyof MailText; label: string; rows?: number }[] = [
 
 /** 멘토 관리: 프로젝트 정보와 메일 문구를 고친다 (디자인은 그대로, 글만 바뀐다) */
 export function ProjectEditor(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(props.embedded));
   const [tab, setTab] = useState<"info" | "roster" | "mail">("info");
   if (!open) {
     return (
@@ -39,9 +41,9 @@ export function ProjectEditor(props: Props) {
     );
   }
   return (
-    <div className="rounded-2xl border border-ink/10 bg-white p-4">
+    <div className={props.embedded ? "" : "rounded-2xl border border-ink/10 bg-white p-4"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {(
             [
               ["info", "프로젝트 정보"],
@@ -59,9 +61,11 @@ export function ProjectEditor(props: Props) {
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => setOpen(false)} className="text-xs font-bold text-mute hover:text-ink">
-          닫기
-        </button>
+        {!props.embedded && (
+          <button type="button" onClick={() => setOpen(false)} className="text-xs font-bold text-mute hover:text-ink">
+            닫기
+          </button>
+        )}
       </div>
       {tab === "info" ? <InfoForm {...props} /> : tab === "roster" ? <RosterForm {...props} /> : <MailForm {...props} />}
     </div>

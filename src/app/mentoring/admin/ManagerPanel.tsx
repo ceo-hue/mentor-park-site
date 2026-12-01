@@ -10,26 +10,30 @@ const dark = "inline-flex min-h-9 items-center rounded-lg bg-ink px-3 text-xs fo
 const cell = "w-full min-w-0 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-planet-ink";
 
 /** 멘토 관리: 기관 담당자 등록 · 진행 현황 링크 · 보고 메일 */
-export function ManagerPanel({ projectId, managers, mailReady, mentorEmail }: { projectId: string; managers: ManagerView[]; mailReady: boolean; mentorEmail: string }) {
+export function ManagerPanel({ projectId, managers, mailReady, mentorEmail, embedded = false }: { projectId: string; managers: ManagerView[]; mailReady: boolean; mentorEmail: string; embedded?: boolean }) {
   const [editing, setEditing] = useState(managers.length === 0);
+  const body = (
+    <div className={embedded ? "space-y-3" : "space-y-3 border-t border-ink/10 p-4"}>
+      <div className="flex flex-wrap gap-1.5">
+        <a href={`/mentoring/report/${projectId}/preview`} target="_blank" rel="noreferrer" className={btn}>보고서 미리 보기 ↗</a>
+        <button type="button" className={btn} onClick={() => setEditing(!editing)}>{editing ? "담당자 편집 닫기" : "담당자 추가·수정"}</button>
+      </div>
+      {editing && <ManagerForm projectId={projectId} managers={managers} onSaved={() => setEditing(false)} />}
+      {managers.length > 0 && (
+        <ul className="grid gap-2">
+          {managers.map((m) => <ManagerRow key={m.email} projectId={projectId} manager={m} mailReady={mailReady} mentorEmail={mentorEmail} />)}
+        </ul>
+      )}
+    </div>
+  );
+  if (embedded) return body;
   return (
     <details className="rounded-2xl border border-ink/10 bg-white" open={managers.length > 0 || undefined}>
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
         <span className="text-sm font-black">담당자 진행 보고 <span className="font-semibold text-mute">({managers.length}명)</span></span>
         <span className="text-xs font-semibold text-mute">담당자는 참가자별 회차 현황만 봅니다 · 연락처·메모·자료는 보이지 않습니다</span>
       </summary>
-      <div className="space-y-3 border-t border-ink/10 p-4">
-        <div className="flex flex-wrap gap-1.5">
-          <a href={`/mentoring/report/${projectId}/preview`} target="_blank" rel="noreferrer" className={btn}>보고서 미리 보기 ↗</a>
-          <button type="button" className={btn} onClick={() => setEditing(!editing)}>{editing ? "담당자 편집 닫기" : "담당자 추가·수정"}</button>
-        </div>
-        {editing && <ManagerForm projectId={projectId} managers={managers} onSaved={() => setEditing(false)} />}
-        {managers.length > 0 && (
-          <ul className="grid gap-2">
-            {managers.map((m) => <ManagerRow key={m.email} projectId={projectId} manager={m} mailReady={mailReady} mentorEmail={mentorEmail} />)}
-          </ul>
-        )}
-      </div>
+      {body}
     </details>
   );
 }

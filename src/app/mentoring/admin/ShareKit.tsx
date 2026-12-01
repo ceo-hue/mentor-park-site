@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 
 type Props = {
@@ -16,7 +16,7 @@ type Props = {
 };
 
 /** 멘토 관리: 시트 링크·QR·안내 문구를 만들어 메일에 붙여 쓰게 한다 */
-export function ShareKit({ path, title, mentorName, sessions, fileName }: Props) {
+export function ShareKit({ path, title, mentorName, sessions, fileName, embedded = false }: Props & { embedded?: boolean }) {
   const [kit, setKit] = useState<{ url: string; qr: string } | null>(null);
   const [copied, setCopied] = useState<"" | "link" | "text">("");
   const [error, setError] = useState("");
@@ -31,6 +31,11 @@ export function ShareKit({ path, title, mentorName, sessions, fileName }: Props)
       setError("QR을 만들지 못했습니다. 다시 눌러 주세요.");
     }
   }
+
+  useEffect(() => {
+    if (embedded) void generate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [embedded]);
 
   const invite = kit
     ? [
@@ -57,6 +62,7 @@ export function ShareKit({ path, title, mentorName, sessions, fileName }: Props)
     }
   }
 
+  if (!kit && embedded) return <p className="text-xs text-mute">{error || "링크와 QR을 만드는 중입니다…"}</p>;
   if (!kit) {
     return (
       <div className="flex flex-wrap items-center gap-2">
@@ -70,7 +76,7 @@ export function ShareKit({ path, title, mentorName, sessions, fileName }: Props)
   }
 
   return (
-    <div className="grid gap-4 rounded-2xl border border-ink/10 bg-white p-4 @min-[30rem]:grid-cols-[10rem_minmax(0,1fr)]">
+    <div className={`grid gap-4 @min-[30rem]:grid-cols-[10rem_minmax(0,1fr)] ${embedded ? "" : "rounded-2xl border border-ink/10 bg-white p-4"}`}>
       <div className="text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={kit.qr} alt={`${title} 신청 페이지 QR 코드`} width={160} height={160} className="mx-auto size-40 rounded-xl border border-ink/10" />
@@ -101,9 +107,11 @@ export function ShareKit({ path, title, mentorName, sessions, fileName }: Props)
           <a href={kit.url} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-planet-ink underline underline-offset-4">
             페이지 열어 보기 ↗
           </a>
-          <button type="button" onClick={() => setKit(null)} className="text-xs font-bold text-mute hover:text-ink">
-            닫기
-          </button>
+          {!embedded && (
+            <button type="button" onClick={() => setKit(null)} className="text-xs font-bold text-mute hover:text-ink">
+              닫기
+            </button>
+          )}
           {error && <span role="alert" className="text-xs font-semibold text-[#b33d3d]">{error}</span>}
         </div>
       </div>

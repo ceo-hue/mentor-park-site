@@ -4,6 +4,7 @@ import { setProjectStatus } from "../actions";
 import { projectParticipants } from "@/lib/mentoring/participants";
 import { ParticipantCards } from "./ParticipantCards";
 import { ManagerPanel } from "./ManagerPanel";
+import { ProjectTools } from "./ProjectTools";
 import { reportPath } from "@/lib/mentoring/report";
 import { CreateProjectForm, ProjectPasswordForm } from "./ProjectForms";
 import { ShareKit } from "./ShareKit";
@@ -46,6 +47,9 @@ function ProjectCard({ project, mentorName, bookings }: { project: Project; ment
   const finished = participants.reduce((count, person) => count + person.rounds.filter((round) => round.session_done).length, 0);
   const ready = mailEnabled();
   const percent = total ? Math.round((finished / total) * 100) : 0;
+  const sheet = `/mentoring/mentors/${project.mentor}?sheet=p-${project.id}`;
+  const mentorEmail = findMentor(project.mentor)?.email ?? "";
+  const managers = (project.managers ?? []).map((m) => ({ name: m.name, org: m.org ?? "", email: m.email, path: reportPath(project, m) }));
 
   return (
     <details className={`motion-surface group/project overflow-hidden border-t-4 ${tone.line}`}>
@@ -87,45 +91,75 @@ function ProjectCard({ project, mentorName, bookings }: { project: Project; ment
         ) : (
           <ParticipantCards project={{ id: project.id, name: project.name, sessions: project.sessions, status: project.status }} participants={participants} today={todayKST()} mailReady={ready} />
         )}
-        <div className="@container mt-3 space-y-3 border-t border-ink/10 pt-3">
-          <ProjectEditor
-            id={project.id}
-            name={project.name}
-            sessions={project.sessions}
-            intro={project.intro ?? ""}
-            plan={project.plan ?? []}
-            instant={Boolean(project.instant)}
-            mail={project.mail ?? {}}
-            roster={project.roster ?? []}
-            bookedEmails={participants.filter((person) => person.rounds.length > 0).map((person) => person.email)}
+        <div className="mt-3 border-t border-ink/10 pt-3">
+          <ProjectTools
+            tools={[
+              ...(!done && project.roster?.length
+                ? [{
+                    id: "invite",
+                    label: "참가자 안내 메일",
+                    icon: "✉",
+                    hint: `명단 ${project.roster.length}명에게 신청 링크·QR·비밀번호를 메일로 보냅니다.`,
+                    node: (
+                      <InvitePanel
+                        embedded
+                        projectId={project.id}
+                        projectName={project.name}
+                        sessions={project.sessions}
+                        path={sheet}
+                        people={project.roster.map((r) => ({ name: r.name, email: r.email, booked: bookedByEmail.get(teamKey(r.email)) ?? 0 }))}
+                        mentorEmail={mentorEmail}
+                        mailReady={ready}
+                      />
+                    ),
+                  }]
+                : []),
+              ...(!done
+                ? [{
+                    id: "share",
+                    label: "링크·QR",
+                    icon: "▦",
+                    hint: "직접 보낼 메일이나 문자에 넣을 신청 링크, QR, 안내 문구입니다.",
+                    node: <ShareKit embedded path={sheet} title={project.name} mentorName={mentorName} sessions={project.sessions} fileName={project.id} />,
+                  }]
+                : []),
+              {
+                id: "report",
+                label: "담당자 보고",
+                icon: "📊",
+                badge: String(managers.length),
+                hint: "담당자는 참가자별 회차 현황만 봅니다. 연락처·메모·자료는 보이지 않습니다.",
+                node: <ManagerPanel embedded projectId={project.id} managers={managers} mailReady={ready} mentorEmail={mentorEmail} />,
+              },
+              {
+                id: "settings",
+                label: "프로젝트 설정",
+                icon: "✎",
+                hint: "프로젝트 정보, 참가자 명단, 메일 문구를 고칩니다.",
+                node: (
+                  <ProjectEditor
+                    embedded
+                    id={project.id}
+                    name={project.name}
+                    sessions={project.sessions}
+                    intro={project.intro ?? ""}
+                    plan={project.plan ?? []}
+                    instant={Boolean(project.instant)}
+                    mail={project.mail ?? {}}
+                    roster={project.roster ?? []}
+                    bookedEmails={participants.filter((person) => person.rounds.length > 0).map((person) => person.email)}
+                  />
+                ),
+              },
+              {
+                id: "password",
+                label: "시트 비밀번호",
+                icon: "🔒",
+                hint: "새 비밀번호로 바꾸면 이미 접속한 참가자도 다시 입력해야 합니다. 바꾼 뒤 참가자에게 새 비밀번호를 알려 주세요.",
+                node: <ProjectPasswordForm id={project.id} />,
+              },
+            ]}
           />
-          <ManagerPanel
-            projectId={project.id}
-            managers={(project.managers ?? []).map((m) => ({ name: m.name, org: m.org ?? "", email: m.email, path: reportPath(project, m) }))}
-            mailReady={ready}
-            mentorEmail={findMentor(project.mentor)?.email ?? ""}
-          />
-          {!done && project.roster?.length ? (
-            <InvitePanel
-              projectId={project.id}
-              projectName={project.name}
-              sessions={project.sessions}
-              path={`/mentoring/mentors/${project.mentor}?sheet=p-${project.id}`}
-              people={project.roster.map((r) => ({ name: r.name, email: r.email, booked: bookedByEmail.get(teamKey(r.email)) ?? 0 }))}
-              mentorEmail={findMentor(project.mentor)?.email ?? ""}
-              mailReady={ready}
-            />
-          ) : null}
-          {!done && (
-            <ShareKit
-              path={`/mentoring/mentors/${project.mentor}?sheet=p-${project.id}`}
-              title={project.name}
-              mentorName={mentorName}
-              sessions={project.sessions}
-              fileName={project.id}
-            />
-          )}
-          <ProjectPasswordForm id={project.id} />
         </div>
       </div>
     </details>
