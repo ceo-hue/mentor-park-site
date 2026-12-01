@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { getStore } from "@/lib/mentoring/store";
 import { adminEnabled, managementAccess } from "@/lib/mentoring/auth";
-import { STATUS_LABEL, dateLabel, slotLabel, todayKST, type Booking, type MeetingDefaults, type Proposal } from "@/lib/mentoring/config";
+import { STATUS_LABEL, dateLabel, slotLabel, todayKST, type Booking, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
 import { acceptProposal, cancelBooking, confirmBooking, declineBooking, declineProposal, managementLogout, saveMeetingDetails } from "../actions";
 import { LoginForm } from "./LoginForm";
 import { SchedulePasswordForm } from "./SchedulePasswordForm";
 import { MeetingDefaultsForm } from "./MeetingDefaultsForm";
 import { MentorLoginForm } from "../MentorLoginForm";
 import { AvailabilityCalendar } from "./AvailabilityCalendar";
+import { ProjectsPanel } from "./ProjectsPanel";
+import { projectTone } from "@/lib/mentoring/palette";
 import { MeetingModeBadge } from "../MeetingModeBadge";
 import { defaultMentor, findMentor, mentorLoginOptions, mentors } from "@/content/mentors";
 
@@ -18,7 +20,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return <main className="mx-auto max-w-6xl px-5 pt-8 md:px-8">{children}</main>;
 }
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ m?: string; mentor?: string; date?: string }> }) {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ m?: string; mentor?: string; date?: string; proj?: string }> }) {
   const sp = await searchParams;
   const access = await managementAccess();
   if (!access) {
@@ -57,13 +59,15 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
 
   const mentor = access.role === "mentor" ? access.mentor : (findMentor(sp.mentor) ?? defaultMentor);
-  const [bookings, avail, passwordHash, defaults, proposals] = await Promise.all([
+  const [bookings, avail, passwordHash, defaults, proposals, projects] = await Promise.all([
     store.listBookings(mentor.slug),
     store.listAvailability(mentor.slug),
     store.getSchedulePasswordHash(mentor.slug),
     store.getMeetingDefaults(mentor.slug),
     store.listProposals(mentor.slug),
+    store.listProjects(mentor.slug),
   ]);
+  const projectById = new Map(projects.map((x) => [x.id, x]));
   const openProposals = proposals.filter((x) => x.status === "requested");
   const busyTimes = new Set(bookings.filter((b) => b.status === "requested" || b.status === "confirmed").map((b) => `${b.date}-${b.hour}`));
   const today = todayKST();
@@ -131,7 +135,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         ) : (
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {pending.map((b) => (
-              <BookingCard key={b.id} b={b} defaults={defaults} actionable />
+              <BookingCard key={b.id} b={b} defaults={defaults} project={b.project ? projectById.get(b.project) : undefined} actionable />
             ))}
           </div>
         )}
@@ -148,7 +152,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         ) : (
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {openProposals.map((x) => (
-              <ProposalCard key={x.id} x={x} busyTimes={busyTimes} today={today} />
+              <ProposalCard key={x.id} x={x} busyTimes={busyTimes} today={today} project={x.project ? projectById.get(x.project) : undefined} />
             ))}
           </div>
         )}
@@ -162,13 +166,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         ) : (
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {upcoming.map((b) => (
-              <BookingCard key={b.id} b={b} defaults={defaults} cancellable />
+              <BookingCard key={b.id} b={b} defaults={defaults} project={b.project ? projectById.get(b.project) : undefined} cancellable />
             ))}
           </div>
         )}
       </section>
 
+      <ProjectsPanel mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} />
+
       <AvailabilityCalendar
+        projects={projects}
+        activeProject={sp.proj}
         mentor={mentor.slug}
         name={mentor.name}
         today={today}
@@ -201,7 +209,19 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   );
 }
 
-function BookingCard({ b, defaults, actionable, cancellable }: { b: Booking; defaults: MeetingDefaults; actionable?: boolean; cancellable?: boolean }) {
+function ProjectChip({ project, session }: { project?: Project; session?: number | null }) {
+  if (!project) return null;
+  const tone = projectTone(project.color);
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full ${tone.soft} ${tone.text} px-2 py-0.5 text-[11px] font-bold`}>
+      <span aria-hidden="true" className={`size-2 rounded-full ${tone.solid}`} />
+      {project.name}
+      {session ? ` · ${session}/${project.sessions}회차` : ""}
+    </span>
+  );
+}
+
+function BookingCard({ b, defaults, project, actionable, cancellable }: { b: Booking; defaults: MeetingDefaults; project?: Project; actionable?: boolean; cancellable?: boolean }) {
   return (
     <div className="motion-surface p-4">
       <div className="flex items-start justify-between gap-3">
@@ -209,6 +229,7 @@ function BookingCard({ b, defaults, actionable, cancellable }: { b: Booking; def
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-mono text-xs text-planet-ink">{dateLabel(b.date)} · {slotLabel(b.hour)}</p>
             <MeetingModeBadge mode={b.meeting_mode} />
+            <ProjectChip project={project} session={b.session_no} />
           </div>
           <p className="mt-0.5 text-lg font-black">
             {b.org} <span className="text-sm font-bold text-mute">{b.name}</span>
@@ -288,7 +309,7 @@ function MeetingDetailFields({ b, defaults }: { b: Booking; defaults: MeetingDef
 }
 
 /** 역제안 카드: 후보 중 하나를 골라 확정하거나 거절 */
-function ProposalCard({ x, busyTimes, today }: { x: Proposal; busyTimes: Set<string>; today: string }) {
+function ProposalCard({ x, busyTimes, today, project }: { x: Proposal; busyTimes: Set<string>; today: string; project?: Project }) {
   const usable = x.options.map((o) => o.date >= today && !busyTimes.has(`${o.date}-${o.hour}`));
   return (
     <div className="motion-surface border-t-4 border-t-[#7454f0] p-4">
@@ -297,6 +318,7 @@ function ProposalCard({ x, busyTimes, today }: { x: Proposal; busyTimes: Set<str
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-[#f0e8ff] px-2 py-0.5 text-[11px] font-bold text-[#4f30b8]">역제안</span>
             <MeetingModeBadge mode={x.meeting_mode} />
+            <ProjectChip project={project} />
           </div>
           <p className="mt-1 text-lg font-black">
             {x.org} <span className="text-sm font-bold text-mute">{x.name}</span>

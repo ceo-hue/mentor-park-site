@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, promises as fs, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { allowsMeetingMode, meetingModesFor, SEED_DATES, SEED_HOURS, SLOT_HOURS, todayKST, type Booking, type BookingStatus, type MeetingDefaults, type MeetingMode, type Proposal, type Slot } from "./config";
+import { allowsMeetingMode, meetingModesFor, SEED_DATES, SEED_HOURS, SLOT_HOURS, todayKST, type Booking, type BookingStatus, type MeetingDefaults, type MeetingMode, type Project, type Proposal, type Slot } from "./config";
 
 /**
  * 예약 저장소. 멘토마다(slug) 가능 시간과 신청을 따로 둔다.
@@ -12,7 +12,7 @@ import { allowsMeetingMode, meetingModesFor, SEED_DATES, SEED_HOURS, SLOT_HOURS,
 export class SlotTakenError extends Error {}
 export class SlotChangedError extends Error {}
 
-export type Avail = { mentor: string; date: string; hour: number } & Partial<Record<MeetingMode, boolean>>;
+export type Avail = { mentor: string; date: string; hour: number; project?: string | null } & Partial<Record<MeetingMode, boolean>>;
 
 type Store = {
   allowMentorLoginAttempt(mentor: string, valid: boolean): Promise<boolean>;
@@ -21,7 +21,11 @@ type Store = {
   setMeetingDefaults(mentor: string, defaults: MeetingDefaults): Promise<void>;
   setSchedulePasswordHash(mentor: string, passwordHash: string): Promise<void>;
   listAvailability(mentor?: string): Promise<Avail[]>;
-  setAvailability(mentor: string, date: string, hours: readonly number[], open: boolean): Promise<void>;
+  /** open일 때 project로 연다 (null이면 기본 멘토링 일정) */
+  setAvailability(mentor: string, date: string, hours: readonly number[], open: boolean, project?: string | null): Promise<void>;
+  listProjects(mentor?: string): Promise<Project[]>;
+  createProject(input: Omit<Project, "id" | "status" | "created_at" | "completed_at">): Promise<Project>;
+  updateProject(id: string, patch: Partial<Pick<Project, "name" | "sessions" | "status" | "password_hash" | "completed_at">>, mentor?: string): Promise<Project | null>;
   setAvailabilityMode(mentor: string, date: string, hour: number, mode: MeetingMode, enabled: boolean): Promise<boolean>;
   listBookings(mentor?: string): Promise<Booking[]>;
   getBookingByToken(token: string): Promise<Booking | null>;
@@ -30,22 +34,33 @@ type Store = {
   createProposal(input: Omit<Proposal, "id" | "token" | "status" | "mentor_note" | "booking_token" | "created_at" | "decided_at">): Promise<Proposal>;
   updateProposal(id: string, patch: Partial<Pick<Proposal, "status" | "mentor_note" | "booking_token" | "decided_at">>, mentor?: string): Promise<Proposal | null>;
   createBooking(
-    input: Omit<Booking, "id" | "token" | "status" | "mentor_note" | "meeting_place" | "meeting_link" | "created_at" | "decided_at"> &
-      Partial<Pick<Booking, "meeting_place" | "meeting_link">>
+    input: Omit<Booking, "id" | "token" | "status" | "mentor_note" | "meeting_place" | "meeting_link" | "project" | "session_no" | "session_done" | "created_at" | "decided_at"> &
+      Partial<Pick<Booking, "meeting_place" | "meeting_link" | "project" | "session_no">>
   ): Promise<Booking>;
-  updateBooking(id: string, patch: Partial<Pick<Booking, "status" | "mentor_note" | "meeting_place" | "meeting_link" | "decided_at">>, mentor?: string): Promise<Booking | null>;
+  updateBooking(id: string, patch: Partial<Pick<Booking, "status" | "mentor_note" | "meeting_place" | "meeting_link" | "session_done" | "decided_at">>, mentor?: string): Promise<Booking | null>;
 };
 
 const SEED_MENTOR = "park-yonggeun";
 const newToken = () => randomBytes(18).toString("base64url");
 const active = (s: BookingStatus) => s === "requested" || s === "confirmed";
 // 장소·링크 열을 추가하기 전의 행도 같은 모양으로
-const withDetails = (b: Booking): Booking => ({ ...b, meeting_place: b.meeting_place ?? "", meeting_link: b.meeting_link ?? "" });
+const withDetails = (b: Booking): Booking => ({
+  ...b,
+  meeting_place: b.meeting_place ?? "",
+  meeting_link: b.meeting_link ?? "",
+  project: b.project ?? null,
+  session_no: b.session_no ?? null,
+  session_done: b.session_done ?? false,
+});
+const newProjectId = () => `p${randomBytes(4).toString("hex")}`;
 
 /* ---------- Supabase ---------- */
 function supabaseStore(url: string, key: string): Store {
   const base = `${url.replace(/\/$/, "")}/rest/v1`;
-  const headers = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+  // 새 비밀 키(sb_secret_…)는 apikey 헤더로만 보낸다. 예전 service_role(JWT) 키는 Authorization에도 넣는다
+  const headers: Record<string, string> = key.startsWith("sb_")
+    ? { apikey: key, "Content-Type": "application/json" }
+    : { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
   const req = async (pathAndQuery: string, init: RequestInit = {}) => {
     const res = await fetch(`${base}${pathAndQuery}`, { ...init, headers: { ...headers, ...(init.headers ?? {}) }, cache: "no-store" });
     if (res.status === 409) throw new SlotTakenError("slot taken");
@@ -86,11 +101,11 @@ function supabaseStore(url: string, key: string): Store {
         body: JSON.stringify({ mentor, password_hash: passwordHash }),
       });
     },
-    listAvailability: (mentor) => req(`/availability?select=mentor,date,hour,in_person,remote${m(mentor)}&order=date.asc,hour.asc`),
-    async setAvailability(mentor, date, hours, open) {
+    listAvailability: (mentor) => req(`/availability?select=mentor,date,hour,in_person,remote,project${m(mentor)}&order=date.asc,hour.asc`),
+    async setAvailability(mentor, date, hours, open, project = null) {
       if (!hours.length) return;
       if (open)
-        await req(`/availability`, { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify(hours.map((hour) => ({ mentor, date, hour }))) });
+        await req(`/availability`, { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify(hours.map((hour) => ({ mentor, date, hour, project }))) });
       else await req(`/availability?mentor=eq.${encodeURIComponent(mentor)}&date=eq.${date}&hour=in.(${hours.join(",")})`, { method: "DELETE" });
     },
     async setAvailabilityMode(mentor, date, hour, mode, enabled) {
@@ -103,6 +118,15 @@ function supabaseStore(url: string, key: string): Store {
     async getBookingByToken(token) {
       const rows = await req(`/bookings?select=*&token=eq.${encodeURIComponent(token)}&limit=1`);
       return rows?.[0] ? withDetails(rows[0]) : null;
+    },
+    listProjects: (mentor) => req(`/mentor_projects?select=*${m(mentor)}&order=created_at.asc`),
+    async createProject(input) {
+      const rows = await req(`/mentor_projects`, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...input, id: newProjectId() }) });
+      return rows[0];
+    },
+    async updateProject(id, patch, mentor) {
+      const rows = await req(`/mentor_projects?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch) });
+      return rows?.[0] ?? null;
     },
     listProposals: (mentor) => req(`/mentor_proposals?select=*${m(mentor)}&order=created_at.desc`),
     async getProposalByToken(token) {
@@ -129,7 +153,7 @@ function supabaseStore(url: string, key: string): Store {
 }
 
 /* ---------- 개발용 임시 저장소 ---------- */
-type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[] };
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[] };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
@@ -194,11 +218,14 @@ function readFile(): FileData {
   if (stored !== null) {
     const d: FileData = JSON.parse(stored);
     // 멘토 구분 이전에 만든 데이터는 기본 멘토로
-    d.availability = d.availability.map((a) => ({ ...a, mentor: a.mentor ?? SEED_MENTOR }));
+    d.availability = d.availability.map((a) => ({ ...a, mentor: a.mentor ?? SEED_MENTOR, project: a.project ?? null }));
     d.bookings = d.bookings.map((b) => ({
       ...b,
       mentor: b.mentor ?? SEED_MENTOR,
       meeting_mode: b.meeting_mode ?? null,
+      project: b.project ?? null,
+      session_no: b.session_no ?? null,
+      session_done: b.session_done ?? false,
       meeting_place: b.meeting_place ?? "",
       meeting_link: b.meeting_link ?? "",
     }));
@@ -230,14 +257,14 @@ function fileStore(): Store {
     async listAvailability(mentor) {
       return readFile().availability.filter((a) => !mentor || a.mentor === mentor).sort(byDate);
     },
-    async setAvailability(mentor, date, hours, open) {
+    async setAvailability(mentor, date, hours, open, project = null) {
       if (!hours.length) return;
       await withFileWrite(FILE, async () => {
         const d = readFile();
         const sameDay = (entry: Avail) => entry.mentor === mentor && entry.date === date;
         if (open) {
           const existing = new Set(d.availability.filter(sameDay).map((entry) => entry.hour));
-          d.availability.push(...hours.filter((hour) => !existing.has(hour)).map((hour) => ({ mentor, date, hour })));
+          d.availability.push(...hours.filter((hour) => !existing.has(hour)).map((hour) => ({ mentor, date, hour, project })));
         } else {
           const busy = new Set(d.bookings.filter((b) => sameDay(b) && active(b.status)).map((b) => b.hour));
           d.availability = d.availability.filter((entry) => !sameDay(entry) || !hours.includes(entry.hour) || busy.has(entry.hour));
@@ -261,6 +288,28 @@ function fileStore(): Store {
     },
     async getBookingByToken(token) {
       return readFile().bookings.find((b) => b.token === token) ?? null;
+    },
+    async listProjects(mentor) {
+      return (readFile().projects ?? []).filter((x) => !mentor || x.mentor === mentor).sort((a, b) => a.created_at.localeCompare(b.created_at));
+    },
+    createProject(input) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const x: Project = { ...input, id: newProjectId(), status: "active", created_at: new Date().toISOString(), completed_at: null };
+        (d.projects ??= []).push(x);
+        await writeFile(d);
+        return x;
+      });
+    },
+    updateProject(id, patch, mentor) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const x = (d.projects ?? []).find((y) => y.id === id && (!mentor || y.mentor === mentor));
+        if (!x) return null;
+        Object.assign(x, patch);
+        await writeFile(d);
+        return x;
+      });
     },
     async listProposals(mentor) {
       return (readFile().proposals ?? []).filter((x) => !mentor || x.mentor === mentor).sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -294,7 +343,7 @@ function fileStore(): Store {
         const slot = d.availability.find(sameTime);
         if (!slot || !allowsMeetingMode(slot, input.meeting_mode)) throw new SlotChangedError("slot changed");
         if (d.bookings.some((b) => sameTime(b) && active(b.status))) throw new SlotTakenError("slot taken");
-        const b: Booking = { ...input, id: randomUUID(), token: newToken(), status: "requested", mentor_note: "", meeting_place: input.meeting_place ?? "", meeting_link: input.meeting_link ?? "", created_at: new Date().toISOString(), decided_at: null };
+        const b: Booking = { ...input, id: randomUUID(), token: newToken(), status: "requested", mentor_note: "", meeting_place: input.meeting_place ?? "", meeting_link: input.meeting_link ?? "", project: input.project ?? null, session_no: input.session_no ?? null, session_done: false, created_at: new Date().toISOString(), decided_at: null };
         d.bookings.push(b);
         await writeFile(d);
         return b;
@@ -323,13 +372,13 @@ export function getStore(): Store | null {
 }
 
 /** 공개 달력용: 한 멘토의 오늘 이후 열린 칸과 각 칸의 상태 (신청자 정보는 넣지 않는다) */
-export async function publicSlots(store: Store, mentor: string): Promise<Slot[]> {
+export async function publicSlots(store: Store, mentor: string, project: string | null = null): Promise<Slot[]> {
   const today = todayKST();
   const [avail, bookings] = await Promise.all([store.listAvailability(mentor), store.listBookings(mentor)]);
   const taken = new Map<string, BookingStatus>();
   for (const b of bookings) if (active(b.status)) taken.set(`${b.date}-${b.hour}`, b.status);
   return avail
-    .filter((a) => a.date >= today && SLOT_HOURS.some((hour) => hour === a.hour))
+    .filter((a) => a.date >= today && SLOT_HOURS.some((hour) => hour === a.hour) && (a.project ?? null) === project)
     .map((a) => {
       const s = taken.get(`${a.date}-${a.hour}`);
       return { date: a.date, hour: a.hour, state: s === "confirmed" ? "booked" : s === "requested" ? "pending" : "open", modes: s ? [] : meetingModesFor(a) };

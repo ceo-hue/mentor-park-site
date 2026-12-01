@@ -62,9 +62,35 @@ export type Booking = {
   meeting_place: string;
   /** 비대면: 멘토가 등록한 접속 링크 */
   meeting_link: string;
+  /** 프로젝트 일정으로 잡힌 예약이면 프로젝트 id (기본 멘토링 일정이면 null) */
+  project: string | null;
+  /** 그 팀의 몇 회차인지 */
+  session_no: number | null;
+  /** 멘토가 회차 진행을 마쳤다고 체크했는지 */
+  session_done: boolean;
   created_at: string;
   decided_at: string | null;
 };
+
+/** 멘토링 프로젝트: 팀마다 정해진 회차를 진행하고, 멘토가 끝나면 완료한다 */
+export type ProjectStatus = "active" | "completed";
+export type Project = {
+  id: string;
+  mentor: string;
+  name: string;
+  /** 팀(멘티)당 회차 수 */
+  sessions: number;
+  /** 시트·달력 색 번호 */
+  color: number;
+  status: ProjectStatus;
+  /** 이 프로젝트 시트를 여는 비밀번호 (해시) */
+  password_hash: string;
+  created_at: string;
+  completed_at: string | null;
+};
+export const MAX_PROJECT_SESSIONS = 20;
+/** 회차 계산: 같은 이메일을 한 팀으로 본다 */
+export const teamKey = (email: string) => email.trim().toLowerCase();
 
 /** 멘토가 멘토 관리에서 등록하는 진행 정보: 대면 장소, 비대면 접속 링크 */
 export type MeetingDefaults = { place: string; link: string };
@@ -95,6 +121,7 @@ export type Proposal = {
   mentor: string;
   options: ProposalOption[];
   meeting_mode: MeetingMode | null;
+  project: string | null;
   name: string;
   org: string;
   email: string;

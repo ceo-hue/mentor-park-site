@@ -7,7 +7,7 @@ import { requestProposal, type FormState } from "./actions";
 const INPUT = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-base outline-none focus:border-[#7454f0] focus:ring-2 focus:ring-[#7454f0]/20";
 
 /** 멘티 역제안: 열린 시간이 맞지 않으면 원하는 시간을 최대 3개 제안한다 */
-export function ProposalForm({ mentor, mentorName, today, startOpen }: { mentor: string; mentorName: string; today: string; startOpen: boolean }) {
+export function ProposalForm({ mentor, mentorName, today, startOpen, project = "" }: { mentor: string; mentorName: string; today: string; startOpen: boolean; project?: string }) {
   const [open, setOpen] = useState(startOpen);
   const [state, action, pending] = useActionState<FormState, FormData>(requestProposal, {});
   const [, startTransition] = useTransition();
@@ -39,6 +39,7 @@ export function ProposalForm({ mentor, mentorName, today, startOpen }: { mentor:
           }}
         >
           <input type="hidden" name="mentor" value={mentor} />
+          <input type="hidden" name="project" value={project} />
           <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
 
           <fieldset>

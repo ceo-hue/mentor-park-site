@@ -21,11 +21,11 @@ begin
     where a.mentor = new.mentor and a.date = new.date and a.hour = new.hour
     for share;
 
-  if not found or case new.meeting_mode
+  if not found or (case new.meeting_mode
     when 'in_person' then not slot.in_person
     when 'remote' then not slot.remote
     else slot.in_person or slot.remote
-  end then
+  end) then
     raise exception using errcode = '23514', message = 'mentoring_slot_changed';
   end if;
   return new;

@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 import { findMentor } from "@/content/mentors";
 import { specialties } from "@/content/site";
 import { InstitutionActivity } from "../InstitutionActivity";
-import { SHEET_COLOR, SheetTabs, type Sheet } from "../SheetTabs";
+import { SheetTabs, type SheetInfo } from "../SheetTabs";
 import { ScheduleSheet } from "../../ScheduleSheet";
+import { getStore } from "@/lib/mentoring/store";
+import { PROFILE_TONE, SCHEDULE_TONE, projectTone } from "@/lib/mentoring/palette";
 
 // 일정 시트는 예약 상태가 바로 보여야 하므로 매번 새로 그린다
 export const dynamic = "force-dynamic";
@@ -25,7 +27,17 @@ export default async function MentorProfilePage({
   const m = findMentor((await params).slug);
   if (!m) notFound();
   const p = m.profile;
-  const sheet: Sheet = (await searchParams).sheet === "schedule" ? "schedule" : "profile";
+  const store = getStore();
+  const projects = store ? await store.listProjects(m.slug) : [];
+  const sheets: SheetInfo[] = [
+    { id: "profile", label: "프로필", en: "PROFILE", tone: PROFILE_TONE },
+    { id: "schedule", label: "멘토링 일정", en: "SCHEDULE", tone: SCHEDULE_TONE },
+    ...projects.map((x) => ({ id: `p-${x.id}`, label: x.name, en: `${x.sessions}회차`, tone: projectTone(x.color), done: x.status === "completed" })),
+  ];
+  const requested = (await searchParams).sheet;
+  const sheet = sheets.find((s) => s.id === requested && s.id !== "profile")?.id ?? "profile";
+  const project = projects.find((x) => `p-${x.id}` === sheet) ?? null;
+  const tone = sheets.find((s) => s.id === sheet)!.tone;
 
   return (
     <main className="mx-auto max-w-6xl px-5 pt-6 md:px-8">
@@ -39,27 +51,34 @@ export default async function MentorProfilePage({
       </Link>
 
       <div className="mt-3">
-        <SheetTabs mentor={m.slug} mentorName={m.name} active={sheet} />
+        <SheetTabs mentor={m.slug} mentorName={m.name} sheets={sheets} active={sheet} />
       </div>
 
-      {sheet === "schedule" ? (
-        <section aria-label={`${m.name} 멘토링 일정`} className={`rounded-b-3xl rounded-tr-3xl border border-t-4 border-ink/15 ${SHEET_COLOR.schedule.line} bg-white/60 p-3 sm:p-5`}>
+      {sheet !== "profile" ? (
+        <section aria-label={`${m.name} ${project ? project.name : "멘토링 일정"}`} className={`rounded-b-3xl rounded-tr-3xl border border-t-4 border-ink/15 ${tone.line} bg-white/60 p-3 sm:p-5`}>
           <div className="holo relative mb-4 flex min-h-24 items-end justify-between gap-4 overflow-hidden rounded-2xl px-5 pb-3 pt-4 md:min-h-28 md:px-7">
             <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />
-            <span aria-hidden="true" className="relative font-display text-[clamp(2.75rem,7vw,5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">SCHEDULE</span>
+            <span className="relative">
+              {project && (
+                <span className={`mb-1 inline-flex items-center gap-1.5 rounded-full ${tone.solid} px-3 py-1 text-xs font-black text-white`}>
+                  PROJECT · {project.name} · 팀당 {project.sessions}회차
+                </span>
+              )}
+              <span aria-hidden="true" className="block font-display text-[clamp(2.75rem,7vw,5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">{project ? "PROJECT" : "SCHEDULE"}</span>
+            </span>
             <span className="relative flex items-center gap-3 rounded-2xl bg-white/85 py-1.5 pl-1.5 pr-4 shadow-sm backdrop-blur">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={m.photo} alt="" width={600} height={800} className="h-12 w-9 rounded-lg object-cover" />
               <span>
                 <b className="block text-sm">{m.name} 멘토</b>
-                <span className="text-[11px] font-semibold text-mute">멘토링 일정 · 1시간 단위</span>
+                <span className="text-[11px] font-semibold text-mute">{project ? `${project.name} 일정` : "멘토링 일정"} · 1시간 단위</span>
               </span>
             </span>
           </div>
-          <ScheduleSheet mentor={m} />
+          <ScheduleSheet mentor={m} project={project} />
         </section>
       ) : (
-      <div className={`rounded-b-3xl rounded-tr-3xl border border-t-4 border-ink/15 ${SHEET_COLOR.profile.line} bg-white/60 p-3 pb-6 sm:p-5 sm:pb-8`}>
+      <div className={`rounded-b-3xl rounded-tr-3xl border border-t-4 border-ink/15 ${PROFILE_TONE.line} bg-white/60 p-3 pb-6 sm:p-5 sm:pb-8`}>
 
       {/* 멘토 프로필 */}
       <section className="motion-surface overflow-hidden">

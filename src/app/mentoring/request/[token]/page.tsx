@@ -24,6 +24,7 @@ export default async function RequestStatusPage({ params }: { params: Promise<{ 
     return <ProposalStatusView p={p} />;
   }
   const mentor = findMentor(b.mentor) ?? defaultMentor;
+  const project = b.project && store ? (await store.listProjects(b.mentor)).find((x) => x.id === b.project) ?? null : null;
 
   const step = b.status === "confirmed" ? 3 : b.status === "requested" ? 1 : 0;
   const tone =
@@ -46,6 +47,15 @@ export default async function RequestStatusPage({ params }: { params: Promise<{ 
           <h1 className="mt-4 text-2xl font-black">
             {dateLabel(b.date)} · {slotLabel(b.hour)}
           </h1>
+          {project && b.session_no && (
+            <p className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-full border border-ink/10 bg-white px-3 py-1 text-sm font-bold">
+              {project.name}
+              <span className="rounded-full bg-ink px-2 py-0.5 text-xs text-white">
+                {b.session_no}/{project.sessions}회차
+              </span>
+              {b.session_done && <span className="text-xs text-[#1d7a4a]">진행 완료</span>}
+            </p>
+          )}
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-mute">
             <p><b className="text-ink">{mentor.name} 멘토</b> · {b.name} · {b.org}</p>
             <MeetingModeBadge mode={b.meeting_mode} />
@@ -106,7 +116,7 @@ export default async function RequestStatusPage({ params }: { params: Promise<{ 
             </div>
           )}
 
-          <Link href={mentorSheetPath(mentor.slug, "schedule")} className="mt-6 inline-block text-sm font-bold text-planet-ink underline underline-offset-4">
+          <Link href={mentorSheetPath(mentor.slug, project ? `p-${project.id}` : "schedule")} className="mt-6 inline-block text-sm font-bold text-planet-ink underline underline-offset-4">
             멘토링 일정 보기
           </Link>
         </div>

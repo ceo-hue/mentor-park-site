@@ -13,7 +13,7 @@ const preferredDate = (slots: Slot[]) => slots.find((slot) => slot.state === "op
 const MONTH_BUTTON = "grid h-9 w-9 place-items-center rounded-full border border-ink/10 bg-white text-2xl leading-none text-ink transition-colors enabled:hover:border-planet-ink enabled:hover:text-planet-ink disabled:opacity-35";
 const FIELD_INPUT = "mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-base outline-none focus:border-planet-ink focus:ring-2 focus:ring-planet-ink/20";
 
-export function BookingPanel({ mentor, mentorName, slots, place = "" }: { mentor: string; mentorName: string; slots: Slot[]; place?: string }) {
+export function BookingPanel({ mentor, mentorName, slots, place = "", project = "", sessionNote = "" }: { mentor: string; mentorName: string; slots: Slot[]; place?: string; project?: string; sessionNote?: string }) {
   const byDate = useMemo(() => {
     const m = new Map<string, Slot[]>();
     for (const s of slots) m.set(s.date, [...(m.get(s.date) ?? []), s]);
@@ -207,6 +207,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "" }: { mentor
             {activeSlot ? (
               <form action={action} className="mt-5 space-y-4 border-t border-ink/10 pt-5" aria-labelledby="booking-application">
                 <input type="hidden" name="mentor" value={mentor} />
+                <input type="hidden" name="project" value={project} />
                 <input type="hidden" name="date" value={activeDate} />
                 <input type="hidden" name="hour" value={activeSlot.hour} />
                 {/* 자동 입력 방지 (사람에게는 보이지 않음) */}
@@ -220,6 +221,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "" }: { mentor
                 </div>
                 <BookingModeField key={`${activeDate}-${activeSlot.hour}-${activeSlot.modes.join("-")}`} modes={activeSlot.modes} />
                 <MeetingInfo modes={activeSlot.modes} place={place} />
+                {sessionNote && <p className="rounded-xl border border-ink/10 bg-white px-3.5 py-2.5 text-sm font-semibold">{sessionNote}</p>}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field name="name" label="이름" required autoComplete="name" maxLength={40} />
                   <Field name="org" label="소속 (회사·팀)" required autoComplete="organization" maxLength={80} />

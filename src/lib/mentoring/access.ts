@@ -6,10 +6,13 @@ const SESSION_SECONDS = 60 * 60 * 24;
 const deriveKey = promisify(scrypt);
 const cookieName = (mentor: string) => `om_schedule_${mentor}`;
 
-/** 멘토 창의 시트 주소 (프로필 | 멘토링 일정) */
-export function mentorSheetPath(mentor: string, sheet: "profile" | "schedule" = "profile") {
-  return sheet === "schedule" ? `/mentoring/mentors/${mentor}?sheet=schedule` : `/mentoring/mentors/${mentor}`;
+/** 멘토 창의 시트 주소: "profile" | "schedule" | "p-<프로젝트 id>" */
+export function mentorSheetPath(mentor: string, sheet: string = "profile") {
+  return sheet === "profile" ? `/mentoring/mentors/${mentor}` : `/mentoring/mentors/${mentor}?sheet=${encodeURIComponent(sheet)}`;
 }
+
+/** 시트별 접근 쿠키 이름에 쓰는 키 (기본 일정은 멘토, 프로젝트는 멘토--프로젝트) */
+export const accessKey = (mentor: string, project?: string | null) => (project ? `${mentor}--${project}` : mentor);
 
 export async function hashSchedulePassword(password: string) {
   const salt = randomBytes(16).toString("hex");

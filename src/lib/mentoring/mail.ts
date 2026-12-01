@@ -25,7 +25,7 @@ async function send(to: string, subject: string, html: string) {
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const when = (b: Booking) => `${dateLabel(b.date)} ${slotLabel(b.hour)} · ${meetingModeLabel(b.meeting_mode)}`;
+const when = (b: Booking) => `${dateLabel(b.date)} ${slotLabel(b.hour)} · ${meetingModeLabel(b.meeting_mode)}${b.session_no ? ` · ${b.session_no}회차` : ""}`;
 const mentorOf = (b: { mentor: string }) => findMentor(b.mentor) ?? defaultMentor;
 const wrap = (b: { mentor: string }, body: string) => {
   const m = mentorOf(b);

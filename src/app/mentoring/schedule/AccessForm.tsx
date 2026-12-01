@@ -4,12 +4,13 @@ import { useActionState } from "react";
 import { SCHEDULE_PASSWORD_MAX_LENGTH } from "@/lib/mentoring/config";
 import { unlockSchedule, type FormState } from "../actions";
 
-export function AccessForm({ mentor }: { mentor: string }) {
+export function AccessForm({ mentor, project = "" }: { mentor: string; project?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(unlockSchedule, {});
 
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="mentor" value={mentor} />
+      <input type="hidden" name="project" value={project} />
       <div>
         <label htmlFor="mentoring-password" className="block text-sm font-bold">일정 예약 비밀번호</label>
         <input

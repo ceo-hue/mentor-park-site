@@ -4,10 +4,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
-import { allowsMeetingMode, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, safeMeetingLink, MAX_PROPOSAL_OPTIONS, type ProposalOption } from "@/lib/mentoring/config";
+import { allowsMeetingMode, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, safeMeetingLink, MAX_PROPOSAL_OPTIONS, MAX_PROJECT_SESSIONS, teamKey, type Project, type ProposalOption } from "@/lib/mentoring/config";
 import { mailDecision, mailNewProposal, mailNewRequest, mailProposalDeclined, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
 import { canManageMentor, checkPassword, clearAdminCookie, clearMentorSession, managementAccess, setAdminCookie } from "@/lib/mentoring/auth";
-import { checkSchedulePassword, hasScheduleAccess, hashSchedulePassword, mentorSheetPath, setScheduleAccessCookie } from "@/lib/mentoring/access";
+import { accessKey, checkSchedulePassword, hasScheduleAccess, hashSchedulePassword, mentorSheetPath, setScheduleAccessCookie } from "@/lib/mentoring/access";
 import { findMentor } from "@/content/mentors";
 
 export type FormState = { error?: string; ok?: boolean };
@@ -21,6 +21,28 @@ async function baseUrl() {
 }
 
 const str = (f: FormData, k: string, max = 200) => String(f.get(k) ?? "").trim().slice(0, max);
+type AnyStore = NonNullable<ReturnType<typeof getStore>>;
+
+/** 시트(기본 일정 또는 프로젝트)의 비밀번호 해시와 프로젝트 */
+async function sheetOf(store: AnyStore, mentor: string, projectId: string) {
+  if (!projectId) return { project: null as Project | null, hash: await store.getSchedulePasswordHash(mentor) };
+  const project = (await store.listProjects(mentor)).find((x) => x.id === projectId) ?? null;
+  return { project, hash: project?.password_hash || null };
+}
+
+/** 이 팀(이메일)의 다음 회차. 이미 다 채웠으면 null */
+async function nextSession(store: AnyStore, project: Project, email: string) {
+  const used = (await store.listBookings(project.mentor)).filter(
+    (b) => b.project === project.id && teamKey(b.email) === teamKey(email) && (b.status === "requested" || b.status === "confirmed")
+  ).length;
+  return used < project.sessions ? used + 1 : null;
+}
+
+const sheetPath = (mentor: string, project: Project | null) => mentorSheetPath(mentor, project ? `p-${project.id}` : "schedule");
+const revalidateMentoring = () => {
+  revalidatePath("/mentoring/admin");
+  revalidatePath("/mentoring/mentors/[slug]", "page");
+};
 
 export async function unlockSchedule(_prev: FormState, form: FormData): Promise<FormState> {
   const mentor = findMentor(str(form, "mentor", 60));
@@ -29,12 +51,14 @@ export async function unlockSchedule(_prev: FormState, form: FormData): Promise<
   if (typeof password !== "string" || password.length < SCHEDULE_PASSWORD_MIN_LENGTH || password.length > SCHEDULE_PASSWORD_MAX_LENGTH) {
     return { error: "비밀번호가 맞지 않습니다." };
   }
-  const passwordHash = await getStore()?.getSchedulePasswordHash(mentor.slug);
+  const store = getStore();
+  if (!store) return { error: "예약 시스템을 준비하고 있습니다." };
+  const { project, hash: passwordHash } = await sheetOf(store, mentor.slug, str(form, "project", 40));
   if (!passwordHash) return { error: "멘토가 아직 일정 예약 비밀번호를 설정하지 않았습니다." };
   if (!(await checkSchedulePassword(password, passwordHash))) return { error: "비밀번호가 맞지 않습니다." };
 
-  await setScheduleAccessCookie(mentor.slug, passwordHash);
-  redirect(mentorSheetPath(mentor.slug, "schedule"));
+  await setScheduleAccessCookie(accessKey(mentor.slug, project?.id), passwordHash);
+  redirect(sheetPath(mentor.slug, project));
 }
 
 /** 멘티: 시간 칸을 골라 매칭 신청 */
@@ -45,10 +69,11 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
 
   const mentor = findMentor(str(form, "mentor", 60));
   if (!mentor) return { error: "멘토를 다시 선택해 주세요." };
-  const passwordHash = await store.getSchedulePasswordHash(mentor.slug);
-  if (!passwordHash || !(await hasScheduleAccess(mentor.slug, passwordHash))) {
+  const { project, hash: passwordHash } = await sheetOf(store, mentor.slug, str(form, "project", 40));
+  if (!passwordHash || !(await hasScheduleAccess(accessKey(mentor.slug, project?.id), passwordHash))) {
     return { error: "일정 예약 페이지를 다시 열고 비밀번호를 입력해 주세요." };
   }
+  if (project?.status === "completed") return { error: "완료된 프로젝트입니다. 멘토에게 문의해 주세요." };
   const date = str(form, "date", 10);
   const hour = Number(form.get("hour"));
   const name = str(form, "name", 40);
@@ -65,7 +90,9 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
 
   const avail = await store.listAvailability(mentor.slug);
   const slot = avail.find((a) => a.date === date && a.hour === hour);
-  if (!slot) return { error: "선택한 시간은 멘토 가능 시간이 아닙니다. 다른 시간을 골라 주세요." };
+  if (!slot || (slot.project ?? null) !== (project?.id ?? null)) return { error: "선택한 시간은 멘토 가능 시간이 아닙니다. 다른 시간을 골라 주세요." };
+  const sessionNo = project ? await nextSession(store, project, email) : null;
+  if (project && !sessionNo) return { error: `이 프로젝트의 ${project.sessions}회차를 이미 모두 신청했습니다.` };
   const selectedMode = form.get("meeting_mode");
   const meetingMode = isMeetingMode(selectedMode) ? selectedMode : null;
   if ((selectedMode && !meetingMode) || !allowsMeetingMode(slot, meetingMode)) {
@@ -78,6 +105,7 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
   try {
     booking = await store.createBooking({
       mentor: mentor.slug, date, hour, name, org, email, phone, message, meeting_mode: meetingMode,
+      project: project?.id ?? null, session_no: sessionNo,
       meeting_place: meetingMode === "in_person" ? defaults.place : "",
       meeting_link: meetingMode === "remote" ? defaults.link : "",
     });
@@ -220,7 +248,9 @@ export async function toggleSlot(form: FormData) {
   const hour = Number(form.get("hour"));
   if (!mentor || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayKST() || !SLOT_HOURS.includes(hour as (typeof SLOT_HOURS)[number])) return;
   if (!(await canManageMentor(mentor.slug))) return;
-  await setHours(store, mentor.slug, date, [hour], form.get("open") === "1");
+  const project = await editableProject(store, mentor.slug, str(form, "project", 40));
+  if (project === undefined) return;
+  await setHours(store, mentor.slug, date, [hour], form.get("open") === "1", project, false);
 }
 
 export async function toggleMeetingMode(form: FormData): Promise<FormState> {
@@ -253,12 +283,29 @@ export async function toggleMeetingMode(form: FormData): Promise<FormState> {
   return { ok: true };
 }
 
-async function setHours(store: NonNullable<ReturnType<typeof getStore>>, mentor: string, date: string, hours: readonly number[], open: boolean) {
-  // 신청을 받았거나 확정된 시간은 닫기 대상에서 제외한다.
-  const busy = open ? null : new Set(
-    (await store.listBookings(mentor)).filter((b) => b.date === date && (b.status === "requested" || b.status === "confirmed")).map((b) => b.hour)
-  );
-  await store.setAvailability(mentor, date, busy ? hours.filter((hour) => !busy.has(hour)) : hours, open);
+/** 편성할 시트: ""면 기본 일정(null), 진행 중인 프로젝트면 그 id, 아니면 undefined(거부) */
+async function editableProject(store: AnyStore, mentor: string, id: string) {
+  if (!id) return null;
+  const project = (await store.listProjects(mentor)).find((x) => x.id === id);
+  return project && project.status === "active" ? project.id : undefined;
+}
+
+async function setHours(store: AnyStore, mentor: string, date: string, hours: readonly number[], open: boolean, project: string | null = null, onlyThisSheet = true) {
+  const avail = (await store.listAvailability(mentor)).filter((a) => a.date === date);
+  let target = [...hours];
+  if (open) {
+    // 이미 다른 시트로 열린 시간은 건드리지 않는다
+    const taken = new Set(avail.map((a) => a.hour));
+    target = target.filter((hour) => !taken.has(hour));
+  } else {
+    // 신청을 받았거나 확정된 시간은 닫지 않는다. 하루 닫기는 고른 시트의 시간만
+    const busy = new Set(
+      (await store.listBookings(mentor)).filter((b) => b.date === date && (b.status === "requested" || b.status === "confirmed")).map((b) => b.hour)
+    );
+    const mine = new Set(avail.filter((a) => (a.project ?? null) === project).map((a) => a.hour));
+    target = target.filter((hour) => !busy.has(hour) && (!onlyThisSheet || mine.has(hour)));
+  }
+  await store.setAvailability(mentor, date, target, open, project);
   revalidatePath("/mentoring/admin");
   revalidatePath("/mentoring/schedule");
   revalidatePath("/mentoring/mentors/[slug]", "page");
@@ -272,7 +319,9 @@ export async function toggleDay(form: FormData) {
   const date = str(form, "date", 10);
   if (!mentor || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayKST()) return;
   if (!(await canManageMentor(mentor.slug))) return;
-  await setHours(store, mentor.slug, date, SLOT_HOURS, form.get("open") === "1");
+  const project = await editableProject(store, mentor.slug, str(form, "project", 40));
+  if (project === undefined) return;
+  await setHours(store, mentor.slug, date, SLOT_HOURS, form.get("open") === "1", project);
 }
 
 /* ---------- 역제안 ---------- */
@@ -285,10 +334,11 @@ export async function requestProposal(_prev: FormState, form: FormData): Promise
 
   const mentor = findMentor(str(form, "mentor", 60));
   if (!mentor) return { error: "멘토를 다시 선택해 주세요." };
-  const passwordHash = await store.getSchedulePasswordHash(mentor.slug);
-  if (!passwordHash || !(await hasScheduleAccess(mentor.slug, passwordHash))) {
+  const { project, hash: passwordHash } = await sheetOf(store, mentor.slug, str(form, "project", 40));
+  if (!passwordHash || !(await hasScheduleAccess(accessKey(mentor.slug, project?.id), passwordHash))) {
     return { error: "멘토링 일정을 다시 열고 비밀번호를 입력해 주세요." };
   }
+  if (project?.status === "completed") return { error: "완료된 프로젝트입니다. 멘토에게 문의해 주세요." };
 
   const today = todayKST();
   const options: ProposalOption[] = [];
@@ -317,7 +367,7 @@ export async function requestProposal(_prev: FormState, form: FormData): Promise
 
   let proposal;
   try {
-    proposal = await store.createProposal({ mentor: mentor.slug, options, meeting_mode: meetingMode, name, org, email, phone, message });
+    proposal = await store.createProposal({ mentor: mentor.slug, project: project?.id ?? null, options, meeting_mode: meetingMode, name, org, email, phone, message });
   } catch (e) {
     console.error(e);
     return { error: "제안을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
@@ -343,13 +393,20 @@ export async function acceptProposal(form: FormData) {
   if (!proposal || proposal.status !== "requested" || !option) return;
   const { mentor } = proposal;
 
+  const project = proposal.project ? (await store.listProjects(mentor)).find((x) => x.id === proposal.project) ?? null : null;
+  const sessionNo = project ? await nextSession(store, project, proposal.email) : null;
+  if (project && !sessionNo) return;
+
   try {
-    await store.setAvailability(mentor, option.date, [option.hour], true);
+    const existing = (await store.listAvailability(mentor)).find((a) => a.date === option.date && a.hour === option.hour);
+    if (existing && (existing.project ?? null) !== (project?.id ?? null)) throw new Error("hour belongs to another sheet");
+    await store.setAvailability(mentor, option.date, [option.hour], true, project?.id ?? null);
     if (proposal.meeting_mode) await store.setAvailabilityMode(mentor, option.date, option.hour, proposal.meeting_mode, true);
     const defaults = await store.getMeetingDefaults(mentor);
     const created = await store.createBooking({
       mentor, date: option.date, hour: option.hour, meeting_mode: proposal.meeting_mode,
       name: proposal.name, org: proposal.org, email: proposal.email, phone: proposal.phone, message: proposal.message,
+      project: project?.id ?? null, session_no: sessionNo,
       meeting_place: proposal.meeting_mode === "in_person" ? defaults.place : "",
       meeting_link: proposal.meeting_mode === "remote" ? defaults.link : "",
     });
@@ -377,4 +434,70 @@ export async function declineProposal(form: FormData) {
   );
   if (updated) await mailProposalDeclined(updated, `${await baseUrl()}/mentoring/request/${updated.token}`);
   revalidatePath("/mentoring/admin");
+}
+
+/* ---------- 프로젝트 ---------- */
+
+/** 멘토 관리: 새 프로젝트 (이름, 팀당 회차, 시트 비밀번호) */
+export async function createProject(_prev: FormState, form: FormData): Promise<FormState> {
+  const mentor = findMentor(str(form, "mentor", 60));
+  if (!mentor) return { error: "멘토를 다시 선택해 주세요." };
+  if (!(await canManageMentor(mentor.slug))) return { error: "이 멘토의 프로젝트를 만들 권한이 없습니다." };
+  const store = getStore();
+  if (!store) return { error: "예약 저장소가 연결되지 않았습니다." };
+  const name = str(form, "name", 60);
+  const sessions = Number(form.get("sessions"));
+  const password = String(form.get("password") ?? "");
+  if (!name) return { error: "프로젝트 이름을 입력해 주세요." };
+  if (!Number.isInteger(sessions) || sessions < 1 || sessions > MAX_PROJECT_SESSIONS) return { error: `팀당 회차는 1~${MAX_PROJECT_SESSIONS}회로 정해 주세요.` };
+  if (password.length < SCHEDULE_PASSWORD_MIN_LENGTH || password.length > SCHEDULE_PASSWORD_MAX_LENGTH) {
+    return { error: `시트 비밀번호를 ${SCHEDULE_PASSWORD_MIN_LENGTH}자 이상으로 정해 주세요.` };
+  }
+  try {
+    const count = (await store.listProjects(mentor.slug)).length;
+    await store.createProject({ mentor: mentor.slug, name, sessions, color: count, password_hash: await hashSchedulePassword(password) });
+  } catch (e) {
+    console.error(e);
+    return { error: "프로젝트를 만들지 못했습니다. 잠시 후 다시 시도해 주세요." };
+  }
+  revalidateMentoring();
+  return { ok: true };
+}
+
+/** 멘토 관리: 프로젝트 완료 / 다시 진행 */
+export async function setProjectStatus(form: FormData) {
+  const access = await managementAccess();
+  const store = getStore();
+  if (!access || !store) return;
+  const done = form.get("status") === "completed";
+  await store.updateProject(
+    str(form, "id", 40),
+    { status: done ? "completed" : "active", completed_at: done ? new Date().toISOString() : null },
+    access.role === "mentor" ? access.mentor.slug : undefined
+  );
+  revalidateMentoring();
+}
+
+/** 멘토 관리: 프로젝트 시트 비밀번호 변경 */
+export async function resetProjectPassword(_prev: FormState, form: FormData): Promise<FormState> {
+  const access = await managementAccess();
+  const store = getStore();
+  if (!access || !store) return { error: "권한이 없습니다." };
+  const password = String(form.get("password") ?? "");
+  if (password.length < SCHEDULE_PASSWORD_MIN_LENGTH || password.length > SCHEDULE_PASSWORD_MAX_LENGTH) {
+    return { error: `${SCHEDULE_PASSWORD_MIN_LENGTH}자 이상으로 입력해 주세요.` };
+  }
+  const updated = await store.updateProject(str(form, "id", 40), { password_hash: await hashSchedulePassword(password) }, access.role === "mentor" ? access.mentor.slug : undefined);
+  if (!updated) return { error: "프로젝트를 찾지 못했습니다." };
+  revalidateMentoring();
+  return { ok: true };
+}
+
+/** 멘토 관리: 회차 진행 완료 체크 / 해제 */
+export async function markSession(form: FormData) {
+  const access = await managementAccess();
+  const store = getStore();
+  if (!access || !store) return;
+  await store.updateBooking(str(form, "id", 60), { session_done: form.get("done") === "1" }, access.role === "mentor" ? access.mentor.slug : undefined);
+  revalidateMentoring();
 }

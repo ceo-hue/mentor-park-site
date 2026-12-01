@@ -1,0 +1,215 @@
+-- 온에어플래닛 멘토링: 새 Supabase 프로젝트 한 번에 설정 (SQL Editor에 붙여 넣고 Run)
+-- 아래 파일들을 순서대로 합친 것입니다. 초기 시간 칸은 넣지 않습니다 (멘토 관리에서 직접 엽니다).
+
+-- ===== schema.sql =====
+-- 온에어플래닛 멘토링 예약 (Supabase SQL Editor에서 한 번 실행)
+-- 서버만 service_role 키로 접근한다. RLS를 켜고 정책을 두지 않아 브라우저(anon 키)로는 읽고 쓸 수 없다.
+-- mentor 열은 src/content/mentors.ts의 slug와 같다 (예: park-yonggeun)
+
+-- 멘토가 열어 둔 시간 칸: 멘토 + 날짜 + 시작 시각(09~21시, 종료 22시)
+create table if not exists public.availability (
+  mentor text not null,
+  date date not null,
+  hour smallint not null check (hour between 0 and 23),
+  created_at timestamptz not null default now(),
+  primary key (mentor, date, hour)
+);
+
+-- 멘티의 매칭 신청
+create table if not exists public.bookings (
+  id uuid primary key default gen_random_uuid(),
+  token text not null unique,            -- 멘티 확인 링크용
+  mentor text not null,
+  date date not null,
+  hour smallint not null,
+  name text not null,
+  org text not null,
+  email text not null,
+  phone text not null,
+  message text not null default '',
+  status text not null default 'requested' check (status in ('requested', 'confirmed', 'declined', 'cancelled')),
+  mentor_note text not null default '',
+  created_at timestamptz not null default now(),
+  decided_at timestamptz
+);
+
+-- 한 멘토의 한 칸에는 진행 중(신청·확정)인 신청이 하나만
+create unique index if not exists bookings_one_active_per_slot
+  on public.bookings (mentor, date, hour)
+  where status in ('requested', 'confirmed');
+
+alter table public.availability enable row level security;
+alter table public.bookings enable row level security;
+
+-- ===== mentor_schedule_passwords.sql =====
+begin;
+
+create table if not exists public.mentor_schedule_passwords (
+  mentor text primary key,
+  password_hash text not null
+);
+
+alter table public.mentor_schedule_passwords enable row level security;
+revoke all on table public.mentor_schedule_passwords from anon, authenticated;
+grant select, insert, update on table public.mentor_schedule_passwords to service_role;
+
+commit;
+
+-- ===== mentor_login.sql =====
+begin;
+
+create table if not exists public.mentor_login_attempts (
+  mentor text primary key,
+  window_started_at timestamptz not null,
+  failures smallint not null check (failures between 0 and 5)
+);
+
+alter table public.mentor_login_attempts enable row level security;
+revoke all on table public.mentor_login_attempts from public, anon, authenticated;
+grant select, insert, update on table public.mentor_login_attempts to service_role;
+
+create or replace function public.allow_mentor_login_attempt(p_mentor text, p_valid boolean)
+returns boolean
+language sql
+set search_path = ''
+as $$
+  with allowed as (
+    insert into public.mentor_login_attempts as existing (mentor, window_started_at, failures)
+    values (p_mentor, now(), case when p_valid then 0 else 1 end)
+    on conflict (mentor) do update
+      set window_started_at = case
+            when p_valid or existing.window_started_at <= excluded.window_started_at - interval '15 minutes'
+              then excluded.window_started_at
+            else existing.window_started_at
+          end,
+          failures = case
+            when p_valid then 0
+            when existing.window_started_at <= excluded.window_started_at - interval '15 minutes' then 1
+            else existing.failures + 1
+          end
+      where existing.failures < 5 or existing.window_started_at <= excluded.window_started_at - interval '15 minutes'
+    returning 1
+  )
+  select exists (select 1 from allowed);
+$$;
+
+revoke all on function public.allow_mentor_login_attempt(text, boolean) from public, anon, authenticated;
+grant execute on function public.allow_mentor_login_attempt(text, boolean) to service_role;
+
+commit;
+
+-- ===== mentor_meeting_modes.sql =====
+begin;
+
+alter table public.availability
+  add column if not exists in_person boolean not null default false,
+  add column if not exists remote boolean not null default false;
+
+alter table public.bookings
+  add column if not exists meeting_mode text check (meeting_mode in ('in_person', 'remote'));
+
+-- Recheck availability with the slot locked until the booking is saved.
+create or replace function public.verify_mentoring_booking_mode()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  slot public.availability%rowtype;
+begin
+  select a.* into slot
+    from public.availability as a
+    where a.mentor = new.mentor and a.date = new.date and a.hour = new.hour
+    for share;
+
+  if not found or (case new.meeting_mode
+    when 'in_person' then not slot.in_person
+    when 'remote' then not slot.remote
+    else slot.in_person or slot.remote
+  end) then
+    raise exception using errcode = '23514', message = 'mentoring_slot_changed';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists verify_mentoring_booking_mode on public.bookings;
+create trigger verify_mentoring_booking_mode
+  before insert on public.bookings
+  for each row execute function public.verify_mentoring_booking_mode();
+
+commit;
+
+-- ===== mentor_meeting_details.sql =====
+-- 대면 장소와 비대면 접속 링크
+-- 1) 멘토가 멘토 관리에서 등록하는 기본값 (멘토별 한 줄)
+create table if not exists public.mentor_meeting_defaults (
+  mentor text primary key,
+  place text not null default '',
+  link text not null default '',
+  updated_at timestamptz not null default now()
+);
+alter table public.mentor_meeting_defaults enable row level security;
+
+-- 2) 신청마다 붙는 값 (신청 때 기본값을 복사, 확정 때 멘토가 바꿀 수 있음)
+alter table public.bookings
+  add column if not exists meeting_place text not null default '',
+  add column if not exists meeting_link text not null default '';
+
+-- ===== mentor_proposals.sql =====
+-- 멘티 역제안: 열린 시간이 맞지 않을 때 원하는 시간을 최대 3개 제안
+create table if not exists public.mentor_proposals (
+  id uuid primary key default gen_random_uuid(),
+  token text not null unique,
+  mentor text not null,
+  options jsonb not null,
+  meeting_mode text check (meeting_mode in ('in_person', 'remote')),
+  name text not null,
+  org text not null,
+  email text not null,
+  phone text not null,
+  message text not null default '',
+  status text not null default 'requested' check (status in ('requested', 'accepted', 'declined')),
+  mentor_note text not null default '',
+  booking_token text,
+  created_at timestamptz not null default now(),
+  decided_at timestamptz
+);
+create index if not exists mentor_proposals_mentor_idx on public.mentor_proposals (mentor, created_at desc);
+alter table public.mentor_proposals enable row level security;
+
+-- ===== mentor_projects.sql =====
+-- 멘토링 프로젝트: 프로젝트마다 시트(비밀번호)와 팀당 회차를 두고, 멘토가 완료한다
+create table if not exists public.mentor_projects (
+  id text primary key,
+  mentor text not null,
+  name text not null,
+  sessions integer not null check (sessions between 1 and 20),
+  color integer not null default 0,
+  status text not null default 'active' check (status in ('active', 'completed')),
+  password_hash text not null,
+  created_at timestamptz not null default now(),
+  completed_at timestamptz
+);
+create index if not exists mentor_projects_mentor_idx on public.mentor_projects (mentor, created_at);
+alter table public.mentor_projects enable row level security;
+
+-- 열린 시간이 어느 시트 것인지 (null = 기본 멘토링 일정)
+alter table public.availability add column if not exists project text;
+
+-- 예약의 프로젝트와 회차, 회차 진행 완료 체크
+alter table public.bookings
+  add column if not exists project text,
+  add column if not exists session_no integer,
+  add column if not exists session_done boolean not null default false;
+
+-- 역제안도 프로젝트 시트에서 올 수 있다
+alter table public.mentor_proposals add column if not exists project text;
+
+-- ===== 서버(service_role)만 표에 접근 =====
+-- 새 프로젝트에서 "Grant API access to new tables automatically"를 끈 경우에도 서버가 읽고 쓸 수 있게 한다.
+-- 브라우저용 anon·authenticated 키에는 권한을 주지 않는다 (RLS도 켜져 있음).
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+revoke all on all tables in schema public from anon, authenticated;
