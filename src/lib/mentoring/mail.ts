@@ -107,16 +107,9 @@ const wrap = (b: { mentor: string }, body: string, head: { word?: string; title?
     <div style="height:1px;background:#e3e9f6;margin:22px 0"></div>
     ${body}
   </td></tr>
-  <tr><td style="background:#f7f9ff;border-top:1px solid #e3e9f6;border-radius:0 0 22px 22px;padding:20px 28px 22px">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-      <tr>
-        <td width="52" style="vertical-align:middle"><a href="${site()}" style="text-decoration:none"><img src="${site()}/mentoring/mail/icon.png" width="40" height="40" alt="온에어플래닛" style="display:block;width:40px;height:40px;border:0;border-radius:11px" /></a></td>
-        <td style="vertical-align:middle;line-height:1.45">
-          <b style="font-size:15px;font-weight:900;color:#0a0f1c">온에어플래닛</b><br/>
-          <span style="font-size:12px;color:#56607a">극초기 스타트업 멘토링 · PMF · IR · 바이브 코딩</span>
-        </td>
-      </tr>
-    </table>
+  <tr><td style="background:#ffffff;border-top:1px solid #e3e9f6;border-radius:0 0 22px 22px;padding:22px 28px 24px">
+    <a href="${site()}" style="text-decoration:none"><img src="${site()}/mentoring/mail/logo.png" width="128" height="42" alt="온에어플래닛" style="display:block;width:128px;height:42px;border:0" /></a>
+    <p style="margin:8px 0 0;font-size:12px;line-height:1.5;color:#56607a">극·초기 스타트업 멘토링 · PMF · IR · 바이브 코딩</p>
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:14px;font-size:12px;line-height:1.5">
       <tr>
         <td style="padding:3px 14px 3px 0;color:#8a93a8;font-weight:700;white-space:nowrap">웹사이트</td>
