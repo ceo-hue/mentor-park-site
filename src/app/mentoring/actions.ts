@@ -12,7 +12,7 @@ import { DEFAULT_MAIL, MAIL_KINDS, type MailKind, type MailText, type MailTexts 
 import { canManageMentor, checkPassword, clearAdminCookie, clearMentorSession, managementAccess, setAdminCookie } from "@/lib/mentoring/auth";
 import { accessKey, checkSchedulePassword, hasScheduleAccess, hashSchedulePassword, mentorSheetPath, setScheduleAccessCookie } from "@/lib/mentoring/access";
 import { findMentor } from "@/content/mentors";
-import { seal, unseal } from "@/lib/mentoring/secretBox";
+import { readSheetPassword, sealSheetPassword } from "@/lib/mentoring/sheetPassword";
 
 export type FormState = { error?: string; ok?: boolean };
 
@@ -409,7 +409,7 @@ export async function createProject(_prev: FormState, form: FormData): Promise<F
   }
   try {
     const count = (await store.listProjects(mentor.slug)).length;
-    await store.createProject({ mentor: mentor.slug, name, sessions, color: count, password_hash: await hashSchedulePassword(password) });
+    await store.createProject({ mentor: mentor.slug, name, sessions, color: count, password_hash: await hashSchedulePassword(password), mail_password: sealSheetPassword(password, true) });
   } catch (e) {
     console.error(e);
     return { error: "프로젝트를 만들지 못했습니다. 잠시 후 다시 시도해 주세요." };
@@ -444,7 +444,7 @@ export async function resetProjectPassword(_prev: FormState, form: FormData): Pr
   const inMail = form.get("in_mail") === "on";
   const updated = await store.updateProject(
     str(form, "id", 40),
-    { password_hash: await hashSchedulePassword(password), mail_password: inMail ? seal(password) : null },
+    { password_hash: await hashSchedulePassword(password), mail_password: sealSheetPassword(password, inMail) },
     access.role === "mentor" ? access.mentor.slug : undefined
   );
   if (!updated) return { error: "프로젝트를 찾지 못했습니다." };
@@ -452,19 +452,25 @@ export async function resetProjectPassword(_prev: FormState, form: FormData): Pr
   return { ok: true };
 }
 
-/** 멘토 관리: 안내 메일에서 시트 비밀번호 빼기 (시트 비밀번호는 그대로) */
-export async function clearMailPassword(form: FormData) {
+/** 멘토 관리: 안내 메일에 시트 비밀번호를 넣을지 (비밀번호는 그대로) */
+export async function setPasswordInMail(id: string, inMail: boolean): Promise<FormState> {
   const access = await managementAccess();
   const store = getStore();
-  if (!access || !store) return;
-  await store.updateProject(str(form, "id", 40), { mail_password: null }, access.role === "mentor" ? access.mentor.slug : undefined);
+  if (!access || !store || typeof inMail !== "boolean") return { error: "권한이 없습니다." };
+  const scope = access.role === "mentor" ? access.mentor.slug : undefined;
+  const project = (await store.listProjects(scope)).find((x) => x.id === String(id).slice(0, 40));
+  if (!project) return { error: "프로젝트를 찾지 못했습니다." };
+  const { password } = readSheetPassword(project);
+  if (!password) return { error: "먼저 비밀번호를 입력해 저장해 주세요." };
+  await store.updateProject(project.id, { mail_password: sealSheetPassword(password, inMail) }, scope);
   revalidateMentoring();
+  return { ok: true };
 }
 
-/** 안내 메일에 넣을 시트 비밀번호. 저장한 값이 지금 비밀번호와 다르면 넣지 않는다 */
+/** 안내 메일에 넣을 시트 비밀번호. 메일에 넣지 않기로 했거나 지금 비밀번호와 다르면 빈칸 */
 async function mailPasswordOf(project: Project) {
-  const password = unseal(project.mail_password);
-  return password && (await checkSchedulePassword(password, project.password_hash)) ? password : "";
+  const { password, inMail } = readSheetPassword(project);
+  return password && inMail && (await checkSchedulePassword(password, project.password_hash)) ? password : "";
 }
 
 /** 멘토 관리: 회차 진행 완료 체크 / 해제 */

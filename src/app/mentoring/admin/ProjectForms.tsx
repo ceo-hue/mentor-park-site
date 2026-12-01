@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { MAX_PROJECT_SESSIONS, SCHEDULE_PASSWORD_MIN_LENGTH } from "@/lib/mentoring/config";
-import { clearMailPassword, createProject, resetProjectPassword, type FormState } from "../actions";
+import { createProject, resetProjectPassword, setPasswordInMail, type FormState } from "../actions";
 
 const INPUT = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-base outline-none focus:border-planet-ink";
 
@@ -60,43 +60,97 @@ export function CreateProjectForm({ mentor }: { mentor: string }) {
   );
 }
 
-export function ProjectPasswordForm({ id, inMail }: { id: string; inMail: boolean }) {
-  const { state, pending, onSubmit } = useKeepForm(resetProjectPassword);
-  return (
-    <div className="space-y-3">
-      <p className={`rounded-xl px-3 py-2 text-xs font-semibold ${inMail ? "bg-[#edf8f1] text-[#1d6a45]" : "bg-sky-0 text-mute"}`}>
-        {inMail ? "안내 메일에 지금 시트 비밀번호가 함께 들어갑니다." : "안내 메일에는 비밀번호가 들어가지 않습니다. 아래에서 비밀번호를 입력하고 '안내 메일에 넣기'를 체크해 저장하세요."}
-      </p>
-      <form onSubmit={onSubmit} className="space-y-2">
-        <input type="hidden" name="id" value={id} />
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            name="password"
-            type="text"
-            required
-            minLength={SCHEDULE_PASSWORD_MIN_LENGTH}
-            autoComplete="off"
-            placeholder="시트 비밀번호 (지금 비밀번호를 다시 넣어도 됩니다)"
-            aria-label="시트 비밀번호"
-            className="min-w-0 flex-1 basis-56 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink"
-          />
-          <button type="submit" disabled={pending} className="rounded-full bg-ink px-4 py-2 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">
-            {pending ? "저장 중…" : "비밀번호 저장"}
+/** 시트 비밀번호: 저장하면 눈에 보이게 잠기고, 바꿀 때만 잠금을 풀어 새로 쓴다. 메일에 넣을지는 체크박스로 */
+export function ProjectPasswordForm({ id, password, inMail }: { id: string; password: string | null; inMail: boolean }) {
+  const [editing, setEditing] = useState(!password);
+  const [state, action, pending] = useActionState<FormState, FormData>(resetProjectPassword, {});
+  const [, start] = useTransition();
+  const [mailOn, setMailOn] = useState(inMail);
+  const [mailState, setMailState] = useState<FormState>({});
+  const [toggling, startToggle] = useTransition();
+
+  // 저장에 성공하면 다시 잠근다
+  useEffect(() => {
+    if (state.ok) setEditing(false);
+  }, [state]);
+  useEffect(() => setMailOn(inMail), [inMail]);
+
+  function toggleMail(next: boolean) {
+    setMailOn(next);
+    setMailState({});
+    startToggle(async () => {
+      const r = await setPasswordInMail(id, next);
+      if (!r.ok) setMailOn(!next);
+      setMailState(r);
+    });
+  }
+
+  if (!editing && password) {
+    return (
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-ink/15 bg-ink/[0.06] p-3">
+          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink text-lg text-white">🔒</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold text-mute">시트 비밀번호 · 잠김</p>
+            <p className="font-mono text-xl font-black tracking-widest text-ink/70 wrap-anywhere">{password}</p>
+          </div>
+          <button type="button" onClick={() => setEditing(true)} className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink hover:text-planet-ink">
+            🔓 잠금 해제 · 변경
           </button>
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="in_mail" defaultChecked className="size-4 accent-planet-ink" />
-          안내 메일에 이 비밀번호 넣기
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={mailOn} disabled={toggling} onChange={(e) => toggleMail(e.target.checked)} className="size-4 accent-planet-ink" />
+          안내 메일 STEP 2에 이 비밀번호 넣기
         </label>
-        {state.error && <p role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</p>}
-        {state.ok && <p role="status" className="text-xs font-semibold text-planet-ink">저장했습니다. 비밀번호를 바꿨다면 참가자에게 새 비밀번호를 알려 주세요.</p>}
-      </form>
-      {inMail && (
-        <form action={clearMailPassword}>
-          <input type="hidden" name="id" value={id} />
-          <button type="submit" className="text-xs font-bold text-mute underline underline-offset-4 hover:text-ink">안내 메일에서 비밀번호 빼기</button>
-        </form>
-      )}
-    </div>
+        <p className={`text-xs font-semibold ${mailOn ? "text-[#1d6a45]" : "text-[#865510]"}`}>
+          {mailState.error ?? (mailOn ? "안내 메일에 이 비밀번호가 들어갑니다." : "안내 메일에는 '따로 안내드린 비밀번호를 입력해 주세요'로 나갑니다.")}
+        </p>
+        {state.ok && <p role="status" className="text-xs font-semibold text-planet-ink">저장하고 잠갔습니다. 비밀번호를 바꿨다면 참가자에게 새 비밀번호를 알려 주세요.</p>}
+      </div>
+    );
+  }
+
+  return (
+    <form
+      className="space-y-2.5 rounded-2xl border border-planet-ink/40 bg-white p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        start(() => action(data));
+      }}
+    >
+      <input type="hidden" name="id" value={id} />
+      <p className="text-xs font-semibold text-mute">
+        {password
+          ? "🔓 잠금을 풀었습니다. 새 비밀번호를 쓰고 저장하면 다시 잠깁니다."
+          : "아직 이 화면에 보일 비밀번호가 없습니다. 지금 쓰는 비밀번호(또는 새 비밀번호)를 입력해 저장하면 여기에 보이고 잠깁니다."}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          name="password"
+          type="text"
+          required
+          minLength={SCHEDULE_PASSWORD_MIN_LENGTH}
+          autoComplete="off"
+          defaultValue={password ?? ""}
+          placeholder="시트 비밀번호"
+          aria-label="시트 비밀번호"
+          className="min-w-0 flex-1 basis-48 rounded-xl border border-ink/15 bg-white px-3 py-2 font-mono text-base tracking-wider outline-none focus:border-planet-ink"
+        />
+        <button type="submit" disabled={pending} className="rounded-full bg-ink px-4 py-2 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">
+          {pending ? "저장 중…" : "🔒 저장하고 잠그기"}
+        </button>
+        {password && (
+          <button type="button" onClick={() => setEditing(false)} className="rounded-full px-3 py-2 text-xs font-bold text-mute hover:text-ink">
+            취소
+          </button>
+        )}
+      </div>
+      <label className="flex items-center gap-2 text-sm font-semibold">
+        <input type="checkbox" name="in_mail" defaultChecked={password ? inMail : true} className="size-4 accent-planet-ink" />
+        안내 메일 STEP 2에 이 비밀번호 넣기
+      </label>
+      {state.error && <p role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</p>}
+    </form>
   );
 }
