@@ -2,6 +2,7 @@ import { dateLabel, slotLabel, teamKey, type Booking, type Project } from "@/lib
 import { projectTone } from "@/lib/mentoring/palette";
 import { markSession, setProjectStatus } from "../actions";
 import { CreateProjectForm, ProjectPasswordForm } from "./ProjectForms";
+import { ShareKit } from "./ShareKit";
 
 type Team = { key: string; org: string; name: string; sessions: Booking[] };
 
@@ -22,7 +23,7 @@ export function ProjectsPanel({ mentor, mentorName, projects, bookings }: { ment
       ) : (
         <div className="mt-3 grid gap-3">
           {projects.map((x) => (
-            <ProjectCard key={x.id} project={x} bookings={bookings.filter((b) => b.project === x.id)} />
+            <ProjectCard key={x.id} project={x} mentorName={mentorName} bookings={bookings.filter((b) => b.project === x.id)} />
           ))}
         </div>
       )}
@@ -30,10 +31,12 @@ export function ProjectsPanel({ mentor, mentorName, projects, bookings }: { ment
   );
 }
 
-function ProjectCard({ project, bookings }: { project: Project; bookings: Booking[] }) {
+function ProjectCard({ project, mentorName, bookings }: { project: Project; mentorName: string; bookings: Booking[] }) {
   const tone = projectTone(project.color);
   const done = project.status === "completed";
   const teams = new Map<string, Team>();
+  // 참가자 명단이 있으면 아직 신청하지 않은 사람도 보이게 먼저 채운다
+  for (const r of project.roster ?? []) teams.set(teamKey(r.email), { key: teamKey(r.email), org: r.name, name: r.item ?? "", sessions: [] });
   for (const b of bookings) {
     if (b.status !== "requested" && b.status !== "confirmed") continue;
     const key = teamKey(b.email);
@@ -126,7 +129,16 @@ function ProjectCard({ project, bookings }: { project: Project; bookings: Bookin
             ))}
           </ul>
         )}
-        <div className="mt-3 border-t border-ink/10 pt-3">
+        <div className="mt-3 space-y-3 border-t border-ink/10 pt-3">
+          {!done && (
+            <ShareKit
+              path={`/mentoring/mentors/${project.mentor}?sheet=p-${project.id}`}
+              title={project.name}
+              mentorName={mentorName}
+              sessions={project.sessions}
+              fileName={project.id}
+            />
+          )}
           <ProjectPasswordForm id={project.id} />
         </div>
       </div>

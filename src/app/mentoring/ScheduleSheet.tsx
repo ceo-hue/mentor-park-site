@@ -1,8 +1,9 @@
 import type { Mentor } from "@/content/mentors";
 import { getStore, publicSlots } from "@/lib/mentoring/store";
 import { accessKey, hasScheduleAccess } from "@/lib/mentoring/access";
-import { todayKST, type Project } from "@/lib/mentoring/config";
+import { teamKey, todayKST, type Project } from "@/lib/mentoring/config";
 import { BookingPanel } from "./BookingPanel";
+import { RosterBooking } from "./RosterBooking";
 import { AccessForm } from "./schedule/AccessForm";
 import { ProposalForm } from "./ProposalForm";
 
@@ -24,6 +25,30 @@ export async function ScheduleSheet({ mentor, project = null }: { mentor: Mentor
 
   if (store && unlocked) {
     const [slots, { place }] = await Promise.all([publicSlots(store, mentor.slug, project?.id ?? null), store.getMeetingDefaults(mentor.slug)]);
+
+    // 참가자 명단이 있는 프로젝트: 이름을 골라 회차별로 바로 신청 (연락처는 화면에 보내지 않는다)
+    if (project?.roster?.length && project.plan?.length) {
+      const bookings = (await store.listBookings(mentor.slug)).filter((b) => b.project === project.id && (b.status === "requested" || b.status === "confirmed"));
+      const booked = project.roster.map((r) =>
+        bookings.filter((b) => teamKey(b.email) === teamKey(r.email) && b.session_no).map((b) => ({ no: b.session_no!, date: b.date, hour: b.hour }))
+      );
+      return (
+        <div className="space-y-4">
+          {project.intro && <p className="whitespace-pre-wrap rounded-3xl border border-ink/10 bg-white px-5 py-4 text-sm leading-relaxed text-mute sm:px-6">{project.intro}</p>}
+          <RosterBooking
+            key={project.id}
+            mentor={mentor.slug}
+            projectId={project.id}
+            projectName={project.name}
+            names={project.roster.map((r) => r.name)}
+            booked={booked}
+            plan={[...project.plan].sort((a, b) => a.no - b.no)}
+            slots={slots}
+            place={place}
+          />
+        </div>
+      );
+    }
     const sessionNote = project ? `이 프로젝트는 팀당 ${project.sessions}회차입니다. 신청할 때마다 다음 회차로 자동 기록됩니다.` : "";
     return (
       <div className="space-y-4">

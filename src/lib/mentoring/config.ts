@@ -87,7 +87,27 @@ export type Project = {
   password_hash: string;
   created_at: string;
   completed_at: string | null;
+  /** 정해진 참가자 명단 (있으면 멘티가 이름을 골라 바로 신청한다). 연락처는 서버에서만 쓴다 */
+  roster?: RosterEntry[] | null;
+  /** 회차별 운영 계획 (방식·기간·내용) */
+  plan?: SessionPlan[] | null;
+  /** true면 신청 즉시 확정 */
+  instant?: boolean | null;
+  /** 시트 위에 보일 프로그램 소개 */
+  intro?: string | null;
 };
+export type RosterEntry = { name: string; email: string; phone: string; item?: string };
+export type SessionPlan = {
+  no: number;
+  title: string;
+  mode: MeetingMode;
+  /** 이 회차에 쓸 수 있는 날짜 범위 (YYYY-MM-DD, 둘 다 포함) */
+  from?: string;
+  until?: string;
+};
+/** 시간 칸이 이 회차에 속하는지: 방식이 맞고 날짜가 기간 안 */
+export const slotFitsSession = (slot: { date: string; modes: MeetingMode[] }, s: SessionPlan) =>
+  slot.modes.includes(s.mode) && (!s.from || slot.date >= s.from) && (!s.until || slot.date <= s.until);
 export const MAX_PROJECT_SESSIONS = 20;
 /** 회차 계산: 같은 이메일을 한 팀으로 본다 */
 export const teamKey = (email: string) => email.trim().toLowerCase();

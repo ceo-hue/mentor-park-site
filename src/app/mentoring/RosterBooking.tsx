@@ -1,0 +1,253 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useMemo, useState, useTransition } from "react";
+import { MEETING_MODE_LABEL, dateLabel, slotFitsSession, slotLabel, type SessionPlan, type Slot } from "@/lib/mentoring/config";
+import { rosterBook, type RosterState } from "./actions";
+
+const DOW = ["일", "월", "화", "수", "목", "금", "토"];
+const shortDate = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}(${DOW[new Date(`${d}T00:00:00`).getDay()]})`;
+const periodLabel = (p: SessionPlan) =>
+  p.from && p.until ? (p.from === p.until ? shortDate(p.from) : `${shortDate(p.from)} ~ ${shortDate(p.until)}`) : p.until ? `${shortDate(p.until)}까지` : p.from ? `${shortDate(p.from)}부터` : "";
+const MODE_TONE = {
+  remote: "bg-[#f0e8ff] text-[#59368f] border-[#c9b8ec]",
+  in_person: "bg-[#e5efff] text-[#204b83] border-[#a5c6f2]",
+} as const;
+
+type Booked = { no: number; date: string; hour: number };
+
+/** 정해진 참가자가 본인 이름을 고르고 회차별 시간을 골라 바로 신청하는 화면 */
+export function RosterBooking({
+  mentor,
+  projectId,
+  projectName,
+  names,
+  booked,
+  plan,
+  slots,
+  place,
+}: {
+  mentor: string;
+  projectId: string;
+  projectName: string;
+  names: string[];
+  booked: Booked[][];
+  plan: SessionPlan[];
+  slots: Slot[];
+  place: string;
+}) {
+  const [person, setPerson] = useState<number | null>(null);
+  const [picks, setPicks] = useState<Record<number, string>>({});
+  const [day, setDay] = useState<Record<number, string>>({});
+  const [consent, setConsent] = useState(false);
+  const [state, action, pending] = useActionState<RosterState, FormData>(rosterBook, {});
+  const [, start] = useTransition();
+
+  const bySession = useMemo(() => plan.map((p) => slots.filter((s) => slotFitsSession({ date: s.date, modes: s.state === "open" ? s.modes : [p.mode] }, p) || (s.state !== "open" && (!p.from || s.date >= p.from) && (!p.until || s.date <= p.until)))), [plan, slots]);
+  const mine = person === null ? [] : booked[person] ?? [];
+  const todo = plan.filter((p) => !mine.some((b) => b.no === p.no));
+
+  if (state.booked?.length && !state.error) {
+    return (
+      <section className="rounded-3xl border border-[#cae5d8] bg-white p-6 sm:p-8">
+        <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-[#1d6a45]">BOOKED · 신청 완료</p>
+        <h2 className="mt-1 text-2xl font-black tracking-tight">{person !== null && names[person]}님, 신청이 완료되었습니다</h2>
+        <ul className="mt-4 grid gap-2">
+          {state.booked.map((b) => {
+            const p = plan.find((x) => x.no === b.no)!;
+            return (
+              <li key={b.no} className="flex flex-wrap items-center gap-3 rounded-2xl border border-ink/10 bg-sky-0 px-4 py-3">
+                <span className="rounded-full bg-ink px-2.5 py-0.5 text-xs font-black text-white">{b.no}회차</span>
+                <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${MODE_TONE[p.mode]}`}>{MEETING_MODE_LABEL[p.mode]}</span>
+                <b>{dateLabel(b.date)}</b>
+                <span className="font-mono text-sm text-planet-ink">{slotLabel(b.hour)}</span>
+                <Link href={`/mentoring/request/${b.token}`} className="ml-auto text-xs font-bold text-planet-ink underline underline-offset-4">
+                  확인 페이지 ↗
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-4 text-sm leading-relaxed text-mute">
+          확인 페이지 주소를 보관해 두세요. 비대면 접속 링크와 대면 장소는 확인 페이지와 메일로 안내됩니다. 일정 변경이 필요하면 멘토에게 연락해 주세요.
+        </p>
+      </section>
+    );
+  }
+
+  const ready = person !== null && Object.keys(picks).length > 0 && consent;
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        start(() => action(data));
+      }}
+      className="space-y-4"
+    >
+      <input type="hidden" name="mentor" value={mentor} />
+      <input type="hidden" name="project" value={projectId} />
+
+      {/* 1. 이름 */}
+      <section className="rounded-3xl border border-ink/10 bg-white p-4 sm:p-6">
+        <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-planet-ink">STEP 01 · 본인 이름 선택</p>
+        <h2 className="mt-1 text-xl font-black tracking-tight">{projectName} 참가자 명단에서 본인 이름에 체크해 주세요</h2>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {names.map((n, i) => {
+            const on = person === i;
+            const doneCount = booked[i]?.length ?? 0;
+            return (
+              <label
+                key={n}
+                className={`flex cursor-pointer items-center gap-2.5 rounded-2xl border px-3 py-3 transition-colors ${on ? "border-ink bg-ink text-white" : "border-ink/10 bg-white hover:border-planet-ink"}`}
+              >
+                <input
+                  type="radio"
+                  name="person"
+                  value={i}
+                  checked={on}
+                  onChange={() => {
+                    setPerson(i);
+                    setPicks({});
+                  }}
+                  className="sr-only"
+                />
+                <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-md border-2 text-xs font-black ${on ? "border-white bg-white text-ink" : "border-ink/25"}`}>
+                  {on ? "✓" : ""}
+                </span>
+                <span className="min-w-0">
+                  <b className="block truncate">{n}</b>
+                  <span className={`text-[11px] font-semibold ${on ? "text-planet-soft" : "text-mute"}`}>
+                    {doneCount >= plan.length ? "모두 신청함" : doneCount ? `${doneCount}/${plan.length}회 신청함` : "미신청"}
+                  </span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 2. 회차별 시간 */}
+      {person !== null && (
+        <section className="rounded-3xl border border-ink/10 bg-white p-4 sm:p-6">
+          <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-planet-ink">STEP 02 · 회차별 시간 선택</p>
+          <h2 className="mt-1 text-xl font-black tracking-tight">{names[person]}님, 원하는 시간을 골라 주세요</h2>
+          <div className="mt-4 grid gap-3 lg:grid-cols-2">
+            {plan.map((p, k) => {
+              const already = mine.find((b) => b.no === p.no);
+              const list = bySession[k];
+              const dates = [...new Set(list.map((s) => s.date))].sort();
+              const activeDay = day[p.no] && dates.includes(day[p.no]) ? day[p.no] : dates.find((d) => list.some((s) => s.date === d && s.state === "open")) ?? dates[0];
+              const hours = list.filter((s) => s.date === activeDay);
+              return (
+                <div key={p.no} className="overflow-hidden rounded-2xl border border-ink/10">
+                  <div className="flex flex-wrap items-center gap-2 bg-sky-0 px-4 py-3">
+                    <span className="rounded-full bg-ink px-2.5 py-0.5 text-xs font-black text-white">{p.no}회차</span>
+                    <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${MODE_TONE[p.mode]}`}>{MEETING_MODE_LABEL[p.mode]}</span>
+                    <span className="font-mono text-[11px] font-semibold text-mute">{periodLabel(p)}</span>
+                    <p className="w-full text-sm font-bold">{p.title}</p>
+                    {p.mode === "in_person" && place && <p className="w-full text-xs text-mute">장소: {place}</p>}
+                  </div>
+                  <div className="p-4">
+                    {already ? (
+                      <p className="rounded-xl border border-[#cae5d8] bg-[#edf8f1] px-3 py-2.5 text-sm font-bold text-[#1d6a45]">
+                        신청 완료 · {dateLabel(already.date)} {slotLabel(already.hour)}
+                      </p>
+                    ) : !dates.length ? (
+                      <p className="text-sm text-mute">아직 열린 시간이 없습니다. 멘토가 시간을 열면 이곳에 표시됩니다.</p>
+                    ) : (
+                      <>
+                        <div className="flex flex-wrap gap-1.5">
+                          {dates.map((d) => {
+                            const open = list.filter((s) => s.date === d && s.state === "open").length;
+                            const on = d === activeDay;
+                            return (
+                              <button
+                                key={d}
+                                type="button"
+                                onClick={() => setDay((x) => ({ ...x, [p.no]: d }))}
+                                className={`rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
+                                  on ? "bg-ink text-white" : open ? "bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] text-white hover:brightness-110" : "bg-sky-1 text-mute"
+                                }`}
+                              >
+                                {shortDate(d)} <span className="opacity-80">{open ? `${open}칸` : "마감"}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                          {hours.map((s) => {
+                            const value = `${s.date}|${s.hour}`;
+                            const on = picks[p.no] === value;
+                            const can = s.state === "open";
+                            return (
+                              <button
+                                key={value}
+                                type="button"
+                                disabled={!can}
+                                onClick={() => setPicks((x) => (on ? Object.fromEntries(Object.entries(x).filter(([key]) => Number(key) !== p.no)) : { ...x, [p.no]: value }))}
+                                className={`rounded-xl border px-2.5 py-2 text-left transition-colors ${
+                                  on ? "border-ink bg-ink text-white" : can ? "border-planet/35 bg-white hover:border-planet-ink hover:bg-sky-0" : "cursor-not-allowed border-ink/5 bg-sky-0 text-mute/60"
+                                }`}
+                              >
+                                <span className="block font-mono text-xs font-semibold">{slotLabel(s.hour)}</span>
+                                <span className="text-[11px] font-bold">{on ? "선택됨" : can ? "신청 가능" : "마감"}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {picks[p.no] && <input type="hidden" name={`slot_${p.no}`} value={picks[p.no]} />}
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {todo.length === 0 && <p className="mt-3 text-sm font-semibold text-[#1d6a45]">모든 회차를 신청했습니다.</p>}
+        </section>
+      )}
+
+      {/* 3. 신청 */}
+      {person !== null && todo.length > 0 && (
+        <section className="rounded-3xl border border-ink/10 bg-white p-4 sm:p-6">
+          <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-planet-ink">STEP 03 · 신청 완료</p>
+          {Object.keys(picks).length > 0 ? (
+            <ul className="mt-3 grid gap-1.5 text-sm">
+              {plan
+                .filter((p) => picks[p.no])
+                .map((p) => {
+                  const [d, h] = picks[p.no].split("|");
+                  return (
+                    <li key={p.no} className="rounded-xl bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] px-3.5 py-2.5 font-bold text-white">
+                      {p.no}회차 · {MEETING_MODE_LABEL[p.mode]} · {dateLabel(d)} {slotLabel(Number(h))}
+                    </li>
+                  );
+                })}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-mute">위에서 회차별 시간을 골라 주세요. 한 회차만 먼저 신청해도 됩니다.</p>
+          )}
+          <label className="mt-4 flex items-start gap-2.5 text-xs leading-relaxed text-mute">
+            <input type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-planet-ink" />
+            <span>멘토링 일정 조율과 진행 안내를 위해 프로그램 운영기관에서 받은 이름, 연락처, 이메일을 이용하는 데 동의합니다. 멘토링 종료 후 1년이 지나면 파기합니다.</span>
+          </label>
+          {state.error && (
+            <p role="alert" className="mt-3 rounded-xl bg-[#fdecec] px-3 py-2 text-sm font-semibold text-[#b33d3d]">
+              {state.error}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={!ready || pending}
+            className="mt-4 w-full rounded-xl bg-planet-ink px-4 py-3.5 text-sm font-bold text-white transition-colors hover:bg-ink disabled:opacity-50"
+          >
+            {pending ? "신청하는 중…" : "신청 완료하기"}
+          </button>
+          <p className="mt-2 text-center text-xs text-mute">신청하면 바로 확정됩니다.</p>
+        </section>
+      )}
+    </form>
+  );
+}

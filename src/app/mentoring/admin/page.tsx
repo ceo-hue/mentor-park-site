@@ -9,6 +9,7 @@ import { MeetingDefaultsForm } from "./MeetingDefaultsForm";
 import { MentorLoginForm } from "../MentorLoginForm";
 import { AvailabilityCalendar } from "./AvailabilityCalendar";
 import { ProjectsPanel } from "./ProjectsPanel";
+import { ShareKit } from "./ShareKit";
 import { projectTone } from "@/lib/mentoring/palette";
 import { MeetingModeBadge } from "../MeetingModeBadge";
 import { defaultMentor, findMentor, mentorLoginOptions, mentors } from "@/content/mentors";
@@ -115,6 +116,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             : "멘티에게 안내할 비밀번호를 설정하면 일정 예약을 시작할 수 있습니다."}
         </p>
         <SchedulePasswordForm key={mentor.slug} mentor={mentor.slug} configured={Boolean(passwordHash)} />
+        <div className="mt-4 border-t border-ink/10 pt-4">
+          <ShareKit key={mentor.slug} path={`/mentoring/mentors/${mentor.slug}?sheet=schedule`} title={`${mentor.name} 멘토 멘토링`} mentorName={mentor.name} fileName={`${mentor.slug}-schedule`} />
+        </div>
       </section>
 
       <section className="motion-surface mt-4 p-5 sm:p-6">

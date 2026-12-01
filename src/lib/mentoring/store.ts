@@ -25,7 +25,11 @@ type Store = {
   setAvailability(mentor: string, date: string, hours: readonly number[], open: boolean, project?: string | null): Promise<void>;
   listProjects(mentor?: string): Promise<Project[]>;
   createProject(input: Omit<Project, "id" | "status" | "created_at" | "completed_at">): Promise<Project>;
-  updateProject(id: string, patch: Partial<Pick<Project, "name" | "sessions" | "status" | "password_hash" | "completed_at">>, mentor?: string): Promise<Project | null>;
+  updateProject(
+    id: string,
+    patch: Partial<Pick<Project, "name" | "sessions" | "status" | "password_hash" | "completed_at" | "roster" | "plan" | "instant" | "intro">>,
+    mentor?: string
+  ): Promise<Project | null>;
   setAvailabilityMode(mentor: string, date: string, hour: number, mode: MeetingMode, enabled: boolean): Promise<boolean>;
   listBookings(mentor?: string): Promise<Booking[]>;
   getBookingByToken(token: string): Promise<Booking | null>;
