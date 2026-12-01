@@ -69,9 +69,18 @@ export function useSmoothScroll() {
       }
     };
     document.addEventListener("click", onClick);
+
+    // 첫 URL의 앵커는 브라우저가 이미 읽었다. 모션 장면의 높이가 잡힌 뒤 위치를 다시 맞춘다.
+    const initialTarget = document.getElementById(window.location.hash.slice(1));
+    const initialScroll = initialTarget && requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+      lenis.resize();
+      lenis.scrollTo(initialTarget, { immediate: true });
+    });
     // 글꼴이 늦게 로드되면 높이가 바뀌므로 다시 계산
     document.fonts?.ready.then(() => ScrollTrigger.refresh());
     return () => {
+      if (initialScroll) cancelAnimationFrame(initialScroll);
       document.removeEventListener("click", onClick);
       gsap.ticker.remove(tick);
       lenis.destroy();

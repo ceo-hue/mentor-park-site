@@ -25,7 +25,7 @@ export default function MentoringLayout({ children }: { children: React.ReactNod
             <Link href="/mentoring/mentors" className="text-planet-ink underline underline-offset-8" aria-current="page">
               멘토링
             </Link>
-            <Link href="/#m-contact" className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-planet-ink">
+            <Link href="/mentoring/inquiry" className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-planet-ink">
               프로젝트 문의
             </Link>
           </nav>

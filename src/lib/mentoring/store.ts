@@ -3,6 +3,7 @@ import { mkdirSync, promises as fs, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path";
 import { allowsMeetingMode, meetingModesFor, SEED_DATES, SEED_HOURS, SLOT_HOURS, todayKST, type Booking, type BookingStatus, type MeetingDefaults, type MeetingMode, type Project, type Proposal, type Slot } from "./config";
 import { availabilityKey, availabilitySettings, sameAvailability, type AvailabilityChange } from "./availability";
+import type { MentoringInquiry } from "./inquiries";
 
 /**
  * 예약 저장소. 멘토마다(slug) 가능 시간과 신청을 따로 둔다.
@@ -37,6 +38,9 @@ type Store = {
   listBookings(mentor?: string): Promise<Booking[]>;
   getBookingByToken(token: string): Promise<Booking | null>;
   listProposals(mentor?: string): Promise<Proposal[]>;
+  listMentoringInquiries(mentor: string): Promise<MentoringInquiry[]>;
+  createMentoringInquiry(input: Omit<MentoringInquiry, "status" | "created_at" | "note">): Promise<boolean>;
+  updateMentoringInquiry(mentor: string, id: string, patch: Partial<Pick<MentoringInquiry, "status" | "note">>): Promise<void>;
   getProposalByToken(token: string): Promise<Proposal | null>;
   createProposal(input: Omit<Proposal, "id" | "token" | "status" | "mentor_note" | "booking_token" | "created_at" | "decided_at">): Promise<Proposal>;
   updateProposal(id: string, patch: Partial<Pick<Proposal, "status" | "mentor_note" | "booking_token" | "decided_at">>, mentor?: string): Promise<Proposal | null>;
@@ -142,6 +146,15 @@ function supabaseStore(url: string, key: string): Store {
       return rows?.[0] ?? null;
     },
     listProposals: (mentor) => req(`/mentor_proposals?select=*${m(mentor)}&order=created_at.desc`),
+    listMentoringInquiries: (mentor) => req(`/mentor_inquiries?select=*${m(mentor)}&order=created_at.desc,id.asc`),
+    async createMentoringInquiry(input) {
+      // 같은 화면에서 두 번 눌러도 한 건만 (id가 같으면 무시). 새로 들어갔으면 true
+      const rows = await req("/mentor_inquiries?on_conflict=id", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify(input) });
+      return Array.isArray(rows) && rows.length > 0;
+    },
+    async updateMentoringInquiry(mentor, id, patch) {
+      await req(`/mentor_inquiries?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", body: JSON.stringify(patch) });
+    },
     async getProposalByToken(token) {
       const rows = await req(`/mentor_proposals?select=*&token=eq.${encodeURIComponent(token)}&limit=1`);
       return rows?.[0] ?? null;
@@ -166,7 +179,7 @@ function supabaseStore(url: string, key: string): Store {
 }
 
 /* ---------- 개발용 임시 저장소 ---------- */
-type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[] };
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; inquiries?: MentoringInquiry[] };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
@@ -350,6 +363,28 @@ function fileStore(): Store {
     },
     async listProposals(mentor) {
       return (readFile().proposals ?? []).filter((x) => !mentor || x.mentor === mentor).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+    async listMentoringInquiries(mentor) {
+      return (readFile().inquiries ?? []).filter((entry) => entry.mentor === mentor).sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
+    },
+    createMentoringInquiry(input) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const inquiries = (data.inquiries ??= []);
+        if (inquiries.some((entry) => entry.id === input.id)) return false;
+        inquiries.push({ ...input, note: "", status: "requested", created_at: new Date().toISOString() });
+        await writeFile(data);
+        return true;
+      });
+    },
+    updateMentoringInquiry(mentor, id, patch) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const entry = data.inquiries?.find((item) => item.id === id && item.mentor === mentor);
+        if (!entry) return;
+        Object.assign(entry, patch);
+        await writeFile(data);
+      });
     },
     async getProposalByToken(token) {
       return (readFile().proposals ?? []).find((x) => x.token === token) ?? null;

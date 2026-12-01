@@ -34,7 +34,7 @@ export function GuidesScene() {
   });
 
   return (
-    <section id="m-guides" ref={ref} className="relative px-6 py-24 md:px-14 lg:px-20">
+    <section id="m-guides" ref={ref} className="relative px-6 pt-24 pb-14 md:px-14 md:pb-16 lg:px-20">
       <div data-head className="max-w-3xl">
         <h2 className="motion-heading"><span className="title-gradient">{resources.title}</span></h2>
         <p className="mt-3 text-base leading-relaxed text-mute">{resources.intro}</p>

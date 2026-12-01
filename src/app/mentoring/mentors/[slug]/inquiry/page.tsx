@@ -1,0 +1,38 @@
+import { randomUUID } from "node:crypto";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { findMentor } from "@/content/mentors";
+import { InquiryForm } from "./InquiryForm";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "멘토링 요청 | 온에어플래닛" };
+
+export default async function MentoringInquiryPage({ params }: { params: Promise<{ slug: string }> }) {
+  const mentor = findMentor((await params).slug);
+  if (!mentor) notFound();
+
+  return (
+    <main className="mx-auto max-w-3xl px-5 py-8 md:px-8">
+      <Link href="/mentoring/mentors" className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white px-5 py-2.5 text-sm font-bold hover:border-ink">
+        <span aria-hidden="true">←</span> 멘토 목록
+      </Link>
+      <section className="motion-surface mt-5 overflow-hidden" aria-labelledby="inquiry-heading">
+        <header className="holo relative overflow-hidden px-5 py-6 sm:px-8">
+          <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />
+          <div className="relative flex items-center gap-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={mentor.photo} alt="" width={600} height={800} className="h-16 w-12 shrink-0 rounded-xl object-cover" />
+            <div>
+              <p className="text-sm font-bold">{mentor.name} 멘토</p>
+              <h1 id="inquiry-heading" className="mt-1 text-2xl font-black sm:text-3xl">멘토링 요청</h1>
+            </div>
+          </div>
+        </header>
+        <div className="p-5 sm:p-8">
+          <InquiryForm mentor={mentor.slug} submissionId={randomUUID()} />
+        </div>
+      </section>
+    </main>
+  );
+}

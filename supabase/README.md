@@ -19,6 +19,7 @@
    - 프로젝트의 참가자 메모와 자료를 사용하려면 `supabase/mentor_participant_materials.sql`도 실행합니다. 회사명은 기존 참가자 명단에 선택 항목으로 저장됩니다.
    - 기관 담당자에게 진행 현황 보고서를 보내려면 `supabase/mentor_project_managers.sql`도 실행합니다.
    - 시트 비밀번호를 안내 메일에 자동으로 넣으려면 `supabase/mentor_project_mail_password.sql`도 실행합니다. 비밀번호는 서버 비밀값으로 암호화해 저장합니다.
+   - 멘토 카드의 멘토링 요청과 사이트의 프로젝트 문의를 저장하려면 `supabase/mentor_inquiries.sql`을 실행합니다 (예전에 실행했어도 다시 실행하면 새 열이 더해집니다). 멘토는 **멘토링 관리 → 문의**에서 확인하고 상태와 메모를 관리합니다.
 3. **Project Settings → API**에서 두 값을 복사합니다.
    - Project URL → `SUPABASE_URL`
    - `service_role` 키 → `SUPABASE_SERVICE_ROLE_KEY` (서버 전용 비밀 키. 브라우저나 코드에 넣지 마세요)

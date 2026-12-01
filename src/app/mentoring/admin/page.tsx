@@ -9,6 +9,7 @@ import { MentorLoginForm } from "../MentorLoginForm";
 import { AvailabilityCalendar } from "./AvailabilityCalendar";
 import { ManagementNav, type ManagementView } from "./ManagementNav";
 import { ProjectsPanel } from "./ProjectsPanel";
+import { MentoringInquiries } from "./MentoringInquiries";
 import { projectTone } from "@/lib/mentoring/palette";
 import { MeetingModeBadge } from "../MeetingModeBadge";
 import { defaultMentor, findMentor, mentorLoginOptions, mentors } from "@/content/mentors";
@@ -59,15 +60,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
 
   const mentor = access.role === "mentor" ? access.mentor : (findMentor(sp.mentor) ?? defaultMentor);
-  const view: ManagementView = sp.tab === "requests" || sp.tab === "projects" || sp.tab === "settings" ? sp.tab : "schedule";
-  const [bookings, avail, defaults, proposals, projects] = await Promise.all([
+  const view: ManagementView = sp.tab === "requests" || sp.tab === "inquiries" || sp.tab === "projects" || sp.tab === "settings" ? sp.tab : "schedule";
+  const [bookings, avail, defaults, proposals, projects, inquiries] = await Promise.all([
     store.listBookings(mentor.slug),
     store.listAvailability(mentor.slug),
     store.getMeetingDefaults(mentor.slug),
     store.listProposals(mentor.slug),
     store.listProjects(mentor.slug),
+    store.listMentoringInquiries(mentor.slug).catch(() => null),
   ]);
   const openProposals = proposals.filter((x) => x.status === "requested");
+  const newInquiries = inquiries?.filter((inquiry) => inquiry.status === "requested").length ?? 0;
   const today = todayKST();
   const pending = bookings.filter((b) => b.status === "requested");
 
@@ -103,7 +106,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         })}
       </nav>}
 
-      <ManagementNav view={view} mentor={mentor.slug} pending={pending.length + openProposals.length} />
+      <ManagementNav view={view} mentor={mentor.slug} pending={pending.length + openProposals.length} inquiries={newInquiries} />
       <div className="mt-5 sm:mt-6">
         <AvailabilityCalendar
           key={`availability-${mentor.slug}`}
@@ -119,6 +122,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           bookings={bookings}
         />
         {view === "requests" && <RequestsPanel bookings={bookings} pending={pending} proposals={openProposals} projects={projects} defaults={defaults} today={today} />}
+        {view === "inquiries" && <MentoringInquiries key={`inquiries-${mentor.slug}`} inquiries={inquiries} />}
         {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} />}
         {view === "settings" && <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} defaults={defaults} />}
       </div>

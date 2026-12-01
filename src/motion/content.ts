@@ -3,7 +3,7 @@
  * 사실 정보(서비스, 진행 과정, 연락처)는 src/content/site.ts에서 가져온다.
  * 이 파일에는 기업형 어조의 문장과 장면 구성만 둔다. 숫자·고객사·성과를 새로 만들지 않는다.
  */
-import { brand, insights as siteInsights, person, process, specialties } from "@/content/site";
+import { brand, insights as siteInsights, process, specialties } from "@/content/site";
 
 export { brand };
 
@@ -60,13 +60,11 @@ export const mvpBuild = {
 };
 
 export const cta = {
-  title: ["첫 상담에서", "검증할 순서를 정합니다."],
+  title: ["막막한 극.초기 스타트업", "온에어플래닛이 함께 고민하고 제안하는 든든한 파트너가 되겠습니다."],
   body: "현재 단계와 가장 막히는 일을 알려 주세요. 인터뷰 기록, IR 덱 또는 데모가 있다면 함께 보내 주세요.",
   button: "프로젝트 문의하기",
   subject: "온에어플래닛 프로젝트 문의",
 };
-
-export const mentorProfileHref = `/mentoring/mentors/${person.slug}`;
 
 export const chapters = [
   { id: "m-intro", label: "처음", nav: false },

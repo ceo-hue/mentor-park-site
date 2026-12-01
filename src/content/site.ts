@@ -6,7 +6,6 @@ export const brand = {
   url: "www.onairplanet.com",
   email: "ceo@onairplanet.com",
   phone: "010.2078.2285",
-  address: "경기도 광주시 고산별빛1로 11, 303-1004",
 };
 
 export const gate = {

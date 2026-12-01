@@ -4,10 +4,9 @@ import { brand } from "@/content/site";
 import { BrandLogo } from "./LogoMark";
 
 const links = [
-  { href: "#orbit", label: "멘토링", mobile: true },
-  { href: "#proof", label: "멘토 이력" },
-  { href: "#insight", label: "가이드", mobile: true },
-  { href: "#contact", label: "상담 문의", mobile: true },
+  { href: "/mentoring/mentors", label: "멘토링" },
+  { href: "#insight", label: "가이드" },
+  { href: "#contact", label: "상담 문의" },
 ];
 
 export function Header() {
@@ -21,7 +20,7 @@ export function Header() {
           <a
             key={link.href}
             href={link.href}
-            className={`hover:text-planet transition-colors whitespace-nowrap ${link.mobile ? "" : "hidden sm:inline"}`}
+            className="whitespace-nowrap transition-colors hover:text-planet"
           >
             {link.label}
           </a>

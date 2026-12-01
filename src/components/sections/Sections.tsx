@@ -494,7 +494,7 @@ export function Contact() {
       <footer className={`${pad} mt-auto pt-20 pb-12 flex flex-col md:flex-row md:items-end justify-between gap-3 text-sm text-ink/75`}>
         <div>
           <BrandLogo className="w-36" />
-          <p className="mt-2">대표 {person.name} · {brand.address}</p>
+          <p className="mt-2">대표 {person.name}</p>
         </div>
         <p>© {new Date().getFullYear()} {brand.nameEn}</p>
       </footer>

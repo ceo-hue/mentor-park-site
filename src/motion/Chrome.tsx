@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/ui/LogoMark";
-import { brand, chapters, mentorProfileHref } from "./content";
+import { brand, chapters } from "./content";
 import { ScrollTrigger } from "./engine";
 
-/** 고정 UI: 상단 로고·메뉴, 진행 막대, 현재 장 표시 */
+/** 고정 UI: 상단 로고·메뉴와 진행 막대 */
 export function Chrome() {
   const [active, setActive] = useState(0);
   const [progress, setProgress] = useState(0);
@@ -75,12 +75,9 @@ export function Chrome() {
               {c.label}
             </a>
           ))}
-          <a href={`${mentorProfileHref}#mentor-history`} className={`hidden transition-colors hover:text-planet-ink lg:inline ${dark ? "text-white/70" : "text-mute"}`}>
-            멘토 이력
-          </a>
           {/* 멘토링 예약 페이지 (모든 화면 크기에서 보인다) */}
           <a
-            href="/mentoring"
+            href="/mentoring/mentors"
             className={`rounded-full border px-3.5 py-1.5 text-sm font-bold transition-colors ${dark ? "border-white/30 text-white hover:border-white" : "border-planet-ink/30 text-planet-ink hover:border-planet-ink"}`}
           >
             멘토링
@@ -90,9 +87,6 @@ export function Chrome() {
           </a>
         </nav>
       </header>
-      <p className="pointer-events-none fixed bottom-2 left-6 z-40 rounded-full bg-sky-0/90 px-2 py-0.5 text-[11px] font-semibold text-mute backdrop-blur-sm md:left-14 lg:left-20" aria-live="polite">
-        <span className="font-mono text-planet-ink">{String(active + 1).padStart(2, "0")} / {String(chapters.length).padStart(2, "0")}</span> · {chapter.label}
-      </p>
     </>
   );
 }

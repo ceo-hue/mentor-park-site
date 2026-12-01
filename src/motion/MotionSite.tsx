@@ -24,8 +24,8 @@ export default function MotionSite() {
         <MethodScene />
         <PracticeScene />
         <GuidesScene />
-        <ContactScene />
       </main>
+      <ContactScene />
     </div>
   );
 }

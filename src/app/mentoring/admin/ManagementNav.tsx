@@ -6,13 +6,14 @@ import { useSearchParams } from "next/navigation";
 const menus = [
   ["schedule", "일정"],
   ["requests", "신청 관리"],
+  ["inquiries", "문의"],
   ["projects", "프로젝트"],
   ["settings", "설정"],
 ] as const;
 
 export type ManagementView = (typeof menus)[number][0];
 
-export function ManagementNav({ view, mentor, pending }: { view: ManagementView; mentor: string; pending: number }) {
+export function ManagementNav({ view, mentor, pending, inquiries = 0 }: { view: ManagementView; mentor: string; pending: number; inquiries?: number }) {
   const search = useSearchParams();
 
   return (
@@ -35,6 +36,9 @@ export function ManagementNav({ view, mentor, pending }: { view: ManagementView;
             {label}
             {id === "requests" && pending > 0 && (
               <span className="rounded-full bg-planet-ink px-1.5 py-0.5 text-xs leading-none text-white" aria-label={`처리 대기 ${pending}건`}>{pending}</span>
+            )}
+            {id === "inquiries" && inquiries > 0 && (
+              <span className="rounded-full bg-[#865510] px-1.5 py-0.5 text-xs leading-none text-white" aria-label={`새 문의 ${inquiries}건`}>{inquiries}</span>
             )}
           </Link>
         );

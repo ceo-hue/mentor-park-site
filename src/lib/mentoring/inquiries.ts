@@ -1,0 +1,40 @@
+/** 문의함: 멘토링 요청(멘토 카드)과 프로젝트 문의(사이트 문의 페이지)를 한곳에 모은다 */
+export type InquiryKind = "mentoring" | "project";
+export type InquiryStatus = "requested" | "reviewed" | "done";
+/** 프로젝트 문의에서만 받는 내용 */
+export type InquiryDetails = { stage?: string; topics?: string[]; link?: string };
+
+export type MentoringInquiry = {
+  id: string;
+  mentor: string;
+  kind: InquiryKind;
+  name: string;
+  organization: string;
+  email: string;
+  phone: string;
+  message: string;
+  details?: InquiryDetails | null;
+  /** 멘토만 보는 메모 */
+  note?: string | null;
+  status: InquiryStatus;
+  created_at: string;
+};
+
+export const INQUIRY_KIND_LABEL: Record<InquiryKind, string> = { mentoring: "멘토링 요청", project: "프로젝트 문의" };
+export const INQUIRY_STATUS_LABEL: Record<InquiryStatus, string> = { requested: "새 문의", reviewed: "확인함", done: "완료" };
+
+export const INQUIRY_FIELDS = [
+  { name: "name", label: "이름", type: "text", autoComplete: "name", maxLength: 60, required: true },
+  { name: "organization", label: "소속 (회사·팀)", type: "text", autoComplete: "organization", maxLength: 100, required: false },
+  { name: "email", label: "이메일", type: "email", autoComplete: "email", maxLength: 120, required: true },
+  { name: "phone", label: "전화번호", type: "tel", autoComplete: "tel", maxLength: 30, required: true },
+] as const;
+
+/** 프로젝트 문의: 현재 단계 (하나만) */
+export const PROJECT_STAGES = ["아이디어 단계", "고객 검증 중", "MVP 준비·개발 중", "투자 준비 중", "기타"] as const;
+/** 프로젝트 문의: 관심 분야 (여러 개) */
+export const PROJECT_TOPICS = ["PMF·고객 검증", "IR·투자 유치", "MVP·바이브 코딩", "사업계획서", "기타"] as const;
+
+export const INQUIRY_MESSAGE_LIMIT = 2000;
+export const INQUIRY_NOTE_LIMIT = 2000;
+export const INQUIRY_LINK_LIMIT = 300;
