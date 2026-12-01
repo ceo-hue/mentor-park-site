@@ -1,4 +1,6 @@
-import Link from "next/link";
+"use client";
+
+import { useCallback, useState } from "react";
 import { SLOT_HOURS, dateLabel, meetingModesFor, slotLabel, type Booking, type Project } from "@/lib/mentoring/config";
 import { SCHEDULE_TONE, projectTone, type SheetTone } from "@/lib/mentoring/palette";
 import type { Avail } from "@/lib/mentoring/store";
@@ -31,10 +33,33 @@ const lookOf = (projects: Project[], id: string | null | undefined): SheetLook =
 
 export function AvailabilityCalendar({ projects, activeProject, mentor, name, today, requestedMonth, requestedDate, availability, bookings }: AvailabilityCalendarProps) {
   const editable = projects.filter((x) => x.status === "active");
-  const active = lookOf(editable, activeProject);
   const [year, currentMonth] = today.split("-").map(Number);
   const months = Array.from({ length: 3 }, (_, i) => new Date(Date.UTC(year, currentMonth - 1 + i, 1)).toISOString().slice(0, 7));
-  const month = requestedMonth && months.includes(requestedMonth) ? requestedMonth : months[0];
+  // 날짜·달·시트 고르기는 서버를 거치지 않고 바로 바꾼다 (주소만 따라 바꿔 새로고침해도 유지)
+  const [month, setMonthState] = useState(requestedMonth && months.includes(requestedMonth) ? requestedMonth : months[0]);
+  const [picked, setPicked] = useState<string | null>(requestedDate ?? null);
+  const [sheet, setSheet] = useState(activeProject ?? "");
+  const active = lookOf(editable, sheet);
+  const syncUrl = useCallback(
+    (next: { m: string; date: string | null; proj: string }) => {
+      const q = new URLSearchParams({ mentor, m: next.m, ...(next.proj ? { proj: next.proj } : {}), ...(next.date ? { date: next.date } : {}) });
+      window.history.replaceState(window.history.state, "", `/mentoring/admin?${q}${window.location.hash}`);
+    },
+    [mentor]
+  );
+  const choose = (date: string | null) => {
+    setPicked(date);
+    syncUrl({ m: month, date, proj: active.id });
+  };
+  const goMonth = (m: string) => {
+    setMonthState(m);
+    setPicked(null);
+    syncUrl({ m, date: null, proj: active.id });
+  };
+  const pickSheet = (id: string) => {
+    setSheet(id);
+    syncUrl({ m: month, date: picked, proj: id });
+  };
   const index = months.indexOf(month);
   const previous = months[index - 1];
   const next = months[index + 1];
@@ -42,16 +67,13 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   const firstWeekday = new Date(Date.UTC(visibleYear, visibleMonth - 1, 1)).getUTCDay();
   const dayCount = new Date(Date.UTC(visibleYear, visibleMonth, 0)).getUTCDate();
   const dates = Array.from({ length: dayCount }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
-  const selected = requestedDate && dates.includes(requestedDate) && requestedDate >= today ? requestedDate : null;
+  const selected = picked && dates.includes(picked) && picked >= today ? picked : null;
   const open = new Map(availability.map((entry) => [`${entry.date}-${entry.hour}`, entry]));
   const busy = new Map<string, Booking>();
   for (const booking of bookings) {
     if (booking.status === "requested" || booking.status === "confirmed") busy.set(`${booking.date}-${booking.hour}`, booking);
   }
 
-  const calendarLink = (target: string, date?: string, proj = active.id) =>
-    `/mentoring/admin?${new URLSearchParams({ mentor, m: target, ...(proj ? { proj } : {}), ...(date ? { date } : {}) })}`;
-  const monthLink = (target: string) => `${calendarLink(target)}#availability`;
 
   return (
     <section id="availability" aria-labelledby="availability-heading" className="mt-8 scroll-mt-24">
@@ -60,12 +82,12 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 px-1 pb-4">
           <h3 className="text-3xl font-black leading-none tracking-tight tabular-nums sm:text-4xl">{monthLabel(month)}</h3>
           <nav aria-label="달력 월 이동" className="flex items-center gap-2">
-            {index > 0 && <Link href={monthLink(months[0])} className="inline-flex min-h-10 items-center rounded-lg px-2 text-sm font-semibold text-planet-ink hover:bg-sky-0">이번 달</Link>}
+            {index > 0 && <button type="button" onClick={() => goMonth(months[0])} className="inline-flex min-h-10 items-center rounded-lg px-2 text-sm font-semibold text-planet-ink hover:bg-sky-0">이번 달</button>}
             {previous ? (
-              <Link href={monthLink(previous)} aria-label={`${monthLabel(previous)} 보기`} className={monthButton}><span aria-hidden="true">‹</span></Link>
+              <button type="button" onClick={() => goMonth(previous)} aria-label={`${monthLabel(previous)} 보기`} className={monthButton}><span aria-hidden="true">‹</span></button>
             ) : <span aria-hidden="true" className={`${monthButton} opacity-30`}>‹</span>}
             {next ? (
-              <Link href={monthLink(next)} aria-label={`${monthLabel(next)} 보기`} className={monthButton}><span aria-hidden="true">›</span></Link>
+              <button type="button" onClick={() => goMonth(next)} aria-label={`${monthLabel(next)} 보기`} className={monthButton}><span aria-hidden="true">›</span></button>
             ) : <span aria-hidden="true" className={`${monthButton} opacity-30`}>›</span>}
           </nav>
         </div>
@@ -75,16 +97,16 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
           {[lookOf(editable, null), ...editable.map((x) => lookOf(editable, x.id))].map((s) => {
             const on = s.id === active.id;
             return (
-              <Link
+              <button
+                type="button"
                 key={s.id || "default"}
-                href={`${calendarLink(month, selected ?? undefined, s.id)}`}
-                scroll={false}
+                onClick={() => pickSheet(s.id)}
                 aria-current={on ? "true" : undefined}
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition-colors ${on ? `${s.tone.solid} text-white` : `${s.tone.soft} ${s.tone.text} hover:brightness-95`}`}
               >
                 <span aria-hidden="true" className={`size-2 rounded-full ${on ? "bg-white" : s.tone.solid}`} />
                 {s.name}
-              </Link>
+              </button>
             );
           })}
         </div>
@@ -108,12 +130,11 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
               ? "holo relative isolate overflow-hidden border-ink/10 text-ink"
               : isSelected ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/10 bg-white text-ink hover:border-planet-ink hover:bg-sky-0";
             return (
-              <Link
+              <button
+                type="button"
                 key={date}
                 id={`availability-day-${date}`}
-                href={calendarLink(month, isSelected ? undefined : date)}
-                prefetch={false}
-                scroll={false}
+                onClick={() => choose(isSelected ? null : date)}
                 aria-current={isToday ? "date" : undefined}
                 aria-expanded={isSelected}
                 aria-haspopup="dialog"
@@ -137,14 +158,14 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                     ))}
                   </span>
                 )}
-              </Link>
+              </button>
             );
           })}
         </div>
       </div>
 
       {selected && (
-        <DaySchedulePopover key={`${mentor}-${selected}`} anchorId={`availability-day-${selected}`} closeHref={calendarLink(month)} title={`${dateLabel(selected)} 시간 편성`}>
+        <DaySchedulePopover key={`${mentor}-${selected}`} anchorId={`availability-day-${selected}`} onClose={() => choose(null)} title={`${dateLabel(selected)} 시간 편성`}>
           <DaySchedule date={selected} mentor={mentor} open={open} busy={busy} active={active} projects={projects} />
         </DaySchedulePopover>
       )}

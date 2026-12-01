@@ -50,9 +50,11 @@ function locateNote(anchor: DOMRect, noteWidth: number, contentHeight: number, v
   };
 }
 
-export function DaySchedulePopover({ anchorId, closeHref, title, children }: {
+export function DaySchedulePopover({ anchorId, closeHref, onClose, title, children }: {
   anchorId: string;
-  closeHref: string;
+  closeHref?: string;
+  /** 있으면 주소 이동 없이 바로 닫는다 */
+  onClose?: () => void;
   title: string;
   children: React.ReactNode;
 }) {
@@ -106,12 +108,12 @@ export function DaySchedulePopover({ anchorId, closeHref, title, children }: {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       event.preventDefault();
       document.getElementById(anchorId)?.focus({ preventScroll: true });
-      router.replace(closeHref, { scroll: false });
+      (onClose ? onClose() : closeHref && router.replace(closeHref, { scroll: false }));
     };
     const onOutside = (event: PointerEvent) => {
       const target = event.target;
-      if (!(target instanceof Element) || note.current?.contains(target) || target.closest("a")) return;
-      router.replace(closeHref, { scroll: false });
+      if (!(target instanceof Element) || note.current?.contains(target) || target.closest("a, [id^='availability-day-']")) return;
+      (onClose ? onClose() : closeHref && router.replace(closeHref, { scroll: false }));
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onOutside);
@@ -119,7 +121,7 @@ export function DaySchedulePopover({ anchorId, closeHref, title, children }: {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onOutside);
     };
-  }, [anchorId, closeHref, router]);
+  }, [anchorId, closeHref, onClose, router]);
 
   return (
     <div
@@ -147,7 +149,7 @@ export function DaySchedulePopover({ anchorId, closeHref, title, children }: {
             className="grid size-9 shrink-0 place-items-center rounded-lg text-xl leading-none text-mute hover:bg-sky-1 hover:text-ink"
             onClick={() => {
               document.getElementById(anchorId)?.focus({ preventScroll: true });
-              router.replace(closeHref, { scroll: false });
+              (onClose ? onClose() : closeHref && router.replace(closeHref, { scroll: false }));
             }}
           >
             <span aria-hidden="true">×</span>
