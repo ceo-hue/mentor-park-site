@@ -1,4 +1,4 @@
-import { dateLabel, meetingModeLabel, slotLabel, type Booking } from "./config";
+import { dateLabel, meetingModeLabel, slotLabel, type Booking, type Proposal } from "./config";
 import { defaultMentor, findMentor } from "@/content/mentors";
 
 /**
@@ -26,8 +26,8 @@ async function send(to: string, subject: string, html: string) {
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const when = (b: Booking) => `${dateLabel(b.date)} ${slotLabel(b.hour)} · ${meetingModeLabel(b.meeting_mode)}`;
-const mentorOf = (b: Booking) => findMentor(b.mentor) ?? defaultMentor;
-const wrap = (b: Booking, body: string) => {
+const mentorOf = (b: { mentor: string }) => findMentor(b.mentor) ?? defaultMentor;
+const wrap = (b: { mentor: string }, body: string) => {
   const m = mentorOf(b);
   return `<div style="font-family:Pretendard,Apple SD Gothic Neo,Malgun Gothic,sans-serif;color:#0a0f1c;line-height:1.6;max-width:560px">
     <p style="font-size:12px;letter-spacing:.18em;color:#215a98;margin:0 0 8px">ONAIR PLANET · 멘토링</p>${body}
@@ -89,5 +89,51 @@ export function mailDecision(b: Booking, statusUrl: string, updated = false) {
     ok
       ? `[온에어플래닛] ${m.name} 멘토 멘토링 ${updated ? "진행 정보 변경" : "예약이 확정되었습니다"} · ${dateLabel(b.date)}` : `[온에어플래닛] 멘토링 일정 조정이 필요합니다`,
     wrap(b, `${head}${noteBox(b.mentor_note)}${link(statusUrl, "신청 상태 확인하기")}`)
+  );
+}
+
+const optionList = (p: Proposal) =>
+  `<ol style="margin:8px 0;padding-left:20px">${p.options.map((o) => `<li>${dateLabel(o.date)} ${slotLabel(o.hour)}</li>`).join("")}</ol>`;
+
+/** 역제안 → 해당 멘토에게 */
+export function mailNewProposal(p: Proposal, adminUrl: string) {
+  const m = mentorOf(p);
+  return send(
+    m.email,
+    `[멘토링 역제안] ${m.name} 멘토 · ${p.org} ${p.name} · 후보 ${p.options.length}개`,
+    wrap(
+      p,
+      `<h2 style="margin:0 0 12px">멘티가 다른 시간을 제안했습니다</h2>
+      <p><b>신청자</b> ${esc(p.name)} · ${esc(p.org)}<br/><b>연락처</b> ${esc(p.phone)} · ${esc(p.email)}<br/><b>방식</b> ${meetingModeLabel(p.meeting_mode)}</p>
+      ${optionList(p)}${noteBox(p.message)}${link(adminUrl, "관리 화면에서 시간 고르기")}`
+    )
+  );
+}
+
+/** 역제안 접수 → 멘티에게 */
+export function mailProposalReceived(p: Proposal, statusUrl: string) {
+  const m = mentorOf(p);
+  return send(
+    p.email,
+    `[온에어플래닛] ${m.name} 멘토에게 시간 제안이 전달되었습니다`,
+    wrap(
+      p,
+      `<h2 style="margin:0 0 12px">${esc(p.name)}님, 제안하신 시간이 전달되었습니다</h2>
+      ${optionList(p)}<p>멘토가 이 중 한 시간을 고르면 예약이 확정되고 메일로 알려 드립니다.</p>${link(statusUrl, "제안 상태 확인하기")}`
+    )
+  );
+}
+
+/** 역제안 거절 → 멘티에게 */
+export function mailProposalDeclined(p: Proposal, statusUrl: string) {
+  const m = mentorOf(p);
+  return send(
+    p.email,
+    `[온에어플래닛] ${m.name} 멘토 일정 조정이 필요합니다`,
+    wrap(
+      p,
+      `<h2 style="margin:0 0 12px">제안하신 시간에는 진행이 어렵습니다</h2>${optionList(p)}${noteBox(p.mentor_note)}
+      <p>멘토링 일정에서 열린 시간을 고르거나 다른 시간을 다시 제안해 주세요.</p>${link(statusUrl, "제안 상태 확인하기")}`
+    )
   );
 }

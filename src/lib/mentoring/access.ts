@@ -6,10 +6,6 @@ const SESSION_SECONDS = 60 * 60 * 24;
 const deriveKey = promisify(scrypt);
 const cookieName = (mentor: string) => `om_schedule_${mentor}`;
 
-export function schedulePath(mentor: string) {
-  return `/mentoring/schedule?${new URLSearchParams({ mentor })}`;
-}
-
 /** 멘토 창의 시트 주소 (프로필 | 멘토링 일정) */
 export function mentorSheetPath(mentor: string, sheet: "profile" | "schedule" = "profile") {
   return sheet === "schedule" ? `/mentoring/mentors/${mentor}?sheet=schedule` : `/mentoring/mentors/${mentor}`;

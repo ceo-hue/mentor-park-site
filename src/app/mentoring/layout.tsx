@@ -3,7 +3,6 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { brand } from "@/content/site";
 import { ScrollUnlock } from "./ScrollUnlock";
-import { MentoringTabs } from "./MentoringTabs";
 
 export const metadata: Metadata = {
   title: `멘토링 예약 | ${brand.nameKo}`,
@@ -32,7 +31,6 @@ export default function MentoringLayout({ children }: { children: React.ReactNod
           </nav>
         </div>
       </header>
-      <MentoringTabs />
       {children}
       <footer className="mx-auto mt-16 flex max-w-6xl flex-col justify-between gap-2 border-t border-ink/10 px-5 py-6 text-xs text-mute md:flex-row md:px-8">
         <p>

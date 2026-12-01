@@ -13,7 +13,7 @@ const preferredDate = (slots: Slot[]) => slots.find((slot) => slot.state === "op
 const MONTH_BUTTON = "grid h-9 w-9 place-items-center rounded-full border border-ink/10 bg-white text-2xl leading-none text-ink transition-colors enabled:hover:border-planet-ink enabled:hover:text-planet-ink disabled:opacity-35";
 const FIELD_INPUT = "mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-base outline-none focus:border-planet-ink focus:ring-2 focus:ring-planet-ink/20";
 
-export function BookingPanel({ mentor, mentorName, slots }: { mentor: string; mentorName: string; slots: Slot[] }) {
+export function BookingPanel({ mentor, mentorName, slots, place = "" }: { mentor: string; mentorName: string; slots: Slot[]; place?: string }) {
   const byDate = useMemo(() => {
     const m = new Map<string, Slot[]>();
     for (const s of slots) m.set(s.date, [...(m.get(s.date) ?? []), s]);
@@ -219,6 +219,7 @@ export function BookingPanel({ mentor, mentorName, slots }: { mentor: string; me
                   </p>
                 </div>
                 <BookingModeField key={`${activeDate}-${activeSlot.hour}-${activeSlot.modes.join("-")}`} modes={activeSlot.modes} />
+                <MeetingInfo modes={activeSlot.modes} place={place} />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field name="name" label="이름" required autoComplete="name" maxLength={40} />
                   <Field name="org" label="소속 (회사·팀)" required autoComplete="organization" maxLength={80} />
@@ -262,6 +263,24 @@ export function BookingPanel({ mentor, mentorName, slots }: { mentor: string; me
         )}
       </section>
     </div>
+  );
+}
+
+/** 대면이면 멘토가 등록한 장소를 미리 보여 주고, 비대면 링크는 확정 뒤에 알린다 */
+function MeetingInfo({ modes, place }: { modes: MeetingMode[]; place: string }) {
+  const rows: [string, string][] = [];
+  if (modes.includes("in_person")) rows.push(["대면 장소", place || "확정 때 멘토가 안내합니다"]);
+  if (modes.includes("remote")) rows.push(["비대면 링크", "확정되면 접속 링크를 메일로 보내 드립니다"]);
+  if (!rows.length) return null;
+  return (
+    <dl className="grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-1.5 rounded-xl border border-ink/10 bg-sky-0 px-3.5 py-3 text-sm">
+      {rows.map(([k, v]) => (
+        <div key={k} className="contents">
+          <dt className="font-mono text-[11px] font-semibold tracking-wider text-mute">{k}</dt>
+          <dd className="font-semibold">{v}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

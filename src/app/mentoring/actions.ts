@@ -4,10 +4,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
-import { allowsMeetingMode, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, safeMeetingLink } from "@/lib/mentoring/config";
-import { mailDecision, mailNewRequest, mailReceived } from "@/lib/mentoring/mail";
+import { allowsMeetingMode, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, safeMeetingLink, MAX_PROPOSAL_OPTIONS, type ProposalOption } from "@/lib/mentoring/config";
+import { mailDecision, mailNewProposal, mailNewRequest, mailProposalDeclined, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
 import { canManageMentor, checkPassword, clearAdminCookie, clearMentorSession, managementAccess, setAdminCookie } from "@/lib/mentoring/auth";
-import { checkSchedulePassword, hasScheduleAccess, hashSchedulePassword, mentorSheetPath, schedulePath, setScheduleAccessCookie } from "@/lib/mentoring/access";
+import { checkSchedulePassword, hasScheduleAccess, hashSchedulePassword, mentorSheetPath, setScheduleAccessCookie } from "@/lib/mentoring/access";
 import { findMentor } from "@/content/mentors";
 
 export type FormState = { error?: string; ok?: boolean };
@@ -34,8 +34,7 @@ export async function unlockSchedule(_prev: FormState, form: FormData): Promise<
   if (!(await checkSchedulePassword(password, passwordHash))) return { error: "비밀번호가 맞지 않습니다." };
 
   await setScheduleAccessCookie(mentor.slug, passwordHash);
-  // 멘토 창(시트)에서 열었으면 그 시트로 돌아간다
-  redirect(form.get("from") === "sheet" ? mentorSheetPath(mentor.slug, "schedule") : schedulePath(mentor.slug));
+  redirect(mentorSheetPath(mentor.slug, "schedule"));
 }
 
 /** 멘티: 시간 칸을 골라 매칭 신청 */
@@ -73,9 +72,15 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
     return { error: "선택한 시간에 가능한 멘토링 방식을 선택해 주세요." };
   }
 
+  // 멘토가 멘토 관리에 등록한 장소·링크를 신청에 붙인다 (확정 때 바꿀 수 있다)
+  const defaults = await store.getMeetingDefaults(mentor.slug);
   let booking;
   try {
-    booking = await store.createBooking({ mentor: mentor.slug, date, hour, name, org, email, phone, message, meeting_mode: meetingMode });
+    booking = await store.createBooking({
+      mentor: mentor.slug, date, hour, name, org, email, phone, message, meeting_mode: meetingMode,
+      meeting_place: meetingMode === "in_person" ? defaults.place : "",
+      meeting_link: meetingMode === "remote" ? defaults.link : "",
+    });
   } catch (e) {
     if (e instanceof SlotTakenError) return { error: "방금 다른 팀이 먼저 신청한 시간입니다. 다른 시간을 골라 주세요." };
     if (e instanceof SlotChangedError) return { error: "시간이나 진행 방식이 바뀌었습니다. 일정을 다시 열어 확인해 주세요." };
@@ -170,6 +175,27 @@ function meetingDetails(form: FormData) {
   return patch;
 }
 
+/** 멘토 관리: 대면 장소와 비대면 접속 링크 등록 */
+export async function saveMeetingDefaults(_prev: FormState, form: FormData): Promise<FormState> {
+  const mentor = findMentor(str(form, "mentor", 60));
+  if (!mentor) return { error: "멘토를 다시 선택해 주세요." };
+  if (!(await canManageMentor(mentor.slug))) return { error: "이 멘토의 진행 정보를 바꿀 권한이 없습니다." };
+  const store = getStore();
+  if (!store) return { error: "예약 저장소가 연결되지 않았습니다." };
+  const rawLink = str(form, "link", 500);
+  const link = safeMeetingLink(rawLink);
+  if (rawLink && !link) return { error: "접속 링크는 https://로 시작하는 주소로 입력해 주세요." };
+  try {
+    await store.setMeetingDefaults(mentor.slug, { place: str(form, "place", 300), link });
+  } catch (error) {
+    console.error(error);
+    return { error: "진행 정보를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
+  }
+  revalidatePath("/mentoring/admin");
+  revalidatePath("/mentoring/mentors/[slug]", "page");
+  return { ok: true };
+}
+
 /** 확정된 예약의 장소·접속 링크·메모를 고친다 → 멘티에게 다시 알린다 */
 export async function saveMeetingDetails(form: FormData) {
   const access = await managementAccess();
@@ -247,4 +273,108 @@ export async function toggleDay(form: FormData) {
   if (!mentor || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayKST()) return;
   if (!(await canManageMentor(mentor.slug))) return;
   await setHours(store, mentor.slug, date, SLOT_HOURS, form.get("open") === "1");
+}
+
+/* ---------- 역제안 ---------- */
+
+/** 멘티: 열린 시간이 맞지 않을 때 원하는 시간을 최대 3개 제안 */
+export async function requestProposal(_prev: FormState, form: FormData): Promise<FormState> {
+  const store = getStore();
+  if (!store) return { error: "예약 시스템을 준비하고 있습니다. 잠시 후 다시 시도해 주세요." };
+  if (str(form, "website")) return { error: "제안을 처리하지 못했습니다." };
+
+  const mentor = findMentor(str(form, "mentor", 60));
+  if (!mentor) return { error: "멘토를 다시 선택해 주세요." };
+  const passwordHash = await store.getSchedulePasswordHash(mentor.slug);
+  if (!passwordHash || !(await hasScheduleAccess(mentor.slug, passwordHash))) {
+    return { error: "멘토링 일정을 다시 열고 비밀번호를 입력해 주세요." };
+  }
+
+  const today = todayKST();
+  const options: ProposalOption[] = [];
+  for (let i = 0; i < MAX_PROPOSAL_OPTIONS; i++) {
+    const date = str(form, `date_${i}`, 10);
+    const rawHour = str(form, `hour_${i}`, 2);
+    if (!date && !rawHour) continue;
+    const hour = Number(rawHour);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !rawHour || !SLOT_HOURS.some((h) => h === hour)) return { error: `${i + 1}번 후보의 날짜와 시간을 함께 골라 주세요.` };
+    if (date < today) return { error: `${i + 1}번 후보는 지난 날짜입니다.` };
+    if (options.some((o) => o.date === date && o.hour === hour)) continue;
+    options.push({ date, hour });
+  }
+  if (!options.length) return { error: "원하는 날짜와 시간을 하나 이상 골라 주세요." };
+
+  const name = str(form, "name", 40);
+  const org = str(form, "org", 80);
+  const email = str(form, "email", 120);
+  const phone = str(form, "phone", 30);
+  const message = str(form, "message", 2000);
+  if (!name || !org || !email || !phone) return { error: "이름, 소속, 이메일, 연락처를 모두 입력해 주세요." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "이메일 주소를 확인해 주세요." };
+  if (form.get("consent") !== "on") return { error: "개인정보 수집·이용에 동의해 주세요." };
+  const rawMode = form.get("meeting_mode");
+  const meetingMode = isMeetingMode(rawMode) ? rawMode : null;
+
+  let proposal;
+  try {
+    proposal = await store.createProposal({ mentor: mentor.slug, options, meeting_mode: meetingMode, name, org, email, phone, message });
+  } catch (e) {
+    console.error(e);
+    return { error: "제안을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
+  }
+  const base = await baseUrl();
+  await Promise.all([
+    mailNewProposal(proposal, `${base}/mentoring/admin?mentor=${mentor.slug}`),
+    mailProposalReceived(proposal, `${base}/mentoring/request/${proposal.token}`),
+  ]);
+  revalidatePath("/mentoring/admin");
+  redirect(`/mentoring/request/${proposal.token}`);
+}
+
+/** 멘토: 제안된 후보 중 하나로 확정 → 그 시간을 열고 예약을 확정한다 */
+export async function acceptProposal(form: FormData) {
+  const access = await managementAccess();
+  if (!access) return;
+  const store = getStore();
+  if (!store) return;
+  const scope = access.role === "mentor" ? access.mentor.slug : undefined;
+  const proposal = (await store.listProposals(scope)).find((x) => x.id === str(form, "id", 60));
+  const option = proposal?.options[Number(form.get("choice"))];
+  if (!proposal || proposal.status !== "requested" || !option) return;
+  const { mentor } = proposal;
+
+  try {
+    await store.setAvailability(mentor, option.date, [option.hour], true);
+    if (proposal.meeting_mode) await store.setAvailabilityMode(mentor, option.date, option.hour, proposal.meeting_mode, true);
+    const defaults = await store.getMeetingDefaults(mentor);
+    const created = await store.createBooking({
+      mentor, date: option.date, hour: option.hour, meeting_mode: proposal.meeting_mode,
+      name: proposal.name, org: proposal.org, email: proposal.email, phone: proposal.phone, message: proposal.message,
+      meeting_place: proposal.meeting_mode === "in_person" ? defaults.place : "",
+      meeting_link: proposal.meeting_mode === "remote" ? defaults.link : "",
+    });
+    const booking = await store.updateBooking(created.id, { status: "confirmed", mentor_note: str(form, "note", 1000), decided_at: new Date().toISOString() }, mentor);
+    await store.updateProposal(proposal.id, { status: "accepted", booking_token: created.token, mentor_note: str(form, "note", 1000), decided_at: new Date().toISOString() }, mentor);
+    if (booking) await mailDecision(booking, `${await baseUrl()}/mentoring/request/${booking.token}`);
+  } catch (e) {
+    // 그 사이 다른 신청이 들어왔거나 방식이 맞지 않으면 제안을 그대로 둔다
+    console.error("[mentoring proposal accept]", e);
+  }
+  revalidatePath("/mentoring/admin");
+  revalidatePath("/mentoring/mentors/[slug]", "page");
+}
+
+/** 멘토: 역제안 거절 */
+export async function declineProposal(form: FormData) {
+  const access = await managementAccess();
+  if (!access) return;
+  const store = getStore();
+  if (!store) return;
+  const updated = await store.updateProposal(
+    str(form, "id", 60),
+    { status: "declined", mentor_note: str(form, "note", 1000), decided_at: new Date().toISOString() },
+    access.role === "mentor" ? access.mentor.slug : undefined
+  );
+  if (updated) await mailProposalDeclined(updated, `${await baseUrl()}/mentoring/request/${updated.token}`);
+  revalidatePath("/mentoring/admin");
 }

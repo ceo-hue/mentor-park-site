@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, promises as fs, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { allowsMeetingMode, meetingModesFor, SEED_DATES, SEED_HOURS, SLOT_HOURS, todayKST, type Booking, type BookingStatus, type MeetingMode, type Slot } from "./config";
+import { allowsMeetingMode, meetingModesFor, SEED_DATES, SEED_HOURS, SLOT_HOURS, todayKST, type Booking, type BookingStatus, type MeetingDefaults, type MeetingMode, type Proposal, type Slot } from "./config";
 
 /**
  * 예약 저장소. 멘토마다(slug) 가능 시간과 신청을 따로 둔다.
@@ -17,13 +17,22 @@ export type Avail = { mentor: string; date: string; hour: number } & Partial<Rec
 type Store = {
   allowMentorLoginAttempt(mentor: string, valid: boolean): Promise<boolean>;
   getSchedulePasswordHash(mentor: string): Promise<string | null>;
+  getMeetingDefaults(mentor: string): Promise<MeetingDefaults>;
+  setMeetingDefaults(mentor: string, defaults: MeetingDefaults): Promise<void>;
   setSchedulePasswordHash(mentor: string, passwordHash: string): Promise<void>;
   listAvailability(mentor?: string): Promise<Avail[]>;
   setAvailability(mentor: string, date: string, hours: readonly number[], open: boolean): Promise<void>;
   setAvailabilityMode(mentor: string, date: string, hour: number, mode: MeetingMode, enabled: boolean): Promise<boolean>;
   listBookings(mentor?: string): Promise<Booking[]>;
   getBookingByToken(token: string): Promise<Booking | null>;
-  createBooking(input: Omit<Booking, "id" | "token" | "status" | "mentor_note" | "meeting_place" | "meeting_link" | "created_at" | "decided_at">): Promise<Booking>;
+  listProposals(mentor?: string): Promise<Proposal[]>;
+  getProposalByToken(token: string): Promise<Proposal | null>;
+  createProposal(input: Omit<Proposal, "id" | "token" | "status" | "mentor_note" | "booking_token" | "created_at" | "decided_at">): Promise<Proposal>;
+  updateProposal(id: string, patch: Partial<Pick<Proposal, "status" | "mentor_note" | "booking_token" | "decided_at">>, mentor?: string): Promise<Proposal | null>;
+  createBooking(
+    input: Omit<Booking, "id" | "token" | "status" | "mentor_note" | "meeting_place" | "meeting_link" | "created_at" | "decided_at"> &
+      Partial<Pick<Booking, "meeting_place" | "meeting_link">>
+  ): Promise<Booking>;
   updateBooking(id: string, patch: Partial<Pick<Booking, "status" | "mentor_note" | "meeting_place" | "meeting_link" | "decided_at">>, mentor?: string): Promise<Booking | null>;
 };
 
@@ -59,6 +68,17 @@ function supabaseStore(url: string, key: string): Store {
       const rows = await req(`/mentor_schedule_passwords?select=password_hash${m(mentor)}&limit=1`);
       return rows?.[0]?.password_hash ?? null;
     },
+    async getMeetingDefaults(mentor) {
+      const rows = await req(`/mentor_meeting_defaults?select=place,link${m(mentor)}&limit=1`);
+      return { place: rows?.[0]?.place ?? "", link: rows?.[0]?.link ?? "" };
+    },
+    async setMeetingDefaults(mentor, defaults) {
+      await req("/mentor_meeting_defaults", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates" },
+        body: JSON.stringify({ mentor, ...defaults, updated_at: new Date().toISOString() }),
+      });
+    },
     async setSchedulePasswordHash(mentor, passwordHash) {
       await req("/mentor_schedule_passwords", {
         method: "POST",
@@ -84,6 +104,19 @@ function supabaseStore(url: string, key: string): Store {
       const rows = await req(`/bookings?select=*&token=eq.${encodeURIComponent(token)}&limit=1`);
       return rows?.[0] ? withDetails(rows[0]) : null;
     },
+    listProposals: (mentor) => req(`/mentor_proposals?select=*${m(mentor)}&order=created_at.desc`),
+    async getProposalByToken(token) {
+      const rows = await req(`/mentor_proposals?select=*&token=eq.${encodeURIComponent(token)}&limit=1`);
+      return rows?.[0] ?? null;
+    },
+    async createProposal(input) {
+      const rows = await req(`/mentor_proposals`, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...input, token: newToken() }) });
+      return rows[0];
+    },
+    async updateProposal(id, patch, mentor) {
+      const rows = await req(`/mentor_proposals?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch) });
+      return rows?.[0] ?? null;
+    },
     async createBooking(input) {
       const rows = await req(`/bookings`, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...input, token: newToken() }) });
       return rows[0];
@@ -96,10 +129,11 @@ function supabaseStore(url: string, key: string): Store {
 }
 
 /* ---------- 개발용 임시 저장소 ---------- */
-type FileData = { availability: Avail[]; bookings: Booking[] };
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[] };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
+const defaultsFile = (mentor: string) => path.join(path.dirname(FILE), "mentor-meeting-defaults", `${encodeURIComponent(mentor)}.json`);
 const LOGIN_DIR = path.join(path.dirname(FILE), "mentor-login-attempts");
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const MAX_LOGIN_FAILURES = 5;
@@ -187,6 +221,12 @@ function fileStore(): Store {
     allowMentorLoginAttempt,
     getSchedulePasswordHash: async (mentor) => readPrivateFile(passwordFile(mentor)),
     setSchedulePasswordHash: (mentor, passwordHash) => writePrivateFile(passwordFile(mentor), passwordHash),
+    async getMeetingDefaults(mentor) {
+      const stored = readPrivateFile(defaultsFile(mentor));
+      const d = stored ? (JSON.parse(stored) as Partial<MeetingDefaults>) : {};
+      return { place: d.place ?? "", link: d.link ?? "" };
+    },
+    setMeetingDefaults: (mentor, defaults) => writePrivateFile(defaultsFile(mentor), JSON.stringify(defaults)),
     async listAvailability(mentor) {
       return readFile().availability.filter((a) => !mentor || a.mentor === mentor).sort(byDate);
     },
@@ -222,6 +262,31 @@ function fileStore(): Store {
     async getBookingByToken(token) {
       return readFile().bookings.find((b) => b.token === token) ?? null;
     },
+    async listProposals(mentor) {
+      return (readFile().proposals ?? []).filter((x) => !mentor || x.mentor === mentor).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+    async getProposalByToken(token) {
+      return (readFile().proposals ?? []).find((x) => x.token === token) ?? null;
+    },
+    createProposal(input) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const x: Proposal = { ...input, id: randomUUID(), token: newToken(), status: "requested", mentor_note: "", booking_token: null, created_at: new Date().toISOString(), decided_at: null };
+        (d.proposals ??= []).push(x);
+        await writeFile(d);
+        return x;
+      });
+    },
+    updateProposal(id, patch, mentor) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const x = (d.proposals ?? []).find((y) => y.id === id && (!mentor || y.mentor === mentor));
+        if (!x) return null;
+        Object.assign(x, patch);
+        await writeFile(d);
+        return x;
+      });
+    },
     createBooking(input) {
       return withFileWrite(FILE, async () => {
         const d = readFile();
@@ -229,7 +294,7 @@ function fileStore(): Store {
         const slot = d.availability.find(sameTime);
         if (!slot || !allowsMeetingMode(slot, input.meeting_mode)) throw new SlotChangedError("slot changed");
         if (d.bookings.some((b) => sameTime(b) && active(b.status))) throw new SlotTakenError("slot taken");
-        const b: Booking = { ...input, id: randomUUID(), token: newToken(), status: "requested", mentor_note: "", meeting_place: "", meeting_link: "", created_at: new Date().toISOString(), decided_at: null };
+        const b: Booking = { ...input, id: randomUUID(), token: newToken(), status: "requested", mentor_note: "", meeting_place: input.meeting_place ?? "", meeting_link: input.meeting_link ?? "", created_at: new Date().toISOString(), decided_at: null };
         d.bookings.push(b);
         await writeFile(d);
         return b;

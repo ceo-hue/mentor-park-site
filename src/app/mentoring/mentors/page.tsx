@@ -11,7 +11,7 @@ export default async function MentorsPage() {
   const access = await managementAccess();
 
   return (
-    <main className="mx-auto max-w-6xl px-5 pt-8 md:px-8">
+    <main className="mx-auto max-w-6xl px-5 pt-10 md:px-8 md:pt-12">
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div>
           <p className="motion-kicker">멘토 소개</p>

@@ -29,8 +29,13 @@ export default async function MentorProfilePage({
 
   return (
     <main className="mx-auto max-w-6xl px-5 pt-6 md:px-8">
-      <Link href="/mentoring/mentors" className="text-sm font-bold text-mute hover:text-planet-ink">
-        ← 멘토 목록
+      <Link
+        href="/mentoring/mentors"
+        className="group inline-flex items-baseline gap-2 rounded-full border border-ink/10 bg-white px-5 py-2.5 text-sm font-black text-mute shadow-sm transition-colors hover:border-ink hover:bg-ink hover:text-white"
+      >
+        <span aria-hidden="true">←</span>
+        멘토 목록
+        <span className="font-mono text-[10px] tracking-[0.18em] text-mute/70 group-hover:text-planet-soft">MENTORS</span>
       </Link>
 
       <div className="mt-3">
@@ -51,7 +56,7 @@ export default async function MentorProfilePage({
               </span>
             </span>
           </div>
-          <ScheduleSheet mentor={m} from="sheet" />
+          <ScheduleSheet mentor={m} />
         </section>
       ) : (
       <div className={`rounded-b-3xl rounded-tr-3xl border border-t-4 border-ink/15 ${SHEET_COLOR.profile.line} bg-white/60 p-3 pb-6 sm:p-5 sm:pb-8`}>

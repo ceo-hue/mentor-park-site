@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { getStore } from "@/lib/mentoring/store";
 import { adminEnabled, managementAccess } from "@/lib/mentoring/auth";
-import { STATUS_LABEL, dateLabel, slotLabel, todayKST, type Booking } from "@/lib/mentoring/config";
-import { cancelBooking, confirmBooking, declineBooking, managementLogout, saveMeetingDetails } from "../actions";
+import { STATUS_LABEL, dateLabel, slotLabel, todayKST, type Booking, type MeetingDefaults, type Proposal } from "@/lib/mentoring/config";
+import { acceptProposal, cancelBooking, confirmBooking, declineBooking, declineProposal, managementLogout, saveMeetingDetails } from "../actions";
 import { LoginForm } from "./LoginForm";
 import { SchedulePasswordForm } from "./SchedulePasswordForm";
+import { MeetingDefaultsForm } from "./MeetingDefaultsForm";
 import { MentorLoginForm } from "../MentorLoginForm";
 import { AvailabilityCalendar } from "./AvailabilityCalendar";
 import { MeetingModeBadge } from "../MeetingModeBadge";
@@ -56,11 +57,15 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
 
   const mentor = access.role === "mentor" ? access.mentor : (findMentor(sp.mentor) ?? defaultMentor);
-  const [bookings, avail, passwordHash] = await Promise.all([
+  const [bookings, avail, passwordHash, defaults, proposals] = await Promise.all([
     store.listBookings(mentor.slug),
     store.listAvailability(mentor.slug),
     store.getSchedulePasswordHash(mentor.slug),
+    store.getMeetingDefaults(mentor.slug),
+    store.listProposals(mentor.slug),
   ]);
+  const openProposals = proposals.filter((x) => x.status === "requested");
+  const busyTimes = new Set(bookings.filter((b) => b.status === "requested" || b.status === "confirmed").map((b) => `${b.date}-${b.hour}`));
   const today = todayKST();
   const pending = bookings.filter((b) => b.status === "requested");
   const upcoming = bookings.filter((b) => b.status === "confirmed" && b.date >= today);
@@ -108,6 +113,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <SchedulePasswordForm key={mentor.slug} mentor={mentor.slug} configured={Boolean(passwordHash)} />
       </section>
 
+      <section className="motion-surface mt-4 p-5 sm:p-6">
+        <h2 className="text-lg font-black">{mentor.name} 멘토 진행 정보</h2>
+        <p className="mt-1 text-sm text-mute">
+          대면은 만날 장소, 비대면은 접속 링크를 등록해 두세요. 신청에 자동으로 붙고, 확정되면 멘티가 신청 상태 페이지와 메일에서 확인합니다. 예약마다 확정할 때 바꿀 수도 있습니다.
+        </p>
+        <MeetingDefaultsForm key={mentor.slug} mentor={mentor.slug} defaults={defaults} />
+      </section>
+
       {/* 확인 대기 */}
       <section className="mt-8">
         <h2 className="flex items-center gap-2 text-lg font-black">
@@ -118,7 +131,24 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         ) : (
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {pending.map((b) => (
-              <BookingCard key={b.id} b={b} actionable />
+              <BookingCard key={b.id} b={b} defaults={defaults} actionable />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 역제안 */}
+      <section className="mt-10">
+        <h2 className="flex items-center gap-2 text-lg font-black">
+          멘티 역제안 <span className="rounded-full bg-[#7454f0] px-2.5 py-0.5 text-sm text-white">{openProposals.length}</span>
+        </h2>
+        <p className="mt-1 text-sm text-mute">열린 시간이 맞지 않는 멘티가 원하는 시간을 제안했습니다. 하나를 고르면 그 시간이 열리고 바로 예약이 확정됩니다.</p>
+        {openProposals.length === 0 ? (
+          <p className="mt-3 rounded-2xl bg-white px-4 py-6 text-center text-sm text-mute">새 역제안이 없습니다.</p>
+        ) : (
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+            {openProposals.map((x) => (
+              <ProposalCard key={x.id} x={x} busyTimes={busyTimes} today={today} />
             ))}
           </div>
         )}
@@ -132,7 +162,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         ) : (
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {upcoming.map((b) => (
-              <BookingCard key={b.id} b={b} cancellable />
+              <BookingCard key={b.id} b={b} defaults={defaults} cancellable />
             ))}
           </div>
         )}
@@ -171,7 +201,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   );
 }
 
-function BookingCard({ b, actionable, cancellable }: { b: Booking; actionable?: boolean; cancellable?: boolean }) {
+function BookingCard({ b, defaults, actionable, cancellable }: { b: Booking; defaults: MeetingDefaults; actionable?: boolean; cancellable?: boolean }) {
   return (
     <div className="motion-surface p-4">
       <div className="flex items-start justify-between gap-3">
@@ -193,7 +223,7 @@ function BookingCard({ b, actionable, cancellable }: { b: Booking; actionable?: 
       {(actionable || cancellable) && (
         <form className="mt-3 space-y-2">
           <input type="hidden" name="id" value={b.id} />
-          <MeetingDetailFields b={b} />
+          <MeetingDetailFields b={b} defaults={defaults} />
           <textarea
             name="note"
             rows={2}
@@ -232,27 +262,79 @@ function BookingCard({ b, actionable, cancellable }: { b: Booking; actionable?: 
 const DETAIL_INPUT = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
 
 /** 대면이면 장소, 비대면이면 접속 링크. 방식 협의면 둘 다 선택 입력 */
-function MeetingDetailFields({ b }: { b: Booking }) {
+function MeetingDetailFields({ b, defaults }: { b: Booking; defaults: MeetingDefaults }) {
   const place = b.meeting_mode !== "remote";
   const link = b.meeting_mode !== "in_person";
   const required = b.meeting_mode !== null;
   return (
     <div className="grid gap-2 rounded-xl border border-planet/25 bg-sky-0 p-3">
       <p className="text-xs font-bold text-planet-ink">
-        멘티에게 보낼 진행 정보 {required ? <span className="font-semibold text-mute">· 확정하려면 필수</span> : <span className="font-semibold text-mute">· 방식 협의 (선택)</span>}
+        이 예약의 진행 정보 {required ? <span className="font-semibold text-mute">· 확정하려면 필수</span> : <span className="font-semibold text-mute">· 방식 협의 (선택)</span>}
       </p>
       {place && (
         <label className="block text-xs font-bold">
           대면 장소
-          <input name="place" required={b.meeting_mode === "in_person"} maxLength={300} defaultValue={b.meeting_place} placeholder="예: 서울 강남구 테헤란로 ○○ 3층 회의실" className={DETAIL_INPUT} />
+          <input name="place" required={b.meeting_mode === "in_person"} maxLength={300} defaultValue={b.meeting_place || (b.meeting_mode === "in_person" ? defaults.place : "")} placeholder="예: 서울 강남구 테헤란로 ○○ 3층 회의실" className={DETAIL_INPUT} />
         </label>
       )}
       {link && (
         <label className="block text-xs font-bold">
           비대면 접속 링크
-          <input name="link" type="url" required={b.meeting_mode === "remote"} maxLength={500} defaultValue={b.meeting_link} placeholder="https://zoom.us/j/… 또는 https://meet.google.com/…" className={DETAIL_INPUT} />
+          <input name="link" type="url" required={b.meeting_mode === "remote"} maxLength={500} defaultValue={b.meeting_link || (b.meeting_mode === "remote" ? defaults.link : "")} placeholder="https://zoom.us/j/… 또는 https://meet.google.com/…" className={DETAIL_INPUT} />
         </label>
       )}
+    </div>
+  );
+}
+
+/** 역제안 카드: 후보 중 하나를 골라 확정하거나 거절 */
+function ProposalCard({ x, busyTimes, today }: { x: Proposal; busyTimes: Set<string>; today: string }) {
+  const usable = x.options.map((o) => o.date >= today && !busyTimes.has(`${o.date}-${o.hour}`));
+  return (
+    <div className="motion-surface border-t-4 border-t-[#7454f0] p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-[#f0e8ff] px-2 py-0.5 text-[11px] font-bold text-[#4f30b8]">역제안</span>
+            <MeetingModeBadge mode={x.meeting_mode} />
+          </div>
+          <p className="mt-1 text-lg font-black">
+            {x.org} <span className="text-sm font-bold text-mute">{x.name}</span>
+          </p>
+          <p className="text-xs text-mute">
+            {x.phone} · {x.email}
+          </p>
+        </div>
+      </div>
+      {x.message && <p className="mt-3 whitespace-pre-wrap rounded-xl bg-sky-0 p-3 text-sm">{x.message}</p>}
+      <form className="mt-3 space-y-2">
+        <input type="hidden" name="id" value={x.id} />
+        <fieldset>
+          <legend className="text-xs font-bold text-mute">제안된 시간 (하나를 고르세요)</legend>
+          <div className="mt-1.5 grid gap-1.5">
+            {x.options.map((o, i) => (
+              <label
+                key={`${o.date}-${o.hour}`}
+                className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-sm ${usable[i] ? "cursor-pointer border-ink/10 bg-white has-[:checked]:border-[#7454f0] has-[:checked]:bg-[#f0e8ff]" : "border-ink/5 bg-sky-0 text-mute line-through"}`}
+              >
+                <input type="radio" name="choice" value={i} required disabled={!usable[i]} className="size-4 accent-[#7454f0]" />
+                <span className="font-mono text-xs font-semibold text-[#4f30b8]">{i + 1}안</span>
+                <b>{dateLabel(o.date)}</b> {slotLabel(o.hour)}
+                {!usable[i] && <span className="ml-auto text-[11px] font-bold no-underline">이미 예약됨</span>}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <textarea name="note" rows={2} placeholder="멘티에게 보낼 메모 (선택)" className="w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink" />
+        <div className="flex gap-2">
+          <button formAction={acceptProposal} disabled={!usable.some(Boolean)} className="flex-1 rounded-full bg-[#7454f0] py-2 text-sm font-bold text-white hover:bg-[#5b3fd0] disabled:opacity-50">
+            고른 시간으로 확정
+          </button>
+          <button formAction={declineProposal} formNoValidate className="flex-1 rounded-full border border-ink/15 bg-white py-2 text-sm font-bold text-mute hover:text-ink">
+            거절 (다시 제안 요청)
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

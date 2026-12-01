@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getStore } from "@/lib/mentoring/store";
-import { STATUS_LABEL, dateLabel, slotLabel } from "@/lib/mentoring/config";
+import { PROPOSAL_STATUS_LABEL, STATUS_LABEL, dateLabel, slotLabel, type Proposal } from "@/lib/mentoring/config";
 import { MeetingModeBadge } from "../../MeetingModeBadge";
 import { defaultMentor, findMentor } from "@/content/mentors";
+import { mentorSheetPath } from "@/lib/mentoring/access";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "멘토링 신청 상태 | 온에어플래닛", robots: { index: false, follow: false } };
@@ -15,7 +16,13 @@ export default async function RequestStatusPage({ params }: { params: Promise<{ 
   const { token } = await params;
   const store = getStore();
   const b = store ? await store.getBookingByToken(token) : null;
-  if (!b) notFound();
+  if (!b) {
+    // 역제안 확인 링크
+    const p = store ? await store.getProposalByToken(token) : null;
+    if (!p) notFound();
+    if (p.status === "accepted" && p.booking_token) redirect(`/mentoring/request/${p.booking_token}`);
+    return <ProposalStatusView p={p} />;
+  }
   const mentor = findMentor(b.mentor) ?? defaultMentor;
 
   const step = b.status === "confirmed" ? 3 : b.status === "requested" ? 1 : 0;
@@ -99,12 +106,57 @@ export default async function RequestStatusPage({ params }: { params: Promise<{ 
             </div>
           )}
 
-          <Link href={`/mentoring/schedule?mentor=${mentor.slug}`} className="mt-6 inline-block text-sm font-bold text-planet-ink underline underline-offset-4">
+          <Link href={mentorSheetPath(mentor.slug, "schedule")} className="mt-6 inline-block text-sm font-bold text-planet-ink underline underline-offset-4">
             멘토링 일정 보기
           </Link>
         </div>
       </section>
       <p className="mt-3 text-center text-xs text-mute">이 페이지 주소는 신청하신 분만 아는 확인 링크입니다. 다른 사람과 공유하지 마세요.</p>
+    </main>
+  );
+}
+
+function ProposalStatusView({ p }: { p: Proposal }) {
+  const mentor = findMentor(p.mentor) ?? defaultMentor;
+  const declined = p.status === "declined";
+  return (
+    <main className="mx-auto max-w-2xl px-5 pt-10 md:px-8">
+      <section className="motion-surface overflow-hidden">
+        <div className="holo relative flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
+          <span className="font-display text-5xl leading-none text-white/90">PROPOSAL</span>
+          <span className="dots absolute inset-0 opacity-40" />
+        </div>
+        <div className="p-6 md:p-8">
+          <p className="motion-kicker">시간 역제안 상태</p>
+          <p className={`mt-2 inline-block rounded-full px-3 py-1 text-sm font-black ${declined ? "bg-[#fdecec] text-[#b33d3d]" : "bg-[#f0e8ff] text-[#4f30b8]"}`}>{PROPOSAL_STATUS_LABEL[p.status]}</p>
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-mute">
+            <b className="text-ink">{mentor.name} 멘토</b> · {p.name} · {p.org} <MeetingModeBadge mode={p.meeting_mode} />
+          </p>
+          <ol className="mt-5 space-y-2">
+            {p.options.map((o, i) => (
+              <li key={`${o.date}-${o.hour}`} className="flex items-center gap-3 rounded-xl border border-ink/10 bg-white px-4 py-2.5">
+                <span className="font-mono text-xs font-semibold text-[#4f30b8]">{i + 1}안</span>
+                <b>{dateLabel(o.date)}</b>
+                <span className="font-mono text-sm text-planet-ink">{slotLabel(o.hour)}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-5 text-sm leading-relaxed text-mute">
+            {declined ? "제안하신 시간에는 진행이 어렵습니다. 멘토링 일정에서 열린 시간을 고르거나 다른 시간을 다시 제안해 주세요." : `멘토가 이 중 한 시간을 고르면 예약이 확정되고 ${p.email}로 알려 드립니다.`}
+          </p>
+          {p.mentor_note && <p className="mt-4 whitespace-pre-wrap rounded-xl bg-sky-0 p-4 text-sm">{p.mentor_note}</p>}
+          {p.message && (
+            <div className="mt-6 border-t border-ink/10 pt-4">
+              <p className="motion-kicker">제안 내용</p>
+              <p className="mt-1 whitespace-pre-wrap text-sm text-mute">{p.message}</p>
+            </div>
+          )}
+          <Link href={mentorSheetPath(mentor.slug, "schedule")} className="mt-6 inline-block text-sm font-bold text-planet-ink underline underline-offset-4">
+            멘토링 일정 보기
+          </Link>
+        </div>
+      </section>
+      <p className="mt-3 text-center text-xs text-mute">이 페이지 주소는 제안하신 분만 아는 확인 링크입니다. 다른 사람과 공유하지 마세요.</p>
     </main>
   );
 }

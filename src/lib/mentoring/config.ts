@@ -66,6 +66,10 @@ export type Booking = {
   decided_at: string | null;
 };
 
+/** 멘토가 멘토 관리에서 등록하는 진행 정보: 대면 장소, 비대면 접속 링크 */
+export type MeetingDefaults = { place: string; link: string };
+export const EMPTY_MEETING_DEFAULTS: MeetingDefaults = { place: "", link: "" };
+
 /** 접속 링크는 http(s) 주소만 받는다. 아니면 빈 문자열 */
 export function safeMeetingLink(value: string) {
   try {
@@ -75,6 +79,34 @@ export function safeMeetingLink(value: string) {
     return "";
   }
 }
+
+/** 멘티의 역제안: 열린 시간이 맞지 않을 때 원하는 시간을 최대 3개 제안한다 */
+export const MAX_PROPOSAL_OPTIONS = 3;
+export type ProposalOption = { date: string; hour: number };
+export type ProposalStatus = "requested" | "accepted" | "declined";
+export const PROPOSAL_STATUS_LABEL: Record<ProposalStatus, string> = {
+  requested: "역제안 접수 · 멘토 확인 중",
+  accepted: "역제안 수락 · 예약 확정",
+  declined: "역제안 조정 필요",
+};
+export type Proposal = {
+  id: string;
+  token: string;
+  mentor: string;
+  options: ProposalOption[];
+  meeting_mode: MeetingMode | null;
+  name: string;
+  org: string;
+  email: string;
+  phone: string;
+  message: string;
+  status: ProposalStatus;
+  mentor_note: string;
+  /** 수락되면 만들어진 예약의 확인 링크 */
+  booking_token: string | null;
+  created_at: string;
+  decided_at: string | null;
+};
 
 export type SlotState = "open" | "pending" | "booked";
 export type Slot = { date: string; hour: number; state: SlotState; modes: MeetingMode[] };
