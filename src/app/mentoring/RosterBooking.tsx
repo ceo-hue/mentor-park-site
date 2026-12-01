@@ -51,7 +51,7 @@ export function RosterBooking({
     return (
       <section className="rounded-3xl border border-[#cae5d8] bg-white p-6 sm:p-8">
         <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-[#1d6a45]">BOOKED · 신청 완료</p>
-        <h2 className="mt-1 text-2xl font-black tracking-tight">{person !== null && names[person]}님, 신청이 완료되었습니다</h2>
+        <h2 className="mt-1 text-2xl font-black tracking-tight">{person !== null && names[person]} 대표님, 신청이 완료되었습니다</h2>
         <ul className="mt-4 grid gap-2">
           {state.booked.map((b) => {
             const p = plan.find((x) => x.no === b.no)!;
@@ -132,7 +132,7 @@ export function RosterBooking({
       {person !== null && (
         <section className="rounded-3xl border border-ink/10 bg-white p-4 sm:p-6">
           <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-planet-ink">STEP 02 · 회차별 시간 선택</p>
-          <h2 className="mt-1 text-xl font-black tracking-tight">{names[person]}님, 원하는 시간을 골라 주세요</h2>
+          <h2 className="mt-1 text-xl font-black tracking-tight">{names[person]} 대표님, 원하는 시간을 골라 주세요</h2>
           <div className="mt-4 grid gap-3 lg:grid-cols-2">
             {plan.map((p, k) => {
               const already = mine.find((b) => b.no === p.no);

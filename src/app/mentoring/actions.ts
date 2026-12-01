@@ -749,7 +749,7 @@ export async function saveRoster(_prev: FormState, form: FormData): Promise<Form
     (await store.listBookings(project.mentor)).filter((b) => b.project === project.id && (b.status === "requested" || b.status === "confirmed")).map((b) => teamKey(b.email))
   );
   const missing = (project.roster ?? []).filter((r) => booked.has(teamKey(r.email)) && !seen.has(teamKey(r.email)));
-  if (missing.length) return { error: `이미 신청한 ${missing.map((r) => r.name).join(", ")}님은 명단에서 빼거나 이메일을 바꿀 수 없습니다. 먼저 신청을 취소해 주세요.` };
+  if (missing.length) return { error: `이미 신청한 ${missing.map((r) => r.name).join(", ")} 대표님은 명단에서 빼거나 이메일을 바꿀 수 없습니다. 먼저 신청을 취소해 주세요.` };
   await store.updateProject(project.id, { roster: roster.length ? roster : null }, scope);
   revalidateMentoring();
   return { ok: true };
