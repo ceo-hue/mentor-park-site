@@ -20,7 +20,8 @@ async function smtp() {
       host: process.env.SMTP_HOST || "smtp.gmail.com",
       port: 465,
       secure: true,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      // 구글 앱 비밀번호는 "abcd efgh ijkl mnop"처럼 띄어 보여 주므로 공백을 지운다
+      auth: { user: process.env.SMTP_USER?.trim(), pass: process.env.SMTP_PASS?.replace(/\s+/g, "") },
     });
   }
   return transport;
