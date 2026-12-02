@@ -279,7 +279,7 @@ export function mailReceived(b: Booking, statusUrl: string, project?: ProjectTex
   return send(b.email, c.subject, wrap(b, `${c.lead}${bookingCard(b)}${button(statusUrl, "신청 상태 확인하기")}`, { title: c.title, sub: c.sub }), [], mentorOf(b).email);
 }
 
-/** 확정 또는 거절 → 멘티에게 (updated: 확정 뒤 장소·링크가 바뀐 경우) */
+/** 확정 또는 거절 → 멘티에게 (updated: 확정된 예약을 멘토가 최종 확인하고 진행 정보와 함께 다시 안내) */
 export function mailDecision(b: Booking, statusUrl: string, updated = false, project?: ProjectText) {
   const kind: MailKind = b.status === "confirmed" ? (updated ? "updated" : "confirmed") : "declined";
   const c = composed(kind, project, bookingVars(b, project));

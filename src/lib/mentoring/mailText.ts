@@ -13,7 +13,7 @@ export const MAIL_KINDS: { kind: MailKind; label: string; when: string; fixed: s
   { kind: "invite", label: "참가 안내", when: "멘토 관리에서 '참가자에게 안내 메일'을 보낼 때", fixed: "회차 카드 · 신청 버튼과 비밀번호 · QR · 신청 방법" },
   { kind: "received", label: "신청 접수", when: "멘토 확인이 필요한 신청이 들어왔을 때 (멘티에게)", fixed: "신청 일정 카드 · 신청 상태 버튼" },
   { kind: "confirmed", label: "예약 확정", when: "멘토가 확정했거나 즉시 확정 신청을 했을 때", fixed: "일정 카드(일시·회차·방식·장소·접속 링크) · 멘토 메모 · 상태 버튼" },
-  { kind: "updated", label: "진행 정보 변경", when: "확정된 예약의 장소·링크·메모를 바꿨을 때", fixed: "일정 카드 · 멘토 메모 · 상태 버튼" },
+  { kind: "updated", label: "일정 최종 확인", when: "확정된 예약에서 멘토가 '일정 최종 확인 · 멘티에게 안내'를 눌렀을 때", fixed: "일정 카드(일시·회차·방식·장소·접속 링크) · 멘토 메모 · 상태 버튼" },
   { kind: "declined", label: "일정 조정", when: "멘토가 신청을 거절했을 때", fixed: "신청했던 일정 · 멘토 메모 · 상태 버튼" },
   { kind: "proposal_received", label: "역제안 접수", when: "멘티가 다른 시간을 제안했을 때 (멘티에게)", fixed: "제안한 시간 목록 · 상태 버튼" },
   { kind: "proposal_declined", label: "역제안 조정", when: "멘토가 역제안을 거절했을 때", fixed: "제안했던 시간 목록 · 멘토 메모 · 상태 버튼" },
@@ -56,11 +56,11 @@ export const DEFAULT_MAIL: Record<MailKind, MailText> = {
     body: "신청하신 멘토링 일정이 확정되었습니다. 아래 일정을 확인해 주세요.\n일정 변경이 필요하면 이 메일에 회신해 주세요.",
   },
   updated: {
-    subject: "[온에어플래닛] {프로젝트} 멘토링 진행 정보가 바뀌었습니다 · {일시}",
-    title: "진행 정보가 바뀌었습니다",
+    subject: "[온에어플래닛] {멘토} 멘토가 멘토링 일정을 최종 확인했습니다 · {일시}",
+    title: "멘토가 일정을 최종 확인했습니다",
     sub: "{프로젝트} · {멘토} 멘토",
     greeting: "{이름} 대표님, 안녕하세요.",
-    body: "확정된 멘토링의 진행 정보가 바뀌었습니다. 바뀐 내용을 아래에서 확인해 주세요.",
+    body: "{멘토} 멘토가 아래 멘토링 일정을 최종 확인했습니다.\n일시와 진행 방법(장소 또는 접속 링크)을 확인해 주세요. 멘토링 때 뵙겠습니다.\n일정 변경이 필요하면 이 메일에 회신해 주세요.",
   },
   declined: {
     subject: "[온에어플래닛] 멘토링 일정 조정이 필요합니다",

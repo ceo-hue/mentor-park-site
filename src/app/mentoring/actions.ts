@@ -212,7 +212,7 @@ export async function saveMeetingDefaults(_prev: FormState, form: FormData): Pro
 
 export type NotifyState = FormState & { message?: string };
 
-/** 확정된 예약의 장소·접속 링크·메모를 고친다 → 멘티에게 다시 알린다 (결과를 화면에 알려 준다) */
+/** 확정된 예약의 장소·접속 링크·메모를 저장하고, 멘토가 일정을 최종 확인했다고 멘티에게 안내한다 (결과를 화면에 알려 준다) */
 export async function saveMeetingDetails(_prev: NotifyState, form: FormData): Promise<NotifyState> {
   const access = await managementAccess();
   if (!access) return { error: "로그인이 풀렸습니다. 새로고침한 뒤 다시 로그인해 주세요." };
@@ -233,7 +233,7 @@ export async function saveMeetingDetails(_prev: NotifyState, form: FormData): Pr
   if (!mailEnabled()) return { ok: true, message: "저장했습니다. 메일 발송 설정이 없어 메일은 보내지 않았습니다." };
   const sent = await mailDecision(updated, `${await baseUrl()}/mentoring/request/${updated.token}`, true, await projectFor(store, updated.mentor, updated.project));
   return sent
-    ? { ok: true, message: `${updated.name} 대표님(${updated.email})께 진행 안내 메일을 보냈습니다.` }
+    ? { ok: true, message: `${updated.name} 대표님(${updated.email})께 일정 최종 확인 메일을 보냈습니다.` }
     : { error: "저장은 했지만 메일을 보내지 못했습니다. 잠시 후 다시 눌러 주세요." };
 }
 
