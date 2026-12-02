@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getStore } from "@/lib/mentoring/store";
 import { adminEnabled, managementAccess } from "@/lib/mentoring/auth";
 import { STATUS_LABEL, dateLabel, slotLabel, todayKST, type Booking, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
-import { acceptProposal, confirmBooking, declineBooking, declineProposal, managementLogout } from "../actions";
+import { acceptProposal, confirmBooking, declineBooking, declineProposal, managementLogout, markFinalNotified } from "../actions";
 import { CancelButton, NotifyButton } from "./NotifyButton";
 import { LoginForm } from "./LoginForm";
 import { MeetingDefaultsForm } from "./MeetingDefaultsForm";
@@ -74,6 +74,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const newInquiries = inquiries?.filter((inquiry) => inquiry.status === "requested").length ?? 0;
   const today = todayKST();
   const pending = bookings.filter((b) => b.status === "requested");
+  const toNotify = bookings.filter((b) => b.status === "confirmed" && b.date >= today && !b.final_notified_at).length;
 
   return (
     <Shell>
@@ -107,7 +108,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         })}
       </nav>}
 
-      <ManagementNav view={view} mentor={mentor.slug} pending={pending.length + openProposals.length} inquiries={newInquiries} />
+      <ManagementNav view={view} mentor={mentor.slug} pending={pending.length + openProposals.length + toNotify} inquiries={newInquiries} />
       <div className="mt-5 sm:mt-6">
         <AvailabilityCalendar
           key={`availability-${mentor.slug}`}
@@ -154,6 +155,9 @@ function RequestsPanel({ bookings, pending, proposals, projects, defaults, today
   const projectById = new Map(projects.map((x) => [x.id, x]));
   const busyTimes = new Set(bookings.filter((b) => b.status === "requested" || b.status === "confirmed").map((b) => `${b.date}-${b.hour}`));
   const upcoming = bookings.filter((b) => b.status === "confirmed" && b.date >= today);
+  // 최종 안내 전: 새로 들어온 것부터 / 안내 완료: 일정 순서대로
+  const notYet = upcoming.filter((b) => !b.final_notified_at).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const notified = upcoming.filter((b) => b.final_notified_at);
   const past = bookings.filter((b) => b.status !== "requested" && (b.status !== "confirmed" || b.date < today));
 
   return (
@@ -189,18 +193,39 @@ function RequestsPanel({ bookings, pending, proposals, projects, defaults, today
         )}
       </section>
 
-      <details className="motion-surface col-span-full min-w-0 px-4 py-3 sm:px-5">
-        <summary className="cursor-pointer py-1 text-base font-bold">확정된 일정 ({upcoming.length})</summary>
+      <section className="col-span-full min-w-0 rounded-3xl border border-ink/10 bg-white/80 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-black">확정된 일정 <span className="text-mute">{upcoming.length}</span></h2>
+          <span className={`rounded-full px-2.5 py-0.5 text-xs font-black ${notYet.length ? "bg-[#fff5e4] text-[#865510]" : "bg-sky-0 text-mute"}`}>최종 안내 전 {notYet.length}</span>
+          <span className="rounded-full bg-[#e7f6ee] px-2.5 py-0.5 text-xs font-black text-[#1d6a45]">안내 완료 {notified.length}</span>
+        </div>
+        <p className="mt-1 text-sm text-mute">새로 확정된 일정은 &lsquo;최종 안내 전&rsquo;에 쌓입니다. &lsquo;일정 최종 확인 · 멘티에게 안내&rsquo;를 보내면 &lsquo;안내 완료&rsquo;로 옮겨집니다.</p>
         {upcoming.length === 0 ? (
-          <p className="mt-2 text-sm text-mute">확정된 일정이 없습니다.</p>
+          <p className="mt-3 text-sm text-mute">확정된 일정이 없습니다.</p>
         ) : (
-          <div className="mt-3 grid gap-3 md:grid-cols-2">
-            {upcoming.map((b) => (
-              <BookingCard key={b.id} b={b} defaults={defaults} project={b.project ? projectById.get(b.project) : undefined} cancellable />
-            ))}
-          </div>
+          <>
+            {notYet.length > 0 ? (
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                {notYet.map((b) => (
+                  <BookingCard key={b.id} b={b} defaults={defaults} project={b.project ? projectById.get(b.project) : undefined} cancellable />
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 rounded-xl bg-[#e7f6ee] px-3 py-2 text-sm font-semibold text-[#1d6a45]">✓ 모든 확정 일정에 최종 안내를 보냈습니다.</p>
+            )}
+            {notified.length > 0 && (
+              <details className="mt-4 border-t border-ink/10 pt-3">
+                <summary className="cursor-pointer py-1 text-base font-bold">안내 완료 ({notified.length})</summary>
+                <div className="mt-3 grid gap-3 md:grid-cols-2">
+                  {notified.map((b) => (
+                    <BookingCard key={b.id} b={b} defaults={defaults} project={b.project ? projectById.get(b.project) : undefined} cancellable />
+                  ))}
+                </div>
+              </details>
+            )}
+          </>
         )}
-      </details>
+      </section>
 
       <details className="motion-surface col-span-full min-w-0 px-4 py-3 sm:px-5">
         <summary className="cursor-pointer py-1 text-base font-bold">지난 기록 ({past.length})</summary>
@@ -236,6 +261,9 @@ function ProjectChip({ project, session }: { project?: Project; session?: number
   );
 }
 
+const stampFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+const stamp = (iso: string) => stampFormat.format(new Date(iso));
+
 function BookingCard({ b, defaults, project, actionable, cancellable }: { b: Booking; defaults: MeetingDefaults; project?: Project; actionable?: boolean; cancellable?: boolean }) {
   return (
     <div className="motion-surface p-4">
@@ -252,9 +280,20 @@ function BookingCard({ b, defaults, project, actionable, cancellable }: { b: Boo
           <p className="text-xs text-mute">
             {b.phone} · {b.email}
           </p>
+          <p className="mt-0.5 text-[11px] text-mute">신청 {stamp(b.created_at)}</p>
         </div>
         <span className="shrink-0 rounded-full bg-sky-1 px-2.5 py-0.5 text-[11px] font-bold text-planet-ink">{STATUS_LABEL[b.status]}</span>
       </div>
+      {cancellable && (
+        <form action={markFinalNotified} className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold ${b.final_notified_at ? "bg-[#e7f6ee] text-[#1d6a45]" : "bg-[#fff5e4] text-[#865510]"}`}>
+          <input type="hidden" name="id" value={b.id} />
+          <input type="hidden" name="done" value={b.final_notified_at ? "0" : "1"} />
+          <span>{b.final_notified_at ? `✓ 최종 안내 완료 · ${stamp(b.final_notified_at)}` : "● 최종 안내 전 · 아직 일정 최종 확인 메일을 보내지 않았습니다"}</span>
+          <button type="submit" className="rounded-full border border-current/30 bg-white/70 px-2.5 py-1 text-[11px] font-bold hover:bg-white">
+            {b.final_notified_at ? "안내 전으로 되돌리기" : "메일 없이 완료 표시"}
+          </button>
+        </form>
+      )}
       {b.message && <p className="mt-3 whitespace-pre-wrap rounded-xl bg-sky-0 p-3 text-sm">{b.message}</p>}
       {(actionable || cancellable) && (
         <form className="mt-3 space-y-2">

@@ -71,6 +71,8 @@ export type Booking = {
   session_done: boolean;
   created_at: string;
   decided_at: string | null;
+  /** 멘토가 '일정 최종 확인' 안내를 보낸 시각 (보내지 않았으면 null) */
+  final_notified_at?: string | null;
 };
 
 /** 멘토링 프로젝트: 팀마다 정해진 회차를 진행하고, 멘토가 끝나면 완료한다 */

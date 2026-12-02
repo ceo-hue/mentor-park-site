@@ -48,7 +48,7 @@ type Store = {
     input: Omit<Booking, "id" | "token" | "status" | "mentor_note" | "meeting_place" | "meeting_link" | "project" | "session_no" | "session_done" | "created_at" | "decided_at"> &
       Partial<Pick<Booking, "meeting_place" | "meeting_link" | "project" | "session_no">>
   ): Promise<Booking>;
-  updateBooking(id: string, patch: Partial<Pick<Booking, "status" | "mentor_note" | "meeting_place" | "meeting_link" | "session_done" | "decided_at">>, mentor?: string): Promise<Booking | null>;
+  updateBooking(id: string, patch: Partial<Pick<Booking, "status" | "mentor_note" | "meeting_place" | "meeting_link" | "session_done" | "decided_at" | "final_notified_at">>, mentor?: string): Promise<Booking | null>;
 };
 
 const SEED_MENTOR = "park-yonggeun";
@@ -62,6 +62,7 @@ const withDetails = (b: Booking): Booking => ({
   project: b.project ?? null,
   session_no: b.session_no ?? null,
   session_done: b.session_done ?? false,
+  final_notified_at: b.final_notified_at ?? null,
 });
 const newProjectId = () => `p${randomBytes(4).toString("hex")}`;
 

@@ -238,9 +238,21 @@ export async function saveMeetingDetails(_prev: NotifyState, form: FormData): Pr
   if (updated.status !== "confirmed") return { ok: true, message: "저장했습니다. 확정된 예약이 아니라 메일은 보내지 않았습니다." };
   if (!mailEnabled()) return { ok: true, message: "저장했습니다. 메일 발송 설정이 없어 메일은 보내지 않았습니다." };
   const sent = await mailDecision(updated, `${await baseUrl()}/mentoring/request/${updated.token}`, true, await projectFor(store, updated.mentor, updated.project));
-  return sent
-    ? { ok: true, message: `${updated.name} 대표님(${updated.email})께 일정 최종 확인 메일을 보냈습니다.` }
-    : { error: "저장은 했지만 메일을 보내지 못했습니다. 잠시 후 다시 눌러 주세요." };
+  if (!sent) return { error: "저장은 했지만 메일을 보내지 못했습니다. 잠시 후 다시 눌러 주세요." };
+  // 보낸 시각을 남겨 신청 관리에서 '안내 완료'로 보이게 한다
+  await store.updateBooking(updated.id, { final_notified_at: new Date().toISOString() }, access.role === "mentor" ? access.mentor.slug : undefined).catch((e) => console.error(e));
+  revalidatePath("/mentoring/admin");
+  return { ok: true, message: `${updated.name} 대표님(${updated.email})께 일정 최종 확인 메일을 보냈습니다.` };
+}
+
+/** 멘토 관리: 메일 없이 '안내 완료'로 표시하거나 되돌린다 (따로 연락했거나, 기록 전에 이미 보낸 경우) */
+export async function markFinalNotified(form: FormData) {
+  const access = await managementAccess();
+  const store = getStore();
+  if (!access || !store) return;
+  const done = form.get("done") === "1";
+  await store.updateBooking(str(form, "id", 60), { final_notified_at: done ? new Date().toISOString() : null }, access.role === "mentor" ? access.mentor.slug : undefined);
+  revalidatePath("/mentoring/admin");
 }
 
 function isAvailabilitySettings(value: unknown): value is AvailabilitySettings | null {
