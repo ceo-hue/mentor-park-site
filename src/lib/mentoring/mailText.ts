@@ -3,7 +3,7 @@
  * {이름} 같은 자리표시는 보낼 때 실제 값으로 바뀐다.
  */
 
-export type MailKind = "invite" | "received" | "confirmed" | "updated" | "declined" | "proposal_received" | "proposal_declined";
+export type MailKind = "invite" | "received" | "confirmed" | "updated" | "declined" | "cancelled" | "proposal_received" | "proposal_declined";
 
 /** 편집할 수 있는 칸: 제목(메일 제목줄), 큰 제목, 부제, 인사, 본문 */
 export type MailText = { subject: string; title: string; sub: string; greeting: string; body: string };
@@ -14,7 +14,8 @@ export const MAIL_KINDS: { kind: MailKind; label: string; when: string; fixed: s
   { kind: "received", label: "신청 접수", when: "멘토 확인이 필요한 신청이 들어왔을 때 (멘티에게)", fixed: "신청 일정 카드 · 신청 상태 버튼" },
   { kind: "confirmed", label: "예약 확정", when: "멘토가 확정했거나 즉시 확정 신청을 했을 때", fixed: "일정 카드(일시·회차·방식·장소·접속 링크) · 멘토 메모 · 상태 버튼" },
   { kind: "updated", label: "일정 최종 확인", when: "확정된 예약에서 멘토가 '일정 최종 확인 · 멘티에게 안내'를 눌렀을 때", fixed: "일정 카드(일시·회차·방식·장소·접속 링크) · 멘토 메모 · 상태 버튼" },
-  { kind: "declined", label: "일정 조정", when: "멘토가 신청을 거절했을 때", fixed: "신청했던 일정 · 멘토 메모 · 상태 버튼" },
+  { kind: "declined", label: "일정 조정", when: "멘토가 신청을 거절했을 때", fixed: "신청했던 일정 · 멘토 메모 · 다른 시간 고르기 버튼" },
+  { kind: "cancelled", label: "일정 취소", when: "멘토가 확정된 예약을 '예약 취소'로 취소했을 때", fixed: "취소된 일정 · 멘토 메모 · 다른 시간 고르기 버튼" },
   { kind: "proposal_received", label: "역제안 접수", when: "멘티가 다른 시간을 제안했을 때 (멘티에게)", fixed: "제안한 시간 목록 · 상태 버튼" },
   { kind: "proposal_declined", label: "역제안 조정", when: "멘토가 역제안을 거절했을 때", fixed: "제안했던 시간 목록 · 멘토 메모 · 상태 버튼" },
 ];
@@ -68,6 +69,13 @@ export const DEFAULT_MAIL: Record<MailKind, MailText> = {
     sub: "{프로젝트} · {멘토} 멘토",
     greeting: "{이름} 대표님, 안녕하세요.",
     body: "신청하신 시간에는 진행이 어렵습니다.\n신청 페이지에서 다른 가능한 시간을 골라 다시 신청해 주세요.",
+  },
+  cancelled: {
+    subject: "[온에어플래닛] 멘토링 일정이 취소되었습니다 · {일시}",
+    title: "멘토링 일정이 취소되었습니다",
+    sub: "{프로젝트} · {멘토} 멘토",
+    greeting: "{이름} 대표님, 안녕하세요.",
+    body: "확정되었던 아래 멘토링 일정이 취소되었습니다. 불편을 드려 죄송합니다.\n신청 페이지에서 다른 가능한 시간을 골라 다시 신청해 주세요.\n궁금한 점은 이 메일에 회신해 주세요.",
   },
   proposal_received: {
     subject: "[온에어플래닛] {멘토} 멘토에게 시간 제안이 전달되었습니다",

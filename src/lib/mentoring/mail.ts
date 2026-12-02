@@ -279,12 +279,13 @@ export function mailReceived(b: Booking, statusUrl: string, project?: ProjectTex
   return send(b.email, c.subject, wrap(b, `${c.lead}${bookingCard(b)}${button(statusUrl, "신청 상태 확인하기")}`, { title: c.title, sub: c.sub }), [], mentorOf(b).email);
 }
 
-/** 확정 또는 거절 → 멘티에게 (updated: 확정된 예약을 멘토가 최종 확인하고 진행 정보와 함께 다시 안내) */
-export function mailDecision(b: Booking, statusUrl: string, updated = false, project?: ProjectText) {
-  const kind: MailKind = b.status === "confirmed" ? (updated ? "updated" : "confirmed") : "declined";
+/** 확정·거절·취소 → 멘티에게 (updated: 확정된 예약을 멘토가 최종 확인하고 진행 정보와 함께 다시 안내) */
+export function mailDecision(b: Booking, url: string, updated = false, project?: ProjectText) {
+  const kind: MailKind = b.status === "confirmed" ? (updated ? "updated" : "confirmed") : b.status === "cancelled" ? "cancelled" : "declined";
   const c = composed(kind, project, bookingVars(b, project));
-  const body = `${c.lead}${bookingCard(b)}${noteBox(b.mentor_note)}${button(statusUrl, kind === "declined" ? "다른 시간 고르기" : "신청 상태 확인하기")}`;
-  return send(b.email, c.subject, wrap(b, body, { word: kind === "declined" ? "MENTORING" : "MENTORING", title: c.title, sub: c.sub }), [], mentorOf(b).email);
+  const again = kind === "declined" || kind === "cancelled";
+  const body = `${c.lead}${bookingCard(b)}${noteBox(b.mentor_note)}${button(url, again ? "다른 시간 고르기" : "신청 상태 확인하기")}`;
+  return send(b.email, c.subject, wrap(b, body, { title: c.title, sub: c.sub }), [], mentorOf(b).email);
 }
 
 const optionList = (p: Proposal) =>
@@ -495,10 +496,11 @@ export function previewMail(kind: MailKind, project: { mentor: string; name: str
     return { subject: c.subject, html: wrap(p, `${c.lead}${optionList(p)}${extra}${button("#", "제안 상태 확인하기")}`, { title: c.title, sub: c.sub }) };
   }
   if (kind === "received") b.status = "requested";
+  if (kind === "cancelled") b.status = "cancelled";
   const c = composed(kind, proj, bookingVars(b, proj));
   const body = kind === "received"
     ? `${c.lead}${bookingCard(b)}${button("#", "신청 상태 확인하기")}`
-    : `${c.lead}${bookingCard(b)}${noteBox(b.mentor_note)}${button("#", kind === "declined" ? "다른 시간 고르기" : "신청 상태 확인하기")}`;
+    : `${c.lead}${bookingCard(b)}${noteBox(b.mentor_note)}${button("#", kind === "declined" || kind === "cancelled" ? "다른 시간 고르기" : "신청 상태 확인하기")}`;
   return { subject: c.subject, html: wrap(b, body, { title: c.title, sub: c.sub }) };
 }
 

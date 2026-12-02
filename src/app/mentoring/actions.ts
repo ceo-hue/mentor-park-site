@@ -157,6 +157,7 @@ export async function confirmBooking(form: FormData) {
 export async function declineBooking(form: FormData) {
   await decide(form, "declined");
 }
+/** 멘토 관리: 확정된 예약 취소 → 멘티에게 취소 안내 메일 */
 export async function cancelBooking(form: FormData) {
   await decide(form, "cancelled");
 }
@@ -173,10 +174,10 @@ async function decide(form: FormData, status: "confirmed" | "declined" | "cancel
     { status, mentor_note: note, ...meetingDetails(form), decided_at: new Date().toISOString() },
     access.role === "mentor" ? access.mentor.slug : undefined
   );
-  if (updated && (status === "confirmed" || status === "declined")) {
+  if (updated) {
     const project = await projectFor(store, updated.mentor, updated.project);
-    // 거절이면 버튼이 '다른 시간 고르기'이므로 신청 시트로 보낸다 (프로젝트가 없으면 신청 상태 페이지)
-    const url = status === "declined" && project
+    // 거절·취소면 버튼이 '다른 시간 고르기'이므로 신청 시트로 보낸다 (프로젝트가 없으면 신청 상태 페이지)
+    const url = status !== "confirmed" && project
       ? `${await baseUrl()}${mentorSheetPath(updated.mentor, `p-${project.id}`)}`
       : `${await baseUrl()}/mentoring/request/${updated.token}`;
     await mailDecision(updated, url, false, project);
