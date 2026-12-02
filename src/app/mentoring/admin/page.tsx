@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { getStore } from "@/lib/mentoring/store";
 import { adminEnabled, managementAccess } from "@/lib/mentoring/auth";
 import { STATUS_LABEL, dateLabel, slotLabel, todayKST, type Booking, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
-import { acceptProposal, cancelBooking, confirmBooking, declineBooking, declineProposal, managementLogout, saveMeetingDetails } from "../actions";
+import { acceptProposal, cancelBooking, confirmBooking, declineBooking, declineProposal, managementLogout } from "../actions";
+import { NotifyButton } from "./NotifyButton";
 import { LoginForm } from "./LoginForm";
 import { MeetingDefaultsForm } from "./MeetingDefaultsForm";
 import { MentorLoginForm } from "../MentorLoginForm";
@@ -279,9 +280,7 @@ function BookingCard({ b, defaults, project, actionable, cancellable }: { b: Boo
             )}
             {cancellable && (
               <>
-                <button formAction={saveMeetingDetails} className="flex-1 rounded-full bg-ink py-2 text-sm font-bold text-white hover:bg-planet-ink">
-                  진행 정보 저장 · 멘티에게 알림
-                </button>
+                <NotifyButton name={b.name} />
                 <button formAction={cancelBooking} formNoValidate className="rounded-full border border-ink/15 bg-white px-4 py-2 text-sm font-bold text-mute hover:text-[#b33d3d]">
                   예약 취소
                 </button>

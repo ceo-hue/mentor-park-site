@@ -210,19 +210,31 @@ export async function saveMeetingDefaults(_prev: FormState, form: FormData): Pro
   return { ok: true };
 }
 
-/** 확정된 예약의 장소·접속 링크·메모를 고친다 → 멘티에게 다시 알린다 */
-export async function saveMeetingDetails(form: FormData) {
+export type NotifyState = FormState & { message?: string };
+
+/** 확정된 예약의 장소·접속 링크·메모를 고친다 → 멘티에게 다시 알린다 (결과를 화면에 알려 준다) */
+export async function saveMeetingDetails(_prev: NotifyState, form: FormData): Promise<NotifyState> {
   const access = await managementAccess();
-  if (!access) return;
+  if (!access) return { error: "로그인이 풀렸습니다. 새로고침한 뒤 다시 로그인해 주세요." };
   const store = getStore();
-  if (!store) return;
-  const updated = await store.updateBooking(
-    str(form, "id", 60),
-    { mentor_note: str(form, "note", 1000), ...meetingDetails(form) },
-    access.role === "mentor" ? access.mentor.slug : undefined
-  );
-  if (updated?.status === "confirmed") await mailDecision(updated, `${await baseUrl()}/mentoring/request/${updated.token}`, true, await projectFor(store, updated.mentor, updated.project));
+  if (!store) return { error: "예약 저장소가 연결되지 않았습니다." };
+  const details = meetingDetails(form);
+  if (form.has("link") && str(form, "link", 500) && !details.meeting_link) return { error: "접속 링크는 https://로 시작하는 주소로 입력해 주세요." };
+  let updated: Awaited<ReturnType<typeof store.updateBooking>>;
+  try {
+    updated = await store.updateBooking(str(form, "id", 60), { mentor_note: str(form, "note", 1000), ...details }, access.role === "mentor" ? access.mentor.slug : undefined);
+  } catch (error) {
+    console.error(error);
+    return { error: "진행 정보를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
+  }
+  if (!updated) return { error: "예약을 찾지 못했습니다. 새로고침해 주세요." };
   revalidatePath("/mentoring/admin");
+  if (updated.status !== "confirmed") return { ok: true, message: "저장했습니다. 확정된 예약이 아니라 메일은 보내지 않았습니다." };
+  if (!mailEnabled()) return { ok: true, message: "저장했습니다. 메일 발송 설정이 없어 메일은 보내지 않았습니다." };
+  const sent = await mailDecision(updated, `${await baseUrl()}/mentoring/request/${updated.token}`, true, await projectFor(store, updated.mentor, updated.project));
+  return sent
+    ? { ok: true, message: `${updated.name} 대표님(${updated.email})께 진행 안내 메일을 보냈습니다.` }
+    : { error: "저장은 했지만 메일을 보내지 못했습니다. 잠시 후 다시 눌러 주세요." };
 }
 
 function isAvailabilitySettings(value: unknown): value is AvailabilitySettings | null {
