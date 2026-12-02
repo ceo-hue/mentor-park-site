@@ -174,7 +174,12 @@ async function decide(form: FormData, status: "confirmed" | "declined" | "cancel
     access.role === "mentor" ? access.mentor.slug : undefined
   );
   if (updated && (status === "confirmed" || status === "declined")) {
-    await mailDecision(updated, `${await baseUrl()}/mentoring/request/${updated.token}`, false, await projectFor(store, updated.mentor, updated.project));
+    const project = await projectFor(store, updated.mentor, updated.project);
+    // 거절이면 버튼이 '다른 시간 고르기'이므로 신청 시트로 보낸다 (프로젝트가 없으면 신청 상태 페이지)
+    const url = status === "declined" && project
+      ? `${await baseUrl()}${mentorSheetPath(updated.mentor, `p-${project.id}`)}`
+      : `${await baseUrl()}/mentoring/request/${updated.token}`;
+    await mailDecision(updated, url, false, project);
   }
   revalidatePath("/mentoring/admin");
   revalidatePath("/mentoring/schedule");
@@ -618,6 +623,7 @@ export async function sendInvites(_prev: InviteState, form: FormData): Promise<I
       url,
       password,
       qr,
+      instant: project.instant !== false,
     });
     (ok ? sent : failed).push(test ? `${r.name}(테스트 → ${mentor.email})` : r.name);
   }
@@ -653,6 +659,7 @@ export async function previewInvite(_prev: { html?: string; error?: string }, fo
     url,
     password: await mailPasswordOf(project),
     qr,
+    instant: project.instant !== false,
   });
   return { subject: mail.subject, html: mail.html.replace("cid:signup-qr", `data:image/png;base64,${qr.toString("base64")}`) };
 }

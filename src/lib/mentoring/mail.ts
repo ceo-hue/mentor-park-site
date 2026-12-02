@@ -347,6 +347,8 @@ export type InviteArgs = {
   url: string;
   password: string;
   qr: Buffer;
+  /** false면 멘토가 확인한 뒤 확정 (신청 방법 3단계 문구가 달라진다) */
+  instant?: boolean;
 };
 
 /** 초대 메일 제목·본문 (보내기와 미리보기가 함께 쓴다) */
@@ -421,7 +423,7 @@ export function buildInvite(args: InviteArgs) {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
       ${step("01", "이름 체크", "명단에서 본인 이름을 고릅니다")}
       ${step("02", "시간 선택", "회차별로 원하는 시간을 고릅니다")}
-      ${step("03", "신청 완료", "누르면 바로 확정됩니다")}
+      ${args.instant === false ? step("03", "신청 접수", "멘토가 확인한 뒤 확정 메일을 드립니다") : step("03", "신청 완료", "누르면 바로 확정됩니다")}
     </tr></table>`;
   return {
     subject: c.subject,
@@ -513,6 +515,9 @@ type InquiryMail = {
   details?: { stage?: string; topics?: string[]; link?: string } | null;
 };
 const inquiryLabel = (q: InquiryMail) => (q.kind === "project" ? "프로젝트 문의" : "멘토링 요청");
+/** 받침에 맞춘 조사: 문의를/문의가, 요청을/요청이 */
+const withObject = (q: InquiryMail) => (q.kind === "project" ? "프로젝트 문의를" : "멘토링 요청을");
+const withSubject = (q: InquiryMail) => (q.kind === "project" ? "프로젝트 문의가" : "멘토링 요청이");
 
 /** 문의 내용 카드 (멘토 알림과 접수 확인에 같이 쓴다) */
 function inquiryCard(q: InquiryMail, withContact: boolean) {
@@ -549,11 +554,11 @@ export function mailNewInquiry(q: InquiryMail, adminUrl: string) {
 export function mailInquiryReceived(q: InquiryMail) {
   const m = mentorOf(q);
   const lead = `<p style="margin:0 0 6px">${esc(q.name)} 대표님, 안녕하세요.</p>
-    <p style="margin:0 0 4px">${esc(inquiryLabel(q))}를 잘 받았습니다. 내용을 확인한 뒤 남겨 주신 연락처로 안내드리겠습니다.</p>`;
+    <p style="margin:0 0 4px">${esc(withObject(q))} 잘 받았습니다. 내용을 확인한 뒤 남겨 주신 연락처로 안내드리겠습니다.</p>`;
   return send(
     q.email,
-    `[온에어플래닛] ${inquiryLabel(q)}가 접수되었습니다`,
-    wrap(q, `${lead}${inquiryCard(q, false)}`, { title: `${inquiryLabel(q)}가 접수되었습니다`, sub: `${m.name} 멘토가 확인합니다` }),
+    `[온에어플래닛] ${withSubject(q)} 접수되었습니다`,
+    wrap(q, `${lead}${inquiryCard(q, false)}`, { title: `${withSubject(q)} 접수되었습니다`, sub: `${m.name} 멘토가 확인합니다` }),
     [],
     m.email
   );
