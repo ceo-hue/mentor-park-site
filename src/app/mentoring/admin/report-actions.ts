@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { findMentor } from "@/content/mentors";
-import { teamKey, type ProjectManager } from "@/lib/mentoring/config";
+import { managerCall, teamKey, type ProjectManager } from "@/lib/mentoring/config";
 import { mailEnabled, mailReport } from "@/lib/mentoring/mail";
 import { managedParticipantProject } from "@/lib/mentoring/participant-access";
 import { buildReport, newManagerKey, reportPath } from "@/lib/mentoring/report";
@@ -27,6 +27,7 @@ export async function saveManagers(_prev: Result, form: FormData): Promise<Resul
   const { store, project } = context;
   const names = form.getAll("name").map((v) => String(v).trim().slice(0, 40));
   const orgs = form.getAll("org").map((v) => String(v).trim().slice(0, 80));
+  const titles = form.getAll("title").map((v) => String(v).trim().slice(0, 30));
   const emails = form.getAll("email").map((v) => String(v).trim().slice(0, 120));
   const previous = new Map((project.managers ?? []).map((m) => [teamKey(m.email), m]));
   const managers: ProjectManager[] = [];
@@ -37,7 +38,7 @@ export async function saveManagers(_prev: Result, form: FormData): Promise<Resul
     const key = teamKey(emails[i]);
     if (seen.has(key)) return { error: `${emails[i]} 이메일이 두 번 들어 있습니다.` };
     seen.add(key);
-    managers.push({ name: names[i], email: emails[i], ...(orgs[i] ? { org: orgs[i] } : {}), key: previous.get(key)?.key ?? newManagerKey() });
+    managers.push({ name: names[i], email: emails[i], ...(titles[i] ? { title: titles[i] } : {}), ...(orgs[i] ? { org: orgs[i] } : {}), key: previous.get(key)?.key ?? newManagerKey() });
   }
   if (managers.length > MAX_MANAGERS) return { error: `담당자는 ${MAX_MANAGERS}명까지 넣을 수 있습니다.` };
   try {
@@ -78,7 +79,7 @@ export async function sendReport(id: string, email: string, note: string, test: 
   const sent = await mailReport({
     mentor: project.mentor,
     to,
-    managerName: manager.name,
+    managerCall: managerCall(manager),
     asOf,
     note: memo,
     url: `${await origin()}${reportPath(project, manager)}`,

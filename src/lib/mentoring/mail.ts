@@ -144,7 +144,8 @@ export function mailParticipant(args: { mentor: string; to: string; subject: str
 export function mailReport(args: {
   mentor: string;
   to: string;
-  managerName: string;
+  /** 부르는 말: 이름 + 직책 + 님 (예: 양효정 팀장님) */
+  managerCall: string;
   asOf: string;
   url: string;
   note?: string;
@@ -155,7 +156,7 @@ export function mailReport(args: {
     totals: { teams: number; slots: number; booked: number; confirmed: number; done: number };
   };
 }) {
-  const { report, managerName, asOf } = args;
+  const { report, managerCall, asOf } = args;
   const pct = (a: number) => (report.totals.slots ? Math.round((a / report.totals.slots) * 100) : 0);
   const label = { none: "미신청", requested: "대기", confirmed: "예정", done: "완료" } as const;
   const tone = { none: "#8a93a8", requested: "#865510", confirmed: "#215a98", done: "#1d6a45" } as const;
@@ -170,7 +171,7 @@ export function mailReport(args: {
         .join("")}</tr>`
     )
     .join("");
-  const body = `<p style="margin:0 0 6px">${esc(managerName)} 담당자님, 안녕하세요.</p>
+  const body = `<p style="margin:0 0 6px">${esc(managerCall)}, 안녕하세요.</p>
     <p style="margin:0 0 16px">${esc(report.name)} 멘토링 진행 현황을 ${esc(asOf)} 기준으로 공유드립니다.</p>
     ${args.note ? `<div style="white-space:pre-wrap;margin:0 0 16px">${esc(args.note)}</div>` : ""}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="6" style="margin:0 -6px"><tr>
@@ -180,7 +181,7 @@ export function mailReport(args: {
     </tr></table>
     ${report.rows.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;border-collapse:collapse"><tr><th style="padding:8px 6px;font-size:12px;color:#56607a;text-align:left">참가자</th>${head}</tr>${rows}</table>` : ""}
     ${button(args.url, "진행 현황 보기")}
-    <p style="margin:6px 0 0;font-size:12px;color:#8a93a8">링크는 담당자님께만 드리는 주소입니다. 언제 열어도 최신 현황이 보입니다.</p>`;
+    <p style="margin:6px 0 0;font-size:12px;color:#8a93a8">이 링크는 받으신 분께만 드리는 주소입니다. 언제 열어도 최신 현황이 보입니다.</p>`;
   return send(args.to, `[온에어플래닛] ${report.name} 멘토링 진행 현황 (${asOf} 기준)`, wrap(args, body, { title: "멘토링 진행 현황", sub: report.name }), [], mentorOf(args).email);
 }
 const noteBox = (s: string, label = "멘토 메모") =>

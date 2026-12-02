@@ -1,10 +1,11 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
+import { managerCall } from "@/lib/mentoring/config";
 import { renewManagerLink, saveManagers, sendReport } from "./report-actions";
 
-type ManagerView = { name: string; org: string; email: string; path: string };
-type Row = { key: number; name: string; org: string; email: string };
+type ManagerView = { name: string; title: string; org: string; email: string; path: string };
+type Row = { key: number; name: string; title: string; org: string; email: string };
 const btn = "inline-flex min-h-9 items-center rounded-lg border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink hover:text-planet-ink disabled:opacity-50";
 const dark = "inline-flex min-h-9 items-center rounded-lg bg-ink px-3 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-50";
 const cell = "w-full min-w-0 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-planet-ink";
@@ -54,7 +55,7 @@ function ManagerRow({ projectId, manager, mailReady, mentorEmail }: { projectId:
     }
   }
   function renew() {
-    if (!window.confirm(`${manager.name} 담당자님의 링크를 새로 만들까요?\n이전 링크는 더 이상 열리지 않습니다.`)) return;
+    if (!window.confirm(`${managerCall(manager)}의 링크를 새로 만들까요?\n이전 링크는 더 이상 열리지 않습니다.`)) return;
     setNotice({});
     start(async () => {
       const r = await renewManagerLink(projectId, manager.email);
@@ -62,11 +63,11 @@ function ManagerRow({ projectId, manager, mailReady, mentorEmail }: { projectId:
     });
   }
   function send(test: boolean) {
-    if (!test && !window.confirm(`${manager.name} 담당자님(${manager.email})께 진행 현황 메일을 보낼까요?`)) return;
+    if (!test && !window.confirm(`${managerCall(manager)}(${manager.email})께 진행 현황 메일을 보낼까요?`)) return;
     setNotice({});
     start(async () => {
       const r = await sendReport(projectId, manager.email, note, test);
-      setNotice(r.ok ? { text: test ? `${mentorEmail}로 테스트 메일을 보냈습니다.` : `${manager.name} 담당자님께 보고 메일을 보냈습니다.` } : { error: r.error });
+      setNotice(r.ok ? { text: test ? `${mentorEmail}로 테스트 메일을 보냈습니다.` : `${managerCall(manager)}께 보고 메일을 보냈습니다.` } : { error: r.error });
     });
   }
 
@@ -74,7 +75,7 @@ function ManagerRow({ projectId, manager, mailReady, mentorEmail }: { projectId:
     <li className="rounded-xl bg-sky-0 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 text-sm">
-          <b>{manager.name}</b> <span className="text-mute">{[manager.org, manager.email].filter(Boolean).join(" · ")}</span>
+          <b>{manager.name}{manager.title && ` ${manager.title}`}</b> <span className="text-mute">{[manager.org, manager.email].filter(Boolean).join(" · ")}</span>
         </p>
         <div className="flex flex-wrap gap-1.5">
           <button type="button" className={btn} onClick={copy}>링크 복사</button>
@@ -104,20 +105,21 @@ function ManagerRow({ projectId, manager, mailReady, mentorEmail }: { projectId:
 }
 
 function ManagerForm({ projectId, managers, onSaved }: { projectId: string; managers: ManagerView[]; onSaved: () => void }) {
-  const [rows, setRows] = useState<Row[]>(() => (managers.length ? managers : [{ name: "", org: "", email: "" }]).map((m, i) => ({ key: i, name: m.name, org: m.org, email: m.email })));
+  const [rows, setRows] = useState<Row[]>(() => (managers.length ? managers : [{ name: "", title: "", org: "", email: "" }]).map((m, i) => ({ key: i, name: m.name, title: m.title, org: m.org, email: m.email })));
   const [state, action, pending] = useActionState(async (prev: { error?: string; ok?: boolean }, data: FormData) => {
     const result = await saveManagers(prev, data);
     if (result.ok) onSaved();
     return result;
   }, {});
-  const set = (key: number, field: "name" | "org" | "email", value: string) => setRows((all) => all.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
+  const set = (key: number, field: "name" | "title" | "org" | "email", value: string) => setRows((all) => all.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
   return (
     <form action={action} className="space-y-2 rounded-xl bg-sky-0 p-3">
       <input type="hidden" name="id" value={projectId} />
       <div className="grid gap-1.5">
         {rows.map((r, i) => (
-          <div key={r.key} className="grid grid-cols-2 gap-1.5 md:grid-cols-[1fr_1.2fr_1.5fr_2.25rem] md:items-center">
-            <input name="name" value={r.name} onChange={(e) => set(r.key, "name", e.target.value)} placeholder="담당자 이름" maxLength={40} className={cell} aria-label={`${i + 1}번 담당자 이름`} />
+          <div key={r.key} className="grid grid-cols-2 gap-1.5 md:grid-cols-[1fr_0.8fr_1.2fr_1.5fr_2.25rem] md:items-center">
+            <input name="name" value={r.name} onChange={(e) => set(r.key, "name", e.target.value)} placeholder="이름" maxLength={40} className={cell} aria-label={`${i + 1}번 담당자 이름`} />
+            <input name="title" value={r.title} onChange={(e) => set(r.key, "title", e.target.value)} placeholder="직책 (예: 팀장)" maxLength={30} className={cell} aria-label={`${i + 1}번 직책`} />
             <input name="org" value={r.org} onChange={(e) => set(r.key, "org", e.target.value)} placeholder="기관·부서" maxLength={80} className={cell} aria-label={`${i + 1}번 기관`} />
             <input name="email" type="email" value={r.email} onChange={(e) => set(r.key, "email", e.target.value)} placeholder="이메일" maxLength={120} className={`${cell} col-span-2 md:col-span-1`} aria-label={`${i + 1}번 이메일`} />
             <button type="button" onClick={() => setRows((all) => all.filter((x) => x.key !== r.key))} className="col-span-2 rounded-lg border border-ink/15 bg-white py-1.5 text-xs font-bold text-mute hover:text-ink md:col-span-1" aria-label={`${i + 1}번 담당자 빼기`}>×</button>
@@ -125,11 +127,11 @@ function ManagerForm({ projectId, managers, onSaved }: { projectId: string; mana
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
-        <button type="button" className={btn} onClick={() => setRows((all) => [...all, { key: Math.max(-1, ...all.map((x) => x.key)) + 1, name: "", org: "", email: "" }])}>+ 담당자 추가</button>
+        <button type="button" className={btn} onClick={() => setRows((all) => [...all, { key: Math.max(-1, ...all.map((x) => x.key)) + 1, name: "", title: "", org: "", email: "" }])}>+ 담당자 추가</button>
         <button type="submit" className={dark} disabled={pending}>{pending ? "저장 중…" : "담당자 저장"}</button>
         {state.error && <p role="alert" className="text-xs font-semibold text-[#9a3030]">{state.error}</p>}
       </div>
-      <p className="text-xs text-mute">이메일이 같으면 기존 링크가 유지됩니다. 담당자를 빼면 그 링크는 열리지 않습니다.</p>
+      <p className="text-xs text-mute">메일과 보고서에는 &lsquo;이름 + 직책 + 님&rsquo;(예: 양효정 팀장님)으로 표시됩니다. 직책을 비우면 &lsquo;이름 + 님&rsquo;입니다. 이메일이 같으면 기존 링크가 유지되고, 담당자를 빼면 그 링크는 열리지 않습니다.</p>
     </form>
   );
 }

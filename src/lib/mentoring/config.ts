@@ -103,7 +103,9 @@ export type Project = {
   /** 안내 메일에 넣을 시트 비밀번호 (서버 비밀값으로 암호화, 서버 전용). 없으면 메일에 넣지 않는다 */
   mail_password?: string | null;
 };
-export type ProjectManager = { name: string; email: string; org?: string; key: string };
+export type ProjectManager = { name: string; email: string; org?: string; title?: string; key: string };
+/** 담당자 부르는 말: 이름 + 직책 + 님 (직책이 없으면 이름 + 님). 예: 양효정 팀장님 */
+export const managerCall = (m: { name: string; title?: string | null }) => `${m.name}${m.title ? ` ${m.title}` : ""}님`;
 export type RosterEntry = { name: string; email: string; phone: string; company?: string; item?: string };
 export type SessionPlan = {
   no: number;

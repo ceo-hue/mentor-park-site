@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { findMentor } from "@/content/mentors";
-import { dateLabel, slotLabel } from "@/lib/mentoring/config";
+import { dateLabel, managerCall, slotLabel } from "@/lib/mentoring/config";
 import { buildReport, percent, reportAccess, SESSION_STATE_LABEL, type ReportSession } from "@/lib/mentoring/report";
 import { PrintButton } from "./PrintButton";
 
@@ -54,7 +54,7 @@ export default async function ProjectReportPage({ params }: { params: Promise<{ 
             {mentor ? `${mentor.name} 멘토 · ` : ""}팀당 {report.sessions}회차 · {report.status === "completed" ? "프로젝트 완료" : "진행 중"}
             <span className="ml-2 whitespace-nowrap font-semibold">{asOf} 기준</span>
           </p>
-          {access.manager && <p className="mt-1 text-xs text-mute">{[access.manager.org, `${access.manager.name} 담당자님`].filter(Boolean).join(" · ")}께 공유된 화면입니다.</p>}
+          {access.manager && <p className="mt-1 text-xs text-mute">{[access.manager.org, managerCall(access.manager)].filter(Boolean).join(" · ")}께 공유된 화면입니다.</p>}
 
           <dl className="mt-5 grid grid-cols-2 gap-2 md:grid-cols-4">
             {stats.map((s) => (

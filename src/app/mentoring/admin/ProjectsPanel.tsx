@@ -53,7 +53,7 @@ function ProjectCard({ project, mentorName, bookings }: { project: Project; ment
   // 비밀번호를 바꿀 때마다 함께 저장하므로 지금 비밀번호와 같다 (메일을 보낼 때 서버가 한 번 더 확인)
   const sheetPassword = readSheetPassword(project);
   const mailPassword = sheetPassword.inMail ? (sheetPassword.password ?? "") : "";
-  const managers = (project.managers ?? []).map((m) => ({ name: m.name, org: m.org ?? "", email: m.email, path: reportPath(project, m) }));
+  const managers = (project.managers ?? []).map((m) => ({ name: m.name, title: m.title ?? "", org: m.org ?? "", email: m.email, path: reportPath(project, m) }));
 
   return (
     <details className={`motion-surface group/project overflow-hidden border-t-4 ${tone.line}`}>
