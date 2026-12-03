@@ -10,13 +10,29 @@ const input = "mt-1 w-full min-w-0 rounded-xl border border-ink/15 bg-white px-3
 const todayKst = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
 const period = (from: string, until: string | null) => `${shortDate(from)} ~ ${until ? shortDate(until) : "진행 중"}`;
 
-/** 멘토 관리 · 고객: 거래처(기관 담당자)와 멘토링 받은 기업. 만난 곳·함께한 프로젝트·주요 특징·기록으로 대상을 이해한다 */
+/** 멘토 관리 · 고객: 기관(운영사) 담당자와 멘토링 받은 기업. 만난 곳·함께한 프로젝트·주요 특징·기록으로 대상을 이해한다 */
 export function ContactsPanel({ mentor, contacts, mailReady }: { mentor: string; contacts: Contact[]; mailReady: boolean }) {
   const [kind, setKind] = useState<"all" | ContactKind>("all");
   const [tag, setTag] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null); // 펼친 고객 key, 또는 "new"
-  const tags = useMemo(() => [...new Set(contacts.flatMap((c) => c.tags))].sort(), [contacts]);
+  const [tagsOpen, setTagsOpen] = useState(false);
+  const [allTags, setAllTags] = useState(false);
+  // 고른 구분(기관/기업)의 태그만, 많이 쓴 순서로
+  const tags = useMemo(() => {
+    if (kind === "all") return [] as [string, number][];
+    const n = new Map<string, number>();
+    for (const c of contacts) if (c.kind === kind) for (const t of c.tags) n.set(t, (n.get(t) ?? 0) + 1);
+    return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko"));
+  }, [contacts, kind]);
+  const TAG_LIMIT = 24;
+  function pickKind(k: "all" | ContactKind) {
+    if (k === kind && k !== "all") return setTagsOpen((o) => !o); // 같은 구분을 다시 누르면 태그만 접고 펼친다
+    setKind(k);
+    setTag(null);
+    setAllTags(false);
+    setTagsOpen(k !== "all");
+  }
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -68,16 +84,41 @@ export function ContactsPanel({ mentor, contacts, mailReady }: { mentor: string;
 
       <div className="flex flex-wrap items-center gap-1.5">
         {(["all", "org", "company"] as const).map((k) => (
-          <button key={k} type="button" onClick={() => setKind(k)} aria-pressed={kind === k} className={chipBtn(kind === k)}>
+          <button key={k} type="button" onClick={() => pickKind(k)} aria-pressed={kind === k} aria-expanded={k === "all" ? undefined : kind === k && tagsOpen} className={chipBtn(kind === k)}>
             {k === "all" ? "전체" : CONTACT_KIND_LABEL[k]} <span className="tabular-nums opacity-70">{count(k)}</span>
+            {k !== "all" && <span aria-hidden="true" className="text-[10px] opacity-70">{kind === k && tagsOpen ? "▴" : "▾"}</span>}
           </button>
         ))}
-        {tags.length > 0 && <span className="mx-1 h-5 w-px bg-ink/10" aria-hidden="true" />}
-        {tags.map((t) => (
-          <button key={t} type="button" onClick={() => setTag(tag === t ? null : t)} aria-pressed={tag === t} className={chipBtn(tag === t)}>#{t}</button>
-        ))}
+        {tag && (
+          <button type="button" onClick={() => setTag(null)} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-planet-ink px-3 text-xs font-bold text-white" aria-label={`태그 ${tag} 해제`}>
+            #{tag} <span aria-hidden="true">×</span>
+          </button>
+        )}
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·기관·특징·태그 검색" aria-label="고객 검색" className="ml-auto min-h-9 w-full rounded-full border border-ink/15 bg-white px-3.5 text-sm outline-none focus:border-planet-ink sm:w-64" />
       </div>
+      {kind !== "all" && tagsOpen && (
+        <div className="rounded-2xl border border-ink/10 bg-white p-3">
+          <p className="mb-2 text-xs font-bold text-mute">
+            {CONTACT_KIND_LABEL[kind]} 태그 {tags.length}개 · 많이 쓴 순서 · 누르면 그 태그만 봅니다
+          </p>
+          {tags.length === 0 ? (
+            <p className="text-xs text-mute">이 구분에는 아직 태그가 없습니다.</p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {(allTags ? tags : tags.slice(0, TAG_LIMIT)).map(([t, n]) => (
+                <button key={t} type="button" onClick={() => setTag(tag === t ? null : t)} aria-pressed={tag === t} className={`inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-xs font-bold ${tag === t ? "bg-planet-ink text-white" : "bg-sky-0 text-ink hover:bg-sky-1"}`}>
+                  #{t} <span className="tabular-nums opacity-60">{n}</span>
+                </button>
+              ))}
+              {tags.length > TAG_LIMIT && (
+                <button type="button" onClick={() => setAllTags((v) => !v)} className="inline-flex min-h-8 items-center rounded-full border border-ink/15 px-3 text-xs font-bold text-planet-ink">
+                  {allTags ? "접기" : `+ ${tags.length - TAG_LIMIT}개 더 보기`}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <CampaignTools mentor={mentor} contacts={shown} mailReady={mailReady} />
 
@@ -306,7 +347,7 @@ function ProfileForm({ mentor, contact, onDone }: { mentor: string; contact?: Co
       <label className="text-xs font-bold">구분
         <select name="kind" defaultValue={contact?.kind ?? "company"} className={input}>
           <option value="company">기업(멘티)</option>
-          <option value="org">기관(거래처)</option>
+          <option value="org">기관(운영사)</option>
         </select>
       </label>
       <label className="text-xs font-bold">이메일 *<input name="email" type="email" required defaultValue={contact?.email} readOnly={Boolean(contact)} maxLength={120} className={`${input} ${contact ? "bg-sky-1 text-mute" : ""}`} /></label>

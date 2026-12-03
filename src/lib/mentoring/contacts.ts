@@ -2,7 +2,7 @@ import { teamKey, type Booking, type Project } from "./config";
 import { INQUIRY_KIND_LABEL, type MentoringInquiry } from "./inquiries";
 
 /**
- * 고객 관리: 거래처(기관 담당자)와 멘토링 받은 기업.
+ * 고객 관리: 기관(운영사) 담당자와 멘토링 받은 기업.
  * 프로젝트 참가자 명단·담당자·문의함·예약에서 자동으로 모으고, 같은 사람은 이메일로 합친다.
  * 멘토가 남긴 '만난 곳·주요 특징·기록'과 자동으로 생기는 기록(참여·예약·진행·문의)을 함께 보여 준다.
  */
@@ -78,7 +78,7 @@ export type Contact = {
   lastActivity: string;
 };
 
-export const CONTACT_KIND_LABEL: Record<ContactKind, string> = { org: "기관(거래처)", company: "기업(멘티)" };
+export const CONTACT_KIND_LABEL: Record<ContactKind, string> = { org: "기관(운영사)", company: "기업(멘티)" };
 export const CONTACT_SOURCE_LABEL: Record<ContactSource, string> = { manual: "직접 등록", roster: "참가자 명단", manager: "프로젝트 담당자", inquiry: "문의", booking: "예약" };
 
 const ymd = (d: string) => d.slice(0, 10);
