@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { CONTACT_KIND_LABEL, CONTACT_SOURCE_LABEL, shortDate, type Contact, type ContactKind } from "@/lib/mentoring/contacts";
 import { addContactLog, deleteContact, deleteContactLog, saveContact } from "./contact-actions";
 
@@ -27,6 +27,7 @@ export function ContactsPanel({ mentor, contacts }: { mentor: string; contacts: 
     );
   }, [contacts, kind, tag, query]);
   const count = (k: "all" | ContactKind) => contacts.filter((c) => k === "all" || c.kind === k).length;
+  const selected = open && open !== "new" ? contacts.find((c) => c.key === open) ?? null : null;
 
   function exportCsv() {
     const head = ["구분", "기관·회사", "이름", "직책", "이메일", "연락처", "아이템", "만난 곳", "주요 특징", "함께한 프로젝트", "문의", "태그", "최근 기록"];
@@ -80,47 +81,83 @@ export function ContactsPanel({ mentor, contacts }: { mentor: string; contacts: 
       {shown.length === 0 ? (
         <p className="rounded-2xl bg-white px-4 py-6 text-center text-sm text-mute">{contacts.length ? "조건에 맞는 고객이 없습니다." : "아직 모인 고객이 없습니다. 프로젝트 명단이나 담당자를 등록하면 자동으로 들어옵니다."}</p>
       ) : (
-        <ul className="grid gap-2">
-          {shown.map((c) => {
-            const isOpen = open === c.key;
-            return (
-              <li key={c.key} className={`min-w-0 rounded-2xl border bg-white ${isOpen ? "border-planet-ink/40" : "border-ink/10"}`}>
-                <button type="button" onClick={() => setOpen(isOpen ? null : c.key)} aria-expanded={isOpen} className="flex w-full flex-wrap items-start justify-between gap-2 p-3.5 text-left sm:p-4">
-                  <span className="min-w-0">
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-black ${c.kind === "org" ? "bg-[#efe9ff] text-[#4f30b8]" : "bg-sky-1 text-planet-ink"}`}>{c.kind === "org" ? "기관" : "기업"}</span>
-                      {c.tags.map((t) => <span key={t} className="rounded-full border border-ink/10 px-2 py-0.5 text-[11px] font-bold text-planet-ink">#{t}</span>)}
-                    </span>
-                    <span className="mt-1.5 block text-base font-black wrap-anywhere">
-                      {c.org || c.person}
-                      {c.org && c.person && <span className="ml-1.5 text-sm font-semibold text-mute">{c.person}{c.title && ` ${c.title}`}</span>}
-                    </span>
-                    <span className="mt-0.5 block text-xs text-mute">
-                      {c.met ? `만난 곳: ${c.met}` : `처음: ${shortDate(c.firstSeen)} · ${c.sources.map((s) => CONTACT_SOURCE_LABEL[s]).join(" · ")}`}
-                    </span>
-                    {c.projects.length > 0 && (
-                      <span className="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-bold">
-                        {c.projects.map((p) => (
-                          <span key={`${p.id}-${p.role}`} className="rounded-lg bg-sky-0 px-2 py-1">
-                            {p.name} · {p.role === "manager" ? "담당" : `${p.done}/${p.sessions}회 완료`} · {period(p.from, p.until)}
-                          </span>
-                        ))}
-                      </span>
-                    )}
-                  </span>
-                  <span className="flex shrink-0 flex-col items-end gap-1 text-right text-[11px] text-mute">
-                    <span>최근 {shortDate(c.lastActivity)}</span>
-                    <span>기록 {c.events.length}{c.inquiries ? ` · 문의 ${c.inquiries}` : ""}</span>
-                    <span aria-hidden="true" className="text-base">{isOpen ? "⌃" : "⌄"}</span>
-                  </span>
-                </button>
-                {isOpen && <ContactDetail mentor={mentor} c={c} onClose={() => setOpen(null)} />}
+        <div className="@container">
+          <ul className="grid grid-cols-1 gap-2.5 min-[460px]:grid-cols-2 @min-[36rem]:grid-cols-3 @min-[49rem]:grid-cols-5">
+            {shown.map((c) => (
+              <li key={c.key} className="min-w-0">
+                <ContactCard c={c} onOpen={() => setOpen(c.key)} />
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+        </div>
       )}
+      {selected && <ContactDialog key={selected.key} mentor={mentor} c={selected} onClose={() => setOpen(null)} />}
     </section>
+  );
+}
+
+/** 프로젝트 참가자 카드와 같은 모양: 이름 · 구분 / 소속·아이템 / 함께한 프로젝트 칸 / 최근 기록 */
+function ContactCard({ c, onOpen }: { c: Contact; onOpen: () => void }) {
+  const title = c.org || c.person;
+  const sub = c.org ? [c.person, c.title].filter(Boolean).join(" ") : c.title;
+  const latest = c.events[0];
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-haspopup="dialog"
+      aria-label={`${title} 고객 상세`}
+      className="flex min-h-33 w-full min-w-0 flex-col gap-1.5 rounded-xl border border-ink/10 bg-white p-2.5 text-left transition-colors hover:border-planet-ink focus-visible:outline-2 focus-visible:outline-planet-ink sm:p-3"
+    >
+      <span className="flex w-full flex-wrap items-baseline justify-between gap-x-1.5">
+        <span className="min-w-0 wrap-anywhere text-sm font-black">{title}</span>
+        <span className={`shrink-0 text-[11px] font-bold ${c.kind === "org" ? "text-[#4f30b8]" : "text-planet-ink"}`}>{c.kind === "org" ? "기관" : "기업"}</span>
+      </span>
+      <span className="block w-full min-w-0 space-y-0.5 text-[11px] leading-snug">
+        <span className="block truncate font-semibold text-ink">{sub || (c.org ? "" : c.kind === "company" ? "회사명 미등록" : "기관명 미등록")}</span>
+        <span className="block truncate text-mute">{c.item || c.met || CONTACT_SOURCE_LABEL[c.sources[0]]}</span>
+      </span>
+      <span className="grid w-full grid-cols-2 gap-1">
+        {c.projects.slice(0, 2).map((p) => (
+          <span key={`${p.id}-${p.role}`} className={`flex min-w-0 flex-col items-center rounded-md bg-sky-1 px-1 py-1 text-[10px] font-bold leading-tight text-planet-ink ${c.projects.length === 1 ? "col-span-2" : ""}`}>
+            <span className="w-full truncate text-center">{p.name}</span>
+            <span>{p.role === "manager" ? "담당" : `${p.done}/${p.sessions}회 완료`}</span>
+          </span>
+        ))}
+        {c.projects.length === 0 && (
+          <span className="col-span-2 flex flex-col items-center rounded-md bg-sky-0 px-1 py-1 text-[10px] font-bold leading-tight text-mute">
+            <span>{c.inquiries ? `문의 ${c.inquiries}건` : "함께한 프로젝트"}</span>
+            <span>{c.inquiries ? "프로젝트 전" : "없음"}</span>
+          </span>
+        )}
+      </span>
+      {c.tags.length > 0 && <span className="block truncate text-[11px] font-bold text-planet-ink">{c.tags.map((t) => `#${t}`).join(" ")}</span>}
+      <span className="mt-auto block truncate text-[11px] text-mute">{latest ? `${shortDate(latest.at).slice(5)} ${latest.text}` : `처음 ${shortDate(c.firstSeen)}`}</span>
+    </button>
+  );
+}
+
+/** 고객 상세: 참가자 상세와 같은 대화 상자 */
+function ContactDialog({ mentor, c, onClose }: { mentor: string; c: Contact; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, []);
+  const title = c.org || c.person;
+  return (
+    <dialog ref={dialog} onClose={onClose} aria-label={`${title} 고객 상세`} className="m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100%-1.5rem))] max-w-none overflow-y-auto rounded-3xl border border-ink/10 bg-white p-0 text-ink shadow-xl backdrop:bg-ink/45">
+      <header className="holo flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-4 sm:px-6">
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-planet-ink">{CONTACT_KIND_LABEL[c.kind]}{c.tags.length ? ` · ${c.tags.map((t) => `#${t}`).join(" ")}` : ""}</p>
+          <h3 className="mt-1 text-xl font-black wrap-anywhere">
+            {title}
+            {c.org && c.person && <span className="ml-2 text-base font-bold text-mute">{c.person}{c.title && ` ${c.title}`}</span>}
+          </h3>
+        </div>
+        <button type="button" onClick={() => dialog.current?.close()} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">닫기</button>
+      </header>
+      <ContactDetail mentor={mentor} c={c} onClose={() => dialog.current?.close()} />
+    </dialog>
   );
 }
 
@@ -157,7 +194,6 @@ function ContactDetail({ mentor, c, onClose }: { mentor: string; c: Contact; onC
             )}
             <div className="flex flex-wrap gap-1.5">
               <button type="button" onClick={() => setEditing(true)} className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold text-white hover:bg-planet-ink">정보·특징 수정</button>
-              <button type="button" onClick={onClose} className="rounded-full px-3 py-1.5 text-xs font-bold text-mute hover:text-ink">접기</button>
             </div>
           </>
         )}
