@@ -4,11 +4,11 @@ import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import QRCode from "qrcode";
-import { findMentor } from "@/content/mentors";
+import { findMentor, mentors } from "@/content/mentors";
 import { canManageMentor } from "@/lib/mentoring/auth";
 import { CAMPAIGN_LABEL, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
 import { buildDirectory, type Contact } from "@/lib/mentoring/contacts";
-import { buildCampaign, mailEnabled, sendMail } from "@/lib/mentoring/mail";
+import { buildCampaign, mailEnabled, sendMail, type CampaignOffer } from "@/lib/mentoring/mail";
 import { getStore } from "@/lib/mentoring/store";
 import { unsubscribeToken } from "@/lib/mentoring/unsubscribe";
 
@@ -40,10 +40,7 @@ function clean(raw: CampaignInput): CampaignInput | null {
       intro: t(raw.webzine?.intro, 2000),
       articles: (Array.isArray(raw.webzine?.articles) ? raw.webzine.articles : []).slice(0, MAX_ARTICLES).map((a) => ({ title: t(a?.title, 120), body: t(a?.body, 2000), link: url(a?.link) })),
     },
-    proposal: {
-      title: t(raw.proposal?.title, 120), target: t(raw.proposal?.target, 120), background: t(raw.proposal?.background, 3000),
-      program: t(raw.proposal?.program, 3000), schedule: t(raw.proposal?.schedule, 2000), outcome: t(raw.proposal?.outcome, 2000), cost: t(raw.proposal?.cost, 1000),
-    },
+    proposal: { offerId: t(raw.proposal?.offerId, 40) },
     qr: { url: url(raw.qr?.url), label: t(raw.qr?.label, 80) },
   };
 }
@@ -64,6 +61,19 @@ async function load(mentorSlug: string) {
   return { store, stored, directory: buildDirectory({ projects, bookings, inquiries, stored }) };
 }
 
+/** 제안서 메일에 넣을 문서 요약과 링크 */
+async function offerFor(mentorSlug: string, input: CampaignInput, site: string): Promise<CampaignOffer | undefined | null> {
+  if (input.kind !== "proposal") return undefined;
+  const store = getStore();
+  const offer = store ? (await store.listOffers(mentorSlug).catch(() => [])).find((o) => o.id === input.proposal.offerId) : null;
+  if (!offer) return null;
+  return {
+    offer,
+    url: `${site}/mentoring/offer/${offer.token}`,
+    profiles: offer.profiles.map((s) => mentors.find((m) => m.slug === s)).filter((m): m is NonNullable<typeof m> => Boolean(m)).map((m) => ({ slug: m.slug, name: m.name })),
+  };
+}
+
 /** 미리보기: 첫 번째 받는 사람(없으면 예시)으로 그린다 */
 export async function previewCampaign(mentorSlug: string, raw: CampaignInput, email?: string): Promise<{ html?: string; subject?: string; error?: string }> {
   const mentor = findMentor(mentorSlug);
@@ -74,8 +84,10 @@ export async function previewCampaign(mentorSlug: string, raw: CampaignInput, em
   const data = await load(mentor.slug);
   const c = data?.directory.find((x) => x.email.toLowerCase() === (email ?? "").toLowerCase());
   const site = await siteUrl();
+  const offer = await offerFor(mentor.slug, input, site);
+  if (offer === null) return { error: "보낼 제안서를 골라 주세요." };
   const qr = input.kind === "qr" ? await QRCode.toBuffer(input.qr.url, { width: 480, margin: 2 }) : undefined;
-  const mail = await buildCampaign(input, { mentor: mentor.slug, call: c ? callOf(c) : "홍길동 대표님" }, { site, unsubscribe: `${site}/mentoring/unsubscribe/preview` }, qr);
+  const mail = await buildCampaign(input, { mentor: mentor.slug, call: c ? callOf(c) : "홍길동 대표님" }, { site, unsubscribe: `${site}/mentoring/unsubscribe/preview` }, qr, offer);
   return { subject: mail.subject, html: qr ? mail.html.replace("cid:campaign-qr", `data:image/png;base64,${qr.toString("base64")}`) : mail.html };
 }
 
@@ -88,7 +100,6 @@ export async function sendCampaign(mentorSlug: string, raw: CampaignInput, email
   if (!input) return { error: "내용을 다시 확인해 주세요." };
   if (input.kind === "qr" && !input.qr.url) return { error: "링크를 http:// 또는 https://로 시작하는 주소로 넣어 주세요." };
   if (input.kind === "webzine" && !input.webzine.articles.some((a) => a.title || a.body)) return { error: "웹진 기사를 하나 이상 써 주세요." };
-  if (input.kind === "proposal" && !input.proposal.title) return { error: "제안서 제목을 써 주세요." };
   const data = await load(mentor.slug);
   if (!data) return { error: "저장소가 연결되지 않았습니다." };
   const wanted = new Set((Array.isArray(emails) ? emails : []).map((e) => String(e).toLowerCase()));
@@ -97,10 +108,12 @@ export async function sendCampaign(mentorSlug: string, raw: CampaignInput, email
   if (!test && chosen.length > MAX_CAMPAIGN_RECIPIENTS) return { error: `한 번에 ${MAX_CAMPAIGN_RECIPIENTS}명까지 보낼 수 있습니다. 나눠서 보내 주세요.` };
 
   const site = await siteUrl();
+  const offer = await offerFor(mentor.slug, input, site);
+  if (offer === null) return { error: "보낼 제안서를 골라 주세요." };
   const qr = input.kind === "qr" ? await QRCode.toBuffer(input.qr.url, { width: 480, margin: 2 }) : undefined;
   if (test) {
     const c = chosen[0];
-    const mail = await buildCampaign(input, { mentor: mentor.slug, call: callOf(c) }, { site, unsubscribe: `${site}/mentoring/unsubscribe/${unsubscribeToken(mentor.slug, c.email)}` }, qr);
+    const mail = await buildCampaign(input, { mentor: mentor.slug, call: callOf(c) }, { site, unsubscribe: `${site}/mentoring/unsubscribe/${unsubscribeToken(mentor.slug, c.email)}` }, qr, offer);
     const ok = await sendMail(mentor.email, `[테스트] ${mail.subject}`, mail.html, mail.attachments);
     return ok ? { sent: [`${callOf(c)} 예시 (테스트 → ${mentor.email})`], test: true } : { error: "테스트 메일을 보내지 못했습니다." };
   }
@@ -115,13 +128,13 @@ export async function sendCampaign(mentorSlug: string, raw: CampaignInput, email
       skipped.push(name);
       continue;
     }
-    const mail = await buildCampaign(input, { mentor: mentor.slug, call: callOf(c) }, { site, unsubscribe: `${site}/mentoring/unsubscribe/${unsubscribeToken(mentor.slug, c.email)}` }, qr);
+    const mail = await buildCampaign(input, { mentor: mentor.slug, call: callOf(c) }, { site, unsubscribe: `${site}/mentoring/unsubscribe/${unsubscribeToken(mentor.slug, c.email)}` }, qr, offer);
     const ok = await sendMail(c.email, mail.subject, mail.html, mail.attachments, mentor.email);
     (ok ? sent : failed).push(name);
     if (!ok) continue;
     // 고객 기록에 남긴다 (처음이면 자동으로 모인 이름·연락처와 함께 저장)
     const existing = data.stored.find((s) => s.email.toLowerCase() === c.email.toLowerCase());
-    const log = { id: randomUUID(), at: today, text: `${CAMPAIGN_LABEL[input.kind]} 메일 발송: ${mail.subject}` };
+    const log = { id: randomUUID(), at: today, text: `${CAMPAIGN_LABEL[input.kind]} 메일 발송: ${offer ? `${offer.offer.title} · ` : ""}${mail.subject}` };
     await data.store
       .saveContact({
         id: existing?.id ?? randomUUID(),

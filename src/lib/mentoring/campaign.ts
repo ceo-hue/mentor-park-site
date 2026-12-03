@@ -13,14 +13,15 @@ export type CampaignInput = {
   /** 광고성(새 프로그램 홍보 등)이면 제목에 (광고)와 수신거부 안내를 붙인다 */
   promo: boolean;
   webzine: { title: string; intro: string; articles: WebzineArticle[] };
-  proposal: { title: string; target: string; background: string; program: string; schedule: string; outcome: string; cost: string };
+  /** 제안서: 고객 탭에서 만든 제안서(일정 제안 + 멘토 프로필 탭) 하나를 골라 링크로 보낸다 */
+  proposal: { offerId: string };
   qr: { url: string; label: string };
 };
 
 export const CAMPAIGN_KINDS: { kind: CampaignKind; label: string; icon: string; hint: string }[] = [
   { kind: "webzine", label: "웹진", icon: "📰", hint: "소식·인사이트를 기사 형식으로 묶어 보냅니다." },
   { kind: "profile", label: "프로필", icon: "👤", hint: "멘토 소개(사진·전문분야·경력)와 프로필 링크를 보냅니다." },
-  { kind: "proposal", label: "제안서", icon: "📄", hint: "기관·기업에 프로그램 제안을 정리해 보냅니다." },
+  { kind: "proposal", label: "제안서", icon: "📄", hint: "제안 내용과 멘토 프로필을 탭으로 묶은 문서를 만들고, 요약과 문서 링크를 보냅니다." },
   { kind: "qr", label: "링크·QR", icon: "▦", hint: "고른 링크를 버튼과 QR 이미지로 보냅니다." },
 ];
 
@@ -34,12 +35,12 @@ export const emptyCampaign = (kind: CampaignKind): CampaignInput => ({
   subject:
     kind === "webzine" ? "[온에어플래닛 웹진] 극·초기 스타트업 소식"
     : kind === "profile" ? "[온에어플래닛] 박용근 멘토를 소개합니다"
-    : kind === "proposal" ? "[온에어플래닛] 프로그램 제안드립니다"
+    : kind === "proposal" ? "[온에어플래닛] 멘토링 진행 방식과 일정을 제안드립니다"
     : "[온에어플래닛] 안내 링크를 보내 드립니다",
   message: "",
   promo: kind === "webzine",
   webzine: { title: "", intro: "", articles: [{ title: "", body: "", link: "" }] },
-  proposal: { title: "", target: "", background: "", program: "", schedule: "", outcome: "", cost: "" },
+  proposal: { offerId: "" },
   qr: { url: "https://onairplanet.com", label: "온에어플래닛 홈페이지" },
 });
 

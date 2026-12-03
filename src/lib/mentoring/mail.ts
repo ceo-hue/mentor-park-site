@@ -569,12 +569,16 @@ export function mailInquiryReceived(q: InquiryMail) {
 
 /* ---------- 고객 메일 (웹진 · 프로필 · 제안서 · 링크·QR) ---------- */
 
+/** 제안서 메일에 붙는 문서 (요약 + 링크) */
+export type CampaignOffer = { offer: import("./offer").Offer; url: string; profiles: { slug: string; name: string }[] };
+
 /** 고객 메일 한 통을 만든다. 디자인(머리 띠·매칭 멘토·회사 푸터)은 다른 메일과 같다 */
 export async function buildCampaign(
   input: import("./campaign").CampaignInput,
   to: { mentor: string; call: string },
   links: { unsubscribe?: string; site: string },
-  qrPng?: Buffer
+  qrPng?: Buffer,
+  doc?: CampaignOffer
 ): Promise<{ subject: string; html: string; attachments: MailAttachment[] }> {
   const { CAMPAIGN_LABEL } = await import("./campaign");
   const m = mentorOf(to);
@@ -621,18 +625,24 @@ export async function buildCampaign(
       ${sectionLabel("주요 경력")}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${careerRows}</table>
       ${button(`${links.site}/mentoring/mentors/${m.slug}`, "프로필 전체 보기")}`;
   } else if (input.kind === "proposal") {
-    const p = input.proposal;
-    title = p.title || "프로그램 제안";
-    sub = p.target ? `${p.target} 제안` : `${m.name} 멘토 · 온에어플래닛`;
-    const block = (label: string, text: string) => (text.trim() ? `${sectionLabel(label)}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3e9f6;border-radius:16px;background:#f8faff"><tr><td style="padding:4px 18px 14px">${paragraphs(text)}</td></tr></table>` : "");
-    const program = p.program
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean)
-      .map((l, i) => `<tr><td style="padding:0 0 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3e9f6;border-radius:12px;background:#ffffff"><tr><td style="padding:10px 14px;font-size:14px">${chip(String(i + 1).padStart(2, "0"), "ink")} <b>${esc(l)}</b></td></tr></table></td></tr>`)
-      .join("");
-    body = `${lead}${block("배경 · 목적", p.background)}${program ? `${sectionLabel("프로그램 구성")}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${program}</table>` : ""}${block("일정 · 진행 방식", p.schedule)}${block("기대 효과", p.outcome)}${block("비용", p.cost)}
-      ${button(`mailto:${m.email}?subject=${encodeURIComponent(`[문의] ${title}`)}`, "이 제안에 회신하기")}`;
+    const { dayLabel } = await import("./offer");
+    const d = doc?.offer.data;
+    title = d ? [d.titleLine, `${d.titleEm}${d.titleTail}`].filter((x) => x.trim()).join(" ") || doc!.offer.title : "제안서";
+    sub = d?.kicker ? `${d.kicker} · ${m.name} 멘토` : `${m.name} 멘토 · 온에어플래닛`;
+    const row = (k: string, v: string) => `<tr><td style="padding:6px 0;width:84px;font-size:13px;color:#56607a;vertical-align:top">${esc(k)}</td><td style="padding:6px 0;font-size:15px;font-weight:700;color:#0a0f1c">${esc(v)}</td></tr>`;
+    const info = d ? d.info.filter((r) => r.label.trim() && r.value.trim()) : [];
+    const plans = d ? d.plans.filter((p) => p.name.trim()) : [];
+    const days = d ? d.available.map((n) => chip(dayLabel(d.year, d.month, n))).join(" ") : "";
+    const tabs = ["제안 내용", ...(doc?.profiles ?? []).map((p) => `멘토 프로필 · ${p.name}`)];
+    body = `${lead}${d?.lead ? paragraphs(d.lead) : ""}
+      ${info.length ? `${sectionLabel("한눈에 보기")}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3e9f6;border-radius:16px;background:#f8faff"><tr><td style="padding:10px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${info.map((r) => row(r.label, r.value)).join("")}</table></td></tr></table>` : ""}
+      ${plans.length ? `${sectionLabel(d!.plansTitle || "진행 방식")}${plans.map((p, i) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:8px;border:1px solid #e3e9f6;border-radius:12px;background:#ffffff"><tr><td style="padding:10px 14px;font-size:14px">${chip(`${i + 1}안`, "ink")} <b>${esc(p.name)}</b>${p.groups ? `<span style="color:#56607a"> · ${esc(p.groups)}</span>` : ""}${p.perPerson ? `<br/><span style="font-size:12px;color:#56607a">1인당 ${esc(p.perPerson)}${p.days ? ` · ${esc(p.days)}` : ""}</span>` : ""}</td></tr></table>`).join("")}` : ""}
+      ${days ? `${sectionLabel(`${d!.year}년 ${d!.month}월 멘토 가능일${d!.timeLabel ? ` · ${esc(d!.timeLabel)}` : ""}`)}<p style="margin:0;line-height:2">${days}</p>` : ""}
+      ${sectionLabel("문서에 담긴 내용")}<p style="margin:0;line-height:2">${tabs.map((t) => chip(t)).join(" ")}</p>
+      ${doc ? button(doc.url, "제안서 전체 보기") : ""}
+      <p style="margin:6px 0 0;font-size:12px;color:#8a93a8">문서 위쪽 탭으로 제안 내용과 멘토 프로필을 오가며 볼 수 있고, 'PDF로 저장'으로 내려받을 수 있습니다.</p>
+      ${d?.reply ? noteBox(d.reply, "회신 요청") : ""}
+      <p style="margin:14px 0 0;font-size:14px"><a href="mailto:${esc(m.email)}?subject=${encodeURIComponent(`[회신] ${doc?.offer.title ?? title}`)}" style="font-weight:800;color:#215a98;text-decoration:none">메일로 회신하기 &rarr;</a></p>`;
   } else {
     const q = input.qr;
     title = q.label || "안내 링크";

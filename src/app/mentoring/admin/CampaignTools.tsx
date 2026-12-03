@@ -4,13 +4,15 @@ import { useMemo, useState, useTransition } from "react";
 import { CAMPAIGN_KINDS, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, QUICK_LINKS, emptyCampaign, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
 import type { Contact } from "@/lib/mentoring/contacts";
 import { previewCampaign, sendCampaign } from "./campaign-actions";
+import { OfferStudio } from "./OfferStudio";
+import type { Offer } from "@/lib/mentoring/offer";
 
 const input = "mt-1 w-full min-w-0 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
 const btn = "inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-3.5 text-xs font-bold hover:border-planet-ink disabled:opacity-50";
 const dark = "inline-flex min-h-9 items-center rounded-full bg-ink px-3.5 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-50";
 
 /** 고객 탭 도구 모음: 웹진 · 프로필 · 제안서 · 링크·QR을 디자인된 메일로 만들어 고른 고객에게 보낸다 */
-export function CampaignTools({ mentor, contacts, mailReady }: { mentor: string; contacts: Contact[]; mailReady: boolean }) {
+export function CampaignTools({ mentor, contacts, mailReady, offers, mentorOptions }: { mentor: string; contacts: Contact[]; mailReady: boolean; offers: Offer[]; mentorOptions: { slug: string; name: string }[] }) {
   const [active, setActive] = useState<CampaignKind | null>(null);
   const [drafts, setDrafts] = useState<Record<CampaignKind, CampaignInput>>(() => ({
     webzine: emptyCampaign("webzine"), profile: emptyCampaign("profile"), proposal: emptyCampaign("proposal"), qr: emptyCampaign("qr"),
@@ -36,6 +38,7 @@ export function CampaignTools({ mentor, contacts, mailReady }: { mentor: string;
   function run(kind: "preview" | "test" | "send") {
     if (!current) return;
     setResult({});
+    if (current.kind === "proposal" && !current.proposal.offerId) return setResult({ error: "보낼 제안서를 고르거나 새로 만들어 주세요." });
     if (kind !== "preview" && !chosen.length) return setResult({ error: "받을 사람을 한 명 이상 골라 주세요." });
     if (kind === "send" && !window.confirm(`${chosen.length}명에게 '${current.subject}' 메일을 보낼까요?${current.promo ? "\n광고성 메일로 (광고) 표시와 수신거부 링크가 붙습니다." : ""}`)) return;
     start(async () => {
@@ -103,23 +106,7 @@ export function CampaignTools({ mentor, contacts, mailReady }: { mentor: string;
             )}
             {active === "profile" && <p className="rounded-xl bg-sky-0 px-3 py-2 text-xs text-mute">멘토 사진, 소개, 전문 분야 3가지, 주요 경력 4줄과 &lsquo;프로필 전체 보기&rsquo; 버튼이 자동으로 들어갑니다.</p>}
             {active === "proposal" && (
-              <>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <label className="block text-xs font-bold">제안 제목 *<input value={current.proposal.title} onChange={(e) => set({ proposal: { ...current.proposal, title: e.target.value } })} placeholder="예: 예비창업자 IR 피칭 집중 프로그램" maxLength={120} className={input} /></label>
-                  <label className="block text-xs font-bold">제안 대상<input value={current.proposal.target} onChange={(e) => set({ proposal: { ...current.proposal, target: e.target.value } })} placeholder="예: 관악중소벤처진흥원" maxLength={120} className={input} /></label>
-                </div>
-                {([
-                  ["background", "배경 · 목적", 3],
-                  ["program", "프로그램 구성 (한 줄에 하나씩)", 4],
-                  ["schedule", "일정 · 진행 방식", 2],
-                  ["outcome", "기대 효과", 2],
-                  ["cost", "비용 (선택)", 1],
-                ] as const).map(([k, label, rows]) => (
-                  <label key={k} className="block text-xs font-bold">{label}
-                    <textarea value={current.proposal[k]} onChange={(e) => set({ proposal: { ...current.proposal, [k]: e.target.value } })} rows={rows} className={input} />
-                  </label>
-                ))}
-              </>
+              <OfferStudio mentor={mentor} offers={offers} mentorOptions={mentorOptions} selected={current.proposal.offerId} onSelect={(id) => set({ proposal: { offerId: id } })} />
             )}
             {active === "qr" && (
               <>

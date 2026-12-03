@@ -5,6 +5,7 @@ import { allowsMeetingMode, meetingModesFor, SEED_DATES, SEED_HOURS, SLOT_HOURS,
 import { availabilityKey, availabilitySettings, sameAvailability, type AvailabilityChange } from "./availability";
 import type { MentoringInquiry } from "./inquiries";
 import type { StoredContact } from "./contacts";
+import type { Offer } from "./offer";
 
 /**
  * 예약 저장소. 멘토마다(slug) 가능 시간과 신청을 따로 둔다.
@@ -46,6 +47,11 @@ type Store = {
   /** 같은 멘토·이메일이면 준 값만 고친다 (logs를 빼면 기록은 그대로) */
   saveContact(input: Pick<StoredContact, "id" | "mentor" | "kind" | "email"> & Partial<Omit<StoredContact, "id" | "mentor" | "kind" | "email" | "created_at" | "updated_at">>): Promise<void>;
   deleteContact(mentor: string, id: string): Promise<void>;
+  listOffers(mentor: string): Promise<Offer[]>;
+  getOfferByToken(token: string): Promise<Offer | null>;
+  /** id가 같으면 고친다. 새로 만들 때만 token을 붙인다 */
+  saveOffer(input: Pick<Offer, "id" | "mentor" | "title" | "data" | "profiles">): Promise<Offer>;
+  deleteOffer(mentor: string, id: string): Promise<void>;
   getProposalByToken(token: string): Promise<Proposal | null>;
   createProposal(input: Omit<Proposal, "id" | "token" | "status" | "mentor_note" | "booking_token" | "created_at" | "decided_at">): Promise<Proposal>;
   updateProposal(id: string, patch: Partial<Pick<Proposal, "status" | "mentor_note" | "booking_token" | "decided_at">>, mentor?: string): Promise<Proposal | null>;
@@ -165,6 +171,21 @@ function supabaseStore(url: string, key: string): Store {
     async deleteContact(mentor, id) {
       await req(`/mentor_contacts?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
     },
+    listOffers: (mentor) => req(`/mentor_offers?select=*${m(mentor)}&order=updated_at.desc`),
+    async getOfferByToken(token) {
+      const rows = await req(`/mentor_offers?select=*&token=eq.${encodeURIComponent(token)}&limit=1`);
+      return rows?.[0] ?? null;
+    },
+    async saveOffer(input) {
+      const now = new Date().toISOString();
+      const rows = await req(`/mentor_offers?id=eq.${encodeURIComponent(input.id)}${m(input.mentor)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ title: input.title, data: input.data, profiles: input.profiles, updated_at: now }) });
+      if (rows?.[0]) return rows[0];
+      const made = await req(`/mentor_offers`, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...input, token: newToken() }) });
+      return made[0];
+    },
+    async deleteOffer(mentor, id) {
+      await req(`/mentor_offers?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
+    },
     async updateMentoringInquiry(mentor, id, patch) {
       await req(`/mentor_inquiries?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", body: JSON.stringify(patch) });
     },
@@ -192,7 +213,7 @@ function supabaseStore(url: string, key: string): Store {
 }
 
 /* ---------- 개발용 임시 저장소 ---------- */
-type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[] };
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[] };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
@@ -408,6 +429,32 @@ function fileStore(): Store {
       return withFileWrite(FILE, async () => {
         const data = readFile();
         data.contacts = (data.contacts ?? []).filter((c) => !(c.mentor === mentor && c.id === id));
+        await writeFile(data);
+      });
+    },
+    async listOffers(mentor) {
+      return (readFile().offers ?? []).filter((o) => o.mentor === mentor).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    },
+    async getOfferByToken(token) {
+      return (readFile().offers ?? []).find((o) => o.token === token) ?? null;
+    },
+    saveOffer(input) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const list = (data.offers ??= []);
+        const now = new Date().toISOString();
+        const i = list.findIndex((o) => o.id === input.id && o.mentor === input.mentor);
+        const next: Offer = i >= 0 ? { ...list[i], ...input, updated_at: now } : { ...input, token: newToken(), created_at: now, updated_at: now };
+        if (i >= 0) list[i] = next;
+        else list.push(next);
+        await writeFile(data);
+        return next;
+      });
+    },
+    deleteOffer(mentor, id) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        data.offers = (data.offers ?? []).filter((o) => !(o.mentor === mentor && o.id === id));
         await writeFile(data);
       });
     },

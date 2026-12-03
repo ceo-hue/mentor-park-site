@@ -4,6 +4,7 @@ import { useActionState, useEffect, useMemo, useRef, useState, useTransition } f
 import { CONTACT_KIND_LABEL, CONTACT_SOURCE_LABEL, shortDate, type Contact, type ContactKind } from "@/lib/mentoring/contacts";
 import { addContactLog, deleteContact, deleteContactLog, saveContact } from "./contact-actions";
 import { CampaignTools } from "./CampaignTools";
+import type { Offer } from "@/lib/mentoring/offer";
 
 const chipBtn = (on: boolean) => `inline-flex min-h-9 items-center gap-1 rounded-full px-3.5 text-xs font-bold ${on ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`;
 const input = "mt-1 w-full min-w-0 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
@@ -11,7 +12,7 @@ const todayKst = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul"
 const period = (from: string, until: string | null) => `${shortDate(from)} ~ ${until ? shortDate(until) : "진행 중"}`;
 
 /** 멘토 관리 · 고객: 기관(운영사) 담당자와 멘토링 받은 기업. 만난 곳·함께한 프로젝트·주요 특징·기록으로 대상을 이해한다 */
-export function ContactsPanel({ mentor, contacts, mailReady }: { mentor: string; contacts: Contact[]; mailReady: boolean }) {
+export function ContactsPanel({ mentor, contacts, mailReady, offers, mentorOptions }: { mentor: string; contacts: Contact[]; mailReady: boolean; offers: Offer[]; mentorOptions: { slug: string; name: string }[] }) {
   const [kind, setKind] = useState<"all" | ContactKind>("all");
   const [tag, setTag] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -120,7 +121,7 @@ export function ContactsPanel({ mentor, contacts, mailReady }: { mentor: string;
         </div>
       )}
 
-      <CampaignTools mentor={mentor} contacts={shown} mailReady={mailReady} />
+      <CampaignTools mentor={mentor} contacts={shown} mailReady={mailReady} offers={offers} mentorOptions={mentorOptions} />
 
       {shown.length === 0 ? (
         <p className="rounded-2xl bg-white px-4 py-6 text-center text-sm text-mute">{contacts.length ? "조건에 맞는 고객이 없습니다." : "아직 모인 고객이 없습니다. 프로젝트 명단이나 담당자를 등록하면 자동으로 들어옵니다."}</p>

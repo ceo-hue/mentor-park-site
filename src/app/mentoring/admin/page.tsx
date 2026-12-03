@@ -79,6 +79,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const contacts = view === "contacts"
     ? buildDirectory({ projects, bookings, inquiries: inquiries ?? [], stored: await store.listContacts(mentor.slug).catch(() => []) })
     : [];
+  // 고객 탭의 제안서 목록 (표가 아직 없으면 빈 목록)
+  const offers = view === "contacts" ? await store.listOffers(mentor.slug).catch(() => []) : [];
   const openProposals = proposals.filter((x) => x.status === "requested");
   const newInquiries = inquiries?.filter((inquiry) => inquiry.status === "requested").length ?? 0;
   const today = todayKST();
@@ -135,7 +137,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         {view === "requests" && <RequestsPanel bookings={bookings} pending={pending} proposals={openProposals} projects={projects} defaults={defaults} today={today} />}
         {view === "inquiries" && <MentoringInquiries key={`inquiries-${mentor.slug}`} inquiries={inquiries} />}
         {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} />}
-        {view === "contacts" && <ContactsPanel key={`contacts-${mentor.slug}`} mentor={mentor.slug} contacts={contacts} mailReady={mailEnabled()} />}
+        {view === "contacts" && <ContactsPanel key={`contacts-${mentor.slug}`} mentor={mentor.slug} contacts={contacts} mailReady={mailEnabled()} offers={offers} mentorOptions={mentorLoginOptions} />}
         {view === "settings" && <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} defaults={defaults} />}
       </div>
     </Shell>
