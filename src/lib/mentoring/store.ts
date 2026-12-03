@@ -43,8 +43,8 @@ type Store = {
   createMentoringInquiry(input: Omit<MentoringInquiry, "status" | "created_at" | "note">): Promise<boolean>;
   updateMentoringInquiry(mentor: string, id: string, patch: Partial<Pick<MentoringInquiry, "status" | "note">>): Promise<void>;
   listContacts(mentor: string): Promise<StoredContact[]>;
-  /** 같은 멘토·이메일이면 고친다 */
-  saveContact(input: Omit<StoredContact, "created_at" | "updated_at">): Promise<void>;
+  /** 같은 멘토·이메일이면 준 값만 고친다 (logs를 빼면 기록은 그대로) */
+  saveContact(input: Pick<StoredContact, "id" | "mentor" | "kind" | "email"> & Partial<Omit<StoredContact, "id" | "mentor" | "kind" | "email" | "created_at" | "updated_at">>): Promise<void>;
   deleteContact(mentor: string, id: string): Promise<void>;
   getProposalByToken(token: string): Promise<Proposal | null>;
   createProposal(input: Omit<Proposal, "id" | "token" | "status" | "mentor_note" | "booking_token" | "created_at" | "decided_at">): Promise<Proposal>;
@@ -400,7 +400,7 @@ function fileStore(): Store {
         const now = new Date().toISOString();
         const i = list.findIndex((c) => c.mentor === input.mentor && c.email.toLowerCase() === input.email.toLowerCase());
         if (i >= 0) list[i] = { ...list[i], ...input, id: list[i].id, updated_at: now };
-        else list.push({ ...input, created_at: now, updated_at: now });
+        else list.push({ org: "", person: "", title: "", phone: "", item: "", tags: [], met: "", traits: "", logs: [], ...input, created_at: now, updated_at: now });
         await writeFile(data);
       });
     },

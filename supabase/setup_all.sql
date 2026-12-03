@@ -402,7 +402,8 @@ commit;
 alter table public.bookings add column if not exists final_notified_at timestamptz;
 
 -- ===== mentor_contacts.sql =====
--- 고객 관리: 거래처(기관 담당자)와 멘토링 받은 기업. 자동으로 모인 사람에 멘토가 적은 메모·태그·상태를 저장한다
+-- 고객 관리: 거래처(기관 담당자)와 멘토링 받은 기업.
+-- 자동으로 모인 사람에 멘토가 적은 만난 곳·주요 특징·기록(날짜별)을 저장한다
 begin;
 
 create table if not exists public.mentor_contacts (
@@ -416,8 +417,9 @@ create table if not exists public.mentor_contacts (
   phone text not null default '' check (char_length(phone) <= 30),
   item text not null default '' check (char_length(item) <= 120),
   tags text[] not null default '{}',
-  note text not null default '' check (char_length(note) <= 2000),
-  status text not null default 'active' check (status in ('lead', 'active', 'done')),
+  met text not null default '' check (char_length(met) <= 200),
+  traits text not null default '' check (char_length(traits) <= 2000),
+  logs jsonb not null default '[]',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (mentor, email)

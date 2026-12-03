@@ -18,7 +18,7 @@
    - 기존 운영 환경에서는 새 앱 버전을 배포하기 전에 `supabase/mentor_availability_save.sql`을 실행합니다. 시간 편성 변경을 한 번에 저장하는 함수를 추가합니다.
    - 프로젝트의 참가자 메모와 자료를 사용하려면 `supabase/mentor_participant_materials.sql`도 실행합니다. 회사명은 기존 참가자 명단에 선택 항목으로 저장됩니다.
    - 기관 담당자에게 진행 현황 보고서를 보내려면 `supabase/mentor_project_managers.sql`도 실행합니다.
-   - 멘토링 관리의 고객 탭(거래처·멘티 기업)에 메모·태그·상태를 저장하려면 `supabase/mentor_contacts.sql`도 실행합니다.
+   - 멘토링 관리의 고객 탭(거래처·멘티 기업)에 만난 곳·주요 특징·기록·태그를 저장하려면 `supabase/mentor_contacts.sql`도 실행합니다.
    - 신청 관리에서 일정 최종 확인 안내를 보냈는지 기록하려면 `supabase/mentor_booking_final_notice.sql`도 실행합니다.
    - 시트 비밀번호를 안내 메일에 자동으로 넣으려면 `supabase/mentor_project_mail_password.sql`도 실행합니다. 비밀번호는 서버 비밀값으로 암호화해 저장합니다.
    - 멘토 카드의 멘토링 요청과 사이트의 프로젝트 문의를 저장하려면 `supabase/mentor_inquiries.sql`을 실행합니다 (예전에 실행했어도 다시 실행하면 새 열이 더해집니다). 멘토는 **멘토링 관리 → 문의**에서 확인하고 상태와 메모를 관리합니다.
