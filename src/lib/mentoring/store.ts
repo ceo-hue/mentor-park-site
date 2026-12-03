@@ -4,6 +4,7 @@ import path from "node:path";
 import { allowsMeetingMode, meetingModesFor, SEED_DATES, SEED_HOURS, SLOT_HOURS, todayKST, type Booking, type BookingStatus, type MeetingDefaults, type MeetingMode, type Project, type Proposal, type Slot } from "./config";
 import { availabilityKey, availabilitySettings, sameAvailability, type AvailabilityChange } from "./availability";
 import type { MentoringInquiry } from "./inquiries";
+import type { StoredContact } from "./contacts";
 
 /**
  * 예약 저장소. 멘토마다(slug) 가능 시간과 신청을 따로 둔다.
@@ -41,6 +42,10 @@ type Store = {
   listMentoringInquiries(mentor: string): Promise<MentoringInquiry[]>;
   createMentoringInquiry(input: Omit<MentoringInquiry, "status" | "created_at" | "note">): Promise<boolean>;
   updateMentoringInquiry(mentor: string, id: string, patch: Partial<Pick<MentoringInquiry, "status" | "note">>): Promise<void>;
+  listContacts(mentor: string): Promise<StoredContact[]>;
+  /** 같은 멘토·이메일이면 고친다 */
+  saveContact(input: Omit<StoredContact, "created_at" | "updated_at">): Promise<void>;
+  deleteContact(mentor: string, id: string): Promise<void>;
   getProposalByToken(token: string): Promise<Proposal | null>;
   createProposal(input: Omit<Proposal, "id" | "token" | "status" | "mentor_note" | "booking_token" | "created_at" | "decided_at">): Promise<Proposal>;
   updateProposal(id: string, patch: Partial<Pick<Proposal, "status" | "mentor_note" | "booking_token" | "decided_at">>, mentor?: string): Promise<Proposal | null>;
@@ -153,6 +158,13 @@ function supabaseStore(url: string, key: string): Store {
       const rows = await req("/mentor_inquiries?on_conflict=id", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify(input) });
       return Array.isArray(rows) && rows.length > 0;
     },
+    listContacts: (mentor) => req(`/mentor_contacts?select=*${m(mentor)}&order=updated_at.desc`),
+    async saveContact(input) {
+      await req("/mentor_contacts?on_conflict=mentor,email", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ ...input, updated_at: new Date().toISOString() }) });
+    },
+    async deleteContact(mentor, id) {
+      await req(`/mentor_contacts?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
+    },
     async updateMentoringInquiry(mentor, id, patch) {
       await req(`/mentor_inquiries?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", body: JSON.stringify(patch) });
     },
@@ -180,7 +192,7 @@ function supabaseStore(url: string, key: string): Store {
 }
 
 /* ---------- 개발용 임시 저장소 ---------- */
-type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; inquiries?: MentoringInquiry[] };
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[] };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
@@ -376,6 +388,27 @@ function fileStore(): Store {
         inquiries.push({ ...input, note: "", status: "requested", created_at: new Date().toISOString() });
         await writeFile(data);
         return true;
+      });
+    },
+    async listContacts(mentor) {
+      return (readFile().contacts ?? []).filter((c) => c.mentor === mentor).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    },
+    saveContact(input) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const list = (data.contacts ??= []);
+        const now = new Date().toISOString();
+        const i = list.findIndex((c) => c.mentor === input.mentor && c.email.toLowerCase() === input.email.toLowerCase());
+        if (i >= 0) list[i] = { ...list[i], ...input, id: list[i].id, updated_at: now };
+        else list.push({ ...input, created_at: now, updated_at: now });
+        await writeFile(data);
+      });
+    },
+    deleteContact(mentor, id) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        data.contacts = (data.contacts ?? []).filter((c) => !(c.mentor === mentor && c.id === id));
+        await writeFile(data);
       });
     },
     updateMentoringInquiry(mentor, id, patch) {

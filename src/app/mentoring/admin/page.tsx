@@ -11,6 +11,8 @@ import { AvailabilityCalendar } from "./AvailabilityCalendar";
 import { ManagementNav, type ManagementView } from "./ManagementNav";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { MentoringInquiries } from "./MentoringInquiries";
+import { ContactsPanel } from "./ContactsPanel";
+import { buildDirectory } from "@/lib/mentoring/contacts";
 import { projectTone } from "@/lib/mentoring/palette";
 import { MeetingModeBadge } from "../MeetingModeBadge";
 import { defaultMentor, findMentor, mentorLoginOptions, mentors } from "@/content/mentors";
@@ -61,7 +63,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
 
   const mentor = access.role === "mentor" ? access.mentor : (findMentor(sp.mentor) ?? defaultMentor);
-  const view: ManagementView = sp.tab === "requests" || sp.tab === "inquiries" || sp.tab === "projects" || sp.tab === "settings" ? sp.tab : "schedule";
+  const view: ManagementView = sp.tab === "requests" || sp.tab === "inquiries" || sp.tab === "projects" || sp.tab === "contacts" || sp.tab === "settings" ? sp.tab : "schedule";
   const [bookings, avail, defaults, proposals, projects, inquiries] = await Promise.all([
     store.listBookings(mentor.slug),
     store.listAvailability(mentor.slug),
@@ -70,6 +72,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     store.listProjects(mentor.slug),
     store.listMentoringInquiries(mentor.slug).catch(() => null),
   ]);
+  // 고객 탭을 열 때만 모은다 (표가 아직 없으면 직접 적은 정보 없이 자동으로 모인 사람만)
+  const contacts = view === "contacts"
+    ? buildDirectory({ projects, bookings, inquiries: inquiries ?? [], stored: await store.listContacts(mentor.slug).catch(() => []) })
+    : [];
   const openProposals = proposals.filter((x) => x.status === "requested");
   const newInquiries = inquiries?.filter((inquiry) => inquiry.status === "requested").length ?? 0;
   const today = todayKST();
@@ -126,6 +132,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         {view === "requests" && <RequestsPanel bookings={bookings} pending={pending} proposals={openProposals} projects={projects} defaults={defaults} today={today} />}
         {view === "inquiries" && <MentoringInquiries key={`inquiries-${mentor.slug}`} inquiries={inquiries} />}
         {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} />}
+        {view === "contacts" && <ContactsPanel key={`contacts-${mentor.slug}`} mentor={mentor.slug} contacts={contacts} />}
         {view === "settings" && <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} defaults={defaults} />}
       </div>
     </Shell>

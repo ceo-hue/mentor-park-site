@@ -8,6 +8,7 @@ const menus = [
   ["requests", "신청 관리"],
   ["inquiries", "문의"],
   ["projects", "프로젝트"],
+  ["contacts", "고객"],
   ["settings", "설정"],
 ] as const;
 
