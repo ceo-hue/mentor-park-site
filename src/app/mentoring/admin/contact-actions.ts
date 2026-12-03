@@ -52,6 +52,10 @@ export async function saveContact(_prev: Result, form: FormData): Promise<Result
       tags,
       met: field(form, "met", 200),
       traits: String(form.get("traits") ?? "").trim().slice(0, 2000),
+      address: field(form, "address", 200),
+      expertise: field(form, "expertise", 300),
+      extension: field(form, "extension", 20),
+      unsubscribed_at: form.get("unsubscribed") === "on" ? (c.existing?.unsubscribed_at ?? new Date().toISOString()) : null,
     });
   } catch (error) {
     console.error(error);

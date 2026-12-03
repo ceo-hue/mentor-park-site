@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { CONTACT_KIND_LABEL, CONTACT_SOURCE_LABEL, shortDate, type Contact, type ContactKind } from "@/lib/mentoring/contacts";
 import { addContactLog, deleteContact, deleteContactLog, saveContact } from "./contact-actions";
+import { CampaignTools } from "./CampaignTools";
 
 const chipBtn = (on: boolean) => `inline-flex min-h-9 items-center gap-1 rounded-full px-3.5 text-xs font-bold ${on ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`;
 const input = "mt-1 w-full min-w-0 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
@@ -10,7 +11,7 @@ const todayKst = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul"
 const period = (from: string, until: string | null) => `${shortDate(from)} ~ ${until ? shortDate(until) : "진행 중"}`;
 
 /** 멘토 관리 · 고객: 거래처(기관 담당자)와 멘토링 받은 기업. 만난 곳·함께한 프로젝트·주요 특징·기록으로 대상을 이해한다 */
-export function ContactsPanel({ mentor, contacts }: { mentor: string; contacts: Contact[] }) {
+export function ContactsPanel({ mentor, contacts, mailReady }: { mentor: string; contacts: Contact[]; mailReady: boolean }) {
   const [kind, setKind] = useState<"all" | ContactKind>("all");
   const [tag, setTag] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -23,17 +24,17 @@ export function ContactsPanel({ mentor, contacts }: { mentor: string; contacts: 
       (c) =>
         (kind === "all" || c.kind === kind) &&
         (!tag || c.tags.includes(tag)) &&
-        (!q || [c.org, c.person, c.title, c.email, c.item, c.phone, c.met, c.traits, ...c.tags, ...c.projects.map((p) => p.name)].some((v) => v.toLowerCase().includes(q)))
+        (!q || [c.org, c.person, c.title, c.email, c.item, c.phone, c.met, c.traits, c.address, c.expertise, ...c.tags, ...c.projects.map((p) => p.name)].some((v) => v.toLowerCase().includes(q)))
     );
   }, [contacts, kind, tag, query]);
   const count = (k: "all" | ContactKind) => contacts.filter((c) => k === "all" || c.kind === k).length;
   const selected = open && open !== "new" ? contacts.find((c) => c.key === open) ?? null : null;
 
   function exportCsv() {
-    const head = ["구분", "기관·회사", "이름", "직책", "이메일", "연락처", "아이템", "만난 곳", "주요 특징", "함께한 프로젝트", "문의", "태그", "최근 기록"];
+    const head = ["구분", "기관·회사", "이름", "직책", "이메일", "연락처", "내선번호", "주소", "아이템", "전문분야", "수신거부", "만난 곳", "주요 특징", "함께한 프로젝트", "문의", "태그", "최근 기록"];
     const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
     const rows = shown.map((c) => [
-      CONTACT_KIND_LABEL[c.kind], c.org, c.person, c.title, c.email, c.phone, c.item, c.met, c.traits,
+      CONTACT_KIND_LABEL[c.kind], c.org, c.person, c.title, c.email, c.phone, c.extension, c.address, c.item, c.expertise, c.unsubscribed ? "예" : "", c.met, c.traits,
       c.projects.map((p) => `${p.name}(${p.role === "manager" ? "담당" : `${p.booked}/${p.sessions}회`}, ${period(p.from, p.until)})`).join(" / "),
       c.inquiries, c.tags.join(" "), c.events[0] ? `${shortDate(c.events[0].at)} ${c.events[0].text}` : "",
     ].map(cell).join(","));
@@ -78,6 +79,8 @@ export function ContactsPanel({ mentor, contacts }: { mentor: string; contacts: 
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·기관·특징·태그 검색" aria-label="고객 검색" className="ml-auto min-h-9 w-full rounded-full border border-ink/15 bg-white px-3.5 text-sm outline-none focus:border-planet-ink sm:w-64" />
       </div>
 
+      <CampaignTools mentor={mentor} contacts={shown} mailReady={mailReady} />
+
       {shown.length === 0 ? (
         <p className="rounded-2xl bg-white px-4 py-6 text-center text-sm text-mute">{contacts.length ? "조건에 맞는 고객이 없습니다." : "아직 모인 고객이 없습니다. 프로젝트 명단이나 담당자를 등록하면 자동으로 들어옵니다."}</p>
       ) : (
@@ -115,7 +118,7 @@ function ContactCard({ c, onOpen }: { c: Contact; onOpen: () => void }) {
       </span>
       <span className="block w-full min-w-0 space-y-0.5 text-[11px] leading-snug">
         <span className="block truncate font-semibold text-ink">{sub || (c.org ? "" : c.kind === "company" ? "회사명 미등록" : "기관명 미등록")}</span>
-        <span className="block truncate text-mute">{c.item || c.met || CONTACT_SOURCE_LABEL[c.sources[0]]}</span>
+        <span className="block truncate text-mute">{c.item || c.expertise || c.met || CONTACT_SOURCE_LABEL[c.sources[0]]}</span>
       </span>
       <span className="grid w-full grid-cols-2 gap-1">
         {c.projects.slice(0, 2).map((p) => (
@@ -175,7 +178,11 @@ function ContactDetail({ mentor, c, onClose }: { mentor: string; c: Contact; onC
                 <a href={`mailto:${c.email}`} className="font-bold text-planet-ink wrap-anywhere">{c.email}</a>
                 {c.phone && <> · <a href={`tel:${c.phone.replace(/[^+\d]/g, "")}`} className="font-bold text-planet-ink">{c.phone}</a></>}
               </Row>
+              {c.extension && <Row label="내선번호"><a href={`tel:${c.extension.replace(/[^+\d]/g, "")}`} className="font-bold text-planet-ink">{c.extension}</a></Row>}
+              {c.address && <Row label="주소">{c.address}</Row>}
               {c.item && <Row label="아이템·분야">{c.item}</Row>}
+              {c.expertise && <Row label="전문분야">{c.expertise}</Row>}
+              {c.unsubscribed && <Row label="메일"><span className="font-bold text-[#9a3030]">수신거부 · 고객 메일을 보내지 않습니다</span></Row>}
               <Row label="만난 곳">{c.met || <span className="text-mute">아직 적지 않았습니다 · 자동 출처: {c.sources.map((s) => CONTACT_SOURCE_LABEL[s]).join(", ")}</span>}</Row>
               <Row label="주요 특징">{c.traits ? <span className="whitespace-pre-wrap">{c.traits}</span> : <span className="text-mute">사람·기관의 성향, 관심사, 의사결정 방식 등을 적어 두세요</span>}</Row>
             </dl>
@@ -308,8 +315,15 @@ function ProfileForm({ mentor, contact, onDone }: { mentor: string; contact?: Co
       <label className="text-xs font-bold">직책<input name="title" defaultValue={contact?.title} maxLength={30} placeholder="예: 팀장, 대표" className={input} /></label>
       <label className="text-xs font-bold">연락처<input name="phone" defaultValue={contact?.phone} maxLength={30} className={input} /></label>
       <label className="text-xs font-bold">아이템·사업 분야<input name="item" defaultValue={contact?.item} maxLength={120} className={input} /></label>
+      <label className="text-xs font-bold">내선번호<input name="extension" defaultValue={contact?.extension} maxLength={20} placeholder="예: 02-000-0000 (내선 123)" className={input} /></label>
+      <label className="text-xs font-bold sm:col-span-2">주소<input name="address" defaultValue={contact?.address} maxLength={200} placeholder="명함에 있는 회사·기관 주소" className={input} /></label>
+      <label className="text-xs font-bold sm:col-span-2">전문분야·전문성<input name="expertise" defaultValue={contact?.expertise} maxLength={300} placeholder="예: 창업 지원사업 운영, 투자 심사, 콘텐츠 산업" className={input} /></label>
       <label className="text-xs font-bold">태그 (쉼표로 구분)<input name="tags" defaultValue={contact?.tags.join(", ")} placeholder="예: IR, 예비창업, 관악" className={input} /></label>
       <label className="text-xs font-bold sm:col-span-2">만난 곳<input name="met" defaultValue={contact?.met} maxLength={200} placeholder="예: 관악중소벤처진흥원 IR 컨설팅 프로그램, ○○ 데모데이 소개" className={input} /></label>
+      <label className="flex items-center gap-2 text-xs font-bold sm:col-span-2">
+        <input type="checkbox" name="unsubscribed" defaultChecked={contact?.unsubscribed} className="size-4 accent-planet-ink" />
+        안내·홍보 메일 수신거부 (체크하면 웹진·제안서 등 고객 메일에서 빠집니다)
+      </label>
       <label className="text-xs font-bold sm:col-span-2">주요 특징 (사람·기관)<textarea name="traits" defaultValue={contact?.traits} maxLength={2000} rows={3} placeholder="예: 숫자 근거를 중시함, 의사결정은 팀장 → 원장 순, 연말 예산 집행 시기에 사업 공고" className={input} /></label>
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
         <button type="submit" disabled={pending} className="rounded-full bg-ink px-4 py-2 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">{pending ? "저장 중…" : "저장"}</button>

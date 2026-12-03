@@ -6,7 +6,7 @@
 ## 1. Supabase (예약 저장)
 
 1. https://supabase.com 에서 프로젝트를 만듭니다. (지역: Northeast Asia (Seoul) 권장)
-2. 새 프로젝트의 **SQL Editor**에서 `supabase/schema.sql`, `supabase/mentor_schedule_passwords.sql`, `supabase/mentor_login.sql`, `supabase/mentor_meeting_modes.sql`, `supabase/mentor_meeting_details.sql`, `supabase/mentor_proposals.sql`, `supabase/mentor_projects.sql`, `supabase/mentor_project_roster.sql`, `supabase/mentor_project_mail.sql`, `supabase/mentor_availability_save.sql`, `supabase/mentor_participant_materials.sql`, `supabase/mentor_project_managers.sql`, `supabase/mentor_project_mail_password.sql`, `supabase/mentor_booking_final_notice.sql`, `supabase/mentor_contacts.sql`을 차례대로 실행합니다.
+2. 새 프로젝트의 **SQL Editor**에서 `supabase/schema.sql`, `supabase/mentor_schedule_passwords.sql`, `supabase/mentor_login.sql`, `supabase/mentor_meeting_modes.sql`, `supabase/mentor_meeting_details.sql`, `supabase/mentor_proposals.sql`, `supabase/mentor_projects.sql`, `supabase/mentor_project_roster.sql`, `supabase/mentor_project_mail.sql`, `supabase/mentor_availability_save.sql`, `supabase/mentor_participant_materials.sql`, `supabase/mentor_project_managers.sql`, `supabase/mentor_project_mail_password.sql`, `supabase/mentor_booking_final_notice.sql`, `supabase/mentor_contacts.sql`, `supabase/mentor_contacts_card.sql`을 차례대로 실행합니다.
    - `schema.sql`은 가능 시간과 신청을 저장할 표를 만들고 초기 시간대를 엽니다.
    - 기존 예약 시스템에는 필요한 비밀번호 및 로그인 마이그레이션을 적용합니다. 이전 이메일 로그인용 SQL을 실행했다면 현재 `mentor_login.sql`도 실행합니다.
    - 기존 예약 시스템에도 `supabase/mentor_meeting_modes.sql`을 적용하면 시간대별 대면·비대면 선택과 신청 방식 저장을 사용할 수 있습니다.

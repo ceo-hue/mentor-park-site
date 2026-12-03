@@ -26,6 +26,12 @@ export type StoredContact = {
   met: string;
   /** 주요 특징 (사람·기관의 성향, 관심사, 일하는 방식 등) */
   traits: string;
+  /** 명함 정보: 주소 · 전문분야·전문성 · 내선번호 */
+  address: string;
+  expertise: string;
+  extension: string;
+  /** 안내·홍보 메일 수신거부 시각 (null이면 받음) */
+  unsubscribed_at: string | null;
   logs: ContactLog[];
   created_at: string;
   updated_at: string;
@@ -60,6 +66,10 @@ export type Contact = {
   tags: string[];
   met: string;
   traits: string;
+  address: string;
+  expertise: string;
+  extension: string;
+  unsubscribed: boolean;
   sources: ContactSource[];
   projects: ContactProject[];
   inquiries: number;
@@ -79,7 +89,7 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
     const key = teamKey(email);
     let c = map.get(key);
     if (!c) {
-      c = { key, id: null, kind, email: email.trim(), org: "", person: "", title: "", phone: "", item: "", tags: [], met: "", traits: "", sources: [], projects: [], inquiries: 0, events: [], firstSeen: when, lastActivity: when };
+      c = { key, id: null, kind, email: email.trim(), org: "", person: "", title: "", phone: "", item: "", tags: [], met: "", traits: "", address: "", expertise: "", extension: "", unsubscribed: false, sources: [], projects: [], inquiries: 0, events: [], firstSeen: when, lastActivity: when };
       map.set(key, c);
     }
     if (!c.sources.includes(source)) c.sources.push(source);
@@ -149,6 +159,10 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
     c.tags = s.tags ?? [];
     c.met = s.met ?? "";
     c.traits = s.traits ?? "";
+    c.address = s.address ?? "";
+    c.expertise = s.expertise ?? "";
+    c.extension = s.extension ?? "";
+    c.unsubscribed = Boolean(s.unsubscribed_at);
     for (const l of s.logs ?? []) {
       c.events.push({ at: l.at, text: l.text, kind: "log", logId: l.id });
       if (l.at > c.lastActivity) c.lastActivity = l.at;

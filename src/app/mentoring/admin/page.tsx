@@ -12,12 +12,15 @@ import { ManagementNav, type ManagementView } from "./ManagementNav";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { MentoringInquiries } from "./MentoringInquiries";
 import { ContactsPanel } from "./ContactsPanel";
+import { mailEnabled } from "@/lib/mentoring/mail";
 import { buildDirectory } from "@/lib/mentoring/contacts";
 import { projectTone } from "@/lib/mentoring/palette";
 import { MeetingModeBadge } from "../MeetingModeBadge";
 import { defaultMentor, findMentor, mentorLoginOptions, mentors } from "@/content/mentors";
 
 export const dynamic = "force-dynamic";
+// 고객 메일은 한 번에 여러 통을 보내므로 시간을 넉넉히 준다
+export const maxDuration = 60;
 export const metadata: Metadata = { title: "멘토링 관리 | 온에어플래닛", robots: { index: false, follow: false } };
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -132,7 +135,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         {view === "requests" && <RequestsPanel bookings={bookings} pending={pending} proposals={openProposals} projects={projects} defaults={defaults} today={today} />}
         {view === "inquiries" && <MentoringInquiries key={`inquiries-${mentor.slug}`} inquiries={inquiries} />}
         {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} />}
-        {view === "contacts" && <ContactsPanel key={`contacts-${mentor.slug}`} mentor={mentor.slug} contacts={contacts} />}
+        {view === "contacts" && <ContactsPanel key={`contacts-${mentor.slug}`} mentor={mentor.slug} contacts={contacts} mailReady={mailEnabled()} />}
         {view === "settings" && <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} defaults={defaults} />}
       </div>
     </Shell>
