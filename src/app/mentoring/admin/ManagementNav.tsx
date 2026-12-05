@@ -5,9 +5,9 @@ import { useSearchParams } from "next/navigation";
 
 const menus = [
   ["schedule", "일정"],
-  ["inquiries", "문의"],
   ["projects", "프로젝트"],
   ["contacts", "고객"],
+  ["inquiries", "문의"],
   ["settings", "설정"],
 ] as const;
 
