@@ -274,19 +274,29 @@ export function mailNewRequest(b: Booking, adminUrl: string) {
   );
 }
 
+/** 보냈으면 제목(메일 기록용), 못 보냈으면 false */
+const sentSubject = (subject: string) => (ok: boolean) => (ok ? subject : false);
+
 /** 신청 접수 → 멘티에게 */
-export function mailReceived(b: Booking, statusUrl: string, project?: ProjectText) {
+export function mailReceived(b: Booking, statusUrl: string, project?: ProjectText): Promise<string | false> {
   const c = composed("received", project, bookingVars(b, project));
-  return send(b.email, c.subject, wrap(b, `${c.lead}${bookingCard(b)}${button(statusUrl, "신청 상태 확인하기")}`, { title: c.title, sub: c.sub }), [], mentorOf(b).email);
+  return send(b.email, c.subject, wrap(b, `${c.lead}${bookingCard(b)}${button(statusUrl, "신청 상태 확인하기")}`, { title: c.title, sub: c.sub }), [], mentorOf(b).email).then(sentSubject(c.subject));
 }
 
 /** 확정·거절·취소 → 멘티에게 (updated: 확정된 예약을 멘토가 최종 확인하고 진행 정보와 함께 다시 안내) */
-export function mailDecision(b: Booking, url: string, updated = false, project?: ProjectText) {
+export function mailDecision(b: Booking, url: string, updated = false, project?: ProjectText): Promise<string | false> {
   const kind: MailKind = b.status === "confirmed" ? (updated ? "updated" : "confirmed") : b.status === "cancelled" ? "cancelled" : "declined";
   const c = composed(kind, project, bookingVars(b, project));
   const again = kind === "declined" || kind === "cancelled";
   const body = `${c.lead}${bookingCard(b)}${noteBox(b.mentor_note)}${button(url, again ? "다른 시간 고르기" : "신청 상태 확인하기")}`;
-  return send(b.email, c.subject, wrap(b, body, { title: c.title, sub: c.sub }), [], mentorOf(b).email);
+  return send(b.email, c.subject, wrap(b, body, { title: c.title, sub: c.sub }), [], mentorOf(b).email).then(sentSubject(c.subject));
+}
+
+/** 추가 안내 → 멘티에게 (멘토가 쓴 글 + 예약 일정 카드) */
+export function mailExtra(b: Booking, subject: string, message: string, url: string): Promise<string | false> {
+  const m = mentorOf(b);
+  const body = `${paragraphs(message)}${bookingCard(b)}${button(url, "신청 상태 확인하기")}`;
+  return send(b.email, subject, wrap(b, body, { title: "멘토링 추가 안내", sub: `${m.name} 멘토 · ${dateLabel(b.date)}` }), [], m.email).then(sentSubject(subject));
 }
 
 const optionList = (p: Proposal) =>

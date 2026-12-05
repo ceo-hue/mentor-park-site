@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
 import { availabilityKey, availabilitySettings, type AvailabilityChange, type AvailabilitySettings } from "@/lib/mentoring/availability";
-import { allowsMeetingMode, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, safeMeetingLink, MAX_PROPOSAL_OPTIONS, MAX_PROJECT_SESSIONS, teamKey, type Project, type ProposalOption } from "@/lib/mentoring/config";
-import { buildInvite, previewMail, mailDecision, mailEnabled, mailInvite, mailNewProposal, mailNewRequest, mailProposalDeclined, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
+import { allowsMeetingMode, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, safeMeetingLink, MAX_PROPOSAL_OPTIONS, MAX_PROJECT_SESSIONS, teamKey, type Booking, type MailLogEntry, type Project, type ProposalOption } from "@/lib/mentoring/config";
+import { buildInvite, previewMail, mailDecision, mailEnabled, mailExtra, mailInvite, mailNewProposal, mailNewRequest, mailProposalDeclined, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
 import QRCode from "qrcode";
 import { DEFAULT_MAIL, MAIL_KINDS, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
 import { canManageMentor, checkPassword, clearAdminCookie, clearMentorSession, managementAccess, setAdminCookie } from "@/lib/mentoring/auth";
@@ -26,6 +26,20 @@ async function baseUrl() {
 
 const str = (f: FormData, k: string, max = 200) => String(f.get(k) ?? "").trim().slice(0, max);
 type AnyStore = NonNullable<ReturnType<typeof getStore>>;
+
+/**
+ * 멘티에게 보낸 메일을 예약의 메일 기록에 더한다. 보내지 못했으면(subject가 false) 남기지 않는다.
+ * 기록 열(mail_log)을 아직 만들지 않은 저장소에서는 실패해도 메일 흐름은 그대로 둔다.
+ */
+async function logMail(store: AnyStore, b: Booking, subject: string | false, kind: MailLogEntry["kind"], note?: string) {
+  if (!subject) return;
+  const entry: MailLogEntry = { at: new Date().toISOString(), kind, subject, ...(note ? { note } : {}) };
+  try {
+    await store.updateBooking(b.id, { mail_log: [...(b.mail_log ?? []), entry] });
+  } catch (e) {
+    console.error("[mentoring mail log]", e);
+  }
+}
 
 /** 프로젝트 시트의 비밀번호 해시와 프로젝트. 일반 일정 시트는 멘토 전용이라 멘티가 열 수 없다 (hash null) */
 async function sheetOf(store: AnyStore, mentor: string, projectId: string) {
@@ -126,10 +140,11 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
   }
 
   const base = await baseUrl();
-  await Promise.all([
+  const [, received] = await Promise.all([
     mailNewRequest(booking, `${base}/mentoring/admin?mentor=${mentor.slug}&booking=${booking.id}`),
     mailReceived(booking, `${base}/mentoring/request/${booking.token}`, project),
   ]);
+  await logMail(store, booking, received, "received");
   revalidatePath("/mentoring/schedule");
   revalidatePath("/mentoring/mentors/[slug]", "page");
   redirect(`/mentoring/request/${booking.token}`);
@@ -180,7 +195,7 @@ async function decide(form: FormData, status: "confirmed" | "declined" | "cancel
     const url = status !== "confirmed" && project
       ? `${await baseUrl()}${mentorSheetPath(updated.mentor, `p-${project.id}`)}`
       : `${await baseUrl()}/mentoring/request/${updated.token}`;
-    await mailDecision(updated, url, false, project);
+    await logMail(store, updated, await mailDecision(updated, url, false, project), status);
   }
   revalidatePath("/mentoring/admin");
   revalidatePath("/mentoring/schedule");
@@ -239,8 +254,9 @@ export async function saveMeetingDetails(_prev: NotifyState, form: FormData): Pr
   if (!mailEnabled()) return { ok: true, message: "저장했습니다. 메일 발송 설정이 없어 메일은 보내지 않았습니다." };
   const sent = await mailDecision(updated, `${await baseUrl()}/mentoring/request/${updated.token}`, true, await projectFor(store, updated.mentor, updated.project));
   if (!sent) return { error: "저장은 했지만 메일을 보내지 못했습니다. 잠시 후 다시 눌러 주세요." };
-  // 보낸 시각을 남겨 일정 탭에서 '안내 완료'로 보이게 한다
+  // 보낸 시각을 남겨 일정 탭에서 '안내 완료'로 보이게 한다 (기록 열이 없어도 이 표시는 남도록 따로 저장)
   await store.updateBooking(updated.id, { final_notified_at: new Date().toISOString() }, access.role === "mentor" ? access.mentor.slug : undefined).catch((e) => console.error(e));
+  await logMail(store, updated, sent, "updated", updated.mentor_note || undefined);
   revalidatePath("/mentoring/admin");
   return { ok: true, message: `${updated.name} 대표님(${updated.email})께 일정 최종 확인 메일을 보냈습니다.` };
 }
@@ -253,6 +269,37 @@ export async function markFinalNotified(form: FormData) {
   const done = form.get("done") === "1";
   await store.updateBooking(str(form, "id", 60), { final_notified_at: done ? new Date().toISOString() : null }, access.role === "mentor" ? access.mentor.slug : undefined);
   revalidatePath("/mentoring/admin");
+}
+/** 예약 관리 카드의 같은 폼 안에서 쓰는 버튼용 (버튼 값은 서버로 전달되지 않으므로 동작마다 따로 둔다) */
+export async function markFinalNotifiedDone(form: FormData) {
+  form.set("done", "1");
+  await markFinalNotified(form);
+}
+export async function markFinalNotifiedUndo(form: FormData) {
+  form.set("done", "0");
+  await markFinalNotified(form);
+}
+
+/** 멘토 관리: 확정된 예약의 멘티에게 추가 안내 메일 (멘토가 쓴 제목·내용 + 예약 일정 카드). 보낸 메일은 기록에 남긴다 */
+export async function sendExtraMail(_prev: NotifyState, form: FormData): Promise<NotifyState> {
+  const access = await managementAccess();
+  if (!access) return { error: "로그인이 풀렸습니다. 새로고침한 뒤 다시 로그인해 주세요." };
+  const store = getStore();
+  if (!store) return { error: "예약 저장소가 연결되지 않았습니다." };
+  const id = str(form, "id", 60);
+  const subject = str(form, "subject", 150).replace(/\s+/g, " ");
+  const message = String(form.get("message") ?? "").trim().slice(0, 4000);
+  if (!subject) return { error: "메일 제목을 적어 주세요." };
+  if (!message) return { error: "보낼 내용을 적어 주세요." };
+  const booking = (await store.listBookings(access.role === "mentor" ? access.mentor.slug : undefined)).find((b) => b.id === id);
+  if (!booking) return { error: "예약을 찾지 못했습니다. 새로고침해 주세요." };
+  if (booking.status !== "confirmed") return { error: "확정된 예약에만 추가 안내를 보낼 수 있습니다." };
+  if (!mailEnabled()) return { error: "메일 발송 설정이 없어 보내지 못했습니다." };
+  const sent = await mailExtra(booking, subject, message, `${await baseUrl()}/mentoring/request/${booking.token}`);
+  if (!sent) return { error: "메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요." };
+  await logMail(store, booking, sent, "extra", message);
+  revalidatePath("/mentoring/admin");
+  return { ok: true, message: `${booking.name} 대표님(${booking.email})께 추가 안내 메일을 보냈습니다.` };
 }
 
 function isAvailabilitySettings(value: unknown): value is AvailabilitySettings | null {
@@ -396,7 +443,7 @@ export async function acceptProposal(form: FormData) {
     });
     const booking = await store.updateBooking(created.id, { status: "confirmed", mentor_note: str(form, "note", 1000), decided_at: new Date().toISOString() }, mentor);
     await store.updateProposal(proposal.id, { status: "accepted", booking_token: created.token, mentor_note: str(form, "note", 1000), decided_at: new Date().toISOString() }, mentor);
-    if (booking) await mailDecision(booking, `${await baseUrl()}/mentoring/request/${booking.token}`, false, project);
+    if (booking) await logMail(store, booking, await mailDecision(booking, `${await baseUrl()}/mentoring/request/${booking.token}`, false, project), "confirmed");
   } catch (e) {
     // 그 사이 다른 신청이 들어왔거나 방식이 맞지 않으면 제안을 그대로 둔다
     console.error("[mentoring proposal accept]", e);
@@ -571,7 +618,7 @@ export async function rosterBook(_prev: RosterState, form: FormData): Promise<Ro
       if (done) {
         booked.push({ no: plan.no, date, hour, token: done.token });
         const url = `${await baseUrl()}/mentoring/request/${done.token}`;
-        await (project.instant ? mailDecision(done, url, false, project) : mailReceived(done, url, project));
+        await logMail(store, done, await (project.instant ? mailDecision(done, url, false, project) : mailReceived(done, url, project)), project.instant ? "confirmed" : "received");
       }
     } catch (e) {
       revalidateMentoring();

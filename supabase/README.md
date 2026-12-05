@@ -6,7 +6,7 @@
 ## 1. Supabase (예약 저장)
 
 1. https://supabase.com 에서 프로젝트를 만듭니다. (지역: Northeast Asia (Seoul) 권장)
-2. 새 프로젝트의 **SQL Editor**에서 `supabase/schema.sql`, `supabase/mentor_schedule_passwords.sql`, `supabase/mentor_login.sql`, `supabase/mentor_meeting_modes.sql`, `supabase/mentor_meeting_details.sql`, `supabase/mentor_proposals.sql`, `supabase/mentor_projects.sql`, `supabase/mentor_project_roster.sql`, `supabase/mentor_project_mail.sql`, `supabase/mentor_availability_save.sql`, `supabase/mentor_participant_materials.sql`, `supabase/mentor_project_managers.sql`, `supabase/mentor_project_mail_password.sql`, `supabase/mentor_booking_final_notice.sql`, `supabase/mentor_contacts.sql`, `supabase/mentor_contacts_card.sql`, `supabase/mentor_offers.sql`을 차례대로 실행합니다.
+2. 새 프로젝트의 **SQL Editor**에서 `supabase/schema.sql`, `supabase/mentor_schedule_passwords.sql`, `supabase/mentor_login.sql`, `supabase/mentor_meeting_modes.sql`, `supabase/mentor_meeting_details.sql`, `supabase/mentor_proposals.sql`, `supabase/mentor_projects.sql`, `supabase/mentor_project_roster.sql`, `supabase/mentor_project_mail.sql`, `supabase/mentor_availability_save.sql`, `supabase/mentor_participant_materials.sql`, `supabase/mentor_project_managers.sql`, `supabase/mentor_project_mail_password.sql`, `supabase/mentor_booking_final_notice.sql`, `supabase/mentor_booking_mail_log.sql`, `supabase/mentor_contacts.sql`, `supabase/mentor_contacts_card.sql`, `supabase/mentor_offers.sql`을 차례대로 실행합니다.
    - `schema.sql`은 가능 시간과 신청을 저장할 표를 만들고 초기 시간대를 엽니다.
    - 기존 예약 시스템에는 필요한 비밀번호 및 로그인 마이그레이션을 적용합니다. 이전 이메일 로그인용 SQL을 실행했다면 현재 `mentor_login.sql`도 실행합니다.
    - 기존 예약 시스템에도 `supabase/mentor_meeting_modes.sql`을 적용하면 시간대별 대면·비대면 선택과 신청 방식 저장을 사용할 수 있습니다.
@@ -20,7 +20,8 @@
    - 기관 담당자에게 진행 현황 보고서를 보내려면 `supabase/mentor_project_managers.sql`도 실행합니다.
    - 멘토링 관리의 고객 탭(거래처·멘티 기업)에 만난 곳·주요 특징·기록·태그를 저장하려면 `supabase/mentor_contacts.sql`도 실행합니다.
    - 고객 탭의 제안서(일정 제안 + 멘토 프로필 탭)를 저장하려면 `supabase/mentor_offers.sql`도 실행합니다.
-   - 신청 관리에서 일정 최종 확인 안내를 보냈는지 기록하려면 `supabase/mentor_booking_final_notice.sql`도 실행합니다.
+   - 일정 탭에서 일정 최종 확인 안내를 보냈는지 기록하려면 `supabase/mentor_booking_final_notice.sql`도 실행합니다.
+   - 예약마다 멘티에게 보낸 메일(신청 접수·확정·최종 확인·추가 안내·취소 등)을 기록하려면 `supabase/mentor_booking_mail_log.sql`도 실행합니다. 실행 전에는 메일은 그대로 나가고 기록만 남지 않습니다.
    - 시트 비밀번호를 안내 메일에 자동으로 넣으려면 `supabase/mentor_project_mail_password.sql`도 실행합니다. 비밀번호는 서버 비밀값으로 암호화해 저장합니다.
    - 멘토 카드의 멘토링 요청과 사이트의 프로젝트 문의를 저장하려면 `supabase/mentor_inquiries.sql`을 실행합니다 (예전에 실행했어도 다시 실행하면 새 열이 더해집니다). 멘토는 **멘토링 관리 → 문의**에서 확인하고 상태와 메모를 관리합니다.
 3. **Project Settings → API**에서 두 값을 복사합니다.

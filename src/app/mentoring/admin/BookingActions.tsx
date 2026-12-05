@@ -1,6 +1,9 @@
-import { STATUS_LABEL, dateLabel, slotLabel, type Booking, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
+"use client";
+
+import { useActionState, useEffect, useState } from "react";
+import { MAIL_LOG_LABEL, STATUS_LABEL, dateLabel, slotLabel, type Booking, type MailLogEntry, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
 import { projectTone } from "@/lib/mentoring/palette";
-import { acceptProposal, confirmBooking, declineBooking, declineProposal, markFinalNotified } from "../actions";
+import { acceptProposal, confirmBooking, declineBooking, declineProposal, markFinalNotifiedDone, markFinalNotifiedUndo, sendExtraMail, type NotifyState } from "../actions";
 import { MeetingModeBadge } from "../MeetingModeBadge";
 import { CancelButton, NotifyButton } from "./NotifyButton";
 
@@ -21,10 +24,16 @@ export function ProjectChip({ project, session }: { project?: Project; session?:
 const stampFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 export const stamp = (iso: string) => stampFormat.format(new Date(iso));
 
-/** 신청 대기면 확정·거절, 다가오는 확정 예약이면 최종 안내·취소. 그 밖에는 기록만 보여 준다 */
+/** 신청 대기면 확정·거절, 다가오는 확정 예약이면 최종 안내·추가 안내·취소. 그 밖에는 기록만 보여 준다. 맨 아래에 보낸 메일 기록 */
 export function BookingCard({ b, defaults, project, today }: { b: Booking; defaults: MeetingDefaults; project?: Project; today: string }) {
   const actionable = b.status === "requested";
   const cancellable = b.status === "confirmed" && b.date >= today;
+  const [extraOpen, setExtraOpen] = useState(false);
+  const [extra, sendExtra, sendingExtra] = useActionState<NotifyState, FormData>(sendExtraMail, {});
+  // 보내고 나면 폼을 닫아 같은 메일을 두 번 보내지 않게 한다
+  useEffect(() => {
+    if (extra.ok) setExtraOpen(false);
+  }, [extra]);
   return (
     <div className="motion-surface p-4">
       <div className="flex items-start justify-between gap-3">
@@ -44,16 +53,6 @@ export function BookingCard({ b, defaults, project, today }: { b: Booking; defau
         </div>
         <span className="shrink-0 rounded-full bg-sky-1 px-2.5 py-0.5 text-[11px] font-bold text-planet-ink">{STATUS_LABEL[b.status]}</span>
       </div>
-      {cancellable && (
-        <form action={markFinalNotified} className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold ${b.final_notified_at ? "bg-[#e7f6ee] text-[#1d6a45]" : "bg-[#fff5e4] text-[#865510]"}`}>
-          <input type="hidden" name="id" value={b.id} />
-          <input type="hidden" name="done" value={b.final_notified_at ? "0" : "1"} />
-          <span>{b.final_notified_at ? `✓ 최종 안내 완료 · ${stamp(b.final_notified_at)}` : "● 최종 안내 전 · 아직 일정 최종 확인 메일을 보내지 않았습니다"}</span>
-          <button type="submit" className="rounded-full border border-current/30 bg-white/70 px-2.5 py-1 text-[11px] font-bold hover:bg-white">
-            {b.final_notified_at ? "안내 전으로 되돌리기" : "메일 없이 완료 표시"}
-          </button>
-        </form>
-      )}
       {b.message && <p className="mt-3 whitespace-pre-wrap rounded-xl bg-sky-0 p-3 text-sm">{b.message}</p>}
       {(actionable || cancellable) && (
         // key: 처리 후 상태가 바뀌면 입력칸을 새 값으로 다시 채운다
@@ -67,29 +66,132 @@ export function BookingCard({ b, defaults, project, today }: { b: Booking; defau
             placeholder="멘티에게 보낼 메모 (준비물, 주차 안내 등 · 선택)"
             className="w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink"
           />
-          <div className="flex gap-2">
-            {actionable && (
-              <>
-                <button formAction={confirmBooking} className="flex-1 rounded-full bg-ink py-2 text-sm font-bold text-white hover:bg-planet-ink">
-                  확정
-                </button>
-                <button formAction={declineBooking} formNoValidate className="flex-1 rounded-full border border-ink/15 bg-white py-2 text-sm font-bold text-mute hover:text-ink">
-                  거절 (다른 시간 요청)
-                </button>
-              </>
-            )}
-            {cancellable && (
-              <>
-                <NotifyButton name={b.name} />
-                <CancelButton name={b.name} />
-              </>
-            )}
-          </div>
+          {actionable && (
+            <div className="flex gap-2">
+              <button formAction={confirmBooking} className="flex-1 rounded-full bg-ink py-2 text-sm font-bold text-white hover:bg-planet-ink">
+                확정
+              </button>
+              <button formAction={declineBooking} formNoValidate className="flex-1 rounded-full border border-ink/15 bg-white py-2 text-sm font-bold text-mute hover:text-ink">
+                거절 (다른 시간 요청)
+              </button>
+            </div>
+          )}
+          {cancellable && (
+            <div className="flex flex-wrap items-start gap-2">
+              <NotifyButton name={b.name}>
+                <FinalNoticeStatus b={b} />
+              </NotifyButton>
+              <button
+                type="button"
+                onClick={() => setExtraOpen((x) => !x)}
+                aria-expanded={extraOpen}
+                aria-controls={`extra-mail-${b.id}`}
+                className={`shrink-0 rounded-full border px-4 py-2 text-sm font-bold ${extraOpen ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/15 bg-white text-mute hover:text-ink"}`}
+              >
+                추가 안내 메일 <span aria-hidden="true">{extraOpen ? "▴" : "▾"}</span>
+              </button>
+              <CancelButton name={b.name} />
+            </div>
+          )}
         </form>
+      )}
+      {cancellable && extraOpen && <ExtraMailForm b={b} action={sendExtra} pending={sendingExtra} state={extra} />}
+      {cancellable && !extraOpen && extra.message && <p role="status" className="mt-2 text-xs font-semibold text-[#1d6a45]">✓ {extra.message}</p>}
+      <MailHistory log={b.mail_log ?? []} />
+    </div>
+  );
+}
+
+/** 일정 최종 확인 버튼 바로 아래: 안내를 보냈는지, 메일 없이 완료로 표시하거나 되돌리기 */
+function FinalNoticeStatus({ b }: { b: Booking }) {
+  const done = Boolean(b.final_notified_at);
+  return (
+    <div className={`flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl px-3 py-2 text-xs font-semibold ${done ? "bg-[#e7f6ee] text-[#1d6a45]" : "bg-[#fff5e4] text-[#865510]"}`}>
+      <span>{done ? `✓ 최종 안내 완료 · ${stamp(b.final_notified_at!)}` : "● 최종 안내 전 · 아직 일정 최종 확인 메일을 보내지 않았습니다"}</span>
+      <button formAction={done ? markFinalNotifiedUndo : markFinalNotifiedDone} formNoValidate className="rounded-full border border-current/30 bg-white/70 px-2.5 py-1 text-[11px] font-bold hover:bg-white">
+        {done ? "안내 전으로 되돌리기" : "메일 없이 완료 표시"}
+      </button>
+    </div>
+  );
+}
+
+const FIELD = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
+
+/** 추가 안내 메일: 제목과 내용을 적어 멘티에게 보낸다. 메일에는 예약 일정 카드가 함께 들어간다 */
+function ExtraMailForm({ b, action, pending, state }: { b: Booking; action: (form: FormData) => void; pending: boolean; state: NotifyState }) {
+  // 보내기에 실패해도 적은 글이 지워지지 않게 직접 들고 있는다 (React는 폼 처리 뒤 입력칸을 비운다)
+  const [subject, setSubject] = useState(`[온에어플래닛 멘토링] ${dateLabel(b.date)} 멘토링 추가 안내`);
+  const [message, setMessage] = useState(`${b.name} 대표님, 안녕하세요.\n\n`);
+  return (
+    <form id={`extra-mail-${b.id}`} action={action} className="mt-3 space-y-2 rounded-xl border border-planet/25 bg-sky-0 p-3">
+      <input type="hidden" name="id" value={b.id} />
+      <p className="text-xs font-bold text-planet-ink">추가 안내 메일 <span className="font-semibold text-mute">· {b.email} · 예약 일정 카드가 함께 들어갑니다</span></p>
+      <label className="block text-xs font-bold">
+        제목
+        <input name="subject" required maxLength={150} value={subject} onChange={(e) => setSubject(e.target.value)} className={FIELD} />
+      </label>
+      <label className="block text-xs font-bold">
+        내용
+        <textarea name="message" required maxLength={4000} rows={6} value={message} onChange={(e) => setMessage(e.target.value)} className={FIELD} />
+      </label>
+      <button
+        disabled={pending}
+        onClick={(e) => {
+          if (!window.confirm(`${b.name} 대표님(${b.email})께 추가 안내 메일을 보낼까요?`)) e.preventDefault();
+        }}
+        className="w-full rounded-full bg-planet-ink py-2 text-sm font-bold text-white hover:bg-ink disabled:opacity-60"
+      >
+        {pending ? "보내는 중…" : "추가 안내 메일 보내기"}
+      </button>
+      {state.error && <p role="alert" className="text-xs font-semibold text-[#9a3030]">{state.error}</p>}
+    </form>
+  );
+}
+
+/** 이 예약으로 멘티에게 보낸 메일 (최근 것부터). 내용이 있으면 펼쳐 볼 수 있다 */
+function MailHistory({ log }: { log: MailLogEntry[] }) {
+  const items = [...log].sort((x, y) => y.at.localeCompare(x.at));
+  return (
+    <div className="mt-3 border-t border-ink/10 pt-3">
+      <p className="text-xs font-black text-mute">보낸 메일 {items.length > 0 && <span className="tabular-nums">{items.length}</span>}</p>
+      {items.length === 0 ? (
+        <p className="mt-1 text-xs text-mute">기록된 메일이 없습니다. 메일 기록은 이 기능을 추가한 뒤 보낸 메일부터 남습니다.</p>
+      ) : (
+        <ol className="mt-1.5 grid min-w-0 grid-cols-1 gap-1">
+          {items.map((m, i) => {
+            const head = (
+              <>
+                <span className="w-20 shrink-0 tabular-nums text-mute">{stamp(m.at)}</span>
+                <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${MAIL_TONE[m.kind]}`}>{MAIL_LOG_LABEL[m.kind]}</span>
+                <span className="min-w-0 flex-1 truncate text-mute" title={m.subject}>{m.subject}</span>
+              </>
+            );
+            return (
+              <li key={`${m.at}-${i}`} className="min-w-0 rounded-lg bg-white/80 px-2 py-1.5 text-xs">
+                {m.note ? (
+                  <details>
+                    <summary className="flex cursor-pointer list-none items-center gap-2">{head}<span aria-hidden="true" className="shrink-0 text-mute">▾</span></summary>
+                    <p className="mt-1.5 whitespace-pre-wrap rounded-md bg-sky-0 p-2 text-[13px] text-ink">{m.note}</p>
+                  </details>
+                ) : (
+                  <div className="flex items-center gap-2">{head}</div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
       )}
     </div>
   );
 }
+const MAIL_TONE: Record<MailLogEntry["kind"], string> = {
+  received: "bg-sky-1 text-planet-ink",
+  confirmed: "bg-[#edf8f1] text-[#1d6a45]",
+  updated: "bg-[#edf8f1] text-[#1d6a45]",
+  extra: "bg-[#f0e8ff] text-[#4f30b8]",
+  declined: "bg-[#fff5e4] text-[#865510]",
+  cancelled: "bg-[#fdecec] text-[#b33d3d]",
+};
 
 const DETAIL_INPUT = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
 

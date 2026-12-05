@@ -73,6 +73,20 @@ export type Booking = {
   decided_at: string | null;
   /** 멘토가 '일정 최종 확인' 안내를 보낸 시각 (보내지 않았으면 null) */
   final_notified_at?: string | null;
+  /** 이 예약으로 멘티에게 보낸 메일 기록 (오래된 것부터). 기록 열을 만들기 전 예약은 비어 있다 */
+  mail_log?: MailLogEntry[] | null;
+};
+
+/** 멘티에게 보낸 메일 한 통의 기록 */
+export type MailLogKind = "received" | "confirmed" | "declined" | "cancelled" | "updated" | "extra";
+export type MailLogEntry = { at: string; kind: MailLogKind; subject: string; note?: string };
+export const MAIL_LOG_LABEL: Record<MailLogKind, string> = {
+  received: "신청 접수 안내",
+  confirmed: "예약 확정 안내",
+  declined: "다른 시간 요청 안내",
+  cancelled: "예약 취소 안내",
+  updated: "일정 최종 확인 안내",
+  extra: "추가 안내",
 };
 
 /** 멘토링 프로젝트: 팀마다 정해진 회차를 진행하고, 멘토가 끝나면 완료한다 */
