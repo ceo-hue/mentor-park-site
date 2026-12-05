@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getStore } from "@/lib/mentoring/store";
 import { adminEnabled, managementAccess } from "@/lib/mentoring/auth";
-import { STATUS_LABEL, dateLabel, todayKST, type Booking, type MeetingDefaults } from "@/lib/mentoring/config";
+import { todayKST, type MeetingDefaults } from "@/lib/mentoring/config";
 import { managementLogout } from "../actions";
 import { LoginForm } from "./LoginForm";
 import { MeetingDefaultsForm } from "./MeetingDefaultsForm";
@@ -13,7 +13,6 @@ import { MentoringInquiries } from "./MentoringInquiries";
 import { ContactsPanel } from "./ContactsPanel";
 import { mailEnabled } from "@/lib/mentoring/mail";
 import { buildDirectory } from "@/lib/mentoring/contacts";
-import { MeetingModeBadge } from "../MeetingModeBadge";
 import { defaultMentor, findMentor, mentorLoginOptions, mentors } from "@/content/mentors";
 
 export const dynamic = "force-dynamic";
@@ -137,7 +136,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           requestedBooking={sp.booking}
           requestedProposal={sp.proposal}
         />
-        {view === "schedule" && <PastRecords bookings={bookings} today={today} />}
         {view === "inquiries" && <MentoringInquiries key={`inquiries-${mentor.slug}`} inquiries={inquiries} />}
         {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} />}
         {view === "contacts" && <ContactsPanel key={`contacts-${mentor.slug}`} mentor={mentor.slug} contacts={contacts} mailReady={mailEnabled()} offers={offers} mentorOptions={mentorLoginOptions} />}
@@ -163,30 +161,5 @@ function SettingsPanel({ mentor, defaults }: { mentor: string; defaults: Meeting
         </p>
       </div>
     </section>
-  );
-}
-
-/** 지난 기록: 거절·취소된 신청과 날짜가 지난 확정 예약 (일정 탭 아래에 접어 둔다) */
-function PastRecords({ bookings, today }: { bookings: Booking[]; today: string }) {
-  const past = bookings.filter((b) => b.status !== "requested" && (b.status !== "confirmed" || b.date < today));
-  return (
-    <details className="motion-surface mt-4 min-w-0 px-4 py-3 sm:px-5">
-      <summary className="cursor-pointer py-1 text-base font-bold">지난 기록 ({past.length})</summary>
-      {past.length === 0 ? <p className="mt-2 text-sm text-mute">지난 기록이 없습니다.</p> : (
-        <ul className="mt-3 divide-y divide-ink/10 rounded-2xl bg-white text-sm">
-          {past.map((b) => (
-            <li key={b.id} className="flex flex-wrap items-center gap-x-3 px-4 py-2.5">
-              <span className="font-mono text-xs text-mute">
-                {dateLabel(b.date)} {b.hour}시
-              </span>
-              <b>{b.org}</b>
-              <span className="text-mute">{b.name}</span>
-              <MeetingModeBadge mode={b.meeting_mode} />
-              <span className="ml-auto text-xs font-bold text-mute">{STATUS_LABEL[b.status]}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </details>
   );
 }
