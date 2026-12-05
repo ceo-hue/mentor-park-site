@@ -39,7 +39,6 @@ export function BookingCard({ b, defaults, project, today }: { b: Booking; defau
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-mono text-xs text-planet-ink">{dateLabel(b.date)} · {slotLabel(b.hour)}</p>
             <MeetingModeBadge mode={b.meeting_mode} />
             <ProjectChip project={project} session={b.session_no} />
           </div>
@@ -77,7 +76,8 @@ export function BookingCard({ b, defaults, project, today }: { b: Booking; defau
             </div>
           )}
           {cancellable && (
-            <div className="flex flex-wrap items-start gap-2">
+            // 세 버튼을 한 줄에: 일정 확정 메일(아래에 안내 상태) · 추가 안내 메일 · 예약 취소
+            <div className="flex flex-wrap items-start gap-1.5 sm:gap-2">
               <NotifyButton name={b.name}>
                 <FinalNoticeStatus b={b} />
               </NotifyButton>
@@ -86,7 +86,7 @@ export function BookingCard({ b, defaults, project, today }: { b: Booking; defau
                 onClick={() => setExtraOpen((x) => !x)}
                 aria-expanded={extraOpen}
                 aria-controls={`extra-mail-${b.id}`}
-                className={`shrink-0 rounded-full border px-4 py-2 text-sm font-bold ${extraOpen ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/15 bg-white text-mute hover:text-ink"}`}
+                className={`order-1 shrink-0 whitespace-nowrap rounded-full border px-3 py-2 text-sm font-bold sm:px-4 ${extraOpen ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/15 bg-white text-mute hover:text-ink"}`}
               >
                 추가 안내 메일 <span aria-hidden="true">{extraOpen ? "▴" : "▾"}</span>
               </button>
