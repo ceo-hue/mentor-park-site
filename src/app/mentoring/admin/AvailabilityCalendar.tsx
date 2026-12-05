@@ -312,7 +312,6 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                     {edited && <span aria-hidden="true" className="size-1.5 self-center rounded-full bg-[#a65917]" />}
                   </span>
                   <span className="mt-1 flex flex-wrap items-baseline justify-between gap-x-1">
-                    <span className="hidden text-xs font-semibold leading-tight text-planet-ink lg:inline">{label}</span>
                     {count > 0 && <span className="text-[10px] font-bold tabular-nums text-mute sm:text-xs">{count}개</span>}
                     {booked > 0 && <span className="rounded-full bg-[#edf8f1] px-1 text-[9px] font-bold tabular-nums text-[#1d6a45] sm:text-[11px]">예약 {booked}</span>}
                   </span>
