@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 
 const menus = [
   ["schedule", "일정"],
-  ["requests", "신청 관리"],
   ["inquiries", "문의"],
   ["projects", "프로젝트"],
   ["contacts", "고객"],
@@ -22,6 +21,9 @@ export function ManagementNav({ view, mentor, pending, inquiries = 0 }: { view: 
       {menus.map(([id, label]) => {
         const params = new URLSearchParams(search.toString());
         params.set("mentor", mentor);
+        // 메일 링크로 연 예약·역제안 카드는 탭을 옮기면 닫는다
+        params.delete("booking");
+        params.delete("proposal");
         if (id === "schedule") params.delete("tab");
         else params.set("tab", id);
         const active = view === id;
@@ -35,7 +37,7 @@ export function ManagementNav({ view, mentor, pending, inquiries = 0 }: { view: 
             className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-sm font-bold transition-colors sm:px-4 ${active ? "holo text-planet-ink" : "text-mute hover:bg-sky-1 hover:text-ink"}`}
           >
             {label}
-            {id === "requests" && pending > 0 && (
+            {id === "schedule" && pending > 0 && (
               <span className="rounded-full bg-planet-ink px-1.5 py-0.5 text-xs leading-none text-white" aria-label={`처리 대기 ${pending}건`}>{pending}</span>
             )}
             {id === "inquiries" && inquiries > 0 && (

@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { SLOT_HOURS, dateLabel, meetingModesFor, slotLabel, type Booking, type Project } from "@/lib/mentoring/config";
+import { SLOT_HOURS, dateLabel, meetingModesFor, slotLabel, type Booking, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
 import { availabilityKey, availabilitySettings, sameAvailability, type AvailabilityChange, type AvailabilitySettings } from "@/lib/mentoring/availability";
 import { SCHEDULE_TONE, projectTone, type SheetTone } from "@/lib/mentoring/palette";
 import type { Avail } from "@/lib/mentoring/store";
 import { saveAvailability, type FormState } from "../actions";
 import { MeetingModeCheckboxes } from "./MeetingModeCheckboxes";
+import { BookingCard, ProposalCard } from "./BookingActions";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const monthLabel = (month: string) => `${month.slice(0, 4)}년 ${Number(month.slice(5))}월`;
@@ -23,7 +24,15 @@ type AvailabilityCalendarProps = {
   visible: boolean;
   availability: Avail[];
   bookings: Booking[];
+  proposals: Proposal[];
+  defaults: MeetingDefaults;
+  /** 메일 링크 등으로 바로 열 예약·역제안 */
+  requestedBooking?: string;
+  requestedProposal?: string;
 };
+
+/** 오른쪽 패널에 열어 둔 처리 카드 */
+type Focus = { kind: "booking" | "proposal"; id: string } | null;
 
 /** 시트별 색과 이름. 프로젝트가 없는 시간(예전 일반 시트)은 멘티에게 보이지 않는다 */
 type SheetLook = { id: string; name: string; tone: SheetTone };
@@ -38,13 +47,19 @@ const modeName = (x: { in_person?: boolean; remote?: boolean } | null | undefine
 
 type SlotEdit = Pick<AvailabilityChange, "hour" | "after">;
 
-export function AvailabilityCalendar({ projects, activeProject, mentor, name, today, requestedMonth, requestedDate, visible, availability, bookings }: AvailabilityCalendarProps) {
+export function AvailabilityCalendar({ projects, activeProject, mentor, name, today, requestedMonth, requestedDate, visible, availability, bookings, proposals, defaults, requestedBooking, requestedProposal }: AvailabilityCalendarProps) {
   const editable = projects.filter((x) => x.status === "active");
   const [year, currentMonth] = today.split("-").map(Number);
   const months = Array.from({ length: 3 }, (_, i) => new Date(Date.UTC(year, currentMonth - 1 + i, 1)).toISOString().slice(0, 7));
+  // 주소로 받은 예약이 있으면 그 날짜·달을 펼친 채로 시작한다
+  const linkedBooking = requestedBooking ? bookings.find((b) => b.id === requestedBooking) : undefined;
+  const linkedMonth = linkedBooking && months.includes(linkedBooking.date.slice(0, 7)) ? linkedBooking.date.slice(0, 7) : undefined;
   // 날짜·달·시트 고르기는 서버를 거치지 않고 바로 바꾼다 (주소만 따라 바꿔 새로고침해도 유지)
-  const [month, setMonthState] = useState(requestedMonth && months.includes(requestedMonth) ? requestedMonth : months[0]);
-  const [picked, setPicked] = useState<string | null>(() => requestedDate === undefined ? (month === months[0] ? today : null) : requestedDate || null);
+  const [month, setMonthState] = useState(linkedMonth ?? (requestedMonth && months.includes(requestedMonth) ? requestedMonth : months[0]));
+  const [picked, setPicked] = useState<string | null>(() => linkedMonth ? linkedBooking!.date : requestedDate === undefined ? (month === months[0] ? today : null) : requestedDate || null);
+  const [focus, setFocus] = useState<Focus>(() =>
+    linkedBooking ? { kind: "booking", id: linkedBooking.id }
+      : requestedProposal && proposals.some((x) => x.id === requestedProposal) ? { kind: "proposal", id: requestedProposal } : null);
   // 처음에는 전체 보기. 주소에 프로젝트가 있으면 그 시트로 편성한다
   const [sheet, setSheet] = useState(() => (activeProject && editable.some((x) => x.id === activeProject) ? activeProject : ""));
   const [draft, setDraft] = useState(() => new Map<string, AvailabilityChange>());
@@ -55,24 +70,56 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   const revealSelection = useRef(false);
   const overview = !sheet;
   const active = overview ? OVERVIEW : lookOf(editable, sheet);
-  const syncUrl = (next: { m: string; date: string | null; proj: string }) => {
+  const syncUrl = (next: { m: string; date: string | null; proj: string; focus?: Focus }) => {
     const q = new URLSearchParams({ mentor, m: next.m, date: next.date ?? "" });
     if (next.proj) q.set("proj", next.proj);
+    if (next.focus) q.set(next.focus.kind, next.focus.id);
     window.history.replaceState(null, "", `/mentoring/admin?${q}${window.location.hash}`);
   };
   const choose = (date: string | null) => {
     revealSelection.current = Boolean(date);
     setPicked(date);
+    setFocus(null);
     syncUrl({ m: month, date, proj: active.id });
   };
   const goMonth = (m: string) => {
     setMonthState(m);
     setPicked(null);
+    setFocus(null);
     syncUrl({ m, date: null, proj: active.id });
   };
   const pickSheet = (id: string) => {
     setSheet(id);
-    syncUrl({ m: month, date: picked, proj: id });
+    syncUrl({ m: month, date: picked, proj: id, focus });
+  };
+  /** 예약 처리 카드 열기: 그 날짜가 달력에 있으면 같이 펼친다 */
+  const openBooking = (b: Booking) => {
+    const m = months.includes(b.date.slice(0, 7)) ? b.date.slice(0, 7) : month;
+    const date = m === b.date.slice(0, 7) ? b.date : picked;
+    const next: Focus = { kind: "booking", id: b.id };
+    revealSelection.current = true;
+    setMonthState(m);
+    setPicked(date);
+    setFocus(next);
+    syncUrl({ m, date, proj: active.id, focus: next });
+  };
+  const openProposal = (id: string) => {
+    const next: Focus = { kind: "proposal", id };
+    revealSelection.current = true;
+    setFocus(next);
+    syncUrl({ m: month, date: picked, proj: active.id, focus: next });
+  };
+  const closeFocus = () => {
+    setFocus(null);
+    syncUrl({ m: month, date: picked, proj: active.id });
+  };
+  /** 처리할 일 목록으로: 전체 보기에서 날짜를 닫는다 */
+  const showTodo = () => {
+    revealSelection.current = true;
+    setSheet("");
+    setPicked(null);
+    setFocus(null);
+    syncUrl({ m: month, date: null, proj: "" });
   };
   const index = months.indexOf(month);
   const previous = months[index - 1];
@@ -94,14 +141,15 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  const focusKey = focus ? `${focus.kind}-${focus.id}` : "";
   useEffect(() => {
-    if (!selected || !revealSelection.current || !panel.current) return;
+    if (!revealSelection.current || !panel.current) return;
     revealSelection.current = false;
     panelHeading.current?.focus({ preventScroll: true });
     const { top } = panel.current.getBoundingClientRect();
     const headerBottom = document.getElementById("mentoring-site-header")?.getBoundingClientRect().bottom ?? 0;
     if (top < headerBottom || top > window.innerHeight - 220) panel.current.scrollIntoView({ block: "start" });
-  }, [selected]);
+  }, [selected, focusKey]);
 
   const closeDay = () => {
     document.getElementById(`availability-day-${selected}`)?.focus();
@@ -121,6 +169,18 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   for (const booking of bookings) {
     if (booking.status === "requested" || booking.status === "confirmed") busy.set(availabilityKey(booking.date, booking.hour), booking);
   }
+  const projectById = new Map(projects.map((x) => [x.id, x]));
+  const focusedBooking = focus?.kind === "booking" ? bookings.find((b) => b.id === focus.id) : undefined;
+  const focusedProposal = focus?.kind === "proposal" ? proposals.find((x) => x.id === focus.id) : undefined;
+  // 처리할 일: 확인 대기 · 역제안 · 최종 안내 전 (확정됐지만 안내 메일을 아직 안 보낸 다가오는 예약)
+  const byTime = (a: Booking, b: Booking) => a.date.localeCompare(b.date) || a.hour - b.hour;
+  const todo: Todo = {
+    pending: bookings.filter((b) => b.status === "requested").sort(byTime),
+    proposals: proposals.filter((x) => x.status === "requested"),
+    toNotify: bookings.filter((b) => b.status === "confirmed" && b.date >= today && !b.final_notified_at).sort(byTime),
+  };
+  const todoCount = todo.pending.length + todo.proposals.length + todo.toNotify.length;
+  const busyTimes = new Set([...busy.values()].map((b) => `${b.date}-${b.hour}`));
 
   function edit(date: string, changes: SlotEdit[]) {
     setResult({});
@@ -154,7 +214,14 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
 
   return (
     <section id="availability" aria-labelledby="availability-heading" className="scroll-mt-24">
-      <h2 id="availability-heading" className="text-lg font-black">{name} 멘토 일정 관리</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="availability-heading" className="text-lg font-black">{name} 멘토 일정 관리</h2>
+        {todoCount > 0 && (
+          <button type="button" onClick={showTodo} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-planet-ink px-3.5 text-xs font-bold text-white hover:bg-ink">
+            처리할 일 <span className="rounded-full bg-white px-1.5 py-0.5 text-[11px] leading-none text-planet-ink">{todoCount}</span>
+          </button>
+        )}
+      </div>
       <div className="mt-3 grid items-start gap-4 min-[840px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 rounded-3xl border border-ink/10 bg-white p-3.5 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 px-1 pb-4">
@@ -263,22 +330,44 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
           }}
         >
           <div className="flex items-center justify-between gap-3 border-b border-ink/10 bg-white/75 px-4 py-3 sm:px-5">
-            <div>
-              <h3 ref={panelHeading} id="availability-times-heading" tabIndex={-1} className="text-base font-black focus:outline-none">
-                {overview ? (selected ? `${dateLabel(selected)} 일정` : "한눈에 보기") : selected ? `${dateLabel(selected)} 시간 편성` : "시간 편성"}
-              </h3>
-              {selected && <p className="mt-0.5 text-xs font-semibold text-mute">09:00–22:00</p>}
-            </div>
-            {selected && <button type="button" aria-label={overview ? "하루 일정 닫기" : "시간 편성 닫기"} onClick={closeDay} className="grid size-10 shrink-0 place-items-center rounded-lg text-xl text-mute hover:bg-sky-1 hover:text-ink"><span aria-hidden="true">×</span></button>}
-          </div>
-          {overview ? (
-            selected ? (
-              <DayOverview date={selected} open={open} busy={busy} projects={projects} saving={saving} onEdit={(changes) => edit(selected, changes)} />
+            {focusedBooking || focusedProposal ? (
+              <>
+                <div className="flex min-w-0 items-center gap-1">
+                  <button type="button" onClick={closeFocus} aria-label={selected ? `${dateLabel(selected)} 일정으로 돌아가기` : "목록으로 돌아가기"} className="-ml-2 grid size-10 shrink-0 place-items-center rounded-lg text-xl text-mute hover:bg-sky-1 hover:text-ink"><span aria-hidden="true">‹</span></button>
+                  <h3 ref={panelHeading} id="availability-times-heading" tabIndex={-1} className="truncate text-base font-black focus:outline-none">
+                    {focusedProposal ? "역제안 처리" : focusedBooking!.status === "requested" ? "신청 확인" : "예약 관리"}
+                  </h3>
+                </div>
+                <button type="button" aria-label="처리 카드 닫기" onClick={closeFocus} className="grid size-10 shrink-0 place-items-center rounded-lg text-xl text-mute hover:bg-sky-1 hover:text-ink"><span aria-hidden="true">×</span></button>
+              </>
             ) : (
-              <Summary today={today} open={open} bookings={bookings} busy={busy} projects={projects} editable={editable} onPick={choose} />
+              <>
+                <div>
+                  <h3 ref={panelHeading} id="availability-times-heading" tabIndex={-1} className="text-base font-black focus:outline-none">
+                    {overview ? (selected ? `${dateLabel(selected)} 일정` : "한눈에 보기") : selected ? `${dateLabel(selected)} 시간 편성` : "시간 편성"}
+                  </h3>
+                  {selected && <p className="mt-0.5 text-xs font-semibold text-mute">09:00–22:00 · 예약을 누르면 확정·안내·취소할 수 있습니다</p>}
+                </div>
+                {selected && <button type="button" aria-label={overview ? "하루 일정 닫기" : "시간 편성 닫기"} onClick={closeDay} className="grid size-10 shrink-0 place-items-center rounded-lg text-xl text-mute hover:bg-sky-1 hover:text-ink"><span aria-hidden="true">×</span></button>}
+              </>
+            )}
+          </div>
+          {focusedBooking ? (
+            <div className="bg-white/55 p-3.5 sm:p-4">
+              <BookingCard key={focusedBooking.id} b={focusedBooking} defaults={defaults} project={focusedBooking.project ? projectById.get(focusedBooking.project) : undefined} today={today} />
+            </div>
+          ) : focusedProposal ? (
+            <div className="bg-white/55 p-3.5 sm:p-4">
+              <ProposalCard key={focusedProposal.id} x={focusedProposal} busyTimes={busyTimes} today={today} project={focusedProposal.project ? projectById.get(focusedProposal.project) : undefined} />
+            </div>
+          ) : overview ? (
+            selected ? (
+              <DayOverview date={selected} open={open} busy={busy} projects={projects} saving={saving} onEdit={(changes) => edit(selected, changes)} onOpen={openBooking} />
+            ) : (
+              <Summary today={today} open={open} bookings={bookings} busy={busy} projects={projects} editable={editable} todo={todo} onOpen={openBooking} onOpenProposal={openProposal} />
             )
           ) : selected ? (
-            <DaySchedule date={selected} open={open} saved={saved} busy={busy} active={active} projects={projects} saving={saving} onEdit={(changes) => edit(selected, changes)} />
+            <DaySchedule date={selected} open={open} saved={saved} busy={busy} active={active} projects={projects} saving={saving} onEdit={(changes) => edit(selected, changes)} onOpen={openBooking} />
           ) : (
             <p className="px-4 py-5 text-sm text-mute sm:px-5">달력에서 날짜를 선택하면 이곳에서 시간을 열고 진행 방식을 지정할 수 있습니다.</p>
           )}
@@ -300,9 +389,9 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   );
 }
 
-function DaySchedule({ date, open, saved, busy, active, projects, saving, onEdit }: {
+function DaySchedule({ date, open, saved, busy, active, projects, saving, onEdit, onOpen }: {
   date: string; open: Map<string, Avail>; saved: Map<string, Avail>; busy: Map<string, Booking>;
-  active: SheetLook; projects: Project[]; saving: boolean; onEdit: (changes: SlotEdit[]) => void;
+  active: SheetLook; projects: Project[]; saving: boolean; onEdit: (changes: SlotEdit[]) => void; onOpen: (booking: Booking) => void;
 }) {
   const keyFor = (hour: number) => availabilityKey(date, hour);
   const editableHours = SLOT_HOURS.filter((hour) => !busy.has(keyFor(hour)));
@@ -345,10 +434,10 @@ function DaySchedule({ date, open, saved, busy, active, projects, saving, onEdit
           return (
             <li key={hour}>
               {booking ? (
-                <div title={`${booking.org} ${booking.name}`} className={`rounded-lg border px-2 py-2 ${booking.status === "confirmed" ? "border-[#cae5d8] bg-[#edf8f1] text-[#1d6a45]" : "border-[#f0dfc1] bg-[#fff5e4] text-[#865510]"}`}>
+                <button type="button" onClick={() => onOpen(booking)} title={`${booking.org} ${booking.name}`} aria-label={`${time} ${booking.org} ${booking.name} ${booking.status === "confirmed" ? "확정" : "신청 대기"}, 처리하기`} className={`w-full rounded-lg border px-2 py-2 text-left transition-colors hover:border-planet-ink ${booking.status === "confirmed" ? "border-[#cae5d8] bg-[#edf8f1] text-[#1d6a45]" : "border-[#f0dfc1] bg-[#fff5e4] text-[#865510]"}`}>
                   <span className="block text-xs font-bold tabular-nums">{time}</span>
-                  <span className="block text-xs font-semibold">{booking.status === "confirmed" ? "확정" : "신청 대기"}</span>
-                </div>
+                  <span className="block truncate text-xs font-semibold">{booking.status === "confirmed" ? "확정" : "신청 대기"} · {booking.name}</span>
+                </button>
               ) : (
                 <>
                   <button type="button" disabled={saving} onClick={() => onEdit([availability ? { hour, after: null } : openEdit(hour)])} aria-label={`${time} 예약 ${availability ? "닫기" : "열기"}`} className={`w-full rounded-lg border px-2 py-2 text-left transition-colors hover:border-planet-ink disabled:opacity-50 ${availability ? `border-transparent ${look.tone.solid} text-white hover:brightness-110` : "border-ink/10 bg-white text-mute hover:bg-sky-0"}`}>
@@ -382,9 +471,9 @@ function hiddenFromRoster(projects: Project[], slot: Avail): string | null {
   return fits.some((p) => slot[p.mode]) ? null : `${[...new Set(fits.map((p) => (p.mode === "remote" ? "비대면" : "대면")))].join("/")} 체크 필요`;
 }
 
-/** 전체 보기 · 하루: 모든 프로젝트의 시간과 예약을 읽기 전용으로. 프로젝트 미지정 시간만 여기서 닫을 수 있다 */
-function DayOverview({ date, open, busy, projects, saving, onEdit }: {
-  date: string; open: Map<string, Avail>; busy: Map<string, Booking>; projects: Project[]; saving: boolean; onEdit: (changes: SlotEdit[]) => void;
+/** 전체 보기 · 하루: 모든 프로젝트의 시간과 예약. 예약을 누르면 처리 카드가 열리고, 프로젝트 미지정 시간만 여기서 닫을 수 있다 */
+function DayOverview({ date, open, busy, projects, saving, onEdit, onOpen }: {
+  date: string; open: Map<string, Avail>; busy: Map<string, Booking>; projects: Project[]; saving: boolean; onEdit: (changes: SlotEdit[]) => void; onOpen: (booking: Booking) => void;
 }) {
   const rows = SLOT_HOURS.flatMap((hour) => {
     const key = availabilityKey(date, hour);
@@ -398,8 +487,8 @@ function DayOverview({ date, open, busy, projects, saving, onEdit }: {
       {rows.map(({ hour, slot, booking }) => {
         const look = lookOf(projects, booking?.project ?? slot?.project);
         const unassigned = !look.id;
-        return (
-          <li key={hour} className="flex items-start gap-3 px-4 py-2.5 sm:px-5">
+        const content = (
+          <>
             <span className="w-12 shrink-0 pt-0.5 font-mono text-xs font-bold tabular-nums">{slotLabel(hour).slice(0, 5)}</span>
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-1.5">
@@ -419,8 +508,22 @@ function DayOverview({ date, open, busy, projects, saving, onEdit }: {
                 <span className="mt-1 block text-xs font-semibold text-mute">{unassigned ? "멘티에게 보이지 않는 시간입니다" : "예약 가능"}</span>
               )}
             </span>
-            {!booking && unassigned && (
-              <button type="button" disabled={saving} onClick={() => onEdit([{ hour, after: null }])} className="shrink-0 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-bold text-mute hover:border-planet-ink hover:text-planet-ink disabled:opacity-50">닫기</button>
+          </>
+        );
+        return (
+          <li key={hour}>
+            {booking ? (
+              <button type="button" onClick={() => onOpen(booking)} className="flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-sky-0 sm:px-5">
+                {content}
+                <span className="shrink-0 self-center rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-bold text-planet-ink">{booking.status === "requested" ? "확인" : !booking.final_notified_at ? "안내" : "관리"} ›</span>
+              </button>
+            ) : (
+              <div className="flex items-start gap-3 px-4 py-2.5 sm:px-5">
+                {content}
+                {unassigned && (
+                  <button type="button" disabled={saving} onClick={() => onEdit([{ hour, after: null }])} className="shrink-0 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-bold text-mute hover:border-planet-ink hover:text-planet-ink disabled:opacity-50">닫기</button>
+                )}
+              </div>
             )}
           </li>
         );
@@ -429,10 +532,30 @@ function DayOverview({ date, open, busy, projects, saving, onEdit }: {
   );
 }
 
-/** 전체 보기 · 날짜를 고르기 전: 프로젝트별 열린 시간·예약 수와 다가오는 예약 */
-function Summary({ today, open, bookings, busy, projects, editable, onPick }: {
-  today: string; open: Map<string, Avail>; bookings: Booking[]; busy: Map<string, Booking>; projects: Project[]; editable: Project[]; onPick: (date: string) => void;
+type Todo = { pending: Booking[]; proposals: Proposal[]; toNotify: Booking[] };
+
+/** 처리할 일 한 줄: 누르면 오른쪽 패널에 처리 카드가 열린다 */
+function TodoRow({ when, org, name, tone, badge, badgeClass, onClick }: { when: string; org: string; name: string; tone: SheetLook; badge: string; badgeClass: string; onClick: () => void }) {
+  return (
+    <li>
+      <button type="button" onClick={onClick} className="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-sky-0">
+        <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${tone.tone.solid}`} />
+        <span className="w-28 shrink-0 text-xs font-bold tabular-nums">{when}</span>
+        <span className="min-w-0 flex-1 truncate text-sm"><b>{org}</b> <span className="text-mute">{name}</span></span>
+        <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badge}</span>
+        <span aria-hidden="true" className="shrink-0 text-mute">›</span>
+      </button>
+    </li>
+  );
+}
+
+/** 전체 보기 · 날짜를 고르기 전: 처리할 일, 프로젝트별 열린 시간·예약 수, 다가오는 예약 */
+function Summary({ today, open, bookings, busy, projects, editable, todo, onOpen, onOpenProposal }: {
+  today: string; open: Map<string, Avail>; bookings: Booking[]; busy: Map<string, Booking>; projects: Project[]; editable: Project[];
+  todo: Todo; onOpen: (booking: Booking) => void; onOpenProposal: (id: string) => void;
 }) {
+  const todoCount = todo.pending.length + todo.proposals.length + todo.toNotify.length;
+  const when = (b: Booking) => `${dateLabel(b.date)} ${slotLabel(b.hour).slice(0, 5)}`;
   const upcoming = bookings
     .filter((b) => (b.status === "requested" || b.status === "confirmed") && b.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
@@ -440,6 +563,26 @@ function Summary({ today, open, bookings, busy, projects, editable, onPick }: {
   const unassigned = free.filter((slot) => !slot.project);
   return (
     <div className="space-y-4 bg-white/55 p-4 sm:p-5">
+      <div>
+        <h4 className="flex items-center gap-1.5 text-xs font-black text-mute">
+          처리할 일 {todoCount > 0 && <span className="rounded-full bg-planet-ink px-1.5 py-0.5 text-[10px] leading-none text-white">{todoCount}</span>}
+        </h4>
+        {todoCount === 0 ? (
+          <p className="mt-1.5 rounded-xl bg-[#e7f6ee] px-3 py-2 text-sm font-semibold text-[#1d6a45]">✓ 확인할 신청, 역제안, 보낼 최종 안내가 없습니다.</p>
+        ) : (
+          <ul className="mt-1.5 divide-y divide-ink/10 rounded-xl border border-ink/10 bg-white">
+            {todo.pending.map((b) => (
+              <TodoRow key={b.id} when={when(b)} org={b.org} name={`${b.name}${b.session_no ? ` · ${b.session_no}회차` : ""}`} tone={lookOf(projects, b.project)} badge="확인 대기" badgeClass="bg-[#fff5e4] text-[#865510]" onClick={() => onOpen(b)} />
+            ))}
+            {todo.proposals.map((x) => (
+              <TodoRow key={x.id} when={`후보 ${x.options.length}개`} org={x.org} name={x.name} tone={lookOf(projects, x.project)} badge="역제안" badgeClass="bg-[#f0e8ff] text-[#4f30b8]" onClick={() => onOpenProposal(x.id)} />
+            ))}
+            {todo.toNotify.map((b) => (
+              <TodoRow key={b.id} when={when(b)} org={b.org} name={`${b.name}${b.session_no ? ` · ${b.session_no}회차` : ""}`} tone={lookOf(projects, b.project)} badge="최종 안내 전" badgeClass="bg-[#edf8f1] text-[#1d6a45]" onClick={() => onOpen(b)} />
+            ))}
+          </ul>
+        )}
+      </div>
       {editable.length > 0 && (
         <ul className="grid gap-1.5">
           {editable.map((x) => {
@@ -477,7 +620,7 @@ function Summary({ today, open, bookings, busy, projects, editable, onPick }: {
               const look = lookOf(projects, b.project);
               return (
                 <li key={b.id}>
-                  <button type="button" onClick={() => onPick(b.date)} className="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-sky-0">
+                  <button type="button" onClick={() => onOpen(b)} className="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-sky-0">
                     <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${look.tone.solid}`} />
                     <span className="w-28 shrink-0 text-xs font-bold tabular-nums">{dateLabel(b.date)} {slotLabel(b.hour).slice(0, 5)}</span>
                     <span className="min-w-0 flex-1 truncate text-sm"><b>{b.org}</b> <span className="text-mute">{b.name}{b.session_no ? ` · ${b.session_no}회차` : ""}</span></span>

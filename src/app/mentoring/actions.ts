@@ -127,7 +127,7 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
 
   const base = await baseUrl();
   await Promise.all([
-    mailNewRequest(booking, `${base}/mentoring/admin?mentor=${mentor.slug}&tab=requests`),
+    mailNewRequest(booking, `${base}/mentoring/admin?mentor=${mentor.slug}&booking=${booking.id}`),
     mailReceived(booking, `${base}/mentoring/request/${booking.token}`, project),
   ]);
   revalidatePath("/mentoring/schedule");
@@ -239,7 +239,7 @@ export async function saveMeetingDetails(_prev: NotifyState, form: FormData): Pr
   if (!mailEnabled()) return { ok: true, message: "저장했습니다. 메일 발송 설정이 없어 메일은 보내지 않았습니다." };
   const sent = await mailDecision(updated, `${await baseUrl()}/mentoring/request/${updated.token}`, true, await projectFor(store, updated.mentor, updated.project));
   if (!sent) return { error: "저장은 했지만 메일을 보내지 못했습니다. 잠시 후 다시 눌러 주세요." };
-  // 보낸 시각을 남겨 신청 관리에서 '안내 완료'로 보이게 한다
+  // 보낸 시각을 남겨 일정 탭에서 '안내 완료'로 보이게 한다
   await store.updateBooking(updated.id, { final_notified_at: new Date().toISOString() }, access.role === "mentor" ? access.mentor.slug : undefined).catch((e) => console.error(e));
   revalidatePath("/mentoring/admin");
   return { ok: true, message: `${updated.name} 대표님(${updated.email})께 일정 최종 확인 메일을 보냈습니다.` };
@@ -358,7 +358,7 @@ export async function requestProposal(_prev: FormState, form: FormData): Promise
   }
   const base = await baseUrl();
   await Promise.all([
-    mailNewProposal(proposal, `${base}/mentoring/admin?mentor=${mentor.slug}&tab=requests`),
+    mailNewProposal(proposal, `${base}/mentoring/admin?mentor=${mentor.slug}&proposal=${proposal.id}`),
     mailProposalReceived(proposal, `${base}/mentoring/request/${proposal.token}`, project),
   ]);
   revalidatePath("/mentoring/admin");
