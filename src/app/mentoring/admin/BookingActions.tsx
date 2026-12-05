@@ -38,10 +38,7 @@ export function BookingCard({ b, defaults, project, today }: { b: Booking; defau
     <div className="motion-surface p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <MeetingModeBadge mode={b.meeting_mode} />
-            <ProjectChip project={project} session={b.session_no} />
-          </div>
+          <ProjectChip project={project} session={b.session_no} />
           <p className="mt-0.5 text-lg font-black">
             {b.org} <span className="text-sm font-bold text-mute">{b.name}</span>
           </p>
@@ -50,7 +47,11 @@ export function BookingCard({ b, defaults, project, today }: { b: Booking; defau
           </p>
           <p className="mt-0.5 text-[11px] text-mute">신청 {stamp(b.created_at)}</p>
         </div>
-        <span className="shrink-0 rounded-full bg-sky-1 px-2.5 py-0.5 text-[11px] font-bold text-planet-ink">{STATUS_LABEL[b.status]}</span>
+        {/* 진행 방식과 예약 상태를 나란히 */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <MeetingModeBadge mode={b.meeting_mode} />
+          <span className="rounded-full bg-sky-1 px-2.5 py-0.5 text-[11px] font-bold text-planet-ink">{STATUS_LABEL[b.status]}</span>
+        </div>
       </div>
       {b.message && <p className="mt-3 whitespace-pre-wrap rounded-xl bg-sky-0 p-3 text-sm">{b.message}</p>}
       {(actionable || cancellable) && (
