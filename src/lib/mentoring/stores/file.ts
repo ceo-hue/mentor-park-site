@@ -10,11 +10,12 @@ import type { Deal } from "../deals";
 import type { PmfMember, PmfRequest } from "../pmf";
 import { DEFAULT_MAIL_SETTINGS, type MailSettings, type QueuedMail } from "../mailQueue";
 import type { ProfileData } from "../profileData";
+import type { CompanyProfile } from "../company";
 import { SlotTakenError, SlotChangedError, GroupSignupError, type Avail, type Store, SEED_MENTOR, newToken, active, newProjectId } from "./shared";
 
 /** 개발용 임시 저장소: .data/mentoring.json */
 
-type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }> };
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }>; companies?: Record<string, CompanyProfile> };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
@@ -385,6 +386,16 @@ export function fileStore(): Store {
         const now = new Date().toISOString();
         const x = ((all.profiles ??= {})[mentor] ??= { data: null, photo: null, photo_at: null, updated_at: "" });
         Object.assign(x, { photo, photo_at: photo ? now : null, updated_at: now });
+        await writeFile(all);
+      });
+    },
+    async getCompany(email) {
+      return readFile().companies?.[email] ?? null;
+    },
+    saveCompany(company) {
+      return withFileWrite(FILE, async () => {
+        const all = readFile();
+        (all.companies ??= {})[company.email] = { ...company, updated_at: new Date().toISOString() };
         await writeFile(all);
       });
     },

@@ -12,6 +12,7 @@ export { mailNewInquiry, mailInquiryReceived } from "./mails/inquiry";
 export { buildCampaign } from "./mails/campaign";
 export type { CampaignOffer } from "./mails/campaign";
 export { mailPmfLink, mailPmfRequest, mailPmfAccepted, mailPmfDeclined } from "./mails/pmf";
+export { mailCompanyLink } from "./mails/company";
 export { send as sendMail } from "./mails/send";
 export { mailSamples } from "./mails/samples";
 export type { MailSample } from "./mails/samples";

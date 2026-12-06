@@ -7,6 +7,7 @@ import { mailReport } from "./notice";
 import { buildCampaign } from "./campaign";
 import { mailPmfRequest } from "./pmf";
 import { mailNewInquiry } from "./inquiry";
+import { companyLinkMail } from "./company";
 
 /** 관리 화면 '메일 견본': 실제 메일 함수로 예시 메일을 그린다 (보내지 않는다). 이름·연락처는 모두 가상 값 */
 
@@ -80,6 +81,10 @@ export async function mailSamples(mentor: string, qrDataUrl: string): Promise<Ma
   await add("pmf", "network", "PMF 인터뷰 요청", () =>
     mailPmfRequest({ to: "", toName: "홍길동", from: { name: "김예시", company: "샘플랩", title: "대표", kind: "mentee", item: "소상공인 예약 관리 앱", target: "1인 미용실 원장" }, message: "미용실 예약 문제를 직접 겪어 보셨는지 20분만 여쭙고 싶습니다.", url })
   );
+
+  // 기업 화면
+  const login = companyLinkMail({ name: "홍길동", url: `${url}/company` });
+  html("company-login", "account", "기업 화면 로그인 링크", login.subject, login.html);
 
   // 내부 알림형
   await add("new-request", "internal", "새 멘토링 신청 (멘토에게)", () => mailNewRequest({ ...b, status: "requested" }, url));

@@ -71,14 +71,15 @@ export const GRADIENT = "background-color:#3a74e0;background-image:linear-gradie
 
 /* ───────── 메일 종류 ───────── */
 
-export type MailType = "guide" | "news" | "network" | "internal";
+export type MailType = "guide" | "news" | "network" | "internal" | "account";
 /** 머리 띠 위 작은 줄: ONAIR PLANET · 분류 */
-const TYPE_LABEL: Record<MailType, string> = { guide: "MENTORING", news: "NEWSLETTER", network: "PMF NETWORK", internal: "FOR MENTORS" };
+const TYPE_LABEL: Record<MailType, string> = { guide: "MENTORING", news: "NEWSLETTER", network: "PMF NETWORK", internal: "FOR MENTORS", account: "MY MENTORING" };
 const REASON: Record<MailType, string> = {
   guide: "온에어플래닛 멘토링 신청·진행 안내를 위해 보내 드리는 메일입니다.",
   news: "온에어플래닛과 함께하신 분들께 보내 드리는 소식입니다.",
   network: "PMF 인터뷰 네트워크에 참여하신 분께 보내 드리는 메일입니다.",
   internal: "온에어플래닛 멘토 관리 화면에서 보내는 알림입니다.",
+  account: "온에어플래닛 기업 화면에 들어가는 링크를 요청하셔서 보내 드리는 메일입니다.",
 };
 
 /** 제목 머리말을 [온에어플래닛] 으로 맞춘다 (광고는 맨 앞에 (광고)) */
@@ -167,7 +168,7 @@ export const wrap = (b: { mentor: string }, body: string, head: Head = {}) => {
     .split(/\s+·\s+/)
     .filter((x) => x && !(type === "guide" && x === mentorBit))
     .join(" · ");
-  const word = head.word ?? { guide: "MENTORING", news: "NEWS", network: "PMF", internal: "NOTICE" }[type];
+  const word = head.word ?? { guide: "MENTORING", news: "NEWS", network: "PMF", internal: "NOTICE", account: "LOGIN" }[type];
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="color-scheme" content="light only"/><meta name="supported-color-schemes" content="light"/>
 <link href="https://fonts.googleapis.com/css2?family=Anton&amp;display=swap" rel="stylesheet"/>

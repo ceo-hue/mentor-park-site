@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { brand } from "@/content/site";
 import { ScrollUnlock } from "./ScrollUnlock";
+import { MentoringNav } from "./MentoringNav";
 
 export const metadata: Metadata = {
   title: `멘토링 예약 | ${brand.nameKo}`,
@@ -18,16 +19,8 @@ export default function MentoringLayout({ children }: { children: React.ReactNod
           <Link href="/" aria-label={`${brand.nameKo} 홈`}>
             <BrandLogo className="w-28 md:w-[8.5rem]" />
           </Link>
-          <nav className="flex items-center gap-4 text-[13px] font-semibold md:gap-6" aria-label="주 메뉴">
-            <Link href="/" className="text-mute transition-colors hover:text-planet-ink">
-              홈
-            </Link>
-            <Link href="/mentoring/mentors" className="text-planet-ink underline underline-offset-8" aria-current="page">
-              멘토링
-            </Link>
-            <Link href="/mentoring/inquiry" className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-planet-ink">
-              프로젝트 문의
-            </Link>
+          <nav className="flex items-center gap-3 text-[13px] font-semibold sm:gap-4 md:gap-6" aria-label="주 메뉴">
+            <MentoringNav />
           </nav>
         </div>
       </header>

@@ -200,6 +200,13 @@ export function supabaseStore(url: string, key: string): Store {
       const now = new Date().toISOString();
       await req(`/mentor_profiles?on_conflict=mentor`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ mentor, photo, photo_at: photo ? now : null, updated_at: now }) });
     },
+    async getCompany(email) {
+      const rows = await req(`/mentor_companies?select=*&email=eq.${encodeURIComponent(email)}&limit=1`);
+      return rows?.[0] ?? null;
+    },
+    async saveCompany(company) {
+      await req(`/mentor_companies?on_conflict=email`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ ...company, updated_at: new Date().toISOString() }) });
+    },
     async getMailSettings(mentor) {
       // select=* : 문자 열(sms)을 아직 만들지 않은 DB에서도 읽히게 (없으면 켜짐으로 본다)
       const rows = await req(`/mentor_mail_settings?select=*${m(mentor)}&limit=1`);

@@ -7,6 +7,7 @@ const TYPES: { type: MailSample["type"]; label: string; hint: string }[] = [
   { type: "guide", label: "안내형", hint: "멘티·기관에게 보내는 예약·진행 안내. 매칭 멘토 카드가 붙습니다." },
   { type: "news", label: "소식형", hint: "고객 메일(웹진·프로필·제안서·링크). 광고성은 제목에 (광고), 아래에 수신거부가 붙습니다." },
   { type: "network", label: "네트워크형", hint: "PMF 인터뷰 네트워크 참여자에게 보내는 메일." },
+  { type: "account", label: "기업 화면형", hint: "기업이 기업 화면에 들어갈 때 받는 로그인 링크." },
   { type: "internal", label: "내부 알림형", hint: "멘토에게 오는 새 신청·문의 알림. 머리 띠가 작습니다." },
 ];
 
