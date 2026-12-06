@@ -4,7 +4,7 @@ import { groupWhen, managerCall, teamKey, todayKST, type MailLogEntry } from "./
 import { mailEnabled, mailGroupReminder, mailReminder, mailReport, sendMail } from "./mail";
 import { addDate, isPromo, kstAt, MAX_TRIES, nightKST, type QueuedMail } from "./mailQueue";
 import { buildReport, reportPath } from "./report";
-import { getStore, ifMissing, type AnyStore } from "./store";
+import { getStore, ifMissing, mentorsReady, type AnyStore } from "./store";
 import { sendText } from "./sms";
 import { groupReminderText, reminderText } from "./smsText";
 
@@ -30,6 +30,7 @@ export async function runMailTick(origin?: string, force = false): Promise<TickR
   if (!mailEnabled()) return { ...result, skipped: "mail" };
   if (!force && local.onairMailTick && Date.now() - local.onairMailTick < 20_000) return { ...result, skipped: "recent" };
   local.onairMailTick = Date.now();
+  await mentorsReady();
   try {
     result.reminders = await makeReminders(store);
   } catch (e) {

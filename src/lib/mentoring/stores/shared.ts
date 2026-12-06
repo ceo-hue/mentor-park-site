@@ -7,6 +7,10 @@ import type { Offer } from "../offer";
 import type { Deal } from "../deals";
 import type { PmfMember, PmfRequest } from "../pmf";
 import type { MailSettings, QueuedMail, QueuedMailRow, QueueStatus } from "../mailQueue";
+import type { ProfileData } from "../profileData";
+
+/** 저장된 멘토 프로필: data 가 null 이면 코드 기본값, photo_at 이 있으면 올린 사진이 있다 */
+export type StoredProfile = { mentor: string; data: ProfileData | null; photo_at: string | null; updated_at: string };
 
 /** 저장소 공통: 저장소 모양(Store), 오류, 공용 도우미 */
 
@@ -103,6 +107,14 @@ export type Store = {
   updateQueuedMail(id: string, patch: Partial<Pick<QueuedMail, "status" | "error" | "tries" | "send_at" | "sent_at" | "subject">>, opts?: { mentor?: string; from?: QueueStatus }): Promise<QueuedMail | null>;
   getMailSettings(mentor: string): Promise<MailSettings>;
   saveMailSettings(mentor: string, settings: MailSettings): Promise<void>;
+  /** 프로필 편집 값 (저장한 멘토만) */
+  listProfiles(): Promise<StoredProfile[]>;
+  /** null 이면 코드 기본값으로 되돌린다 (사진은 그대로) */
+  saveProfile(mentor: string, data: ProfileData | null): Promise<void>;
+  /** 올린 사진 (data: 주소) */
+  getProfilePhoto(mentor: string): Promise<string | null>;
+  /** null 이면 기본 사진으로 되돌린다 */
+  saveProfilePhoto(mentor: string, photo: string | null): Promise<void>;
   getProposalByToken(token: string): Promise<Proposal | null>;
   createProposal(input: Omit<Proposal, "id" | "token" | "status" | "mentor_note" | "booking_token" | "created_at" | "decided_at">): Promise<Proposal>;
   updateProposal(id: string, patch: Partial<Pick<Proposal, "status" | "mentor_note" | "booking_token" | "decided_at">>, mentor?: string): Promise<Proposal | null>;

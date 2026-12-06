@@ -1,3 +1,4 @@
+import { videoImage } from "./profileData";
 import type { Mentor } from "@/content/mentors";
 import { specialties } from "@/content/site";
 import type { InstitutionRecord } from "@/content/mentor-profile";
@@ -387,7 +388,7 @@ export function profileSheet(m: Mentor, year: number) {
       ? `<div class="page-break"></div>
   ${videos.length ? `<section class="videos-sec"><p class="kicker">창업 교육 영상</p><h2 class="sec">사업계획서 강의, 영상으로 공개되어 있습니다</h2><div class="videos">${videos
     .map(
-      (v) => `<a class="video" href="${esc(v.url)}" target="_blank" rel="noopener"><div class="thumb"><img src="${esc(v.image)}" alt="${esc(v.channel)} 강의 화면" /><span class="play" aria-hidden="true"></span><span class="ch">${esc(v.channel)}</span></div><div class="vbody"><p class="vnote mono">${esc(v.note)}</p><h4>${esc(v.topic)}</h4><p class="vlink mono">${esc(v.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 48))}</p></div></a>`
+      (v) => `<a class="video" href="${esc(v.url)}" target="_blank" rel="noopener"><div class="thumb"><img src="${esc(videoImage(v))}" alt="${esc(v.channel)} 강의 화면" /><span class="play" aria-hidden="true"></span><span class="ch">${esc(v.channel)}</span></div><div class="vbody"><p class="vnote mono">${esc(v.note)}</p><h4>${esc(v.topic)}</h4><p class="vlink mono">${esc(v.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 48))}</p></div></a>`
     )
     .join("")}</div></section>` : ""}
   ${records ? `<p class="kicker" style="margin-top:7mm">기관 활동</p><h2 class="sec">기관 멘토링 · 강의 이력</h2><div class="records">${recordList("mentoring", "멘토링", records.mentoring)}${recordList("lecture", "강의", records.lecture)}</div>` : ""}`

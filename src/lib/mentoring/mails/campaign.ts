@@ -53,7 +53,7 @@ export async function buildCampaign(
       .join("");
     body = `${lead}${paragraphs(w.intro)}${sectionLabel("이번 호")}${articles}`;
   } else if (input.kind === "profile") {
-    const { career } = await import("@/content/mentor-profile");
+    const career = m.profile?.career ?? [];
     const { specialties } = await import("@/content/site");
     title = `${m.name} 멘토를 소개합니다`;
     sub = m.title;
@@ -62,7 +62,7 @@ export async function buildCampaign(
     const careerRows = rows(career.slice(0, 4).map((c) => [c.period, `${esc(c.org)} <span style="color:${C.muted}">· ${esc(c.duty)} · ${esc(c.pos)}</span>`]), 140);
     body = `${lead}
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.xl}px"><tr>
-        <td width="128" style="vertical-align:top"><img src="${links.site}/mentoring/photo.jpg" width="112" height="148" alt="${esc(m.name)} 멘토" style="display:block;width:112px;height:148px;border-radius:12px;object-fit:cover;border:0" /></td>
+        <td width="128" style="vertical-align:top"><img src="${links.site}${m.photo}" width="112" height="148" alt="${esc(m.name)} 멘토" style="display:block;width:112px;height:148px;border-radius:12px;object-fit:cover;border:0" /></td>
         <td style="vertical-align:top;${TYPE.small};color:${C.text}"><span style="${TYPE.heading};color:${C.ink}">${esc(m.name)}</span><br/>${esc(m.title)}<br/>${esc(m.summary)}</td>
       </tr></table>
       ${sectionLabel("전문 분야")}${spec}

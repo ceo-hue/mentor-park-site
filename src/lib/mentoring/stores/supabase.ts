@@ -188,6 +188,18 @@ export function supabaseStore(url: string, key: string): Store {
       const rows = await req(`/mentor_mail_queue?id=eq.${encodeURIComponent(id)}${m(opts.mentor)}${opts.from ? `&status=eq.${opts.from}` : ""}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch) });
       return rows?.[0] ?? null;
     },
+    listProfiles: () => req(`/mentor_profiles?select=mentor,data,photo_at,updated_at`),
+    async saveProfile(mentor, data) {
+      await req(`/mentor_profiles?on_conflict=mentor`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ mentor, data, updated_at: new Date().toISOString() }) });
+    },
+    async getProfilePhoto(mentor) {
+      const rows = await req(`/mentor_profiles?select=photo${m(mentor)}&limit=1`);
+      return rows?.[0]?.photo ?? null;
+    },
+    async saveProfilePhoto(mentor, photo) {
+      const now = new Date().toISOString();
+      await req(`/mentor_profiles?on_conflict=mentor`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ mentor, photo, photo_at: photo ? now : null, updated_at: now }) });
+    },
     async getMailSettings(mentor) {
       // select=* : 문자 열(sms)을 아직 만들지 않은 DB에서도 읽히게 (없으면 켜짐으로 본다)
       const rows = await req(`/mentor_mail_settings?select=*${m(mentor)}&limit=1`);

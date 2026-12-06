@@ -1,12 +1,13 @@
 import { findMentor, mentors } from "@/content/mentors";
 import { offerDocument } from "@/lib/mentoring/offerDoc";
-import { getStore, ifMissing } from "@/lib/mentoring/store";
+import { getStore, ifMissing, mentorsReady } from "@/lib/mentoring/store";
 
 export const dynamic = "force-dynamic";
 
 /** 제안서 문서: 토큰을 아는 사람만 본다 (검색 제외). 탭 = 제안 내용 + 멘토 프로필들 */
 export async function GET(_req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  await mentorsReady();
   const store = getStore();
   let offer = null;
   try {

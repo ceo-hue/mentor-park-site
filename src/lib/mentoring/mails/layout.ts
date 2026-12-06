@@ -108,7 +108,7 @@ const mentorCard = (b: { mentor: string }) => {
   const phone = m.phone ? `<a href="tel:${esc(m.phone.replace(/[^\d+]/g, ""))}" style="color:${C.brand};text-decoration:none">${esc(m.phone)}</a> · ` : "";
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.l}px;border-radius:${RADIUS}px;background:${C.tint};border:1px solid ${C.tintLine}">
       <tr>
-        <td width="72" style="padding:${SPACE.l}px 0 ${SPACE.l}px ${BOX}px;vertical-align:middle"><img src="${site()}/mentoring/photo.jpg" width="52" height="68" alt="${esc(m.name)} 멘토" style="display:block;width:52px;height:68px;border-radius:8px;object-fit:cover;border:0" /></td>
+        <td width="72" style="padding:${SPACE.l}px 0 ${SPACE.l}px ${BOX}px;vertical-align:middle"><img src="${site()}${m.photo}" width="52" height="68" alt="${esc(m.name)} 멘토" style="display:block;width:52px;height:68px;border-radius:8px;object-fit:cover;border:0" /></td>
         <td style="padding:${SPACE.l}px ${BOX}px ${SPACE.l}px ${SPACE.l}px;vertical-align:middle;${TYPE.small};color:${C.muted}">
           ${tag("MENTOR", 18)}<br/>
           <span style="${TYPE.heading};color:${C.ink}">${esc(m.name)} 멘토</span> <span style="color:${C.text}">· ${esc(m.title)}</span><br/>

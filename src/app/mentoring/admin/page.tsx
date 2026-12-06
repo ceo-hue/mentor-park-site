@@ -22,6 +22,9 @@ import { runMailTick } from "@/lib/mentoring/mailWorker";
 import { MailQueuePanel } from "./MailQueuePanel";
 import { maskedSender, smsEnabled, smsLive } from "@/lib/mentoring/sms";
 import { defaultMentor, findMentor, mentorLoginOptions, mentors } from "@/content/mentors";
+import { ProfileEditor } from "./ProfileEditor";
+import { profileOf } from "@/lib/mentoring/profileData";
+import { defaultProfile } from "@/lib/mentoring/profiles";
 
 export const dynamic = "force-dynamic";
 // 고객 메일은 한 번에 여러 통을 보내므로 시간을 넉넉히 준다
@@ -72,10 +75,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   const mentor = access.role === "mentor" ? access.mentor : (findMentor(sp.mentor) ?? defaultMentor);
   // 예전 '신청 관리' 탭(tab=requests, 이미 보낸 메일 링크)은 일정 탭으로 연다
-  const view: ManagementView = sp.tab === "inquiries" || sp.tab === "projects" || sp.tab === "contacts" || sp.tab === "settings" || sp.tab === "mail" ? sp.tab : "schedule";
+  const view: ManagementView = sp.tab === "inquiries" || sp.tab === "projects" || sp.tab === "contacts" || sp.tab === "settings" || sp.tab === "mail" || sp.tab === "profile" ? sp.tab : "schedule";
   // 화면에 필요한 것을 한 번에 불러온다 (하나씩 기다리면 그만큼 느려진다)
   const tab = <T,>(on: boolean, load: () => Promise<T>, empty: T) => (on ? load() : Promise.resolve(empty));
-  const [bookings, avail, defaults, proposals, projects, inquiries, stored, deals, allGroupSignups, mailQueue, mailSettings, offers] = await Promise.all([
+  const [bookings, avail, defaults, proposals, projects, inquiries, stored, deals, allGroupSignups, mailQueue, mailSettings, offers, profiles] = await Promise.all([
     store.listBookings(mentor.slug),
     store.listAvailability(mentor.slug),
     store.getMeetingDefaults(mentor.slug),
@@ -93,7 +96,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     tab(view === "mail", () => store.getMailSettings(mentor.slug).catch(ifMissing(DEFAULT_MAIL_SETTINGS)), DEFAULT_MAIL_SETTINGS),
     // 고객 탭의 제안서 목록 (표가 아직 없으면 빈 목록)
     tab(view === "contacts", () => store.listOffers(mentor.slug).catch(ifMissing([])), []),
+    // 프로필 탭: 저장한 프로필이 있는지 (표가 아직 없으면 null)
+    tab(view === "profile", () => store.listProfiles().catch(ifMissing(null)), null),
   ]);
+  const savedProfile = profiles?.find((x) => x.mentor === mentor.slug);
   const groupSignups = projects.some(hasGroups) ? allGroupSignups : [];
   // 설정 탭: 메일 견본 (예시 값으로 그린다)
   const samples = view === "settings" ? await mailSamples(mentor.slug, await QRCode.toDataURL("https://onairplanet.com/mentoring", { width: 260, margin: 2 })) : [];
@@ -179,6 +185,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             initialView={sp.sub === "deals" ? "deals" : "contacts"}
           />}
         {view === "mail" && <MailQueuePanel key={`mail-${mentor.slug}`} mentor={mentor.slug} rows={mailQueue ?? []} settings={mailSettings} mailReady={mailEnabled()} tableReady={mailQueue !== null} sms={{ live: smsLive(), dev: smsEnabled() && !smsLive(), sender: maskedSender() }} />}
+        {view === "profile" && <ProfileEditor
+            key={`profile-${mentor.slug}`}
+            mentor={mentor.slug}
+            initial={profileOf(mentor)}
+            defaults={defaultProfile(mentor.slug) ?? profileOf(mentor)}
+            custom={Boolean(savedProfile?.data)}
+            photo={mentor.photo}
+            customPhoto={Boolean(savedProfile?.photo_at)}
+            tableReady={profiles !== null}
+          />}
         {view === "settings" && <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} defaults={defaults} samples={samples} />}
       </div>
     </Shell>

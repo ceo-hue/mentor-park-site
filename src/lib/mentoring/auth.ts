@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { findMentor, type Mentor } from "@/content/mentors";
+import { mentorsReady } from "./store";
 
 /**
  * 멘토 관리 화면 로그인: 비밀번호 하나(ADMIN_PASSWORD)로 들어가고, 서명한 쿠키로 유지한다.
@@ -117,6 +118,8 @@ async function signedInMentor() {
 type ManagementAccess = { role: "admin" } | { role: "mentor"; mentor: Mentor };
 
 export async function managementAccess(): Promise<ManagementAccess | null> {
+  // 관리 화면과 그 화면의 동작(메일 보내기 등)은 모두 여기를 거친다: 고친 프로필을 먼저 읽어 둔다
+  await mentorsReady();
   const mentor = await signedInMentor();
   if (mentor) return { role: "mentor", mentor };
   return (await isAdmin()) ? { role: "admin" } : null;

@@ -2,6 +2,7 @@ import { meetingModesFor, SLOT_HOURS, todayKST, type BookingStatus, type Slot } 
 import { type Store, active } from "./stores/shared";
 import { supabaseStore } from "./stores/supabase";
 import { fileStore } from "./stores/file";
+import { FRESH, syncMentorProfiles } from "./profiles";
 
 /**
  * 예약 저장소. 멘토마다(slug) 가능 시간과 신청을 따로 둔다.
@@ -18,11 +19,24 @@ export type AnyStore = Store;
 
 /** 사용할 저장소. 운영에서 Supabase 설정이 없으면 null (페이지는 '준비 중'을 보여 준다) */
 export function getStore(): Store | null {
+  const store = pickStore();
+  // 관리 화면에서 고친 멘토 프로필을 미리 읽어 둔다 (30초에 한 번). 메일·화면이 findMentor()로 새 값을 본다
+  if (store) void syncMentorProfiles(store);
+  return store;
+}
+
+function pickStore(): Store | null {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (url && key) return supabaseStore(url, key);
   if (process.env.NODE_ENV !== "production") return fileStore();
   return null;
+}
+
+/** 멘토 프로필(이름·사진·경력 등)을 다 읽을 때까지 기다린다. 화면을 그리거나 메일을 만들기 전에 부른다 */
+export async function mentorsReady(force = false) {
+  const store = pickStore();
+  if (store) await syncMentorProfiles(store, force ? 0 : FRESH);
 }
 
 /** 공개 달력용: 한 멘토의 오늘 이후 열린 칸과 각 칸의 상태 (신청자 정보는 넣지 않는다) */

@@ -6,7 +6,8 @@ import { specialties } from "@/content/site";
 import { InstitutionActivity } from "../InstitutionActivity";
 import { SheetTabs, type SheetInfo } from "../SheetTabs";
 import { ScheduleSheet } from "../../ScheduleSheet";
-import { getStore } from "@/lib/mentoring/store";
+import { getStore, mentorsReady } from "@/lib/mentoring/store";
+import { videoImage } from "@/lib/mentoring/profileData";
 import { PROFILE_TONE, projectTone } from "@/lib/mentoring/palette";
 import { hasGroups, hasOneOnOne, type Project } from "@/lib/mentoring/config";
 import { CardLabel, Num, Pill, SectionLabel, T, Tag } from "../../ui";
@@ -22,6 +23,7 @@ const formatLabel = (p: Project) => [hasOneOnOne(p) ? `팀당 ${p.sessions}회�
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  await mentorsReady();
   const m = findMentor((await params).slug);
   return { title: m ? `${m.name} 멘토 | 온에어플래닛 멘토링` : "멘토 | 온에어플래닛 멘토링" };
 }
@@ -33,6 +35,7 @@ export default async function MentorProfilePage({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ sheet?: string | string[] }>;
 }) {
+  await mentorsReady();
   const m = findMentor((await params).slug);
   if (!m) notFound();
   const p = m.profile;
@@ -126,7 +129,7 @@ export default async function MentorProfilePage({
               <a key={v.url} href={v.url} target="_blank" rel="noopener noreferrer" className="motion-surface group block overflow-hidden">
                 <div className="relative aspect-video overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={v.image} alt={`${v.channel} 강의 화면`} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <img src={videoImage(v)} alt={`${v.channel} 강의 화면`} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                   <span className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-ink/50" />
                   <span className="absolute left-1/2 top-1/2 grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-planet shadow-lg">▶</span>
                   <Pill tone="ink" className="absolute bottom-2.5 left-3">{v.channel}</Pill>
