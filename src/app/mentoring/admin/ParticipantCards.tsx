@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition, type FormEvent } from "react";
 import { dateLabel, slotLabel, type Project } from "@/lib/mentoring/config";
 import type { Participant, ParticipantMaterial } from "@/lib/mentoring/participants";
 import { markSession } from "../actions";
 import { loadParticipantWorkspace, sendParticipantNotice } from "./participant-actions";
 import { ParticipantPreparation } from "./ParticipantPreparation";
+import { PendingButton } from "./PendingButton";
 import { SendTiming, sendButtonLabel } from "./SendTiming";
 
 type CardProject = Pick<Project, "id" | "name" | "sessions" | "status">;
@@ -97,20 +98,7 @@ function ParticipantDialog({ project, person, mailReady, onClose }: { project: C
           <button className={`${primary} mt-3`} type="button" onClick={() => openView("mail")}>안내 메일 쓰기</button>
           <h4 className="mt-5 text-sm font-black">회차 진행</h4>
           <ul className="mt-2 divide-y divide-ink/10 border-y border-ink/10">
-            {Array.from({ length: project.sessions }, (_, i) => {
-              const booking = person.rounds.find((round) => round.session_no === i + 1);
-              const status = sessionStatus(booking);
-              return <li key={i} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
-                <div><strong className="text-sm">{i + 1}회차</strong>{booking && <p className="text-xs text-mute">{dateLabel(booking.date)} · {slotLabel(booking.hour)}</p>}</div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={`rounded-md px-2 py-1 text-xs font-bold ${status.tone}`}>{booking?.status === "requested" ? "확인 대기" : status.label}</span>
-                  {booking?.status === "confirmed" && <form action={markSession}>
-                    <input type="hidden" name="id" value={booking.id} /><input type="hidden" name="done" value={booking.session_done ? "0" : "1"} />
-                    <button className={outline} type="submit">{booking.session_done ? "완료 해제" : "완료 표시"}</button>
-                  </form>}
-                </div>
-              </li>;
-            })}
+            {Array.from({ length: project.sessions }, (_, i) => <SessionRow key={i} no={i + 1} booking={person.rounds.find((round) => round.session_no === i + 1)} />)}
           </ul>
         </>}
         {view === "prep" && !workspace?.ok && <div className="flex flex-wrap items-center gap-2 text-sm text-mute">
@@ -122,6 +110,22 @@ function ParticipantDialog({ project, person, mailReady, onClose }: { project: C
       </div>
     </dialog>
   );
+}
+
+/** 회차 한 줄. 완료 표시는 누르는 순간 화면에 먼저 바뀌고, 저장은 뒤에서 (실패하면 원래대로) */
+function SessionRow({ no, booking }: { no: number; booking?: Participant["rounds"][number] }) {
+  const [done, setDone] = useOptimistic(booking?.session_done ?? false);
+  const status = sessionStatus(booking && { ...booking, session_done: done });
+  return <li className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+    <div><strong className="text-sm">{no}회차</strong>{booking && <p className="text-xs text-mute">{dateLabel(booking.date)} · {slotLabel(booking.hour)}</p>}</div>
+    <div className="flex flex-wrap items-center gap-2">
+      <span className={`rounded-md px-2 py-1 text-xs font-bold ${status.tone}`}>{booking?.status === "requested" ? "확인 대기" : status.label}</span>
+      {booking?.status === "confirmed" && <PendingButton
+        action={async (form) => { setDone(!done); await markSession(form); }}
+        fields={{ id: booking.id, done: done ? "0" : "1" }}
+        className={outline} pendingText="저장 중…">{done ? "완료 해제" : "완료 표시"}</PendingButton>}
+    </div>
+  </li>;
 }
 
 function ParticipantMail({ project, person, mailReady, canShare, loadingFiles, onBack }: { project: CardProject; person: Participant; mailReady: boolean; canShare: boolean; loadingFiles: boolean; onBack: () => void }) {

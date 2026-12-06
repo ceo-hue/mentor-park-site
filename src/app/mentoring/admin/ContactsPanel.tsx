@@ -5,6 +5,7 @@ import { CONTACT_KIND_LABEL, CONTACT_SOURCE_LABEL, shortDate, type Contact, type
 import { DEAL_STAGES, DEAL_STAGE_LABEL, won, type Deal, type DealStage } from "@/lib/mentoring/deals";
 import { addContactLog, deleteContact, deleteContactLog, saveContact } from "./contact-actions";
 import { CampaignTools } from "./CampaignTools";
+import { PendingButton } from "./PendingButton";
 import { ContactHidden as Hidden, FollowUpBox, followTone } from "./ContactBits";
 import { DealBoard, type DealDraft, type ProjectLite } from "./DealBoard";
 import type { Offer } from "@/lib/mentoring/offer";
@@ -403,11 +404,7 @@ function Timeline({ mentor, c }: { mentor: string; c: Contact }) {
               <span className={e.kind === "log" ? "font-semibold" : "text-ink/75"}>{e.text}</span>
               {e.kind === "auto" && <span className="ml-1.5 text-[10px] font-bold text-mute">자동</span>}
               {e.kind === "log" && e.logId && (
-                <form action={deleteContactLog} className="inline">
-                  <Hidden mentor={mentor} c={c} />
-                  <input type="hidden" name="log" value={e.logId} />
-                  <button type="submit" onClick={(ev) => { if (!window.confirm("이 기록을 지울까요?")) ev.preventDefault(); }} className="ml-1.5 text-[10px] font-bold text-mute hover:text-[#b33d3d]">지우기</button>
-                </form>
+                <PendingButton action={deleteContactLog} formClassName="inline" inputs={<Hidden mentor={mentor} c={c} />} fields={{ log: e.logId }} confirm="이 기록을 지울까요?" pendingText="지우는 중…" className="ml-1.5 text-[10px] font-bold text-mute hover:text-[#b33d3d]">지우기</PendingButton>
               )}
             </li>
           ))}

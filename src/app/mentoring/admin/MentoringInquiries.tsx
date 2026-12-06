@@ -3,6 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { INQUIRY_KIND_LABEL, INQUIRY_NOTE_LIMIT, INQUIRY_STATUS_LABEL, type InquiryKind, type InquiryStatus, type MentoringInquiry } from "@/lib/mentoring/inquiries";
 import { saveInquiryNote, setInquiryStatus } from "../inquiry-actions";
+import { PendingButton } from "./PendingButton";
 
 const receivedAt = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" });
 const KIND_TONE: Record<InquiryKind, string> = { project: "bg-[#efe9ff] text-[#4f30b8]", mentoring: "bg-sky-1 text-planet-ink" };
@@ -60,12 +61,7 @@ function InquiryCard({ inquiry }: { inquiry: MentoringInquiry }) {
   const [, start] = useTransition();
   const [note, setNote] = useState(inquiry.note ?? "");
   const statusButton = (next: InquiryStatus, label: string, primary = false) => (
-    <form action={setInquiryStatus}>
-      <input type="hidden" name="mentor" value={mentor} />
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="status" value={next} />
-      <button type="submit" className={`${btn} ${primary ? "bg-ink text-white hover:bg-planet-ink" : "border border-ink/15 bg-white hover:border-planet-ink"}`}>{label}</button>
-    </form>
+    <PendingButton action={setInquiryStatus} fields={{ mentor, id, status: next }} pendingText="처리 중…" className={`${btn} ${primary ? "bg-ink text-white hover:bg-planet-ink" : "border border-ink/15 bg-white hover:border-planet-ink"} disabled:opacity-60`}>{label}</PendingButton>
   );
 
   return (

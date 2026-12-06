@@ -10,6 +10,7 @@ import { reportPath } from "@/lib/mentoring/report";
 import { readSheetPassword } from "@/lib/mentoring/sheetPassword";
 import { CreateProjectForm, ProjectPasswordForm } from "./ProjectForms";
 import { ShareKit } from "./ShareKit";
+import { PendingButton } from "./PendingButton";
 import { InvitePanel } from "./InvitePanel";
 import { ProjectEditor } from "./ProjectEditor";
 import { mailEnabled } from "@/lib/mentoring/mail";
@@ -111,13 +112,9 @@ function ProjectCard({ project, mentorName, bookings, signups }: { project: Proj
       <div className="border-t border-ink/10 bg-white/60 p-4 sm:px-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-sm font-black">{oneOnOne ? "참가자 · 회차 진행" : "그룹 멘토링"}</h3>
-          <form action={setProjectStatus}>
-            <input type="hidden" name="id" value={project.id} />
-            <input type="hidden" name="status" value={done ? "active" : "completed"} />
-            <button type="submit" className={`rounded-full px-4 py-2 text-xs font-bold ${done ? "border border-ink/15 bg-white text-mute hover:text-ink" : "bg-ink text-white hover:bg-planet-ink"}`}>
-              {done ? "다시 진행" : "프로젝트 완료"}
-            </button>
-          </form>
+          <PendingButton action={setProjectStatus} fields={{ id: project.id, status: done ? "active" : "completed" }} pendingText="저장 중…" className={`rounded-full px-4 py-2 text-xs font-bold disabled:opacity-60 ${done ? "border border-ink/15 bg-white text-mute hover:text-ink" : "bg-ink text-white hover:bg-planet-ink"}`}>
+            {done ? "다시 진행" : "프로젝트 완료"}
+          </PendingButton>
         </div>
         {oneOnOne &&
           (participants.length === 0 ? (
