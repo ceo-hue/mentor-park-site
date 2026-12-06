@@ -24,6 +24,8 @@ export function ManagementNav({ view, mentor, pending, inquiries = 0 }: { view: 
         // 메일 링크로 연 예약·역제안 카드는 탭을 옮기면 닫는다
         params.delete("booking");
         params.delete("proposal");
+        // 처리할 일에서 연 고객은 한 번만 연다
+        params.delete("contact");
         if (id === "schedule") params.delete("tab");
         else params.set("tab", id);
         const active = view === id;

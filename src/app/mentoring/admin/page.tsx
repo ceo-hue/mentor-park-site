@@ -12,7 +12,7 @@ import { ProjectsPanel } from "./ProjectsPanel";
 import { MentoringInquiries } from "./MentoringInquiries";
 import { ContactsPanel } from "./ContactsPanel";
 import { mailEnabled } from "@/lib/mentoring/mail";
-import { buildDirectory } from "@/lib/mentoring/contacts";
+import { buildDirectory, dueFollowUps } from "@/lib/mentoring/contacts";
 import { defaultMentor, findMentor, mentorLoginOptions, mentors } from "@/content/mentors";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return <main className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 md:px-8">{children}</main>;
 }
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ m?: string; mentor?: string; date?: string; proj?: string; tab?: string; booking?: string; proposal?: string }> }) {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ m?: string; mentor?: string; date?: string; proj?: string; tab?: string; booking?: string; proposal?: string; contact?: string; sub?: string }> }) {
   const sp = await searchParams;
   const access = await managementAccess();
   if (!access) {
@@ -65,18 +65,21 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const mentor = access.role === "mentor" ? access.mentor : (findMentor(sp.mentor) ?? defaultMentor);
   // 예전 '신청 관리' 탭(tab=requests, 이미 보낸 메일 링크)은 일정 탭으로 연다
   const view: ManagementView = sp.tab === "inquiries" || sp.tab === "projects" || sp.tab === "contacts" || sp.tab === "settings" ? sp.tab : "schedule";
-  const [bookings, avail, defaults, proposals, projects, inquiries] = await Promise.all([
+  const [bookings, avail, defaults, proposals, projects, inquiries, stored] = await Promise.all([
     store.listBookings(mentor.slug),
     store.listAvailability(mentor.slug),
     store.getMeetingDefaults(mentor.slug),
     store.listProposals(mentor.slug),
     store.listProjects(mentor.slug),
     store.listMentoringInquiries(mentor.slug).catch(() => null),
+    // 고객 표가 아직 없으면 직접 적은 정보 없이 자동으로 모인 사람만
+    store.listContacts(mentor.slug).catch(() => []),
   ]);
-  // 고객 탭을 열 때만 모은다 (표가 아직 없으면 직접 적은 정보 없이 자동으로 모인 사람만)
-  const contacts = view === "contacts"
-    ? buildDirectory({ projects, bookings, inquiries: inquiries ?? [], stored: await store.listContacts(mentor.slug).catch(() => []) })
-    : [];
+  // 고객 탭을 열 때만 모은다: 영업 카드와 그룹 신청도 함께
+  const [deals, groupSignups] = view === "contacts"
+    ? await Promise.all([store.listDeals(mentor.slug).catch(() => []), projects.some(hasGroups) ? store.listGroupSignups(mentor.slug).catch(() => []) : []])
+    : [[], []];
+  const contacts = view === "contacts" ? buildDirectory({ projects, bookings, inquiries: inquiries ?? [], stored, groupSignups, deals }) : [];
   // 고객 탭의 제안서 목록 (표가 아직 없으면 빈 목록)
   const offers = view === "contacts" ? await store.listOffers(mentor.slug).catch(() => []) : [];
   const openProposals = proposals.filter((x) => x.status === "requested");
@@ -84,6 +87,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const today = todayKST();
   const pending = bookings.filter((b) => b.status === "requested");
   const toNotify = bookings.filter((b) => b.status === "confirmed" && b.date >= today && !b.final_notified_at).length;
+  // 다음 연락일이 오늘이거나 지난 고객 (일정 탭 '처리할 일')
+  const followUps = dueFollowUps(stored, today);
 
   return (
     <Shell>
@@ -117,7 +122,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         })}
       </nav>}
 
-      <ManagementNav view={view} mentor={mentor.slug} pending={pending.length + openProposals.length + toNotify} inquiries={newInquiries} />
+      <ManagementNav view={view} mentor={mentor.slug} pending={pending.length + openProposals.length + toNotify + followUps.length} inquiries={newInquiries} />
       <div className="mt-5 sm:mt-6">
         <AvailabilityCalendar
           key={`availability-${mentor.slug}`}
@@ -135,10 +140,23 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           defaults={defaults}
           requestedBooking={sp.booking}
           requestedProposal={sp.proposal}
+          followUps={followUps}
         />
         {view === "inquiries" && <MentoringInquiries key={`inquiries-${mentor.slug}`} inquiries={inquiries} />}
         {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} groupSignups={projects.some(hasGroups) ? await store.listGroupSignups(mentor.slug) : []} />}
-        {view === "contacts" && <ContactsPanel key={`contacts-${mentor.slug}`} mentor={mentor.slug} contacts={contacts} mailReady={mailEnabled()} offers={offers} mentorOptions={mentorLoginOptions} />}
+        {view === "contacts" && <ContactsPanel
+            key={`contacts-${mentor.slug}`}
+            mentor={mentor.slug}
+            contacts={contacts}
+            mailReady={mailEnabled()}
+            offers={offers}
+            mentorOptions={mentorLoginOptions}
+            deals={deals}
+            projects={projects.map((p) => ({ id: p.id, name: p.name, status: p.status }))}
+            today={today}
+            initialContact={sp.contact}
+            initialView={sp.sub === "deals" ? "deals" : "contacts"}
+          />}
         {view === "settings" && <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} defaults={defaults} />}
       </div>
     </Shell>

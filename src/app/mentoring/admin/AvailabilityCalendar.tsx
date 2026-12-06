@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
+import type { FollowUp } from "@/lib/mentoring/contacts";
 import { SLOT_HOURS, dateLabel, meetingModesFor, slotLabel, type Booking, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
 import { availabilityKey, availabilitySettings, sameAvailability, type AvailabilityChange, type AvailabilitySettings } from "@/lib/mentoring/availability";
 import { SCHEDULE_TONE, projectTone, type SheetTone } from "@/lib/mentoring/palette";
@@ -29,6 +31,8 @@ type AvailabilityCalendarProps = {
   /** 메일 링크 등으로 바로 열 예약·역제안 */
   requestedBooking?: string;
   requestedProposal?: string;
+  /** 다음 연락일이 오늘이거나 지난 고객 */
+  followUps?: FollowUp[];
 };
 
 /** 예약 관리 카드에 열어 둔 예약·역제안 */
@@ -49,7 +53,7 @@ const modeName = (x: { in_person?: boolean; remote?: boolean } | null | undefine
 
 type SlotEdit = Pick<AvailabilityChange, "hour" | "after">;
 
-export function AvailabilityCalendar({ projects, activeProject, mentor, name, today, requestedMonth, requestedDate, visible, availability, bookings, proposals, defaults, requestedBooking, requestedProposal }: AvailabilityCalendarProps) {
+export function AvailabilityCalendar({ projects, activeProject, mentor, name, today, requestedMonth, requestedDate, visible, availability, bookings, proposals, defaults, requestedBooking, requestedProposal, followUps = [] }: AvailabilityCalendarProps) {
   const editable = projects.filter((x) => x.status === "active");
   const [year, currentMonth] = today.split("-").map(Number);
   const thisMonth = today.slice(0, 7);
@@ -220,7 +224,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     proposals: proposals.filter((x) => x.status === "requested"),
     toNotify: bookings.filter((b) => b.status === "confirmed" && b.date >= today && !b.final_notified_at).sort(byTime),
   };
-  const todoCount = todo.pending.length + todo.proposals.length + todo.toNotify.length;
+  const todoCount = todo.pending.length + todo.proposals.length + todo.toNotify.length + followUps.length;
   const busyTimes = new Set([...busy.values()].map((b) => `${b.date}-${b.hour}`));
   // 지난 기록: 거절·취소된 신청과 날짜가 지난 확정 예약 (최근 것부터)
   const past = bookings.filter((b) => b.status !== "requested" && (b.status !== "confirmed" || b.date < today)).sort((a, b) => byTime(b, a));
@@ -496,8 +500,8 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
             )}
           </FoldCard>
 
-          <FoldCard id="todo" title="처리할 일" count={todoCount} countTone="bg-planet-ink text-white" hint={todoCount ? `확인 대기 ${todo.pending.length} · 역제안 ${todo.proposals.length} · 최종 안내 전 ${todo.toNotify.length}` : "모두 처리했습니다"} open={drawer === "todo"} onToggle={toggleDrawer} cardRef={(el) => { cards.current.todo = el; }}>
-            <TodoList todo={todo} projects={projects} focusedId={focus?.id} onOpen={openBooking} onOpenProposal={openProposal} />
+          <FoldCard id="todo" title="처리할 일" count={todoCount} countTone="bg-planet-ink text-white" hint={todoCount ? `확인 대기 ${todo.pending.length} · 역제안 ${todo.proposals.length} · 최종 안내 전 ${todo.toNotify.length}${followUps.length ? ` · 연락할 고객 ${followUps.length}` : ""}` : "모두 처리했습니다"} open={drawer === "todo"} onToggle={toggleDrawer} cardRef={(el) => { cards.current.todo = el; }}>
+            <TodoList todo={todo} projects={projects} focusedId={focus?.id} onOpen={openBooking} onOpenProposal={openProposal} followUps={followUps} mentor={mentor} today={today} />
           </FoldCard>        </div>
       </div>
     </section>
@@ -690,11 +694,11 @@ const whenLabel = (b: { date: string; hour: number }) => `${dateLabel(b.date)} $
 const withSession = (b: Booking) => `${b.name}${b.session_no ? ` · ${b.session_no}회차` : ""}`;
 
 /** 처리할 일: 확인 대기 → 역제안 → 최종 안내 전. 누르면 예약 관리 카드에 열린다 */
-function TodoList({ todo, projects, focusedId, onOpen, onOpenProposal }: {
-  todo: Todo; projects: Project[]; focusedId?: string; onOpen: (booking: Booking) => void; onOpenProposal: (id: string) => void;
+function TodoList({ todo, projects, focusedId, onOpen, onOpenProposal, followUps, mentor, today }: {
+  todo: Todo; projects: Project[]; focusedId?: string; onOpen: (booking: Booking) => void; onOpenProposal: (id: string) => void; followUps: FollowUp[]; mentor: string; today: string;
 }) {
-  if (!todo.pending.length && !todo.proposals.length && !todo.toNotify.length) {
-    return <p className="rounded-xl bg-[#e7f6ee] px-3 py-2 text-sm font-semibold text-[#1d6a45]">✓ 확인할 신청, 역제안, 보낼 최종 안내가 없습니다.</p>;
+  if (!todo.pending.length && !todo.proposals.length && !todo.toNotify.length && !followUps.length) {
+    return <p className="rounded-xl bg-[#e7f6ee] px-3 py-2 text-sm font-semibold text-[#1d6a45]">✓ 확인할 신청, 역제안, 보낼 최종 안내, 연락할 고객이 없습니다.</p>;
   }
   return (
     <ul className="divide-y divide-ink/10 rounded-xl border border-ink/10 bg-white">
@@ -706,6 +710,23 @@ function TodoList({ todo, projects, focusedId, onOpen, onOpenProposal }: {
       ))}
       {todo.toNotify.map((b) => (
         <TodoRow key={b.id} on={b.id === focusedId} when={whenLabel(b)} org={b.org} name={withSession(b)} tone={lookOf(projects, b.project)} badge="최종 안내 전" badgeClass="bg-[#edf8f1] text-[#1d6a45]" onClick={() => onOpen(b)} />
+      ))}
+      {followUps.map((f) => (
+        <li key={f.email}>
+          {/* 고객 탭에서 그 고객을 연다 */}
+          <Link href={`/mentoring/admin?mentor=${encodeURIComponent(mentor)}&tab=contacts&contact=${encodeURIComponent(f.email)}`} scroll={false} className="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-sky-0">
+            <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${f.kind === "org" ? "bg-[#4f30b8]" : "bg-planet-ink"}`} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm"><b>{f.org || f.name || f.email}</b> <span className="text-mute">{f.org ? f.name : ""}</span></span>
+              <span className="block truncate text-xs font-semibold text-mute">
+                <span className={`tabular-nums ${f.at < today ? "text-[#9a3030]" : ""}`}>{f.at < today ? `${dateLabel(f.at)} 지남` : "오늘"}</span>
+                {f.text ? ` · ${f.text}` : ""}
+              </span>
+            </span>
+            <span className="shrink-0 rounded-full bg-[#fdf0e6] px-1.5 py-0.5 text-[10px] font-bold text-[#9a4b14]">연락할 고객</span>
+            <span aria-hidden="true" className="shrink-0 text-mute">›</span>
+          </Link>
+        </li>
       ))}
     </ul>
   );

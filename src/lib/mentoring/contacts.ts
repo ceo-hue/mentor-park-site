@@ -1,4 +1,5 @@
-import { teamKey, type Booking, type Project } from "./config";
+import { hasOneOnOne, teamKey, type Booking, type GroupSignup, type Project } from "./config";
+import { DEAL_STAGE_LABEL, type Deal, type DealStage } from "./deals";
 import { INQUIRY_KIND_LABEL, type MentoringInquiry } from "./inquiries";
 
 /**
@@ -32,12 +33,15 @@ export type StoredContact = {
   extension: string;
   /** 안내·홍보 메일 수신거부 시각 (null이면 받음) */
   unsubscribed_at: string | null;
+  /** 다음에 연락할 날짜 YYYY-MM-DD (없으면 null)와 할 일 */
+  next_at: string | null;
+  next_text: string;
   logs: ContactLog[];
   created_at: string;
   updated_at: string;
 };
 
-export type ContactSource = "manual" | "roster" | "manager" | "inquiry" | "booking";
+export type ContactSource = "manual" | "roster" | "manager" | "inquiry" | "booking" | "group" | "deal";
 export type ContactProject = {
   id: string;
   name: string;
@@ -49,7 +53,13 @@ export type ContactProject = {
   /** 함께한 기간: 시작(프로젝트 등록일 또는 첫 예약) ~ 끝(완료일, 진행 중이면 null) */
   from: string;
   until: string | null;
+  /** 1:1 회차 예약을 받는 프로젝트인지 (false면 그룹 멘토링만) */
+  oneOnOne: boolean;
+  /** 신청한 그룹 이름 (그룹 멘토링) */
+  groups: string[];
 };
+/** 고객 카드에 붙는 영업 요약 */
+export type ContactDeal = { id: string; title: string; stage: DealStage; amount: number | null };
 /** 기록 한 줄: auto는 시스템이 만든 것, log는 멘토가 남긴 것 */
 export type ContactEvent = { at: string; text: string; kind: "auto" | "log"; logId?: string };
 
@@ -70,6 +80,10 @@ export type Contact = {
   expertise: string;
   extension: string;
   unsubscribed: boolean;
+  /** 다음 연락 (직접 저장한 고객만) */
+  nextAt: string | null;
+  nextText: string;
+  deals: ContactDeal[];
   sources: ContactSource[];
   projects: ContactProject[];
   inquiries: number;
@@ -79,17 +93,17 @@ export type Contact = {
 };
 
 export const CONTACT_KIND_LABEL: Record<ContactKind, string> = { org: "기관(운영사)", company: "기업(멘티)" };
-export const CONTACT_SOURCE_LABEL: Record<ContactSource, string> = { manual: "직접 등록", roster: "참가자 명단", manager: "프로젝트 담당자", inquiry: "문의", booking: "예약" };
+export const CONTACT_SOURCE_LABEL: Record<ContactSource, string> = { manual: "직접 등록", roster: "참가자 명단", manager: "프로젝트 담당자", inquiry: "문의", booking: "예약", group: "그룹 신청", deal: "영업" };
 
 const ymd = (d: string) => d.slice(0, 10);
 
-export function buildDirectory(input: { projects: Project[]; bookings: Booking[]; inquiries: MentoringInquiry[]; stored: StoredContact[] }): Contact[] {
+export function buildDirectory(input: { projects: Project[]; bookings: Booking[]; inquiries: MentoringInquiry[]; stored: StoredContact[]; groupSignups?: GroupSignup[]; deals?: Deal[] }): Contact[] {
   const map = new Map<string, Contact>();
   const touch = (email: string, kind: ContactKind, source: ContactSource, when: string) => {
     const key = teamKey(email);
     let c = map.get(key);
     if (!c) {
-      c = { key, id: null, kind, email: email.trim(), org: "", person: "", title: "", phone: "", item: "", tags: [], met: "", traits: "", address: "", expertise: "", extension: "", unsubscribed: false, sources: [], projects: [], inquiries: 0, events: [], firstSeen: when, lastActivity: when };
+      c = { key, id: null, kind, email: email.trim(), org: "", person: "", title: "", phone: "", item: "", tags: [], met: "", traits: "", address: "", expertise: "", extension: "", unsubscribed: false, nextAt: null, nextText: "", deals: [], sources: [], projects: [], inquiries: 0, events: [], firstSeen: when, lastActivity: when };
       map.set(key, c);
     }
     if (!c.sources.includes(source)) c.sources.push(source);
@@ -108,7 +122,7 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
       if (!m.email) continue;
       const c = touch(m.email, "org", "manager", p.created_at);
       fill(c, { org: m.org, person: m.name, title: m.title });
-      c.projects.push({ id: p.id, name: p.name, role: "manager", booked: 0, done: 0, sessions: p.sessions, status: p.status, from: p.created_at, until: p.completed_at });
+      c.projects.push({ id: p.id, name: p.name, role: "manager", booked: 0, done: 0, sessions: p.sessions, status: p.status, from: p.created_at, until: p.completed_at, oneOnOne: hasOneOnOne(p), groups: [] });
       event(c, p.created_at, `${p.name} 담당자로 함께 시작`);
       if (p.completed_at) event(c, p.completed_at, `${p.name} 프로젝트 완료`);
     }
@@ -121,7 +135,7 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
       const firstBooking = live.map((b) => b.created_at).sort()[0];
       c.projects.push({
         id: p.id, name: p.name, role: "participant", booked: live.length, done: live.filter((b) => b.session_done).length,
-        sessions: p.sessions, status: p.status, from: firstBooking ?? p.created_at, until: p.completed_at,
+        sessions: p.sessions, status: p.status, from: firstBooking ?? p.created_at, until: p.completed_at, oneOnOne: hasOneOnOne(p), groups: [],
       });
       event(c, p.created_at, `${p.name} 참가자로 등록`);
       for (const b of mine) {
@@ -142,6 +156,22 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
     fill(c, { org: b.org, person: b.name, phone: b.phone });
     event(c, b.created_at, `멘토링 예약 · ${b.date} ${b.hour}시${b.status === "cancelled" ? " (취소)" : b.status === "declined" ? " (조정 요청)" : ""}`);
   }
+  // 그룹 멘토링 신청: 명단에 있는 사람은 그 프로젝트 칸에 그룹을 붙이고, 없으면 참가자로 새로 넣는다
+  for (const g of input.groupSignups ?? []) {
+    const p = input.projects.find((x) => x.id === g.project);
+    if (!p) continue;
+    const groupName = p.groups?.find((x) => x.id === g.group_id)?.name ?? "그룹";
+    const c = touch(g.email, "company", "group", g.created_at);
+    fill(c, { org: g.company, person: g.name, item: g.item, phone: g.phone });
+    let entry = c.projects.find((x) => x.id === p.id && x.role === "participant");
+    if (!entry) {
+      entry = { id: p.id, name: p.name, role: "participant", booked: 0, done: 0, sessions: p.sessions, status: p.status, from: g.created_at, until: p.completed_at, oneOnOne: hasOneOnOne(p), groups: [] };
+      c.projects.push(entry);
+    }
+    if (g.status === "confirmed" && !entry.groups.includes(groupName)) entry.groups.push(groupName);
+    event(c, g.created_at, `${p.name} 그룹 멘토링 신청 · ${groupName}`);
+    if (g.status === "cancelled") event(c, g.cancelled_at ?? g.created_at, `${p.name} ${groupName} 신청 취소`);
+  }
   for (const q of input.inquiries) {
     const existing = map.get(teamKey(q.email));
     const c = touch(q.email, existing?.kind ?? "company", "inquiry", q.created_at);
@@ -149,6 +179,17 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
     c.inquiries += 1;
     const gist = q.message.replace(/\s+/g, " ").slice(0, 60);
     event(c, q.created_at, `${INQUIRY_KIND_LABEL[q.kind]} 접수${q.details?.stage ? ` (${q.details.stage})` : ""}: ${gist}${q.message.length > 60 ? "…" : ""}`);
+  }
+  // 기관 영업 카드: 담당자에게 영업 요약과 단계 기록을 붙인다
+  for (const d of input.deals ?? []) {
+    if (!d.contact) continue;
+    const existing = map.get(teamKey(d.contact));
+    const c = touch(d.contact, existing?.kind ?? "org", "deal", d.created_at);
+    fill(c, { org: d.org });
+    c.deals.push({ id: d.id, title: d.title, stage: d.stage, amount: d.amount });
+    event(c, d.created_at, `영업 시작: ${d.title}`);
+    // 첫 기록은 만든 때의 단계라 '영업 시작'으로 대신한다
+    for (const h of (d.history ?? []).slice(1)) event(c, h.at, `영업 ${d.title} · ${DEAL_STAGE_LABEL[h.stage]} 단계로`);
   }
   // 멘토가 저장한 값이 우선
   for (const s of input.stored) {
@@ -163,6 +204,8 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
     c.expertise = s.expertise ?? "";
     c.extension = s.extension ?? "";
     c.unsubscribed = Boolean(s.unsubscribed_at);
+    c.nextAt = s.next_at ?? null;
+    c.nextText = s.next_text ?? "";
     for (const l of s.logs ?? []) {
       c.events.push({ at: l.at, text: l.text, kind: "log", logId: l.id });
       if (l.at > c.lastActivity) c.lastActivity = l.at;
@@ -177,3 +220,12 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
 const kstDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
 /** 2026.12.03 (시각이 있으면 한국 시간 기준 날짜) */
 export const shortDate = (iso: string) => (iso.length <= 10 ? iso : kstDate.format(new Date(iso))).slice(0, 10).replace(/-/g, ".");
+
+/** 다음 연락일이 오늘이거나 지난 고객 (일정 탭 '처리할 일') */
+export type FollowUp = { email: string; name: string; org: string; kind: ContactKind; at: string; text: string };
+export function dueFollowUps(stored: StoredContact[], today: string): FollowUp[] {
+  return stored
+    .filter((s) => s.next_at && s.next_at <= today)
+    .map((s) => ({ email: s.email, name: s.person, org: s.org, kind: s.kind, at: s.next_at!, text: s.next_text ?? "" }))
+    .sort((a, b) => a.at.localeCompare(b.at));
+}

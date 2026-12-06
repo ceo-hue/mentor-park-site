@@ -108,3 +108,56 @@ export async function deleteContact(form: FormData) {
   await getStore()?.deleteContact(mentor.slug, id);
   revalidatePath("/mentoring/admin");
 }
+
+/** 다음 연락: 날짜와 할 일. 날짜를 비우면 지운다 (날짜가 되면 일정 탭 '처리할 일'에 뜬다) */
+export async function saveFollowUp(_prev: Result, form: FormData): Promise<Result> {
+  const c = await context(form);
+  if ("error" in c) return { error: c.error };
+  const day = field(form, "next_at", 10);
+  const text = field(form, "next_text", 200);
+  if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day)) return { error: "날짜를 확인해 주세요." };
+  if (!day && text) return { error: "언제 연락할지 날짜를 골라 주세요." };
+  try {
+    await c.store.saveContact({
+      id: c.existing?.id ?? randomUUID(),
+      mentor: c.mentor.slug,
+      kind: c.kind,
+      email: c.email,
+      ...(c.existing ? {} : profile(form)),
+      next_at: day || null,
+      next_text: day ? text : "",
+    });
+  } catch (error) {
+    console.error(error);
+    return { error: "저장하지 못했습니다. 데이터베이스에 다음 연락 칸이 있는지 확인해 주세요 (supabase/mentor_crm_sales.sql)." };
+  }
+  revalidatePath("/mentoring/admin");
+  return { ok: true };
+}
+
+/** 연락 완료: 할 일을 오늘 날짜 기록으로 남기고 다음 연락을 비운다 */
+export async function doneFollowUp(_prev: Result, form: FormData): Promise<Result> {
+  const c = await context(form);
+  if ("error" in c) return { error: c.error };
+  if (!c.existing?.next_at) return { ok: true };
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
+  const memo = field(form, "memo", 500);
+  const what = c.existing.next_text || "연락";
+  const text = `연락 완료: ${what}${memo ? ` — ${memo}` : ""}`;
+  try {
+    await c.store.saveContact({
+      id: c.existing.id,
+      mentor: c.mentor.slug,
+      kind: c.existing.kind,
+      email: c.email,
+      next_at: null,
+      next_text: "",
+      logs: [...(c.existing.logs ?? []), { id: randomUUID(), at: today, text }].slice(-MAX_LOGS),
+    });
+  } catch (error) {
+    console.error(error);
+    return { error: "저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요." };
+  }
+  revalidatePath("/mentoring/admin");
+  return { ok: true };
+}

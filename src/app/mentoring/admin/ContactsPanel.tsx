@@ -1,22 +1,44 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { CONTACT_KIND_LABEL, CONTACT_SOURCE_LABEL, shortDate, type Contact, type ContactKind } from "@/lib/mentoring/contacts";
+import { CONTACT_KIND_LABEL, CONTACT_SOURCE_LABEL, shortDate, type Contact, type ContactKind, type ContactProject } from "@/lib/mentoring/contacts";
+import { DEAL_STAGES, DEAL_STAGE_LABEL, won, type Deal, type DealStage } from "@/lib/mentoring/deals";
 import { addContactLog, deleteContact, deleteContactLog, saveContact } from "./contact-actions";
 import { CampaignTools } from "./CampaignTools";
+import { ContactHidden as Hidden, FollowUpBox, followTone } from "./ContactBits";
+import { DealBoard, type DealDraft, type ProjectLite } from "./DealBoard";
 import type { Offer } from "@/lib/mentoring/offer";
 
 const chipBtn = (on: boolean) => `inline-flex min-h-9 items-center gap-1 rounded-full px-3.5 text-xs font-bold ${on ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`;
 const input = "mt-1 w-full min-w-0 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
 const todayKst = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
 const period = (from: string, until: string | null) => `${shortDate(from)} ~ ${until ? shortDate(until) : "진행 중"}`;
+const STAGE_TONE = Object.fromEntries(DEAL_STAGES.map((s) => [s.stage, s.tone])) as Record<DealStage, string>;
+/** 프로젝트 칸 아래 줄: 담당 · 1:1 회차 진행 · 그룹 */
+const projectLine = (p: ContactProject) =>
+  p.role === "manager" ? "담당" : p.oneOnOne ? `${p.done}/${p.sessions}회 완료${p.groups.length ? ` · ${p.groups.join(", ")}` : ""}` : p.groups.join(", ") || "그룹 신청 취소";
 
 /** 멘토 관리 · 고객: 기관(운영사) 담당자와 멘토링 받은 기업. 만난 곳·함께한 프로젝트·주요 특징·기록으로 대상을 이해한다 */
-export function ContactsPanel({ mentor, contacts, mailReady, offers, mentorOptions }: { mentor: string; contacts: Contact[]; mailReady: boolean; offers: Offer[]; mentorOptions: { slug: string; name: string }[] }) {
+export function ContactsPanel({ mentor, contacts, mailReady, offers, mentorOptions, deals, projects, today, initialContact, initialView }: {
+  mentor: string;
+  contacts: Contact[];
+  mailReady: boolean;
+  offers: Offer[];
+  mentorOptions: { slug: string; name: string }[];
+  deals: Deal[];
+  projects: ProjectLite[];
+  today: string;
+  /** 처리할 일에서 누른 고객 (이메일) */
+  initialContact?: string;
+  initialView: "contacts" | "deals";
+}) {
+  const [screen, setScreen] = useState<"contacts" | "deals">(initialView);
+  const [dealEdit, setDealEdit] = useState<DealDraft | null>(null);
+  const [follow, setFollow] = useState(false);
   const [kind, setKind] = useState<"all" | ContactKind>("all");
   const [tag, setTag] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState<string | null>(null); // 펼친 고객 key, 또는 "new"
+  const [open, setOpen] = useState<string | null>(() => (initialContact ? contacts.find((c) => c.email.toLowerCase() === initialContact.toLowerCase())?.key ?? null : null)); // 펼친 고객 key, 또는 "new"
   const [tagsOpen, setTagsOpen] = useState(false);
   const [allTags, setAllTags] = useState(false);
   // 고른 구분(기관/기업)의 태그만, 많이 쓴 순서로
@@ -37,23 +59,36 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, mentorOptio
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return contacts.filter(
+    const list = contacts.filter(
       (c) =>
+        (!follow || c.nextAt) &&
         (kind === "all" || c.kind === kind) &&
         (!tag || c.tags.includes(tag)) &&
-        (!q || [c.org, c.person, c.title, c.email, c.item, c.phone, c.met, c.traits, c.address, c.expertise, ...c.tags, ...c.projects.map((p) => p.name)].some((v) => v.toLowerCase().includes(q)))
+        (!q || [c.org, c.person, c.title, c.email, c.item, c.phone, c.met, c.traits, c.address, c.expertise, c.nextText, ...c.tags, ...c.projects.map((p) => p.name), ...c.deals.map((d) => d.title)].some((v) => v.toLowerCase().includes(q)))
     );
-  }, [contacts, kind, tag, query]);
+    // '다음 연락'을 고르면 가까운 날짜부터
+    return follow ? list.sort((a, b) => (a.nextAt ?? "").localeCompare(b.nextAt ?? "")) : list;
+  }, [contacts, kind, tag, query, follow]);
+  const followCount = contacts.filter((c) => c.nextAt).length;
+  const dueCount = contacts.filter((c) => c.nextAt && c.nextAt <= today).length;
+  function openDeal(draft: DealDraft) {
+    setOpen(null);
+    setScreen("deals");
+    setDealEdit(draft);
+  }
   const count = (k: "all" | ContactKind) => contacts.filter((c) => k === "all" || c.kind === k).length;
   const selected = open && open !== "new" ? contacts.find((c) => c.key === open) ?? null : null;
 
   function exportCsv() {
-    const head = ["구분", "기관·회사", "이름", "직책", "이메일", "연락처", "내선번호", "주소", "아이템", "전문분야", "수신거부", "만난 곳", "주요 특징", "함께한 프로젝트", "문의", "태그", "최근 기록"];
+    const head = ["구분", "기관·회사", "이름", "직책", "이메일", "연락처", "내선번호", "주소", "아이템", "전문분야", "수신거부", "만난 곳", "주요 특징", "함께한 프로젝트", "문의", "영업", "다음 연락", "태그", "최근 기록"];
     const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
     const rows = shown.map((c) => [
       CONTACT_KIND_LABEL[c.kind], c.org, c.person, c.title, c.email, c.phone, c.extension, c.address, c.item, c.expertise, c.unsubscribed ? "예" : "", c.met, c.traits,
-      c.projects.map((p) => `${p.name}(${p.role === "manager" ? "담당" : `${p.booked}/${p.sessions}회`}, ${period(p.from, p.until)})`).join(" / "),
-      c.inquiries, c.tags.join(" "), c.events[0] ? `${shortDate(c.events[0].at)} ${c.events[0].text}` : "",
+      c.projects.map((p) => `${p.name}(${p.role === "manager" ? "담당" : p.oneOnOne ? `${p.booked}/${p.sessions}회` : p.groups.join(" ") || "그룹"}, ${period(p.from, p.until)})`).join(" / "),
+      c.inquiries,
+      c.deals.map((d) => `${d.title}(${DEAL_STAGE_LABEL[d.stage]}${d.amount != null ? `, ${won(d.amount)}` : ""})`).join(" / "),
+      c.nextAt ? `${c.nextAt} ${c.nextText}`.trim() : "",
+      c.tags.join(" "), c.events[0] ? `${shortDate(c.events[0].at)} ${c.events[0].text}` : "",
     ].map(cell).join(","));
     const blob = new Blob(["﻿" + [head.map(cell).join(","), ...rows].join("\r\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
@@ -68,8 +103,32 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, mentorOptio
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="contacts-heading" className="text-lg font-black">고객 관리</h2>
-          <p className="mt-1 text-sm text-mute">프로젝트 담당자·참가자 명단·문의·예약에서 자동으로 모이고, 같은 이메일은 한 명으로 합칩니다. 만난 곳·주요 특징·기록을 남겨 두면 다음에 연락할 때 바로 떠올릴 수 있습니다.</p>
+          <p className="mt-1 text-sm text-mute">
+            {screen === "deals"
+              ? "기관과의 일감을 관심 → 제안 → 협의 → 계약 → 진행 → 완료로 옮기며 관리합니다. 담당자에게 다음 연락을 잡아 두면 그날 일정 탭 ‘처리할 일’에 뜹니다."
+              : "프로젝트 담당자·참가자 명단·그룹 신청·문의·예약에서 자동으로 모이고, 같은 이메일은 한 명으로 합칩니다. 만난 곳·주요 특징·기록을 남기고 다음 연락을 잡아 두세요."}
+          </p>
         </div>
+        <div role="tablist" aria-label="고객 관리 화면" className="flex rounded-full bg-sky-1 p-1">
+          {([["contacts", `고객 목록 ${contacts.length}`], ["deals", `영업 보드 ${deals.filter((d) => d.stage !== "lost").length}`]] as const).map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={screen === id} onClick={() => setScreen(id)} className={`min-h-9 rounded-full px-4 text-xs font-black tabular-nums ${screen === id ? "bg-white text-ink shadow-sm" : "text-mute hover:text-ink"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {screen === "deals" && (
+        <DealBoard mentor={mentor} deals={deals} contacts={contacts} offers={offers} projects={projects} today={today} editing={dealEdit} onEdit={setDealEdit} onOpenContact={(key) => setOpen(key)} />
+      )}
+
+      {screen === "contacts" && (<>
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        {dueCount > 0 ? (
+          <button type="button" onClick={() => setFollow(true)} className="rounded-full bg-[#fdf0e6] px-3 py-1.5 text-xs font-bold text-[#9a4b14] hover:bg-[#fbe3cf]">
+            오늘 연락할 고객 {dueCount}명 · 지난 날짜 포함 ›
+          </button>
+        ) : <span />}
         <div className="flex flex-wrap gap-1.5">
           <button type="button" onClick={exportCsv} disabled={!shown.length} className="inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-3.5 text-xs font-bold hover:border-planet-ink disabled:opacity-50">CSV 내려받기</button>
           <button type="button" onClick={() => setOpen(open === "new" ? null : "new")} className="inline-flex min-h-9 items-center rounded-full bg-ink px-3.5 text-xs font-bold text-white hover:bg-planet-ink">+ 직접 추가</button>
@@ -90,6 +149,9 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, mentorOptio
             {k !== "all" && <span aria-hidden="true" className="text-[10px] opacity-70">{kind === k && tagsOpen ? "▴" : "▾"}</span>}
           </button>
         ))}
+        <button type="button" onClick={() => setFollow((v) => !v)} aria-pressed={follow} className={chipBtn(follow)}>
+          다음 연락 <span className="tabular-nums opacity-70">{followCount}</span>
+        </button>
         {tag && (
           <button type="button" onClick={() => setTag(null)} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-planet-ink px-3 text-xs font-bold text-white" aria-label={`태그 ${tag} 해제`}>
             #{tag} <span aria-hidden="true">×</span>
@@ -130,20 +192,33 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, mentorOptio
           <ul className="grid grid-cols-1 gap-2.5 min-[460px]:grid-cols-2 @min-[36rem]:grid-cols-3 @min-[49rem]:grid-cols-5">
             {shown.map((c) => (
               <li key={c.key} className="min-w-0">
-                <ContactCard c={c} onOpen={() => setOpen(c.key)} />
+                <ContactCard c={c} today={today} onOpen={() => setOpen(c.key)} />
               </li>
             ))}
           </ul>
         </div>
       )}
-      {selected && <ContactDialog key={selected.key} mentor={mentor} c={selected} onClose={() => setOpen(null)} />}
+      </>)}
+      {selected && (
+        <ContactDialog
+          key={selected.key}
+          mentor={mentor}
+          c={selected}
+          today={today}
+          onClose={() => setOpen(null)}
+          onNewDeal={() => openDeal({ prefill: { org: selected.org, contact: selected.email, stage: "lead" } })}
+          onOpenDeal={(id) => openDeal({ id })}
+        />
+      )}
     </section>
   );
 }
 
 /** 프로젝트 참가자 카드와 같은 모양: 이름 · 구분 / 소속·아이템 / 함께한 프로젝트 칸 / 최근 기록 */
-function ContactCard({ c, onOpen }: { c: Contact; onOpen: () => void }) {
+function ContactCard({ c, today, onOpen }: { c: Contact; today: string; onOpen: () => void }) {
   const title = c.org || c.person;
+  const follow = c.nextAt ? followTone(c.nextAt, today) : null;
+  const liveDeal = c.deals.find((d) => d.stage !== "done" && d.stage !== "lost");
   const sub = c.org ? [c.person, c.title].filter(Boolean).join(" ") : c.title;
   const latest = c.events[0];
   return (
@@ -166,7 +241,7 @@ function ContactCard({ c, onOpen }: { c: Contact; onOpen: () => void }) {
         {c.projects.slice(0, 2).map((p) => (
           <span key={`${p.id}-${p.role}`} className={`flex min-w-0 flex-col items-center rounded-md bg-sky-1 px-1 py-1 text-[10px] font-bold leading-tight text-planet-ink ${c.projects.length === 1 ? "col-span-2" : ""}`}>
             <span className="w-full truncate text-center">{p.name}</span>
-            <span>{p.role === "manager" ? "담당" : `${p.done}/${p.sessions}회 완료`}</span>
+            <span className="w-full truncate text-center">{projectLine(p)}</span>
           </span>
         ))}
         {c.projects.length === 0 && (
@@ -177,13 +252,19 @@ function ContactCard({ c, onOpen }: { c: Contact; onOpen: () => void }) {
         )}
       </span>
       {c.tags.length > 0 && <span className="block truncate text-[11px] font-bold text-planet-ink">{c.tags.map((t) => `#${t}`).join(" ")}</span>}
+      {(follow || liveDeal) && (
+        <span className="flex w-full min-w-0 flex-wrap gap-1">
+          {follow && <span className={`truncate rounded-full px-1.5 py-0.5 text-[10px] font-bold ${follow.tone}`}>연락 {follow.label}</span>}
+          {liveDeal && <span className={`max-w-full truncate rounded-full px-1.5 py-0.5 text-[10px] font-bold ${STAGE_TONE[liveDeal.stage]}`}>영업 {DEAL_STAGE_LABEL[liveDeal.stage]}</span>}
+        </span>
+      )}
       <span className="mt-auto block truncate text-[11px] text-mute">{latest ? `${shortDate(latest.at).slice(5)} ${latest.text}` : `처음 ${shortDate(c.firstSeen)}`}</span>
     </button>
   );
 }
 
 /** 고객 상세: 참가자 상세와 같은 대화 상자 */
-function ContactDialog({ mentor, c, onClose }: { mentor: string; c: Contact; onClose: () => void }) {
+function ContactDialog({ mentor, c, today, onClose, onNewDeal, onOpenDeal }: { mentor: string; c: Contact; today: string; onClose: () => void; onNewDeal: () => void; onOpenDeal: (id: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal();
@@ -201,16 +282,17 @@ function ContactDialog({ mentor, c, onClose }: { mentor: string; c: Contact; onC
         </div>
         <button type="button" onClick={() => dialog.current?.close()} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">닫기</button>
       </header>
-      <ContactDetail mentor={mentor} c={c} onClose={() => dialog.current?.close()} />
+      <ContactDetail mentor={mentor} c={c} today={today} onNewDeal={onNewDeal} onOpenDeal={onOpenDeal} />
     </dialog>
   );
 }
 
-function ContactDetail({ mentor, c, onClose }: { mentor: string; c: Contact; onClose: () => void }) {
+function ContactDetail({ mentor, c, today, onNewDeal, onOpenDeal }: { mentor: string; c: Contact; today: string; onNewDeal: () => void; onOpenDeal: (id: string) => void }) {
   const [editing, setEditing] = useState(false);
   return (
     <div className="grid gap-4 border-t border-ink/10 p-3.5 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="min-w-0 space-y-3">
+        <FollowUpBox key={`${c.key}-${c.nextAt}-${c.nextText}`} mentor={mentor} c={c} today={today} />
         {editing ? (
           <ProfileForm mentor={mentor} contact={c} onDone={() => setEditing(false)} />
         ) : (
@@ -234,13 +316,35 @@ function ContactDetail({ mentor, c, onClose }: { mentor: string; c: Contact; onC
                 <ul className="mt-1.5 grid gap-1.5">
                   {c.projects.map((p) => (
                     <li key={`${p.id}-${p.role}`} className="rounded-xl bg-sky-0 px-3 py-2 text-sm">
-                      <b>{p.name}</b> <span className="text-mute">· {p.role === "manager" ? "기관 담당자" : `신청 ${p.booked}/${p.sessions}회 · 완료 ${p.done}회`}</span>
+                      <b>{p.name}</b> <span className="text-mute">· {p.role === "manager" ? "기관 담당자" : [p.oneOnOne && `신청 ${p.booked}/${p.sessions}회 · 완료 ${p.done}회`, p.groups.length && `그룹 ${p.groups.join(", ")}`].filter(Boolean).join(" · ") || "그룹 신청 취소"}</span>
                       <span className="block text-xs text-mute">{period(p.from, p.until)}</span>
                     </li>
                   ))}
                 </ul>
               </div>
             )}
+            <div>
+              <p className="flex items-center justify-between gap-2 text-xs font-black text-mute">
+                영업
+                <button type="button" onClick={onNewDeal} className="text-xs font-bold text-planet-ink hover:underline">+ 영업 카드 만들기</button>
+              </p>
+              {c.deals.length === 0 ? (
+                <p className="mt-1 text-xs text-mute">{c.kind === "org" ? "이 기관과 진행 중인 영업이 없습니다." : "영업 카드가 없습니다."}</p>
+              ) : (
+                <ul className="mt-1.5 grid gap-1.5">
+                  {c.deals.map((d) => (
+                    <li key={d.id}>
+                      <button type="button" onClick={() => onOpenDeal(d.id)} className="flex w-full items-center gap-2 rounded-xl border border-ink/10 px-3 py-2 text-left text-sm hover:border-planet-ink">
+                        <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${STAGE_TONE[d.stage]}`}>{DEAL_STAGE_LABEL[d.stage]}</span>
+                        <b className="min-w-0 flex-1 truncate">{d.title}</b>
+                        {d.amount != null && <span className="shrink-0 text-xs font-bold tabular-nums text-mute">{won(d.amount)}</span>}
+                        <span aria-hidden="true" className="text-mute">›</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             <div className="flex flex-wrap gap-1.5">
               <button type="button" onClick={() => setEditing(true)} className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold text-white hover:bg-planet-ink">정보·특징 수정</button>
             </div>
@@ -310,22 +414,6 @@ function Timeline({ mentor, c }: { mentor: string; c: Contact }) {
         </ol>
       )}
     </div>
-  );
-}
-
-/** 저장할 때 함께 보내는 고객 식별값 (처음 저장이면 자동으로 모인 이름·연락처도 함께 담는다) */
-function Hidden({ mentor, c }: { mentor: string; c: Contact }) {
-  return (
-    <>
-      <input type="hidden" name="mentor" value={mentor} />
-      <input type="hidden" name="kind" value={c.kind} />
-      <input type="hidden" name="email" value={c.email} />
-      <input type="hidden" name="org" value={c.org} />
-      <input type="hidden" name="person" value={c.person} />
-      <input type="hidden" name="title" value={c.title} />
-      <input type="hidden" name="phone" value={c.phone} />
-      <input type="hidden" name="item" value={c.item} />
-    </>
   );
 }
 

@@ -6,6 +6,7 @@ import { availabilityKey, availabilitySettings, sameAvailability, type Availabil
 import type { MentoringInquiry } from "./inquiries";
 import type { StoredContact } from "./contacts";
 import type { Offer } from "./offer";
+import type { Deal } from "./deals";
 
 /**
  * 예약 저장소. 멘토마다(slug) 가능 시간과 신청을 따로 둔다.
@@ -63,6 +64,11 @@ type Store = {
   /** id가 같으면 고친다. 새로 만들 때만 token을 붙인다 */
   saveOffer(input: Pick<Offer, "id" | "mentor" | "title" | "data" | "profiles">): Promise<Offer>;
   deleteOffer(mentor: string, id: string): Promise<void>;
+  /** 기관 영업 카드 (표가 아직 없으면 빈 목록) */
+  listDeals(mentor: string): Promise<Deal[]>;
+  /** id가 같으면 준 값만 고친다 */
+  saveDeal(input: Pick<Deal, "id" | "mentor"> & Partial<Omit<Deal, "id" | "mentor" | "created_at" | "updated_at">>): Promise<void>;
+  deleteDeal(mentor: string, id: string): Promise<void>;
   getProposalByToken(token: string): Promise<Proposal | null>;
   createProposal(input: Omit<Proposal, "id" | "token" | "status" | "mentor_note" | "booking_token" | "created_at" | "decided_at">): Promise<Proposal>;
   updateProposal(id: string, patch: Partial<Pick<Proposal, "status" | "mentor_note" | "booking_token" | "decided_at">>, mentor?: string): Promise<Proposal | null>;
@@ -208,6 +214,27 @@ function supabaseStore(url: string, key: string): Store {
     async deleteOffer(mentor, id) {
       await req(`/mentor_offers?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
     },
+    async listDeals(mentor) {
+      try {
+        return await req(`/mentor_deals?select=*${m(mentor)}&order=updated_at.desc`);
+      } catch (e) {
+        // mentor_crm_sales.sql을 실행하기 전: 영업 카드가 없는 것으로 본다
+        if (e instanceof Error && /mentor_deals|PGRST205|42P01/.test(e.message)) {
+          console.warn("[mentoring] mentor_deals 표가 아직 없습니다. supabase/mentor_crm_sales.sql을 실행해 주세요.");
+          return [];
+        }
+        throw e;
+      }
+    },
+    async saveDeal(input) {
+      // 있으면 준 값만 고치고(단계만 옮길 때 등), 없으면 새로 넣는다
+      const { id, mentor, ...patch } = input;
+      const rows = await req(`/mentor_deals?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }) });
+      if (!rows?.[0]) await req(`/mentor_deals`, { method: "POST", body: JSON.stringify(input) });
+    },
+    async deleteDeal(mentor, id) {
+      await req(`/mentor_deals?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
+    },
     async updateMentoringInquiry(mentor, id, patch) {
       await req(`/mentor_inquiries?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", body: JSON.stringify(patch) });
     },
@@ -255,7 +282,7 @@ function supabaseStore(url: string, key: string): Store {
 }
 
 /* ---------- 개발용 임시 저장소 ---------- */
-type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[] };
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[] };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
@@ -463,7 +490,7 @@ function fileStore(): Store {
         const now = new Date().toISOString();
         const i = list.findIndex((c) => c.mentor === input.mentor && c.email.toLowerCase() === input.email.toLowerCase());
         if (i >= 0) list[i] = { ...list[i], ...input, id: list[i].id, updated_at: now };
-        else list.push({ org: "", person: "", title: "", phone: "", item: "", tags: [], met: "", traits: "", address: "", expertise: "", extension: "", unsubscribed_at: null, logs: [], ...input, created_at: now, updated_at: now });
+        else list.push({ org: "", person: "", title: "", phone: "", item: "", tags: [], met: "", traits: "", address: "", expertise: "", extension: "", unsubscribed_at: null, next_at: null, next_text: "", logs: [], ...input, created_at: now, updated_at: now });
         await writeFile(data);
       });
     },
@@ -497,6 +524,27 @@ function fileStore(): Store {
       return withFileWrite(FILE, async () => {
         const data = readFile();
         data.offers = (data.offers ?? []).filter((o) => !(o.mentor === mentor && o.id === id));
+        await writeFile(data);
+      });
+    },
+    async listDeals(mentor) {
+      return (readFile().deals ?? []).filter((d) => d.mentor === mentor).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    },
+    saveDeal(input) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const list = (data.deals ??= []);
+        const now = new Date().toISOString();
+        const i = list.findIndex((d) => d.id === input.id && d.mentor === input.mentor);
+        if (i >= 0) list[i] = { ...list[i], ...input, updated_at: now };
+        else list.push({ title: "", org: "", contact: "", stage: "lead", amount: null, expected: "", offer: null, project: null, note: "", lost_reason: "", history: [], ...input, created_at: now, updated_at: now });
+        await writeFile(data);
+      });
+    },
+    deleteDeal(mentor, id) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        data.deals = (data.deals ?? []).filter((d) => !(d.mentor === mentor && d.id === id));
         await writeFile(data);
       });
     },
