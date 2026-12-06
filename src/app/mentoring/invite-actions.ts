@@ -1,0 +1,112 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getStore } from "@/lib/mentoring/store";
+import { buildInvite, mailEnabled, mailInvite, maybeSchedule } from "@/lib/mentoring/mail";
+import { parseSendAt, whenLabel } from "@/lib/mentoring/mailQueue";
+import { randomUUID } from "node:crypto";
+import QRCode from "qrcode";
+import { managementAccess } from "@/lib/mentoring/auth";
+import { mentorSheetPath } from "@/lib/mentoring/access";
+import { findMentor } from "@/content/mentors";
+import { str } from "@/lib/mentoring/form";
+import { siteUrl } from "@/lib/mentoring/site";
+import { mailPasswordOf } from "./action-helpers";
+
+/** 멘토 관리: 명단 참가자에게 신청 안내 메일 */
+
+export type InviteState = { error?: string; sent?: string[]; failed?: string[]; test?: boolean; scheduled?: string };
+
+/** 멘토 관리: 명단 참가자에게 신청 안내 메일 (링크·QR·비밀번호). test면 멘토 본인에게 한 통만 */
+export async function sendInvites(_prev: InviteState, form: FormData): Promise<InviteState> {
+  const access = await managementAccess();
+  const store = getStore();
+  if (!access || !store) return { error: "권한이 없습니다. 다시 로그인해 주세요." };
+  if (!mailEnabled()) return { error: "메일 발송이 아직 설정되지 않았습니다. 'Gmail로 쓰기'를 이용하거나 Gmail 앱 비밀번호를 등록해 주세요." };
+
+  const scope = access.role === "mentor" ? access.mentor.slug : undefined;
+  const project = (await store.listProjects(scope)).find((x) => x.id === str(form, "project", 40));
+  if (!project?.roster?.length) return { error: "프로젝트를 찾지 못했습니다." };
+  const mentor = findMentor(project.mentor);
+  if (!mentor) return { error: "멘토를 찾지 못했습니다." };
+
+  const password = await mailPasswordOf(project);
+
+  const picked = form.getAll("to").map(Number).filter((i) => project.roster![i]);
+  if (!picked.length) return { error: "받을 사람을 한 명 이상 골라 주세요." };
+  const test = form.get("test") === "1";
+  const when = test ? { at: null } : parseSendAt(form.get("send_at"));
+  if (when.error) return { error: when.error };
+  const batch = randomUUID();
+
+  const url = `${await siteUrl()}${mentorSheetPath(mentor.slug, `p-${project.id}`)}`;
+  const qr = await QRCode.toBuffer(url, { width: 480, margin: 2, color: { dark: "#0a0f1c", light: "#ffffff" } });
+  const md = (d: string) => `${Number(d.slice(5, 7))}. ${Number(d.slice(8))}.`;
+  const plan = [...(project.plan ?? [])].sort((a, b) => a.no - b.no);
+  const sessions = plan.length
+    ? plan.map((p) => ({
+        no: p.no,
+        mode: p.mode,
+        title: p.title,
+        period: p.from && p.until ? (p.from === p.until ? md(p.from) : `${md(p.from)} ~ ${md(p.until)}`) : p.until ? `${md(p.until)}까지` : p.from ? `${md(p.from)}부터` : "",
+      }))
+    : Array.from({ length: project.sessions }, (_, i) => ({ no: i + 1, mode: "in_person" as const, title: "1:1 멘토링", period: "" }));
+
+  const targets = test ? [{ ...project.roster[picked[0]], email: mentor.email }] : picked.map((i) => project.roster![i]);
+  const sent: string[] = [];
+  const failed: string[] = [];
+  for (const r of targets) {
+    const hold = when.at ? { mentor: mentor.slug, source: "invite" as const, label: `${r.name} · ${project.name}`, sendAt: when.at, batch } : null;
+    const ok = await maybeSchedule(hold, () => mailInvite({
+      mentor: mentor.slug,
+      to: r.email,
+      name: r.name,
+      org: r.item,
+      projectName: project.name,
+      intro: project.intro ?? "",
+      mail: project.mail,
+      sessions,
+      url,
+      password,
+      qr,
+      instant: project.instant !== false,
+    }));
+    (ok ? sent : failed).push(test ? `${r.name}(테스트 → ${mentor.email})` : r.name);
+  }
+  if (when.at) revalidatePath("/mentoring/admin");
+  return { sent, failed, test, ...(when.at ? { scheduled: whenLabel(when.at) } : {}) };
+}
+
+/** 멘토 관리: 초대 메일 미리보기 (보내지 않음) */
+export async function previewInvite(_prev: { html?: string; error?: string }, form: FormData): Promise<{ html?: string; subject?: string; error?: string }> {
+  const access = await managementAccess();
+  const store = getStore();
+  if (!access || !store) return { error: "권한이 없습니다. 다시 로그인해 주세요." };
+  const scope = access.role === "mentor" ? access.mentor.slug : undefined;
+  const project = (await store.listProjects(scope)).find((x) => x.id === str(form, "project", 40));
+  const mentor = project && findMentor(project.mentor);
+  if (!project?.roster?.length || !mentor) return { error: "프로젝트를 찾지 못했습니다." };
+  const person = project.roster[Number(form.getAll("to")[0] ?? 0)] ?? project.roster[0];
+  const url = `${await siteUrl()}${mentorSheetPath(mentor.slug, `p-${project.id}`)}`;
+  const qr = await QRCode.toBuffer(url, { width: 480, margin: 2, color: { dark: "#0a0f1c", light: "#ffffff" } });
+  const md = (d: string) => `${Number(d.slice(5, 7))}. ${Number(d.slice(8))}.`;
+  const plan = [...(project.plan ?? [])].sort((a, b) => a.no - b.no);
+  const mail = buildInvite({
+    mentor: mentor.slug,
+    to: person.email,
+    name: person.name,
+    projectName: project.name,
+    intro: project.intro ?? "",
+    sessions: plan.map((p) => ({
+      no: p.no,
+      mode: p.mode,
+      title: p.title,
+      period: p.from && p.until ? (p.from === p.until ? md(p.from) : `${md(p.from)} ~ ${md(p.until)}`) : p.until ? `${md(p.until)}까지` : p.from ? `${md(p.from)}부터` : "",
+    })),
+    url,
+    password: await mailPasswordOf(project),
+    qr,
+    instant: project.instant !== false,
+  });
+  return { subject: mail.subject, html: mail.html.replace("cid:signup-qr", `data:image/png;base64,${qr.toString("base64")}`) };
+}

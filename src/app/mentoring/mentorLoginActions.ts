@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { checkMentorPassword, clearAdminCookie, mentorLoginEnabled, setMentorSession } from "@/lib/mentoring/auth";
 import { getStore } from "@/lib/mentoring/store";
 import { findMentor } from "@/content/mentors";
-import type { FormState } from "./actions";
+import type { FormState } from "@/lib/mentoring/form";
 
 export async function mentorLogin(_previous: FormState, form: FormData): Promise<FormState> {
   const selected = form.get("mentor");

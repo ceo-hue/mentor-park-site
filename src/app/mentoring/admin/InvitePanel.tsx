@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { previewInvite, sendInvites, type InviteState } from "../actions";
+import { previewInvite, sendInvites, type InviteState } from "../invite-actions";
 import { SendTiming, sendButtonLabel, scheduleLabel } from "./SendTiming";
 
 type Person = { name: string; email: string; booked: number };

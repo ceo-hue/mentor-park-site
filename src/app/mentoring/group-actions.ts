@@ -1,7 +1,6 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
-import { revalidatePath } from "next/cache";
 import { findMentor } from "@/content/mentors";
 import { accessKey, hasScheduleAccess } from "@/lib/mentoring/access";
 import { managementAccess } from "@/lib/mentoring/auth";
@@ -20,34 +19,19 @@ import {
   type ProjectMentor,
 } from "@/lib/mentoring/config";
 import { mailGroupJoined } from "@/lib/mentoring/mail";
-import { getStore, GroupSignupError, type GroupSignupProblem } from "@/lib/mentoring/store";
+import { getStore, GroupSignupError, type AnyStore, type GroupSignupProblem } from "@/lib/mentoring/store";
+import { str, type FormState } from "@/lib/mentoring/form";
+import { revalidateMentoring } from "@/lib/mentoring/site";
+import { managedProject } from "./action-helpers";
 
 /** 그룹 멘토링: 멘토진·그룹 설정 (멘토 관리)과 그룹 신청 (멘티) */
 
-export type FormState = { error?: string; ok?: boolean };
-
-const str = (f: FormData, k: string, max = 200) => String(f.get(k) ?? "").trim().slice(0, max);
 const all = (f: FormData, k: string, max = 200) => f.getAll(k).map((v) => String(v).trim().slice(0, max));
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const ID = /^[a-z0-9]{3,16}$/;
 const newId = (prefix: string) => `${prefix}${randomBytes(4).toString("hex")}`;
-type AnyStore = NonNullable<ReturnType<typeof getStore>>;
-
-const revalidateMentoring = () => {
-  revalidatePath("/mentoring/admin");
-  revalidatePath("/mentoring/mentors/[slug]", "page");
-};
-
-async function managedProject(id: string) {
-  const access = await managementAccess();
-  const store = getStore();
-  if (!access || !store) return null;
-  const scope = access.role === "mentor" ? access.mentor.slug : undefined;
-  const project = (await store.listProjects(scope)).find((x) => x.id === id);
-  return project ? { store, project, scope } : null;
-}
 
 const live = (s: GroupSignup) => s.status === "confirmed";
 const PROBLEM: Record<GroupSignupProblem, (group: string) => string> = {

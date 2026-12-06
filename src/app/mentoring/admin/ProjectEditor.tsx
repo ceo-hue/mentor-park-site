@@ -3,7 +3,8 @@
 import { useActionState, useRef, useState, useTransition } from "react";
 import type { GroupMode, ProjectGroup, ProjectMentor, RosterEntry, SessionPlan } from "@/lib/mentoring/config";
 import { DEFAULT_MAIL, MAIL_KINDS, MAIL_VARS, mailTextFor, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
-import { previewMailText, saveMailText, saveProjectInfo, saveRoster, type FormState } from "../actions";
+import { previewMailText, saveMailText, saveProjectInfo, saveRoster } from "../project-actions";
+import type { FormState } from "@/lib/mentoring/form";
 import { CrewForm, GroupsForm } from "./GroupEditor";
 
 type Props = {

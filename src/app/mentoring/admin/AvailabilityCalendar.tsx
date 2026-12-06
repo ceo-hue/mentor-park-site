@@ -7,7 +7,8 @@ import { SLOT_HOURS, dateLabel, meetingModesFor, slotLabel, type Booking, type M
 import { availabilityKey, availabilitySettings, sameAvailability, type AvailabilityChange, type AvailabilitySettings } from "@/lib/mentoring/availability";
 import { SCHEDULE_TONE, projectTone, type SheetTone } from "@/lib/mentoring/palette";
 import type { Avail } from "@/lib/mentoring/store";
-import { saveAvailability, type FormState } from "../actions";
+import { saveAvailability } from "../booking-actions";
+import type { FormState } from "@/lib/mentoring/form";
 import { MeetingModeCheckboxes } from "./MeetingModeCheckboxes";
 import { BookingCard, ProposalCard } from "./BookingActions";
 

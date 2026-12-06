@@ -2,7 +2,8 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { GROUP_MODE_HINT, GROUP_MODE_LABEL, MAX_GROUP_CAPACITY, MAX_GROUPS, nextGroupName, type GroupMode, type ProjectGroup, type ProjectMentor } from "@/lib/mentoring/config";
-import { saveCrew, saveGroups, type FormState } from "../group-actions";
+import { saveCrew, saveGroups } from "../group-actions";
+import type { FormState } from "@/lib/mentoring/form";
 
 const INPUT = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
 const CELL = "min-w-0 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-planet-ink";

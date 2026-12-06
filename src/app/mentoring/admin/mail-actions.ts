@@ -1,6 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
+import { siteUrl } from "@/lib/mentoring/site";
+import { str as field } from "@/lib/mentoring/form";
 import { revalidatePath } from "next/cache";
 import { findMentor } from "@/content/mentors";
 import { canManageMentor } from "@/lib/mentoring/auth";
@@ -20,13 +21,8 @@ async function safely<T extends object>(work: () => Promise<T>): Promise<T | typ
     return TRY_AGAIN;
   }
 }
-const str = (f: FormData, k: string, max = 80) => String(f.get(k) ?? "").trim().slice(0, max);
+const str = (f: FormData, k: string) => field(f, k, 80);
 
-async function origin() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "onairplanet.com";
-  return `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
-}
 
 /** 이 멘토를 관리할 수 있으면 저장소와 멘토 slug */
 async function managed(form: FormData) {
@@ -55,7 +51,7 @@ export async function sendQueuedNow(_prev: MailQueueResult, form: FormData): Pro
   return safely(async () => {
     const q = await c.store.getQueuedMail(str(form, "id"), c.mentor);
     if (q && isPromo(q) && nightKST(new Date().toISOString())) return { error: NIGHT_PROMO_ERROR };
-    const r = await deliverNow(str(form, "id"), c.mentor, await origin());
+    const r = await deliverNow(str(form, "id"), c.mentor, await siteUrl());
     revalidatePath("/mentoring/admin");
     if (r === "sent") return { ok: true, message: "보냈습니다." };
     if (r === "cancelled") return { error: "보내지 않았습니다. 목록에서 이유를 확인해 주세요." };

@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { headers } from "next/headers";
+import { siteUrl } from "@/lib/mentoring/site";
 import { revalidatePath } from "next/cache";
 import { teamKey } from "@/lib/mentoring/config";
 import { mailEnabled, mailPmfAccepted, mailPmfDeclined, mailPmfLink, mailPmfRequest } from "@/lib/mentoring/mail";
@@ -14,12 +14,6 @@ const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 const text = (form: FormData, name: string, max: number) => String(form.get(name) ?? "").trim().slice(0, max);
 const TABLE_HINT = "지금은 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
 
-async function siteUrl() {
-  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, "");
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "onairplanet.com";
-  return `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
-}
 const linkFor = async (email: string) => `${await siteUrl()}${pmfPath(email)}`;
 
 /** 링크로 들어온 사람: 이메일과 (참여했다면) 프로필 */

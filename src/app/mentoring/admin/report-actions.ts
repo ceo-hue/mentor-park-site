@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { siteUrl } from "@/lib/mentoring/site";
 import { revalidatePath } from "next/cache";
 import { findMentor } from "@/content/mentors";
 import { managerCall, teamKey, type ProjectManager } from "@/lib/mentoring/config";
@@ -16,12 +16,6 @@ const accessError = "권한이 없거나 프로젝트를 찾지 못했습니다.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_MANAGERS = 10;
 
-async function origin() {
-  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, "");
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "onairplanet.com";
-  return `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
-}
 
 /** 멘토 관리: 기관 담당자 명단 저장. 같은 이메일은 기존 링크를 그대로 쓴다 */
 export async function saveManagers(_prev: Result, form: FormData): Promise<Result> {
@@ -112,7 +106,7 @@ export async function sendReport(id: string, email: string, note: string, test: 
     managerCall: managerCall(manager),
     asOf,
     note: memo,
-    url: `${await origin()}${reportPath(project, manager)}`,
+    url: `${await siteUrl()}${reportPath(project, manager)}`,
     report,
   });
   return sent ? { ok: true } : { error: "메일을 보내지 못했습니다. 발송 설정을 확인해 주세요." };

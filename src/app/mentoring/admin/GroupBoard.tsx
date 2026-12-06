@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { addGroupMember, cancelGroupSignup, moveGroupSignup, type FormState } from "../group-actions";
+import { addGroupMember, cancelGroupSignup, moveGroupSignup } from "../group-actions";
+import type { FormState } from "@/lib/mentoring/form";
 
 export type BoardMember = { id: string; name: string; company: string; item: string; email: string; phone: string; mailed: boolean };
 export type BoardGroup = { id: string; name: string; capacity: number; when: string; place: string; note: string; mentors: string[]; members: BoardMember[] };

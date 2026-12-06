@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { useOnChange } from "../useOnChange";
 import { MAIL_LOG_LABEL, STATUS_LABEL, dateLabel, slotLabel, type Booking, type MailLogEntry, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
 import { projectTone } from "@/lib/mentoring/palette";
-import { acceptProposal, confirmBooking, declineBooking, declineProposal, markFinalNotifiedDone, markFinalNotifiedUndo, sendExtraMail, type NotifyState } from "../actions";
+import { acceptProposal, confirmBooking, declineBooking, declineProposal, markFinalNotifiedDone, markFinalNotifiedUndo, sendExtraMail, type NotifyState } from "../booking-actions";
 import { MeetingModeBadge } from "../MeetingModeBadge";
 import { CancelButton, NotifyButton } from "./NotifyButton";
 import { SendTiming, scheduleLabel, sendButtonLabel } from "./SendTiming";

@@ -1,7 +1,7 @@
 import { GROUP_MODE_LABEL, groupWhen, hasGroups, hasOneOnOne, teamKey, todayKST, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
 import { GroupBoard, type BoardGroup } from "./GroupBoard";
 import { projectTone } from "@/lib/mentoring/palette";
-import { setProjectStatus } from "../actions";
+import { setProjectStatus } from "../project-actions";
 import { projectParticipants } from "@/lib/mentoring/participants";
 import { ParticipantCards } from "./ParticipantCards";
 import { ManagerPanel } from "./ManagerPanel";

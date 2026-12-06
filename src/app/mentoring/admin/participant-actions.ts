@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { siteUrl } from "@/lib/mentoring/site";
 import { managedParticipant, isMaterialId, participantSharePath } from "@/lib/mentoring/participant-access";
 import { listParticipantMaterials, readParticipantNote, setMaterialVisibility, writeParticipantNote } from "@/lib/mentoring/participant-storage";
 import { mailEnabled, mailParticipant, maybeSchedule } from "@/lib/mentoring/mail";
@@ -56,10 +56,7 @@ export async function sendParticipantNotice(id: string, email: string, subject: 
     const when = parseSendAt(sendAt);
     if (when.error) return { error: when.error };
 
-    const requestHeaders = await headers();
-    const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
-    const protocol = requestHeaders.get("x-forwarded-proto") ?? (process.env.NODE_ENV === "production" ? "https" : "http");
-    const origin = new URL(process.env.SITE_URL || `${protocol}://${host}`).origin;
+    const origin = new URL(await siteUrl()).origin;
     const files = includeMaterials === true ? await listParticipantMaterials(id, participant.email, true) : [];
     if (includeMaterials === true && !files.length) return { error: "공유된 자료가 없습니다. 자료의 공유 범위를 확인해 주세요." };
     const hold = when.at ? { mentor: project.mentor, source: "notice" as const, label: `${participant.name || participant.email} · ${project.name}`, sendAt: when.at, batch: randomUUID() } : null;

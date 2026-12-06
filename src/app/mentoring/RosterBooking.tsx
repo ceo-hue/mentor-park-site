@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useMemo, useState, useTransition } from "react";
 import { MEETING_MODE_LABEL, dateLabel, slotFitsSession, slotLabel, type SessionPlan, type Slot } from "@/lib/mentoring/config";
-import { rosterBook, type RosterState } from "./actions";
+import { rosterBook, type RosterState } from "./schedule-actions";
 
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 const shortDate = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}(${DOW[new Date(`${d}T00:00:00`).getDay()]})`;

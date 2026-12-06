@@ -4,14 +4,13 @@ import { groupWhen, managerCall, teamKey, todayKST, type MailLogEntry } from "./
 import { mailEnabled, mailGroupReminder, mailReminder, mailReport, sendMail } from "./mail";
 import { addDate, isPromo, kstAt, MAX_TRIES, nightKST, type QueuedMail } from "./mailQueue";
 import { buildReport, reportPath } from "./report";
-import { getStore, ifMissing } from "./store";
+import { getStore, ifMissing, type AnyStore } from "./store";
 
 /**
  * 예약 메일 발송기. /api/mentoring/mail-tick(5분마다)과 관리 화면을 열 때 돈다.
  * 1) 앞으로 7일 안의 멘토링에 전날 알림을 만들어 둔다 (이미 만든 것은 다시 만들지 않는다)
  * 2) 보낼 시각이 된 메일을 한 통씩 맡아서(claim) 보낸다 → 두 곳에서 동시에 돌아도 한 번만 나간다
  */
-type AnyStore = NonNullable<ReturnType<typeof getStore>>;
 const base = (origin?: string) => (process.env.SITE_URL || origin || "https://onairplanet.com").replace(/\/$/, "");
 const REMINDER_DAYS = 7;
 const BATCH = 15;

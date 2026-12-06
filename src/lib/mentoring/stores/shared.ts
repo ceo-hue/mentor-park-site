@@ -1,0 +1,135 @@
+import { randomBytes } from "node:crypto";
+import type { Booking, BookingStatus, GroupSignup, MeetingDefaults, MeetingMode, Project, Proposal } from "../config";
+import type { AvailabilityChange } from "../availability";
+import type { MentoringInquiry } from "../inquiries";
+import type { StoredContact } from "../contacts";
+import type { Offer } from "../offer";
+import type { Deal } from "../deals";
+import type { PmfMember, PmfRequest } from "../pmf";
+import type { MailSettings, QueuedMail, QueuedMailRow, QueueStatus } from "../mailQueue";
+
+/** 저장소 공통: 저장소 모양(Store), 오류, 공용 도우미 */
+
+export class SlotTakenError extends Error {}
+export class SlotChangedError extends Error {}
+
+/** 표를 아직 만들지 않았을 때(그 기능의 SQL을 실행하기 전)의 오류인지 */
+export function missingTable(e: unknown) {
+  return e instanceof Error && /PGRST205|42P01|Could not find the table|does not exist/.test(e.message);
+}
+/**
+ * `.catch(ifMissing([]))`: 표가 아직 없을 때만 fallback으로 넘어간다.
+ * 연결 끊김 같은 다른 오류는 그대로 던진다. 빈 목록으로 숨기면 "고객 0명"처럼 보이고,
+ * 그 빈 목록을 바탕으로 저장하면 기존 기록을 덮어쓸 수 있다.
+ */
+export function ifMissing<T>(fallback: T) {
+  return (e: unknown): T => {
+    if (missingTable(e)) return fallback;
+    throw e;
+  };
+}
+/** 그룹 신청을 받을 수 없을 때: full 정원 마감, dup 이미 그 그룹에 있음, limit 1인당 그룹 수 초과, missing 그룹 없음 */
+export type GroupSignupProblem = "full" | "dup" | "limit" | "missing";
+export class GroupSignupError extends Error {
+  constructor(public problem: GroupSignupProblem) {
+    super(`group signup ${problem}`);
+  }
+}
+export const groupProblem = (text: string): GroupSignupProblem | null => {
+  const m = text.match(/mentoring_group_(full|dup|limit|missing)/);
+  return m ? (m[1] as GroupSignupProblem) : text.includes("mentor_group_signups_once") ? "dup" : null;
+};
+
+export type Avail = { mentor: string; date: string; hour: number; project?: string | null } & Partial<Record<MeetingMode, boolean>>;
+
+export type Store = {
+  allowMentorLoginAttempt(mentor: string, valid: boolean): Promise<boolean>;
+  getSchedulePasswordHash(mentor: string): Promise<string | null>;
+  getMeetingDefaults(mentor: string): Promise<MeetingDefaults>;
+  setMeetingDefaults(mentor: string, defaults: MeetingDefaults): Promise<void>;
+  setSchedulePasswordHash(mentor: string, passwordHash: string): Promise<void>;
+  listAvailability(mentor?: string): Promise<Avail[]>;
+  saveAvailability(mentor: string, changes: readonly AvailabilityChange[]): Promise<void>;
+  /** open일 때 project로 연다 (null이면 기본 멘토링 일정) */
+  setAvailability(mentor: string, date: string, hours: readonly number[], open: boolean, project?: string | null, modes?: Partial<Record<MeetingMode, boolean>>): Promise<void>;
+  listProjects(mentor?: string): Promise<Project[]>;
+  getProject(id: string): Promise<Project | null>;
+  createProject(input: Omit<Project, "id" | "status" | "created_at" | "completed_at">): Promise<Project>;
+  updateProject(
+    id: string,
+    patch: Partial<Pick<Project, "name" | "sessions" | "status" | "password_hash" | "completed_at" | "roster" | "plan" | "instant" | "intro" | "mail" | "managers" | "mail_password" | "one_on_one" | "group_mode" | "groups" | "group_pick" | "crew">>,
+    mentor?: string
+  ): Promise<Project | null>;
+  setAvailabilityMode(mentor: string, date: string, hour: number, mode: MeetingMode, enabled: boolean): Promise<boolean>;
+  listBookings(mentor?: string): Promise<Booking[]>;
+  getBookingByToken(token: string): Promise<Booking | null>;
+  listProposals(mentor?: string): Promise<Proposal[]>;
+  listMentoringInquiries(mentor: string): Promise<MentoringInquiry[]>;
+  createMentoringInquiry(input: Omit<MentoringInquiry, "status" | "created_at" | "note">): Promise<boolean>;
+  updateMentoringInquiry(mentor: string, id: string, patch: Partial<Pick<MentoringInquiry, "status" | "note">>): Promise<void>;
+  listContacts(mentor: string): Promise<StoredContact[]>;
+  /** 같은 멘토·이메일이면 준 값만 고친다 (logs를 빼면 기록은 그대로) */
+  saveContact(input: Pick<StoredContact, "id" | "mentor" | "kind" | "email"> & Partial<Omit<StoredContact, "id" | "mentor" | "kind" | "email" | "created_at" | "updated_at">>): Promise<void>;
+  deleteContact(mentor: string, id: string): Promise<void>;
+  listOffers(mentor: string): Promise<Offer[]>;
+  getOfferByToken(token: string): Promise<Offer | null>;
+  /** id가 같으면 고친다. 새로 만들 때만 token을 붙인다 */
+  saveOffer(input: Pick<Offer, "id" | "mentor" | "title" | "data" | "profiles">): Promise<Offer>;
+  deleteOffer(mentor: string, id: string): Promise<void>;
+  /** 기관 영업 카드 (표가 아직 없으면 빈 목록) */
+  listDeals(mentor: string): Promise<Deal[]>;
+  /** id가 같으면 준 값만 고친다 */
+  saveDeal(input: Pick<Deal, "id" | "mentor"> & Partial<Omit<Deal, "id" | "mentor" | "created_at" | "updated_at">>): Promise<void>;
+  deleteDeal(mentor: string, id: string): Promise<void>;
+  /** PMF 네트워크 참여자 (멘토와 상관없이 하나의 목록) */
+  listPmfMembers(): Promise<PmfMember[]>;
+  /** 같은 이메일이면 준 값만 고친다 */
+  savePmfMember(input: Pick<PmfMember, "id" | "email" | "kind" | "name"> & Partial<Omit<PmfMember, "id" | "email" | "created_at" | "updated_at">>): Promise<void>;
+  deletePmfMember(email: string): Promise<void>;
+  /** 이 사람이 보내거나 받은 요청 */
+  listPmfRequests(email: string): Promise<PmfRequest[]>;
+  createPmfRequest(input: Pick<PmfRequest, "id" | "from_email" | "to_email" | "message">): Promise<void>;
+  updatePmfRequest(id: string, patch: Partial<Pick<PmfRequest, "status" | "reply" | "decided_at">>): Promise<void>;
+  /** 로그인 링크를 보내도 되는지 (gap초 안에 보낸 적이 있으면 false). true면 지금 보낸 것으로 적는다 */
+  allowPmfLink(email: string, gapSeconds: number): Promise<boolean>;
+  /** 예약 메일: 이 멘토의 최근 30일과 앞으로 보낼 메일 (본문 없이) */
+  listMailQueue(mentor: string): Promise<QueuedMailRow[]>;
+  getQueuedMail(id: string, mentor?: string): Promise<QueuedMail | null>;
+  /** 넣었으면 true. dedupe가 같은 메일이 이미 있으면 false */
+  enqueueMail(input: Omit<QueuedMail, "status" | "error" | "tries" | "created_at" | "sent_at">): Promise<boolean>;
+  /** 모든 멘토의 때가 된 메일 */
+  dueMail(now: string, limit: number): Promise<QueuedMail[]>;
+  /** from을 주면 그 상태일 때만 바꾼다. 바뀐 행 (없으면 null) */
+  updateQueuedMail(id: string, patch: Partial<Pick<QueuedMail, "status" | "error" | "tries" | "send_at" | "sent_at" | "subject">>, opts?: { mentor?: string; from?: QueueStatus }): Promise<QueuedMail | null>;
+  getMailSettings(mentor: string): Promise<MailSettings>;
+  saveMailSettings(mentor: string, settings: MailSettings): Promise<void>;
+  getProposalByToken(token: string): Promise<Proposal | null>;
+  createProposal(input: Omit<Proposal, "id" | "token" | "status" | "mentor_note" | "booking_token" | "created_at" | "decided_at">): Promise<Proposal>;
+  updateProposal(id: string, patch: Partial<Pick<Proposal, "status" | "mentor_note" | "booking_token" | "decided_at">>, mentor?: string): Promise<Proposal | null>;
+  createBooking(
+    input: Omit<Booking, "id" | "token" | "status" | "mentor_note" | "meeting_place" | "meeting_link" | "project" | "session_no" | "session_done" | "created_at" | "decided_at"> &
+      Partial<Pick<Booking, "meeting_place" | "meeting_link" | "project" | "session_no">>
+  ): Promise<Booking>;
+  updateBooking(id: string, patch: Partial<Pick<Booking, "status" | "mentor_note" | "meeting_place" | "meeting_link" | "session_done" | "decided_at" | "final_notified_at" | "mail_log">>, mentor?: string): Promise<Booking | null>;
+  /** 멘토의 그룹 신청 (취소 포함) */
+  listGroupSignups(mentor: string): Promise<GroupSignup[]>;
+  /** 정원·중복·1인당 그룹 수를 확인하고 바로 확정. 안 되면 GroupSignupError */
+  createGroupSignup(input: Pick<GroupSignup, "mentor" | "project" | "group_id" | "name" | "email" | "phone" | "company" | "item">): Promise<GroupSignup>;
+  /** 그룹 옮기기·취소·메일 기록. 옮기거나 되살릴 때도 정원을 확인한다 */
+  updateGroupSignup(id: string, patch: Partial<Pick<GroupSignup, "status" | "group_id" | "mail_log" | "cancelled_at">>, mentor: string): Promise<GroupSignup | null>;
+};
+
+export const SEED_MENTOR = "park-yonggeun";
+export const newToken = () => randomBytes(18).toString("base64url");
+export const active = (s: BookingStatus) => s === "requested" || s === "confirmed";
+// 장소·링크 열을 추가하기 전의 행도 같은 모양으로
+export const withDetails = (b: Booking): Booking => ({
+  ...b,
+  meeting_place: b.meeting_place ?? "",
+  meeting_link: b.meeting_link ?? "",
+  project: b.project ?? null,
+  session_no: b.session_no ?? null,
+  session_done: b.session_done ?? false,
+  final_notified_at: b.final_notified_at ?? null,
+});
+export const newProjectId = () => `p${randomBytes(4).toString("hex")}`;

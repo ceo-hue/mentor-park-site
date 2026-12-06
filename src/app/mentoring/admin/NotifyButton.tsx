@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { cancelBooking, saveMeetingDetails, type NotifyState } from "../actions";
+import { cancelBooking, saveMeetingDetails, type NotifyState } from "../booking-actions";
 
 /**
  * 확정된 예약: 진행 정보 저장 + "멘토가 일정을 최종 확인했습니다" 안내. 보내기 전에 묻고, 보내는 중·결과를 바로 보여 준다.

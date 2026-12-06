@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { headers } from "next/headers";
+import { siteUrl } from "@/lib/mentoring/site";
 import { revalidatePath } from "next/cache";
 import QRCode from "qrcode";
 import { findMentor, mentors } from "@/content/mentors";
@@ -21,12 +21,6 @@ const url = (v: unknown) => {
   return /^https?:\/\/\S+$/i.test(s) ? s : "";
 };
 
-async function siteUrl() {
-  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, "");
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "onairplanet.com";
-  return `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
-}
 
 /** 화면에서 받은 값을 길이·형식에 맞게 정리 */
 function clean(raw: CampaignInput): CampaignInput | null {

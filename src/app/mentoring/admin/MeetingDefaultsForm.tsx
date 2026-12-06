@@ -3,7 +3,8 @@
 import { useActionState, useState } from "react";
 import type { MeetingDefaults } from "@/lib/mentoring/config";
 import { MEETING_MODE_COLORS } from "../MeetingModeBadge";
-import { saveMeetingDefaults, type FormState } from "../actions";
+import { saveMeetingDefaults } from "../booking-actions";
+import type { FormState } from "@/lib/mentoring/form";
 
 const INPUT = "mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-base outline-none focus:border-planet-ink";
 

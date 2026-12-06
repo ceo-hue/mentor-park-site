@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { after } from "next/server";
+import { siteUrl } from "@/lib/mentoring/site";
 import { getStore, ifMissing } from "@/lib/mentoring/store";
 import { adminEnabled, managementAccess } from "@/lib/mentoring/auth";
 import { todayKST, type MeetingDefaults, hasGroups } from "@/lib/mentoring/config";
-import { managementLogout } from "../actions";
+import { managementLogout } from "../auth-actions";
 import { LoginForm } from "./LoginForm";
 import { MeetingDefaultsForm } from "./MeetingDefaultsForm";
 import { MentorLoginForm } from "../MentorLoginForm";
@@ -94,9 +94,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const groupSignups = projects.some(hasGroups) ? allGroupSignups : [];
   // 관리 화면을 열 때도 때가 된 메일을 보낸다 (5분마다 도는 발송기가 멈췄을 때의 보조)
   if (mailQueue) {
-    const h = await headers();
-    const host = h.get("x-forwarded-host") ?? h.get("host") ?? "onairplanet.com";
-    const origin = `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
+    const origin = await siteUrl();
     after(() => runMailTick(origin).catch((e) => console.error("[mentoring mail tick]", e)));
   }
   const contacts = view === "contacts" ? buildDirectory({ projects, bookings, inquiries: inquiries ?? [], stored, groupSignups, deals }) : [];

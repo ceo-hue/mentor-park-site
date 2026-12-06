@@ -1,0 +1,471 @@
+import { randomUUID } from "node:crypto";
+import { mkdirSync, promises as fs, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { allowsMeetingMode, SEED_DATES, SEED_HOURS, type Booking, type GroupSignup, type MeetingDefaults, type Project, type Proposal } from "../config";
+import { availabilityKey, availabilitySettings, sameAvailability } from "../availability";
+import type { MentoringInquiry } from "../inquiries";
+import type { StoredContact } from "../contacts";
+import type { Offer } from "../offer";
+import type { Deal } from "../deals";
+import type { PmfMember, PmfRequest } from "../pmf";
+import { DEFAULT_MAIL_SETTINGS, type MailSettings, type QueuedMail } from "../mailQueue";
+import { SlotTakenError, SlotChangedError, GroupSignupError, type Avail, type Store, SEED_MENTOR, newToken, active, newProjectId } from "./shared";
+
+/** 개발용 임시 저장소: .data/mentoring.json */
+
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings> };
+const FILE = path.join(process.cwd(), ".data", "mentoring.json");
+const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
+const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
+const defaultsFile = (mentor: string) => path.join(path.dirname(FILE), "mentor-meeting-defaults", `${encodeURIComponent(mentor)}.json`);
+const LOGIN_DIR = path.join(path.dirname(FILE), "mentor-login-attempts");
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const MAX_LOGIN_FAILURES = 5;
+type LoginAttempts = { started: number; failures: number };
+
+function readPrivateFile(file: string) {
+  try {
+    // React development traces may serialize the resolved value of an asynchronous file read.
+    return readFileSync(file, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+export async function writePrivateFile(target: string, content: string | Buffer) {
+  const temporary = `${target}.${randomUUID()}.tmp`;
+  await fs.mkdir(path.dirname(target), { recursive: true });
+  try {
+    await fs.writeFile(temporary, content, { encoding: "utf8", flag: "wx", mode: 0o600 });
+    await fs.rename(temporary, target);
+  } finally {
+    await fs.rm(temporary, { force: true });
+  }
+}
+
+// The development server can load the action and page in separate bundles of the same process.
+const devGlobal = globalThis as typeof globalThis & { onairMentoringWrites?: Map<string, Promise<unknown>> };
+
+async function withFileWrite<T>(file: string, update: () => Promise<T>) {
+  const writes = (devGlobal.onairMentoringWrites ??= new Map());
+  const pending = (writes.get(file)?.catch(() => undefined) ?? Promise.resolve()).then(update);
+  writes.set(file, pending);
+  try {
+    return await pending;
+  } finally {
+    if (writes.get(file) === pending) writes.delete(file);
+  }
+}
+
+function allowMentorLoginAttempt(mentor: string, valid: boolean) {
+  const file = path.join(LOGIN_DIR, `${encodeURIComponent(mentor)}.json`);
+  return withFileWrite(file, async () => {
+    const stored = readPrivateFile(file);
+    const previousAttempts: LoginAttempts | null = stored ? JSON.parse(stored) : null;
+    const now = Date.now();
+    const active = previousAttempts && now - previousAttempts.started < LOGIN_WINDOW_MS ? previousAttempts : null;
+    if (active && active.failures >= MAX_LOGIN_FAILURES) return false;
+
+    const next = valid ? { started: now, failures: 0 } : { started: active?.started ?? now, failures: (active?.failures ?? 0) + 1 };
+    await writePrivateFile(file, JSON.stringify(next));
+    return true;
+  });
+}
+
+function readFile(): FileData {
+  const stored = readPrivateFile(FILE);
+  if (stored !== null) {
+    const d: FileData = JSON.parse(stored);
+    // 멘토 구분 이전에 만든 데이터는 기본 멘토로
+    d.availability = d.availability.map((a) => ({ ...a, mentor: a.mentor ?? SEED_MENTOR, project: a.project ?? null }));
+    d.bookings = d.bookings.map((b) => ({
+      ...b,
+      mentor: b.mentor ?? SEED_MENTOR,
+      meeting_mode: b.meeting_mode ?? null,
+      project: b.project ?? null,
+      session_no: b.session_no ?? null,
+      session_done: b.session_done ?? false,
+      meeting_place: b.meeting_place ?? "",
+      meeting_link: b.meeting_link ?? "",
+    }));
+    return d;
+  }
+  const seed: FileData = {
+    availability: SEED_DATES.flatMap((date) => SEED_HOURS.map((hour) => ({ mentor: SEED_MENTOR, date, hour }))),
+    bookings: [],
+  };
+  mkdirSync(path.dirname(FILE), { recursive: true });
+  writeFileSync(FILE, JSON.stringify(seed, null, 2), { mode: 0o600 });
+  return seed;
+}
+function writeFile(data: FileData) {
+  return writePrivateFile(FILE, JSON.stringify(data, null, 2));
+}
+const byDate = (a: { date: string; hour: number }, b: { date: string; hour: number }) => a.date.localeCompare(b.date) || a.hour - b.hour;
+export function fileStore(): Store {
+  return {
+    allowMentorLoginAttempt,
+    getSchedulePasswordHash: async (mentor) => readPrivateFile(passwordFile(mentor)),
+    setSchedulePasswordHash: (mentor, passwordHash) => writePrivateFile(passwordFile(mentor), passwordHash),
+    async getMeetingDefaults(mentor) {
+      const stored = readPrivateFile(defaultsFile(mentor));
+      const d = stored ? (JSON.parse(stored) as Partial<MeetingDefaults>) : {};
+      return { place: d.place ?? "", link: d.link ?? "" };
+    },
+    setMeetingDefaults: (mentor, defaults) => writePrivateFile(defaultsFile(mentor), JSON.stringify(defaults)),
+    async listAvailability(mentor) {
+      return readFile().availability.filter((a) => !mentor || a.mentor === mentor).sort(byDate);
+    },
+    saveAvailability(mentor, changes) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const slots = new Map(data.availability.filter((a) => a.mentor === mentor).map((a) => [availabilityKey(a.date, a.hour), a]));
+        const busy = new Set(data.bookings.filter((b) => b.mentor === mentor && active(b.status)).map((b) => availabilityKey(b.date, b.hour)));
+        const projects = new Set(data.projects?.filter((p) => p.mentor === mentor && p.status === "active").map((p) => p.id));
+
+        for (const { date, hour, before, after } of changes) {
+          const key = availabilityKey(date, hour);
+          const saved = availabilitySettings(slots.get(key));
+          if (sameAvailability(saved, after)) continue;
+          if (!sameAvailability(saved, before) || busy.has(key)) throw new SlotChangedError("slot changed");
+          if (after?.project && after.project !== saved?.project && !projects.has(after.project)) throw new SlotChangedError("project changed");
+          if (after) slots.set(key, { mentor, date, hour, ...after });
+          else slots.delete(key);
+        }
+
+        data.availability = [...data.availability.filter((a) => a.mentor !== mentor), ...slots.values()];
+        await writeFile(data);
+      });
+    },
+    async setAvailability(mentor, date, hours, open, project = null, modes = {}) {
+      if (!hours.length) return;
+      await withFileWrite(FILE, async () => {
+        const d = readFile();
+        const sameDay = (entry: Avail) => entry.mentor === mentor && entry.date === date;
+        if (open) {
+          const existing = new Set(d.availability.filter(sameDay).map((entry) => entry.hour));
+          d.availability.push(...hours.filter((hour) => !existing.has(hour)).map((hour) => ({ mentor, date, hour, project, ...modes })));
+        } else {
+          const busy = new Set(d.bookings.filter((b) => sameDay(b) && active(b.status)).map((b) => b.hour));
+          d.availability = d.availability.filter((entry) => !sameDay(entry) || !hours.includes(entry.hour) || busy.has(entry.hour));
+        }
+        await writeFile(d);
+      });
+    },
+    setAvailabilityMode(mentor, date, hour, mode, enabled) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const sameTime = (entry: Avail) => entry.mentor === mentor && entry.date === date && entry.hour === hour;
+        const slot = d.availability.find(sameTime);
+        if (!slot || d.bookings.some((b) => sameTime(b) && active(b.status))) return false;
+        slot[mode] = enabled;
+        await writeFile(d);
+        return true;
+      });
+    },
+    async listBookings(mentor) {
+      return readFile().bookings.filter((b) => !mentor || b.mentor === mentor).sort(byDate);
+    },
+    async getBookingByToken(token) {
+      return readFile().bookings.find((b) => b.token === token) ?? null;
+    },
+    async listProjects(mentor) {
+      return (readFile().projects ?? []).filter((x) => !mentor || x.mentor === mentor).sort((a, b) => a.created_at.localeCompare(b.created_at));
+    },
+    async getProject(id) {
+      return (readFile().projects ?? []).find((project) => project.id === id) ?? null;
+    },
+    createProject(input) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const x: Project = { ...input, id: newProjectId(), status: "active", created_at: new Date().toISOString(), completed_at: null };
+        (d.projects ??= []).push(x);
+        await writeFile(d);
+        return x;
+      });
+    },
+    updateProject(id, patch, mentor) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const x = (d.projects ?? []).find((y) => y.id === id && (!mentor || y.mentor === mentor));
+        if (!x) return null;
+        Object.assign(x, patch);
+        await writeFile(d);
+        return x;
+      });
+    },
+    async listProposals(mentor) {
+      return (readFile().proposals ?? []).filter((x) => !mentor || x.mentor === mentor).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+    async listMentoringInquiries(mentor) {
+      return (readFile().inquiries ?? []).filter((entry) => entry.mentor === mentor).sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
+    },
+    createMentoringInquiry(input) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const inquiries = (data.inquiries ??= []);
+        if (inquiries.some((entry) => entry.id === input.id)) return false;
+        inquiries.push({ ...input, note: "", status: "requested", created_at: new Date().toISOString() });
+        await writeFile(data);
+        return true;
+      });
+    },
+    async listContacts(mentor) {
+      return (readFile().contacts ?? []).filter((c) => c.mentor === mentor).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    },
+    saveContact(input) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const list = (data.contacts ??= []);
+        const now = new Date().toISOString();
+        const i = list.findIndex((c) => c.mentor === input.mentor && c.email.toLowerCase() === input.email.toLowerCase());
+        if (i >= 0) list[i] = { ...list[i], ...input, id: list[i].id, updated_at: now };
+        else list.push({ org: "", person: "", title: "", phone: "", item: "", tags: [], met: "", traits: "", address: "", expertise: "", extension: "", unsubscribed_at: null, next_at: null, next_text: "", logs: [], ...input, created_at: now, updated_at: now });
+        await writeFile(data);
+      });
+    },
+    deleteContact(mentor, id) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        data.contacts = (data.contacts ?? []).filter((c) => !(c.mentor === mentor && c.id === id));
+        await writeFile(data);
+      });
+    },
+    async listOffers(mentor) {
+      return (readFile().offers ?? []).filter((o) => o.mentor === mentor).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    },
+    async getOfferByToken(token) {
+      return (readFile().offers ?? []).find((o) => o.token === token) ?? null;
+    },
+    saveOffer(input) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const list = (data.offers ??= []);
+        const now = new Date().toISOString();
+        const i = list.findIndex((o) => o.id === input.id && o.mentor === input.mentor);
+        const next: Offer = i >= 0 ? { ...list[i], ...input, updated_at: now } : { ...input, token: newToken(), created_at: now, updated_at: now };
+        if (i >= 0) list[i] = next;
+        else list.push(next);
+        await writeFile(data);
+        return next;
+      });
+    },
+    deleteOffer(mentor, id) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        data.offers = (data.offers ?? []).filter((o) => !(o.mentor === mentor && o.id === id));
+        await writeFile(data);
+      });
+    },
+    async listDeals(mentor) {
+      return (readFile().deals ?? []).filter((d) => d.mentor === mentor).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    },
+    saveDeal(input) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const list = (data.deals ??= []);
+        const now = new Date().toISOString();
+        const i = list.findIndex((d) => d.id === input.id && d.mentor === input.mentor);
+        if (i >= 0) list[i] = { ...list[i], ...input, updated_at: now };
+        else list.push({ title: "", org: "", contact: "", stage: "lead", amount: null, expected: "", offer: null, project: null, note: "", lost_reason: "", history: [], ...input, created_at: now, updated_at: now });
+        await writeFile(data);
+      });
+    },
+    deleteDeal(mentor, id) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        data.deals = (data.deals ?? []).filter((d) => !(d.mentor === mentor && d.id === id));
+        await writeFile(data);
+      });
+    },
+    async listPmfMembers() {
+      return [...(readFile().pmfMembers ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+    savePmfMember(input) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const list = (data.pmfMembers ??= []);
+        const now = new Date().toISOString();
+        const i = list.findIndex((x) => x.email === input.email);
+        if (i >= 0) list[i] = { ...list[i], ...input, id: list[i].id, updated_at: now };
+        else list.push({ company: "", title: "", item: "", target: "", career: "", ask: "", offer: "", formats: [], phone: "", status: "active", ...input, created_at: now, updated_at: now });
+        await writeFile(data);
+      });
+    },
+    deletePmfMember(email) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        data.pmfMembers = (data.pmfMembers ?? []).filter((x) => x.email !== email);
+        await writeFile(data);
+      });
+    },
+    async listPmfRequests(email) {
+      return (readFile().pmfRequests ?? []).filter((r) => r.from_email === email || r.to_email === email).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+    createPmfRequest(input) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const list = (data.pmfRequests ??= []);
+        if (list.some((r) => r.status === "requested" && r.from_email === input.from_email && r.to_email === input.to_email)) throw new Error("duplicate pmf request");
+        list.push({ ...input, status: "requested", reply: "", created_at: new Date().toISOString(), decided_at: null });
+        await writeFile(data);
+      });
+    },
+    updatePmfRequest(id, patch) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const r = data.pmfRequests?.find((x) => x.id === id);
+        if (r) Object.assign(r, patch);
+        await writeFile(data);
+      });
+    },
+    allowPmfLink(email, gapSeconds) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const links = (data.pmfLinks ??= {});
+        const last = links[email];
+        if (last && Date.now() - Date.parse(last) < gapSeconds * 1000) return false;
+        links[email] = new Date().toISOString();
+        await writeFile(data);
+        return true;
+      });
+    },
+    async listMailQueue(mentor) {
+      const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+      return (readFile().mailQueue ?? [])
+        .filter((q) => q.mentor === mentor && q.send_at >= since)
+        .sort((a, b) => b.send_at.localeCompare(a.send_at))
+        .map(({ html: _html, attachments: _attachments, ...row }) => row);
+    },
+    async getQueuedMail(id, mentor) {
+      return (readFile().mailQueue ?? []).find((q) => q.id === id && (!mentor || q.mentor === mentor)) ?? null;
+    },
+    enqueueMail(input) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const list = (data.mailQueue ??= []);
+        if (input.dedupe && list.some((q) => q.dedupe === input.dedupe)) return false;
+        list.push({ ...input, status: "scheduled", error: "", tries: 0, created_at: new Date().toISOString(), sent_at: null });
+        await writeFile(data);
+        return true;
+      });
+    },
+    async dueMail(now, limit) {
+      return (readFile().mailQueue ?? []).filter((q) => q.status === "scheduled" && q.send_at <= now).sort((a, b) => a.send_at.localeCompare(b.send_at)).slice(0, limit);
+    },
+    updateQueuedMail(id, patch, opts = {}) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const q = data.mailQueue?.find((x) => x.id === id && (!opts.mentor || x.mentor === opts.mentor) && (!opts.from || x.status === opts.from));
+        if (!q) return null;
+        Object.assign(q, patch);
+        await writeFile(data);
+        return { ...q };
+      });
+    },
+    async getMailSettings(mentor) {
+      return { ...DEFAULT_MAIL_SETTINGS, ...(readFile().mailSettings?.[mentor] ?? {}) };
+    },
+    saveMailSettings(mentor, settings) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        (data.mailSettings ??= {})[mentor] = settings;
+        await writeFile(data);
+      });
+    },
+    updateMentoringInquiry(mentor, id, patch) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const entry = data.inquiries?.find((item) => item.id === id && item.mentor === mentor);
+        if (!entry) return;
+        Object.assign(entry, patch);
+        await writeFile(data);
+      });
+    },
+    async getProposalByToken(token) {
+      return (readFile().proposals ?? []).find((x) => x.token === token) ?? null;
+    },
+    createProposal(input) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const x: Proposal = { ...input, id: randomUUID(), token: newToken(), status: "requested", mentor_note: "", booking_token: null, created_at: new Date().toISOString(), decided_at: null };
+        (d.proposals ??= []).push(x);
+        await writeFile(d);
+        return x;
+      });
+    },
+    updateProposal(id, patch, mentor) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const x = (d.proposals ?? []).find((y) => y.id === id && (!mentor || y.mentor === mentor));
+        if (!x) return null;
+        Object.assign(x, patch);
+        await writeFile(d);
+        return x;
+      });
+    },
+    createBooking(input) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const sameTime = (entry: Avail) => entry.mentor === input.mentor && entry.date === input.date && entry.hour === input.hour;
+        const slot = d.availability.find(sameTime);
+        if (!slot || (slot.project ?? null) !== (input.project ?? null) || !allowsMeetingMode(slot, input.meeting_mode)) {
+          throw new SlotChangedError("slot changed");
+        }
+        if (d.bookings.some((b) => sameTime(b) && active(b.status))) throw new SlotTakenError("slot taken");
+        const b: Booking = { ...input, id: randomUUID(), token: newToken(), status: "requested", mentor_note: "", meeting_place: input.meeting_place ?? "", meeting_link: input.meeting_link ?? "", project: input.project ?? null, session_no: input.session_no ?? null, session_done: false, created_at: new Date().toISOString(), decided_at: null };
+        d.bookings.push(b);
+        await writeFile(d);
+        return b;
+      });
+    },
+    updateBooking(id, patch, mentor) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const b = d.bookings.find((x) => x.id === id && (!mentor || x.mentor === mentor));
+        if (!b) return null;
+        Object.assign(b, patch);
+        await writeFile(d);
+        return b;
+      });
+    },
+    async listGroupSignups(mentor) {
+      return (readFile().groupSignups ?? []).filter((x) => x.mentor === mentor).sort((a, b) => a.created_at.localeCompare(b.created_at));
+    },
+    createGroupSignup(input) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const x: GroupSignup = { ...input, id: randomUUID(), token: newToken(), status: "confirmed", mail_log: [], created_at: new Date().toISOString(), cancelled_at: null };
+        checkGroupSeat(d, x);
+        (d.groupSignups ??= []).push(x);
+        await writeFile(d);
+        return x;
+      });
+    },
+    updateGroupSignup(id, patch, mentor) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const x = (d.groupSignups ?? []).find((y) => y.id === id && y.mentor === mentor);
+        if (!x) return null;
+        const next = { ...x, ...patch };
+        if (next.status === "confirmed" && (x.status !== "confirmed" || x.group_id !== next.group_id)) checkGroupSeat(d, next);
+        Object.assign(x, patch);
+        await writeFile(d);
+        return x;
+      });
+    },
+  };
+}
+
+/** 임시 저장소용: Supabase 트리거(mentor_group_signup_check)와 같은 확인 */
+function checkGroupSeat(d: FileData, x: GroupSignup) {
+  const project = (d.projects ?? []).find((p) => p.id === x.project);
+  const group = project?.groups?.find((g) => g.id === x.group_id);
+  if (!project || !group) throw new GroupSignupError("missing");
+  const live = (d.groupSignups ?? []).filter((y) => y.project === x.project && y.status === "confirmed" && y.id !== x.id);
+  const same = (y: GroupSignup) => y.email.trim().toLowerCase() === x.email.trim().toLowerCase();
+  if (live.some((y) => y.group_id === x.group_id && same(y))) throw new GroupSignupError("dup");
+  if (live.filter((y) => y.group_id === x.group_id).length >= group.capacity) throw new GroupSignupError("full");
+  if (live.filter(same).length >= (project.group_pick ?? 1)) throw new GroupSignupError("limit");
+}

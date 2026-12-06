@@ -1,0 +1,242 @@
+import type { Booking } from "../config";
+import { DEFAULT_MAIL_SETTINGS, QUEUE_ROW_COLUMNS } from "../mailQueue";
+import { SlotTakenError, SlotChangedError, GroupSignupError, groupProblem, type Store, newToken, withDetails, newProjectId } from "./shared";
+
+/** 운영 저장소: Supabase(PostgREST) */
+
+export function supabaseStore(url: string, key: string): Store {
+  const base = `${url.replace(/\/$/, "")}/rest/v1`;
+  // 새 비밀 키(sb_secret_…)는 apikey 헤더로만 보낸다. 예전 service_role(JWT) 키는 Authorization에도 넣는다
+  const headers: Record<string, string> = key.startsWith("sb_")
+    ? { apikey: key, "Content-Type": "application/json" }
+    : { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+  const req = async (pathAndQuery: string, init: RequestInit = {}) => {
+    const res = await fetch(`${base}${pathAndQuery}`, { ...init, headers: { ...headers, ...(init.headers ?? {}) }, cache: "no-store" });
+    const text = await res.text();
+    if (res.status === 409) {
+      if (text.includes("mentor_group_signups")) throw new GroupSignupError("dup");
+      throw new SlotTakenError("slot taken");
+    }
+    if (!res.ok) {
+      if (text.includes("mentoring_slot_changed")) throw new SlotChangedError("slot changed");
+      const problem = groupProblem(text);
+      if (problem) throw new GroupSignupError(problem);
+      throw new Error(`Supabase ${res.status}: ${text}`);
+    }
+    return text ? JSON.parse(text) : null;
+  };
+  const m = (mentor?: string) => (mentor ? `&mentor=eq.${encodeURIComponent(mentor)}` : "");
+  return {
+    async allowMentorLoginAttempt(mentor, valid) {
+      return (await req("/rpc/allow_mentor_login_attempt", {
+        method: "POST",
+        body: JSON.stringify({ p_mentor: mentor, p_valid: valid }),
+      })) === true;
+    },
+    async getSchedulePasswordHash(mentor) {
+      const rows = await req(`/mentor_schedule_passwords?select=password_hash${m(mentor)}&limit=1`);
+      return rows?.[0]?.password_hash ?? null;
+    },
+    async getMeetingDefaults(mentor) {
+      const rows = await req(`/mentor_meeting_defaults?select=place,link${m(mentor)}&limit=1`);
+      return { place: rows?.[0]?.place ?? "", link: rows?.[0]?.link ?? "" };
+    },
+    async setMeetingDefaults(mentor, defaults) {
+      await req("/mentor_meeting_defaults", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates" },
+        body: JSON.stringify({ mentor, ...defaults, updated_at: new Date().toISOString() }),
+      });
+    },
+    async setSchedulePasswordHash(mentor, passwordHash) {
+      await req("/mentor_schedule_passwords", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates" },
+        body: JSON.stringify({ mentor, password_hash: passwordHash }),
+      });
+    },
+    listAvailability: (mentor) => req(`/availability?select=mentor,date,hour,in_person,remote,project${m(mentor)}&order=date.asc,hour.asc`),
+    async saveAvailability(mentor, changes) {
+      await req("/rpc/save_mentoring_availability", { method: "POST", body: JSON.stringify({ p_mentor: mentor, p_changes: changes }) });
+    },
+    async setAvailability(mentor, date, hours, open, project = null, modes = {}) {
+      if (!hours.length) return;
+      if (open)
+        await req(`/availability`, { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify(hours.map((hour) => ({ mentor, date, hour, project, in_person: Boolean(modes.in_person), remote: Boolean(modes.remote) }))) });
+      else await req(`/availability?mentor=eq.${encodeURIComponent(mentor)}&date=eq.${date}&hour=in.(${hours.join(",")})`, { method: "DELETE" });
+    },
+    async setAvailabilityMode(mentor, date, hour, mode, enabled) {
+      const rows = await req(`/availability?select=hour${m(mentor)}&date=eq.${encodeURIComponent(date)}&hour=eq.${hour}`, {
+        method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ [mode]: enabled }),
+      });
+      return rows.length === 1;
+    },
+    listBookings: async (mentor) => ((await req(`/bookings?select=*${m(mentor)}&order=date.asc,hour.asc,created_at.desc`)) as Booking[]).map(withDetails),
+    async getBookingByToken(token) {
+      const rows = await req(`/bookings?select=*&token=eq.${encodeURIComponent(token)}&limit=1`);
+      return rows?.[0] ? withDetails(rows[0]) : null;
+    },
+    listProjects: (mentor) => req(`/mentor_projects?select=*${m(mentor)}&order=created_at.asc`),
+    async getProject(id) {
+      return (await req(`/mentor_projects?select=*&id=eq.${encodeURIComponent(id)}&limit=1`))?.[0] ?? null;
+    },
+    async createProject(input) {
+      const rows = await req(`/mentor_projects`, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...input, id: newProjectId() }) });
+      return rows[0];
+    },
+    async updateProject(id, patch, mentor) {
+      const rows = await req(`/mentor_projects?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch) });
+      return rows?.[0] ?? null;
+    },
+    listProposals: (mentor) => req(`/mentor_proposals?select=*${m(mentor)}&order=created_at.desc`),
+    listMentoringInquiries: (mentor) => req(`/mentor_inquiries?select=*${m(mentor)}&order=created_at.desc,id.asc`),
+    async createMentoringInquiry(input) {
+      // 같은 화면에서 두 번 눌러도 한 건만 (id가 같으면 무시). 새로 들어갔으면 true
+      const rows = await req("/mentor_inquiries?on_conflict=id", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify(input) });
+      return Array.isArray(rows) && rows.length > 0;
+    },
+    listContacts: (mentor) => req(`/mentor_contacts?select=*${m(mentor)}&order=updated_at.desc`),
+    async saveContact(input) {
+      await req("/mentor_contacts?on_conflict=mentor,email", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ ...input, updated_at: new Date().toISOString() }) });
+    },
+    async deleteContact(mentor, id) {
+      await req(`/mentor_contacts?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
+    },
+    listOffers: (mentor) => req(`/mentor_offers?select=*${m(mentor)}&order=updated_at.desc`),
+    async getOfferByToken(token) {
+      const rows = await req(`/mentor_offers?select=*&token=eq.${encodeURIComponent(token)}&limit=1`);
+      return rows?.[0] ?? null;
+    },
+    async saveOffer(input) {
+      const now = new Date().toISOString();
+      const rows = await req(`/mentor_offers?id=eq.${encodeURIComponent(input.id)}${m(input.mentor)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ title: input.title, data: input.data, profiles: input.profiles, updated_at: now }) });
+      if (rows?.[0]) return rows[0];
+      const made = await req(`/mentor_offers`, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...input, token: newToken() }) });
+      return made[0];
+    },
+    async deleteOffer(mentor, id) {
+      await req(`/mentor_offers?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
+    },
+    async listDeals(mentor) {
+      try {
+        return await req(`/mentor_deals?select=*${m(mentor)}&order=updated_at.desc`);
+      } catch (e) {
+        // mentor_crm_sales.sql을 실행하기 전: 영업 카드가 없는 것으로 본다
+        if (e instanceof Error && /mentor_deals|PGRST205|42P01/.test(e.message)) {
+          console.warn("[mentoring] mentor_deals 표가 아직 없습니다. supabase/mentor_crm_sales.sql을 실행해 주세요.");
+          return [];
+        }
+        throw e;
+      }
+    },
+    async saveDeal(input) {
+      // 있으면 준 값만 고치고(단계만 옮길 때 등), 없으면 새로 넣는다
+      const { id, mentor, ...patch } = input;
+      const rows = await req(`/mentor_deals?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }) });
+      if (!rows?.[0]) await req(`/mentor_deals`, { method: "POST", body: JSON.stringify(input) });
+    },
+    async deleteDeal(mentor, id) {
+      await req(`/mentor_deals?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
+    },
+    listPmfMembers: () => req(`/mentor_pmf_members?select=*&order=created_at.desc`),
+    async savePmfMember(input) {
+      const { id, email, ...patch } = input;
+      const rows = await req(`/mentor_pmf_members?email=eq.${encodeURIComponent(email)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }) });
+      if (!rows?.[0]) await req(`/mentor_pmf_members`, { method: "POST", body: JSON.stringify({ id, email, ...patch }) });
+    },
+    async deletePmfMember(email) {
+      await req(`/mentor_pmf_members?email=eq.${encodeURIComponent(email)}`, { method: "DELETE" });
+    },
+    listPmfRequests(email) {
+      // 값에 점·@가 있으므로 큰따옴표로 감싼다
+      const q = encodeURIComponent(`"${email}"`);
+      return req(`/mentor_pmf_requests?select=*&or=(from_email.eq.${q},to_email.eq.${q})&order=created_at.desc&limit=500`);
+    },
+    async createPmfRequest(input) {
+      await req(`/mentor_pmf_requests`, { method: "POST", body: JSON.stringify(input) });
+    },
+    async updatePmfRequest(id, patch) {
+      await req(`/mentor_pmf_requests?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(patch) });
+    },
+    async allowPmfLink(email, gapSeconds) {
+      const since = new Date(Date.now() - gapSeconds * 1000).toISOString();
+      const rows = await req(`/mentor_pmf_links?select=sent_at&email=eq.${encodeURIComponent(email)}&limit=1`);
+      if (rows?.[0] && rows[0].sent_at > since) return false;
+      await req(`/mentor_pmf_links?on_conflict=email`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ email, sent_at: new Date().toISOString() }) });
+      return true;
+    },
+    listMailQueue(mentor) {
+      const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+      return req(`/mentor_mail_queue?select=${QUEUE_ROW_COLUMNS}${m(mentor)}&send_at=gte.${encodeURIComponent(since)}&order=send_at.desc&limit=500`);
+    },
+    async getQueuedMail(id, mentor) {
+      const rows = await req(`/mentor_mail_queue?select=*&id=eq.${encodeURIComponent(id)}${m(mentor)}&limit=1`);
+      return rows?.[0] ?? null;
+    },
+    async enqueueMail(input) {
+      if (!input.dedupe) {
+        await req(`/mentor_mail_queue`, { method: "POST", body: JSON.stringify(input) });
+        return true;
+      }
+      const rows = await req(`/mentor_mail_queue?on_conflict=dedupe`, { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify(input) });
+      return Boolean(rows?.length);
+    },
+    dueMail(now, limit) {
+      return req(`/mentor_mail_queue?select=*&status=eq.scheduled&send_at=lte.${encodeURIComponent(now)}&order=send_at.asc&limit=${limit}`);
+    },
+    async updateQueuedMail(id, patch, opts = {}) {
+      const rows = await req(`/mentor_mail_queue?id=eq.${encodeURIComponent(id)}${m(opts.mentor)}${opts.from ? `&status=eq.${opts.from}` : ""}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch) });
+      return rows?.[0] ?? null;
+    },
+    async getMailSettings(mentor) {
+      const rows = await req(`/mentor_mail_settings?select=reminder,reminder_hour${m(mentor)}&limit=1`);
+      return rows?.[0] ? { reminder: rows[0].reminder, reminder_hour: rows[0].reminder_hour } : { ...DEFAULT_MAIL_SETTINGS };
+    },
+    async saveMailSettings(mentor, settings) {
+      await req(`/mentor_mail_settings?on_conflict=mentor`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ mentor, ...settings, updated_at: new Date().toISOString() }) });
+    },
+    async updateMentoringInquiry(mentor, id, patch) {
+      await req(`/mentor_inquiries?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", body: JSON.stringify(patch) });
+    },
+    async getProposalByToken(token) {
+      const rows = await req(`/mentor_proposals?select=*&token=eq.${encodeURIComponent(token)}&limit=1`);
+      return rows?.[0] ?? null;
+    },
+    async createProposal(input) {
+      const rows = await req(`/mentor_proposals`, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...input, token: newToken() }) });
+      return rows[0];
+    },
+    async updateProposal(id, patch, mentor) {
+      const rows = await req(`/mentor_proposals?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch) });
+      return rows?.[0] ?? null;
+    },
+    async createBooking(input) {
+      const rows = await req(`/bookings`, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...input, token: newToken() }) });
+      return rows[0];
+    },
+    async updateBooking(id, patch, mentor) {
+      const rows = await req(`/bookings?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch) });
+      return rows?.[0] ?? null;
+    },
+    async listGroupSignups(mentor) {
+      try {
+        return await req(`/mentor_group_signups?select=*${m(mentor)}&order=created_at.asc`);
+      } catch (e) {
+        // mentor_group_mentoring.sql을 실행하기 전: 그룹 신청이 없는 것으로 본다
+        if (e instanceof Error && /mentor_group_signups|PGRST205|42P01/.test(e.message)) {
+          console.warn("[mentoring] mentor_group_signups 표가 아직 없습니다. supabase/mentor_group_mentoring.sql을 실행해 주세요.");
+          return [];
+        }
+        throw e;
+      }
+    },
+    async createGroupSignup(input) {
+      const rows = await req(`/mentor_group_signups`, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...input, token: newToken() }) });
+      return rows[0];
+    },
+    async updateGroupSignup(id, patch, mentor) {
+      const rows = await req(`/mentor_group_signups?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch) });
+      return rows?.[0] ?? null;
+    },
+  };
+}

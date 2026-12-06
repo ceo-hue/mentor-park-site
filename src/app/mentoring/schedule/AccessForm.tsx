@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 import { SCHEDULE_PASSWORD_MAX_LENGTH } from "@/lib/mentoring/config";
-import { unlockSchedule, type FormState } from "../actions";
+import { unlockSchedule } from "../schedule-actions";
+import type { FormState } from "@/lib/mentoring/form";
 
 export function AccessForm({ mentor, project = "" }: { mentor: string; project?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(unlockSchedule, {});

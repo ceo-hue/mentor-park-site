@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
-import { requestBooking, type FormState } from "./actions";
+import { requestBooking } from "./schedule-actions";
+import type { FormState } from "@/lib/mentoring/form";
 import { dateLabel, MEETING_MODE_LABEL, slotLabel, type MeetingMode, type Slot } from "@/lib/mentoring/config";
 import { MeetingModeBadge, MEETING_MODE_COLORS } from "./MeetingModeBadge";
 

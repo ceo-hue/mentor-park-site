@@ -2,7 +2,8 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { MAX_PROPOSAL_OPTIONS, SLOT_HOURS, slotLabel } from "@/lib/mentoring/config";
-import { requestProposal, type FormState } from "./actions";
+import { requestProposal } from "./schedule-actions";
+import type { FormState } from "@/lib/mentoring/form";
 
 const INPUT = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-base outline-none focus:border-[#7454f0] focus:ring-2 focus:ring-[#7454f0]/20";
 

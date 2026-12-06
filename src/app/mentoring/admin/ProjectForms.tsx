@@ -3,7 +3,8 @@
 import { useActionState, useState, useTransition } from "react";
 import { useOnChange } from "../useOnChange";
 import { GROUP_MODE_HINT, GROUP_MODE_LABEL, MAX_PROJECT_SESSIONS, SCHEDULE_PASSWORD_MIN_LENGTH, type GroupMode } from "@/lib/mentoring/config";
-import { createProject, resetProjectPassword, setPasswordInMail, type FormState } from "../actions";
+import { createProject, resetProjectPassword, setPasswordInMail } from "../project-actions";
+import type { FormState } from "@/lib/mentoring/form";
 
 const INPUT = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-base outline-none focus:border-planet-ink";
 

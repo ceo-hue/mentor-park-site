@@ -3,7 +3,7 @@
 import { useEffect, useOptimistic, useRef, useState, useTransition, type FormEvent } from "react";
 import { dateLabel, slotLabel, type Project } from "@/lib/mentoring/config";
 import type { Participant, ParticipantMaterial } from "@/lib/mentoring/participants";
-import { markSession } from "../actions";
+import { markSession } from "../project-actions";
 import { loadParticipantWorkspace, sendParticipantNotice } from "./participant-actions";
 import { ParticipantPreparation } from "./ParticipantPreparation";
 import { PendingButton } from "./PendingButton";

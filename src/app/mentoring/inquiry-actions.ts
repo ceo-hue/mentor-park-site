@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { siteUrl } from "@/lib/mentoring/site";
 import { revalidatePath } from "next/cache";
 import { defaultMentor, findMentor } from "@/content/mentors";
 import { canManageMentor } from "@/lib/mentoring/auth";
@@ -28,12 +28,6 @@ function field(form: FormData, name: string) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-async function siteUrl() {
-  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, "");
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "onairplanet.com";
-  return `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
-}
 
 /** 이름·연락처·내용·동의 확인 (두 문의 공통) */
 function readContact(form: FormData) {
