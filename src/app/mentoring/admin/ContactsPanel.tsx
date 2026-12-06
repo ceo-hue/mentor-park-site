@@ -308,15 +308,16 @@ function ContactDetail({ mentor, c, today, onNewDeal, onOpenDeal }: { mentor: st
   return (
     <div className="grid gap-4 border-t border-ink/10 p-3.5 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="min-w-0 space-y-3">
-        <FollowUpBox key={`${c.key}-${c.nextAt}-${c.nextText}`} mentor={mentor} c={c} today={today} />
         {editing ? (
           <ProfileForm mentor={mentor} contact={c} onDone={() => setEditing(false)} />
         ) : (
           <>
             <dl className="grid gap-2 text-sm">
-              <Row label="연락처">
+              <Row label="이메일">
                 <a href={`mailto:${c.email}`} className="font-bold text-planet-ink wrap-anywhere">{c.email}</a>
-                {c.phone && <> · <a href={`tel:${c.phone.replace(/[^+\d]/g, "")}`} className="font-bold text-planet-ink">{c.phone}</a></>}
+              </Row>
+              <Row label="휴대폰">
+                {c.phone ? <a href={`tel:${c.phone.replace(/[^+\d]/g, "")}`} className="font-bold text-planet-ink">{c.phone}</a> : <span className="text-mute">미등록</span>}
               </Row>
               {c.extension && <Row label="내선번호"><a href={`tel:${c.extension.replace(/[^+\d]/g, "")}`} className="font-bold text-planet-ink">{c.extension}</a></Row>}
               {c.address && <Row label="주소">{c.address}</Row>}
@@ -367,7 +368,11 @@ function ContactDetail({ mentor, c, today, onNewDeal, onOpenDeal }: { mentor: st
           </>
         )}
       </div>
-      <Timeline mentor={mentor} c={c} />
+      {/* 오른쪽: 다음에 할 일(다음 연락)을 지난 기록 위에 */}
+      <div className="min-w-0 space-y-3">
+        <FollowUpBox key={`${c.key}-${c.nextAt}-${c.nextText}`} mentor={mentor} c={c} today={today} />
+        <Timeline mentor={mentor} c={c} />
+      </div>
     </div>
   );
 }
