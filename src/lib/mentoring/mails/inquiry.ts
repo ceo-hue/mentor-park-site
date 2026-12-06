@@ -28,7 +28,7 @@ function inquiryCard(q: InquiryMail, withContact: boolean) {
     ["소속", esc(q.organization)],
     ["휴대폰", withContact && q.phone ? link(`tel:${q.phone.replace(/[^\d+]/g, "")}`, q.phone) : ""],
     ["이메일", withContact ? link(`mailto:${q.email}`, q.email) : ""],
-    ["현재 단계", d.stage ? esc(d.stage) : ""],
+    ["현재 단계", d.stage ? chip(d.stage, "in_person") : ""],
     ["관심 분야", d.topics?.length ? chips(d.topics.map((t) => chip(t))) : ""],
     ["참고 링크", d.link ? link(d.link, d.link) : ""],
   ])}${noteBox(q.message, "문의 내용")}`;

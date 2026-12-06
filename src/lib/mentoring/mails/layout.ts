@@ -29,7 +29,7 @@ export const C = {
   white: "#ffffff",
 } as const;
 
-const FONT = "Pretendard,'Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',sans-serif";
+const FONT = "'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',sans-serif";
 /**
  * 머리 띠 영문 단어: 사이트와 같은 Anton(좁고 굵은 글꼴).
  * 애플 메일·iOS는 Anton을 불러오고, 지메일처럼 웹 글꼴을 막는 앱은 Impact(윈도·맥) → 안드로이드 좁은 글꼴로 대신 그린다.
@@ -39,14 +39,20 @@ export const DISPLAY = "Anton,Impact,Haettenschweiler,'Arial Narrow Bold','sans-
 const ENGRAVE = "text-shadow:0 1px 0 rgba(33,60,120,.10),0 3px 8px rgba(33,60,120,.22),0 0 22px rgba(255,255,255,.6)";
 const MONO = "Menlo,Consolas,'Courier New',monospace";
 
-/** 글자 단계: [크기, 줄 높이, 굵기] */
+/**
+ * 글자 단계 (한글 글꼴은 굵기 두 가지: 400 보통 · 700 굵게). 이 밖의 크기·굵기는 쓰지 않는다.
+ * 강조는 굵기·색을 더하지 않고 알약(chip)으로 한다. 영문 글꼴(DISPLAY)은 68 머리 띠 · 22 섹션 제목 · 28 큰 숫자 · 13 꼬리표 네 가지.
+ */
 export const TYPE = {
-  title: "font-size:24px;line-height:1.35;font-weight:900;letter-spacing:-.01em",
-  heading: "font-size:17px;line-height:1.45;font-weight:800",
-  body: "font-size:15px;line-height:1.7;font-weight:400",
-  small: "font-size:13px;line-height:1.6;font-weight:400",
-  caption: "font-size:12px;line-height:1.5;font-weight:400",
+  title: "font-size:24px;line-height:1.35;font-weight:700;letter-spacing:-.02em", // 메일 제목
+  heading: "font-size:17px;line-height:1.45;font-weight:700", // 인사말 · 카드 제목 · 항목 제목
+  strong: "font-size:15px;line-height:1.5;font-weight:700", // 버튼 · 목록 항목 이름
+  body: "font-size:15px;line-height:1.7;font-weight:400", // 본문 · 카드 값 · 메모
+  small: "font-size:13px;line-height:1.6;font-weight:400", // 설명 · 안내 · 보조 글
+  caption: "font-size:12px;line-height:1.5;font-weight:400", // 날짜 · 법적 안내 같은 작은 글
 } as const;
+/** 영문 글꼴 크기 */
+export const DSIZE = { word: 68, section: 22, number: 28, tag: 13 } as const;
 
 /** 간격: 4의 배수만 */
 export const SPACE = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 } as const;
@@ -99,27 +105,27 @@ export type Head = {
 
 const mentorCard = (b: { mentor: string }) => {
   const m = mentorOf(b);
-  const phone = m.phone ? `<a href="tel:${esc(m.phone.replace(/[^\d+]/g, ""))}" style="color:${C.brand};text-decoration:none;font-weight:700">${esc(m.phone)}</a> · ` : "";
+  const phone = m.phone ? `<a href="tel:${esc(m.phone.replace(/[^\d+]/g, ""))}" style="color:${C.brand};text-decoration:none">${esc(m.phone)}</a> · ` : "";
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.l}px;border-radius:${RADIUS}px;background:${C.tint};border:1px solid ${C.tintLine}">
       <tr>
         <td width="72" style="padding:${SPACE.l}px 0 ${SPACE.l}px ${BOX}px;vertical-align:middle"><img src="${site()}/mentoring/photo.jpg" width="52" height="68" alt="${esc(m.name)} 멘토" style="display:block;width:52px;height:68px;border-radius:8px;object-fit:cover;border:0" /></td>
         <td style="padding:${SPACE.l}px ${BOX}px ${SPACE.l}px ${SPACE.l}px;vertical-align:middle;${TYPE.small};color:${C.muted}">
           ${tag("MENTOR", 18)}<br/>
           <span style="${TYPE.heading};color:${C.ink}">${esc(m.name)} 멘토</span> <span style="color:${C.text}">· ${esc(m.title)}</span><br/>
-          ${phone}<a href="mailto:${esc(m.email)}" style="color:${C.brand};text-decoration:none;font-weight:700">${esc(m.email)}</a>
+          ${phone}<a href="mailto:${esc(m.email)}" style="color:${C.brand};text-decoration:none">${esc(m.email)}</a>
         </td>
       </tr>
     </table>`;
 };
 
 const headBand = (type: MailType, word: string) => `<tr><td style="${HOLO};border-radius:${FRAME_RADIUS}px ${FRAME_RADIUS}px 0 0;padding:${SPACE.xxl}px ${PAD}px ${SPACE.xl - 4}px">
-    <div style="font-family:${DISPLAY};font-size:15px;line-height:1.2;letter-spacing:.03em;color:${C.brand}">ONAIR PLANET &middot; ${esc(TYPE_LABEL[type])}</div>
-    <div class="hw" style="margin-top:2px;font-family:${DISPLAY};font-size:68px;line-height:1;font-weight:400;letter-spacing:.01em;color:${C.white};${ENGRAVE}">${esc(word)}</div>
+    <div style="font-family:${DISPLAY};font-size:${DSIZE.tag}px;line-height:1.2;letter-spacing:.06em;color:${C.brand}">ONAIR PLANET &middot; ${esc(TYPE_LABEL[type])}</div>
+    <div class="hw" style="margin-top:2px;font-family:${DISPLAY};font-size:${DSIZE.word}px;line-height:1;font-weight:400;letter-spacing:.01em;color:${C.white};${ENGRAVE}">${esc(word)}</div>
   </td></tr>`;
 
 /** 꼬리 띠 연락처: 약자(H·E) + 주소. 위 소개 줄과 같은 글꼴·크기. 나란히 두고, 폭이 좁으면 둘째 것이 다음 줄로 */
 const contact = (abbr: string, href: string, text: string) =>
-  `<span style="display:inline-block;white-space:nowrap;margin-right:${SPACE.l}px;${TYPE.caption};font-weight:700"><span style="font-weight:800;color:${C.brand}">${abbr}</span>&nbsp; <a href="${href}" style="color:${C.text};text-decoration:none">${text}</a></span>`;
+  `<span style="display:inline-block;white-space:nowrap;margin-right:${SPACE.l}px;${TYPE.small}">${tag(abbr, 21)}&nbsp; <a href="${href}" style="color:${C.text};text-decoration:none">${text}</a></span>`;
 
 const footBand = (type: MailType, unsubscribe?: string) => `<tr><td style="${HOLO};border-radius:0 0 ${FRAME_RADIUS}px ${FRAME_RADIUS}px;padding:${SPACE.xl}px ${PAD}px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
@@ -127,13 +133,13 @@ const footBand = (type: MailType, unsubscribe?: string) => `<tr><td style="${HOL
         <a href="${site()}" style="text-decoration:none"><img src="${site()}/mentoring/mail/logo.png" width="148" height="48" alt="온에어플래닛" style="display:block;width:148px;height:48px;border:0" /></a>
       </td>
       <td class="ft-col ft-text" style="vertical-align:middle;word-break:keep-all">
-        <p style="margin:0;font-size:15px;line-height:1.4;font-weight:900;letter-spacing:-.01em;color:${C.brand}">극·초기 스타트업의 첫단추</p>
-        <p style="margin:2px 0 0;${TYPE.caption};font-weight:700;color:${C.text}">PMF · IR · 바이브 코딩 분야 멘토링 · 프로그램 전문기업</p>
+        <p style="margin:0;${TYPE.strong};color:${C.brand}">극·초기 스타트업의 첫단추</p>
+        <p style="margin:2px 0 0;${TYPE.small};color:${C.text}">PMF · IR · 바이브 코딩 분야 멘토링 · 프로그램 전문기업</p>
         <p style="margin:${SPACE.xs + 2}px 0 0;font-size:0;line-height:0">${contact("H", site(), "onairplanet.com")}${contact("E", "mailto:ceo@onairplanet.com", "ceo@onairplanet.com")}</p>
       </td>
     </tr></table>
     <p style="margin:${SPACE.l}px 0 0;padding-top:${SPACE.m}px;border-top:1px solid rgba(10,15,28,.12);${TYPE.caption};color:${C.muted}">
-      ${esc(REASON[type])}${unsubscribe ? ` 더 이상 받지 않으시려면 <a href="${esc(unsubscribe)}" style="color:${C.ink};font-weight:700">수신거부</a>를 눌러 주세요.` : ""}<br/>
+      ${esc(REASON[type])}${unsubscribe ? ` 더 이상 받지 않으시려면 <a href="${esc(unsubscribe)}" style="color:${C.ink}">수신거부</a>를 눌러 주세요.` : ""}<br/>
       <span style="white-space:nowrap">&copy; ${new Date().getFullYear()} 온에어플래닛</span>
     </p>
   </td></tr>`;
@@ -145,8 +151,8 @@ const preheaderBlock = (s: string) =>
 /** 본문 제목: 위에 파란 작은 줄(프로젝트·맥락), 큰 제목, 짧은 그라데이션 막대 */
 const titleBlock = (title?: string, sub?: string) =>
   title
-    ? `${sub ? `<p style="margin:0 0 ${SPACE.xs + 2}px;font-size:13px;line-height:1.4;font-weight:800;letter-spacing:.02em;color:${C.brand}">${esc(sub)}</p>` : ""}
-    <h1 style="margin:0;font-size:24px;line-height:1.35;font-weight:900;letter-spacing:-.02em;color:${C.ink}">${esc(title)}</h1>
+    ? `${sub ? `<p style="margin:0 0 ${SPACE.s}px">${chip(sub)}</p>` : ""}
+    <h1 style="margin:0;${TYPE.title};color:${C.ink}">${esc(title)}</h1>
     <div style="width:36px;height:4px;margin-top:${SPACE.m}px;border-radius:2px;${GRADIENT};font-size:0;line-height:0">&nbsp;</div>`
     : "";
 
@@ -163,6 +169,7 @@ export const wrap = (b: { mentor: string }, body: string, head: Head = {}) => {
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="color-scheme" content="light only"/><meta name="supported-color-schemes" content="light"/>
 <link href="https://fonts.googleapis.com/css2?family=Anton&amp;display=swap" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet"/>
 <style>:root{color-scheme:light only;supported-color-schemes:light}@media (max-width:480px){.hw{font-size:46px!important}.stack{display:block!important;width:100%!important;padding:0 0 12px!important}.qr-img{display:block!important;width:auto!important;padding:20px 20px 0!important}.qr-text{display:block!important;width:auto!important}.ft-col{display:block!important;width:auto!important;padding-right:0!important}.ft-text{padding-top:12px!important}}</style></head>
 <body style="margin:0;padding:0;background:${C.page}">
 ${preheaderBlock(head.preheader ?? (sub || head.title) ?? "")}
@@ -191,27 +198,27 @@ export const para = (html: string, first = false) => `<p style="margin:${first ?
 /** 왼쪽 영문 꼬리표(머리 띠 글꼴, 파랑) + 오른쪽 글. 안내(NOTE)와 메모·메시지 상자가 함께 쓴다 */
 const labelBox = (label: string, html: string, o: { margin: number; bg: string; border: string; text: string; lh: number }) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${o.margin}px;border-radius:${RADIUS}px;background:${o.bg};border:1px solid ${o.border}"><tr>
-    <td width="64" style="width:64px;padding:${SPACE.m}px ${SPACE.m}px ${SPACE.m}px ${BOX}px;vertical-align:top;white-space:nowrap;font-family:${DISPLAY};font-size:13px;line-height:${o.lh}px;letter-spacing:.06em;color:${C.brand}">${esc(label)}</td>
+    <td width="64" style="width:64px;padding:${SPACE.m}px ${SPACE.m}px ${SPACE.m}px ${BOX}px;vertical-align:top;white-space:nowrap;font-family:${DISPLAY};font-size:${DSIZE.tag}px;line-height:${o.lh}px;letter-spacing:.06em;color:${C.brand}">${esc(label)}</td>
     <td style="padding:${SPACE.m}px ${BOX}px ${SPACE.m}px 0;vertical-align:top;${o.text}">${html}</td>
   </tr></table>`;
 /** 짧은 안내 상자 */
 export const hint = (html: string) =>
-  labelBox("NOTE", html, { margin: SPACE.l, bg: C.surface, border: C.line, text: `font-size:13px;line-height:21px;color:${C.text}`, lh: 21 });
+  labelBox("NOTE", html, { margin: SPACE.l, bg: C.surface, border: C.line, text: `${TYPE.small};line-height:21px;color:${C.text}`, lh: 21 });
 /** 글 속 링크 */
-export const link = (href: string, text: string) => `<a href="${esc(href)}" style="color:${C.brand};font-weight:700;text-decoration:none;word-break:break-all">${esc(text)}</a>`;
+export const link = (href: string, text: string) => `<a href="${esc(href)}" style="color:${C.brand};text-decoration:none;word-break:break-all">${esc(text)}</a>`;
 
 /** 그라데이션 버튼 */
 export const button = (href: string, text: string) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:${SPACE.xl}px 0 ${SPACE.xs}px"><tr><td style="${GRADIENT};border-radius:${RADIUS}px;box-shadow:0 10px 22px -12px rgba(58,116,224,.9)">
-    <a href="${esc(href)}" style="display:inline-block;padding:14px 28px;font-size:15px;line-height:1.4;font-weight:800;color:${C.white};text-decoration:none">${esc(text)} &rarr;</a>
+    <a href="${esc(href)}" style="display:inline-block;padding:14px 28px;${TYPE.strong};color:${C.white};text-decoration:none">${esc(text)} &rarr;</a>
   </td></tr></table>`;
 /** 카드 안에 들어가는 작은 버튼 */
 export const smallButton = (href: string, text: string) =>
-  `<a href="${esc(href)}" style="display:inline-block;${GRADIENT};color:${C.white};text-decoration:none;border-radius:${RADIUS}px;padding:8px 14px;${TYPE.small};font-weight:800">${esc(text)} &rarr;</a>`;
+  `<a href="${esc(href)}" style="display:inline-block;${GRADIENT};color:${C.white};text-decoration:none;border-radius:${RADIUS}px;padding:8px 16px;${TYPE.strong}">${esc(text)} &rarr;</a>`;
 
 /** 영문 작은 줄 (머리 띠와 같은 글꼴): 섹션·QR·단계 표시 */
 export const kicker = (s: string, color: string = C.brand) =>
-  `<div style="font-family:${DISPLAY};font-size:13px;line-height:1.2;letter-spacing:.06em;color:${color}">${esc(s)}</div>`;
+  `<div style="font-family:${DISPLAY};font-size:${DSIZE.tag}px;line-height:1.2;letter-spacing:.06em;color:${color}">${esc(s)}</div>`;
 
 /** 섹션 제목 위 영문 작은 줄 (머리 띠와 같은 글꼴). 없는 제목은 한글만 */
 const SECTION_EN: Record<string, string> = {
@@ -225,7 +232,7 @@ export const sectionLabel = (s: string, en: string | undefined = SECTION_EN[s]) 
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:${SPACE.xxl}px 0 ${SPACE.m}px"><tr><td style="line-height:1.2">
     ${
       en
-        ? `<span style="font-family:${DISPLAY};font-size:22px;line-height:1.2;letter-spacing:.02em;color:${C.brand}">${esc(en)}</span><span style="font-size:13px;line-height:1.2;font-weight:700;color:${C.muted}">&nbsp;&nbsp;${esc(s)}</span>`
+        ? `<span style="font-family:${DISPLAY};font-size:${DSIZE.section}px;line-height:1.2;letter-spacing:.02em;color:${C.brand}">${esc(en)}</span><span style="${TYPE.small};line-height:1.2;color:${C.muted}">&nbsp;&nbsp;${esc(s)}</span>`
         : `<span style="${TYPE.heading};color:${C.ink}">${esc(s)}</span>`
     }
   </td></tr></table>`;
@@ -240,7 +247,7 @@ const NOTE_EN: Record<string, string> = {
 export const noteBox = (s: string, label = "멘토 메모") =>
   s
     ? labelBox(NOTE_EN[label] ?? "MEMO", `<span style="white-space:pre-wrap">${esc(s)}</span>`, {
-        margin: SPACE.m, bg: C.tint, border: C.tintLine, text: `font-size:15px;line-height:24px;color:${C.ink}`, lh: 24,
+        margin: SPACE.m, bg: C.tint, border: C.tintLine, text: `${TYPE.body};line-height:24px;color:${C.ink}`, lh: 24,
       })
     : "";
 
@@ -251,7 +258,7 @@ export const card = (inner: string, opts: { top?: string; topTag?: string; gap?:
   const top = opts.top
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 ${SPACE.s}px;border-bottom:1px solid ${C.line}"><tr>${
         opts.topTag ? `<td style="width:${TAG_W}px;padding:2px ${SPACE.m}px ${SPACE.m}px 0;white-space:nowrap;vertical-align:top">${tag(opts.topTag)}</td>` : ""
-      }<td style="padding:2px 0 ${SPACE.m}px;font-size:17px;line-height:25px;font-weight:800;color:${C.ink};vertical-align:top">${opts.top}</td></tr></table>`
+      }<td style="padding:2px 0 ${SPACE.m}px;${TYPE.heading};line-height:25px;color:${C.ink};vertical-align:top">${opts.top}</td></tr></table>`
     : "";
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${opts.gap ?? 0}px;border:1px solid ${C.line};border-radius:${RADIUS}px;background:${bg}"><tr><td style="padding:${SPACE.m}px ${BOX}px">
     ${top}${inner}
@@ -260,7 +267,7 @@ export const card = (inner: string, opts: { top?: string; topTag?: string; gap?:
 
 /** 영문 꼬리표 (머리 띠 글꼴, 파랑). NOTE 상자·카드 줄 이름·카드 머리에 같이 쓴다 */
 export const tag = (s: string, lh = 25) =>
-  `<span style="font-family:${DISPLAY};font-size:13px;line-height:${lh}px;font-weight:400;letter-spacing:.06em;color:${C.brand}">${esc(s)}</span>`;
+  `<span style="font-family:${DISPLAY};font-size:${DSIZE.tag}px;line-height:${lh}px;font-weight:400;letter-spacing:.06em;color:${C.brand}">${esc(s)}</span>`;
 
 /** 카드 줄 이름 → 영문 꼬리표. 없는 이름(직접 쓴 항목·기간)은 한글 그대로 */
 const ROW_EN: Record<string, string> = {
@@ -280,7 +287,7 @@ export const rows = (items: [string, string][], labelWidth = 84) => {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${shown
     .map(
       ([k, v]) =>
-        `<tr><td style="padding:6px ${SPACE.m}px 6px 0;width:${w}px;white-space:nowrap;${en ? "" : `font-size:13px;${ROW_LINE};color:${C.muted};`}vertical-align:top">${en ? tag(ROW_EN[k]) : esc(k)}</td><td style="padding:6px 0;font-size:15px;${ROW_LINE};font-weight:700;color:${C.ink};vertical-align:top">${v}</td></tr>`
+        `<tr><td style="padding:6px ${SPACE.m}px 6px 0;width:${w}px;white-space:nowrap;${en ? "" : `${TYPE.small};${ROW_LINE};color:${C.muted};`}vertical-align:top">${en ? tag(ROW_EN[k]) : esc(k)}</td><td style="padding:6px 0;${TYPE.body};${ROW_LINE};color:${C.ink};vertical-align:top">${v}</td></tr>`
     )
     .join("")}</table>`;
 };
@@ -304,7 +311,7 @@ export const chip = (text: string, tone: "ink" | "remote" | "in_person" | "soft"
     in_person: "background:#e5efff;color:#204b83;border:1px solid #a5c6f2",
     soft: `background:${C.tint};color:${C.ink};border:1px solid ${C.tintLine}`,
   }[tone];
-  return `<span style="display:inline-block;border-radius:999px;padding:2px 10px;${TYPE.caption};font-weight:800;${t}">${esc(text)}</span>`;
+  return `<span style="display:inline-block;border-radius:999px;padding:2px 10px;${TYPE.caption};font-weight:700;${t}">${esc(text)}</span>`;
 };
 /** 칩 여러 개를 줄바꿈되게 늘어놓는다 */
 export const chips = (html: string[]) => `<p style="margin:0;font-size:15px;line-height:27px">${html.join(" ")}</p>`;
@@ -323,9 +330,9 @@ export const stats = (items: { tag: string; label: string; value: string; unit?:
     .map(
       (s, i) => `<td style="padding:0 ${i === items.length - 1 ? 0 : SPACE.s}px 0 0;vertical-align:top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:${RADIUS}px;background:${C.tint};border:1px solid ${C.tintLine}"><tr><td style="padding:${SPACE.l}px ${SPACE.l}px ${SPACE.m}px">
         ${tag(s.tag, 18)}
-        <p style="margin:${SPACE.xs}px 0 0;white-space:nowrap"><span style="font-family:${DISPLAY};font-size:34px;line-height:1;color:${C.ink}">${esc(s.value)}</span>${s.unit ? `<span style="${TYPE.small};font-weight:800;color:${C.muted}">&nbsp;${esc(s.unit)}</span>` : ""}</p>
+        <p style="margin:${SPACE.xs}px 0 0;white-space:nowrap"><span style="font-family:${DISPLAY};font-size:${DSIZE.number}px;line-height:1;color:${C.ink}">${esc(s.value)}</span>${s.unit ? `<span style="${TYPE.small};color:${C.muted}">&nbsp;${esc(s.unit)}</span>` : ""}</p>
         ${s.pct === undefined ? `<div style="height:6px;margin-top:${SPACE.s}px;font-size:0;line-height:0">&nbsp;</div>` : bar(s.pct)}
-        <p style="margin:${SPACE.s}px 0 0;${TYPE.caption};font-weight:800;color:${C.text}">${esc(s.label)}</p>
+        <p style="margin:${SPACE.s}px 0 0;${TYPE.small};color:${C.text}">${esc(s.label)}</p>
         <p style="margin:0;${TYPE.caption};color:${C.muted}">${esc(s.sub)}</p>
       </td></tr></table></td>`
     )
@@ -348,9 +355,9 @@ export const steps = (items: { title: string; desc: string }[]) =>
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items
       .map(
         (it, i) => `<tr>
-        <td width="52" style="padding:${SPACE.m}px 0;vertical-align:top;${i ? `border-top:1px solid ${C.line};` : ""}"><div style="font-family:${DISPLAY};font-size:24px;line-height:25px;color:${C.brand}">${String(i + 1).padStart(2, "0")}</div></td>
+        <td width="52" style="padding:${SPACE.m}px 0;vertical-align:top;${i ? `border-top:1px solid ${C.line};` : ""}"><div style="font-family:${DISPLAY};font-size:${DSIZE.number}px;line-height:25px;color:${C.brand}">${String(i + 1).padStart(2, "0")}</div></td>
         <td style="padding:${SPACE.m}px 0;vertical-align:top;${i ? `border-top:1px solid ${C.line};` : ""}">
-          <p style="margin:0;font-size:15px;line-height:25px;font-weight:800;color:${C.ink}">${esc(it.title)}</p>
+          <p style="margin:0;${TYPE.strong};line-height:25px;color:${C.ink}">${esc(it.title)}</p>
           <p style="margin:2px 0 0;${TYPE.small};color:${C.muted}">${esc(it.desc)}</p>
         </td></tr>`
       )

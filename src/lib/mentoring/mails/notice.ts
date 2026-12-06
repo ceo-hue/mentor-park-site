@@ -37,16 +37,16 @@ export function mailReport(args: {
   const dot = (st: keyof typeof dotColor) =>
     `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;${st === "none" ? `border:1px dashed ${C.faint};width:8px;height:8px` : `background:${dotColor[st]}`}"></span>`;
   const legend = compact
-    ? `<p style="margin:0 0 ${SPACE.m}px;${TYPE.caption};font-weight:700;color:${C.muted}">${(["done", "confirmed", "requested", "none"] as const).map((st) => `<span style="white-space:nowrap">${dot(st)}&nbsp;${label[st]}</span>`).join("&nbsp;&nbsp; ")}</p>`
+    ? `<p style="margin:0 0 ${SPACE.m}px;${TYPE.caption};color:${C.muted}">${(["done", "confirmed", "requested", "none"] as const).map((st) => `<span style="white-space:nowrap">${dot(st)}&nbsp;${label[st]}</span>`).join("&nbsp;&nbsp; ")}</p>`
     : "";
-  const th = (s: string, w?: string) => `<td${w && !compact ? ` width="${w}"` : ""} style="padding:0 ${SPACE.xs}px ${SPACE.s}px 0;border-bottom:1px solid ${C.line};${TYPE.caption};font-weight:800;color:${C.brand};vertical-align:bottom">${s}</td>`;
+  const th = (s: string, w?: string) => `<td${w && !compact ? ` width="${w}"` : ""} style="padding:0 ${SPACE.xs}px ${SPACE.s}px 0;border-bottom:1px solid ${C.line};${TYPE.small};color:${C.muted};vertical-align:bottom">${s}</td>`;
   const head = `<tr>${th("참가자", "34%")}${Array.from({ length: report.sessions }, (_, i) => th(`${i + 1}회차`)).join("")}</tr>`;
   const rows = report.rows
     .map(
       (r, i) => `<tr><td style="padding:${SPACE.m}px ${SPACE.xs}px ${SPACE.m}px 0;${i ? `border-top:1px solid ${C.line};` : ""}vertical-align:top">
-          <p style="margin:0;font-size:15px;line-height:1.4;font-weight:800;color:${C.ink}">${esc(r.name)}</p>${r.company ? `<p style="margin:2px 0 0;${TYPE.caption};color:${C.muted}">${esc(r.company)}</p>` : ""}</td>${r.sessions
+          <p style="margin:0;${TYPE.strong};color:${C.ink}">${esc(r.name)}</p>${r.company ? `<p style="margin:2px 0 0;${TYPE.caption};color:${C.muted}">${esc(r.company)}</p>` : ""}</td>${r.sessions
         .map(
-          (x) => `<td style="padding:${SPACE.m}px ${SPACE.xs}px ${SPACE.m}px 0;${i ? `border-top:1px solid ${C.line};` : ""}vertical-align:top;white-space:nowrap">${compact ? `<p style="margin:0;line-height:22px">${dot(x.state)}</p>` : chip(label[x.state], tone[x.state])}${x.date ? `<p style="margin:${compact ? 0 : SPACE.xs}px 0 0 ${compact ? 0 : 2}px;${TYPE.caption};font-weight:700;color:${C.muted}">${esc(md(x.date))}</p>` : ""}</td>`
+          (x) => `<td style="padding:${SPACE.m}px ${SPACE.xs}px ${SPACE.m}px 0;${i ? `border-top:1px solid ${C.line};` : ""}vertical-align:top;white-space:nowrap">${compact ? `<p style="margin:0;line-height:22px">${dot(x.state)}</p>` : chip(label[x.state], tone[x.state])}${x.date ? `<p style="margin:${compact ? 0 : SPACE.xs}px 0 0 ${compact ? 0 : 2}px;${TYPE.caption};color:${C.muted}">${esc(md(x.date))}</p>` : ""}</td>`
         )
         .join("")}</tr>`
     )

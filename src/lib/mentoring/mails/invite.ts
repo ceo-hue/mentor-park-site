@@ -1,7 +1,7 @@
 import type { Booking, Proposal } from "../config";
 import type { MailKind, MailTexts } from "../mailText";
 import { send } from "./send";
-import { C, GRADIENT, SPACE, TYPE, button, card, chip, display, esc, kicker, mentorOf, mono, noteBox, qrBlock, sectionLabel, site, steps, wrap } from "./layout";
+import { C, DSIZE, GRADIENT, SPACE, TYPE, button, card, chip, display, esc, kicker, mentorOf, mono, noteBox, qrBlock, sectionLabel, site, steps, wrap } from "./layout";
 import { bookingCard, bookingVars, composed } from "./compose";
 import { optionList, proposalVars } from "./booking";
 
@@ -44,10 +44,10 @@ export function buildInvite(args: InviteArgs) {
     .map((x, i) =>
       card(
         `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-          <td width="60" style="vertical-align:middle;padding:${SPACE.xs}px 0">${display(String(x.no).padStart(2, "0"), 32)}<div style="margin-top:2px;${TYPE.caption};font-weight:800;color:${C.muted}">회차</div></td>
+          <td width="60" style="vertical-align:middle;padding:${SPACE.xs}px 0">${display(String(x.no).padStart(2, "0"), DSIZE.number)}<div style="margin-top:2px;${TYPE.caption};color:${C.muted}">회차</div></td>
           <td style="vertical-align:middle;padding:${SPACE.xs}px 0">
             <p style="margin:0;${TYPE.heading};color:${C.ink}">${esc(x.title)}</p>
-            <p style="margin:${SPACE.s}px 0 0;line-height:1.8">${chip(x.mode === "remote" ? "비대면" : "대면", x.mode)}${x.period ? ` <span style="${TYPE.small};font-weight:700;color:${C.text}">&nbsp;${esc(x.period)}</span>` : ""}</p>
+            <p style="margin:${SPACE.s}px 0 0;line-height:1.8">${chip(x.mode === "remote" ? "비대면" : "대면", x.mode)}${x.period ? ` <span style="${TYPE.small};color:${C.text}">&nbsp;${esc(x.period)}</span>` : ""}</p>
           </td>
         </tr></table>`,
         { gap: i ? SPACE.s : 0, tone: "white" }
@@ -62,7 +62,7 @@ export function buildInvite(args: InviteArgs) {
         `<a href="${esc(args.url)}" style="display:block;text-decoration:none;color:${C.white}">
           ${kicker("STEP 1", "rgba(255,255,255,.85)")}
           <span style="display:block;margin-top:${SPACE.xs}px;${TYPE.heading};color:${C.white}">신청 페이지 열기 &rarr;</span>
-          <span style="display:block;margin-top:${SPACE.xs}px;${TYPE.caption};color:rgba(255,255,255,.85)">눌러서 신청 페이지로 이동합니다</span></a>`,
+          <span style="display:block;margin-top:${SPACE.xs}px;${TYPE.small};color:rgba(255,255,255,.85)">눌러서 신청 페이지로 이동합니다</span></a>`,
         `${GRADIENT};border:1px solid #3a74e0;box-shadow:0 12px 24px -14px rgba(58,116,224,.95)`,
         "left"
       )}
@@ -70,10 +70,10 @@ export function buildInvite(args: InviteArgs) {
         `${kicker("STEP 2", C.brand)}
          ${
            args.password
-             ? `<span style="display:block;margin-top:${SPACE.xs}px;font-size:22px;line-height:1.1;font-weight:800;letter-spacing:.18em;color:${C.ink}">${mono(esc(args.password))}</span>`
+             ? `<span style="display:block;margin-top:${SPACE.xs}px;font-size:22px;line-height:1.1;font-weight:700;letter-spacing:.18em;color:${C.ink}">${mono(esc(args.password))}</span>`
              : `<span style="display:block;margin-top:${SPACE.xs}px;${TYPE.heading};color:${C.ink}">비밀번호 입력</span>`
          }
-         <span style="display:block;margin-top:${SPACE.xs}px;${TYPE.caption};color:${C.muted}">${args.password ? "신청 페이지에서 입력하세요" : "따로 안내드린 비밀번호를 입력하세요"}</span>`,
+         <span style="display:block;margin-top:${SPACE.xs}px;${TYPE.small};color:${C.muted}">${args.password ? "신청 페이지에서 입력하세요" : "따로 안내드린 비밀번호를 입력하세요"}</span>`,
         `background:${C.tint};border:1px solid #c9d9fb`,
         "right"
       )}

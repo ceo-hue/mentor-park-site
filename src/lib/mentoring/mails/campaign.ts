@@ -1,5 +1,5 @@
 import type { MailAttachment } from "./send";
-import { brandSubject, button, card, C, chip, chips, display, DISPLAY, esc, hint, infoCard, link, listCards, mentorOf, noteBox, para, qrBlock, rows, sectionLabel, SPACE, TYPE, wrap, type Head } from "./layout";
+import { brandSubject, button, card, C, chip, chips, display, DISPLAY, DSIZE, esc, hint, infoCard, link, listCards, mentorOf, noteBox, para, qrBlock, rows, sectionLabel, SPACE, TYPE, wrap, type Head } from "./layout";
 import { lead as leadOf, paragraphs } from "./compose";
 
 /** 고객 메일 (웹진 · 프로필 · 제안서 · 링크·QR) */
@@ -35,7 +35,7 @@ export async function buildCampaign(
         // 기사 카드: 왼쪽 큰 번호(머리 띠 글꼴), 오른쪽 제목·본문·READ MORE
         card(
           `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-            <td width="56" style="vertical-align:top;padding:${SPACE.xs}px 0">${display(String(i + 1).padStart(2, "0"), 32)}</td>
+            <td width="56" style="vertical-align:top;padding:${SPACE.xs}px 0">${display(String(i + 1).padStart(2, "0"), DSIZE.number)}</td>
             <td style="vertical-align:top;padding:${SPACE.xs}px 0">
               ${a.title ? `<p style="margin:0;${TYPE.heading};color:${C.ink}">${esc(a.title)}</p>` : ""}
               ${a.body.trim() ? `<div style="margin-top:${a.title ? SPACE.xs : 0}px;${TYPE.small};color:${C.text}">${a.body
@@ -44,7 +44,7 @@ export async function buildCampaign(
                 .filter(Boolean)
                 .map((p, j) => `<p style="margin:${j ? SPACE.s : 0}px 0 0;white-space:pre-wrap">${esc(p)}</p>`)
                 .join("")}</div>` : ""}
-              ${a.link ? `<p style="margin:${SPACE.m}px 0 0"><a href="${esc(a.link)}" style="font-family:${DISPLAY};font-size:13px;letter-spacing:.06em;color:${C.brand};text-decoration:none">READ MORE &rarr;</a></p>` : ""}
+              ${a.link ? `<p style="margin:${SPACE.m}px 0 0"><a href="${esc(a.link)}" style="font-family:${DISPLAY};font-size:${DSIZE.tag}px;letter-spacing:.06em;color:${C.brand};text-decoration:none">READ MORE &rarr;</a></p>` : ""}
             </td>
           </tr></table>`,
           { gap: i ? SPACE.s : 0, tone: "white" }
@@ -59,7 +59,7 @@ export async function buildCampaign(
     sub = m.title;
     word = "PROFILE";
     const spec = listCards(specialties.map((s) => `<b>${esc(s.title)}</b><br/><span style="${TYPE.small};color:${C.muted}">${esc(s.outcome)}</span>`));
-    const careerRows = rows(career.slice(0, 4).map((c) => [c.period, `${esc(c.org)} <span style="font-weight:400;color:${C.muted}">· ${esc(c.duty)} · ${esc(c.pos)}</span>`]), 140);
+    const careerRows = rows(career.slice(0, 4).map((c) => [c.period, `${esc(c.org)} <span style="color:${C.muted}">· ${esc(c.duty)} · ${esc(c.pos)}</span>`]), 140);
     body = `${lead}
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.xl}px"><tr>
         <td width="128" style="vertical-align:top"><img src="${links.site}/mentoring/photo.jpg" width="112" height="148" alt="${esc(m.name)} 멘토" style="display:block;width:112px;height:148px;border-radius:12px;object-fit:cover;border:0" /></td>
