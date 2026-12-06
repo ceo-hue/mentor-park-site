@@ -221,7 +221,7 @@ export function fileStore(): Store {
         const now = new Date().toISOString();
         const i = list.findIndex((c) => c.mentor === input.mentor && c.email.toLowerCase() === input.email.toLowerCase());
         if (i >= 0) list[i] = { ...list[i], ...input, id: list[i].id, updated_at: now };
-        else list.push({ org: "", person: "", title: "", phone: "", item: "", tags: [], met: "", traits: "", address: "", expertise: "", extension: "", unsubscribed_at: null, next_at: null, next_text: "", logs: [], ...input, created_at: now, updated_at: now });
+        else list.push({ org: "", person: "", title: "", phone: "", item: "", tags: [], met: "", traits: "", relation: "", address: "", expertise: "", extension: "", unsubscribed_at: null, next_at: null, next_text: "", logs: [], ...input, created_at: now, updated_at: now });
         await writeFile(data);
       });
     },

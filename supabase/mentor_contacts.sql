@@ -15,6 +15,7 @@ create table if not exists public.mentor_contacts (
   tags text[] not null default '{}',
   met text not null default '' check (char_length(met) <= 200),
   traits text not null default '' check (char_length(traits) <= 2000),
+  relation text not null default '' check (char_length(relation) <= 100),
   logs jsonb not null default '[]',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

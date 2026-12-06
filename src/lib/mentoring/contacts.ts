@@ -27,6 +27,8 @@ export type StoredContact = {
   met: string;
   /** 주요 특징 (사람·기관의 성향, 관심사, 일하는 방식 등) */
   traits: string;
+  /** 관계 메모 (예: 멘티, 선배기업, 투자사, 협력사). 구분(기관·기업)과 달리 자유롭게 적는다 */
+  relation?: string;
   /** 명함 정보: 주소 · 전문분야·전문성 · 내선번호 */
   address: string;
   expertise: string;
@@ -76,6 +78,7 @@ export type Contact = {
   tags: string[];
   met: string;
   traits: string;
+  relation: string;
   address: string;
   expertise: string;
   extension: string;
@@ -92,7 +95,7 @@ export type Contact = {
   lastActivity: string;
 };
 
-export const CONTACT_KIND_LABEL: Record<ContactKind, string> = { org: "기관(운영사)", company: "기업(멘티)" };
+export const CONTACT_KIND_LABEL: Record<ContactKind, string> = { org: "기관(운영사)", company: "기업" };
 export const CONTACT_SOURCE_LABEL: Record<ContactSource, string> = { manual: "직접 등록", roster: "참가자 명단", manager: "프로젝트 담당자", inquiry: "문의", booking: "예약", group: "그룹 신청", deal: "영업" };
 
 export function buildDirectory(input: { projects: Project[]; bookings: Booking[]; inquiries: MentoringInquiry[]; stored: StoredContact[]; groupSignups?: GroupSignup[]; deals?: Deal[] }): Contact[] {
@@ -101,7 +104,7 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
     const key = teamKey(email);
     let c = map.get(key);
     if (!c) {
-      c = { key, id: null, kind, email: email.trim(), org: "", person: "", title: "", phone: "", item: "", tags: [], met: "", traits: "", address: "", expertise: "", extension: "", unsubscribed: false, nextAt: null, nextText: "", deals: [], sources: [], projects: [], inquiries: 0, events: [], firstSeen: when, lastActivity: when };
+      c = { key, id: null, kind, email: email.trim(), org: "", person: "", title: "", phone: "", item: "", tags: [], met: "", traits: "", relation: "", address: "", expertise: "", extension: "", unsubscribed: false, nextAt: null, nextText: "", deals: [], sources: [], projects: [], inquiries: 0, events: [], firstSeen: when, lastActivity: when };
       map.set(key, c);
     }
     if (!c.sources.includes(source)) c.sources.push(source);
@@ -198,6 +201,7 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
     c.tags = s.tags ?? [];
     c.met = s.met ?? "";
     c.traits = s.traits ?? "";
+    c.relation = s.relation ?? "";
     c.address = s.address ?? "";
     c.expertise = s.expertise ?? "";
     c.extension = s.extension ?? "";
