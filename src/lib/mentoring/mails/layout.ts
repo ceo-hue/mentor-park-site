@@ -175,11 +175,15 @@ export const greeting = (s: string) => `<p style="margin:0;${TYPE.heading};color
 /** 본문 문단 한 개. html 은 이미 이스케이프된 것 */
 export const para = (html: string, first = false) => `<p style="margin:${first ? 0 : SPACE.m}px 0 0;${TYPE.body};color:${C.text}">${html}</p>`;
 /** 안내 상자 (버튼 밑 참고 사항 등): 옅은 바탕 + 영문 NOTE */
-export const hint = (html: string) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.l}px;border-radius:${RADIUS}px;background:${C.surface};border:1px solid ${C.line}"><tr>
-    <td width="48" style="padding:${SPACE.m}px 0 ${SPACE.m}px ${BOX}px;vertical-align:top;font-family:${DISPLAY};font-size:13px;line-height:21px;letter-spacing:.06em;color:${C.brand}">NOTE</td>
-    <td style="padding:${SPACE.m}px ${BOX}px ${SPACE.m}px ${SPACE.s}px;vertical-align:top;font-size:13px;line-height:21px;color:${C.text}">${html}</td>
+/** 왼쪽 영문 꼬리표(머리 띠 글꼴, 파랑) + 오른쪽 글. 안내(NOTE)와 메모·메시지 상자가 함께 쓴다 */
+const labelBox = (label: string, html: string, o: { margin: number; bg: string; border: string; text: string; lh: number }) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${o.margin}px;border-radius:${RADIUS}px;background:${o.bg};border:1px solid ${o.border}"><tr>
+    <td width="52" style="width:52px;padding:${SPACE.m}px ${SPACE.m}px ${SPACE.m}px ${BOX}px;vertical-align:top;white-space:nowrap;font-family:${DISPLAY};font-size:13px;line-height:${o.lh}px;letter-spacing:.06em;color:${C.brand}">${esc(label)}</td>
+    <td style="padding:${SPACE.m}px ${BOX}px ${SPACE.m}px 0;vertical-align:top;${o.text}">${html}</td>
   </tr></table>`;
+/** 짧은 안내 상자 */
+export const hint = (html: string) =>
+  labelBox("NOTE", html, { margin: SPACE.l, bg: C.surface, border: C.line, text: `font-size:13px;line-height:21px;color:${C.text}`, lh: 21 });
 /** 글 속 링크 */
 export const link = (href: string, text: string) => `<a href="${esc(href)}" style="color:${C.brand};font-weight:700;text-decoration:none;word-break:break-all">${esc(text)}</a>`;
 
@@ -214,11 +218,17 @@ export const sectionLabel = (s: string, en: string | undefined = SECTION_EN[s]) 
   </td></tr></table>`;
 
 /** 메모 상자 (멘토 메모, 신청 내용 등 사람이 쓴 글) */
+/** 꼬리표 영문: 메모·메시지 상자 */
+const NOTE_EN: Record<string, string> = {
+  "멘토 메모": "MEMO", "신청 내용": "MESSAGE", "제안 내용": "MESSAGE", "문의 내용": "MESSAGE", "요청 메시지": "MESSAGE",
+  "회신 요청": "REPLY", "남긴 말": "REPLY",
+};
+/** 멘토 메모·신청 내용 같은 사람이 쓴 글: NOTE 상자와 같은 모양, 글은 본문 크기 */
 export const noteBox = (s: string, label = "멘토 메모") =>
   s
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.m}px;border-radius:${RADIUS}px;background:${C.tint};border:1px solid ${C.tintLine}"><tr><td style="padding:${SPACE.l}px ${BOX}px">
-        <p style="margin:0;${TYPE.caption};font-weight:800;color:${C.brand}">${esc(label)}</p>
-        <p style="margin:${SPACE.xs}px 0 0;white-space:pre-wrap;${TYPE.body};color:${C.ink}">${esc(s)}</p></td></tr></table>`
+    ? labelBox(NOTE_EN[label] ?? "MEMO", `<span style="white-space:pre-wrap">${esc(s)}</span>`, {
+        margin: SPACE.m, bg: C.tint, border: C.tintLine, text: `font-size:15px;line-height:24px;color:${C.ink}`, lh: 24,
+      })
     : "";
 
 /** 테두리 있는 정보 카드. top 이 있으면 표 위에 한 줄 (칩·이름 등) */
