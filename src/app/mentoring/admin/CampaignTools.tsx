@@ -73,102 +73,111 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, mentorOptio
         {CAMPAIGN_KINDS.map((k) => {
           const on = k.kind === active;
           return (
-            <button key={k.kind} type="button" role="tab" aria-selected={on} onClick={() => { setActive(on ? null : k.kind); setPreview(null); setResult({}); }} className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold ${on ? "bg-ink text-white" : "bg-sky-0 text-ink hover:bg-sky-1"}`}>
+            <button key={k.kind} type="button" role="tab" aria-selected={on} onClick={() => { setActive(on ? null : k.kind); setPreview(null); setResult({}); }} className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold ${on ? "holo text-planet-ink shadow-sm" : "bg-sky-0 text-ink hover:bg-sky-1"}`}>
               <span aria-hidden="true">{k.icon}</span>{k.label}
             </button>
           );
         })}
       </div>
       {current && meta && (
-        <div role="tabpanel" className="grid gap-4 border-t border-ink/10 p-3 sm:p-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-          <div className="min-w-0 space-y-2.5">
-            <p className="text-xs text-mute">{meta.hint} 디자인(머리 띠·매칭 멘토·회사 푸터)은 다른 메일과 같고, 받는 사람마다 &lsquo;이름 + 직책 + 님&rsquo;으로 인사합니다.</p>
-            <label className="block text-xs font-bold">메일 제목<input value={current.subject} onChange={(e) => set({ subject: e.target.value })} maxLength={150} className={input} /></label>
-            <label className="block text-xs font-bold">인사 다음 첫 문단 (선택)<textarea value={current.message} onChange={(e) => set({ message: e.target.value })} rows={3} maxLength={3000} className={input} /></label>
-            {active === "webzine" && (
-              <>
-                <label className="block text-xs font-bold">웹진 제목<input value={current.webzine.title} onChange={(e) => set({ webzine: { ...current.webzine, title: e.target.value } })} placeholder="예: 온에어플래닛 웹진 12월호" maxLength={120} className={input} /></label>
-                <label className="block text-xs font-bold">여는 글<textarea value={current.webzine.intro} onChange={(e) => set({ webzine: { ...current.webzine, intro: e.target.value } })} rows={2} maxLength={2000} className={input} /></label>
-                {current.webzine.articles.map((a, i) => {
-                  const put = (patch: Partial<typeof a>) => set({ webzine: { ...current.webzine, articles: current.webzine.articles.map((x, j) => (j === i ? { ...x, ...patch } : x)) } });
-                  return (
-                    <div key={i} className="rounded-xl bg-sky-0 p-2.5">
-                      <div className="flex items-center justify-between"><p className="text-xs font-black text-planet-ink">기사 {i + 1}</p>
-                        {current.webzine.articles.length > 1 && <button type="button" onClick={() => set({ webzine: { ...current.webzine, articles: current.webzine.articles.filter((_, j) => j !== i) } })} className="text-[11px] font-bold text-mute hover:text-[#b33d3d]">빼기</button>}
+        <div role="tabpanel" aria-label={meta.label} className="border-t border-ink/10">
+          <div className="holo holo-dots flex flex-wrap items-start justify-between gap-3 border-b border-ink/10 px-3 py-3 sm:px-4">
+            <div className="min-w-0">
+              <p className="text-sm font-black"><span aria-hidden="true">{meta.icon}</span> {meta.label} 메일</p>
+              <p className="mt-0.5 text-xs text-ink/70">{meta.hint}</p>
+            </div>
+            <button type="button" onClick={() => { setActive(null); setPreview(null); setResult({}); }} className="inline-flex min-h-9 items-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">닫기</button>
+          </div>
+          <div className="grid gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <div className="min-w-0 space-y-2.5">
+              <p className="text-xs text-mute">디자인(머리 띠·매칭 멘토·회사 푸터)은 다른 메일과 같고, 받는 사람마다 &lsquo;이름 + 직책 + 님&rsquo;으로 인사합니다.</p>
+              <label className="block text-xs font-bold">메일 제목<input value={current.subject} onChange={(e) => set({ subject: e.target.value })} maxLength={150} className={input} /></label>
+              <label className="block text-xs font-bold">인사 다음 첫 문단 (선택)<textarea value={current.message} onChange={(e) => set({ message: e.target.value })} rows={3} maxLength={3000} className={input} /></label>
+              {active === "webzine" && (
+                <>
+                  <label className="block text-xs font-bold">웹진 제목<input value={current.webzine.title} onChange={(e) => set({ webzine: { ...current.webzine, title: e.target.value } })} placeholder="예: 온에어플래닛 웹진 12월호" maxLength={120} className={input} /></label>
+                  <label className="block text-xs font-bold">여는 글<textarea value={current.webzine.intro} onChange={(e) => set({ webzine: { ...current.webzine, intro: e.target.value } })} rows={2} maxLength={2000} className={input} /></label>
+                  {current.webzine.articles.map((a, i) => {
+                    const put = (patch: Partial<typeof a>) => set({ webzine: { ...current.webzine, articles: current.webzine.articles.map((x, j) => (j === i ? { ...x, ...patch } : x)) } });
+                    return (
+                      <div key={i} className="rounded-xl bg-sky-0 p-2.5">
+                        <div className="flex items-center justify-between"><p className="text-xs font-black text-planet-ink">기사 {i + 1}</p>
+                          {current.webzine.articles.length > 1 && <button type="button" onClick={() => set({ webzine: { ...current.webzine, articles: current.webzine.articles.filter((_, j) => j !== i) } })} className="text-[11px] font-bold text-mute hover:text-[#b33d3d]">빼기</button>}
+                        </div>
+                        <input value={a.title} onChange={(e) => put({ title: e.target.value })} placeholder="기사 제목" maxLength={120} className={input} />
+                        <textarea value={a.body} onChange={(e) => put({ body: e.target.value })} placeholder="내용 (빈 줄로 문단 나눔)" rows={3} maxLength={2000} className={input} />
+                        <input value={a.link} onChange={(e) => put({ link: e.target.value })} placeholder="자세히 보기 링크 (선택, https://)" maxLength={500} className={input} />
                       </div>
-                      <input value={a.title} onChange={(e) => put({ title: e.target.value })} placeholder="기사 제목" maxLength={120} className={input} />
-                      <textarea value={a.body} onChange={(e) => put({ body: e.target.value })} placeholder="내용 (빈 줄로 문단 나눔)" rows={3} maxLength={2000} className={input} />
-                      <input value={a.link} onChange={(e) => put({ link: e.target.value })} placeholder="자세히 보기 링크 (선택, https://)" maxLength={500} className={input} />
-                    </div>
-                  );
-                })}
-                {current.webzine.articles.length < MAX_ARTICLES && (
-                  <button type="button" onClick={() => set({ webzine: { ...current.webzine, articles: [...current.webzine.articles, { title: "", body: "", link: "" }] } })} className={btn}>+ 기사 추가</button>
-                )}
-              </>
-            )}
-            {active === "profile" && <p className="rounded-xl bg-sky-0 px-3 py-2 text-xs text-mute">멘토 사진, 소개, 전문 분야 3가지, 주요 경력 4줄과 &lsquo;프로필 전체 보기&rsquo; 버튼이 자동으로 들어갑니다.</p>}
-            {active === "proposal" && (
-              <OfferStudio mentor={mentor} offers={offers} mentorOptions={mentorOptions} selected={current.proposal.offerId} onSelect={(id) => set({ proposal: { offerId: id } })} />
-            )}
-            {active === "qr" && (
-              <>
-                <div className="flex flex-wrap gap-1.5">
-                  {QUICK_LINKS.map((l) => (
-                    <button key={l.path} type="button" onClick={() => set({ qr: { url: `${window.location.origin}${l.path}`, label: l.label } })} className={btn}>{l.label}</button>
-                  ))}
+                    );
+                  })}
+                  {current.webzine.articles.length < MAX_ARTICLES && (
+                    <button type="button" onClick={() => set({ webzine: { ...current.webzine, articles: [...current.webzine.articles, { title: "", body: "", link: "" }] } })} className={btn}>+ 기사 추가</button>
+                  )}
+                </>
+              )}
+              {active === "profile" && <p className="rounded-xl bg-sky-0 px-3 py-2 text-xs text-mute">멘토 사진, 소개, 전문 분야 3가지, 주요 경력 4줄과 &lsquo;프로필 전체 보기&rsquo; 버튼이 자동으로 들어갑니다.</p>}
+              {active === "proposal" && (
+                <OfferStudio mentor={mentor} offers={offers} mentorOptions={mentorOptions} selected={current.proposal.offerId} onSelect={(id) => set({ proposal: { offerId: id } })} />
+              )}
+              {active === "qr" && (
+                <>
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUICK_LINKS.map((l) => (
+                      <button key={l.path} type="button" onClick={() => set({ qr: { url: `${window.location.origin}${l.path}`, label: l.label } })} className={btn}>{l.label}</button>
+                    ))}
+                  </div>
+                  <label className="block text-xs font-bold">링크 주소<input value={current.qr.url} onChange={(e) => set({ qr: { ...current.qr, url: e.target.value } })} placeholder="https://" maxLength={500} className={input} /></label>
+                  <label className="block text-xs font-bold">링크 이름 (버튼·제목)<input value={current.qr.label} onChange={(e) => set({ qr: { ...current.qr, label: e.target.value } })} maxLength={80} className={input} /></label>
+                </>
+              )}
+              <label className="flex items-start gap-2 rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">
+                <input type="checkbox" checked={current.promo} onChange={(e) => set({ promo: e.target.checked })} className="mt-0.5 size-4 accent-planet-ink" />
+                <span>광고성 메일 (새 프로그램 홍보·소식 등) · 제목에 &lsquo;(광고)&rsquo;와 수신거부 링크가 붙습니다. 진행 중인 멘토링 안내라면 체크를 풀어도 됩니다. 밤 9시~아침 8시에는 보내지 마세요.</span>
+              </label>
+            </div>
+
+            <div className="min-w-0 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-black text-mute">받는 사람 ({chosen.length}명 · 지금 목록 기준, 한 번에 {MAX_CAMPAIGN_RECIPIENTS}명까지)</p>
+                <div className="flex gap-2 text-[11px] font-bold text-planet-ink">
+                  <button type="button" onClick={() => setPicked(new Set(pickable.map((c) => c.email)))}>모두 선택</button>
+                  <button type="button" onClick={() => setPicked(new Set())}>모두 해제</button>
                 </div>
-                <label className="block text-xs font-bold">링크 주소<input value={current.qr.url} onChange={(e) => set({ qr: { ...current.qr, url: e.target.value } })} placeholder="https://" maxLength={500} className={input} /></label>
-                <label className="block text-xs font-bold">링크 이름 (버튼·제목)<input value={current.qr.label} onChange={(e) => set({ qr: { ...current.qr, label: e.target.value } })} maxLength={80} className={input} /></label>
-              </>
+              </div>
+              <ul className="max-h-72 space-y-1 overflow-y-auto rounded-xl border border-ink/10 p-1.5">
+                {contacts.map((c) => (
+                  <li key={c.key}>
+                    <label className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${c.unsubscribed ? "opacity-50" : "cursor-pointer hover:bg-sky-0"}`}>
+                      <input type="checkbox" disabled={c.unsubscribed} checked={picked.has(c.email)} onChange={() => toggle(c.email)} className="size-4 accent-planet-ink" />
+                      <b className="truncate">{c.org || c.person}</b>
+                      <span className="min-w-0 truncate text-xs text-mute">{c.org ? `${c.person}${c.title ? ` ${c.title}` : ""}` : c.email}</span>
+                      {c.unsubscribed && <span className="ml-auto shrink-0 text-[10px] font-bold text-[#9a3030]">수신거부</span>}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-[11px] text-mute">위쪽 검색·필터로 목록을 좁힌 뒤 &lsquo;모두 선택&rsquo;하면 편합니다. 보낸 뒤에는 고객마다 기록이 남습니다.</p>
+              {!mailReady && <p className="text-xs font-semibold text-[#9a3030]">이 서버에 메일 발송 설정이 필요합니다.</p>}
+              {mailReady && <SendTiming value={sendAt} onChange={setSendAt} disabled={busy} />}
+              <div className="flex flex-wrap gap-1.5">
+                <button type="button" disabled={busy} onClick={() => run("preview")} className={btn}>미리보기</button>
+                <button type="button" disabled={busy || !mailReady} onClick={() => run("test")} className={btn}>나에게 테스트</button>
+                <button type="button" disabled={busy || !mailReady || !chosen.length} onClick={() => run("send")} className={dark}>{busy ? "처리 중…" : sendButtonLabel(sendAt, `${chosen.length}명에게 보내기`)}</button>
+              </div>
+              {result.error && <p role="alert" className="text-xs font-semibold text-[#9a3030]">{result.error}</p>}
+              {result.text && <p role="status" className="text-xs font-semibold text-[#1d6a45]">✓ {result.text}</p>}
+            </div>
+
+            {preview?.html && (
+              <div className="overflow-hidden rounded-2xl border border-ink/10 lg:col-span-2">
+                <div className="flex items-center justify-between gap-2 bg-sky-0 px-3 py-2">
+                  <p className="min-w-0 truncate text-xs font-bold">{preview.subject}</p>
+                  <button type="button" onClick={() => setPreview(null)} className="shrink-0 text-xs font-bold text-mute hover:text-ink">미리보기 닫기</button>
+                </div>
+                <iframe title="메일 미리보기" srcDoc={preview.html} sandbox="" className="h-[70dvh] w-full bg-[#eef3ff]" />
+              </div>
             )}
-            <label className="flex items-start gap-2 rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">
-              <input type="checkbox" checked={current.promo} onChange={(e) => set({ promo: e.target.checked })} className="mt-0.5 size-4 accent-planet-ink" />
-              <span>광고성 메일 (새 프로그램 홍보·소식 등) · 제목에 &lsquo;(광고)&rsquo;와 수신거부 링크가 붙습니다. 진행 중인 멘토링 안내라면 체크를 풀어도 됩니다. 밤 9시~아침 8시에는 보내지 마세요.</span>
-            </label>
           </div>
-
-          <div className="min-w-0 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-black text-mute">받는 사람 ({chosen.length}명 · 지금 목록 기준, 한 번에 {MAX_CAMPAIGN_RECIPIENTS}명까지)</p>
-              <div className="flex gap-2 text-[11px] font-bold text-planet-ink">
-                <button type="button" onClick={() => setPicked(new Set(pickable.map((c) => c.email)))}>모두 선택</button>
-                <button type="button" onClick={() => setPicked(new Set())}>모두 해제</button>
-              </div>
-            </div>
-            <ul className="max-h-72 space-y-1 overflow-y-auto rounded-xl border border-ink/10 p-1.5">
-              {contacts.map((c) => (
-                <li key={c.key}>
-                  <label className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${c.unsubscribed ? "opacity-50" : "cursor-pointer hover:bg-sky-0"}`}>
-                    <input type="checkbox" disabled={c.unsubscribed} checked={picked.has(c.email)} onChange={() => toggle(c.email)} className="size-4 accent-planet-ink" />
-                    <b className="truncate">{c.org || c.person}</b>
-                    <span className="min-w-0 truncate text-xs text-mute">{c.org ? `${c.person}${c.title ? ` ${c.title}` : ""}` : c.email}</span>
-                    {c.unsubscribed && <span className="ml-auto shrink-0 text-[10px] font-bold text-[#9a3030]">수신거부</span>}
-                  </label>
-                </li>
-              ))}
-            </ul>
-            <p className="text-[11px] text-mute">위쪽 검색·필터로 목록을 좁힌 뒤 &lsquo;모두 선택&rsquo;하면 편합니다. 보낸 뒤에는 고객마다 기록이 남습니다.</p>
-            {!mailReady && <p className="text-xs font-semibold text-[#9a3030]">이 서버에 메일 발송 설정이 필요합니다.</p>}
-            {mailReady && <SendTiming value={sendAt} onChange={setSendAt} disabled={busy} />}
-            <div className="flex flex-wrap gap-1.5">
-              <button type="button" disabled={busy} onClick={() => run("preview")} className={btn}>미리보기</button>
-              <button type="button" disabled={busy || !mailReady} onClick={() => run("test")} className={btn}>나에게 테스트</button>
-              <button type="button" disabled={busy || !mailReady || !chosen.length} onClick={() => run("send")} className={dark}>{busy ? "처리 중…" : sendButtonLabel(sendAt, `${chosen.length}명에게 보내기`)}</button>
-            </div>
-            {result.error && <p role="alert" className="text-xs font-semibold text-[#9a3030]">{result.error}</p>}
-            {result.text && <p role="status" className="text-xs font-semibold text-[#1d6a45]">✓ {result.text}</p>}
-          </div>
-
-          {preview?.html && (
-            <div className="overflow-hidden rounded-2xl border border-ink/10 lg:col-span-2">
-              <div className="flex items-center justify-between gap-2 bg-sky-0 px-3 py-2">
-                <p className="min-w-0 truncate text-xs font-bold">{preview.subject}</p>
-                <button type="button" onClick={() => setPreview(null)} className="shrink-0 text-xs font-bold text-mute hover:text-ink">미리보기 닫기</button>
-              </div>
-              <iframe title="메일 미리보기" srcDoc={preview.html} sandbox="" className="h-[70dvh] w-full bg-[#eef3ff]" />
-            </div>
-          )}
         </div>
       )}
     </div>

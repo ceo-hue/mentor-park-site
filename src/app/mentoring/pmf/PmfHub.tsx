@@ -83,7 +83,7 @@ export function PmfHub({ token, email, me, prefill, members, requests }: {
         {me.status === "paused" && <Paused token={token} />}
         <nav role="tablist" aria-label="PMF 네트워크 메뉴" className="mt-3 flex gap-1 overflow-x-auto border-b border-ink/10 px-3 sm:px-4">
           {tabs.map(([id, label, n]) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm font-bold ${tab === id ? "border-planet-ink text-ink" : "border-transparent text-mute hover:text-ink"}`}>
+            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm font-bold ${tab === id ? "holo rounded-t-xl border-planet-ink text-planet-ink" : "border-transparent text-mute hover:text-ink"}`}>
               {label}
               {n != null && <span className={`rounded-full px-1.5 py-0.5 text-[11px] leading-none tabular-nums ${id === "received" ? "bg-[#865510] text-white" : "bg-sky-1 text-planet-ink"}`}>{n}</span>}
             </button>

@@ -89,7 +89,7 @@ function ParticipantDialog({ project, person, mailReady, onClose }: { project: C
         {view !== "mail" && <nav aria-label="참가자 상세 메뉴" className="mb-4 flex flex-wrap gap-2 border-b border-ink/10 pb-2">
           {([["info", "참가자 정보"], ["prep", "메모·자료"]] as const).map(([id, label]) => <button
             onClick={() => openView(id)} aria-pressed={view === id} type="button" key={id}
-            className={`min-h-10 rounded-xl px-3 text-sm font-bold ${view === id ? "bg-sky-1 text-planet-ink" : "text-mute hover:bg-sky-0"}`}>{label}</button>)}
+            className={`min-h-10 rounded-xl px-3 text-sm font-bold ${view === id ? "holo text-planet-ink" : "text-mute hover:bg-sky-0"}`}>{label}</button>)}
         </nav>}
         {view === "info" && <>
           <dl className="grid grid-cols-1 gap-3 rounded-2xl bg-sky-0 p-4 min-[380px]:grid-cols-2">

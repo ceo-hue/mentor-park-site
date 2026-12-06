@@ -120,7 +120,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, mentorOptio
         </div>
         <div role="tablist" aria-label="고객 관리 화면" className="flex rounded-full bg-sky-1 p-1">
           {([["contacts", `고객 목록 ${contacts.length}`], ["deals", `영업 보드 ${deals.filter((d) => d.stage !== "lost").length}`]] as const).map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={screen === id} onClick={() => setScreen(id)} className={`min-h-9 rounded-full px-4 text-xs font-black tabular-nums ${screen === id ? "bg-white text-ink shadow-sm" : "text-mute hover:text-ink"}`}>
+            <button key={id} type="button" role="tab" aria-selected={screen === id} onClick={() => setScreen(id)} className={`min-h-9 rounded-full px-4 text-xs font-black tabular-nums ${screen === id ? "holo text-planet-ink shadow-sm" : "text-mute hover:text-ink"}`}>
               {label}
             </button>
           ))}
