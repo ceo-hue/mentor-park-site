@@ -64,9 +64,11 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   // 날짜·달·시트 고르기는 서버를 거치지 않고 바로 바꾼다 (주소만 따라 바꿔 새로고침해도 유지)
   const [month, setMonthState] = useState(linkedMonth ?? (requestedMonth && months.includes(requestedMonth) ? requestedMonth : thisMonth));
   const [picked, setPicked] = useState<string | null>(() => linkedMonth ? linkedBooking!.date : requestedDate === undefined ? (month === thisMonth ? today : null) : requestedDate || null);
+  // 예약 관리는 고른 날짜를 따라간다: 처음에도 그날 첫 예약을 열어 둔다
   const [focus, setFocus] = useState<Focus>(() =>
     linkedBooking ? { kind: "booking", id: linkedBooking.id }
-      : requestedProposal && proposals.some((x) => x.id === requestedProposal) ? { kind: "proposal", id: requestedProposal } : null);
+      : requestedProposal && proposals.some((x) => x.id === requestedProposal) ? { kind: "proposal", id: requestedProposal }
+        : picked && picked >= today && bookingsOn(bookings, picked)[0] ? { kind: "booking", id: bookingsOn(bookings, picked)[0].id } : null);
   const [drawer, setDrawer] = useState<DrawerId | null>(() => (focus ? "booking" : null));
   // 달력 아래 지난 기록: 오른쪽 카드와 따로 접고 편다. 지난 날짜를 누르면 그날 기록만 본다
   const [pastOpen, setPastOpen] = useState(false);
@@ -88,10 +90,26 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     if (next.focus) q.set(next.focus.kind, next.focus.id);
     window.history.replaceState(null, "", `/mentoring/admin?${q}${window.location.hash}`);
   };
+  /** 날짜를 고르면 예약 관리도 그날 예약으로 맞춘다 (이미 그날 예약을 보고 있으면 그대로) */
   const choose = (date: string | null) => {
     if (date) reveal.current = "day";
     setPicked(date);
-    syncUrl({ m: month, date, proj: active.id, focus });
+    let next = focus;
+    if (date) {
+      const day = bookingsOn(bookings, date);
+      if (day.length) {
+        if (!(focus?.kind === "booking" && day.some((b) => b.id === focus.id))) next = { kind: "booking", id: day[0].id };
+        setDrawer("booking");
+      } else if (focus?.kind === "booking") next = null;
+      setFocus(next);
+    }
+    syncUrl({ m: month, date, proj: active.id, focus: next });
+  };
+  /** 예약 관리 안의 그날 예약 목록에서 고르기: 화면은 움직이지 않는다 */
+  const pickDayBooking = (b: Booking) => {
+    const next: Focus = { kind: "booking", id: b.id };
+    setFocus(next);
+    syncUrl({ m: month, date: picked, proj: active.id, focus: next });
   };
   const goMonth = (m: string) => {
     setMonthState(m);
@@ -214,6 +232,9 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   const focusLabel = focusedBooking
     ? `${focusedBooking.org} ${focusedBooking.name} · ${focusedBooking.status === "requested" ? "신청 확인" : focusedBooking.status === "confirmed" && focusedBooking.date >= today ? (focusedBooking.final_notified_at ? "안내 완료" : "최종 안내 전") : "기록"}`
     : focusedProposal ? `${focusedProposal.org} ${focusedProposal.name} · 역제안` : "선택한 예약 없음";
+  // 고른 날짜의 예약 (예약 관리 카드 위 목록)
+  const dayBookings = selected ? bookingsOn(bookings, selected) : [];
+  const bookingHint = selected ? `${dateLabel(selected)} · ${dayBookings.length ? `예약 ${dayBookings.length}건 · ${focusLabel}` : "예약 없음"}` : focusLabel;
 
   function edit(date: string, changes: SlotEdit[]) {
     setResult({});
@@ -435,7 +456,31 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
             </div>
           </section>
 
-          <FoldCard id="booking" title="예약 관리" hint={focusLabel} open={drawer === "booking"} onToggle={toggleDrawer} cardRef={(el) => { cards.current.booking = el; }}>
+          <FoldCard id="booking" title="예약 관리" hint={bookingHint} open={drawer === "booking"} onToggle={toggleDrawer} cardRef={(el) => { cards.current.booking = el; }}>
+            {dayBookings.length > 0 && (
+              <div className="mb-3">
+                <p className="mb-1.5 text-xs font-bold text-mute">{dateLabel(selected!)} 예약 {dayBookings.length}건</p>
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${dateLabel(selected!)} 예약`}>
+                  {dayBookings.map((b) => {
+                    const on = focusedBooking?.id === b.id;
+                    const live = b.status === "requested" || b.status === "confirmed";
+                    return (
+                      <button
+                        type="button"
+                        key={b.id}
+                        onClick={() => pickDayBooking(b)}
+                        aria-pressed={on}
+                        className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${on ? "border-ink bg-ink text-white" : live ? "border-ink/15 bg-white text-ink hover:border-planet-ink" : "border-ink/10 bg-sky-0 text-mute line-through hover:border-ink/30"}`}
+                      >
+                        <span className="tabular-nums">{slotLabel(b.hour).slice(0, 5)}</span>
+                        {b.name}
+                        {b.status === "requested" && <span className={`rounded-full px-1 text-[10px] ${on ? "bg-white/20" : "bg-[#fff5e4] text-[#865510]"}`}>대기</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             {focusedBooking ? (
               <>
                 <BookingCard key={focusedBooking.id} b={focusedBooking} defaults={defaults} project={focusedBooking.project ? projectById.get(focusedBooking.project) : undefined} today={today} />
@@ -447,7 +492,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                 <button type="button" onClick={clearFocus} className="mt-2 text-xs font-bold text-mute hover:text-ink">선택 해제</button>
               </>
             ) : (
-              <p className="text-sm text-mute">일정이나 처리할 일에서 예약을 누르면 여기서 확정·거절·최종 안내·취소를 할 수 있습니다.</p>
+              <p className="text-sm text-mute">{selected && !dayBookings.length ? `${dateLabel(selected)}에는 예약이 없습니다. ` : ""}달력에서 예약이 있는 날짜를 고르거나 처리할 일에서 예약을 누르면 여기서 확정·거절·최종 안내·취소를 할 수 있습니다.</p>
             )}
           </FoldCard>
 
@@ -633,6 +678,12 @@ function FoldCard({ id, title, hint, count, countTone = "bg-sky-1 text-planet-in
       {open && <div id={`fold-${id}`} className="bg-white/55 p-3.5 sm:p-4">{children}</div>}
     </section>
   );
+}
+
+/** 그날 예약: 진행할 예약(신청·확정)을 먼저, 그 안에서 시간순. 거절·취소는 뒤로 */
+function bookingsOn(bookings: Booking[], date: string) {
+  const live = (b: Booking) => (b.status === "requested" || b.status === "confirmed" ? 0 : 1);
+  return bookings.filter((b) => b.date === date).sort((a, b) => live(a) - live(b) || a.hour - b.hour);
 }
 
 const whenLabel = (b: { date: string; hour: number }) => `${dateLabel(b.date)} ${slotLabel(b.hour).slice(0, 5)}`;
