@@ -70,7 +70,7 @@ export async function buildCampaign(
     const tabs = ["제안 내용", ...(doc?.profiles ?? []).map((p) => `멘토 프로필 · ${p.name}`)];
     body = `${lead}${d?.lead ? paragraphs(d.lead) : ""}
       ${info.length ? `${sectionLabel("한눈에 보기")}${infoCard(info.map((r) => [r.label, esc(r.value)]))}` : ""}
-      ${plans.length ? `${sectionLabel(d!.plansTitle || "진행 방식")}${listCards(plans.map((p, i) => `${chip(`${i + 1}안`, "ink")} <b>${esc(p.name)}</b>${p.groups ? `<span style="color:${C.muted}"> · ${esc(p.groups)}</span>` : ""}${p.perPerson ? `<br/><span style="${TYPE.small};color:${C.muted}">1인당 ${esc(p.perPerson)}${p.days ? ` · ${esc(p.days)}` : ""}</span>` : ""}`))}` : ""}
+      ${plans.length ? `${sectionLabel(d!.plansTitle || "진행 방식", "PLANS")}${listCards(plans.map((p, i) => `${chip(`${i + 1}안`, "ink")} <b>${esc(p.name)}</b>${p.groups ? `<span style="color:${C.muted}"> · ${esc(p.groups)}</span>` : ""}${p.perPerson ? `<br/><span style="${TYPE.small};color:${C.muted}">1인당 ${esc(p.perPerson)}${p.days ? ` · ${esc(p.days)}` : ""}</span>` : ""}`))}` : ""}
       ${days ? `${sectionLabel(`${d!.year}년 ${d!.month}월 멘토 가능일${d!.timeLabel ? ` · ${d!.timeLabel}` : ""}`, "AVAILABLE DAYS")}${chips([days])}` : ""}
       ${sectionLabel("문서에 담긴 내용")}${chips(tabs.map((t) => chip(t)))}
       ${doc ? button(doc.url, "제안서 전체 보기") : ""}

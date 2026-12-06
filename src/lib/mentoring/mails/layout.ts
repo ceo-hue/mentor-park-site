@@ -203,11 +203,14 @@ const SECTION_EN: Record<string, string> = {
   "이번 호": "THIS ISSUE", "전문 분야": "EXPERTISE", "주요 경력": "CAREER", "한눈에 보기": "OVERVIEW", "진행 방식": "PLANS",
   "문서에 담긴 내용": "INSIDE", "멘토링 요청 내용": "INQUIRY", "프로젝트 문의 내용": "INQUIRY",
 };
-/** 섹션 제목: 영문 작은 줄(파랑) + 한글 소제목 */
+/** 섹션 제목 한 줄: 영문(머리 띠 글꼴, 파랑)이 제목, 옆의 한글은 작은 안내 글. 두 글은 같은 기준선에 선다 */
 export const sectionLabel = (s: string, en: string | undefined = SECTION_EN[s]) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:${SPACE.xxl}px 0 ${SPACE.m}px"><tr><td>
-    ${en ? kicker(en) : ""}
-    <div style="margin-top:2px;${TYPE.heading};color:${C.ink}">${esc(s)}</div>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:${SPACE.xxl}px 0 ${SPACE.m}px"><tr><td style="line-height:1.2">
+    ${
+      en
+        ? `<span style="font-family:${DISPLAY};font-size:22px;line-height:1.2;letter-spacing:.02em;color:${C.brand}">${esc(en)}</span><span style="font-size:13px;line-height:1.2;font-weight:700;color:${C.muted}">&nbsp;&nbsp;${esc(s)}</span>`
+        : `<span style="${TYPE.heading};color:${C.ink}">${esc(s)}</span>`
+    }
   </td></tr></table>`;
 
 /** 메모 상자 (멘토 메모, 신청 내용 등 사람이 쓴 글) */
