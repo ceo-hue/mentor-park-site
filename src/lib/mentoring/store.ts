@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, promises as fs, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { allowsMeetingMode, meetingModesFor, SEED_DATES, SEED_HOURS, SLOT_HOURS, todayKST, type Booking, type BookingStatus, type MeetingDefaults, type MeetingMode, type Project, type Proposal, type Slot } from "./config";
+import { allowsMeetingMode, meetingModesFor, SEED_DATES, SEED_HOURS, SLOT_HOURS, todayKST, type Booking, type BookingStatus, type GroupSignup, type MeetingDefaults, type MeetingMode, type Project, type Proposal, type Slot } from "./config";
 import { availabilityKey, availabilitySettings, sameAvailability, type AvailabilityChange } from "./availability";
 import type { MentoringInquiry } from "./inquiries";
 import type { StoredContact } from "./contacts";
@@ -15,6 +15,17 @@ import type { Offer } from "./offer";
 
 export class SlotTakenError extends Error {}
 export class SlotChangedError extends Error {}
+/** 그룹 신청을 받을 수 없을 때: full 정원 마감, dup 이미 그 그룹에 있음, limit 1인당 그룹 수 초과, missing 그룹 없음 */
+export type GroupSignupProblem = "full" | "dup" | "limit" | "missing";
+export class GroupSignupError extends Error {
+  constructor(public problem: GroupSignupProblem) {
+    super(`group signup ${problem}`);
+  }
+}
+const groupProblem = (text: string): GroupSignupProblem | null => {
+  const m = text.match(/mentoring_group_(full|dup|limit|missing)/);
+  return m ? (m[1] as GroupSignupProblem) : text.includes("mentor_group_signups_once") ? "dup" : null;
+};
 
 export type Avail = { mentor: string; date: string; hour: number; project?: string | null } & Partial<Record<MeetingMode, boolean>>;
 
@@ -33,7 +44,7 @@ type Store = {
   createProject(input: Omit<Project, "id" | "status" | "created_at" | "completed_at">): Promise<Project>;
   updateProject(
     id: string,
-    patch: Partial<Pick<Project, "name" | "sessions" | "status" | "password_hash" | "completed_at" | "roster" | "plan" | "instant" | "intro" | "mail" | "managers" | "mail_password">>,
+    patch: Partial<Pick<Project, "name" | "sessions" | "status" | "password_hash" | "completed_at" | "roster" | "plan" | "instant" | "intro" | "mail" | "managers" | "mail_password" | "one_on_one" | "group_mode" | "groups" | "group_pick" | "crew">>,
     mentor?: string
   ): Promise<Project | null>;
   setAvailabilityMode(mentor: string, date: string, hour: number, mode: MeetingMode, enabled: boolean): Promise<boolean>;
@@ -60,6 +71,12 @@ type Store = {
       Partial<Pick<Booking, "meeting_place" | "meeting_link" | "project" | "session_no">>
   ): Promise<Booking>;
   updateBooking(id: string, patch: Partial<Pick<Booking, "status" | "mentor_note" | "meeting_place" | "meeting_link" | "session_done" | "decided_at" | "final_notified_at" | "mail_log">>, mentor?: string): Promise<Booking | null>;
+  /** 멘토의 그룹 신청 (취소 포함) */
+  listGroupSignups(mentor: string): Promise<GroupSignup[]>;
+  /** 정원·중복·1인당 그룹 수를 확인하고 바로 확정. 안 되면 GroupSignupError */
+  createGroupSignup(input: Pick<GroupSignup, "mentor" | "project" | "group_id" | "name" | "email" | "phone" | "company" | "item">): Promise<GroupSignup>;
+  /** 그룹 옮기기·취소·메일 기록. 옮기거나 되살릴 때도 정원을 확인한다 */
+  updateGroupSignup(id: string, patch: Partial<Pick<GroupSignup, "status" | "group_id" | "mail_log" | "cancelled_at">>, mentor: string): Promise<GroupSignup | null>;
 };
 
 const SEED_MENTOR = "park-yonggeun";
@@ -86,10 +103,15 @@ function supabaseStore(url: string, key: string): Store {
     : { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
   const req = async (pathAndQuery: string, init: RequestInit = {}) => {
     const res = await fetch(`${base}${pathAndQuery}`, { ...init, headers: { ...headers, ...(init.headers ?? {}) }, cache: "no-store" });
-    if (res.status === 409) throw new SlotTakenError("slot taken");
     const text = await res.text();
+    if (res.status === 409) {
+      if (text.includes("mentor_group_signups")) throw new GroupSignupError("dup");
+      throw new SlotTakenError("slot taken");
+    }
     if (!res.ok) {
       if (text.includes("mentoring_slot_changed")) throw new SlotChangedError("slot changed");
+      const problem = groupProblem(text);
+      if (problem) throw new GroupSignupError(problem);
       throw new Error(`Supabase ${res.status}: ${text}`);
     }
     return text ? JSON.parse(text) : null;
@@ -209,11 +231,31 @@ function supabaseStore(url: string, key: string): Store {
       const rows = await req(`/bookings?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch) });
       return rows?.[0] ?? null;
     },
+    async listGroupSignups(mentor) {
+      try {
+        return await req(`/mentor_group_signups?select=*${m(mentor)}&order=created_at.asc`);
+      } catch (e) {
+        // mentor_group_mentoring.sql을 실행하기 전: 그룹 신청이 없는 것으로 본다
+        if (e instanceof Error && /mentor_group_signups|PGRST205|42P01/.test(e.message)) {
+          console.warn("[mentoring] mentor_group_signups 표가 아직 없습니다. supabase/mentor_group_mentoring.sql을 실행해 주세요.");
+          return [];
+        }
+        throw e;
+      }
+    },
+    async createGroupSignup(input) {
+      const rows = await req(`/mentor_group_signups`, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...input, token: newToken() }) });
+      return rows[0];
+    },
+    async updateGroupSignup(id, patch, mentor) {
+      const rows = await req(`/mentor_group_signups?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch) });
+      return rows?.[0] ?? null;
+    },
   };
 }
 
 /* ---------- 개발용 임시 저장소 ---------- */
-type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[] };
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[] };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
@@ -514,7 +556,44 @@ function fileStore(): Store {
         return b;
       });
     },
+    async listGroupSignups(mentor) {
+      return (readFile().groupSignups ?? []).filter((x) => x.mentor === mentor).sort((a, b) => a.created_at.localeCompare(b.created_at));
+    },
+    createGroupSignup(input) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const x: GroupSignup = { ...input, id: randomUUID(), token: newToken(), status: "confirmed", mail_log: [], created_at: new Date().toISOString(), cancelled_at: null };
+        checkGroupSeat(d, x);
+        (d.groupSignups ??= []).push(x);
+        await writeFile(d);
+        return x;
+      });
+    },
+    updateGroupSignup(id, patch, mentor) {
+      return withFileWrite(FILE, async () => {
+        const d = readFile();
+        const x = (d.groupSignups ?? []).find((y) => y.id === id && y.mentor === mentor);
+        if (!x) return null;
+        const next = { ...x, ...patch };
+        if (next.status === "confirmed" && (x.status !== "confirmed" || x.group_id !== next.group_id)) checkGroupSeat(d, next);
+        Object.assign(x, patch);
+        await writeFile(d);
+        return x;
+      });
+    },
   };
+}
+
+/** 임시 저장소용: Supabase 트리거(mentor_group_signup_check)와 같은 확인 */
+function checkGroupSeat(d: FileData, x: GroupSignup) {
+  const project = (d.projects ?? []).find((p) => p.id === x.project);
+  const group = project?.groups?.find((g) => g.id === x.group_id);
+  if (!project || !group) throw new GroupSignupError("missing");
+  const live = (d.groupSignups ?? []).filter((y) => y.project === x.project && y.status === "confirmed" && y.id !== x.id);
+  const same = (y: GroupSignup) => y.email.trim().toLowerCase() === x.email.trim().toLowerCase();
+  if (live.some((y) => y.group_id === x.group_id && same(y))) throw new GroupSignupError("dup");
+  if (live.filter((y) => y.group_id === x.group_id).length >= group.capacity) throw new GroupSignupError("full");
+  if (live.filter(same).length >= (project.group_pick ?? 1)) throw new GroupSignupError("limit");
 }
 
 /** 사용할 저장소. 운영에서 Supabase 설정이 없으면 null (페이지는 '준비 중'을 보여 준다) */

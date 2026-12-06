@@ -192,6 +192,7 @@ const MAIL_TONE: Record<MailLogEntry["kind"], string> = {
   extra: "bg-[#f0e8ff] text-[#4f30b8]",
   declined: "bg-[#fff5e4] text-[#865510]",
   cancelled: "bg-[#fdecec] text-[#b33d3d]",
+  group: "bg-[#edf8f1] text-[#1d6a45]",
 };
 
 const DETAIL_INPUT = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";

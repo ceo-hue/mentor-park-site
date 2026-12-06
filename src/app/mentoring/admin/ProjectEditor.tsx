@@ -1,9 +1,10 @@
 "use client";
 
 import { useActionState, useRef, useState, useTransition } from "react";
-import type { RosterEntry, SessionPlan } from "@/lib/mentoring/config";
+import type { GroupMode, ProjectGroup, ProjectMentor, RosterEntry, SessionPlan } from "@/lib/mentoring/config";
 import { DEFAULT_MAIL, MAIL_KINDS, MAIL_VARS, mailTextFor, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
 import { previewMailText, saveMailText, saveProjectInfo, saveRoster, type FormState } from "../actions";
+import { CrewForm, GroupsForm } from "./GroupEditor";
 
 type Props = {
   id: string;
@@ -18,6 +19,13 @@ type Props = {
   bookedEmails: string[];
   /** 도구 모음 안에서 바로 펼친 채로 보인다 */
   embedded?: boolean;
+  oneOnOne: boolean;
+  groupMode: GroupMode | null;
+  groups: ProjectGroup[];
+  groupPick: number;
+  crew: ProjectMentor[];
+  /** 그룹별 확정 신청 수 */
+  groupTaken: Record<string, number>;
 };
 
 const INPUT = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
@@ -32,7 +40,7 @@ const FIELDS: { key: keyof MailText; label: string; rows?: number }[] = [
 /** 멘토 관리: 프로젝트 정보와 메일 문구를 고친다 (디자인은 그대로, 글만 바뀐다) */
 export function ProjectEditor(props: Props) {
   const [open, setOpen] = useState(Boolean(props.embedded));
-  const [tab, setTab] = useState<"info" | "roster" | "mail">("info");
+  const [tab, setTab] = useState<"info" | "roster" | "crew" | "groups" | "mail">("info");
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 text-xs font-bold hover:border-planet-ink hover:text-planet-ink">
@@ -48,6 +56,8 @@ export function ProjectEditor(props: Props) {
             [
               ["info", "프로젝트 정보"],
               ["roster", `참가자 명단 (${props.roster.length})`],
+              ["crew", `멘토진 (${props.crew.length})`],
+              ["groups", props.groupMode ? `그룹 (${props.groups.length})` : "운영 방식·그룹"],
               ["mail", "메일 문구"],
             ] as const
           ).map(([k, label]) => (
@@ -67,12 +77,22 @@ export function ProjectEditor(props: Props) {
           </button>
         )}
       </div>
-      {tab === "info" ? <InfoForm {...props} /> : tab === "roster" ? <RosterForm {...props} /> : <MailForm {...props} />}
+      {tab === "info" ? (
+        <InfoForm {...props} />
+      ) : tab === "roster" ? (
+        <RosterForm {...props} />
+      ) : tab === "crew" ? (
+        <CrewForm id={props.id} crew={props.crew} />
+      ) : tab === "groups" ? (
+        <GroupsForm id={props.id} oneOnOne={props.oneOnOne} groupMode={props.groupMode} groups={props.groups} groupPick={props.groupPick} crew={props.crew} taken={props.groupTaken} />
+      ) : (
+        <MailForm {...props} />
+      )}
     </div>
   );
 }
 
-function InfoForm({ id, name, sessions, intro, plan, instant }: Props) {
+function InfoForm({ id, name, sessions, intro, plan, instant, oneOnOne }: Props) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveProjectInfo, {});
   const [, start] = useTransition();
   return (
@@ -94,6 +114,8 @@ function InfoForm({ id, name, sessions, intro, plan, instant }: Props) {
         소개 문구
         <textarea name="intro" defaultValue={intro} rows={6} maxLength={2000} className={INPUT} placeholder="운영 기관 인사, 프로그램 목적, 회차별 일정 등" />
       </label>
+      {oneOnOne && (
+      <>
       <div>
         <p className="text-xs font-bold">회차 계획 (팀당 {sessions}회차)</p>
         <div className="mt-1 grid gap-2">
@@ -119,6 +141,8 @@ function InfoForm({ id, name, sessions, intro, plan, instant }: Props) {
         <input type="checkbox" name="instant" defaultChecked={instant} className="size-4 accent-planet-ink" />
         신청하면 바로 확정 (멘토 확인 없이)
       </label>
+      </>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" disabled={pending} className="rounded-full bg-ink px-5 py-2 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">
           {pending ? "저장 중…" : "프로젝트 정보 저장"}

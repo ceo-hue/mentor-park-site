@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
 import { availabilityKey, availabilitySettings, type AvailabilityChange, type AvailabilitySettings } from "@/lib/mentoring/availability";
-import { allowsMeetingMode, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, safeMeetingLink, MAX_PROPOSAL_OPTIONS, MAX_PROJECT_SESSIONS, teamKey, type Booking, type MailLogEntry, type Project, type ProposalOption } from "@/lib/mentoring/config";
+import { allowsMeetingMode, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, safeMeetingLink, MAX_PROPOSAL_OPTIONS, MAX_PROJECT_SESSIONS, teamKey, type Booking, type GroupMode, type MailLogEntry, type Project, type ProposalOption } from "@/lib/mentoring/config";
 import { buildInvite, previewMail, mailDecision, mailEnabled, mailExtra, mailInvite, mailNewProposal, mailNewRequest, mailProposalDeclined, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
 import QRCode from "qrcode";
 import { DEFAULT_MAIL, MAIL_KINDS, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
@@ -477,19 +477,27 @@ export async function createProject(_prev: FormState, form: FormData): Promise<F
   const store = getStore();
   if (!store) return { error: "예약 저장소가 연결되지 않았습니다." };
   const name = str(form, "name", 60);
-  const sessions = Number(form.get("sessions"));
+  // 운영 방식: one = 1:1 회차 예약, group = 그룹 멘토링, both = 둘 다
+  const method = str(form, "method", 10) || "one";
+  const oneOnOne = method !== "group";
+  const groupMode: GroupMode | null = method === "one" ? null : str(form, "group_mode", 10) === "session" ? "session" : "team";
+  const sessions = oneOnOne ? Number(form.get("sessions")) : 1;
   const password = String(form.get("password") ?? "");
   if (!name) return { error: "프로젝트 이름을 입력해 주세요." };
   if (!Number.isInteger(sessions) || sessions < 1 || sessions > MAX_PROJECT_SESSIONS) return { error: `팀당 회차는 1~${MAX_PROJECT_SESSIONS}회로 정해 주세요.` };
+  // 그룹은 그룹 A 하나로 시작한다 (정원은 프로젝트 설정 → 그룹에서 바꾼다)
+  const groupFields = groupMode
+    ? { one_on_one: oneOnOne, group_mode: groupMode, groups: [{ id: `g${Date.now().toString(36)}`, name: "그룹 A", capacity: 10, mentors: [] }], group_pick: 1 }
+    : {};
   if (password.length < SCHEDULE_PASSWORD_MIN_LENGTH || password.length > SCHEDULE_PASSWORD_MAX_LENGTH) {
     return { error: `시트 비밀번호를 ${SCHEDULE_PASSWORD_MIN_LENGTH}자 이상으로 정해 주세요.` };
   }
   try {
     const count = (await store.listProjects(mentor.slug)).length;
-    await store.createProject({ mentor: mentor.slug, name, sessions, color: count, password_hash: await hashSchedulePassword(password), mail_password: sealSheetPassword(password, true) });
+    await store.createProject({ mentor: mentor.slug, name, sessions, color: count, password_hash: await hashSchedulePassword(password), mail_password: sealSheetPassword(password, true), ...groupFields });
   } catch (e) {
     console.error(e);
-    return { error: "프로젝트를 만들지 못했습니다. 잠시 후 다시 시도해 주세요." };
+    return { error: groupMode ? "프로젝트를 만들지 못했습니다. 그룹 멘토링은 Supabase에서 mentor_group_mentoring.sql을 먼저 실행해야 합니다." : "프로젝트를 만들지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
   revalidateMentoring();
   return { ok: true };
@@ -755,7 +763,9 @@ export async function saveProjectInfo(_prev: FormState, form: FormData): Promise
     if (from && until && from > until) return { error: `${no}회차 시작일이 끝나는 날보다 늦습니다.` };
     plan.push({ no, title, mode, ...(from ? { from } : {}), ...(until ? { until } : {}) });
   }
-  await store.updateProject(project.id, { name, intro, plan: plan.length ? plan : null, instant: form.get("instant") === "on" }, scope);
+  // 그룹 멘토링만 하는 프로젝트는 회차 계획 칸이 없다: 저장된 계획은 그대로 둔다
+  const oneOnOne = project.one_on_one !== false;
+  await store.updateProject(project.id, oneOnOne ? { name, intro, plan: plan.length ? plan : null, instant: form.get("instant") === "on" } : { name, intro }, scope);
   revalidateMentoring();
   return { ok: true };
 }

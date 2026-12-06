@@ -1,4 +1,5 @@
-import { teamKey, todayKST, type Booking, type Project } from "@/lib/mentoring/config";
+import { GROUP_MODE_LABEL, groupWhen, hasGroups, hasOneOnOne, teamKey, todayKST, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
+import { GroupBoard, type BoardGroup } from "./GroupBoard";
 import { projectTone } from "@/lib/mentoring/palette";
 import { setProjectStatus } from "../actions";
 import { projectParticipants } from "@/lib/mentoring/participants";
@@ -15,7 +16,7 @@ import { mailEnabled } from "@/lib/mentoring/mail";
 import { findMentor } from "@/content/mentors";
 
 /** 프로젝트별 팀 진행 현황: 팀마다 회차를 칸으로 보여 주고, 멘토가 진행 완료를 체크한다 */
-export function ProjectsPanel({ mentor, mentorName, projects, bookings }: { mentor: string; mentorName: string; projects: Project[]; bookings: Booking[] }) {
+export function ProjectsPanel({ mentor, mentorName, projects, bookings, groupSignups }: { mentor: string; mentorName: string; projects: Project[]; bookings: Booking[]; groupSignups: GroupSignup[] }) {
   return (
     <section id="projects" aria-labelledby="projects-heading" className="scroll-mt-24">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -31,7 +32,7 @@ export function ProjectsPanel({ mentor, mentorName, projects, bookings }: { ment
       ) : (
         <div className="mt-3 grid gap-3">
           {projects.map((x) => (
-            <ProjectCard key={x.id} project={x} mentorName={mentorName} bookings={bookings.filter((b) => b.project === x.id)} />
+            <ProjectCard key={x.id} project={x} mentorName={mentorName} bookings={bookings.filter((b) => b.project === x.id)} signups={groupSignups.filter((s) => s.project === x.id && s.status === "confirmed")} />
           ))}
         </div>
       )}
@@ -39,7 +40,7 @@ export function ProjectsPanel({ mentor, mentorName, projects, bookings }: { ment
   );
 }
 
-function ProjectCard({ project, mentorName, bookings }: { project: Project; mentorName: string; bookings: Booking[] }) {
+function ProjectCard({ project, mentorName, bookings, signups }: { project: Project; mentorName: string; bookings: Booking[]; signups: GroupSignup[] }) {
   const tone = projectTone(project.color);
   const done = project.status === "completed";
   const participants = projectParticipants(project, bookings);
@@ -47,32 +48,60 @@ function ProjectCard({ project, mentorName, bookings }: { project: Project; ment
   const total = participants.length * project.sessions;
   const finished = participants.reduce((count, person) => count + person.rounds.filter((round) => round.session_done).length, 0);
   const ready = mailEnabled();
-  const percent = total ? Math.round((finished / total) * 100) : 0;
   const sheet = `/mentoring/mentors/${project.mentor}?sheet=p-${project.id}`;
   const mentorEmail = findMentor(project.mentor)?.email ?? "";
   // 비밀번호를 바꿀 때마다 함께 저장하므로 지금 비밀번호와 같다 (메일을 보낼 때 서버가 한 번 더 확인)
   const sheetPassword = readSheetPassword(project);
   const mailPassword = sheetPassword.inMail ? (sheetPassword.password ?? "") : "";
   const managers = (project.managers ?? []).map((m) => ({ name: m.name, title: m.title ?? "", org: m.org ?? "", email: m.email, path: reportPath(project, m) }));
+  // 그룹 멘토링
+  const oneOnOne = hasOneOnOne(project);
+  const grouped = hasGroups(project);
+  const crew = new Map((project.crew ?? []).map((c) => [c.id, c]));
+  const board: BoardGroup[] = (project.groups ?? []).map((g) => ({
+    id: g.id,
+    name: g.name,
+    capacity: g.capacity,
+    when: project.group_mode === "session" ? groupWhen(g) : g.mode ? (g.mode === "remote" ? "비대면" : "대면") : "",
+    place: g.place ?? "",
+    note: g.note ?? "",
+    mentors: g.mentors.map((id) => crew.get(id)?.name).filter((n): n is string => Boolean(n)),
+    members: signups
+      .filter((s) => s.group_id === g.id)
+      .map((s) => ({ id: s.id, name: s.name, company: s.company, item: s.item, email: s.email, phone: s.phone, mailed: Boolean(s.mail_log?.length) })),
+  }));
+  const groupCap = board.reduce((n, g) => n + g.capacity, 0);
+  const groupTaken = Object.fromEntries(board.map((g) => [g.id, g.members.length]));
+  const joinedKeys = new Set(signups.map((s) => teamKey(s.email)));
+  const waiting = (project.roster ?? []).filter((r) => !joinedKeys.has(teamKey(r.email))).map((r) => r.name);
+  const barLabel = oneOnOne ? "회차 진행" : "그룹 신청";
+  const barDone = oneOnOne ? finished : signups.length;
+  const barTotal = oneOnOne ? total : groupCap;
+  const barPercent = barTotal ? Math.round((barDone / barTotal) * 100) : 0;
 
   return (
     <details className={`motion-surface group/project overflow-hidden border-t-4 ${tone.line}`}>
       <summary className="flex list-none cursor-pointer flex-wrap items-center justify-between gap-3 p-4 hover:bg-sky-0 sm:px-5 [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           <span className={`max-w-full rounded-full ${tone.solid} px-3 py-1 text-sm font-black wrap-anywhere text-white`}>{project.name}</span>
-          <span className="rounded-full border border-ink/10 bg-white px-2.5 py-0.5 text-xs font-bold">팀당 {project.sessions}회차</span>
+          {oneOnOne && <span className="rounded-full border border-ink/10 bg-white px-2.5 py-0.5 text-xs font-bold">팀당 {project.sessions}회차</span>}
+          {grouped && (
+            <span className="rounded-full border border-planet/30 bg-sky-0 px-2.5 py-0.5 text-xs font-bold text-planet-ink">
+              그룹 {board.length}개 · {GROUP_MODE_LABEL[project.group_mode!]}
+            </span>
+          )}
           <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${done ? "bg-[#e7f6ee] text-[#1d7a4a]" : "bg-sky-1 text-planet-ink"}`}>{done ? "완료" : "진행 중"}</span>
         </span>
         <span className="flex items-center gap-3">
           <span className="block w-32 sm:w-40">
             <span className="flex justify-between text-[11px] font-bold text-mute">
-              <span>회차 진행</span>
+              <span>{barLabel}</span>
               <span className="tabular-nums">
-                {finished}/{total} · {percent}%
+                {barDone}/{barTotal} · {barPercent}%
               </span>
             </span>
             <span className="mt-1 block h-2 overflow-hidden rounded-full bg-sky-1" aria-hidden="true">
-              <span className={`block h-full ${tone.solid}`} style={{ width: `${percent}%` }} />
+              <span className={`block h-full ${tone.solid}`} style={{ width: `${barPercent}%` }} />
             </span>
           </span>
           <span aria-hidden="true" className="text-base text-mute transition-transform group-open/project:rotate-180">⌄</span>
@@ -81,7 +110,7 @@ function ProjectCard({ project, mentorName, bookings }: { project: Project; ment
 
       <div className="border-t border-ink/10 bg-white/60 p-4 sm:px-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-black">참가자 · 회차 진행</h3>
+          <h3 className="text-sm font-black">{oneOnOne ? "참가자 · 회차 진행" : "그룹 멘토링"}</h3>
           <form action={setProjectStatus}>
             <input type="hidden" name="id" value={project.id} />
             <input type="hidden" name="status" value={done ? "active" : "completed"} />
@@ -90,11 +119,18 @@ function ProjectCard({ project, mentorName, bookings }: { project: Project; ment
             </button>
           </form>
         </div>
-        {participants.length === 0 ? (
-          <p className="text-sm text-mute">아직 등록된 참가자가 없습니다. 프로젝트 설정에서 참가자 명단을 등록해 주세요.</p>
-        ) : (
-          <ParticipantCards project={{ id: project.id, name: project.name, sessions: project.sessions, status: project.status }} participants={participants} today={todayKST()} mailReady={ready} />
+        {oneOnOne &&
+          (participants.length === 0 ? (
+            <p className="text-sm text-mute">아직 등록된 참가자가 없습니다. 프로젝트 설정에서 참가자 명단을 등록해 주세요.</p>
+          ) : (
+            <ParticipantCards project={{ id: project.id, name: project.name, sessions: project.sessions, status: project.status }} participants={participants} today={todayKST()} mailReady={ready} />
+          ))}
+        {grouped && (
+          <div className={oneOnOne ? "mt-4 border-t border-ink/10 pt-3" : ""}>
+            <GroupBoard projectId={project.id} modeLabel={GROUP_MODE_LABEL[project.group_mode!]} groups={board} roster={(project.roster ?? []).map((r) => r.name)} waiting={waiting} mailReady={ready} done={done} title={oneOnOne} />
+          </div>
         )}
+        {!oneOnOne && !grouped && <p className="text-sm text-mute">프로젝트 설정 → 운영 방식·그룹에서 그룹을 만들어 주세요.</p>}
         <div className="mt-3 border-t border-ink/10 pt-3">
           <ProjectTools
             tools={[
@@ -140,7 +176,7 @@ function ProjectCard({ project, mentorName, bookings }: { project: Project; ment
                 id: "settings",
                 label: "프로젝트 설정",
                 icon: "✎",
-                hint: "프로젝트 정보, 참가자 명단, 메일 문구를 고칩니다.",
+                hint: "프로젝트 정보, 참가자 명단, 멘토진, 운영 방식·그룹, 메일 문구를 고칩니다.",
                 node: (
                   <ProjectEditor
                     embedded
@@ -153,6 +189,12 @@ function ProjectCard({ project, mentorName, bookings }: { project: Project; ment
                     mail={project.mail ?? {}}
                     roster={project.roster ?? []}
                     bookedEmails={participants.filter((person) => person.rounds.length > 0).map((person) => person.email)}
+                    oneOnOne={oneOnOne}
+                    groupMode={project.group_mode ?? null}
+                    groups={project.groups ?? []}
+                    groupPick={project.group_pick ?? 1}
+                    crew={project.crew ?? []}
+                    groupTaken={groupTaken}
                   />
                 ),
               },

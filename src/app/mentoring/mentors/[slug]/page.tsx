@@ -8,6 +8,10 @@ import { SheetTabs, type SheetInfo } from "../SheetTabs";
 import { ScheduleSheet } from "../../ScheduleSheet";
 import { getStore } from "@/lib/mentoring/store";
 import { PROFILE_TONE, projectTone } from "@/lib/mentoring/palette";
+import { hasGroups, hasOneOnOne, type Project } from "@/lib/mentoring/config";
+
+/** 시트 탭·머리띠에 쓰는 진행 방식: "팀당 3회차", "그룹 멘토링", "팀당 3회차 · 그룹" */
+const formatLabel = (p: Project) => [hasOneOnOne(p) ? `팀당 ${p.sessions}회차` : "", hasGroups(p) ? (hasOneOnOne(p) ? "그룹" : "그룹 멘토링") : ""].filter(Boolean).join(" · ") || `팀당 ${p.sessions}회차`;
 
 // 프로젝트 시트는 예약 상태가 바로 보여야 하므로 매번 새로 그린다.
 // 일반 '멘토링 일정' 시트는 멘토 전용 전체 보기로 바뀌어 멘티 화면에는 없다.
@@ -32,7 +36,7 @@ export default async function MentorProfilePage({
   const projects = store ? await store.listProjects(m.slug) : [];
   const sheets: SheetInfo[] = [
     { id: "profile", label: "프로필", en: "PROFILE", tone: PROFILE_TONE },
-    ...projects.map((x) => ({ id: `p-${x.id}`, label: x.name, en: `${x.sessions}회차`, tone: projectTone(x.color), done: x.status === "completed" })),
+    ...projects.map((x) => ({ id: `p-${x.id}`, label: x.name, en: hasOneOnOne(x) ? `${x.sessions}회차` : "GROUP", tone: projectTone(x.color), done: x.status === "completed" })),
   ];
   const requested = (await searchParams).sheet;
   const sheet = sheets.find((s) => s.id === requested && s.id !== "profile")?.id ?? "profile";
@@ -61,7 +65,7 @@ export default async function MentorProfilePage({
             <span className="relative">
               {project && (
                 <span className={`mb-1 inline-flex items-center gap-1.5 rounded-full ${tone.solid} px-3 py-1 text-xs font-black text-white`}>
-                  PROJECT · {project.name} · 팀당 {project.sessions}회차
+                  PROJECT · {project.name} · {formatLabel(project)}
                 </span>
               )}
               <span aria-hidden="true" className="block font-display text-[clamp(2.75rem,7vw,5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">{project ? "PROJECT" : "SCHEDULE"}</span>
@@ -71,7 +75,7 @@ export default async function MentorProfilePage({
               <img src={m.photo} alt="" width={600} height={800} className="h-12 w-9 rounded-lg object-cover" />
               <span>
                 <b className="block text-sm">{m.name} 멘토</b>
-                <span className="text-[11px] font-semibold text-mute">{project ? `${project.name} 일정` : "멘토링 일정"} · 1시간 단위</span>
+                <span className="text-[11px] font-semibold text-mute">{project ? `${project.name} 일정` : "멘토링 일정"} · {project && !hasOneOnOne(project) ? "그룹 멘토링" : "1시간 단위"}</span>
               </span>
             </span>
           </div>

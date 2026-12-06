@@ -315,6 +315,38 @@ export function mailExtra(b: Booking, subject: string, message: string, url: str
   return send(b.email, subject, wrap(b, body, { title: "멘토링 추가 안내", sub: `${m.name} 멘토 · ${dateLabel(b.date)}` }), [], m.email).then(sentSubject(subject));
 }
 
+/** 그룹 멘토링 신청 확정 → 멘티에게 (신청한 그룹 카드: 일정·장소·담당 멘토) */
+export function mailGroupJoined(args: {
+  mentor: string;
+  to: string;
+  name: string;
+  projectName: string;
+  groupMode: "session" | "team";
+  groups: { name: string; when: string; mode?: "in_person" | "remote"; place?: string; note?: string; mentors: string[] }[];
+}): Promise<string | false> {
+  const row = (k: string, v: string) =>
+    `<tr><td style="padding:5px 0;width:74px;font-size:13px;color:#56607a;vertical-align:top">${k}</td><td style="padding:5px 0;font-size:14px;font-weight:700;color:#0a0f1c">${v}</td></tr>`;
+  const isLink = (s: string) => /^https?:\/\//i.test(s);
+  const cards = args.groups
+    .map(
+      (g) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px;border:1px solid #e3e9f6;border-radius:16px;background:#f8faff"><tr><td style="padding:12px 18px">
+        <p style="margin:0 0 4px">${chip(g.name, "ink")}${g.mode ? ` ${chip(meetingModeLabel(g.mode), g.mode)}` : ""}</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          ${g.when ? row("일정", esc(g.when)) : ""}
+          ${g.place ? row(isLink(g.place) ? "접속" : "장소", isLink(g.place) ? `<a href="${esc(g.place)}" style="color:#215a98">${esc(g.place)}</a>` : esc(g.place)) : ""}
+          ${g.mentors.length ? row("담당 멘토", esc(g.mentors.join(", "))) : ""}
+          ${g.note ? row("안내", `<span style="white-space:pre-wrap;font-weight:600">${esc(g.note)}</span>`) : ""}
+        </table></td></tr></table>`
+    )
+    .join("");
+  const subject = `[온에어플래닛] ${args.projectName} 그룹 멘토링 신청이 확정되었습니다`;
+  const body = `<p style="margin:0;font-size:17px;font-weight:800">${esc(args.name)} 대표님, 안녕하세요.</p>
+    <p style="margin:12px 0 0;color:#33405a">${esc(args.projectName)} 그룹 멘토링 신청이 확정되었습니다. ${args.groupMode === "team" ? "프로젝트 동안 아래 그룹으로 함께합니다." : "아래 일정에 맞춰 참석해 주세요."}</p>
+    ${sectionLabel(args.groupMode === "team" ? "배정된 그룹" : "신청한 그룹")}${cards}
+    <p style="margin:18px 0 0;font-size:13px;color:#56607a">일정 변경이나 취소가 필요하면 이 메일에 회신해 주세요.</p>`;
+  return send(args.to, subject, wrap(args, body, { title: "그룹 멘토링 신청 확정", sub: args.projectName }), [], mentorOf(args).email).then(sentSubject(subject));
+}
+
 const optionList = (p: Proposal) =>
   `${sectionLabel("제안한 시간")}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${p.options
     .map(

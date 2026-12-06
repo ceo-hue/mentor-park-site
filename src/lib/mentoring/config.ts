@@ -78,7 +78,7 @@ export type Booking = {
 };
 
 /** 멘티에게 보낸 메일 한 통의 기록 */
-export type MailLogKind = "received" | "confirmed" | "declined" | "cancelled" | "updated" | "extra";
+export type MailLogKind = "received" | "confirmed" | "declined" | "cancelled" | "updated" | "extra" | "group";
 export type MailLogEntry = { at: string; kind: MailLogKind; subject: string; note?: string };
 export const MAIL_LOG_LABEL: Record<MailLogKind, string> = {
   received: "신청 접수 안내",
@@ -87,6 +87,7 @@ export const MAIL_LOG_LABEL: Record<MailLogKind, string> = {
   cancelled: "예약 취소 안내",
   updated: "일정 최종 확인 안내",
   extra: "추가 안내",
+  group: "그룹 신청 확정 안내",
 };
 
 /** 멘토링 프로젝트: 팀마다 정해진 회차를 진행하고, 멘토가 끝나면 완료한다 */
@@ -118,7 +119,77 @@ export type Project = {
   managers?: ProjectManager[] | null;
   /** 안내 메일에 넣을 시트 비밀번호 (서버 비밀값으로 암호화, 서버 전용). 없으면 메일에 넣지 않는다 */
   mail_password?: string | null;
+  /** 1:1 회차 예약도 받는지 (false면 그룹 멘토링만). 예전 프로젝트는 null = 받음 */
+  one_on_one?: boolean | null;
+  /** 그룹 방식. null이면 그룹 멘토링 없음 */
+  group_mode?: GroupMode | null;
+  groups?: ProjectGroup[] | null;
+  /** 한 사람이 신청할 수 있는 그룹 수 (기본 1) */
+  group_pick?: number | null;
+  /** 프로젝트 멘토진: 그룹마다 이 중에서 담당 멘토를 배정한다 */
+  crew?: ProjectMentor[] | null;
 };
+
+/* ---------- 그룹 멘토링 ---------- */
+
+/** session: 그룹마다 날짜·시간이 정해진 한 번의 모임 / team: 프로젝트 내내 같은 팀으로 진행 */
+export type GroupMode = "session" | "team";
+export const GROUP_MODE_LABEL: Record<GroupMode, string> = { session: "세션형", team: "팀형" };
+export const GROUP_MODE_HINT: Record<GroupMode, string> = {
+  session: "그룹마다 날짜·시간·장소가 정해진 모임입니다. 참가자는 원하는 시간대 그룹을 고릅니다.",
+  team: "프로젝트 내내 같은 그룹으로 진행합니다. 참가자는 들어갈 팀을 고릅니다.",
+};
+export const isGroupMode = (v: unknown): v is GroupMode => v === "session" || v === "team";
+export const MAX_GROUPS = 30;
+export const MAX_GROUP_CAPACITY = 200;
+export type ProjectMentor = { id: string; name: string; org?: string; email?: string; phone?: string };
+export type ProjectGroup = {
+  id: string;
+  /** 예: 그룹 A */
+  name: string;
+  /** 정원 */
+  capacity: number;
+  /** 담당 멘토 (프로젝트 멘토진 id) */
+  mentors: string[];
+  /** 세션형: 날짜 YYYY-MM-DD, 시각 HH:MM */
+  date?: string;
+  start?: string;
+  end?: string;
+  mode?: MeetingMode;
+  /** 대면 장소 또는 비대면 접속 링크 */
+  place?: string;
+  /** 참가자에게 보일 안내 (주제·준비물 등) */
+  note?: string;
+};
+export type GroupSignupStatus = "confirmed" | "cancelled";
+export type GroupSignup = {
+  id: string;
+  token: string;
+  mentor: string;
+  project: string;
+  group_id: string;
+  name: string;
+  email: string;
+  phone: string;
+  company: string;
+  item: string;
+  status: GroupSignupStatus;
+  mail_log?: MailLogEntry[] | null;
+  created_at: string;
+  cancelled_at?: string | null;
+};
+/** 프로젝트가 그룹 멘토링을 쓰는지 */
+export const hasGroups = (p: Pick<Project, "group_mode" | "groups">) => Boolean(p.group_mode && p.groups?.length);
+/** 프로젝트가 1:1 회차 예약을 받는지 */
+export const hasOneOnOne = (p: Pick<Project, "one_on_one">) => p.one_on_one !== false;
+/** 그룹 일정 한 줄: "12월 8일 (화) 14:00~16:00 · 대면" */
+export function groupWhen(g: Pick<ProjectGroup, "date" | "start" | "end" | "mode">) {
+  const time = g.start ? `${g.start}${g.end ? `~${g.end}` : ""}` : "";
+  return [g.date ? dateLabel(g.date) : "", time, g.mode ? MEETING_MODE_LABEL[g.mode] : ""].filter(Boolean).join(" · ").replace(/ · (\d)/, " $1");
+}
+/** 다음 그룹 이름: 그룹 A, 그룹 B … Z 다음은 그룹 27 */
+export const nextGroupName = (count: number) => `그룹 ${count < 26 ? String.fromCharCode(65 + count) : count + 1}`;
+
 export type ProjectManager = { name: string; email: string; org?: string; title?: string; key: string };
 /** 담당자 부르는 말: 이름 + 직책 + 님 (직책이 없으면 이름 + 님). 예: 양효정 팀장님 */
 export const managerCall = (m: { name: string; title?: string | null }) => `${m.name}${m.title ? ` ${m.title}` : ""}님`;

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { findMentor } from "@/content/mentors";
-import { dateLabel, managerCall, slotLabel } from "@/lib/mentoring/config";
+import { dateLabel, GROUP_MODE_LABEL, groupWhen, hasGroups, hasOneOnOne, managerCall, slotLabel } from "@/lib/mentoring/config";
+import { getStore } from "@/lib/mentoring/store";
 import { buildReport, percent, reportAccess, SESSION_STATE_LABEL, type ReportSession } from "@/lib/mentoring/report";
 import { PrintButton } from "./PrintButton";
 
@@ -26,6 +27,20 @@ export default async function ProjectReportPage({ params }: { params: Promise<{ 
   const report = buildReport(access.project, access.bookings);
   const mentor = findMentor(report.mentor);
   const { totals } = report;
+  // 그룹 멘토링: 그룹별 정원·신청자·담당 멘토 (연락처는 넣지 않는다)
+  const p = access.project;
+  const oneOnOne = hasOneOnOne(p);
+  const signups = hasGroups(p) ? ((await getStore()?.listGroupSignups(p.mentor)) ?? []).filter((s) => s.project === p.id && s.status === "confirmed") : [];
+  const crew = new Map((p.crew ?? []).map((c) => [c.id, c]));
+  const groups = hasGroups(p)
+    ? p.groups!.map((g) => ({
+        ...g,
+        when: p.group_mode === "session" ? groupWhen(g) : "",
+        mentorNames: g.mentors.map((id) => crew.get(id)).filter(Boolean).map((c) => `${c!.name}${c!.org ? ` (${c!.org})` : ""}`),
+        members: signups.filter((s) => s.group_id === g.id),
+      }))
+    : [];
+  const groupCap = groups.reduce((n, g) => n + g.capacity, 0);
   const asOf = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
   const stats = [
     { label: "참가 팀", value: `${totals.teams}팀`, sub: `${totals.started}팀 신청 시작` },
@@ -51,11 +66,13 @@ export default async function ProjectReportPage({ params }: { params: Promise<{ 
           <p className="motion-kicker">멘토링 진행 현황</p>
           <h1 className="mt-1 text-2xl font-black tracking-tight md:text-3xl">{report.name}</h1>
           <p className="mt-2 text-sm text-mute">
-            {mentor ? `${mentor.name} 멘토 · ` : ""}팀당 {report.sessions}회차 · {report.status === "completed" ? "프로젝트 완료" : "진행 중"}
+            {mentor ? `${mentor.name} 멘토 · ` : ""}
+            {[oneOnOne ? `팀당 ${report.sessions}회차` : "", groups.length ? `그룹 멘토링 ${groups.length}개 그룹` : ""].filter(Boolean).join(" · ")} · {report.status === "completed" ? "프로젝트 완료" : "진행 중"}
             <span className="ml-2 whitespace-nowrap font-semibold">{asOf} 기준</span>
           </p>
           {access.manager && <p className="mt-1 text-xs text-mute">{[access.manager.org, managerCall(access.manager)].filter(Boolean).join(" · ")}께 공유된 화면입니다.</p>}
 
+          {oneOnOne && (<>
           <dl className="mt-5 grid grid-cols-2 gap-2 md:grid-cols-4">
             {stats.map((s) => (
               <div key={s.label} className="rounded-2xl border border-ink/10 bg-white px-4 py-3">
@@ -95,9 +112,65 @@ export default async function ProjectReportPage({ params }: { params: Promise<{ 
               })}
             </ul>
           )}
+          </>)}
+          {groups.length > 0 && (
+            <dl className="mt-5 grid grid-cols-2 gap-2 md:grid-cols-3">
+              <div className="rounded-2xl border border-ink/10 bg-white px-4 py-3">
+                <dt className="text-xs font-bold text-mute">그룹</dt>
+                <dd className="mt-1 text-2xl font-black tabular-nums">{groups.length}개</dd>
+                <dd className="text-xs font-semibold text-mute">{GROUP_MODE_LABEL[p.group_mode!]}</dd>
+              </div>
+              <div className="rounded-2xl border border-ink/10 bg-white px-4 py-3">
+                <dt className="text-xs font-bold text-mute">그룹 신청</dt>
+                <dd className="mt-1 text-2xl font-black tabular-nums">{percent(signups.length, groupCap)}%</dd>
+                <dd className="text-xs font-semibold tabular-nums text-mute">{signups.length} / {groupCap}명</dd>
+              </div>
+              <div className="rounded-2xl border border-ink/10 bg-white px-4 py-3">
+                <dt className="text-xs font-bold text-mute">마감된 그룹</dt>
+                <dd className="mt-1 text-2xl font-black tabular-nums">{groups.filter((g) => g.members.length >= g.capacity).length}개</dd>
+                <dd className="text-xs font-semibold text-mute">정원이 찬 그룹</dd>
+              </div>
+            </dl>
+          )}
         </div>
       </section>
 
+      {groups.length > 0 && (
+        <section aria-label="그룹별 현황" className="motion-surface mt-4 overflow-hidden">
+          <h2 className="border-b border-ink/10 px-5 py-3 text-base font-black md:px-7">그룹별 현황</h2>
+          <div className="grid gap-3 p-5 md:grid-cols-2 md:px-7 xl:grid-cols-3">
+            {groups.map((g) => (
+              <div key={g.id} className="rounded-2xl border border-ink/10 bg-white">
+                <div className="bg-sky-0 px-4 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <b>{g.name}</b>
+                    <span className="text-xs font-black tabular-nums text-planet-ink">{g.members.length}/{g.capacity}명</span>
+                  </div>
+                  {g.when && <p className="mt-0.5 text-xs font-semibold">{g.when}</p>}
+                  <p className="mt-0.5 text-xs text-mute">{g.mentorNames.length ? `담당 ${g.mentorNames.join(", ")}` : "담당 멘토 미배정"}</p>
+                </div>
+                {g.members.length === 0 ? (
+                  <p className="px-4 py-3 text-xs text-mute">아직 신청한 사람이 없습니다.</p>
+                ) : (
+                  <ol className="divide-y divide-ink/10 text-sm">
+                    {g.members.map((m, i) => (
+                      <li key={m.id} className="flex gap-2 px-4 py-2">
+                        <span className="w-5 font-mono text-xs text-mute">{i + 1}</span>
+                        <span>
+                          <b>{m.name}</b>
+                          {(m.company || m.item) && <span className="text-xs text-mute"> · {[m.company, m.item].filter(Boolean).join(" · ")}</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {oneOnOne && (
       <section aria-label="참가자별 현황" className="motion-surface mt-4 overflow-hidden">
         <h2 className="border-b border-ink/10 px-5 py-3 text-base font-black md:px-7">참가자별 현황</h2>
         {report.rows.length === 0 ? (
@@ -133,6 +206,7 @@ export default async function ProjectReportPage({ params }: { params: Promise<{ 
           </div>
         )}
       </section>
+      )}
       <p className="mt-3 text-center text-xs text-mute print:hidden">이 화면은 담당자에게만 공유된 링크입니다. 다른 사람과 공유하지 마세요.</p>
     </main>
   );

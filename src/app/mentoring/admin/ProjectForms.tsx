@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { MAX_PROJECT_SESSIONS, SCHEDULE_PASSWORD_MIN_LENGTH } from "@/lib/mentoring/config";
+import { GROUP_MODE_HINT, GROUP_MODE_LABEL, MAX_PROJECT_SESSIONS, SCHEDULE_PASSWORD_MIN_LENGTH, type GroupMode } from "@/lib/mentoring/config";
 import { createProject, resetProjectPassword, setPasswordInMail, type FormState } from "../actions";
 
 const INPUT = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-base outline-none focus:border-planet-ink";
@@ -21,6 +21,8 @@ function useKeepForm(fn: (prev: FormState, form: FormData) => Promise<FormState>
 export function CreateProjectForm({ mentor }: { mentor: string }) {
   const { state, pending, onSubmit } = useKeepForm(createProject);
   const [open, setOpen] = useState(false);
+  const [method, setMethod] = useState<"one" | "group" | "both">("one");
+  const [groupMode, setGroupMode] = useState<GroupMode>("session");
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white hover:bg-planet-ink">
@@ -31,15 +33,50 @@ export function CreateProjectForm({ mentor }: { mentor: string }) {
   return (
     <form onSubmit={onSubmit} className="rounded-2xl border border-ink/10 bg-white p-4">
       <input type="hidden" name="mentor" value={mentor} />
-      <div className="grid gap-3 md:grid-cols-[1.4fr_0.6fr_1fr]">
+      <fieldset>
+        <legend className="text-sm font-bold">운영 방식</legend>
+        <div className="mt-1.5 grid gap-2 sm:grid-cols-3">
+          {(
+            [
+              ["one", "1:1 회차 예약", "팀마다 회차별 시간을 골라 예약합니다."],
+              ["group", "그룹 멘토링", "그룹 A·B…를 만들고 정원만큼 신청을 받습니다."],
+              ["both", "둘 다", "1:1 회차 예약과 그룹 멘토링을 함께 운영합니다."],
+            ] as const
+          ).map(([value, label, hint]) => (
+            <label key={value} className={`cursor-pointer rounded-xl border px-3 py-2.5 ${method === value ? "border-ink bg-ink text-white" : "border-ink/15 bg-white hover:border-planet-ink"}`}>
+              <input type="radio" name="method" value={value} checked={method === value} onChange={() => setMethod(value)} className="sr-only" />
+              <b className="block text-sm">{label}</b>
+              <span className={`text-xs ${method === value ? "text-planet-soft" : "text-mute"}`}>{hint}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {method !== "one" && (
+        <fieldset className="mt-3">
+          <legend className="text-sm font-bold">그룹 방식</legend>
+          <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
+            {(["session", "team"] as const).map((value) => (
+              <label key={value} className={`cursor-pointer rounded-xl border px-3 py-2.5 ${groupMode === value ? "border-planet-ink bg-sky-1" : "border-ink/15 bg-white hover:border-planet-ink"}`}>
+                <input type="radio" name="group_mode" value={value} checked={groupMode === value} onChange={() => setGroupMode(value)} className="sr-only" />
+                <b className="block text-sm">{GROUP_MODE_LABEL[value]}</b>
+                <span className="text-xs text-mute">{GROUP_MODE_HINT[value]}</span>
+              </label>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-mute">만든 뒤 프로젝트 설정 → 그룹에서 그룹 수·정원·담당 멘토를 정합니다.</p>
+        </fieldset>
+      )}
+      <div className={`mt-3 grid gap-3 ${method === "group" ? "md:grid-cols-[1.4fr_1fr]" : "md:grid-cols-[1.4fr_0.6fr_1fr]"}`}>
         <label className="block text-sm font-bold">
           프로젝트 이름
           <input name="name" required maxLength={60} placeholder="예: IR DECK 멘토링 (○○센터)" className={INPUT} />
         </label>
-        <label className="block text-sm font-bold">
-          팀당 회차
-          <input name="sessions" type="number" required min={1} max={MAX_PROJECT_SESSIONS} defaultValue={3} className={INPUT} />
-        </label>
+        {method !== "group" && (
+          <label className="block text-sm font-bold">
+            팀당 회차
+            <input name="sessions" type="number" required min={1} max={MAX_PROJECT_SESSIONS} defaultValue={3} className={INPUT} />
+          </label>
+        )}
         <label className="block text-sm font-bold">
           시트 비밀번호
           <input name="password" type="password" required minLength={SCHEDULE_PASSWORD_MIN_LENGTH} autoComplete="new-password" className={INPUT} />

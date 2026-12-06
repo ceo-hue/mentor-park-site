@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getStore } from "@/lib/mentoring/store";
 import { adminEnabled, managementAccess } from "@/lib/mentoring/auth";
-import { todayKST, type MeetingDefaults } from "@/lib/mentoring/config";
+import { todayKST, type MeetingDefaults, hasGroups } from "@/lib/mentoring/config";
 import { managementLogout } from "../actions";
 import { LoginForm } from "./LoginForm";
 import { MeetingDefaultsForm } from "./MeetingDefaultsForm";
@@ -137,7 +137,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           requestedProposal={sp.proposal}
         />
         {view === "inquiries" && <MentoringInquiries key={`inquiries-${mentor.slug}`} inquiries={inquiries} />}
-        {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} />}
+        {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} groupSignups={projects.some(hasGroups) ? await store.listGroupSignups(mentor.slug) : []} />}
         {view === "contacts" && <ContactsPanel key={`contacts-${mentor.slug}`} mentor={mentor.slug} contacts={contacts} mailReady={mailEnabled()} offers={offers} mentorOptions={mentorLoginOptions} />}
         {view === "settings" && <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} defaults={defaults} />}
       </div>

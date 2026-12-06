@@ -1,7 +1,8 @@
 import type { Mentor } from "@/content/mentors";
 import { getStore, publicSlots } from "@/lib/mentoring/store";
 import { accessKey, hasScheduleAccess } from "@/lib/mentoring/access";
-import { teamKey, todayKST, type Project } from "@/lib/mentoring/config";
+import { groupWhen, hasGroups, hasOneOnOne, teamKey, todayKST, type Project } from "@/lib/mentoring/config";
+import { GroupSignup, type SheetGroup } from "./GroupSignup";
 import { BookingPanel } from "./BookingPanel";
 import { RosterBooking } from "./RosterBooking";
 import { AccessForm } from "./schedule/AccessForm";
@@ -18,12 +19,70 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
       <section className="rounded-3xl border border-ink/10 bg-white px-5 py-8 text-center sm:p-10">
         <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-mute">PROJECT COMPLETE</p>
         <h2 className="mt-2 text-2xl font-black tracking-tight">{project.name} 프로젝트가 완료되었습니다</h2>
-        <p className="mt-2 text-sm text-mute">팀당 {project.sessions}회차 멘토링을 모두 마쳤습니다. 함께해 주셔서 감사합니다.</p>
+        <p className="mt-2 text-sm text-mute">{hasOneOnOne(project) ? `팀당 ${project.sessions}회차 멘토링을` : "그룹 멘토링을"} 모두 마쳤습니다. 함께해 주셔서 감사합니다.</p>
       </section>
     );
   }
 
   if (store && unlocked) {
+    // 그룹 멘토링: 그룹을 골라 신청. 1:1 회차 예약도 받으면 그 아래에 이어서 보인다
+    let groupPart: React.ReactNode = null;
+    if (hasGroups(project)) {
+      const signups = (await store.listGroupSignups(mentor.slug)).filter((s) => s.project === project.id && s.status === "confirmed");
+      const crew = new Map((project.crew ?? []).map((c) => [c.id, c]));
+      const groups: SheetGroup[] = project.groups!.map((g) => ({
+        id: g.id,
+        name: g.name,
+        capacity: g.capacity,
+        taken: signups.filter((s) => s.group_id === g.id).length,
+        when: project.group_mode === "session" ? groupWhen(g) : "",
+        mode: g.mode,
+        place: g.place ?? "",
+        note: g.note ?? "",
+        mentors: g.mentors.map((id) => crew.get(id)).filter(Boolean).map((c) => `${c!.name}${c!.org ? ` (${c!.org})` : ""}`),
+      }));
+      const roster = project.roster?.length ? project.roster : null;
+      groupPart = (
+        <GroupSignup
+          key={`group-${project.id}`}
+          mentor={mentor.slug}
+          projectId={project.id}
+          projectName={project.name}
+          groupMode={project.group_mode!}
+          pick={project.group_pick ?? 1}
+          names={roster ? roster.map((r) => r.name) : null}
+          joined={roster ? roster.map((r) => signups.filter((s) => teamKey(s.email) === teamKey(r.email)).map((s) => s.group_id)) : []}
+          groups={groups}
+        />
+      );
+    }
+    if (!hasOneOnOne(project)) {
+      return (
+        <div className="space-y-4">
+          {project.intro && <p className="whitespace-pre-wrap rounded-3xl border border-ink/10 bg-white px-5 py-4 text-sm leading-relaxed text-mute sm:px-6">{project.intro}</p>}
+          {groupPart ?? (
+            <section className="rounded-3xl border border-ink/10 bg-white px-5 py-6 sm:p-8">
+              <h2 className="text-lg font-bold tracking-tight">아직 신청을 받고 있지 않습니다</h2>
+              <p className="mt-1.5 text-sm text-mute">멘토가 그룹을 열면 이곳에서 신청할 수 있습니다.</p>
+            </section>
+          )}
+        </div>
+      );
+    }
+    const oneOnOneHeading = groupPart ? (
+      <div className="flex items-center gap-3 pt-4">
+        <span className="h-px flex-1 bg-ink/10" />
+        <span className="rounded-full bg-ink px-4 py-1.5 text-xs font-black text-white">1:1 회차 멘토링 신청</span>
+        <span className="h-px flex-1 bg-ink/10" />
+      </div>
+    ) : null;
+    const groupHeading = groupPart ? (
+      <div className="flex items-center gap-3">
+        <span className="h-px flex-1 bg-ink/10" />
+        <span className="rounded-full bg-planet-ink px-4 py-1.5 text-xs font-black text-white">그룹 멘토링 신청</span>
+        <span className="h-px flex-1 bg-ink/10" />
+      </div>
+    ) : null;
     const [slots, { place }] = await Promise.all([publicSlots(store, mentor.slug, project?.id ?? null), store.getMeetingDefaults(mentor.slug)]);
 
     // 참가자 명단이 있는 프로젝트: 이름을 골라 회차별로 바로 신청 (연락처는 화면에 보내지 않는다)
@@ -35,6 +94,9 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
       return (
         <div className="space-y-4">
           {project.intro && <p className="whitespace-pre-wrap rounded-3xl border border-ink/10 bg-white px-5 py-4 text-sm leading-relaxed text-mute sm:px-6">{project.intro}</p>}
+          {groupHeading}
+          {groupPart}
+          {oneOnOneHeading}
           <RosterBooking
             key={project.id}
             mentor={mentor.slug}
@@ -52,6 +114,9 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
     const sessionNote = project ? `이 프로젝트는 팀당 ${project.sessions}회차입니다. 신청할 때마다 다음 회차로 자동 기록됩니다.` : "";
     return (
       <div className="space-y-4">
+        {groupHeading}
+        {groupPart}
+        {oneOnOneHeading}
         <BookingPanel key={`${mentor.slug}-${project?.id ?? ""}`} mentor={mentor.slug} mentorName={mentor.name} slots={slots} place={place} project={project?.id ?? ""} sessionNote={sessionNote} />
         <ProposalForm mentor={mentor.slug} mentorName={mentor.name} today={todayKST()} startOpen={!slots.some((s) => s.state === "open")} project={project?.id ?? ""} />
       </div>
