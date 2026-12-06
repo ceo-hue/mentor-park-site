@@ -99,13 +99,10 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     setPastDay(null);
     syncUrl({ m, date: null, proj: active.id, focus });
   };
-  const togglePast = () => {
-    if (!pastOpen) reveal.current = "past";
-    setPastOpen(!pastOpen);
-  };
+  // 지난 기록은 접고 펼치기만 한다. 화면은 스크롤하지 않는다
+  const togglePast = () => setPastOpen(!pastOpen);
   /** 지난 날짜를 누르면 그날 기록만 펼쳐 보고, 다시 누르면 그 달 전체로 돌아간다 */
   const pickPastDay = (date: string) => {
-    reveal.current = "past";
     setPastDay(pastDay === date ? null : date);
     setPastOpen(true);
   };
@@ -175,7 +172,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     const { top } = card.getBoundingClientRect();
     const headerBottom = document.getElementById("mentoring-site-header")?.getBoundingClientRect().bottom ?? 0;
     if (top < headerBottom || top > window.innerHeight - 220) card.scrollIntoView({ block: "start" });
-  }, [selected, focusKey, drawer, pastOpen, pastDay]);
+  }, [selected, focusKey, drawer]);
 
   const closeDay = () => {
     document.getElementById(`availability-day-${selected}`)?.focus();
