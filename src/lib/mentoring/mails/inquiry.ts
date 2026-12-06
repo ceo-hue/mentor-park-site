@@ -40,7 +40,7 @@ export function mailNewInquiry(q: InquiryMail, adminUrl: string) {
   return send(
     m.email,
     brandSubject(`새 ${inquiryLabel(q)} · ${q.organization ? `${q.organization} ` : ""}${q.name}`),
-    wrap(q, `${inquiryCard(q, true)}${button(adminUrl, "문의함에서 보기")}`, { type: "internal", word: "NEW INQUIRY", title: `새 ${inquiryLabel(q)}`, sub: `${q.organization ? `${q.organization} · ` : ""}${q.name}` }),
+    wrap(q, `${inquiryCard(q, true)}${button(adminUrl, "문의함에서 보기")}`, { type: "internal", word: "NEW INQUIRY", title: `새 ${inquiryLabel(q)}` }),
     [],
     q.email
   );

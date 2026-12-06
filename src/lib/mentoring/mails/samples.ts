@@ -33,7 +33,7 @@ export async function mailSamples(mentor: string, qrDataUrl: string): Promise<Ma
 
   // 안내형
   const invite = buildInvite({
-    mentor, to: "", name: "홍길동", org: "예시 스타트업", projectName: project.name, intro: "프로그램 참가 팀을 위한 1:1 멘토링 일정 신청 안내입니다.\n아래 신청 페이지에서 회차별로 원하는 시간을 골라 주세요.",
+    mentor, to: "", name: "홍길동", org: "예시 스타트업", projectName: project.name, intro: "이번 프로그램은 팀별 2회차 멘토링으로 진행됩니다.\n아래 신청 페이지에서 회차별로 원하는 시간을 골라 주세요.",
     sessions: [{ no: 1, mode: "in_person", title: "아이템 진단과 고객 정의", period: "12. 8. ~ 12. 12." }, { no: 2, mode: "remote", title: "IR 자료 점검", period: "12. 15. ~ 12. 19." }],
     url, password: "1234", qr: Buffer.from(""),
   });

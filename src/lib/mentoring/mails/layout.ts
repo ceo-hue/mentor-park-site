@@ -104,7 +104,7 @@ const mentorCard = (b: { mentor: string }) => {
       <tr>
         <td width="72" style="padding:${SPACE.l}px 0 ${SPACE.l}px ${BOX}px;vertical-align:middle"><img src="${site()}/mentoring/photo.jpg" width="52" height="68" alt="${esc(m.name)} 멘토" style="display:block;width:52px;height:68px;border-radius:8px;object-fit:cover;border:0" /></td>
         <td style="padding:${SPACE.l}px ${BOX}px ${SPACE.l}px ${SPACE.l}px;vertical-align:middle;${TYPE.small};color:${C.muted}">
-          <span style="${TYPE.caption};font-weight:800;color:${C.brand}">매칭 멘토</span><br/>
+          ${tag("YOUR MENTOR", 18)}<br/>
           <span style="${TYPE.heading};color:${C.ink}">${esc(m.name)} 멘토</span> <span style="color:${C.text}">· ${esc(m.title)}</span><br/>
           ${phone}<a href="mailto:${esc(m.email)}" style="color:${C.brand};text-decoration:none;font-weight:700">${esc(m.email)}</a>
         </td>
@@ -142,23 +142,36 @@ const footBand = (type: MailType, unsubscribe?: string) => `<tr><td style="${HOL
 const preheaderBlock = (s: string) =>
   s ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${C.page}">${esc(s)}${"&#8199;&#847;".repeat(40)}</div>` : "";
 
+/** 본문 제목: 위에 파란 작은 줄(프로젝트·맥락), 큰 제목, 짧은 그라데이션 막대 */
+const titleBlock = (title?: string, sub?: string) =>
+  title
+    ? `${sub ? `<p style="margin:0 0 ${SPACE.xs + 2}px;font-size:13px;line-height:1.4;font-weight:800;letter-spacing:.02em;color:${C.brand}">${esc(sub)}</p>` : ""}
+    <h1 style="margin:0;font-size:24px;line-height:1.35;font-weight:900;letter-spacing:-.02em;color:${C.ink}">${esc(title)}</h1>
+    <div style="width:36px;height:4px;margin-top:${SPACE.m}px;border-radius:2px;${GRADIENT};font-size:0;line-height:0">&nbsp;</div>`
+    : "";
+
 /** 모든 메일의 틀: 그라데이션 머리 띠 + 흰 본문 + 그라데이션 꼬리 띠 */
 export const wrap = (b: { mentor: string }, body: string, head: Head = {}) => {
   const type = head.type ?? "guide";
+  // 안내형은 바로 아래 멘토 카드가 멘토를 보여 주므로, 제목 위 줄에서 'OOO 멘토' 조각은 뺀다
+  const mentorBit = `${mentorOf(b).name} 멘토`;
+  const sub = (head.sub ?? "")
+    .split(/\s+·\s+/)
+    .filter((x) => x && !(type === "guide" && x === mentorBit))
+    .join(" · ");
   const word = head.word ?? { guide: "MENTORING", news: "NEWS", network: "PMF", internal: "NOTICE" }[type];
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="color-scheme" content="light only"/><meta name="supported-color-schemes" content="light"/>
 <link href="https://fonts.googleapis.com/css2?family=Anton&amp;display=swap" rel="stylesheet"/>
 <style>:root{color-scheme:light only;supported-color-schemes:light}@media (max-width:480px){.hw{font-size:46px!important}.stack{display:block!important;width:100%!important;padding:0 0 12px!important}.qr-img{display:block!important;width:auto!important;padding:20px 20px 0!important}.qr-text{display:block!important;width:auto!important}.ft-col{display:block!important;width:auto!important;padding-right:0!important}.ft-text{padding-top:12px!important}}</style></head>
 <body style="margin:0;padding:0;background:${C.page}">
-${preheaderBlock(head.preheader ?? head.sub ?? head.title ?? "")}
+${preheaderBlock(head.preheader ?? (sub || head.title) ?? "")}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.page};font-family:${FONT};color:${C.ink}">
 <tr><td align="center" style="padding:${SPACE.xl}px ${SPACE.m}px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;border-radius:${FRAME_RADIUS}px;box-shadow:0 18px 40px -28px rgba(33,90,152,.45)">
   ${headBand(type, word)}
   <tr><td style="background:${C.white};padding:${PAD}px;${TYPE.body};color:${C.text};word-break:keep-all">
-    ${head.title ? `<h1 style="margin:0;${TYPE.title};color:${C.ink}">${esc(head.title)}</h1>` : ""}
-    ${head.sub ? `<p style="margin:${SPACE.xs}px 0 0;${TYPE.body};color:${C.muted}">${esc(head.sub)}</p>` : ""}
+    ${titleBlock(head.title, sub)}
     ${type === "guide" ? mentorCard(b) : ""}
     ${head.title || type === "guide" ? `<div style="height:1px;background:${C.line};margin:${SPACE.xl}px 0;font-size:0;line-height:0">&nbsp;</div>` : ""}
     ${body}

@@ -15,7 +15,7 @@ export function mailNewRequest(b: Booking, adminUrl: string) {
     wrap(
       b,
       `${applicant(b.name, b.org, b.phone, b.email)}${bookingCard(b)}${noteBox(b.message || "(신청 내용 없음)", "신청 내용")}${button(adminUrl, "관리 화면에서 확정하기")}`,
-      { type: "internal", word: "NEW REQUEST", title: "새 멘토링 신청", sub: `${m.name} 멘토 · ${dateLabel(b.date)}` }
+      { type: "internal", word: "NEW REQUEST", title: "새 멘토링 신청" }
     )
   );
 }
@@ -136,7 +136,7 @@ export function mailNewProposal(p: Proposal, adminUrl: string) {
       p,
       `${applicant(p.name, p.org, p.phone, p.email, [["방식", esc(meetingModeLabel(p.meeting_mode))]])}
       ${optionList(p)}${noteBox(p.message, "제안 내용")}${button(adminUrl, "관리 화면에서 시간 고르기")}`,
-      { type: "internal", word: "NEW PROPOSAL", title: "멘티가 다른 시간을 제안했습니다", sub: `${m.name} 멘토` }
+      { type: "internal", word: "NEW PROPOSAL", title: "멘티가 다른 시간을 제안했습니다" }
     )
   );
 }

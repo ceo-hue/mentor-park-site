@@ -32,7 +32,7 @@ export function mailPmfRequest(args: { to: string; toName: string; from: PmfPers
     ${noteBox(args.message, "요청 메시지")}
     ${button(args.url, "경력 보고 수락·거절하기")}
     ${hint("수락하면 두 분에게 서로의 이메일과 연락처를 알려 드립니다. 거절해도 상대에게는 &lsquo;이번엔 어려움&rsquo;으로만 보입니다.")}`;
-  return send(args.to, brandSubject(`${args.from.name}님이 PMF 인터뷰를 요청했습니다`), pmfWrap(body, "PMF 인터뷰 요청", `${args.from.name}님이 보냈습니다`));
+  return send(args.to, brandSubject(`${args.from.name}님이 PMF 인터뷰를 요청했습니다`), pmfWrap(body, "PMF 인터뷰 요청"));
 }
 
 /** 수락됨: 두 사람에게 각각 상대 연락처를 보낸다 */
@@ -47,7 +47,7 @@ export function mailPmfAccepted(args: { to: string; toName: string; other: PmfPe
   const body = `${lead(hello(args.toName), text)}
     ${pmfCard(args.other, contact)}
     ${button(args.url, "PMF 네트워크 열기")}`;
-  return send(args.to, brandSubject(`${args.other.name}님과 PMF 인터뷰 연결`), pmfWrap(body, "PMF 인터뷰 연결", `${args.other.name}님과 연결되었습니다`));
+  return send(args.to, brandSubject(`${args.other.name}님과 PMF 인터뷰 연결`), pmfWrap(body, "PMF 인터뷰 연결"));
 }
 
 /** 거절됨: 요청한 사람에게만, 짧게 */
@@ -55,5 +55,5 @@ export function mailPmfDeclined(args: { to: string; toName: string; otherName: s
   const body = `${lead(hello(args.toName), `${args.otherName}님이 이번 PMF 인터뷰는 어렵다고 답했습니다. 네트워크의 다른 참여자에게도 요청해 보세요.`)}
     ${args.reply ? noteBox(args.reply, "남긴 말") : ""}
     ${button(args.url, "다른 참여자 보기")}`;
-  return send(args.to, brandSubject("PMF 인터뷰 요청에 대한 답변"), pmfWrap(body, "PMF 인터뷰 답변", `${args.otherName}님의 답변`));
+  return send(args.to, brandSubject("PMF 인터뷰 요청에 대한 답변"), pmfWrap(body, "PMF 인터뷰 답변"));
 }

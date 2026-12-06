@@ -85,7 +85,7 @@ export async function buildCampaign(
     if (qrPng) attachments.push({ filename: "QR.png", content: qrPng, cid: "campaign-qr" });
     body = `${lead}
       ${button(q.url, `${q.label || "링크"} 열기`)}
-      ${qrBlock(qrPng ? "cid:campaign-qr" : "", { title: `${q.label || "링크"} 바로가기`, href: q.url, note: esc(q.url) })}`;
+      ${qrBlock(qrPng ? "cid:campaign-qr" : "", { title: `${q.label || "링크"} 바로가기`, href: q.url })}`;
   }
 
   const subject = brandSubject(input.subject.trim() || CAMPAIGN_LABEL[input.kind], input.promo);
