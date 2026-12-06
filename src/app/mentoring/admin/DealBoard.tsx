@@ -58,7 +58,7 @@ export function DealBoard({ mentor, deals, contacts, offers, projects, today, ed
         <Stat
           label="연락할 영업"
           value={`${due.length}건`}
-          sub={noNext.length ? `다음 연락 없는 영업 ${noNext.length}건` : "모두 다음 연락 있음"}
+          sub={!live.length ? "진행 중인 영업 없음" : noNext.length ? `다음 연락 없는 영업 ${noNext.length}건` : "모두 다음 연락 있음"}
           warn={due.length > 0}
         />
       </div>
