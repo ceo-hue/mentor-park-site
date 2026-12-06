@@ -127,11 +127,9 @@ const footBand = (type: MailType, unsubscribe?: string) => `<tr><td style="${HOL
         <a href="${site()}" style="text-decoration:none"><img src="${site()}/mentoring/mail/logo.png" width="110" height="36" alt="온에어플래닛" style="display:block;width:110px;height:36px;border:0" /></a>
       </td>
     </tr></table>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.s}px"><tr><td align="right">
-      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        ${contact("H", site(), "onairplanet.com")}${contact("E", "mailto:ceo@onairplanet.com", "ceo@onairplanet.com", true)}
-      </tr></table>
-    </td></tr></table>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.s}px"><tr>
+      ${contact("H", site(), "onairplanet.com")}${contact("E", "mailto:ceo@onairplanet.com", "ceo@onairplanet.com", true)}
+    </tr></table>
     <p style="margin:${SPACE.l}px 0 0;padding-top:${SPACE.m}px;border-top:1px solid rgba(10,15,28,.12);${TYPE.caption};color:${C.muted}">
       ${esc(REASON[type])}${unsubscribe ? ` 더 이상 받지 않으시려면 <a href="${esc(unsubscribe)}" style="color:${C.ink};font-weight:700">수신거부</a>를 눌러 주세요.` : ""}<br/>
       <span style="white-space:nowrap">&copy; ${new Date().getFullYear()} 온에어플래닛</span>
