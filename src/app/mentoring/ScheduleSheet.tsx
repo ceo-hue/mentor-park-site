@@ -8,18 +8,19 @@ import { BookingPanel } from "./BookingPanel";
 import { RosterBooking } from "./RosterBooking";
 import { AccessForm } from "./schedule/AccessForm";
 import { ProposalForm } from "./ProposalForm";
+import { Pill, T, Tag } from "./ui";
 
 /** 프로젝트 시트의 예약 일정: 비밀번호 확인 → 달력과 신청서. 일반 일정은 멘토 전용이라 여기서 다루지 않는다 */
 /** 멘티 시트 아래: 멘토·멘티끼리 PMF 인터뷰를 요청하는 네트워크 안내 */
 function PmfInvite() {
   return (
     <Link href="/mentoring/pmf" className="group flex flex-wrap items-center gap-3 rounded-3xl border border-ink/10 bg-white px-5 py-4 hover:border-planet-ink sm:px-6">
-      <span className="font-display text-2xl leading-none text-planet-ink">PMF</span>
+      <span className="font-display text-[28px] font-normal leading-none text-planet-ink">PMF</span>
       <span className="min-w-0 flex-1">
-        <b className="block text-sm">PMF 인터뷰 네트워크</b>
-        <span className="block text-xs leading-relaxed text-mute">참여에 동의한 멘토·멘티끼리 서로의 경력을 보고, 내 아이템의 시장성을 확인할 인터뷰를 요청할 수 있습니다.</span>
+        <b className={`block ${T.strong}`}>PMF 인터뷰 네트워크</b>
+        <span className={`block ${T.small} text-mute`}>참여에 동의한 멘토·멘티끼리 서로의 경력을 보고, 내 아이템의 시장성을 확인할 인터뷰를 요청할 수 있습니다.</span>
       </span>
-      <span className="text-sm font-bold text-planet-ink group-hover:underline">참여하기 ›</span>
+      <span className={`${T.strong} text-planet-ink group-hover:underline`}>참여하기 ›</span>
     </Link>
   );
 }
@@ -32,9 +33,9 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
   if (project?.status === "completed") {
     return (
       <section className="rounded-3xl border border-ink/10 bg-white px-5 py-8 text-center sm:p-10">
-        <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-mute">PROJECT COMPLETE</p>
-        <h2 className="mt-2 text-2xl font-black tracking-tight">{project.name} 프로젝트가 완료되었습니다</h2>
-        <p className="mt-2 text-sm text-mute">{hasOneOnOne(project) ? `팀당 ${project.sessions}회차 멘토링을` : "그룹 멘토링을"} 모두 마쳤습니다. 함께해 주셔서 감사합니다.</p>
+        <Tag>PROJECT COMPLETE</Tag>
+        <h2 className="mt-2 text-2xl font-bold tracking-tight">{project.name} 프로젝트가 완료되었습니다</h2>
+        <p className={`mt-2 ${T.body} text-mute`}>{hasOneOnOne(project) ? `팀당 ${project.sessions}회차 멘토링을` : "그룹 멘토링을"} 모두 마쳤습니다. 함께해 주셔서 감사합니다.</p>
         <div className="mx-auto mt-5 max-w-xl text-left"><PmfInvite /></div>
       </section>
     );
@@ -75,11 +76,11 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
     if (!hasOneOnOne(project)) {
       return (
         <div className="space-y-4">
-          {project.intro && <p className="whitespace-pre-wrap rounded-3xl border border-ink/10 bg-white px-5 py-4 text-sm leading-relaxed text-mute sm:px-6">{project.intro}</p>}
+          {project.intro && <p className={`whitespace-pre-wrap rounded-3xl border border-ink/10 bg-white px-5 py-4 ${T.body} text-mute sm:px-6`}>{project.intro}</p>}
           {groupPart ?? (
             <section className="rounded-3xl border border-ink/10 bg-white px-5 py-6 sm:p-8">
-              <h2 className="text-lg font-bold tracking-tight">아직 신청을 받고 있지 않습니다</h2>
-              <p className="mt-1.5 text-sm text-mute">멘토가 그룹을 열면 이곳에서 신청할 수 있습니다.</p>
+              <h2 className={T.heading}>아직 신청을 받고 있지 않습니다</h2>
+              <p className={`mt-1.5 ${T.body} text-mute`}>멘토가 그룹을 열면 이곳에서 신청할 수 있습니다.</p>
             </section>
           )}
           <PmfInvite />
@@ -89,14 +90,14 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
     const oneOnOneHeading = groupPart ? (
       <div className="flex items-center gap-3 pt-4">
         <span className="h-px flex-1 bg-ink/10" />
-        <span className="rounded-full bg-ink px-4 py-1.5 text-xs font-black text-white">1:1 회차 멘토링 신청</span>
+        <Pill tone="ink" className="px-4 py-1">1:1 회차 멘토링 신청</Pill>
         <span className="h-px flex-1 bg-ink/10" />
       </div>
     ) : null;
     const groupHeading = groupPart ? (
       <div className="flex items-center gap-3">
         <span className="h-px flex-1 bg-ink/10" />
-        <span className="rounded-full bg-planet-ink px-4 py-1.5 text-xs font-black text-white">그룹 멘토링 신청</span>
+        <Pill tone="blue" className="px-4 py-1">그룹 멘토링 신청</Pill>
         <span className="h-px flex-1 bg-ink/10" />
       </div>
     ) : null;
@@ -110,7 +111,7 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
       );
       return (
         <div className="space-y-4">
-          {project.intro && <p className="whitespace-pre-wrap rounded-3xl border border-ink/10 bg-white px-5 py-4 text-sm leading-relaxed text-mute sm:px-6">{project.intro}</p>}
+          {project.intro && <p className={`whitespace-pre-wrap rounded-3xl border border-ink/10 bg-white px-5 py-4 ${T.body} text-mute sm:px-6`}>{project.intro}</p>}
           {groupHeading}
           {groupPart}
           {oneOnOneHeading}
@@ -145,19 +146,19 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
   return (
     <section className="rounded-3xl border border-ink/10 bg-white px-5 py-6 sm:p-8">
       {passwordHash ? (
-        <div className="grid max-w-4xl items-start gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-8">
+        <div className="grid max-w-4xl items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10">
           <div>
-            <h2 className="text-xl font-black tracking-tight sm:text-2xl">비밀번호 확인</h2>
-            <p className="mt-2 max-w-sm text-sm leading-relaxed text-mute">
-              {project ? `${project.name} 프로젝트 비밀번호를 입력하면 이 프로젝트의 일정을 확인할 수 있습니다.` : "멘토에게 받은 비밀번호를 입력하면 예약 가능한 날짜와 시간을 확인할 수 있습니다."}
-            </p>
+            <Tag>ACCESS</Tag>
+            <h2 className="mt-2 text-xl font-bold tracking-tight">비밀번호 확인</h2>
+            <span aria-hidden="true" className="mt-3 block h-1 w-9 rounded-full bg-gradient-to-r from-[#3a74e0] to-[#5a63e6]" />
+            <p className={`mt-3 max-w-sm ${T.body} text-mute`}>안내받은 비밀번호를 입력하면 이 프로젝트의 신청 일정이 열립니다.</p>
           </div>
           <AccessForm key={`${mentor.slug}-${project?.id ?? ""}`} mentor={mentor.slug} project={project?.id ?? ""} />
         </div>
       ) : (
         <div className="border-l-2 border-planet/60 pl-4">
-          <h2 className="text-lg font-bold tracking-tight">{store ? "아직 예약 가능한 일정이 없습니다" : "예약 시스템을 준비 중입니다"}</h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-mute">{store ? "멘토가 예약을 열면 이곳에서 일정을 확인할 수 있습니다." : "잠시 후 다시 확인해 주세요."}</p>
+          <h2 className={T.heading}>{store ? "아직 예약 가능한 일정이 없습니다" : "예약 시스템을 준비 중입니다"}</h2>
+          <p className={`mt-1.5 ${T.body} text-mute`}>{store ? "멘토가 예약을 열면 이곳에서 일정을 확인할 수 있습니다." : "잠시 후 다시 확인해 주세요."}</p>
         </div>
       )}
     </section>
