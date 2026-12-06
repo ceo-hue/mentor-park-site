@@ -1,5 +1,5 @@
 import type { MailAttachment } from "./send";
-import { brandSubject, button, card, C, chip, chips, esc, hint, infoCard, link, listCards, mentorOf, noteBox, para, qrBlock, rows, sectionLabel, SPACE, TYPE, wrap, type Head } from "./layout";
+import { brandSubject, button, card, C, chip, chips, display, DISPLAY, esc, hint, infoCard, link, listCards, mentorOf, noteBox, para, qrBlock, rows, sectionLabel, SPACE, TYPE, wrap, type Head } from "./layout";
 import { lead as leadOf, paragraphs } from "./compose";
 
 /** 고객 메일 (웹진 · 프로필 · 제안서 · 링크·QR) */
@@ -32,12 +32,22 @@ export async function buildCampaign(
     const articles = w.articles
       .filter((a) => a.title.trim() || a.body.trim())
       .map((a, i) =>
+        // 기사 카드: 왼쪽 큰 번호(머리 띠 글꼴), 오른쪽 제목·본문·READ MORE
         card(
-          `<p style="margin:0;${TYPE.caption};font-weight:800;color:${C.brand}">${String(i + 1).padStart(2, "0")}</p>
-          ${a.title ? `<p style="margin:${SPACE.xs}px 0 0;${TYPE.heading};color:${C.ink}">${esc(a.title)}</p>` : ""}
-          ${paragraphs(a.body, !a.title)}
-          ${a.link ? para(link(a.link, "자세히 보기 →")) : ""}`,
-          { gap: i ? SPACE.m : 0 }
+          `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+            <td width="56" style="vertical-align:top;padding:${SPACE.xs}px 0">${display(String(i + 1).padStart(2, "0"), 32)}</td>
+            <td style="vertical-align:top;padding:${SPACE.xs}px 0">
+              ${a.title ? `<p style="margin:0;${TYPE.heading};color:${C.ink}">${esc(a.title)}</p>` : ""}
+              ${a.body.trim() ? `<div style="margin-top:${a.title ? SPACE.xs : 0}px;${TYPE.small};color:${C.text}">${a.body
+                .split(/\n{2,}/)
+                .map((p) => p.trim())
+                .filter(Boolean)
+                .map((p, j) => `<p style="margin:${j ? SPACE.s : 0}px 0 0;white-space:pre-wrap">${esc(p)}</p>`)
+                .join("")}</div>` : ""}
+              ${a.link ? `<p style="margin:${SPACE.m}px 0 0"><a href="${esc(a.link)}" style="font-family:${DISPLAY};font-size:13px;letter-spacing:.06em;color:${C.brand};text-decoration:none">READ MORE &rarr;</a></p>` : ""}
+            </td>
+          </tr></table>`,
+          { gap: i ? SPACE.s : 0, tone: "white" }
         )
       )
       .join("");

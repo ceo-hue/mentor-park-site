@@ -34,7 +34,7 @@ const FONT = "Pretendard,'Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',s
  * 머리 띠 영문 단어: 사이트와 같은 Anton(좁고 굵은 글꼴).
  * 애플 메일·iOS는 Anton을 불러오고, 지메일처럼 웹 글꼴을 막는 앱은 Impact(윈도·맥) → 안드로이드 좁은 글꼴로 대신 그린다.
  */
-const DISPLAY = "Anton,Impact,Haettenschweiler,'Arial Narrow Bold','sans-serif-condensed',sans-serif";
+export const DISPLAY = "Anton,Impact,Haettenschweiler,'Arial Narrow Bold','sans-serif-condensed',sans-serif";
 /** 흰 글자에 파인 듯한 명암: 아래로 옅은 남색 그림자, 둘레에 흰 번짐 */
 const ENGRAVE = "text-shadow:0 1px 0 rgba(33,60,120,.10),0 3px 8px rgba(33,60,120,.22),0 0 22px rgba(255,255,255,.6)";
 const MONO = "Menlo,Consolas,'Courier New',monospace";
@@ -104,7 +104,7 @@ const mentorCard = (b: { mentor: string }) => {
       <tr>
         <td width="72" style="padding:${SPACE.l}px 0 ${SPACE.l}px ${BOX}px;vertical-align:middle"><img src="${site()}/mentoring/photo.jpg" width="52" height="68" alt="${esc(m.name)} 멘토" style="display:block;width:52px;height:68px;border-radius:8px;object-fit:cover;border:0" /></td>
         <td style="padding:${SPACE.l}px ${BOX}px ${SPACE.l}px ${SPACE.l}px;vertical-align:middle;${TYPE.small};color:${C.muted}">
-          ${tag("YOUR MENTOR", 18)}<br/>
+          ${tag("MENTOR", 18)}<br/>
           <span style="${TYPE.heading};color:${C.ink}">${esc(m.name)} 멘토</span> <span style="color:${C.text}">· ${esc(m.title)}</span><br/>
           ${phone}<a href="mailto:${esc(m.email)}" style="color:${C.brand};text-decoration:none;font-weight:700">${esc(m.email)}</a>
         </td>
@@ -218,7 +218,7 @@ const SECTION_EN: Record<string, string> = {
   일정: "SCHEDULE", 신청자: "APPLICANT", "진행 회차": "SESSIONS", 신청하기: "APPLY", "신청 방법": "HOW IT WORKS",
   "제안한 시간": "PROPOSED TIMES", "참석할 그룹": "YOUR GROUP", "신청한 그룹": "YOUR GROUP", "배정된 그룹": "YOUR GROUP",
   "이번 호": "THIS ISSUE", "전문 분야": "EXPERTISE", "주요 경력": "CAREER", "한눈에 보기": "OVERVIEW", "진행 방식": "PLANS",
-  "문서에 담긴 내용": "INSIDE", "멘토링 요청 내용": "INQUIRY", "프로젝트 문의 내용": "INQUIRY",
+  "문서에 담긴 내용": "INSIDE", "참가자별 현황": "TEAMS", "멘토링 요청 내용": "INQUIRY", "프로젝트 문의 내용": "INQUIRY",
 };
 /** 섹션 제목 한 줄: 영문(머리 띠 글꼴, 파랑)이 제목, 옆의 한글은 작은 안내 글. 두 글은 같은 기준선에 선다 */
 export const sectionLabel = (s: string, en: string | undefined = SECTION_EN[s]) =>
@@ -294,8 +294,11 @@ export const listCards = (items: string[]) =>
     .map((html) => `<tr><td style="padding:0 0 ${SPACE.s}px">${card(`<p style="margin:0;${TYPE.body};color:${C.ink}">${html}</p>`)}</td></tr>`)
     .join("")}</table>`;
 
-export const chip = (text: string, tone: "ink" | "remote" | "in_person" | "soft" = "soft") => {
+export const chip = (text: string, tone: "ink" | "remote" | "in_person" | "soft" | "done" | "wait" | "none" = "soft") => {
   const t = {
+    done: "background:#e3f5ea;color:#1d6a45;border:1px solid #a9dcbc",
+    wait: "background:#fff4dc;color:#865510;border:1px solid #f0d39a",
+    none: `background:${C.white};color:${C.faint};border:1px dashed ${C.line}`,
     ink: `background:${C.ink};color:${C.white}`,
     remote: "background:#f0e8ff;color:#59368f;border:1px solid #c9b8ec",
     in_person: "background:#e5efff;color:#204b83;border:1px solid #a5c6f2",
@@ -306,19 +309,28 @@ export const chip = (text: string, tone: "ink" | "remote" | "in_person" | "soft"
 /** 칩 여러 개를 줄바꿈되게 늘어놓는다 */
 export const chips = (html: string[]) => `<p style="margin:0;font-size:15px;line-height:27px">${html.join(" ")}</p>`;
 
-/** 수치 타일 한 줄 (진행 현황 등) */
-export const stats = (items: { label: string; value: string; sub: string }[]) =>
+/** 진행 막대 (0~100). 바탕 옅은 선 + 파랑 그라데이션 */
+export const bar = (pct: number) => {
+  const p = Math.max(0, Math.min(100, Math.round(pct)));
+  const fill = p ? `<td width="${p}%" style="height:6px;${GRADIENT};font-size:0;line-height:0">&nbsp;</td>` : "";
+  const rest = p < 100 ? `<td style="height:6px;background:${C.line};font-size:0;line-height:0">&nbsp;</td>` : "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.s}px;border-radius:3px;overflow:hidden"><tr>${fill}${rest}</tr></table>`;
+};
+
+/** 수치 타일 한 줄 (진행 현황 등): 영문 꼬리표 · 큰 숫자(머리 띠 글꼴) · 진행 막대 · 한글 설명 */
+export const stats = (items: { tag: string; label: string; value: string; unit?: string; sub: string; pct?: number }[]) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed"><tr>${items
     .map(
-      (s, i) => `<td style="padding:0 ${i === items.length - 1 ? 0 : SPACE.s}px 0 0;vertical-align:top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:${RADIUS}px;background:${C.tint};border:1px solid ${C.tintLine}"><tr><td style="padding:${SPACE.m}px ${BOX}px">
-        <p style="margin:0;${TYPE.caption};font-weight:700;color:${C.muted}">${esc(s.label)}</p>
-        <p style="margin:${SPACE.xs}px 0 0;${TYPE.title};color:${C.ink}">${esc(s.value)}</p>
+      (s, i) => `<td style="padding:0 ${i === items.length - 1 ? 0 : SPACE.s}px 0 0;vertical-align:top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:${RADIUS}px;background:${C.tint};border:1px solid ${C.tintLine}"><tr><td style="padding:${SPACE.l}px ${SPACE.l}px ${SPACE.m}px">
+        ${tag(s.tag, 18)}
+        <p style="margin:${SPACE.xs}px 0 0;white-space:nowrap"><span style="font-family:${DISPLAY};font-size:34px;line-height:1;color:${C.ink}">${esc(s.value)}</span>${s.unit ? `<span style="${TYPE.small};font-weight:800;color:${C.muted}">&nbsp;${esc(s.unit)}</span>` : ""}</p>
+        ${s.pct === undefined ? `<div style="height:6px;margin-top:${SPACE.s}px;font-size:0;line-height:0">&nbsp;</div>` : bar(s.pct)}
+        <p style="margin:${SPACE.s}px 0 0;${TYPE.caption};font-weight:800;color:${C.text}">${esc(s.label)}</p>
         <p style="margin:0;${TYPE.caption};color:${C.muted}">${esc(s.sub)}</p>
       </td></tr></table></td>`
     )
     .join("")}</tr></table>`;
 
-/** QR 상자: 왼쪽 QR, 오른쪽 안내 (영문 작은 줄 + 제목 + 설명 + 첨부 안내) */
 export const qrBlock = (src: string, t: { title: string; href?: string; desc?: string; note?: string }) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.l}px;border-radius:${RADIUS}px;background:${C.tint};border:1px solid ${C.tintLine}"><tr>
     <td class="qr-img" width="132" style="padding:${BOX}px 0 ${BOX}px ${BOX}px;vertical-align:middle">${src ? `<img src="${src}" width="112" height="112" alt="QR" style="display:block;width:112px;height:112px;border-radius:8px;background:${C.white};border:6px solid ${C.white}" />` : ""}</td>
