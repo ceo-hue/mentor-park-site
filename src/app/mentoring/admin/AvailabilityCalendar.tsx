@@ -52,17 +52,25 @@ type SlotEdit = Pick<AvailabilityChange, "hour" | "after">;
 export function AvailabilityCalendar({ projects, activeProject, mentor, name, today, requestedMonth, requestedDate, visible, availability, bookings, proposals, defaults, requestedBooking, requestedProposal }: AvailabilityCalendarProps) {
   const editable = projects.filter((x) => x.status === "active");
   const [year, currentMonth] = today.split("-").map(Number);
-  const months = Array.from({ length: 3 }, (_, i) => new Date(Date.UTC(year, currentMonth - 1 + i, 1)).toISOString().slice(0, 7));
+  const thisMonth = today.slice(0, 7);
+  // 지난 달은 예약 기록이 남아 있는 가장 이른 달까지, 앞으로는 두 달 뒤까지 넘겨 본다
+  const earliest = bookings.reduce((m, b) => (b.date.slice(0, 7) < m ? b.date.slice(0, 7) : m), thisMonth);
+  const [firstYear, firstMonth] = earliest.split("-").map(Number);
+  const span = (year - firstYear) * 12 + (currentMonth - firstMonth);
+  const months = Array.from({ length: span + 3 }, (_, i) => new Date(Date.UTC(firstYear, firstMonth - 1 + i, 1)).toISOString().slice(0, 7));
   // 주소로 받은 예약이 있으면 그 날짜·달을 펼친 채로 시작한다
   const linkedBooking = requestedBooking ? bookings.find((b) => b.id === requestedBooking) : undefined;
   const linkedMonth = linkedBooking && months.includes(linkedBooking.date.slice(0, 7)) ? linkedBooking.date.slice(0, 7) : undefined;
   // 날짜·달·시트 고르기는 서버를 거치지 않고 바로 바꾼다 (주소만 따라 바꿔 새로고침해도 유지)
-  const [month, setMonthState] = useState(linkedMonth ?? (requestedMonth && months.includes(requestedMonth) ? requestedMonth : months[0]));
-  const [picked, setPicked] = useState<string | null>(() => linkedMonth ? linkedBooking!.date : requestedDate === undefined ? (month === months[0] ? today : null) : requestedDate || null);
+  const [month, setMonthState] = useState(linkedMonth ?? (requestedMonth && months.includes(requestedMonth) ? requestedMonth : thisMonth));
+  const [picked, setPicked] = useState<string | null>(() => linkedMonth ? linkedBooking!.date : requestedDate === undefined ? (month === thisMonth ? today : null) : requestedDate || null);
   const [focus, setFocus] = useState<Focus>(() =>
     linkedBooking ? { kind: "booking", id: linkedBooking.id }
       : requestedProposal && proposals.some((x) => x.id === requestedProposal) ? { kind: "proposal", id: requestedProposal } : null);
   const [drawer, setDrawer] = useState<DrawerId | null>(() => (focus ? "booking" : null));
+  // 달력 아래 지난 기록: 오른쪽 카드와 따로 접고 편다. 지난 날짜를 누르면 그날 기록만 본다
+  const [pastOpen, setPastOpen] = useState(false);
+  const [pastDay, setPastDay] = useState<string | null>(null);
   // 처음에는 전체 보기. 주소에 프로젝트가 있으면 그 시트로 편성한다
   const [sheet, setSheet] = useState(() => (activeProject && editable.some((x) => x.id === activeProject) ? activeProject : ""));
   const [draft, setDraft] = useState(() => new Map<string, AvailabilityChange>());
@@ -88,7 +96,18 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   const goMonth = (m: string) => {
     setMonthState(m);
     setPicked(null);
+    setPastDay(null);
     syncUrl({ m, date: null, proj: active.id, focus });
+  };
+  const togglePast = () => {
+    if (!pastOpen) reveal.current = "past";
+    setPastOpen(!pastOpen);
+  };
+  /** 지난 날짜를 누르면 그날 기록만 펼쳐 보고, 다시 누르면 그 달 전체로 돌아간다 */
+  const pickPastDay = (date: string) => {
+    reveal.current = "past";
+    setPastDay(pastDay === date ? null : date);
+    setPastOpen(true);
   };
   const pickSheet = (id: string) => {
     setSheet(id);
@@ -156,7 +175,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     const { top } = card.getBoundingClientRect();
     const headerBottom = document.getElementById("mentoring-site-header")?.getBoundingClientRect().bottom ?? 0;
     if (top < headerBottom || top > window.innerHeight - 220) card.scrollIntoView({ block: "start" });
-  }, [selected, focusKey, drawer]);
+  }, [selected, focusKey, drawer, pastOpen, pastDay]);
 
   const closeDay = () => {
     document.getElementById(`availability-day-${selected}`)?.focus();
@@ -190,6 +209,11 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   const busyTimes = new Set([...busy.values()].map((b) => `${b.date}-${b.hour}`));
   // 지난 기록: 거절·취소된 신청과 날짜가 지난 확정 예약 (최근 것부터)
   const past = bookings.filter((b) => b.status !== "requested" && (b.status !== "confirmed" || b.date < today)).sort((a, b) => byTime(b, a));
+  // 보고 있는 달의 지난 기록과, 날짜별로 묶은 기록 (지난 날짜 칸에 표시)
+  const monthPast = past.filter((b) => b.date.startsWith(month));
+  const pastByDate = new Map<string, Booking[]>();
+  for (const b of monthPast) pastByDate.set(b.date, [...(pastByDate.get(b.date) ?? []), b]);
+  const shownPast = pastDay ? monthPast.filter((b) => b.date === pastDay) : monthPast;
   const focusLabel = focusedBooking
     ? `${focusedBooking.org} ${focusedBooking.name} · ${focusedBooking.status === "requested" ? "신청 확인" : focusedBooking.status === "confirmed" && focusedBooking.date >= today ? (focusedBooking.final_notified_at ? "안내 완료" : "최종 안내 전") : "기록"}`
     : focusedProposal ? `${focusedProposal.org} ${focusedProposal.name} · 역제안` : "선택한 예약 없음";
@@ -235,11 +259,12 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
         )}
       </div>
       <div className="mt-3 grid items-start gap-4 min-[840px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="grid min-w-0 gap-3">
         <div className="min-w-0 rounded-3xl border border-ink/10 bg-white p-3.5 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 px-1 pb-4">
             <h3 className="text-3xl font-black leading-none tracking-tight tabular-nums sm:text-4xl">{monthLabel(month)}</h3>
             <nav aria-label="달력 월 이동" className="flex items-center gap-2">
-              {index > 0 && <button type="button" onClick={() => goMonth(months[0])} className="inline-flex min-h-10 items-center rounded-lg px-2 text-sm font-semibold text-planet-ink hover:bg-sky-0">이번 달</button>}
+              {month !== thisMonth && <button type="button" onClick={() => goMonth(thisMonth)} className="inline-flex min-h-10 items-center rounded-lg px-2 text-sm font-semibold text-planet-ink hover:bg-sky-0">이번 달</button>}
               {previous ? (
                 <button type="button" onClick={() => goMonth(previous)} aria-label={`${monthLabel(previous)} 보기`} className={monthButton}><span aria-hidden="true">‹</span></button>
               ) : <span aria-hidden="true" className={`${monthButton} opacity-30`}>‹</span>}
@@ -280,7 +305,29 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
           <div className="mt-2 grid grid-cols-7 gap-1.5 sm:gap-2.5" aria-label={`${monthLabel(month)} 달력`}>
             {Array.from({ length: firstWeekday }, (_, i) => <div key={`empty-${i}`} aria-hidden="true" />)}
             {dates.map((date, i) => {
-              if (date < today) return <div key={date} className="min-h-12 rounded-lg bg-sky-0/55 p-1.5 text-sm tabular-nums text-mute/75 sm:min-h-16 sm:p-2">{i + 1}</div>;
+              if (date < today) {
+                const records = pastByDate.get(date) ?? [];
+                const held = records.filter((b) => b.status === "confirmed").length;
+                const dropped = records.length - held;
+                if (!records.length) return <div key={date} className="min-h-12 rounded-lg bg-sky-0/55 p-1.5 text-sm tabular-nums text-mute/75 sm:min-h-16 sm:p-2">{i + 1}</div>;
+                const on = pastDay === date;
+                return (
+                  <button
+                    type="button"
+                    key={date}
+                    onClick={() => pickPastDay(date)}
+                    aria-pressed={on}
+                    aria-label={`${dateLabel(date)} 지난 기록${held ? `, 진행 ${held}건` : ""}${dropped ? `, 취소·거절 ${dropped}건` : ""}`}
+                    className={`flex min-h-12 min-w-0 flex-col justify-between rounded-lg border p-1 text-left tabular-nums transition-colors sm:min-h-16 sm:rounded-xl sm:p-2 ${on ? "border-ink/40 bg-sky-1 text-ink" : "border-transparent bg-sky-0/55 text-mute hover:border-ink/20 hover:bg-sky-0"}`}
+                  >
+                    <span className="text-sm font-bold sm:text-lg">{i + 1}</span>
+                    <span className="mt-1 flex flex-wrap gap-0.5">
+                      {held > 0 && <span className="rounded-full bg-white px-1 text-[9px] font-bold text-[#1d6a45] sm:text-[11px]">진행 {held}</span>}
+                      {dropped > 0 && <span className="rounded-full bg-white px-1 text-[9px] font-bold text-mute sm:text-[11px]">취소 {dropped}</span>}
+                    </span>
+                  </button>
+                );
+              }
 
               const daySlots = SLOT_HOURS.flatMap((hour) => open.get(availabilityKey(date, hour)) ?? []);
               const count = daySlots.filter((slot) => !busy.has(availabilityKey(date, slot.hour))).length;
@@ -326,6 +373,21 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
               );
             })}
           </div>
+        </div>
+
+          {/* 지난 기록: 보고 있는 달 기준. 지난 날짜를 누르면 그날 기록만 */}
+          <FoldCard
+            id="past"
+            title={`${monthLabel(month)} 지난 기록`}
+            count={monthPast.length}
+            hint={pastDay ? `${dateLabel(pastDay)} 기록 ${shownPast.length}건` : "거절·취소된 신청과 지난 예약 · 지난 날짜를 누르면 그날만 봅니다"}
+            open={pastOpen}
+            onToggle={togglePast}
+            cardRef={(el) => { cards.current.past = el; }}
+          >
+            {pastDay && <button type="button" onClick={() => setPastDay(null)} className="mb-2 text-xs font-bold text-planet-ink hover:text-ink">‹ {monthLabel(month)} 전체 보기</button>}
+            <PastList past={shownPast} projects={projects} focusedId={focusedBooking?.id} onOpen={openBooking} />
+          </FoldCard>
         </div>
 
         <div className="grid min-w-0 gap-3">
@@ -394,12 +456,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
 
           <FoldCard id="todo" title="처리할 일" count={todoCount} countTone="bg-planet-ink text-white" hint={todoCount ? `확인 대기 ${todo.pending.length} · 역제안 ${todo.proposals.length} · 최종 안내 전 ${todo.toNotify.length}` : "모두 처리했습니다"} open={drawer === "todo"} onToggle={toggleDrawer} cardRef={(el) => { cards.current.todo = el; }}>
             <TodoList todo={todo} projects={projects} focusedId={focus?.id} onOpen={openBooking} onOpenProposal={openProposal} />
-          </FoldCard>
-
-          <FoldCard id="past" title="지난 기록" count={past.length} hint="거절·취소된 신청과 지난 예약" open={drawer === "past"} onToggle={toggleDrawer} cardRef={(el) => { cards.current.past = el; }}>
-            <PastList past={past} projects={projects} focusedId={focusedBooking?.id} onOpen={openBooking} />
-          </FoldCard>
-        </div>
+          </FoldCard>        </div>
       </div>
     </section>
   );
@@ -608,7 +665,7 @@ function TodoList({ todo, projects, focusedId, onOpen, onOpenProposal }: {
 
 /** 지난 기록: 누르면 예약 관리 카드에서 그 기록을 본다 */
 function PastList({ past, projects, focusedId, onOpen }: { past: Booking[]; projects: Project[]; focusedId?: string; onOpen: (booking: Booking) => void }) {
-  if (!past.length) return <p className="text-sm text-mute">지난 기록이 없습니다.</p>;
+  if (!past.length) return <p className="text-sm text-mute">이 달의 지난 기록이 없습니다.</p>;
   return (
     <ul className="divide-y divide-ink/10 rounded-xl border border-ink/10 bg-white">
       {past.map((b) => (
