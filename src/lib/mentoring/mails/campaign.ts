@@ -71,7 +71,7 @@ export async function buildCampaign(
     body = `${lead}${d?.lead ? paragraphs(d.lead) : ""}
       ${info.length ? `${sectionLabel("한눈에 보기")}${infoCard(info.map((r) => [r.label, esc(r.value)]))}` : ""}
       ${plans.length ? `${sectionLabel(d!.plansTitle || "진행 방식")}${listCards(plans.map((p, i) => `${chip(`${i + 1}안`, "ink")} <b>${esc(p.name)}</b>${p.groups ? `<span style="color:${C.muted}"> · ${esc(p.groups)}</span>` : ""}${p.perPerson ? `<br/><span style="${TYPE.small};color:${C.muted}">1인당 ${esc(p.perPerson)}${p.days ? ` · ${esc(p.days)}` : ""}</span>` : ""}`))}` : ""}
-      ${days ? `${sectionLabel(`${d!.year}년 ${d!.month}월 멘토 가능일${d!.timeLabel ? ` · ${d!.timeLabel}` : ""}`)}${chips([days])}` : ""}
+      ${days ? `${sectionLabel(`${d!.year}년 ${d!.month}월 멘토 가능일${d!.timeLabel ? ` · ${d!.timeLabel}` : ""}`, "AVAILABLE DAYS")}${chips([days])}` : ""}
       ${sectionLabel("문서에 담긴 내용")}${chips(tabs.map((t) => chip(t)))}
       ${doc ? button(doc.url, "제안서 전체 보기") : ""}
       ${hint("문서 위쪽 탭으로 제안 내용과 멘토 프로필을 오가며 볼 수 있고, 'PDF로 저장'으로 내려받을 수 있습니다.")}
@@ -85,7 +85,7 @@ export async function buildCampaign(
     if (qrPng) attachments.push({ filename: "QR.png", content: qrPng, cid: "campaign-qr" });
     body = `${lead}
       ${button(q.url, `${q.label || "링크"} 열기`)}
-      ${qrBlock(qrPng ? "cid:campaign-qr" : "", "카메라로 QR을 찍으면 바로 열립니다.", q.url)}`;
+      ${qrBlock(qrPng ? "cid:campaign-qr" : "", { title: "휴대폰 카메라로 찍어 보세요", desc: "링크가 바로 열립니다.", note: esc(q.url) })}`;
   }
 
   const subject = brandSubject(input.subject.trim() || CAMPAIGN_LABEL[input.kind], input.promo);

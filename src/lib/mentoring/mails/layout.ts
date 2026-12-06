@@ -145,14 +145,14 @@ export const wrap = (b: { mentor: string }, body: string, head: Head = {}) => {
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="color-scheme" content="light only"/><meta name="supported-color-schemes" content="light"/>
 <link href="https://fonts.googleapis.com/css2?family=Anton&amp;display=swap" rel="stylesheet"/>
-<style>:root{color-scheme:light only;supported-color-schemes:light}@media (max-width:480px){.hw{font-size:46px!important}.ft-col{display:block!important;width:auto!important;padding-right:0!important}.ft-text{padding-top:12px!important}}</style></head>
+<style>:root{color-scheme:light only;supported-color-schemes:light}@media (max-width:480px){.hw{font-size:46px!important}.stack{display:block!important;width:100%!important;padding:0 0 12px!important}.qr-img{display:block!important;width:auto!important;padding:20px 20px 0!important}.qr-text{display:block!important;width:auto!important}.ft-col{display:block!important;width:auto!important;padding-right:0!important}.ft-text{padding-top:12px!important}}</style></head>
 <body style="margin:0;padding:0;background:${C.page}">
 ${preheaderBlock(head.preheader ?? head.sub ?? head.title ?? "")}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.page};font-family:${FONT};color:${C.ink}">
 <tr><td align="center" style="padding:${SPACE.xl}px ${SPACE.m}px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;border-radius:${FRAME_RADIUS}px;box-shadow:0 18px 40px -28px rgba(33,90,152,.45)">
   ${headBand(type, word)}
-  <tr><td style="background:${C.white};padding:${PAD}px;${TYPE.body};color:${C.text}">
+  <tr><td style="background:${C.white};padding:${PAD}px;${TYPE.body};color:${C.text};word-break:keep-all">
     ${head.title ? `<h1 style="margin:0;${TYPE.title};color:${C.ink}">${esc(head.title)}</h1>` : ""}
     ${head.sub ? `<p style="margin:${SPACE.xs}px 0 0;${TYPE.body};color:${C.muted}">${esc(head.sub)}</p>` : ""}
     ${type === "guide" ? mentorCard(b) : ""}
@@ -170,8 +170,12 @@ ${preheaderBlock(head.preheader ?? head.sub ?? head.title ?? "")}
 export const greeting = (s: string) => `<p style="margin:0;${TYPE.heading};color:${C.ink}">${esc(s)}</p>`;
 /** 본문 문단 한 개. html 은 이미 이스케이프된 것 */
 export const para = (html: string, first = false) => `<p style="margin:${first ? 0 : SPACE.m}px 0 0;${TYPE.body};color:${C.text}">${html}</p>`;
-/** 본문 아래 작은 안내 (버튼 밑 등) */
-export const hint = (html: string) => `<p style="margin:${SPACE.s}px 0 0;${TYPE.small};color:${C.muted}">${html}</p>`;
+/** 안내 상자 (버튼 밑 참고 사항 등): 옅은 바탕 + 영문 NOTE */
+export const hint = (html: string) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.l}px;border-radius:${RADIUS}px;background:${C.surface};border:1px solid ${C.line}"><tr>
+    <td width="44" style="padding:${SPACE.m}px 0 ${SPACE.m}px ${SPACE.l}px;vertical-align:top"><span style="font-family:${DISPLAY};font-size:12px;line-height:1.6;letter-spacing:.06em;color:${C.brand}">NOTE</span></td>
+    <td style="padding:${SPACE.m}px ${SPACE.l}px ${SPACE.m}px ${SPACE.s}px;vertical-align:top;${TYPE.small};color:${C.text}">${html}</td>
+  </tr></table>`;
 /** 글 속 링크 */
 export const link = (href: string, text: string) => `<a href="${esc(href)}" style="color:${C.brand};font-weight:700;text-decoration:none;word-break:break-all">${esc(text)}</a>`;
 
@@ -184,7 +188,23 @@ export const button = (href: string, text: string) =>
 export const smallButton = (href: string, text: string) =>
   `<a href="${esc(href)}" style="display:inline-block;${GRADIENT};color:${C.white};text-decoration:none;border-radius:${RADIUS}px;padding:8px 14px;${TYPE.small};font-weight:800">${esc(text)} &rarr;</a>`;
 
-export const sectionLabel = (s: string) => `<p style="margin:${SPACE.xl}px 0 ${SPACE.s}px;${TYPE.caption};letter-spacing:.04em;font-weight:800;color:${C.brand}">${esc(s)}</p>`;
+/** 영문 작은 줄 (머리 띠와 같은 글꼴): 섹션·QR·단계 표시 */
+export const kicker = (s: string, color: string = C.brand) =>
+  `<div style="font-family:${DISPLAY};font-size:13px;line-height:1.2;letter-spacing:.06em;color:${color}">${esc(s)}</div>`;
+
+/** 섹션 제목 위 영문 작은 줄 (머리 띠와 같은 글꼴). 없는 제목은 한글만 */
+const SECTION_EN: Record<string, string> = {
+  일정: "SCHEDULE", 신청자: "APPLICANT", "진행 회차": "SESSIONS", 신청하기: "APPLY", "신청 방법": "HOW IT WORKS",
+  "제안한 시간": "PROPOSED TIMES", "참석할 그룹": "YOUR GROUP", "신청한 그룹": "YOUR GROUP", "배정된 그룹": "YOUR GROUP",
+  "이번 호": "THIS ISSUE", "전문 분야": "EXPERTISE", "주요 경력": "CAREER", "한눈에 보기": "OVERVIEW", "진행 방식": "PLANS",
+  "문서에 담긴 내용": "INSIDE", "멘토링 요청 내용": "INQUIRY", "프로젝트 문의 내용": "INQUIRY",
+};
+/** 섹션 제목: 영문 작은 줄(파랑) + 한글 소제목 */
+export const sectionLabel = (s: string, en: string | undefined = SECTION_EN[s]) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:${SPACE.xxl}px 0 ${SPACE.m}px"><tr><td>
+    ${en ? kicker(en) : ""}
+    <div style="margin-top:2px;${TYPE.heading};color:${C.ink}">${esc(s)}</div>
+  </td></tr></table>`;
 
 /** 메모 상자 (멘토 메모, 신청 내용 등 사람이 쓴 글) */
 export const noteBox = (s: string, label = "멘토 메모") =>
@@ -245,15 +265,36 @@ export const stats = (items: { label: string; value: string; sub: string }[]) =>
     )
     .join("")}</tr></table>`;
 
-/** QR 상자: 왼쪽 QR, 오른쪽 안내 */
-export const qrBlock = (src: string, title: string, desc: string) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.xl}px;border-radius:${RADIUS}px;background:${C.tint}"><tr>
-    <td width="148" style="padding:${SPACE.l}px;vertical-align:middle">${src ? `<img src="${src}" width="116" height="116" alt="QR" style="display:block;border-radius:8px;background:${C.white};border:1px solid ${C.tintLine}" />` : ""}</td>
-    <td style="padding:${SPACE.l}px ${SPACE.l}px ${SPACE.l}px 0;vertical-align:middle">
-      <p style="margin:0;${TYPE.caption};font-weight:800;color:${C.brand}">휴대폰으로 바로</p>
-      <p style="margin:${SPACE.xs}px 0 0;${TYPE.body};font-weight:700;color:${C.ink}">${esc(title)}</p>
-      <p style="margin:${SPACE.xs}px 0 0;${TYPE.caption};color:${C.muted};word-break:break-all">${esc(desc)}</p>
+/** QR 상자: 왼쪽 QR, 오른쪽 안내 (영문 작은 줄 + 제목 + 설명 + 첨부 안내) */
+export const qrBlock = (src: string, t: { title: string; desc: string; note?: string }) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.l}px;border-radius:${RADIUS}px;background:${C.tint};border:1px solid ${C.tintLine}"><tr>
+    <td class="qr-img" width="132" style="padding:${SPACE.l + 4}px 0 ${SPACE.l + 4}px ${SPACE.l + 4}px;vertical-align:middle">${src ? `<img src="${src}" width="112" height="112" alt="QR" style="display:block;width:112px;height:112px;border-radius:8px;background:${C.white};border:6px solid ${C.white}" />` : ""}</td>
+    <td class="qr-text" style="padding:${SPACE.l + 4}px;vertical-align:middle">
+      ${kicker("SCAN QR")}
+      <p style="margin:2px 0 0;${TYPE.heading};color:${C.ink}">${esc(t.title)}</p>
+      <p style="margin:${SPACE.xs}px 0 0;${TYPE.small};color:${C.text}">${esc(t.desc)}</p>
+      ${t.note ? `<p style="margin:${SPACE.s}px 0 0;${TYPE.caption};color:${C.muted};word-break:break-all">${t.note}</p>` : ""}
     </td>
   </tr></table>`;
+
+/** 순서 안내: 번호(머리 띠 글꼴) + 제목 + 설명을 한 줄씩 */
+export const steps = (items: { title: string; desc: string }[]) =>
+  card(
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items
+      .map(
+        (it, i) => `<tr>
+        <td width="52" style="padding:${SPACE.m}px 0;vertical-align:top;${i ? `border-top:1px solid ${C.line};` : ""}"><div style="font-family:${DISPLAY};font-size:24px;line-height:1.1;color:${C.brand}">${String(i + 1).padStart(2, "0")}</div></td>
+        <td style="padding:${SPACE.m}px 0;vertical-align:top;${i ? `border-top:1px solid ${C.line};` : ""}">
+          <p style="margin:0;${TYPE.body};font-weight:800;color:${C.ink}">${esc(it.title)}</p>
+          <p style="margin:2px 0 0;${TYPE.small};color:${C.muted}">${esc(it.desc)}</p>
+        </td></tr>`
+      )
+      .join("")}</table>`,
+    { tone: "white" }
+  );
+
+/** 머리 띠 글꼴로 쓴 큰 숫자·영문 (회차 번호 등) */
+export const display = (text: string, size: number, color: string = C.brand) =>
+  `<div style="font-family:${DISPLAY};font-size:${size}px;line-height:1;color:${color}">${esc(text)}</div>`;
 
 export const mono = (s: string) => `<span style="font-family:${MONO}">${s}</span>`;

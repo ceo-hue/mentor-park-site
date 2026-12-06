@@ -1,7 +1,7 @@
 import type { Booking, Proposal } from "../config";
 import type { MailKind, MailTexts } from "../mailText";
 import { send } from "./send";
-import { C, GRADIENT, SPACE, TYPE, button, card, chip, esc, hint, mentorOf, mono, noteBox, qrBlock, sectionLabel, site, wrap } from "./layout";
+import { C, GRADIENT, SPACE, TYPE, button, card, chip, display, esc, kicker, mentorOf, mono, noteBox, qrBlock, sectionLabel, site, steps, wrap } from "./layout";
 import { bookingCard, bookingVars, composed } from "./compose";
 import { optionList, proposalVars } from "./booking";
 
@@ -39,53 +39,56 @@ export function buildInvite(args: InviteArgs) {
     장소: "",
     접속링크: "",
   });
+  // 회차 카드: 왼쪽 큰 회차 번호, 오른쪽 제목과 방식·기간
   const sessionRows = args.sessions
     .map((x, i) =>
       card(
-        `${chip(`${x.no}회차`, "ink")} ${chip(x.mode === "remote" ? "비대면" : "대면", x.mode)}
-        <span style="${TYPE.caption};font-weight:700;color:${C.muted}">&nbsp;${mono(esc(x.period))}</span>
-        <p style="margin:${SPACE.s}px 0 0;${TYPE.body};font-weight:800;color:${C.ink}">${esc(x.title)}</p>`,
-        { gap: i ? SPACE.s : 0 }
+        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+          <td width="60" style="vertical-align:top;padding:${SPACE.xs}px 0">${display(String(x.no).padStart(2, "0"), 32)}<div style="margin-top:2px;${TYPE.caption};font-weight:800;color:${C.muted}">회차</div></td>
+          <td style="vertical-align:top;padding:${SPACE.xs}px 0">
+            <p style="margin:0;${TYPE.heading};color:${C.ink}">${esc(x.title)}</p>
+            <p style="margin:${SPACE.s}px 0 0;line-height:1.8">${chip(x.mode === "remote" ? "비대면" : "대면", x.mode)}${x.period ? ` <span style="${TYPE.small};font-weight:700;color:${C.text}">&nbsp;${esc(x.period)}</span>` : ""}</p>
+          </td>
+        </tr></table>`,
+        { gap: i ? SPACE.s : 0, tone: "white" }
       )
     )
     .join("");
-  const step = (n: string, t: string, d: string) =>
-    `<td width="33%" style="padding:0 ${SPACE.xs}px;vertical-align:top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${C.line};border-radius:12px"><tr><td style="padding:${SPACE.m}px">
-      <p style="margin:0;${TYPE.heading};color:${C.brand}">${mono(n)}</p>
-      <p style="margin:${SPACE.xs}px 0 0;${TYPE.small};font-weight:800;color:${C.ink}">${t}</p><p style="margin:2px 0 0;${TYPE.caption};color:${C.muted}">${d}</p>
-    </td></tr></table></td>`;
-  // 신청 버튼과 비밀번호를 나란히 두 칸으로 (긴 주소 글자는 보이지 않게)
-  const tile = (inner: string, style: string) =>
-    `<td width="50%" style="padding:0 ${SPACE.xs}px;vertical-align:top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:12px;${style}"><tr><td style="padding:${SPACE.l}px ${SPACE.l + 4}px;height:72px;vertical-align:middle">${inner}</td></tr></table></td>`;
-  const access = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:${SPACE.xl}px 0 0;table-layout:fixed"><tr>
+  // 신청 버튼과 비밀번호를 나란히 두 칸으로 (긴 주소 글자는 보이지 않게). 두 칸 모두 영문 단계 · 큰 글자 · 설명 세 줄
+  const tile = (inner: string, style: string, side: "left" | "right") =>
+    `<td class="stack" width="50%" style="padding:${side === "left" ? `0 ${SPACE.s / 2 + 2}px 0 0` : `0 0 0 ${SPACE.s / 2 + 2}px`};vertical-align:top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:${12}px;${style}"><tr><td style="padding:${SPACE.l + 2}px ${SPACE.l + 4}px;height:88px;vertical-align:top">${inner}</td></tr></table></td>`;
+  const access = `${sectionLabel("신청하기")}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed"><tr>
       ${tile(
         `<a href="${esc(args.url)}" style="display:block;text-decoration:none;color:${C.white}">
-          <span style="display:block;${TYPE.caption};font-weight:800;color:rgba(255,255,255,.82)">1단계 · 신청</span>
-          <span style="display:block;margin-top:${SPACE.xs}px;${TYPE.heading};color:${C.white}">신청 페이지 열기 &rarr;</span></a>`,
-        `${GRADIENT};box-shadow:0 12px 24px -14px rgba(58,116,224,.95)`
+          ${kicker("STEP 1", "rgba(255,255,255,.85)")}
+          <span style="display:block;margin-top:${SPACE.xs}px;${TYPE.heading};color:${C.white}">신청 페이지 열기 &rarr;</span>
+          <span style="display:block;margin-top:${SPACE.xs}px;${TYPE.caption};color:rgba(255,255,255,.85)">눌러서 신청 페이지로 이동합니다</span></a>`,
+        `${GRADIENT};box-shadow:0 12px 24px -14px rgba(58,116,224,.95)`,
+        "left"
       )}
       ${tile(
-        `<span style="display:block;${TYPE.caption};font-weight:800;color:${C.brand}">2단계 · 비밀번호</span>
+        `${kicker("STEP 2", C.brand)}
          ${
            args.password
-             ? `<span style="display:inline-block;margin-top:${SPACE.xs}px;${TYPE.heading};letter-spacing:.08em;color:${C.ink}">${mono(esc(args.password))}</span>`
-             : `<span style="display:block;margin-top:${SPACE.xs}px;${TYPE.small};font-weight:700;color:${C.text}">따로 안내드린 비밀번호를 입력해 주세요</span>`
-         }`,
-        `background:${C.tint};border:1px solid #c9d9fb`
+             ? `<span style="display:block;margin-top:${SPACE.xs}px;font-size:22px;line-height:1.1;font-weight:800;letter-spacing:.18em;color:${C.ink}">${mono(esc(args.password))}</span>`
+             : `<span style="display:block;margin-top:${SPACE.xs}px;${TYPE.heading};color:${C.ink}">비밀번호 입력</span>`
+         }
+         <span style="display:block;margin-top:${SPACE.xs}px;${TYPE.caption};color:${C.muted}">${args.password ? "신청 페이지에서 입력하세요" : "따로 안내드린 비밀번호를 입력하세요"}</span>`,
+        `background:${C.tint};border:1px solid #c9d9fb`,
+        "right"
       )}
     </tr></table>
-    ${hint("신청 페이지를 열고 비밀번호를 입력하면 일정을 볼 수 있습니다.")}`;
+    ${qrBlock("cid:signup-qr", { title: "휴대폰 카메라로 찍어 보세요", desc: "신청 페이지가 바로 열립니다.", note: `${chip("첨부")}&nbsp; QR 이미지는 첨부 파일로도 보내 드렸습니다.` })}`;
   const body = `
     ${c.lead}
     ${args.sessions.length ? `${sectionLabel("진행 회차")}${sessionRows}` : ""}
     ${access}
-    ${qrBlock("cid:signup-qr", "카메라로 QR을 찍으면 신청 페이지가 열립니다.", "QR 이미지는 첨부 파일로도 함께 보내 드렸습니다.")}
     ${sectionLabel("신청 방법")}
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -${SPACE.xs}px"><tr>
-      ${step("01", "이름 체크", "명단에서 본인 이름을 고릅니다")}
-      ${step("02", "시간 선택", "회차별로 원하는 시간을 고릅니다")}
-      ${args.instant === false ? step("03", "신청 접수", "멘토가 확인한 뒤 확정 메일을 드립니다") : step("03", "신청 완료", "누르면 바로 확정됩니다")}
-    </tr></table>`;
+    ${steps([
+      { title: "이름 체크", desc: "명단에서 본인 이름을 고릅니다." },
+      { title: "시간 선택", desc: "회차별로 원하는 시간을 고릅니다." },
+      args.instant === false ? { title: "신청 접수", desc: "멘토가 확인한 뒤 확정 메일을 드립니다." } : { title: "신청 완료", desc: "신청하면 바로 확정됩니다." },
+    ])}`;
   return {
     subject: c.subject,
     html: wrap(args, body, { word: "INVITATION", title: c.title, sub: c.sub }),
