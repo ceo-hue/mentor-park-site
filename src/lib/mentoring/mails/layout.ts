@@ -65,8 +65,8 @@ export type MailType = "guide" | "news" | "network" | "internal";
 /** 머리 띠 위 작은 줄: ONAIR PLANET · 분류 */
 const TYPE_LABEL: Record<MailType, string> = { guide: "MENTORING", news: "NEWSLETTER", network: "PMF NETWORK", internal: "FOR MENTORS" };
 const REASON: Record<MailType, string> = {
-  guide: "온에어플래닛 멘토링 신청·진행 안내를 위해 보내 드리는 메일입니다. 문의는 이 메일에 회신해 주세요.",
-  news: "온에어플래닛과 함께하신 분들께 보내 드리는 소식입니다. 문의는 이 메일에 회신해 주세요.",
+  guide: "온에어플래닛 멘토링 신청·진행 안내를 위해 보내 드리는 메일입니다.",
+  news: "온에어플래닛과 함께하신 분들께 보내 드리는 소식입니다.",
   network: "PMF 인터뷰 네트워크에 참여하신 분께 보내 드리는 메일입니다.",
   internal: "온에어플래닛 멘토 관리 화면에서 보내는 알림입니다.",
 };
@@ -115,17 +115,17 @@ const headBand = (type: MailType, word: string) => `<tr><td style="${HOLO};borde
 
 /** 꼬리 띠 연락처: 약자(H·E) + 주소. 나란히 두고, 폭이 좁으면 둘째 것이 다음 줄로 */
 const contact = (abbr: string, href: string, text: string) =>
-  `<span style="display:inline-block;white-space:nowrap;margin-right:${SPACE.l}px"><b style="font-weight:800;color:${C.brand}">${abbr}</b>&nbsp; <a href="${href}" style="color:${C.ink};text-decoration:none;font-weight:700">${text}</a></span>`;
+  `<span style="display:inline-block;white-space:nowrap;margin-right:${SPACE.l}px;font-family:${DISPLAY};font-size:14px;line-height:1.4;letter-spacing:.03em"><span style="color:${C.brand}">${abbr}</span>&nbsp; <a href="${href}" style="color:${C.ink};text-decoration:none">${text}</a></span>`;
 
 const footBand = (type: MailType, unsubscribe?: string) => `<tr><td style="${HOLO};border-radius:0 0 ${FRAME_RADIUS}px ${FRAME_RADIUS}px;padding:${SPACE.xl}px ${PAD}px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td width="110" style="vertical-align:top;padding-right:${SPACE.xl}px">
-        <a href="${site()}" style="text-decoration:none"><img src="${site()}/mentoring/mail/logo.png" width="110" height="36" alt="온에어플래닛" style="display:block;width:110px;height:36px;border:0" /></a>
+      <td class="ft-col" width="148" style="vertical-align:middle;padding-right:${SPACE.xl}px">
+        <a href="${site()}" style="text-decoration:none"><img src="${site()}/mentoring/mail/logo.png" width="148" height="48" alt="온에어플래닛" style="display:block;width:148px;height:48px;border:0" /></a>
       </td>
-      <td style="vertical-align:top;word-break:keep-all">
-        <p style="margin:0;${TYPE.small};font-weight:800;color:${C.ink}">극·초기 스타트업의 첫단추</p>
-        <p style="margin:2px 0 0;${TYPE.caption};color:${C.text}">PMF · IR · 바이브 코딩 분야 멘토링 · 프로그램 전문기업</p>
-        <p style="margin:${SPACE.s}px 0 0;${TYPE.caption}">${contact("H", site(), "onairplanet.com")}${contact("E", "mailto:ceo@onairplanet.com", "ceo@onairplanet.com")}</p>
+      <td class="ft-col ft-text" style="vertical-align:middle;word-break:keep-all">
+        <p style="margin:0;font-size:15px;line-height:1.4;font-weight:900;letter-spacing:-.01em;color:${C.brand}">극·초기 스타트업의 첫단추</p>
+        <p style="margin:2px 0 0;${TYPE.caption};font-weight:700;color:${C.text}">PMF · IR · 바이브 코딩 분야 멘토링 · 프로그램 전문기업</p>
+        <p style="margin:${SPACE.xs + 2}px 0 0;font-size:0;line-height:0">${contact("H", site(), "onairplanet.com")}${contact("E", "mailto:ceo@onairplanet.com", "ceo@onairplanet.com")}</p>
       </td>
     </tr></table>
     <p style="margin:${SPACE.l}px 0 0;padding-top:${SPACE.m}px;border-top:1px solid rgba(10,15,28,.12);${TYPE.caption};color:${C.muted}">
@@ -145,7 +145,7 @@ export const wrap = (b: { mentor: string }, body: string, head: Head = {}) => {
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="color-scheme" content="light only"/><meta name="supported-color-schemes" content="light"/>
 <link href="https://fonts.googleapis.com/css2?family=Anton&amp;display=swap" rel="stylesheet"/>
-<style>:root{color-scheme:light only;supported-color-schemes:light}@media (max-width:480px){.hw{font-size:46px!important}}</style></head>
+<style>:root{color-scheme:light only;supported-color-schemes:light}@media (max-width:480px){.hw{font-size:46px!important}.ft-col{display:block!important;width:auto!important;padding-right:0!important}.ft-text{padding-top:12px!important}}</style></head>
 <body style="margin:0;padding:0;background:${C.page}">
 ${preheaderBlock(head.preheader ?? head.sub ?? head.title ?? "")}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.page};font-family:${FONT};color:${C.ink}">
