@@ -79,7 +79,8 @@ export type Booking = {
 
 /** 멘티에게 보낸 메일 한 통의 기록 */
 export type MailLogKind = "received" | "confirmed" | "declined" | "cancelled" | "updated" | "extra" | "group" | "reminder";
-export type MailLogEntry = { at: string; kind: MailLogKind; subject: string; note?: string };
+/** sms: 같은 안내를 문자로도 보냈으면 true */
+export type MailLogEntry = { at: string; kind: MailLogKind; subject: string; note?: string; sms?: boolean };
 export const MAIL_LOG_LABEL: Record<MailLogKind, string> = {
   received: "신청 접수 안내",
   confirmed: "예약 확정 안내",

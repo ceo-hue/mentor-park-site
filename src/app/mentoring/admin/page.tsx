@@ -18,6 +18,7 @@ import { buildDirectory, dueFollowUps } from "@/lib/mentoring/contacts";
 import { DEFAULT_MAIL_SETTINGS } from "@/lib/mentoring/mailQueue";
 import { runMailTick } from "@/lib/mentoring/mailWorker";
 import { MailQueuePanel } from "./MailQueuePanel";
+import { maskedSender, smsEnabled, smsLive } from "@/lib/mentoring/sms";
 import { defaultMentor, findMentor, mentorLoginOptions, mentors } from "@/content/mentors";
 
 export const dynamic = "force-dynamic";
@@ -173,7 +174,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             initialContact={sp.contact}
             initialView={sp.sub === "deals" ? "deals" : "contacts"}
           />}
-        {view === "mail" && <MailQueuePanel key={`mail-${mentor.slug}`} mentor={mentor.slug} rows={mailQueue ?? []} settings={mailSettings} mailReady={mailEnabled()} tableReady={mailQueue !== null} />}
+        {view === "mail" && <MailQueuePanel key={`mail-${mentor.slug}`} mentor={mentor.slug} rows={mailQueue ?? []} settings={mailSettings} mailReady={mailEnabled()} tableReady={mailQueue !== null} sms={{ live: smsLive(), dev: smsEnabled() && !smsLive(), sender: maskedSender() }} />}
         {view === "settings" && <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} defaults={defaults} />}
       </div>
     </Shell>

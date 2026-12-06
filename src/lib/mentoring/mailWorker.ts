@@ -5,6 +5,8 @@ import { mailEnabled, mailGroupReminder, mailReminder, mailReport, sendMail } fr
 import { addDate, isPromo, kstAt, MAX_TRIES, nightKST, type QueuedMail } from "./mailQueue";
 import { buildReport, reportPath } from "./report";
 import { getStore, ifMissing, type AnyStore } from "./store";
+import { sendText } from "./sms";
+import { groupReminderText, reminderText } from "./smsText";
 
 /**
  * 예약 메일 발송기. /api/mentoring/mail-tick(5분마다)과 관리 화면을 열 때 돈다.
@@ -122,9 +124,12 @@ async function compose(store: AnyStore, q: QueuedMail, site: string): Promise<Ou
     if (!b || b.status !== "confirmed") return { cancel: "예약이 취소되어 보내지 않았습니다." };
     if (b.date !== job.date || b.hour !== job.hour) return { cancel: "일정이 바뀌어 보내지 않았습니다. 바뀐 일정으로 새 알림이 나갑니다." };
     const project = b.project ? await store.getProject(b.project) : null;
-    const subject = await mailReminder(b, `${site}/mentoring/request/${b.token}`, project);
+    const url = `${site}/mentoring/request/${b.token}`;
+    const subject = await mailReminder(b, url, project);
     if (subject) {
-      const entry: MailLogEntry = { at: new Date().toISOString(), kind: "reminder", subject };
+      // 메일이 나간 뒤에만 문자도 (메일을 다시 시도할 때 문자가 겹치지 않게)
+      const sms = await sendText(b.phone, reminderText(b, url));
+      const entry: MailLogEntry = { at: new Date().toISOString(), kind: "reminder", subject, ...(sms ? { sms } : {}) };
       await store.updateBooking(b.id, { mail_log: [...(b.mail_log ?? []), entry] }).catch((e) => console.error(e));
     }
     return { subject };
@@ -138,7 +143,7 @@ async function compose(store: AnyStore, q: QueuedMail, site: string): Promise<Ou
     if (!project || !s || s.status !== "confirmed" || !g || s.group_id !== job.group) return { cancel: "그룹 신청이 취소되거나 바뀌어 보내지 않았습니다." };
     if (g.date !== job.date || (g.start ?? "") !== job.start) return { cancel: "그룹 일정이 바뀌어 보내지 않았습니다. 바뀐 일정으로 새 알림이 나갑니다." };
     const crew = new Map((project.crew ?? []).map((c) => [c.id, c]));
-    const subject = await mailGroupReminder({
+    const args = {
       mentor: project.mentor,
       to: s.email,
       name: s.name,
@@ -152,9 +157,11 @@ async function compose(store: AnyStore, q: QueuedMail, site: string): Promise<Ou
         note: g.note,
         mentors: g.mentors.map((id) => crew.get(id)).filter(Boolean).map((c) => `${c!.name}${c!.org ? ` (${c!.org})` : ""}`),
       },
-    });
+    };
+    const subject = await mailGroupReminder(args);
     if (subject) {
-      const entry: MailLogEntry = { at: new Date().toISOString(), kind: "reminder", subject };
+      const sms = await sendText(s.phone, groupReminderText(args));
+      const entry: MailLogEntry = { at: new Date().toISOString(), kind: "reminder", subject, ...(sms ? { sms } : {}) };
       await store.updateGroupSignup(s.id, { mail_log: [...(s.mail_log ?? []), entry] }, project.mentor).catch((e) => console.error(e));
     }
     return { subject };

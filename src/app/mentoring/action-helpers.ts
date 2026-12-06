@@ -3,16 +3,22 @@ import { teamKey, type Booking, type MailLogEntry, type Project } from "@/lib/me
 import { managementAccess } from "@/lib/mentoring/auth";
 import { checkSchedulePassword, mentorSheetPath } from "@/lib/mentoring/access";
 import { readSheetPassword } from "@/lib/mentoring/sheetPassword";
+import { siteUrl } from "@/lib/mentoring/site";
+import { sendText, smsEnabled } from "@/lib/mentoring/sms";
+import { bookingText, TEXT_KINDS } from "@/lib/mentoring/smsText";
 
 /** 멘토링 서버 액션들이 함께 쓰는 도우미 */
 
 /**
  * 멘티에게 보낸 메일을 예약의 메일 기록에 더한다. 보내지 못했으면(subject가 false) 남기지 않는다.
  * 기록 열(mail_log)을 아직 만들지 않은 저장소에서는 실패해도 메일 흐름은 그대로 둔다.
+ * 확정·거절·취소·진행 정보 변경은 메일이 나간 뒤에만 문자로도 알린다 (메일을 다시 보내도 문자가 겹치지 않게)
  */
 export async function logMail(store: AnyStore, b: Booking, subject: string | false, kind: MailLogEntry["kind"], note?: string) {
   if (!subject) return;
-  const entry: MailLogEntry = { at: new Date().toISOString(), kind, subject, ...(note ? { note } : {}) };
+  const text = TEXT_KINDS.includes(kind) && smsEnabled() ? bookingText(b, kind, `${await siteUrl()}/mentoring/request/${b.token}`) : null;
+  const sms = text ? await sendText(b.phone, text) : false;
+  const entry: MailLogEntry = { at: new Date().toISOString(), kind, subject, ...(note ? { note } : {}), ...(sms ? { sms } : {}) };
   try {
     await store.updateBooking(b.id, { mail_log: [...(b.mail_log ?? []), entry] });
   } catch (e) {

@@ -26,7 +26,10 @@ const dark = "rounded-full bg-ink px-3 py-1.5 text-xs font-bold text-white hover
 const toLocal = (iso: string) => new Date(Date.parse(iso) + 9 * 3_600_000).toISOString().slice(0, 16);
 
 /** 예약 메일 탭: 보낼 예정 · 최근 보낸 메일 · 멘토링 전날 알림 설정 */
-export function MailQueuePanel({ mentor, rows, settings, mailReady, tableReady }: { mentor: string; rows: QueuedMailRow[]; settings: MailSettings; mailReady: boolean; tableReady: boolean }) {
+/** 문자 연결 상태: live 솔라피로 나감, dev 개발용 보관함에만 남김, sender 가린 발신번호 */
+export type SmsStatus = { live: boolean; dev: boolean; sender: string };
+
+export function MailQueuePanel({ mentor, rows, settings, mailReady, tableReady, sms }: { mentor: string; rows: QueuedMailRow[]; settings: MailSettings; mailReady: boolean; tableReady: boolean; sms: SmsStatus }) {
   const upcoming = rows.filter((r) => r.status === "scheduled" || r.status === "sending").sort((a, b) => a.send_at.localeCompare(b.send_at));
   const done = rows.filter((r) => r.status !== "scheduled" && r.status !== "sending").sort((a, b) => (b.sent_at ?? b.send_at).localeCompare(a.sent_at ?? a.send_at));
   const [showDone, setShowDone] = useState(false);
@@ -84,7 +87,7 @@ export function MailQueuePanel({ mentor, rows, settings, mailReady, tableReady }
         </div>
       </div>
 
-      <ReminderSettings mentor={mentor} settings={settings} upcoming={reminders} />
+      <ReminderSettings mentor={mentor} settings={settings} upcoming={reminders} sms={sms} />
     </section>
   );
 }
@@ -188,7 +191,7 @@ function QueueItem({ r, mentor, reminderOff = false }: { r: QueuedMailRow; mento
   );
 }
 
-function ReminderSettings({ mentor, settings, upcoming }: { mentor: string; settings: MailSettings; upcoming: number }) {
+function ReminderSettings({ mentor, settings, upcoming, sms }: { mentor: string; settings: MailSettings; upcoming: number; sms: SmsStatus }) {
   const [state, action, pending] = useActionState<MailQueueResult, FormData>(saveReminderSettings, {});
   const [on, setOn] = useState(settings.reminder);
   const [hour, setHour] = useState(settings.reminder_hour);
@@ -207,6 +210,7 @@ function ReminderSettings({ mentor, settings, upcoming }: { mentor: string; sett
         <h2 className="text-base font-black">멘토링 전날 알림</h2>
         <p className="mt-1 text-xs leading-relaxed text-mute">확정된 1:1 멘토링과 날짜가 정해진 그룹 멘토링에 전날 일정·장소·접속 링크를 자동으로 보냅니다. 보내기 직전에 예약이 취소되거나 바뀌었는지 확인합니다.</p>
       </div>
+      <SmsNote sms={sms} />
       <label className="flex items-center gap-2 text-sm font-bold">
         <input type="checkbox" name="reminder" checked={on} onChange={(e) => setOn(e.target.checked)} className="size-4 accent-planet-ink" />
         전날 알림 보내기
@@ -229,5 +233,23 @@ function ReminderSettings({ mentor, settings, upcoming }: { mentor: string; sett
       {state.error && <p role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</p>}
       {state.message && <p role="status" className="text-xs font-semibold text-[#1d6a45]">✓ {state.message}</p>}
     </form>
+  );
+}
+
+/** 문자 알림 연결 상태: 전날 알림과 예약 확정·거절·취소·진행 정보 변경 안내를 휴대폰 번호가 있는 멘티에게 문자로도 보낸다 */
+function SmsNote({ sms }: { sms: SmsStatus }) {
+  const tone = sms.live ? "border-[#cae5d8] bg-[#f1faf5]" : "border-ink/10 bg-sky-0";
+  return (
+    <div className={`rounded-xl border px-3 py-2.5 text-xs leading-relaxed ${tone}`}>
+      <p className="font-black">
+        문자 알림 {sms.live ? <span className="text-[#1d6a45]">● 연결됨{sms.sender && ` · 발신 ${sms.sender}`}</span> : sms.dev ? <span className="text-planet-ink">● 개발용 보관함</span> : <span className="text-mute">○ 연결 안 됨</span>}
+      </p>
+      <p className="mt-0.5 text-mute">
+        {sms.live || sms.dev
+          ? "전날 알림과 예약 확정·거절·취소·진행 정보 변경 안내를 휴대폰 번호가 있는 멘티에게 문자로도 보냅니다. 메일이 나간 뒤에만 보내며, 보낸 안내는 메일 기록에 '+문자'로 표시됩니다."
+          : "Vercel에 솔라피 API 키(SOLAPI_API_KEY, SOLAPI_API_SECRET)와 등록한 발신번호(SMS_FROM)를 넣으면 전날 알림과 예약 확정·변경 안내가 문자로도 나갑니다."}
+        {sms.dev && " 지금은 실제로 보내지 않고 .data/sms-outbox 에 남깁니다."}
+      </p>
+    </div>
   );
 }

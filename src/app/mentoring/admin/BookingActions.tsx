@@ -167,6 +167,7 @@ function MailHistory({ log }: { log: MailLogEntry[] }) {
                 <span className="w-20 shrink-0 tabular-nums text-mute">{stamp(m.at)}</span>
                 <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${MAIL_TONE[m.kind]}`}>{MAIL_LOG_LABEL[m.kind]}</span>
                 <span className="min-w-0 flex-1 truncate text-mute" title={m.subject}>{m.subject}</span>
+                {m.sms && <span className="shrink-0 rounded-full bg-sky-1 px-1.5 py-0.5 text-[10px] font-bold text-planet-ink" title="같은 안내를 문자로도 보냈습니다">+문자</span>}
               </>
             );
             return (
