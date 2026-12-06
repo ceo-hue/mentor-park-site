@@ -178,7 +178,7 @@ export const para = (html: string, first = false) => `<p style="margin:${first ?
 /** 왼쪽 영문 꼬리표(머리 띠 글꼴, 파랑) + 오른쪽 글. 안내(NOTE)와 메모·메시지 상자가 함께 쓴다 */
 const labelBox = (label: string, html: string, o: { margin: number; bg: string; border: string; text: string; lh: number }) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${o.margin}px;border-radius:${RADIUS}px;background:${o.bg};border:1px solid ${o.border}"><tr>
-    <td width="52" style="width:52px;padding:${SPACE.m}px ${SPACE.m}px ${SPACE.m}px ${BOX}px;vertical-align:top;white-space:nowrap;font-family:${DISPLAY};font-size:13px;line-height:${o.lh}px;letter-spacing:.06em;color:${C.brand}">${esc(label)}</td>
+    <td width="64" style="width:64px;padding:${SPACE.m}px ${SPACE.m}px ${SPACE.m}px ${BOX}px;vertical-align:top;white-space:nowrap;font-family:${DISPLAY};font-size:13px;line-height:${o.lh}px;letter-spacing:.06em;color:${C.brand}">${esc(label)}</td>
     <td style="padding:${SPACE.m}px ${BOX}px ${SPACE.m}px 0;vertical-align:top;${o.text}">${html}</td>
   </tr></table>`;
 /** 짧은 안내 상자 */
@@ -232,25 +232,48 @@ export const noteBox = (s: string, label = "멘토 메모") =>
     : "";
 
 /** 테두리 있는 정보 카드. top 이 있으면 표 위에 한 줄 (칩·이름 등) */
-export const card = (inner: string, opts: { top?: string; gap?: number; tone?: "surface" | "white" | "tint" } = {}) => {
+export const card = (inner: string, opts: { top?: string; topTag?: string; gap?: number; tone?: "surface" | "white" | "tint" } = {}) => {
   const bg = { surface: C.surface, white: C.white, tint: C.tint }[opts.tone ?? "surface"];
+  // 카드 머리: 영문 꼬리표가 있으면 아래 줄들과 같은 칸에 맞춘다 (꼬리표 칸 | 이름)
+  const top = opts.top
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 ${SPACE.s}px;border-bottom:1px solid ${C.line}"><tr>${
+        opts.topTag ? `<td style="width:${TAG_W}px;padding:2px ${SPACE.m}px ${SPACE.m}px 0;white-space:nowrap;vertical-align:top">${tag(opts.topTag)}</td>` : ""
+      }<td style="padding:2px 0 ${SPACE.m}px;font-size:17px;line-height:25px;font-weight:800;color:${C.ink};vertical-align:top">${opts.top}</td></tr></table>`
+    : "";
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${opts.gap ?? 0}px;border:1px solid ${C.line};border-radius:${RADIUS}px;background:${bg}"><tr><td style="padding:${SPACE.m}px ${BOX}px">
-    ${opts.top ? `<p style="margin:0 0 ${SPACE.xs}px;${TYPE.body};font-weight:700;color:${C.ink}">${opts.top}</p>` : ""}${inner}
+    ${top}${inner}
   </td></tr></table>`;
 };
 
-/** 라벨·값 줄들. 값은 이미 이스케이프된 html. 빈 값은 건너뛴다 */
-export const rows = (items: [string, string][], labelWidth = 84) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items
-    .filter(([, v]) => v)
+/** 영문 꼬리표 (머리 띠 글꼴, 파랑). NOTE 상자·카드 줄 이름·카드 머리에 같이 쓴다 */
+export const tag = (s: string, lh = 25) =>
+  `<span style="font-family:${DISPLAY};font-size:13px;line-height:${lh}px;font-weight:400;letter-spacing:.06em;color:${C.brand}">${esc(s)}</span>`;
+
+/** 카드 줄 이름 → 영문 꼬리표. 없는 이름(직접 쓴 항목·기간)은 한글 그대로 */
+const ROW_EN: Record<string, string> = {
+  일시: "DATE", 일정: "DATE", 회차: "SESSION", 방식: "FORMAT", 장소: "PLACE", 접속: "LINK",
+  이름: "NAME", 소속: "COMPANY", 휴대폰: "PHONE", 이메일: "EMAIL",
+  아이템: "ITEM", "타깃 고객": "TARGET", "담당 멘토": "MENTOR", 안내: "INFO",
+  "현재 단계": "STAGE", "관심 분야": "TOPICS", "참고 링크": "LINK",
+};
+/** NOTE 상자 글이 시작하는 자리와 같게: 테두리 1 + 안쪽 20 + 꼬리표 64 + 간격 12 */
+const TAG_W = 64;
+
+/** 라벨·값 줄들. 값은 이미 이스케이프된 html. 빈 값은 건너뛴다. 이름이 모두 영문 꼬리표가 있으면 꼬리표로 그린다 */
+export const rows = (items: [string, string][], labelWidth = 84) => {
+  const shown = items.filter(([, v]) => v);
+  const en = shown.every(([k]) => ROW_EN[k]);
+  const w = en ? TAG_W : labelWidth;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${shown
     .map(
       ([k, v]) =>
-        `<tr><td style="padding:6px ${SPACE.m}px 6px 0;width:${labelWidth}px;font-size:13px;${ROW_LINE};color:${C.muted};vertical-align:top">${esc(k)}</td><td style="padding:6px 0;font-size:15px;${ROW_LINE};font-weight:700;color:${C.ink};vertical-align:top">${v}</td></tr>`
+        `<tr><td style="padding:6px ${SPACE.m}px 6px 0;width:${w}px;white-space:nowrap;${en ? "" : `font-size:13px;${ROW_LINE};color:${C.muted};`}vertical-align:top">${en ? tag(ROW_EN[k]) : esc(k)}</td><td style="padding:6px 0;font-size:15px;${ROW_LINE};font-weight:700;color:${C.ink};vertical-align:top">${v}</td></tr>`
     )
     .join("")}</table>`;
+};
 
 /** 라벨·값 카드 */
-export const infoCard = (items: [string, string][], opts: { top?: string; gap?: number } = {}) => card(rows(items), opts);
+export const infoCard = (items: [string, string][], opts: { top?: string; topTag?: string; gap?: number } = {}) => card(rows(items), opts);
 
 /** 한 줄짜리 목록 카드들 (1안·2안, 전문 분야 등) */
 export const listCards = (items: string[]) =>

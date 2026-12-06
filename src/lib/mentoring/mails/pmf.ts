@@ -1,6 +1,6 @@
 import { defaultMentor } from "@/content/mentors";
 import { send } from "./send";
-import { brandSubject, button, chip, esc, hint, infoCard, link, noteBox, wrap } from "./layout";
+import { brandSubject, button, esc, hint, infoCard, link, noteBox, wrap } from "./layout";
 import { lead } from "./compose";
 
 /** PMF 인터뷰 네트워크 메일 (네트워크형: 멘토 카드 없이 PMF 머리 띠) */
@@ -9,7 +9,8 @@ type PmfPerson = { name: string; company: string; title: string; kind: "mentor" 
 const pmfWho = (p: PmfPerson) => `${p.name}${p.title ? ` ${p.title}` : ""}${p.company ? ` · ${p.company}` : ""}`;
 function pmfCard(p: PmfPerson, extra: [string, string][] = []) {
   return infoCard([["아이템", esc(p.item)], ["타깃 고객", esc(p.target)], ...extra], {
-    top: `${chip(p.kind === "mentor" ? "멘토" : "멘티", "ink")} ${esc(pmfWho(p))}`,
+    topTag: p.kind === "mentor" ? "MENTOR" : "MENTEE",
+    top: esc(pmfWho(p)),
     gap: 16,
   });
 }

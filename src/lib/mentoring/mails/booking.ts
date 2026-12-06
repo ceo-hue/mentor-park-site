@@ -79,7 +79,7 @@ function groupCard(g: GroupInfo, gap = 0) {
       ["담당 멘토", esc(g.mentors.join(", "))],
       ["안내", g.note ? `<span style="white-space:pre-wrap;font-weight:400">${esc(g.note)}</span>` : ""],
     ],
-    { top: `${chip(g.name, "ink")}${g.mode ? ` ${chip(meetingModeLabel(g.mode), g.mode)}` : ""}`, gap }
+    { topTag: "GROUP", top: `${esc(g.name)}${g.mode ? `&nbsp; ${chip(meetingModeLabel(g.mode), g.mode)}` : ""}`, gap }
   );
 }
 
