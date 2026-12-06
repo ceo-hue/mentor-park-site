@@ -117,9 +117,9 @@ const headBand = (type: MailType, word: string) => `<tr><td style="${HOLO};borde
     <div class="hw" style="margin-top:2px;font-family:${DISPLAY};font-size:68px;line-height:1;font-weight:400;letter-spacing:.01em;color:${C.white};${ENGRAVE}">${esc(word)}</div>
   </td></tr>`;
 
-/** 꼬리 띠 연락처: 약자(H·E) + 주소. 나란히 두고, 폭이 좁으면 둘째 것이 다음 줄로 */
+/** 꼬리 띠 연락처: 약자(H·E) + 주소. 위 소개 줄과 같은 글꼴·크기. 나란히 두고, 폭이 좁으면 둘째 것이 다음 줄로 */
 const contact = (abbr: string, href: string, text: string) =>
-  `<span style="display:inline-block;white-space:nowrap;margin-right:${SPACE.l}px;font-family:${DISPLAY};font-size:14px;line-height:1.4;letter-spacing:.03em"><span style="color:${C.brand}">${abbr}</span>&nbsp; <a href="${href}" style="color:${C.ink};text-decoration:none">${text}</a></span>`;
+  `<span style="display:inline-block;white-space:nowrap;margin-right:${SPACE.l}px;${TYPE.caption};font-weight:700"><span style="font-weight:800;color:${C.brand}">${abbr}</span>&nbsp; <a href="${href}" style="color:${C.text};text-decoration:none">${text}</a></span>`;
 
 const footBand = (type: MailType, unsubscribe?: string) => `<tr><td style="${HOLO};border-radius:0 0 ${FRAME_RADIUS}px ${FRAME_RADIUS}px;padding:${SPACE.xl}px ${PAD}px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
