@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
+import { useOnChange } from "../useOnChange";
 import { GROUP_MODE_HINT, GROUP_MODE_LABEL, MAX_PROJECT_SESSIONS, SCHEDULE_PASSWORD_MIN_LENGTH, type GroupMode } from "@/lib/mentoring/config";
 import { createProject, resetProjectPassword, setPasswordInMail, type FormState } from "../actions";
 
@@ -107,10 +108,8 @@ export function ProjectPasswordForm({ id, password, inMail }: { id: string; pass
   const [toggling, startToggle] = useTransition();
 
   // 저장에 성공하면 다시 잠근다
-  useEffect(() => {
-    if (state.ok) setEditing(false);
-  }, [state]);
-  useEffect(() => setMailOn(inMail), [inMail]);
+  useOnChange(state, (r) => { if (r.ok) setEditing(false); });
+  useOnChange(inMail, setMailOn);
 
   function toggleMail(next: boolean) {
     setMailOn(next);

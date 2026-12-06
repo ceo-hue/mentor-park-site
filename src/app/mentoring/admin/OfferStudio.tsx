@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useOnChange } from "../useOnChange";
 import { DOW, MAX_DECK, MAX_FACTS, MAX_PLANS, blankOffer, sampleOffer, type Offer, type OfferData, type OfferPlan } from "@/lib/mentoring/offer";
 import { deleteOffer, duplicateOffer, previewOffer, saveOffer } from "./offer-actions";
 
@@ -27,7 +28,7 @@ export function OfferStudio({ mentor, offers: initial, mentorOptions, selected, 
   const [editing, setEditing] = useState<Draft | null>(null);
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
-  useEffect(() => setOffers(initial), [initial]);
+  useOnChange(initial, setOffers);
   // 하나뿐이면 바로 고른다
   useEffect(() => {
     if (!selected && offers.length) onSelect(offers[0].id);

@@ -10,7 +10,7 @@ import { CAMPAIGN_LABEL, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, type CampaignInp
 import { buildDirectory, type Contact } from "@/lib/mentoring/contacts";
 import { buildCampaign, mailEnabled, maybeSchedule, sendMail, type CampaignOffer } from "@/lib/mentoring/mail";
 import { NIGHT_PROMO_ERROR, nightKST, parseSendAt, whenLabel } from "@/lib/mentoring/mailQueue";
-import { getStore } from "@/lib/mentoring/store";
+import { getStore, ifMissing } from "@/lib/mentoring/store";
 import { unsubscribeToken } from "@/lib/mentoring/unsubscribe";
 
 type SendResult = { error?: string; sent?: string[]; failed?: string[]; skipped?: string[]; test?: boolean; scheduled?: string };
@@ -50,14 +50,20 @@ function clean(raw: CampaignInput): CampaignInput | null {
 const callOf = (c: Pick<Contact, "person" | "title" | "org" | "kind">) =>
   c.person ? `${c.person}${c.title ? ` ${c.title}` : c.kind === "company" ? " 대표" : ""}님` : `${c.org || "고객"} 담당자님`;
 
+const LOAD_ERROR = "고객 목록을 불러오지 못했습니다. 잠시 후 다시 해 주세요.";
+const loadFailed = (e: unknown) => {
+  console.error("[mentoring campaign load]", e);
+  return false as const;
+};
+
 async function load(mentorSlug: string) {
   const store = getStore();
   if (!store) return null;
   const [projects, bookings, inquiries, stored] = await Promise.all([
     store.listProjects(mentorSlug),
     store.listBookings(mentorSlug),
-    store.listMentoringInquiries(mentorSlug).catch(() => []),
-    store.listContacts(mentorSlug).catch(() => []),
+    store.listMentoringInquiries(mentorSlug).catch(ifMissing([])),
+    store.listContacts(mentorSlug).catch(ifMissing([])),
   ]);
   return { store, stored, directory: buildDirectory({ projects, bookings, inquiries, stored }) };
 }
@@ -66,7 +72,7 @@ async function load(mentorSlug: string) {
 async function offerFor(mentorSlug: string, input: CampaignInput, site: string): Promise<CampaignOffer | undefined | null> {
   if (input.kind !== "proposal") return undefined;
   const store = getStore();
-  const offer = store ? (await store.listOffers(mentorSlug).catch(() => [])).find((o) => o.id === input.proposal.offerId) : null;
+  const offer = store ? (await store.listOffers(mentorSlug).catch(ifMissing([]))).find((o) => o.id === input.proposal.offerId) : null;
   if (!offer) return null;
   return {
     offer,
@@ -82,7 +88,8 @@ export async function previewCampaign(mentorSlug: string, raw: CampaignInput, em
   const input = clean(raw);
   if (!input) return { error: "내용을 다시 확인해 주세요." };
   if (input.kind === "qr" && !input.qr.url) return { error: "링크를 http:// 또는 https://로 시작하는 주소로 넣어 주세요." };
-  const data = await load(mentor.slug);
+  const data = await load(mentor.slug).catch(loadFailed);
+  if (data === false) return { error: LOAD_ERROR };
   const c = data?.directory.find((x) => x.email.toLowerCase() === (email ?? "").toLowerCase());
   const site = await siteUrl();
   const offer = await offerFor(mentor.slug, input, site);
@@ -101,7 +108,8 @@ export async function sendCampaign(mentorSlug: string, raw: CampaignInput, email
   if (!input) return { error: "내용을 다시 확인해 주세요." };
   if (input.kind === "qr" && !input.qr.url) return { error: "링크를 http:// 또는 https://로 시작하는 주소로 넣어 주세요." };
   if (input.kind === "webzine" && !input.webzine.articles.some((a) => a.title || a.body)) return { error: "웹진 기사를 하나 이상 써 주세요." };
-  const data = await load(mentor.slug);
+  const data = await load(mentor.slug).catch(loadFailed);
+  if (data === false) return { error: LOAD_ERROR };
   if (!data) return { error: "저장소가 연결되지 않았습니다." };
   const wanted = new Set((Array.isArray(emails) ? emails : []).map((e) => String(e).toLowerCase()));
   const chosen = data.directory.filter((c) => wanted.has(c.email.toLowerCase()));

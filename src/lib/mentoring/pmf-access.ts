@@ -52,7 +52,7 @@ export async function pmfEligible(rawEmail: string): Promise<PmfPrefill | null> 
     if (r) return { kind: "mentee", name: r.name, company: r.company ?? "", title: "", item: r.item ?? "", phone: r.phone ?? "" };
   }
   for (const m of mentors) {
-    const g = (await store.listGroupSignups(m.slug).catch(() => [])).find((x) => x.status === "confirmed" && teamKey(x.email) === email);
+    const g = (await store.listGroupSignups(m.slug)).find((x) => x.status === "confirmed" && teamKey(x.email) === email);
     if (g) return { kind: "mentee", name: g.name, company: g.company, title: "", item: g.item, phone: g.phone };
   }
   const b = (await store.listBookings()).find((x) => (x.status === "confirmed" || x.status === "requested") && teamKey(x.email) === email);

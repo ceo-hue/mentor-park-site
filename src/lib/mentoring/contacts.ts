@@ -95,8 +95,6 @@ export type Contact = {
 export const CONTACT_KIND_LABEL: Record<ContactKind, string> = { org: "기관(운영사)", company: "기업(멘티)" };
 export const CONTACT_SOURCE_LABEL: Record<ContactSource, string> = { manual: "직접 등록", roster: "참가자 명단", manager: "프로젝트 담당자", inquiry: "문의", booking: "예약", group: "그룹 신청", deal: "영업" };
 
-const ymd = (d: string) => d.slice(0, 10);
-
 export function buildDirectory(input: { projects: Project[]; bookings: Booking[]; inquiries: MentoringInquiry[]; stored: StoredContact[]; groupSignups?: GroupSignup[]; deals?: Deal[] }): Contact[] {
   const map = new Map<string, Contact>();
   const touch = (email: string, kind: ContactKind, source: ContactSource, when: string) => {

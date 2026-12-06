@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
+import { useOnChange } from "../useOnChange";
 import { dateLabel } from "@/lib/mentoring/config";
 import type { Contact } from "@/lib/mentoring/contacts";
 import { doneFollowUp, saveFollowUp } from "./contact-actions";
@@ -51,16 +52,13 @@ export function FollowUpBox({ mentor, c, today }: { mentor: string; c: Contact; 
   const [saveState, saveAction, saving] = useActionState(saveFollowUp, {});
   const [doneState, doneAction, finishing] = useActionState(doneFollowUp, {});
   const [, start] = useTransition();
-  useEffect(() => {
-    if (saveState.ok) setEditing(false);
-  }, [saveState]);
-  useEffect(() => {
-    if (doneState.ok) {
-      setClosing(false);
-      setDay("");
-      setEditing(true);
-    }
-  }, [doneState]);
+  useOnChange(saveState, (r) => { if (r.ok) setEditing(false); });
+  useOnChange(doneState, (r) => {
+    if (!r.ok) return;
+    setClosing(false);
+    setDay("");
+    setEditing(true);
+  });
   const submit = (action: (d: FormData) => void) => (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);

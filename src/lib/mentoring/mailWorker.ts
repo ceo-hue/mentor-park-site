@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { findMentor, mentors } from "@/content/mentors";
 import { groupWhen, managerCall, teamKey, todayKST, type MailLogEntry } from "./config";
 import { mailEnabled, mailGroupReminder, mailReminder, mailReport, sendMail } from "./mail";
-import { addDate, DEFAULT_MAIL_SETTINGS, isPromo, kstAt, MAX_TRIES, nightKST, type QueuedMail } from "./mailQueue";
+import { addDate, isPromo, kstAt, MAX_TRIES, nightKST, type QueuedMail } from "./mailQueue";
 import { buildReport, reportPath } from "./report";
-import { getStore } from "./store";
+import { getStore, ifMissing } from "./store";
 
 /**
  * 예약 메일 발송기. /api/mentoring/mail-tick(5분마다)과 관리 화면을 열 때 돈다.
@@ -70,7 +70,10 @@ async function deliver(store: AnyStore, q: QueuedMail, site: string): Promise<"s
     await store.updateQueuedMail(q.id, { send_at: kstAt(hour >= 21 ? addDate(today, 1) : today, 8), error: "광고성 메일이라 밤에는 보내지 않고 아침 8시로 미뤘습니다." }, { from: "scheduled" }).catch((e) => console.error(e));
     return "retry";
   }
-  const claimed = await store.updateQueuedMail(q.id, { status: "sending", tries: q.tries + 1 }, { from: "scheduled" }).catch(() => null);
+  const claimed = await store.updateQueuedMail(q.id, { status: "sending", tries: q.tries + 1 }, { from: "scheduled" }).catch((e) => {
+    console.error("[mentoring mail queue claim]", e);
+    return null;
+  });
   if (!claimed) return "skip";
   let outcome: Outcome;
   try {
@@ -112,8 +115,9 @@ async function compose(store: AnyStore, q: QueuedMail, site: string): Promise<Ou
     const ok = await sendMail(q.to_email, q.subject, q.html, q.attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content, "base64"), cid: a.cid })), q.reply_to || undefined);
     return { subject: ok ? q.subject : false };
   }
+  // 설정을 못 읽으면 보내지 않고 다시 해 본다 (알림을 꺼 둔 멘토에게 보내면 안 되므로)
   if (job.t === "reminder-booking") {
-    const settings = await store.getMailSettings(q.mentor).catch(() => DEFAULT_MAIL_SETTINGS);
+    const settings = await store.getMailSettings(q.mentor);
     if (!settings.reminder) return { cancel: "전날 알림을 꺼 두어 보내지 않았습니다." };
     const b = (await store.listBookings(q.mentor)).find((x) => x.id === job.id);
     if (!b || b.status !== "confirmed") return { cancel: "예약이 취소되어 보내지 않았습니다." };
@@ -127,7 +131,7 @@ async function compose(store: AnyStore, q: QueuedMail, site: string): Promise<Ou
     return { subject };
   }
   if (job.t === "reminder-group") {
-    const settings = await store.getMailSettings(q.mentor).catch(() => DEFAULT_MAIL_SETTINGS);
+    const settings = await store.getMailSettings(q.mentor);
     if (!settings.reminder) return { cancel: "전날 알림을 꺼 두어 보내지 않았습니다." };
     const [project, signups] = await Promise.all([store.getProject(job.project), store.listGroupSignups(q.mentor)]);
     const s = signups.find((x) => x.id === job.signup);
@@ -176,7 +180,8 @@ async function applyEffects(store: AnyStore, q: QueuedMail, subject: string) {
       const entry: MailLogEntry = { at: new Date().toISOString(), kind: e.kind, subject, ...(e.note ? { note: e.note } : {}) };
       await store.updateBooking(b.id, { mail_log: [...(b.mail_log ?? []), entry], ...(e.kind === "updated" ? { final_notified_at: new Date().toISOString() } : {}) });
     } else if (e.t === "contact-log") {
-      const stored = await store.listContacts(q.mentor).catch(() => []);
+      // 못 읽었는데 빈 목록으로 보고 저장하면 그 고객의 기존 기록이 지워진다 → 던져서 기록만 남긴다
+      const stored = await store.listContacts(q.mentor);
       const existing = stored.find((s) => s.email.toLowerCase() === e.email.toLowerCase());
       const today = todayKST();
       await store.saveContact({
@@ -201,7 +206,7 @@ export async function makeReminders(store: AnyStore, only?: string): Promise<num
   let made = 0;
   for (const m of mentors) {
     if (only && m.slug !== only) continue;
-    const settings = await store.getMailSettings(m.slug).catch(() => null);
+    const settings = await store.getMailSettings(m.slug).catch(ifMissing(null));
     if (!settings?.reminder) continue;
     /** 알림 시각. 이미 지났으면: 그 전에 확정된 일정이고 시작까지 2시간 넘게 남았을 때만 지금 보낸다 */
     const when = (date: string, hour: number, minute: number, confirmedAt: number) => {
@@ -237,7 +242,7 @@ export async function makeReminders(store: AnyStore, only?: string): Promise<num
     }
     const projects = (await store.listProjects(m.slug)).filter((p) => p.status === "active" && p.group_mode === "session" && p.groups?.some((g) => g.date && g.date >= from && g.date <= until));
     if (!projects.length) continue;
-    const signups = await store.listGroupSignups(m.slug).catch(() => []);
+    const signups = await store.listGroupSignups(m.slug);
     for (const p of projects) {
       for (const g of p.groups ?? []) {
         if (!g.date || g.date < from || g.date > until) continue;

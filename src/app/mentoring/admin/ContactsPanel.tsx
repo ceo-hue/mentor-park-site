@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useOnChange } from "../useOnChange";
 import { CONTACT_KIND_LABEL, CONTACT_SOURCE_LABEL, shortDate, type Contact, type ContactKind, type ContactProject } from "@/lib/mentoring/contacts";
 import { DEAL_STAGES, DEAL_STAGE_LABEL, won, type Deal, type DealStage } from "@/lib/mentoring/deals";
 import { addContactLog, deleteContact, deleteContactLog, saveContact } from "./contact-actions";
@@ -9,6 +10,9 @@ import { PendingButton } from "./PendingButton";
 import { ContactHidden as Hidden, FollowUpBox, followTone } from "./ContactBits";
 import { DealBoard, type DealDraft, type ProjectLite } from "./DealBoard";
 import type { Offer } from "@/lib/mentoring/offer";
+
+/** 고객 카드를 한 번에 그리는 수 */
+const PAGE = 60;
 
 const chipBtn = (on: boolean) => `inline-flex min-h-9 items-center gap-1 rounded-full px-3.5 text-xs font-bold ${on ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`;
 const input = "mt-1 w-full min-w-0 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
@@ -70,6 +74,10 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, mentorOptio
     // '다음 연락'을 고르면 가까운 날짜부터
     return follow ? list.sort((a, b) => (a.nextAt ?? "").localeCompare(b.nextAt ?? "")) : list;
   }, [contacts, kind, tag, query, follow]);
+  // 카드는 처음에 PAGE명만 그린다 (수백 명을 한 번에 그리면 화면이 무거워진다). 검색·필터·CSV·메일은 전체 대상
+  const [limit, setLimit] = useState(PAGE);
+  // 검색·필터를 바꿀 때만 처음으로 (저장해서 목록이 새로 와도 펼친 만큼 그대로)
+  useOnChange(`${kind}|${tag}|${query}|${follow}`, () => setLimit(PAGE));
   const followCount = contacts.filter((c) => c.nextAt).length;
   const dueCount = contacts.filter((c) => c.nextAt && c.nextAt <= today).length;
   function openDeal(draft: DealDraft) {
@@ -191,12 +199,19 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, mentorOptio
       ) : (
         <div className="@container">
           <ul className="grid grid-cols-1 gap-2.5 min-[460px]:grid-cols-2 @min-[36rem]:grid-cols-3 @min-[49rem]:grid-cols-5">
-            {shown.map((c) => (
+            {shown.slice(0, limit).map((c) => (
               <li key={c.key} className="min-w-0">
                 <ContactCard c={c} today={today} onOpen={() => setOpen(c.key)} />
               </li>
             ))}
           </ul>
+          {shown.length > limit && (
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <span className="text-xs text-mute tabular-nums">{shown.length}명 중 {limit}명</span>
+              <button type="button" onClick={() => setLimit((n) => n + PAGE)} className="inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-4 text-xs font-bold hover:border-planet-ink">{Math.min(PAGE, shown.length - limit)}명 더 보기</button>
+              <button type="button" onClick={() => setLimit(shown.length)} className="inline-flex min-h-9 items-center rounded-full px-3 text-xs font-bold text-planet-ink hover:underline">모두 보기</button>
+            </div>
+          )}
         </div>
       )}
       </>)}
@@ -371,9 +386,7 @@ function Timeline({ mentor, c }: { mentor: string; c: Contact }) {
   const [state, action, pending] = useActionState(addContactLog, {});
   const [, start] = useTransition();
   const [text, setText] = useState("");
-  useEffect(() => {
-    if (state.ok) setText("");
-  }, [state]);
+  useOnChange(state, (r) => { if (r.ok) setText(""); });
   return (
     <div className="min-w-0">
       <p className="text-xs font-black text-mute">기록</p>

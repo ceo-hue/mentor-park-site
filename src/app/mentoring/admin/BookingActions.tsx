@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
+import { useOnChange } from "../useOnChange";
 import { MAIL_LOG_LABEL, STATUS_LABEL, dateLabel, slotLabel, type Booking, type MailLogEntry, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
 import { projectTone } from "@/lib/mentoring/palette";
 import { acceptProposal, confirmBooking, declineBooking, declineProposal, markFinalNotifiedDone, markFinalNotifiedUndo, sendExtraMail, type NotifyState } from "../actions";
@@ -32,9 +33,7 @@ export function BookingCard({ b, defaults, project, today }: { b: Booking; defau
   const [extraOpen, setExtraOpen] = useState(false);
   const [extra, sendExtra, sendingExtra] = useActionState<NotifyState, FormData>(sendExtraMail, {});
   // 보내고 나면 폼을 닫아 같은 메일을 두 번 보내지 않게 한다
-  useEffect(() => {
-    if (extra.ok) setExtraOpen(false);
-  }, [extra]);
+  useOnChange(extra, (r) => { if (r.ok) setExtraOpen(false); });
   return (
     <div className="motion-surface p-4">
       <div className="flex items-start justify-between gap-3">

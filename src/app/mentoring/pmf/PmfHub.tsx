@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
+import { useActionState, useMemo, useState, useTransition } from "react";
+import { useOnChange } from "../useOnChange";
 import {
   PMF_CAREER_MIN, PMF_FORMATS, PMF_FORMAT_LABEL, PMF_KIND_LABEL, PMF_LIMITS, PMF_STATUS_LABEL,
   type PmfKind, type PmfMember, type PmfPublicMember, type PmfRequestStatus,
@@ -215,9 +216,7 @@ function MemberCard({ token, m, relation, canRequest, onGo }: { token: string; m
   const [asking, setAsking] = useState(false);
   const [state, action, pending] = useActionState<PmfState, FormData>(sendPmfRequest, {});
   const submit = useSubmit(action);
-  useEffect(() => {
-    if (state.ok) setAsking(false);
-  }, [state]);
+  useOnChange(state, (r) => { if (r.ok) setAsking(false); });
   const long = m.career.length > 160 || m.career.split("\n").length > 4;
   return (
     <article className="flex h-full flex-col gap-2 rounded-2xl border border-ink/10 bg-white p-3.5">

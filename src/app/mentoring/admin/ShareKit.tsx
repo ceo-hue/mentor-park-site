@@ -15,6 +15,13 @@ type Props = {
   fileName: string;
 };
 
+const QR_ERROR = "QR을 만들지 못했습니다. 다시 눌러 주세요.";
+async function makeKit(path: string) {
+  const url = new URL(path, window.location.origin).toString();
+  const qr = await QRCode.toDataURL(url, { width: 720, margin: 2, errorCorrectionLevel: "M", color: { dark: "#0a0f1c", light: "#ffffff" } });
+  return { url, qr };
+}
+
 /** 멘토 관리: 시트 링크·QR·안내 문구를 만들어 메일에 붙여 쓰게 한다 */
 export function ShareKit({ path, title, mentorName, sessions, fileName, embedded = false }: Props & { embedded?: boolean }) {
   const [kit, setKit] = useState<{ url: string; qr: string } | null>(null);
@@ -24,18 +31,19 @@ export function ShareKit({ path, title, mentorName, sessions, fileName, embedded
   async function generate() {
     setError("");
     try {
-      const url = new URL(path, window.location.origin).toString();
-      const qr = await QRCode.toDataURL(url, { width: 720, margin: 2, errorCorrectionLevel: "M", color: { dark: "#0a0f1c", light: "#ffffff" } });
-      setKit({ url, qr });
+      setKit(await makeKit(path));
     } catch {
-      setError("QR을 만들지 못했습니다. 다시 눌러 주세요.");
+      setError(QR_ERROR);
     }
   }
 
+  // 프로젝트 안에 붙어 있으면 열자마자 만든다
   useEffect(() => {
-    if (embedded) void generate();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [embedded]);
+    if (!embedded) return;
+    let live = true;
+    makeKit(path).then((made) => live && setKit(made), () => live && setError(QR_ERROR));
+    return () => { live = false; };
+  }, [embedded, path]);
 
   const invite = kit
     ? [

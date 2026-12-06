@@ -18,6 +18,22 @@ import { DEFAULT_MAIL_SETTINGS, QUEUE_ROW_COLUMNS, type MailSettings, type Queue
 
 export class SlotTakenError extends Error {}
 export class SlotChangedError extends Error {}
+
+/** 표를 아직 만들지 않았을 때(그 기능의 SQL을 실행하기 전)의 오류인지 */
+export function missingTable(e: unknown) {
+  return e instanceof Error && /PGRST205|42P01|Could not find the table|does not exist/.test(e.message);
+}
+/**
+ * `.catch(ifMissing([]))`: 표가 아직 없을 때만 fallback으로 넘어간다.
+ * 연결 끊김 같은 다른 오류는 그대로 던진다. 빈 목록으로 숨기면 "고객 0명"처럼 보이고,
+ * 그 빈 목록을 바탕으로 저장하면 기존 기록을 덮어쓸 수 있다.
+ */
+export function ifMissing<T>(fallback: T) {
+  return (e: unknown): T => {
+    if (missingTable(e)) return fallback;
+    throw e;
+  };
+}
 /** 그룹 신청을 받을 수 없을 때: full 정원 마감, dup 이미 그 그룹에 있음, limit 1인당 그룹 수 초과, missing 그룹 없음 */
 export type GroupSignupProblem = "full" | "dup" | "limit" | "missing";
 export class GroupSignupError extends Error {

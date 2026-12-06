@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Mentor } from "@/content/mentors";
 import { getStore, publicSlots } from "@/lib/mentoring/store";
 import { accessKey, hasScheduleAccess } from "@/lib/mentoring/access";
@@ -12,14 +13,14 @@ import { ProposalForm } from "./ProposalForm";
 /** 멘티 시트 아래: 멘토·멘티끼리 PMF 인터뷰를 요청하는 네트워크 안내 */
 function PmfInvite() {
   return (
-    <a href="/mentoring/pmf" className="group flex flex-wrap items-center gap-3 rounded-3xl border border-ink/10 bg-white px-5 py-4 hover:border-planet-ink sm:px-6">
+    <Link href="/mentoring/pmf" className="group flex flex-wrap items-center gap-3 rounded-3xl border border-ink/10 bg-white px-5 py-4 hover:border-planet-ink sm:px-6">
       <span className="font-display text-2xl leading-none text-planet-ink">PMF</span>
       <span className="min-w-0 flex-1">
         <b className="block text-sm">PMF 인터뷰 네트워크</b>
         <span className="block text-xs leading-relaxed text-mute">참여에 동의한 멘토·멘티끼리 서로의 경력을 보고, 내 아이템의 시장성을 확인할 인터뷰를 요청할 수 있습니다.</span>
       </span>
       <span className="text-sm font-bold text-planet-ink group-hover:underline">참여하기 ›</span>
-    </a>
+    </Link>
   );
 }
 

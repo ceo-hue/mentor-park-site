@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { after } from "next/server";
-import { getStore } from "@/lib/mentoring/store";
+import { getStore, ifMissing } from "@/lib/mentoring/store";
 import { adminEnabled, managementAccess } from "@/lib/mentoring/auth";
 import { todayKST, type MeetingDefaults, hasGroups } from "@/lib/mentoring/config";
 import { managementLogout } from "../actions";
@@ -78,18 +78,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     store.getMeetingDefaults(mentor.slug),
     store.listProposals(mentor.slug),
     store.listProjects(mentor.slug),
-    store.listMentoringInquiries(mentor.slug).catch(() => null),
+    store.listMentoringInquiries(mentor.slug).catch(ifMissing(null)),
     // 고객 표가 아직 없으면 직접 적은 정보 없이 자동으로 모인 사람만
-    store.listContacts(mentor.slug).catch(() => []),
+    store.listContacts(mentor.slug).catch(ifMissing([])),
     // 고객 탭을 열 때만: 영업 카드
-    tab(view === "contacts", () => store.listDeals(mentor.slug).catch(() => []), []),
+    tab(view === "contacts", () => store.listDeals(mentor.slug), []),
     // 고객·프로젝트 탭: 그룹 신청 (그룹이 없는 멘토는 빈 목록이 바로 온다)
-    tab(view === "contacts" || view === "projects", () => store.listGroupSignups(mentor.slug).catch(() => []), []),
+    tab(view === "contacts" || view === "projects", () => store.listGroupSignups(mentor.slug), []),
     // 예약 메일: 탭 숫자(보낼 예정)와 예약 메일 탭. 표가 아직 없으면 null
-    store.listMailQueue(mentor.slug).catch(() => null),
-    tab(view === "mail", () => store.getMailSettings(mentor.slug).catch(() => DEFAULT_MAIL_SETTINGS), DEFAULT_MAIL_SETTINGS),
+    store.listMailQueue(mentor.slug).catch(ifMissing(null)),
+    tab(view === "mail", () => store.getMailSettings(mentor.slug).catch(ifMissing(DEFAULT_MAIL_SETTINGS)), DEFAULT_MAIL_SETTINGS),
     // 고객 탭의 제안서 목록 (표가 아직 없으면 빈 목록)
-    tab(view === "contacts", () => store.listOffers(mentor.slug).catch(() => []), []),
+    tab(view === "contacts", () => store.listOffers(mentor.slug).catch(ifMissing([])), []),
   ]);
   const groupSignups = projects.some(hasGroups) ? allGroupSignups : [];
   // 관리 화면을 열 때도 때가 된 메일을 보낸다 (5분마다 도는 발송기가 멈췄을 때의 보조)
