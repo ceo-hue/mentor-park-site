@@ -30,8 +30,13 @@ export const C = {
 } as const;
 
 const FONT = "Pretendard,'Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',sans-serif";
-/** 머리 띠 영문 단어: 웹 글꼴 없이 어느 메일 앱에서나 굵게 보이는 글꼴 */
-const DISPLAY = "'Arial Black','Helvetica Neue',Impact,Arial,sans-serif";
+/**
+ * 머리 띠 영문 단어: 사이트와 같은 Anton(좁고 굵은 글꼴).
+ * 애플 메일·iOS는 Anton을 불러오고, 지메일처럼 웹 글꼴을 막는 앱은 Impact(윈도·맥) → 안드로이드 좁은 글꼴로 대신 그린다.
+ */
+const DISPLAY = "Anton,Impact,Haettenschweiler,'Arial Narrow Bold','sans-serif-condensed',sans-serif";
+/** 흰 글자에 파인 듯한 명암: 아래로 옅은 남색 그림자, 둘레에 흰 번짐 */
+const ENGRAVE = "text-shadow:0 1px 0 rgba(33,60,120,.10),0 3px 8px rgba(33,60,120,.22),0 0 22px rgba(255,255,255,.6)";
 const MONO = "Menlo,Consolas,'Courier New',monospace";
 
 /** 글자 단계: [크기, 줄 높이, 굵기] */
@@ -50,14 +55,15 @@ const RADIUS = 12; // 카드·버튼
 const FRAME_RADIUS = 20; // 메일 틀
 
 /** 대표 그라데이션: 사이트 홀로 띠와 같은 파스텔 4색. 지원하지 않는 메일 앱은 연한 단색 */
-const HOLO = "background-color:#e3e6ff;background-image:linear-gradient(115deg,#c6d6ff 0%,#f3d3ff 34%,#d2fff1 67%,#fff3c4 100%)";
+const HOLO = "background-color:#e3e6ff;background-image:radial-gradient(circle,rgba(33,90,152,.13) 1px,transparent 1.5px),linear-gradient(115deg,#c6d6ff 0%,#f3d3ff 34%,#d2fff1 67%,#fff3c4 100%);background-size:14px 14px,auto";
 /** 버튼: 예약 달력의 '신청 가능' 칸과 같은 파랑 그라데이션 */
 export const GRADIENT = "background-color:#3a74e0;background-image:linear-gradient(135deg,#3a74e0 0%,#5a63e6 100%)";
 
 /* ───────── 메일 종류 ───────── */
 
 export type MailType = "guide" | "news" | "network" | "internal";
-const TYPE_LABEL: Record<MailType, string> = { guide: "멘토링 안내", news: "온에어플래닛 소식", network: "PMF 인터뷰 네트워크", internal: "멘토 알림" };
+/** 머리 띠 위 작은 줄: ONAIR PLANET · 분류 */
+const TYPE_LABEL: Record<MailType, string> = { guide: "MENTORING", news: "NEWSLETTER", network: "PMF NETWORK", internal: "FOR MENTORS" };
 const REASON: Record<MailType, string> = {
   guide: "온에어플래닛 멘토링 신청·진행 안내를 위해 보내 드리는 메일입니다. 문의는 이 메일에 회신해 주세요.",
   news: "온에어플래닛과 함께하신 분들께 보내 드리는 소식입니다. 문의는 이 메일에 회신해 주세요.",
@@ -104,12 +110,9 @@ const mentorCard = (b: { mentor: string }) => {
 
 const headBand = (type: MailType, word: string) => {
   const small = type === "internal";
-  return `<tr><td style="${HOLO};border-radius:${FRAME_RADIUS}px ${FRAME_RADIUS}px 0 0;padding:${small ? `${SPACE.l}px ${PAD}px` : `${SPACE.xl}px ${PAD}px ${SPACE.xl + 4}px`}">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td style="${TYPE.caption};font-weight:800;letter-spacing:.18em;color:${C.ink}">ONAIR PLANET</td>
-      <td align="right" style="${TYPE.caption};font-weight:700;color:${C.text}">${esc(TYPE_LABEL[type])}</td>
-    </tr></table>
-    <div style="margin-top:${small ? SPACE.s : SPACE.m}px;font-family:${DISPLAY};font-size:${small ? 24 : 40}px;line-height:1;font-weight:900;letter-spacing:.02em;color:${C.ink}">${esc(word)}</div>
+  return `<tr><td style="${HOLO};border-radius:${FRAME_RADIUS}px ${FRAME_RADIUS}px 0 0;padding:${small ? `${SPACE.l + 4}px ${PAD}px ${SPACE.l}px` : `${SPACE.xxl}px ${PAD}px ${SPACE.xl - 4}px`}">
+    <div style="font-family:${DISPLAY};font-size:15px;line-height:1.2;letter-spacing:.03em;color:${C.brand}">ONAIR PLANET &middot; ${esc(TYPE_LABEL[type])}</div>
+    <div class="${small ? "hw-s" : "hw"}" style="margin-top:2px;font-family:${DISPLAY};font-size:${small ? 40 : 68}px;line-height:1;font-weight:400;letter-spacing:.01em;color:${C.white};${ENGRAVE}">${esc(word)}</div>
   </td></tr>`;
 };
 
@@ -138,7 +141,8 @@ export const wrap = (b: { mentor: string }, body: string, head: Head = {}) => {
   const word = head.word ?? { guide: "MENTORING", news: "NEWS", network: "PMF", internal: "NOTICE" }[type];
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="color-scheme" content="light only"/><meta name="supported-color-schemes" content="light"/>
-<style>:root{color-scheme:light only;supported-color-schemes:light}</style></head>
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;display=swap" rel="stylesheet"/>
+<style>:root{color-scheme:light only;supported-color-schemes:light}@media (max-width:480px){.hw{font-size:46px!important}.hw-s{font-size:32px!important}}</style></head>
 <body style="margin:0;padding:0;background:${C.page}">
 ${preheaderBlock(head.preheader ?? head.sub ?? head.title ?? "")}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.page};font-family:${FONT};color:${C.ink}">
