@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { after } from "next/server";
 import { getStore } from "@/lib/mentoring/store";
 import { adminEnabled, managementAccess } from "@/lib/mentoring/auth";
 import { todayKST, type MeetingDefaults, hasGroups } from "@/lib/mentoring/config";
@@ -13,6 +15,9 @@ import { MentoringInquiries } from "./MentoringInquiries";
 import { ContactsPanel } from "./ContactsPanel";
 import { mailEnabled } from "@/lib/mentoring/mail";
 import { buildDirectory, dueFollowUps } from "@/lib/mentoring/contacts";
+import { DEFAULT_MAIL_SETTINGS } from "@/lib/mentoring/mailQueue";
+import { runMailTick } from "@/lib/mentoring/mailWorker";
+import { MailQueuePanel } from "./MailQueuePanel";
 import { defaultMentor, findMentor, mentorLoginOptions, mentors } from "@/content/mentors";
 
 export const dynamic = "force-dynamic";
@@ -64,7 +69,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   const mentor = access.role === "mentor" ? access.mentor : (findMentor(sp.mentor) ?? defaultMentor);
   // 예전 '신청 관리' 탭(tab=requests, 이미 보낸 메일 링크)은 일정 탭으로 연다
-  const view: ManagementView = sp.tab === "inquiries" || sp.tab === "projects" || sp.tab === "contacts" || sp.tab === "settings" ? sp.tab : "schedule";
+  const view: ManagementView = sp.tab === "inquiries" || sp.tab === "projects" || sp.tab === "contacts" || sp.tab === "settings" || sp.tab === "mail" ? sp.tab : "schedule";
   const [bookings, avail, defaults, proposals, projects, inquiries, stored] = await Promise.all([
     store.listBookings(mentor.slug),
     store.listAvailability(mentor.slug),
@@ -79,6 +84,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const [deals, groupSignups] = view === "contacts"
     ? await Promise.all([store.listDeals(mentor.slug).catch(() => []), projects.some(hasGroups) ? store.listGroupSignups(mentor.slug).catch(() => []) : []])
     : [[], []];
+  // 예약 메일: 탭 숫자(보낼 예정)와 예약 메일 탭. 표가 아직 없으면 null
+  const mailQueue = await store.listMailQueue(mentor.slug).catch(() => null);
+  const mailSettings = view === "mail" ? await store.getMailSettings(mentor.slug).catch(() => DEFAULT_MAIL_SETTINGS) : DEFAULT_MAIL_SETTINGS;
+  // 관리 화면을 열 때도 때가 된 메일을 보낸다 (5분마다 도는 발송기가 멈췄을 때의 보조)
+  if (mailQueue) {
+    const h = await headers();
+    const host = h.get("x-forwarded-host") ?? h.get("host") ?? "onairplanet.com";
+    const origin = `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
+    after(() => runMailTick(origin).catch((e) => console.error("[mentoring mail tick]", e)));
+  }
   const contacts = view === "contacts" ? buildDirectory({ projects, bookings, inquiries: inquiries ?? [], stored, groupSignups, deals }) : [];
   // 고객 탭의 제안서 목록 (표가 아직 없으면 빈 목록)
   const offers = view === "contacts" ? await store.listOffers(mentor.slug).catch(() => []) : [];
@@ -122,7 +137,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         })}
       </nav>}
 
-      <ManagementNav view={view} mentor={mentor.slug} pending={pending.length + openProposals.length + toNotify + followUps.length} inquiries={newInquiries} />
+      <ManagementNav view={view} mentor={mentor.slug} pending={pending.length + openProposals.length + toNotify + followUps.length} inquiries={newInquiries} scheduledMail={mailQueue?.filter((q) => q.status === "scheduled").length ?? 0} />
       <div className="mt-5 sm:mt-6">
         <AvailabilityCalendar
           key={`availability-${mentor.slug}`}
@@ -157,6 +172,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             initialContact={sp.contact}
             initialView={sp.sub === "deals" ? "deals" : "contacts"}
           />}
+        {view === "mail" && <MailQueuePanel key={`mail-${mentor.slug}`} mentor={mentor.slug} rows={mailQueue ?? []} settings={mailSettings} mailReady={mailEnabled()} tableReady={mailQueue !== null} />}
         {view === "settings" && <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} defaults={defaults} />}
       </div>
     </Shell>

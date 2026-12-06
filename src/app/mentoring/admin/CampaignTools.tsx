@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { CAMPAIGN_KINDS, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, QUICK_LINKS, emptyCampaign, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
 import type { Contact } from "@/lib/mentoring/contacts";
 import { previewCampaign, sendCampaign } from "./campaign-actions";
+import { SendTiming, scheduleLabel, sendButtonLabel } from "./SendTiming";
 import { OfferStudio } from "./OfferStudio";
 import type { Offer } from "@/lib/mentoring/offer";
 
@@ -19,6 +20,7 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, mentorOptio
   }));
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [result, setResult] = useState<{ error?: string; text?: string }>({});
+  const [sendAt, setSendAt] = useState("");
   const [preview, setPreview] = useState<{ html?: string; subject?: string } | null>(null);
   const [busy, start] = useTransition();
   const current = active ? drafts[active] : null;
@@ -40,7 +42,7 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, mentorOptio
     setResult({});
     if (current.kind === "proposal" && !current.proposal.offerId) return setResult({ error: "보낼 제안서를 고르거나 새로 만들어 주세요." });
     if (kind !== "preview" && !chosen.length) return setResult({ error: "받을 사람을 한 명 이상 골라 주세요." });
-    if (kind === "send" && !window.confirm(`${chosen.length}명에게 '${current.subject}' 메일을 보낼까요?${current.promo ? "\n광고성 메일로 (광고) 표시와 수신거부 링크가 붙습니다." : ""}`)) return;
+    if (kind === "send" && !window.confirm(`${chosen.length}명에게 '${current.subject}' 메일을 ${sendAt ? `${scheduleLabel(sendAt)}에 보내도록 예약할까요?` : "보낼까요?"}${current.promo ? "\n광고성 메일로 (광고) 표시와 수신거부 링크가 붙습니다." : ""}`)) return;
     start(async () => {
       try {
         if (kind === "preview") {
@@ -49,10 +51,11 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, mentorOptio
           else setPreview(r);
           return;
         }
-        const r = await sendCampaign(mentor, current, chosen.map((c) => c.email), kind === "test");
+        const r = await sendCampaign(mentor, current, chosen.map((c) => c.email), kind === "test", kind === "send" && sendAt ? sendAt : undefined);
         if (r.error) return setResult({ error: r.error });
+        if (r.scheduled) setSendAt("");
         const parts = [
-          r.sent?.length ? `${r.test ? "테스트: " : "보냄: "}${r.sent.join(", ")}` : "",
+          r.sent?.length ? `${r.test ? "테스트: " : r.scheduled ? `${r.scheduled} 예약 ('예약 메일' 탭에서 바꾸거나 취소): ` : "보냄: "}${r.sent.join(", ")}` : "",
           r.failed?.length ? `실패: ${r.failed.join(", ")}` : "",
           r.skipped?.length ? `수신거부로 뺌: ${r.skipped.join(", ")}` : "",
         ].filter(Boolean);
@@ -147,10 +150,11 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, mentorOptio
             </ul>
             <p className="text-[11px] text-mute">위쪽 검색·필터로 목록을 좁힌 뒤 &lsquo;모두 선택&rsquo;하면 편합니다. 보낸 뒤에는 고객마다 기록이 남습니다.</p>
             {!mailReady && <p className="text-xs font-semibold text-[#9a3030]">이 서버에 메일 발송 설정이 필요합니다.</p>}
+            {mailReady && <SendTiming value={sendAt} onChange={setSendAt} disabled={busy} />}
             <div className="flex flex-wrap gap-1.5">
               <button type="button" disabled={busy} onClick={() => run("preview")} className={btn}>미리보기</button>
               <button type="button" disabled={busy || !mailReady} onClick={() => run("test")} className={btn}>나에게 테스트</button>
-              <button type="button" disabled={busy || !mailReady || !chosen.length} onClick={() => run("send")} className={dark}>{busy ? "처리 중…" : `${chosen.length}명에게 보내기`}</button>
+              <button type="button" disabled={busy || !mailReady || !chosen.length} onClick={() => run("send")} className={dark}>{busy ? "처리 중…" : sendButtonLabel(sendAt, `${chosen.length}명에게 보내기`)}</button>
             </div>
             {result.error && <p role="alert" className="text-xs font-semibold text-[#9a3030]">{result.error}</p>}
             {result.text && <p role="status" className="text-xs font-semibold text-[#1d6a45]">✓ {result.text}</p>}

@@ -3,12 +3,15 @@
 import { headers } from "next/headers";
 import { managedParticipant, isMaterialId, participantSharePath } from "@/lib/mentoring/participant-access";
 import { listParticipantMaterials, readParticipantNote, setMaterialVisibility, writeParticipantNote } from "@/lib/mentoring/participant-storage";
-import { mailEnabled, mailParticipant } from "@/lib/mentoring/mail";
+import { mailEnabled, mailParticipant, maybeSchedule } from "@/lib/mentoring/mail";
+import { parseSendAt, whenLabel } from "@/lib/mentoring/mailQueue";
+import { revalidatePath } from "next/cache";
+import { randomUUID } from "node:crypto";
 import { mentorSheetPath } from "@/lib/mentoring/access";
 import type { ParticipantMaterial } from "@/lib/mentoring/participants";
 
 const accessError = "이 참가자를 관리할 수 없습니다.";
-type Result = { error?: string; ok?: boolean };
+type Result = { error?: string; ok?: boolean; scheduled?: string };
 type WorkspaceResult = Result & { note?: string; materials?: ParticipantMaterial[]; sharePath?: string };
 
 export async function loadParticipantWorkspace(id: string, email: string): Promise<WorkspaceResult> {
@@ -40,7 +43,7 @@ export async function updateParticipantVisibility(project: string, email: string
   } catch { return { error: "공유 범위를 변경하지 못했습니다." }; }
 }
 
-export async function sendParticipantNotice(id: string, email: string, subject: string, message: string, includeMaterials: boolean): Promise<Result> {
+export async function sendParticipantNotice(id: string, email: string, subject: string, message: string, includeMaterials: boolean, sendAt?: string): Promise<Result> {
   try {
     const context = await managedParticipant(id, email);
     if (!context) return { error: accessError };
@@ -50,6 +53,8 @@ export async function sendParticipantNotice(id: string, email: string, subject: 
     const title = typeof subject === "string" ? subject.trim() : "";
     const body = typeof message === "string" ? message.trim() : "";
     if (!title || title.length > 200 || /[\r\n]/.test(title) || !body || body.length > 6000) return { error: "메일 제목과 내용을 확인해 주세요." };
+    const when = parseSendAt(sendAt);
+    if (when.error) return { error: when.error };
 
     const requestHeaders = await headers();
     const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
@@ -57,11 +62,16 @@ export async function sendParticipantNotice(id: string, email: string, subject: 
     const origin = new URL(process.env.SITE_URL || `${protocol}://${host}`).origin;
     const files = includeMaterials === true ? await listParticipantMaterials(id, participant.email, true) : [];
     if (includeMaterials === true && !files.length) return { error: "공유된 자료가 없습니다. 자료의 공유 범위를 확인해 주세요." };
-    const sent = await mailParticipant({
+    const hold = when.at ? { mentor: project.mentor, source: "notice" as const, label: `${participant.name || participant.email} · ${project.name}`, sendAt: when.at, batch: randomUUID() } : null;
+    const sent = await maybeSchedule(hold, () => mailParticipant({
       mentor: project.mentor, to: participant.email, subject: title, message: body,
       scheduleUrl: project.status === "active" ? `${origin}${mentorSheetPath(project.mentor, `p-${project.id}`)}` : undefined,
       materialsUrl: files.length ? `${origin}${participantSharePath(project, participant.email)}` : undefined,
-    });
+    }));
+    if (sent && when.at) {
+      revalidatePath("/mentoring/admin");
+      return { ok: true, scheduled: whenLabel(when.at) };
+    }
     return sent ? { ok: true } : { error: "메일을 보내지 못했습니다. 발송 설정을 확인해 주세요." };
   } catch { return { error: "메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요." }; }
 }

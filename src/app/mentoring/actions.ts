@@ -6,7 +6,9 @@ import { revalidatePath } from "next/cache";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
 import { availabilityKey, availabilitySettings, type AvailabilityChange, type AvailabilitySettings } from "@/lib/mentoring/availability";
 import { allowsMeetingMode, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, safeMeetingLink, MAX_PROPOSAL_OPTIONS, MAX_PROJECT_SESSIONS, teamKey, type Booking, type GroupMode, type MailLogEntry, type Project, type ProposalOption } from "@/lib/mentoring/config";
-import { buildInvite, previewMail, mailDecision, mailEnabled, mailExtra, mailInvite, mailNewProposal, mailNewRequest, mailProposalDeclined, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
+import { buildInvite, previewMail, mailDecision, mailEnabled, mailExtra, mailInvite, mailNewProposal, mailNewRequest, mailProposalDeclined, mailProposalReceived, mailReceived, maybeSchedule } from "@/lib/mentoring/mail";
+import { parseSendAt, whenLabel } from "@/lib/mentoring/mailQueue";
+import { randomUUID } from "node:crypto";
 import QRCode from "qrcode";
 import { DEFAULT_MAIL, MAIL_KINDS, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
 import { canManageMentor, checkPassword, clearAdminCookie, clearMentorSession, managementAccess, setAdminCookie } from "@/lib/mentoring/auth";
@@ -295,10 +297,18 @@ export async function sendExtraMail(_prev: NotifyState, form: FormData): Promise
   if (!booking) return { error: "예약을 찾지 못했습니다. 새로고침해 주세요." };
   if (booking.status !== "confirmed") return { error: "확정된 예약에만 추가 안내를 보낼 수 있습니다." };
   if (!mailEnabled()) return { error: "메일 발송 설정이 없어 보내지 못했습니다." };
-  const sent = await mailExtra(booking, subject, message, `${await baseUrl()}/mentoring/request/${booking.token}`);
-  if (!sent) return { error: "메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요." };
-  await logMail(store, booking, sent, "extra", message);
+  const when = parseSendAt(form.get("send_at"));
+  if (when.error) return { error: when.error };
+  const url = `${await baseUrl()}/mentoring/request/${booking.token}`;
+  // 예약이면 보낼 때 기록을 남기고, 그사이 예약이 취소되면 보내지 않는다
+  const sent = await maybeSchedule(
+    when.at ? { mentor: booking.mentor, source: "extra", label: `${booking.org ? `${booking.org} ` : ""}${booking.name}`, sendAt: when.at, batch: randomUUID(), effects: [{ t: "booking-log", id: booking.id, kind: "extra", note: message, confirmed: true }] } : null,
+    () => mailExtra(booking, subject, message, url)
+  );
+  if (!sent) return { error: when.at ? "예약하지 못했습니다. 잠시 후 다시 시도해 주세요." : "메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요." };
   revalidatePath("/mentoring/admin");
+  if (when.at) return { ok: true, message: `${booking.name} 대표님께 ${whenLabel(when.at)}에 추가 안내 메일을 보내도록 예약했습니다.` };
+  await logMail(store, booking, sent, "extra", message);
   return { ok: true, message: `${booking.name} 대표님(${booking.email})께 추가 안내 메일을 보냈습니다.` };
 }
 
@@ -641,7 +651,7 @@ export async function rosterBook(_prev: RosterState, form: FormData): Promise<Ro
 
 /* ---------- 초대 메일 ---------- */
 
-export type InviteState = { error?: string; sent?: string[]; failed?: string[]; test?: boolean };
+export type InviteState = { error?: string; sent?: string[]; failed?: string[]; test?: boolean; scheduled?: string };
 
 /** 멘토 관리: 명단 참가자에게 신청 안내 메일 (링크·QR·비밀번호). test면 멘토 본인에게 한 통만 */
 export async function sendInvites(_prev: InviteState, form: FormData): Promise<InviteState> {
@@ -661,6 +671,9 @@ export async function sendInvites(_prev: InviteState, form: FormData): Promise<I
   const picked = form.getAll("to").map(Number).filter((i) => project.roster![i]);
   if (!picked.length) return { error: "받을 사람을 한 명 이상 골라 주세요." };
   const test = form.get("test") === "1";
+  const when = test ? { at: null } : parseSendAt(form.get("send_at"));
+  if (when.error) return { error: when.error };
+  const batch = randomUUID();
 
   const url = `${await baseUrl()}${mentorSheetPath(mentor.slug, `p-${project.id}`)}`;
   const qr = await QRCode.toBuffer(url, { width: 480, margin: 2, color: { dark: "#0a0f1c", light: "#ffffff" } });
@@ -679,7 +692,8 @@ export async function sendInvites(_prev: InviteState, form: FormData): Promise<I
   const sent: string[] = [];
   const failed: string[] = [];
   for (const r of targets) {
-    const ok = await mailInvite({
+    const hold = when.at ? { mentor: mentor.slug, source: "invite" as const, label: `${r.name} · ${project.name}`, sendAt: when.at, batch } : null;
+    const ok = await maybeSchedule(hold, () => mailInvite({
       mentor: mentor.slug,
       to: r.email,
       name: r.name,
@@ -692,10 +706,11 @@ export async function sendInvites(_prev: InviteState, form: FormData): Promise<I
       password,
       qr,
       instant: project.instant !== false,
-    });
+    }));
     (ok ? sent : failed).push(test ? `${r.name}(테스트 → ${mentor.email})` : r.name);
   }
-  return { sent, failed, test };
+  if (when.at) revalidatePath("/mentoring/admin");
+  return { sent, failed, test, ...(when.at ? { scheduled: whenLabel(when.at) } : {}) };
 }
 
 /** 멘토 관리: 초대 메일 미리보기 (보내지 않음) */

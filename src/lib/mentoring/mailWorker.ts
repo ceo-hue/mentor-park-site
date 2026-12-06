@@ -1,0 +1,271 @@
+import { randomUUID } from "node:crypto";
+import { findMentor, mentors } from "@/content/mentors";
+import { groupWhen, managerCall, teamKey, todayKST, type MailLogEntry } from "./config";
+import { mailEnabled, mailGroupReminder, mailReminder, mailReport, sendMail } from "./mail";
+import { addDate, DEFAULT_MAIL_SETTINGS, isPromo, kstAt, MAX_TRIES, nightKST, type QueuedMail } from "./mailQueue";
+import { buildReport, reportPath } from "./report";
+import { getStore } from "./store";
+
+/**
+ * 예약 메일 발송기. /api/mentoring/mail-tick(5분마다)과 관리 화면을 열 때 돈다.
+ * 1) 앞으로 7일 안의 멘토링에 전날 알림을 만들어 둔다 (이미 만든 것은 다시 만들지 않는다)
+ * 2) 보낼 시각이 된 메일을 한 통씩 맡아서(claim) 보낸다 → 두 곳에서 동시에 돌아도 한 번만 나간다
+ */
+type AnyStore = NonNullable<ReturnType<typeof getStore>>;
+const base = (origin?: string) => (process.env.SITE_URL || origin || "https://onairplanet.com").replace(/\/$/, "");
+const REMINDER_DAYS = 7;
+const BATCH = 15;
+const RETRY_MINUTES = 10;
+
+const local = globalThis as typeof globalThis & { onairMailTick?: number };
+
+export type TickResult = { reminders: number; sent: number; failed: number; cancelled: number; skipped?: string };
+
+/** 너무 자주 불리면 (20초 안) 건너뛴다 */
+export async function runMailTick(origin?: string, force = false): Promise<TickResult> {
+  const result: TickResult = { reminders: 0, sent: 0, failed: 0, cancelled: 0 };
+  const store = getStore();
+  if (!store) return { ...result, skipped: "store" };
+  if (!mailEnabled()) return { ...result, skipped: "mail" };
+  if (!force && local.onairMailTick && Date.now() - local.onairMailTick < 20_000) return { ...result, skipped: "recent" };
+  local.onairMailTick = Date.now();
+  try {
+    result.reminders = await makeReminders(store);
+  } catch (e) {
+    console.error("[mentoring reminders]", e);
+  }
+  let due: QueuedMail[] = [];
+  try {
+    due = await store.dueMail(new Date().toISOString(), BATCH);
+  } catch (e) {
+    // 예약 메일 표가 아직 없으면 조용히 넘어간다
+    console.error("[mentoring mail queue]", e);
+    return { ...result, skipped: "table" };
+  }
+  for (const q of due) {
+    const r = await deliver(store, q, base(origin));
+    if (r === "sent") result.sent++;
+    else if (r === "failed") result.failed++;
+    else if (r === "cancelled") result.cancelled++;
+  }
+  return result;
+}
+
+/** 지금 바로 한 통 (관리 화면의 '지금 보내기') */
+export async function deliverNow(id: string, mentor: string, origin?: string) {
+  const store = getStore();
+  if (!store) return "failed" as const;
+  const q = await store.updateQueuedMail(id, { send_at: new Date().toISOString() }, { mentor, from: "scheduled" });
+  if (!q) return "skip" as const;
+  return deliver(store, q, base(origin));
+}
+
+type Outcome = { subject: string | false } | { cancel: string };
+
+async function deliver(store: AnyStore, q: QueuedMail, site: string): Promise<"sent" | "failed" | "cancelled" | "skip" | "retry"> {
+  // 늦어지거나 다시 보내다가 밤이 된 광고성 메일은 아침 8시로 미룬다
+  if (isPromo(q) && nightKST(new Date().toISOString())) {
+    const today = todayKST();
+    const hour = new Date(Date.now() + 9 * 3_600_000).getUTCHours();
+    await store.updateQueuedMail(q.id, { send_at: kstAt(hour >= 21 ? addDate(today, 1) : today, 8), error: "광고성 메일이라 밤에는 보내지 않고 아침 8시로 미뤘습니다." }, { from: "scheduled" }).catch((e) => console.error(e));
+    return "retry";
+  }
+  const claimed = await store.updateQueuedMail(q.id, { status: "sending", tries: q.tries + 1 }, { from: "scheduled" }).catch(() => null);
+  if (!claimed) return "skip";
+  let outcome: Outcome;
+  try {
+    outcome = await compose(store, q, site);
+  } catch (e) {
+    console.error("[mentoring mail queue send]", e);
+    outcome = { subject: false };
+  }
+  if ("cancel" in outcome) {
+    await store.updateQueuedMail(q.id, { status: "cancelled", error: outcome.cancel.slice(0, 500) }).catch((e) => console.error(e));
+    return "cancelled";
+  }
+  if (outcome.subject) {
+    await store.updateQueuedMail(q.id, { status: "sent", sent_at: new Date().toISOString(), subject: outcome.subject.slice(0, 300), error: "" }).catch((e) => console.error(e));
+    await applyEffects(store, q, outcome.subject).catch((e) => console.error("[mentoring mail queue effects]", e));
+    return "sent";
+  }
+  const tries = q.tries + 1;
+  if (tries >= MAX_TRIES) {
+    await store.updateQueuedMail(q.id, { status: "failed", error: "여러 번 보내 보았지만 보내지 못했습니다. 메일 발송 설정을 확인해 주세요." }).catch((e) => console.error(e));
+    return "failed";
+  }
+  await store
+    .updateQueuedMail(q.id, { status: "scheduled", send_at: new Date(Date.now() + RETRY_MINUTES * 60_000).toISOString(), error: `보내지 못해 ${RETRY_MINUTES}분 뒤 다시 보냅니다.` })
+    .catch((e) => console.error(e));
+  return "retry";
+}
+
+/** 보낼 메일을 만들어 보낸다. 보내면 안 되는 사정이 생겼으면 cancel */
+async function compose(store: AnyStore, q: QueuedMail, site: string): Promise<Outcome> {
+  // 확정 예약에 딸린 메일: 그사이 예약이 취소됐으면 보내지 않는다
+  const guard = q.effects.find((e) => e.t === "booking-log" && e.confirmed);
+  if (guard && guard.t === "booking-log") {
+    const b = (await store.listBookings(q.mentor)).find((x) => x.id === guard.id);
+    if (!b || b.status !== "confirmed") return { cancel: "예약이 취소되어 보내지 않았습니다." };
+  }
+  const job = q.job;
+  if (!job) {
+    const ok = await sendMail(q.to_email, q.subject, q.html, q.attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content, "base64"), cid: a.cid })), q.reply_to || undefined);
+    return { subject: ok ? q.subject : false };
+  }
+  if (job.t === "reminder-booking") {
+    const settings = await store.getMailSettings(q.mentor).catch(() => DEFAULT_MAIL_SETTINGS);
+    if (!settings.reminder) return { cancel: "전날 알림을 꺼 두어 보내지 않았습니다." };
+    const b = (await store.listBookings(q.mentor)).find((x) => x.id === job.id);
+    if (!b || b.status !== "confirmed") return { cancel: "예약이 취소되어 보내지 않았습니다." };
+    if (b.date !== job.date || b.hour !== job.hour) return { cancel: "일정이 바뀌어 보내지 않았습니다. 바뀐 일정으로 새 알림이 나갑니다." };
+    const project = b.project ? await store.getProject(b.project) : null;
+    const subject = await mailReminder(b, `${site}/mentoring/request/${b.token}`, project);
+    if (subject) {
+      const entry: MailLogEntry = { at: new Date().toISOString(), kind: "reminder", subject };
+      await store.updateBooking(b.id, { mail_log: [...(b.mail_log ?? []), entry] }).catch((e) => console.error(e));
+    }
+    return { subject };
+  }
+  if (job.t === "reminder-group") {
+    const settings = await store.getMailSettings(q.mentor).catch(() => DEFAULT_MAIL_SETTINGS);
+    if (!settings.reminder) return { cancel: "전날 알림을 꺼 두어 보내지 않았습니다." };
+    const [project, signups] = await Promise.all([store.getProject(job.project), store.listGroupSignups(q.mentor)]);
+    const s = signups.find((x) => x.id === job.signup);
+    const g = project?.groups?.find((x) => x.id === (s?.group_id ?? job.group));
+    if (!project || !s || s.status !== "confirmed" || !g || s.group_id !== job.group) return { cancel: "그룹 신청이 취소되거나 바뀌어 보내지 않았습니다." };
+    if (g.date !== job.date || (g.start ?? "") !== job.start) return { cancel: "그룹 일정이 바뀌어 보내지 않았습니다. 바뀐 일정으로 새 알림이 나갑니다." };
+    const crew = new Map((project.crew ?? []).map((c) => [c.id, c]));
+    const subject = await mailGroupReminder({
+      mentor: project.mentor,
+      to: s.email,
+      name: s.name,
+      projectName: project.name,
+      date: g.date,
+      group: {
+        name: g.name,
+        when: groupWhen(g),
+        mode: g.mode,
+        place: g.place,
+        note: g.note,
+        mentors: g.mentors.map((id) => crew.get(id)).filter(Boolean).map((c) => `${c!.name}${c!.org ? ` (${c!.org})` : ""}`),
+      },
+    });
+    if (subject) {
+      const entry: MailLogEntry = { at: new Date().toISOString(), kind: "reminder", subject };
+      await store.updateGroupSignup(s.id, { mail_log: [...(s.mail_log ?? []), entry] }, project.mentor).catch((e) => console.error(e));
+    }
+    return { subject };
+  }
+  // 진행 현황 보고: 보내는 순간의 현황으로 만든다
+  const project = await store.getProject(job.project);
+  const manager = project?.managers?.find((m) => teamKey(m.email) === teamKey(job.email));
+  if (!project || !manager) return { cancel: "담당자나 프로젝트가 없어져 보내지 않았습니다." };
+  const to = q.to_email;
+  const report = buildReport(project, await store.listBookings(project.mentor));
+  const asOf = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
+  const ok = await mailReport({ mentor: project.mentor, to, managerCall: managerCall(manager), asOf, note: job.note, url: `${site}${reportPath(project, manager)}`, report });
+  return { subject: ok ? `[온에어플래닛] ${report.name} 멘토링 진행 현황 (${asOf} 기준)` : false };
+}
+
+/** 보낸 뒤 기록: 예약 메일 기록, 고객 기록 */
+async function applyEffects(store: AnyStore, q: QueuedMail, subject: string) {
+  for (const e of q.effects) {
+    if (e.t === "booking-log") {
+      const b = (await store.listBookings(q.mentor)).find((x) => x.id === e.id);
+      if (!b) continue;
+      const entry: MailLogEntry = { at: new Date().toISOString(), kind: e.kind, subject, ...(e.note ? { note: e.note } : {}) };
+      await store.updateBooking(b.id, { mail_log: [...(b.mail_log ?? []), entry], ...(e.kind === "updated" ? { final_notified_at: new Date().toISOString() } : {}) });
+    } else if (e.t === "contact-log") {
+      const stored = await store.listContacts(q.mentor).catch(() => []);
+      const existing = stored.find((s) => s.email.toLowerCase() === e.email.toLowerCase());
+      const today = todayKST();
+      await store.saveContact({
+        id: existing?.id ?? randomUUID(),
+        mentor: q.mentor,
+        kind: e.kind,
+        email: e.email.toLowerCase(),
+        ...(existing ? {} : { org: e.org, person: e.person, title: e.title, phone: e.phone, item: e.item }),
+        logs: [...(existing?.logs ?? []), { id: randomUUID(), at: today, text: e.text }].slice(-300),
+      });
+    }
+  }
+}
+
+/** 앞으로 7일 안의 확정 멘토링(1:1, 세션형 그룹)에 전날 알림을 만든다. 만든 수 */
+export async function makeReminders(store: AnyStore, only?: string): Promise<number> {
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  const today = todayKST();
+  const from = addDate(today, 1);
+  const until = addDate(today, REMINDER_DAYS);
+  let made = 0;
+  for (const m of mentors) {
+    if (only && m.slug !== only) continue;
+    const settings = await store.getMailSettings(m.slug).catch(() => null);
+    if (!settings?.reminder) continue;
+    /** 알림 시각. 이미 지났으면: 그 전에 확정된 일정이고 시작까지 2시간 넘게 남았을 때만 지금 보낸다 */
+    const when = (date: string, hour: number, minute: number, confirmedAt: number) => {
+      const at = Date.parse(kstAt(addDate(date, -1), settings.reminder_hour));
+      if (at > now) return new Date(at).toISOString();
+      if (confirmedAt >= at) return null;
+      if (Date.parse(kstAt(date, hour, minute)) - now < 2 * 3_600_000) return null;
+      return nowIso;
+    };
+    const mentor = findMentor(m.slug);
+    const bookings = await store.listBookings(m.slug);
+    for (const b of bookings) {
+      if (b.status !== "confirmed" || b.date < from || b.date > until) continue;
+      const sendAt = when(b.date, b.hour, 0, Date.parse(b.decided_at ?? b.created_at));
+      if (!sendAt) continue;
+      const ok = await store.enqueueMail({
+        id: randomUUID(),
+        mentor: m.slug,
+        source: "reminder",
+        label: `${b.org ? `${b.org} ` : ""}${b.name}`,
+        to_email: b.email,
+        subject: "멘토링 전날 알림",
+        html: "",
+        attachments: [],
+        reply_to: mentor?.email ?? "",
+        send_at: sendAt,
+        effects: [],
+        job: { t: "reminder-booking", id: b.id, date: b.date, hour: b.hour },
+        dedupe: `reminder:b:${b.id}:${b.date}:${b.hour}`,
+        batch: null,
+      });
+      if (ok) made++;
+    }
+    const projects = (await store.listProjects(m.slug)).filter((p) => p.status === "active" && p.group_mode === "session" && p.groups?.some((g) => g.date && g.date >= from && g.date <= until));
+    if (!projects.length) continue;
+    const signups = await store.listGroupSignups(m.slug).catch(() => []);
+    for (const p of projects) {
+      for (const g of p.groups ?? []) {
+        if (!g.date || g.date < from || g.date > until) continue;
+        const [hh, mm] = (g.start || "09:00").split(":").map(Number);
+        for (const s of signups) {
+          if (s.project !== p.id || s.group_id !== g.id || s.status !== "confirmed") continue;
+          const sendAt = when(g.date, hh || 0, mm || 0, Date.parse(s.created_at));
+          if (!sendAt) continue;
+          const ok = await store.enqueueMail({
+            id: randomUUID(),
+            mentor: m.slug,
+            source: "reminder",
+            label: `${s.company ? `${s.company} ` : ""}${s.name} · ${p.name} ${g.name}`,
+            to_email: s.email,
+            subject: "그룹 멘토링 전날 알림",
+            html: "",
+            attachments: [],
+            reply_to: mentor?.email ?? "",
+            send_at: sendAt,
+            effects: [],
+            job: { t: "reminder-group", signup: s.id, project: p.id, group: g.id, date: g.date, start: g.start ?? "" },
+            dedupe: `reminder:g:${s.id}:${g.date}:${g.start ?? ""}`,
+            batch: null,
+          });
+          if (ok) made++;
+        }
+      }
+    }
+  }
+  return made;
+}

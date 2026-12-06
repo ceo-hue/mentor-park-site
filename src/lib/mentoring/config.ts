@@ -78,7 +78,7 @@ export type Booking = {
 };
 
 /** 멘티에게 보낸 메일 한 통의 기록 */
-export type MailLogKind = "received" | "confirmed" | "declined" | "cancelled" | "updated" | "extra" | "group";
+export type MailLogKind = "received" | "confirmed" | "declined" | "cancelled" | "updated" | "extra" | "group" | "reminder";
 export type MailLogEntry = { at: string; kind: MailLogKind; subject: string; note?: string };
 export const MAIL_LOG_LABEL: Record<MailLogKind, string> = {
   received: "신청 접수 안내",
@@ -88,6 +88,7 @@ export const MAIL_LOG_LABEL: Record<MailLogKind, string> = {
   updated: "일정 최종 확인 안내",
   extra: "추가 안내",
   group: "그룹 신청 확정 안내",
+  reminder: "전날 알림",
 };
 
 /** 멘토링 프로젝트: 팀마다 정해진 회차를 진행하고, 멘토가 끝나면 완료한다 */

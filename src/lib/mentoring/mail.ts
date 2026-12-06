@@ -1,6 +1,10 @@
 import { dateLabel, meetingModeLabel, slotLabel, type Booking, type Proposal } from "./config";
 import { fillVars, mailTextFor, type MailKind, type MailTexts } from "./mailText";
 import { defaultMentor, findMentor } from "@/content/mentors";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { randomUUID } from "node:crypto";
+import type { QueueEffect, QueueSource } from "./mailQueue";
+import { getStore } from "./store";
 
 /**
  * 이메일 발송. 아래 순서로 설정된 것을 쓴다. 둘 다 없으면 보내지 않고 서버 로그만 남긴다.
@@ -34,8 +38,56 @@ async function smtp() {
   return transport;
 }
 
-/** 보냈으면 true */
+/**
+ * 예약 발송: scheduleMails 안에서 보내는 메일은 바로 나가지 않고 예약 메일 목록에 들어간다.
+ * 보낼 시각이 되면 /api/mentoring/mail-tick 이 그대로 보낸다.
+ */
+export type MailHold = { mentor: string; source: QueueSource; label: string; sendAt: string; batch: string; effects?: QueueEffect[] };
+const hold = new AsyncLocalStorage<MailHold>();
+export function scheduleMails<T>(h: MailHold, fn: () => Promise<T>): Promise<T> {
+  return hold.run(h, fn);
+}
+/** h가 있으면 예약, 없으면 바로 보낸다 */
+export function maybeSchedule<T>(h: MailHold | null, fn: () => Promise<T>): Promise<T> {
+  return h ? hold.run(h, fn) : fn();
+}
+/** 이미 예약 중일 때 받는 사람마다 다른 기록을 붙인다 */
+export function withEffects<T>(effects: QueueEffect[], fn: () => Promise<T>): Promise<T> {
+  const h = hold.getStore();
+  return h ? hold.run({ ...h, effects }, fn) : fn();
+}
+
+async function enqueue(h: MailHold, to: string, subject: string, html: string, attachments: MailAttachment[], replyTo?: string) {
+  const store = getStore();
+  if (!store) return false;
+  try {
+    await store.enqueueMail({
+      id: randomUUID(),
+      mentor: h.mentor,
+      source: h.source,
+      label: h.label.slice(0, 200),
+      to_email: to,
+      subject: subject.slice(0, 300),
+      html,
+      attachments: attachments.map((a) => ({ filename: a.filename, content: a.content.toString("base64"), ...(a.cid ? { cid: a.cid } : {}) })),
+      reply_to: replyTo ?? "",
+      send_at: h.sendAt,
+      effects: h.effects ?? [],
+      job: null,
+      dedupe: null,
+      batch: h.batch,
+    });
+    return true;
+  } catch (e) {
+    console.error("[mentoring mail queue]", e);
+    return false;
+  }
+}
+
+/** 보냈으면 true (예약 중이면 예약 목록에 넣었으면 true) */
 export async function send(to: string, subject: string, html: string, attachments: MailAttachment[] = [], replyTo?: string): Promise<boolean> {
+  const h = hold.getStore();
+  if (h) return enqueue(h, to, subject, html, attachments, replyTo);
   try {
     if (process.env.SMTP_USER && process.env.SMTP_PASS) {
       await (await smtp()).sendMail({
@@ -314,6 +366,48 @@ export function mailExtra(b: Booking, subject: string, message: string, url: str
   const m = mentorOf(b);
   const body = `${paragraphs(message)}${bookingCard(b)}${button(url, "신청 상태 확인하기")}`;
   return send(b.email, subject, wrap(b, body, { title: "멘토링 추가 안내", sub: `${m.name} 멘토 · ${dateLabel(b.date)}` }), [], m.email).then(sentSubject(subject));
+}
+
+/** 보내는 날 기준으로 "오늘" · "내일" · "12월 9일 (수)" */
+function dayWord(date: string) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
+  const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  return date === today ? "오늘" : date === tomorrow ? "내일" : dateLabel(date);
+}
+
+/** 멘토링 전날 알림 → 멘티에게 (일정 카드 + 신청 상태 링크) */
+export function mailReminder(b: Booking, url: string, project?: ProjectText): Promise<string | false> {
+  const m = mentorOf(b);
+  const day = dayWord(b.date);
+  const subject = `[온에어플래닛] ${day} ${slotLabel(b.hour)} ${project?.name || "멘토링"}${b.session_no ? ` ${b.session_no}회차` : ""} 안내`;
+  const body = `<p style="margin:0;font-size:17px;font-weight:800">${esc(b.name)} 대표님, 안녕하세요.</p>
+    <p style="margin:12px 0 0;color:#33405a">${esc(day)} ${esc(m.name)} 멘토와의 멘토링이 있습니다. 아래 일정과 ${b.meeting_mode === "remote" ? "접속 링크" : "장소"}를 확인해 주세요.</p>
+    ${bookingCard(b)}${noteBox(b.mentor_note)}${button(url, "신청 상태 확인하기")}
+    <p style="margin:6px 0 0;font-size:13px;color:#56607a">일정이 어려워졌다면 이 메일에 회신해 주세요.</p>`;
+  return send(b.email, subject, wrap(b, body, { title: `${day} 멘토링이 있습니다`, sub: `${m.name} 멘토 · ${dateLabel(b.date)} ${slotLabel(b.hour)}` }), [], m.email).then(sentSubject(subject));
+}
+
+/** 그룹 멘토링 전날 알림 → 신청자에게 */
+export function mailGroupReminder(args: { mentor: string; to: string; name: string; projectName: string; date: string; group: { name: string; when: string; mode?: "in_person" | "remote"; place?: string; note?: string; mentors: string[] } }): Promise<string | false> {
+  const row = (k: string, v: string) =>
+    `<tr><td style="padding:5px 0;width:74px;font-size:13px;color:#56607a;vertical-align:top">${k}</td><td style="padding:5px 0;font-size:14px;font-weight:700;color:#0a0f1c">${v}</td></tr>`;
+  const g = args.group;
+  const isLink = (s: string) => /^https?:\/\//i.test(s);
+  const card = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px;border:1px solid #e3e9f6;border-radius:16px;background:#f8faff"><tr><td style="padding:12px 18px">
+      <p style="margin:0 0 4px">${chip(g.name, "ink")}${g.mode ? ` ${chip(meetingModeLabel(g.mode), g.mode)}` : ""}</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        ${g.when ? row("일정", esc(g.when)) : ""}
+        ${g.place ? row(isLink(g.place) ? "접속" : "장소", isLink(g.place) ? `<a href="${esc(g.place)}" style="color:#215a98">${esc(g.place)}</a>` : esc(g.place)) : ""}
+        ${g.mentors.length ? row("담당 멘토", esc(g.mentors.join(", "))) : ""}
+        ${g.note ? row("안내", `<span style="white-space:pre-wrap;font-weight:600">${esc(g.note)}</span>`) : ""}
+      </table></td></tr></table>`;
+  const day = dayWord(args.date);
+  const subject = `[온에어플래닛] ${day} ${args.projectName} ${g.name} 그룹 멘토링 안내`;
+  const body = `<p style="margin:0;font-size:17px;font-weight:800">${esc(args.name)} 대표님, 안녕하세요.</p>
+    <p style="margin:12px 0 0;color:#33405a">${esc(day)} ${esc(args.projectName)} 그룹 멘토링이 있습니다. 아래 일정에 맞춰 참석해 주세요.</p>
+    ${sectionLabel("참석할 그룹")}${card}
+    <p style="margin:18px 0 0;font-size:13px;color:#56607a">참석이 어려워졌다면 이 메일에 회신해 주세요.</p>`;
+  return send(args.to, subject, wrap(args, body, { title: `${day} 그룹 멘토링이 있습니다`, sub: args.projectName }), [], mentorOf(args).email).then(sentSubject(subject));
 }
 
 /** 그룹 멘토링 신청 확정 → 멘티에게 (신청한 그룹 카드: 일정·장소·담당 멘토) */

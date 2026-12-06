@@ -3,6 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { managerCall } from "@/lib/mentoring/config";
 import { renewManagerLink, saveManagers, sendReport } from "./report-actions";
+import { SendTiming, scheduleLabel, sendButtonLabel } from "./SendTiming";
 
 type ManagerView = { name: string; title: string; org: string; email: string; path: string };
 type Row = { key: number; name: string; title: string; org: string; email: string };
@@ -42,6 +43,7 @@ export function ManagerPanel({ projectId, managers, mailReady, mentorEmail, embe
 function ManagerRow({ projectId, manager, mailReady, mentorEmail }: { projectId: string; manager: ManagerView; mailReady: boolean; mentorEmail: string }) {
   const [compose, setCompose] = useState(false);
   const [note, setNote] = useState("");
+  const [sendAt, setSendAt] = useState("");
   const [notice, setNotice] = useState<{ error?: string; text?: string }>({});
   const [busy, start] = useTransition();
   const url = () => new URL(manager.path, window.location.origin).href;
@@ -63,11 +65,13 @@ function ManagerRow({ projectId, manager, mailReady, mentorEmail }: { projectId:
     });
   }
   function send(test: boolean) {
-    if (!test && !window.confirm(`${managerCall(manager)}(${manager.email})께 진행 현황 메일을 보낼까요?`)) return;
+    const later = !test && sendAt;
+    if (!test && !window.confirm(later ? `${managerCall(manager)}께 ${scheduleLabel(sendAt)}에 진행 현황 메일을 보내도록 예약할까요? 그때의 최신 현황이 담깁니다.` : `${managerCall(manager)}(${manager.email})께 진행 현황 메일을 보낼까요?`)) return;
     setNotice({});
     start(async () => {
-      const r = await sendReport(projectId, manager.email, note, test);
-      setNotice(r.ok ? { text: test ? `${mentorEmail}로 테스트 메일을 보냈습니다.` : `${managerCall(manager)}께 보고 메일을 보냈습니다.` } : { error: r.error });
+      const r = await sendReport(projectId, manager.email, note, test, later ? sendAt : undefined);
+      setNotice(r.ok ? { text: test ? `${mentorEmail}로 테스트 메일을 보냈습니다.` : r.scheduled ? `${managerCall(manager)}께 ${r.scheduled}에 보내도록 예약했습니다.` : `${managerCall(manager)}께 보고 메일을 보냈습니다.` } : { error: r.error });
+      if (r.ok && later) setSendAt("");
     });
   }
 
@@ -92,9 +96,11 @@ function ManagerRow({ projectId, manager, mailReady, mentorEmail }: { projectId:
           </label>
           <p className="text-xs text-mute">요약 수치와 참가자별 회차 상태, 진행 현황 링크가 함께 갑니다.</p>
           {!mailReady && <p className="text-xs font-semibold text-[#9a3030]">이 서버에 메일 발송 설정이 필요합니다.</p>}
+          {mailReady && <SendTiming value={sendAt} onChange={setSendAt} disabled={busy} />}
+          {sendAt && <p className="text-xs text-mute">예약한 보고 메일은 보내는 순간의 최신 진행 현황으로 나갑니다.</p>}
           <div className="flex flex-wrap gap-1.5">
             <button type="button" className={btn} disabled={busy || !mailReady} onClick={() => send(true)}>나에게 테스트</button>
-            <button type="button" className={dark} disabled={busy || !mailReady} onClick={() => send(false)}>{busy ? "보내는 중…" : "담당자에게 보내기"}</button>
+            <button type="button" className={dark} disabled={busy || !mailReady} onClick={() => send(false)}>{busy ? "보내는 중…" : sendButtonLabel(sendAt, "담당자에게 보내기")}</button>
           </div>
         </div>
       )}

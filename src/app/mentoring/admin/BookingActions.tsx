@@ -6,6 +6,7 @@ import { projectTone } from "@/lib/mentoring/palette";
 import { acceptProposal, confirmBooking, declineBooking, declineProposal, markFinalNotifiedDone, markFinalNotifiedUndo, sendExtraMail, type NotifyState } from "../actions";
 import { MeetingModeBadge } from "../MeetingModeBadge";
 import { CancelButton, NotifyButton } from "./NotifyButton";
+import { SendTiming, scheduleLabel, sendButtonLabel } from "./SendTiming";
 
 /** 일정 탭에서 예약·역제안을 바로 처리하는 카드 (달력 오른쪽 패널에 열린다) */
 
@@ -123,6 +124,7 @@ function ExtraMailForm({ b, action, pending, state }: { b: Booking; action: (for
   // 보내기에 실패해도 적은 글이 지워지지 않게 직접 들고 있는다 (React는 폼 처리 뒤 입력칸을 비운다)
   const [subject, setSubject] = useState(`[온에어플래닛 멘토링] ${dateLabel(b.date)} 멘토링 추가 안내`);
   const [message, setMessage] = useState(`${b.name} 대표님, 안녕하세요.\n\n`);
+  const [sendAt, setSendAt] = useState("");
   return (
     <form id={`extra-mail-${b.id}`} action={action} className="mt-3 space-y-2 rounded-xl border border-planet/25 bg-sky-0 p-3">
       <input type="hidden" name="id" value={b.id} />
@@ -135,14 +137,15 @@ function ExtraMailForm({ b, action, pending, state }: { b: Booking; action: (for
         내용
         <textarea name="message" required maxLength={4000} rows={6} value={message} onChange={(e) => setMessage(e.target.value)} className={FIELD} />
       </label>
+      <SendTiming name="send_at" value={sendAt} onChange={setSendAt} disabled={pending} />
       <button
         disabled={pending}
         onClick={(e) => {
-          if (!window.confirm(`${b.name} 대표님(${b.email})께 추가 안내 메일을 보낼까요?`)) e.preventDefault();
+          if (!window.confirm(sendAt ? `${b.name} 대표님께 ${scheduleLabel(sendAt)}에 추가 안내 메일을 보내도록 예약할까요?` : `${b.name} 대표님(${b.email})께 추가 안내 메일을 보낼까요?`)) e.preventDefault();
         }}
         className="w-full rounded-full bg-planet-ink py-2 text-sm font-bold text-white hover:bg-ink disabled:opacity-60"
       >
-        {pending ? "보내는 중…" : "추가 안내 메일 보내기"}
+        {pending ? (sendAt ? "예약하는 중…" : "보내는 중…") : sendButtonLabel(sendAt, "추가 안내 메일 보내기")}
       </button>
       {state.error && <p role="alert" className="text-xs font-semibold text-[#9a3030]">{state.error}</p>}
     </form>
@@ -193,6 +196,7 @@ const MAIL_TONE: Record<MailLogEntry["kind"], string> = {
   declined: "bg-[#fff5e4] text-[#865510]",
   cancelled: "bg-[#fdecec] text-[#b33d3d]",
   group: "bg-[#edf8f1] text-[#1d6a45]",
+  reminder: "bg-sky-1 text-planet-ink",
 };
 
 const DETAIL_INPUT = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";

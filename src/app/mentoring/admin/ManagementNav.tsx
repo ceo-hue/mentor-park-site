@@ -7,13 +7,14 @@ const menus = [
   ["schedule", "일정"],
   ["projects", "프로젝트"],
   ["contacts", "고객"],
+  ["mail", "예약 메일"],
   ["inquiries", "문의"],
   ["settings", "설정"],
 ] as const;
 
 export type ManagementView = (typeof menus)[number][0];
 
-export function ManagementNav({ view, mentor, pending, inquiries = 0 }: { view: ManagementView; mentor: string; pending: number; inquiries?: number }) {
+export function ManagementNav({ view, mentor, pending, inquiries = 0, scheduledMail = 0 }: { view: ManagementView; mentor: string; pending: number; inquiries?: number; scheduledMail?: number }) {
   const search = useSearchParams();
 
   return (
@@ -41,6 +42,9 @@ export function ManagementNav({ view, mentor, pending, inquiries = 0 }: { view: 
             {label}
             {id === "schedule" && pending > 0 && (
               <span className="rounded-full bg-planet-ink px-1.5 py-0.5 text-xs leading-none text-white" aria-label={`처리 대기 ${pending}건`}>{pending}</span>
+            )}
+            {id === "mail" && scheduledMail > 0 && (
+              <span className="rounded-full bg-sky-1 px-1.5 py-0.5 text-xs leading-none text-planet-ink" aria-label={`보낼 예정 ${scheduledMail}통`}>{scheduledMail}</span>
             )}
             {id === "inquiries" && inquiries > 0 && (
               <span className="rounded-full bg-[#865510] px-1.5 py-0.5 text-xs leading-none text-white" aria-label={`새 문의 ${inquiries}건`}>{inquiries}</span>

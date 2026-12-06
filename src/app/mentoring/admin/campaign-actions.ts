@@ -8,11 +8,12 @@ import { findMentor, mentors } from "@/content/mentors";
 import { canManageMentor } from "@/lib/mentoring/auth";
 import { CAMPAIGN_LABEL, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
 import { buildDirectory, type Contact } from "@/lib/mentoring/contacts";
-import { buildCampaign, mailEnabled, sendMail, type CampaignOffer } from "@/lib/mentoring/mail";
+import { buildCampaign, mailEnabled, maybeSchedule, sendMail, type CampaignOffer } from "@/lib/mentoring/mail";
+import { NIGHT_PROMO_ERROR, nightKST, parseSendAt, whenLabel } from "@/lib/mentoring/mailQueue";
 import { getStore } from "@/lib/mentoring/store";
 import { unsubscribeToken } from "@/lib/mentoring/unsubscribe";
 
-type SendResult = { error?: string; sent?: string[]; failed?: string[]; skipped?: string[]; test?: boolean };
+type SendResult = { error?: string; sent?: string[]; failed?: string[]; skipped?: string[]; test?: boolean; scheduled?: string };
 const KINDS: CampaignKind[] = ["webzine", "profile", "proposal", "qr"];
 const t = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const url = (v: unknown) => {
@@ -92,7 +93,7 @@ export async function previewCampaign(mentorSlug: string, raw: CampaignInput, em
 }
 
 /** 보내기: 고른 고객에게 한 통씩 (수신거부한 사람은 빼고), 보낸 사람마다 기록을 남긴다. test면 멘토 본인에게 한 통 */
-export async function sendCampaign(mentorSlug: string, raw: CampaignInput, emails: string[], test: boolean): Promise<SendResult> {
+export async function sendCampaign(mentorSlug: string, raw: CampaignInput, emails: string[], test: boolean, sendAt?: string): Promise<SendResult> {
   const mentor = findMentor(mentorSlug);
   if (!mentor || !(await canManageMentor(mentor.slug))) return { error: "권한이 없습니다. 다시 로그인해 주세요." };
   if (!mailEnabled()) return { error: "이 서버에 메일 발송 설정이 필요합니다." };
@@ -106,6 +107,10 @@ export async function sendCampaign(mentorSlug: string, raw: CampaignInput, email
   const chosen = data.directory.filter((c) => wanted.has(c.email.toLowerCase()));
   if (!chosen.length) return { error: "받을 사람을 한 명 이상 골라 주세요." };
   if (!test && chosen.length > MAX_CAMPAIGN_RECIPIENTS) return { error: `한 번에 ${MAX_CAMPAIGN_RECIPIENTS}명까지 보낼 수 있습니다. 나눠서 보내 주세요.` };
+  const when = test ? { at: null } : parseSendAt(sendAt);
+  if (when.error) return { error: when.error };
+  if (when.at && input.promo && nightKST(when.at)) return { error: NIGHT_PROMO_ERROR };
+  const batch = randomUUID();
 
   const site = await siteUrl();
   const offer = await offerFor(mentor.slug, input, site);
@@ -129,12 +134,17 @@ export async function sendCampaign(mentorSlug: string, raw: CampaignInput, email
       continue;
     }
     const mail = await buildCampaign(input, { mentor: mentor.slug, call: callOf(c) }, { site, unsubscribe: `${site}/mentoring/unsubscribe/${unsubscribeToken(mentor.slug, c.email)}` }, qr, offer);
-    const ok = await sendMail(c.email, mail.subject, mail.html, mail.attachments, mentor.email);
+    const text = `${CAMPAIGN_LABEL[input.kind]} 메일 발송: ${offer ? `${offer.offer.title} · ` : ""}${mail.subject}`;
+    // 예약이면 고객 기록은 실제로 보낼 때 남긴다
+    const hold = when.at
+      ? { mentor: mentor.slug, source: "campaign" as const, label: name, sendAt: when.at, batch, effects: [{ t: "contact-log" as const, kind: c.kind, email: c.email, org: c.org, person: c.person, title: c.title, phone: c.phone, item: c.item, text }] }
+      : null;
+    const ok = await maybeSchedule(hold, () => sendMail(c.email, mail.subject, mail.html, mail.attachments, mentor.email));
     (ok ? sent : failed).push(name);
-    if (!ok) continue;
+    if (!ok || when.at) continue;
     // 고객 기록에 남긴다 (처음이면 자동으로 모인 이름·연락처와 함께 저장)
     const existing = data.stored.find((s) => s.email.toLowerCase() === c.email.toLowerCase());
-    const log = { id: randomUUID(), at: today, text: `${CAMPAIGN_LABEL[input.kind]} 메일 발송: ${offer ? `${offer.offer.title} · ` : ""}${mail.subject}` };
+    const log = { id: randomUUID(), at: today, text };
     await data.store
       .saveContact({
         id: existing?.id ?? randomUUID(),
@@ -147,5 +157,5 @@ export async function sendCampaign(mentorSlug: string, raw: CampaignInput, email
       .catch((e) => console.error(e));
   }
   revalidatePath("/mentoring/admin");
-  return { sent, failed, skipped };
+  return { sent, failed, skipped, ...(when.at ? { scheduled: whenLabel(when.at) } : {}) };
 }

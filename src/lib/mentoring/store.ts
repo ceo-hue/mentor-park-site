@@ -8,6 +8,7 @@ import type { StoredContact } from "./contacts";
 import type { Offer } from "./offer";
 import type { Deal } from "./deals";
 import type { PmfMember, PmfRequest } from "./pmf";
+import { DEFAULT_MAIL_SETTINGS, QUEUE_ROW_COLUMNS, type MailSettings, type QueuedMail, type QueuedMailRow, type QueueStatus } from "./mailQueue";
 
 /**
  * 예약 저장소. 멘토마다(slug) 가능 시간과 신청을 따로 둔다.
@@ -81,6 +82,17 @@ type Store = {
   updatePmfRequest(id: string, patch: Partial<Pick<PmfRequest, "status" | "reply" | "decided_at">>): Promise<void>;
   /** 로그인 링크를 보내도 되는지 (gap초 안에 보낸 적이 있으면 false). true면 지금 보낸 것으로 적는다 */
   allowPmfLink(email: string, gapSeconds: number): Promise<boolean>;
+  /** 예약 메일: 이 멘토의 최근 30일과 앞으로 보낼 메일 (본문 없이) */
+  listMailQueue(mentor: string): Promise<QueuedMailRow[]>;
+  getQueuedMail(id: string, mentor?: string): Promise<QueuedMail | null>;
+  /** 넣었으면 true. dedupe가 같은 메일이 이미 있으면 false */
+  enqueueMail(input: Omit<QueuedMail, "status" | "error" | "tries" | "created_at" | "sent_at">): Promise<boolean>;
+  /** 모든 멘토의 때가 된 메일 */
+  dueMail(now: string, limit: number): Promise<QueuedMail[]>;
+  /** from을 주면 그 상태일 때만 바꾼다. 바뀐 행 (없으면 null) */
+  updateQueuedMail(id: string, patch: Partial<Pick<QueuedMail, "status" | "error" | "tries" | "send_at" | "sent_at" | "subject">>, opts?: { mentor?: string; from?: QueueStatus }): Promise<QueuedMail | null>;
+  getMailSettings(mentor: string): Promise<MailSettings>;
+  saveMailSettings(mentor: string, settings: MailSettings): Promise<void>;
   getProposalByToken(token: string): Promise<Proposal | null>;
   createProposal(input: Omit<Proposal, "id" | "token" | "status" | "mentor_note" | "booking_token" | "created_at" | "decided_at">): Promise<Proposal>;
   updateProposal(id: string, patch: Partial<Pick<Proposal, "status" | "mentor_note" | "booking_token" | "decided_at">>, mentor?: string): Promise<Proposal | null>;
@@ -274,6 +286,36 @@ function supabaseStore(url: string, key: string): Store {
       await req(`/mentor_pmf_links?on_conflict=email`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ email, sent_at: new Date().toISOString() }) });
       return true;
     },
+    listMailQueue(mentor) {
+      const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+      return req(`/mentor_mail_queue?select=${QUEUE_ROW_COLUMNS}${m(mentor)}&send_at=gte.${encodeURIComponent(since)}&order=send_at.desc&limit=500`);
+    },
+    async getQueuedMail(id, mentor) {
+      const rows = await req(`/mentor_mail_queue?select=*&id=eq.${encodeURIComponent(id)}${m(mentor)}&limit=1`);
+      return rows?.[0] ?? null;
+    },
+    async enqueueMail(input) {
+      if (!input.dedupe) {
+        await req(`/mentor_mail_queue`, { method: "POST", body: JSON.stringify(input) });
+        return true;
+      }
+      const rows = await req(`/mentor_mail_queue?on_conflict=dedupe`, { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify(input) });
+      return Boolean(rows?.length);
+    },
+    dueMail(now, limit) {
+      return req(`/mentor_mail_queue?select=*&status=eq.scheduled&send_at=lte.${encodeURIComponent(now)}&order=send_at.asc&limit=${limit}`);
+    },
+    async updateQueuedMail(id, patch, opts = {}) {
+      const rows = await req(`/mentor_mail_queue?id=eq.${encodeURIComponent(id)}${m(opts.mentor)}${opts.from ? `&status=eq.${opts.from}` : ""}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch) });
+      return rows?.[0] ?? null;
+    },
+    async getMailSettings(mentor) {
+      const rows = await req(`/mentor_mail_settings?select=reminder,reminder_hour${m(mentor)}&limit=1`);
+      return rows?.[0] ? { reminder: rows[0].reminder, reminder_hour: rows[0].reminder_hour } : { ...DEFAULT_MAIL_SETTINGS };
+    },
+    async saveMailSettings(mentor, settings) {
+      await req(`/mentor_mail_settings?on_conflict=mentor`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ mentor, ...settings, updated_at: new Date().toISOString() }) });
+    },
     async updateMentoringInquiry(mentor, id, patch) {
       await req(`/mentor_inquiries?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", body: JSON.stringify(patch) });
     },
@@ -321,7 +363,7 @@ function supabaseStore(url: string, key: string): Store {
 }
 
 /* ---------- 개발용 임시 저장소 ---------- */
-type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string> };
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings> };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
@@ -637,6 +679,49 @@ function fileStore(): Store {
         links[email] = new Date().toISOString();
         await writeFile(data);
         return true;
+      });
+    },
+    async listMailQueue(mentor) {
+      const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+      return (readFile().mailQueue ?? [])
+        .filter((q) => q.mentor === mentor && q.send_at >= since)
+        .sort((a, b) => b.send_at.localeCompare(a.send_at))
+        .map(({ html: _html, attachments: _attachments, ...row }) => row);
+    },
+    async getQueuedMail(id, mentor) {
+      return (readFile().mailQueue ?? []).find((q) => q.id === id && (!mentor || q.mentor === mentor)) ?? null;
+    },
+    enqueueMail(input) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const list = (data.mailQueue ??= []);
+        if (input.dedupe && list.some((q) => q.dedupe === input.dedupe)) return false;
+        list.push({ ...input, status: "scheduled", error: "", tries: 0, created_at: new Date().toISOString(), sent_at: null });
+        await writeFile(data);
+        return true;
+      });
+    },
+    async dueMail(now, limit) {
+      return (readFile().mailQueue ?? []).filter((q) => q.status === "scheduled" && q.send_at <= now).sort((a, b) => a.send_at.localeCompare(b.send_at)).slice(0, limit);
+    },
+    updateQueuedMail(id, patch, opts = {}) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const q = data.mailQueue?.find((x) => x.id === id && (!opts.mentor || x.mentor === opts.mentor) && (!opts.from || x.status === opts.from));
+        if (!q) return null;
+        Object.assign(q, patch);
+        await writeFile(data);
+        return { ...q };
+      });
+    },
+    async getMailSettings(mentor) {
+      return { ...DEFAULT_MAIL_SETTINGS, ...(readFile().mailSettings?.[mentor] ?? {}) };
+    },
+    saveMailSettings(mentor, settings) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        (data.mailSettings ??= {})[mentor] = settings;
+        await writeFile(data);
       });
     },
     updateMentoringInquiry(mentor, id, patch) {

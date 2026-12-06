@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { previewInvite, sendInvites, type InviteState } from "../actions";
+import { SendTiming, sendButtonLabel, scheduleLabel } from "./SendTiming";
 
 type Person = { name: string; email: string; booked: number };
 
@@ -35,6 +36,7 @@ export function InvitePanel({
   const [, start] = useTransition();
   const [preview, previewAction, previewing] = useActionState<{ html?: string; subject?: string; error?: string }, FormData>(previewInvite, {});
   const [showPreview, setShowPreview] = useState(false);
+  const [sendAt, setSendAt] = useState("");
   const openPreview = () => {
     const data = new FormData();
     data.set("project", projectId);
@@ -47,6 +49,7 @@ export function InvitePanel({
     const data = new FormData();
     data.set("project", projectId);
     if (test) data.set("test", "1");
+    else if (sendAt) data.set("send_at", sendAt);
     picked.forEach((i) => data.append("to", String(i)));
     start(() => action(data));
   };
@@ -124,6 +127,12 @@ export function InvitePanel({
         {password ? <>2단계에 들어갈 시트 비밀번호: <b className="font-mono tracking-wider">{password}</b></> : "2단계에 비밀번호가 들어가지 않고 '따로 안내드린 비밀번호를 입력해 주세요'로 나갑니다. '시트 비밀번호' 탭에서 비밀번호를 저장하고 '안내 메일에 넣기'를 체크하세요."}
       </p>
 
+      {mailReady && (
+        <div className="mt-3">
+          <SendTiming value={sendAt} onChange={setSendAt} disabled={pending} />
+        </div>
+      )}
+
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
@@ -145,11 +154,11 @@ export function InvitePanel({
           type="button"
           disabled={!mailReady || pending || !picked.length}
           onClick={() => {
-            if (window.confirm(`${picked.length}명에게 안내 메일을 보냅니다. 보낼까요?`)) submit(false);
+            if (window.confirm(sendAt ? `${picked.length}명에게 ${scheduleLabel(sendAt)}에 안내 메일을 보내도록 예약할까요?` : `${picked.length}명에게 안내 메일을 보냅니다. 보낼까요?`)) submit(false);
           }}
           className="rounded-full bg-planet-ink px-4 py-2 text-xs font-bold text-white hover:bg-ink disabled:opacity-50"
         >
-          {pending ? "보내는 중…" : `선택한 ${picked.length}명에게 보내기`}
+          {pending ? (sendAt ? "예약하는 중…" : "보내는 중…") : sendButtonLabel(sendAt, `선택한 ${picked.length}명에게 보내기`)}
         </button>
         <a
           href={picked.length ? gmailUrl() : undefined}
@@ -189,7 +198,7 @@ export function InvitePanel({
       )}
       {state.sent && (
         <p role="status" className="mt-2 rounded-xl bg-[#edf8f1] px-3 py-2 text-xs font-semibold text-[#1d6a45]">
-          {state.test ? "테스트 메일을 보냈습니다: " : `${state.sent.length}명에게 보냈습니다: `}
+          {state.test ? "테스트 메일을 보냈습니다: " : state.scheduled ? `${state.sent.length}명에게 ${state.scheduled}에 보내도록 예약했습니다 ('예약 메일' 탭에서 바꾸거나 취소할 수 있습니다): ` : `${state.sent.length}명에게 보냈습니다: `}
           {state.sent.join(", ")}
           {state.failed?.length ? ` · 실패: ${state.failed.join(", ")}` : ""}
         </p>

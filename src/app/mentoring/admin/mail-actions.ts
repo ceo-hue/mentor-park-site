@@ -1,0 +1,105 @@
+"use server";
+
+import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { findMentor } from "@/content/mentors";
+import { canManageMentor } from "@/lib/mentoring/auth";
+import { addDate, isPromo, kstAt, NIGHT_PROMO_ERROR, nightKST, parseSendAt, whenLabel } from "@/lib/mentoring/mailQueue";
+import { deliverNow, makeReminders } from "@/lib/mentoring/mailWorker";
+import { getStore } from "@/lib/mentoring/store";
+
+export type MailQueueResult = { error?: string; ok?: boolean; message?: string };
+const DENIED = { error: "권한이 없습니다. 다시 로그인해 주세요." };
+const str = (f: FormData, k: string, max = 80) => String(f.get(k) ?? "").trim().slice(0, max);
+
+async function origin() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "onairplanet.com";
+  return `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
+}
+
+/** 이 멘토를 관리할 수 있으면 저장소와 멘토 slug */
+async function managed(form: FormData) {
+  const mentor = findMentor(str(form, "mentor"));
+  if (!mentor || !(await canManageMentor(mentor.slug))) return null;
+  const store = getStore();
+  return store ? { store, mentor: mentor.slug } : null;
+}
+
+/** 보낼 예정인 메일 취소 */
+export async function cancelQueuedMail(_prev: MailQueueResult, form: FormData): Promise<MailQueueResult> {
+  const c = await managed(form);
+  if (!c) return DENIED;
+  const row = await c.store.updateQueuedMail(str(form, "id"), { status: "cancelled", error: "직접 취소했습니다." }, { mentor: c.mentor, from: "scheduled" }).catch(() => null);
+  if (!row) return { error: "이미 보냈거나 취소된 메일입니다. 새로고침해 주세요." };
+  revalidatePath("/mentoring/admin");
+  return { ok: true, message: "취소했습니다." };
+}
+
+/** 지금 바로 보내기 */
+export async function sendQueuedNow(_prev: MailQueueResult, form: FormData): Promise<MailQueueResult> {
+  const c = await managed(form);
+  if (!c) return DENIED;
+  const q = await c.store.getQueuedMail(str(form, "id"), c.mentor).catch(() => null);
+  if (q && isPromo(q) && nightKST(new Date().toISOString())) return { error: NIGHT_PROMO_ERROR };
+  const r = await deliverNow(str(form, "id"), c.mentor, await origin());
+  revalidatePath("/mentoring/admin");
+  if (r === "sent") return { ok: true, message: "보냈습니다." };
+  if (r === "cancelled") return { error: "보내지 않았습니다. 목록에서 이유를 확인해 주세요." };
+  if (r === "skip") return { error: "이미 보냈거나 취소된 메일입니다. 새로고침해 주세요." };
+  return { error: "보내지 못했습니다. 잠시 뒤 다시 보냅니다." };
+}
+
+/** 보낼 시각 바꾸기. 못 보냈거나 취소한 메일도 다시 예약할 수 있다 */
+export async function rescheduleQueuedMail(_prev: MailQueueResult, form: FormData): Promise<MailQueueResult> {
+  const c = await managed(form);
+  if (!c) return DENIED;
+  const when = parseSendAt(form.get("send_at"));
+  if (when.error || !when.at) return { error: when.error ?? "보낼 날짜와 시각을 골라 주세요." };
+  const id = str(form, "id");
+  const current = await c.store.getQueuedMail(id, c.mentor).catch(() => null);
+  if (!current || current.status === "sent" || current.status === "sending") return { error: "이미 보낸 메일은 바꿀 수 없습니다. 새로고침해 주세요." };
+  if (isPromo(current) && nightKST(when.at)) return { error: NIGHT_PROMO_ERROR };
+  const row = await c.store.updateQueuedMail(id, { status: "scheduled", send_at: when.at, tries: 0, error: "" }, { mentor: c.mentor, from: current.status }).catch(() => null);
+  if (!row) return { error: "바꾸지 못했습니다. 새로고침한 뒤 다시 해 주세요." };
+  revalidatePath("/mentoring/admin");
+  return { ok: true, message: `${whenLabel(when.at)}에 보냅니다.` };
+}
+
+/** 미리보기: 예약할 때 만든 본문. 보낼 때 만드는 메일은 안내만 */
+export async function previewQueuedMail(mentor: string, id: string): Promise<{ html?: string; note?: string; error?: string }> {
+  const m = findMentor(mentor);
+  if (!m || !(await canManageMentor(m.slug))) return DENIED;
+  const q = await getStore()?.getQueuedMail(id, m.slug).catch(() => null);
+  if (!q) return { error: "메일을 찾지 못했습니다." };
+  if (q.job) return { note: q.job.t === "report" ? "진행 현황 보고는 보내는 순간의 최신 현황으로 만들어 보냅니다." : "전날 알림은 보내는 순간의 일정·장소·접속 링크로 만들어 보냅니다. 그사이 예약이 취소되거나 바뀌면 보내지 않습니다." };
+  // 첨부 이미지(QR)는 미리보기에서 바로 보이게
+  let html = q.html;
+  for (const a of q.attachments) if (a.cid) html = html.replaceAll(`cid:${a.cid}`, `data:image/png;base64,${a.content}`);
+  return { html };
+}
+
+/** 멘토링 전날 알림 켜기·끄기와 보낼 시각. 시각을 바꾸면 보낼 예정인 알림도 옮긴다 */
+export async function saveReminderSettings(_prev: MailQueueResult, form: FormData): Promise<MailQueueResult> {
+  const c = await managed(form);
+  if (!c) return DENIED;
+  const reminder = form.get("reminder") === "on";
+  const hour = Math.round(Number(form.get("hour")));
+  if (!Number.isFinite(hour) || hour < 6 || hour > 22) return { error: "보낼 시각을 다시 골라 주세요." };
+  try {
+    await c.store.saveMailSettings(c.mentor, { reminder, reminder_hour: hour });
+  } catch (e) {
+    console.error(e);
+    return { error: "저장하지 못했습니다. 예약 메일 표(SQL)를 먼저 만들어야 합니다." };
+  }
+  const now = Date.now();
+  const rows = await c.store.listMailQueue(c.mentor).catch(() => []);
+  for (const r of rows) {
+    if (r.source !== "reminder" || r.status !== "scheduled" || !r.job || r.job.t === "report") continue;
+    const at = kstAt(addDate(r.job.date, -1), hour);
+    if (Date.parse(at) > now && at !== r.send_at) await c.store.updateQueuedMail(r.id, { send_at: at }, { mentor: c.mentor, from: "scheduled" }).catch(() => null);
+  }
+  if (reminder) await makeReminders(c.store, c.mentor).catch((e) => console.error(e));
+  revalidatePath("/mentoring/admin");
+  return { ok: true, message: reminder ? `멘토링 전날 ${hour}시에 알림을 보냅니다.` : "전날 알림을 껐습니다." };
+}

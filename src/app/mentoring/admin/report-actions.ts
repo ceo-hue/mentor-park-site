@@ -7,8 +7,11 @@ import { managerCall, teamKey, type ProjectManager } from "@/lib/mentoring/confi
 import { mailEnabled, mailReport } from "@/lib/mentoring/mail";
 import { managedParticipantProject } from "@/lib/mentoring/participant-access";
 import { buildReport, newManagerKey, reportPath } from "@/lib/mentoring/report";
+import { parseSendAt, whenLabel } from "@/lib/mentoring/mailQueue";
+import { getStore } from "@/lib/mentoring/store";
+import { randomUUID } from "node:crypto";
 
-type Result = { error?: string; ok?: boolean };
+type Result = { error?: string; ok?: boolean; scheduled?: string };
 const accessError = "권한이 없거나 프로젝트를 찾지 못했습니다.";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_MANAGERS = 10;
@@ -63,8 +66,8 @@ export async function renewManagerLink(id: string, email: string): Promise<Resul
   return { ok: true };
 }
 
-/** 멘토 관리: 진행 현황 보고 메일. test면 멘토 본인에게 같은 메일을 보낸다 */
-export async function sendReport(id: string, email: string, note: string, test: boolean): Promise<Result> {
+/** 멘토 관리: 진행 현황 보고 메일. test면 멘토 본인에게 같은 메일을 보낸다. sendAt이면 그 시각의 현황으로 보내도록 예약 */
+export async function sendReport(id: string, email: string, note: string, test: boolean, sendAt?: string): Promise<Result> {
   const context = await managedParticipantProject(id);
   if (!context) return { error: accessError };
   if (!mailEnabled()) return { error: "이 서버에 메일 발송 설정이 필요합니다." };
@@ -74,6 +77,33 @@ export async function sendReport(id: string, email: string, note: string, test: 
   const memo = typeof note === "string" ? note.trim().slice(0, 2000) : "";
   const to = test ? findMentor(project.mentor)?.email : manager.email;
   if (!to) return { error: "보낼 이메일 주소가 없습니다." };
+  const when = test ? { at: null } : parseSendAt(sendAt);
+  if (when.error) return { error: when.error };
+  if (when.at) {
+    try {
+      await getStore()!.enqueueMail({
+        id: randomUUID(),
+        mentor: project.mentor,
+        source: "report",
+        label: `${managerCall(manager)} · ${project.name}`,
+        to_email: manager.email,
+        subject: `${project.name} 멘토링 진행 현황`,
+        html: "",
+        attachments: [],
+        reply_to: findMentor(project.mentor)?.email ?? "",
+        send_at: when.at,
+        effects: [],
+        job: { t: "report", project: project.id, email: manager.email, note: memo },
+        dedupe: null,
+        batch: null,
+      });
+    } catch (e) {
+      console.error(e);
+      return { error: "예약하지 못했습니다. 잠시 후 다시 시도해 주세요." };
+    }
+    revalidatePath("/mentoring/admin");
+    return { ok: true, scheduled: whenLabel(when.at) };
+  }
   const report = buildReport(project, await store.listBookings(project.mentor));
   const asOf = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
   const sent = await mailReport({
