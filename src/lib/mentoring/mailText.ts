@@ -36,7 +36,7 @@ export const MAIL_VARS: { key: string; desc: string }[] = [
 
 export const DEFAULT_MAIL: Record<MailKind, MailText> = {
   invite: {
-    subject: "[온에어플래닛 멘토링] {프로젝트} 일정 신청 안내",
+    subject: "[온에어플래닛] {프로젝트} 멘토링 일정 신청 안내",
     title: "{프로젝트}",
     sub: "1:1 맞춤 멘토링 일정 신청 안내",
     greeting: "{이름} 대표님, 안녕하세요.",

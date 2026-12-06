@@ -33,7 +33,7 @@ export const MAX_ARTICLES = 6;
 export const emptyCampaign = (kind: CampaignKind): CampaignInput => ({
   kind,
   subject:
-    kind === "webzine" ? "[온에어플래닛 웹진] 극·초기 스타트업 소식"
+    kind === "webzine" ? "[온에어플래닛] 웹진 · 극·초기 스타트업 소식"
     : kind === "profile" ? "[온에어플래닛] 박용근 멘토를 소개합니다"
     : kind === "proposal" ? "[온에어플래닛] 멘토링 진행 방식과 일정을 제안드립니다"
     : "[온에어플래닛] 안내 링크를 보내 드립니다",

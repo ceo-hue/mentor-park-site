@@ -84,8 +84,22 @@ async function enqueue(h: MailHold, to: string, subject: string, html: string, a
   }
 }
 
+/** 견본 모으기: captureMails 안에서 보내는 메일은 나가지 않고 목록에만 담긴다 (관리 화면 메일 견본용) */
+export type CapturedMail = { to: string; subject: string; html: string; attachments: MailAttachment[] };
+const capture = new AsyncLocalStorage<CapturedMail[]>();
+export async function captureMails(fn: () => Promise<unknown>): Promise<CapturedMail[]> {
+  const list: CapturedMail[] = [];
+  await capture.run(list, fn);
+  return list;
+}
+
 /** 보냈으면 true (예약 중이면 예약 목록에 넣었으면 true) */
 export async function send(to: string, subject: string, html: string, attachments: MailAttachment[] = [], replyTo?: string): Promise<boolean> {
+  const caught = capture.getStore();
+  if (caught) {
+    caught.push({ to, subject, html, attachments });
+    return true;
+  }
   const h = hold.getStore();
   if (h) return enqueue(h, to, subject, html, attachments, replyTo);
   try {

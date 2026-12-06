@@ -13,7 +13,9 @@ import { ManagementNav, type ManagementView } from "./ManagementNav";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { MentoringInquiries } from "./MentoringInquiries";
 import { ContactsPanel } from "./ContactsPanel";
-import { mailEnabled } from "@/lib/mentoring/mail";
+import { mailEnabled, mailSamples, type MailSample } from "@/lib/mentoring/mail";
+import QRCode from "qrcode";
+import { MailGallery } from "./MailGallery";
 import { buildDirectory, dueFollowUps } from "@/lib/mentoring/contacts";
 import { DEFAULT_MAIL_SETTINGS } from "@/lib/mentoring/mailQueue";
 import { runMailTick } from "@/lib/mentoring/mailWorker";
@@ -93,6 +95,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     tab(view === "contacts", () => store.listOffers(mentor.slug).catch(ifMissing([])), []),
   ]);
   const groupSignups = projects.some(hasGroups) ? allGroupSignups : [];
+  // 설정 탭: 메일 견본 (예시 값으로 그린다)
+  const samples = view === "settings" ? await mailSamples(mentor.slug, await QRCode.toDataURL("https://onairplanet.com/mentoring", { width: 260, margin: 2 })) : [];
   // 관리 화면을 열 때도 때가 된 메일을 보낸다 (5분마다 도는 발송기가 멈췄을 때의 보조)
   if (mailQueue) {
     const origin = await siteUrl();
@@ -175,13 +179,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             initialView={sp.sub === "deals" ? "deals" : "contacts"}
           />}
         {view === "mail" && <MailQueuePanel key={`mail-${mentor.slug}`} mentor={mentor.slug} rows={mailQueue ?? []} settings={mailSettings} mailReady={mailEnabled()} tableReady={mailQueue !== null} sms={{ live: smsLive(), dev: smsEnabled() && !smsLive(), sender: maskedSender() }} />}
-        {view === "settings" && <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} defaults={defaults} />}
+        {view === "settings" && <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} defaults={defaults} samples={samples} />}
       </div>
     </Shell>
   );
 }
 
-function SettingsPanel({ mentor, defaults }: { mentor: string; defaults: MeetingDefaults }) {
+function SettingsPanel({ mentor, defaults, samples }: { mentor: string; defaults: MeetingDefaults; samples: MailSample[] }) {
   return (
     <section aria-label="멘토링 설정" className="grid items-start gap-4 min-[840px]:grid-cols-2">
       <div className="motion-surface min-w-0 p-4 sm:p-5">
@@ -196,6 +200,7 @@ function SettingsPanel({ mentor, defaults }: { mentor: string; defaults: Meeting
           &lsquo;일정&rsquo; 탭의 전체 보기는 멘토만 볼 수 있습니다.
         </p>
       </div>
+      <MailGallery samples={samples} />
     </section>
   );
 }

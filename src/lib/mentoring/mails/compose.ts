@@ -1,31 +1,35 @@
 import { dateLabel, meetingModeLabel, slotLabel, type Booking } from "../config";
 import { fillVars, mailTextFor, type MailKind, type MailTexts } from "../mailText";
-import { GRADIENT, chip, esc, mentorOf, sectionLabel } from "./layout";
+import { brandSubject, chip, esc, greeting, infoCard, mentorOf, para, sectionLabel, smallButton, TYPE, C } from "./layout";
 
 /** 편집 가능한 문구를 메일 본문으로 그리기, 예약 카드 */
-
 
 export type Vars = Record<string, string>;
 export type ProjectText = { name?: string; intro?: string | null; mail?: MailTexts | null } | null | undefined;
 
-/** 본문 문단: 빈 줄로 문단을 나누고 줄바꿈은 그대로 */
-export const paragraphs = (text: string) =>
+/** 본문 문단: 빈 줄로 문단을 나누고 줄바꿈은 그대로. first 면 첫 문단 위 여백 없음 */
+export const paragraphs = (text: string, first = false) =>
   text
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean)
-    .map((p) => `<p style="margin:12px 0 0;white-space:pre-wrap;color:#33405a">${esc(p)}</p>`)
+    .map((p, i) => para(`<span style="white-space:pre-wrap">${esc(p)}</span>`, first && i === 0))
     .join("");
+
+/** 인사말 + 문단들 (모든 메일의 첫머리) */
+export const lead = (hello: string, text: string) => `${greeting(hello)}${paragraphs(text)}`;
 
 /** 편집 가능한 글(인사·본문)을 그린다. 값은 자리표시에 넣기 전에 이스케이프하지 않고, 결과 전체를 이스케이프한다 */
 export function composed(kind: MailKind, project: ProjectText, vars: Vars) {
   const t = mailTextFor(kind, project?.mail);
   const f = (s: string) => fillVars(s, vars).trim();
+  const hello = f(t.greeting);
+  const body = f(t.body);
   return {
-    subject: f(t.subject).replace(/\s+/g, " "),
+    subject: brandSubject(f(t.subject)),
     title: f(t.title),
     sub: f(t.sub).replace(/^·\s*|\s*·$/g, ""),
-    lead: `${t.greeting ? `<p style="margin:0;font-size:17px;font-weight:800">${esc(f(t.greeting))}</p>` : ""}${paragraphs(f(t.body))}`,
+    lead: hello ? lead(hello, body) : paragraphs(body, true),
   };
 }
 
@@ -47,16 +51,13 @@ export const bookingVars = (b: Booking, project: ProjectText): Vars => {
 
 /** 고정 블록: 예약 일정 카드 */
 export function bookingCard(b: Booking) {
-  const row = (k: string, v: string) =>
-    `<tr><td style="padding:7px 0;width:84px;font-size:13px;color:#56607a;vertical-align:top">${k}</td><td style="padding:7px 0;font-size:15px;font-weight:700;color:#0a0f1c">${v}</td></tr>`;
   const mode = b.meeting_mode ? chip(meetingModeLabel(b.meeting_mode), b.meeting_mode) : chip("방식 협의");
-  return `${sectionLabel("일정")}
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3e9f6;border-radius:16px;background:#f8faff"><tr><td style="padding:10px 18px">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-        ${row("일시", esc(`${dateLabel(b.date)} ${slotLabel(b.hour)}`))}
-        ${b.session_no ? row("회차", chip(`${b.session_no}회차`, "ink")) : ""}
-        ${row("방식", mode)}
-        ${b.meeting_place ? row("장소", `${esc(b.meeting_place)}<br/><a href="https://map.naver.com/p/search/${encodeURIComponent(b.meeting_place)}" style="font-size:12px;color:#215a98">지도에서 보기 ↗</a>`) : ""}
-        ${b.meeting_link ? row("접속", `<a href="${esc(b.meeting_link)}" style="display:inline-block;${GRADIENT};color:#ffffff;text-decoration:none;border-radius:10px;padding:8px 14px;font-size:14px;font-weight:800">비대면 멘토링 접속하기 &rarr;</a>`) : ""}
-      </table></td></tr></table>`;
+  const map = `<br/><a href="https://map.naver.com/p/search/${encodeURIComponent(b.meeting_place)}" style="${TYPE.caption};font-weight:700;color:${C.brand};text-decoration:none">지도에서 보기 ↗</a>`;
+  return `${sectionLabel("일정")}${infoCard([
+    ["일시", esc(`${dateLabel(b.date)} ${slotLabel(b.hour)}`)],
+    ["회차", b.session_no ? chip(`${b.session_no}회차`, "ink") : ""],
+    ["방식", mode],
+    ["장소", b.meeting_place ? `${esc(b.meeting_place)}${map}` : ""],
+    ["접속", b.meeting_link ? smallButton(b.meeting_link, "비대면 멘토링 접속하기") : ""],
+  ])}`;
 }

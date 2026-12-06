@@ -1,0 +1,90 @@
+import type { Booking } from "../config";
+import { mentorOf, type MailType } from "./layout";
+import { captureMails } from "./send";
+import { mailDecision, mailGroupJoined, mailNewRequest, mailReminder } from "./booking";
+import { buildInvite } from "./invite";
+import { mailReport } from "./notice";
+import { buildCampaign } from "./campaign";
+import { mailPmfRequest } from "./pmf";
+import { mailNewInquiry } from "./inquiry";
+
+/** 관리 화면 '메일 견본': 실제 메일 함수로 예시 메일을 그린다 (보내지 않는다). 이름·연락처는 모두 가상 값 */
+
+export type MailSample = { id: string; type: MailType; label: string; subject: string; html: string };
+
+const day = (offset: number) => new Date(Date.now() + 9 * 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10);
+
+export async function mailSamples(mentor: string, qrDataUrl: string): Promise<MailSample[]> {
+  const b: Booking = {
+    id: "sample", token: "sample", mentor, date: day(1), hour: 14, meeting_mode: "in_person",
+    name: "홍길동", org: "예시 스타트업", email: "mentee@example.com", phone: "010-0000-0000",
+    message: "초기 고객 인터뷰 방법이 궁금합니다.", status: "confirmed", mentor_note: "준비물: 노트북, IR 자료 초안",
+    meeting_place: "서울 관악구 ○○로 12, 3층 회의실", meeting_link: "", project: "sample", session_no: 1,
+    session_done: false, created_at: "", decided_at: null,
+  };
+  const project = { name: "예시 창업 프로그램", intro: "", mail: null };
+  const url = "https://onairplanet.com/mentoring";
+  const out: MailSample[] = [];
+  const add = async (id: string, type: MailType, label: string, fn: () => Promise<unknown>) => {
+    const [m] = await captureMails(fn);
+    if (m) out.push({ id, type, label, subject: m.subject, html: m.html.replace(/cid:[\w-]+/g, qrDataUrl) });
+  };
+  const html = (id: string, type: MailType, label: string, subject: string, h: string) => out.push({ id, type, label, subject, html: h.replace(/cid:[\w-]+/g, qrDataUrl) });
+
+  // 안내형
+  const invite = buildInvite({
+    mentor, to: "", name: "홍길동", org: "예시 스타트업", projectName: project.name, intro: "프로그램 참가 팀을 위한 1:1 멘토링 일정 신청 안내입니다.\n아래 신청 페이지에서 회차별로 원하는 시간을 골라 주세요.",
+    sessions: [{ no: 1, mode: "in_person", title: "아이템 진단과 고객 정의", period: "12. 8. ~ 12. 12." }, { no: 2, mode: "remote", title: "IR 자료 점검", period: "12. 15. ~ 12. 19." }],
+    url, password: "1234", qr: Buffer.from(""),
+  });
+  html("invite", "guide", "초대 · 일정 신청 안내", invite.subject, invite.html);
+  await add("confirmed", "guide", "예약 확정", () => mailDecision(b, url, false, project));
+  await add("reminder", "guide", "전날 알림", () => mailReminder(b, url, project));
+  await add("group", "guide", "그룹 멘토링 확정", () =>
+    mailGroupJoined({ mentor, to: "", name: "홍길동", projectName: project.name, groupMode: "session", groups: [{ name: "A그룹", when: "12월 10일 (수) 14:00", mode: "in_person", place: "서울 관악구 ○○로 12", mentors: [mentorOf({ mentor }).name] }] })
+  );
+  await add("report", "guide", "기관 진행 현황 보고", () =>
+    mailReport({
+      mentor, to: "", managerCall: "김담당 매니저님", asOf: "12월 7일", url,
+      report: {
+        name: project.name, sessions: 2,
+        rows: [
+          { name: "홍길동", company: "예시 스타트업", sessions: [{ state: "done", date: day(-3) }, { state: "confirmed", date: day(5) }] },
+          { name: "김예시", company: "샘플랩", sessions: [{ state: "requested", date: day(2) }, { state: "none" }] },
+        ],
+        totals: { teams: 2, slots: 4, booked: 3, confirmed: 2, done: 1 },
+      },
+    })
+  );
+
+  // 소식형
+  const webzine = await buildCampaign(
+    {
+      kind: "webzine", subject: "", message: "이번 달 극·초기 스타트업에 도움이 될 소식을 모았습니다.", promo: true,
+      webzine: { title: "12월 웹진", intro: "", articles: [{ title: "첫 고객 인터뷰, 무엇부터 물을까", body: "고객이 겪는 문제를 먼저 묻고, 우리 제품 이야기는 마지막에 합니다.", link: url }, { title: "IR 자료 한 장 요약법", body: "문제 · 해결 · 시장 · 팀을 한 장에 담는 연습을 해 보세요.", link: "" }] },
+      proposal: { offerId: "" }, qr: { url, label: "" },
+    },
+    { mentor, call: "홍길동 대표님" },
+    { site: "https://onairplanet.com", unsubscribe: `${url}/unsubscribe/sample` }
+  );
+  html("webzine", "news", "웹진 (광고)", webzine.subject, webzine.html);
+  const qr = await buildCampaign(
+    { kind: "qr", subject: "", message: "말씀드린 신청 페이지 링크를 보내 드립니다.", promo: false, webzine: { title: "", intro: "", articles: [] }, proposal: { offerId: "" }, qr: { url, label: "멘토링 신청 페이지" } },
+    { mentor, call: "홍길동 대표님" },
+    { site: "https://onairplanet.com" },
+    Buffer.from("x")
+  );
+  html("qr", "news", "링크·QR", qr.subject, qr.html);
+
+  // 네트워크형
+  await add("pmf", "network", "PMF 인터뷰 요청", () =>
+    mailPmfRequest({ to: "", toName: "홍길동", from: { name: "김예시", company: "샘플랩", title: "대표", kind: "mentee", item: "소상공인 예약 관리 앱", target: "1인 미용실 원장" }, message: "미용실 예약 문제를 직접 겪어 보셨는지 20분만 여쭙고 싶습니다.", url })
+  );
+
+  // 내부 알림형
+  await add("new-request", "internal", "새 멘토링 신청 (멘토에게)", () => mailNewRequest({ ...b, status: "requested" }, url));
+  await add("new-inquiry", "internal", "새 문의 (멘토에게)", () =>
+    mailNewInquiry({ mentor, kind: "mentoring", name: "홍길동", organization: "예시 스타트업", email: "mentee@example.com", phone: "010-0000-0000", message: "MVP 범위를 어떻게 줄일지 상담받고 싶습니다.", details: { stage: "아이디어", topics: ["PMF", "MVP"] } }, url)
+  );
+  return out;
+}
