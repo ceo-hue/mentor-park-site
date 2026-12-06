@@ -113,23 +113,22 @@ const headBand = (type: MailType, word: string) => `<tr><td style="${HOLO};borde
     <div class="hw" style="margin-top:2px;font-family:${DISPLAY};font-size:68px;line-height:1;font-weight:400;letter-spacing:.01em;color:${C.white};${ENGRAVE}">${esc(word)}</div>
   </td></tr>`;
 
-/** 꼬리 띠 연락처 한 줄: 약자(H·E) + 주소 */
-const contactLine = (abbr: string, href: string, text: string) =>
-  `<tr><td style="padding:2px ${SPACE.s}px 2px 0;${TYPE.caption};font-weight:800;color:${C.brand}">${abbr}</td><td style="padding:2px 0;${TYPE.caption}"><a href="${href}" style="color:${C.ink};text-decoration:none;font-weight:700">${text}</a></td></tr>`;
+/** 꼬리 띠 연락처: 약자(H·E) + 주소. 한 줄에 나란히 놓는다 */
+const contact = (abbr: string, href: string, text: string, last = false) =>
+  `<td style="padding:0 ${SPACE.xs + 2}px 0 0;${TYPE.caption};font-weight:800;color:${C.brand};white-space:nowrap">${abbr}</td><td style="padding:0 ${last ? 0 : SPACE.l}px 0 0;${TYPE.caption};white-space:nowrap"><a href="${href}" style="color:${C.ink};text-decoration:none;font-weight:700">${text}</a></td>`;
 
 const footBand = (type: MailType, unsubscribe?: string) => `<tr><td style="${HOLO};border-radius:0 0 ${FRAME_RADIUS}px ${FRAME_RADIUS}px;padding:${SPACE.xl}px ${PAD}px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td style="vertical-align:top">
+      <td width="110" style="vertical-align:top">
         <a href="${site()}" style="text-decoration:none"><img src="${site()}/mentoring/mail/logo.png" width="110" height="36" alt="온에어플래닛" style="display:block;width:110px;height:36px;border:0" /></a>
-        <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.s}px">
-          ${contactLine("H", site(), "onairplanet.com")}
-          ${contactLine("E", "mailto:ceo@onairplanet.com", "ceo@onairplanet.com")}
-        </table>
       </td>
-      <td align="right" style="vertical-align:top;padding-left:${SPACE.l}px">
+      <td align="right" style="vertical-align:top;padding-left:${SPACE.l}px;word-break:keep-all">
         <p style="margin:0;${TYPE.small};font-weight:800;color:${C.ink}">극·초기 스타트업의 첫단추</p>
         <p style="margin:2px 0 0;${TYPE.caption};color:${C.text}">PMF · IR · 바이브 코딩 분야 멘토링 · 프로그램 전문기업</p>
       </td>
+    </tr></table>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.s}px"><tr>
+      ${contact("H", site(), "onairplanet.com")}${contact("E", "mailto:ceo@onairplanet.com", "ceo@onairplanet.com", true)}
     </tr></table>
     <p style="margin:${SPACE.l}px 0 0;padding-top:${SPACE.m}px;border-top:1px solid rgba(10,15,28,.12);${TYPE.caption};color:${C.muted}">
       ${esc(REASON[type])}${unsubscribe ? ` 더 이상 받지 않으시려면 <a href="${esc(unsubscribe)}" style="color:${C.ink};font-weight:700">수신거부</a>를 눌러 주세요.` : ""}<br/>
