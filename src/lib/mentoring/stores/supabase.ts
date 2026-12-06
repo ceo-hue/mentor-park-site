@@ -189,8 +189,10 @@ export function supabaseStore(url: string, key: string): Store {
       return rows?.[0] ?? null;
     },
     async getMailSettings(mentor) {
-      const rows = await req(`/mentor_mail_settings?select=reminder,reminder_hour${m(mentor)}&limit=1`);
-      return rows?.[0] ? { reminder: rows[0].reminder, reminder_hour: rows[0].reminder_hour } : { ...DEFAULT_MAIL_SETTINGS };
+      // select=* : 문자 열(sms)을 아직 만들지 않은 DB에서도 읽히게 (없으면 켜짐으로 본다)
+      const rows = await req(`/mentor_mail_settings?select=*${m(mentor)}&limit=1`);
+      const r = rows?.[0];
+      return r ? { reminder: r.reminder, reminder_hour: r.reminder_hour, sms: r.sms ?? DEFAULT_MAIL_SETTINGS.sms } : { ...DEFAULT_MAIL_SETTINGS };
     },
     async saveMailSettings(mentor, settings) {
       await req(`/mentor_mail_settings?on_conflict=mentor`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ mentor, ...settings, updated_at: new Date().toISOString() }) });

@@ -128,7 +128,7 @@ async function compose(store: AnyStore, q: QueuedMail, site: string): Promise<Ou
     const subject = await mailReminder(b, url, project);
     if (subject) {
       // 메일이 나간 뒤에만 문자도 (메일을 다시 시도할 때 문자가 겹치지 않게)
-      const sms = await sendText(b.phone, reminderText(b, url));
+      const sms = settings.sms && (await sendText(b.phone, reminderText(b, url)));
       const entry: MailLogEntry = { at: new Date().toISOString(), kind: "reminder", subject, ...(sms ? { sms } : {}) };
       await store.updateBooking(b.id, { mail_log: [...(b.mail_log ?? []), entry] }).catch((e) => console.error(e));
     }
@@ -160,7 +160,7 @@ async function compose(store: AnyStore, q: QueuedMail, site: string): Promise<Ou
     };
     const subject = await mailGroupReminder(args);
     if (subject) {
-      const sms = await sendText(s.phone, groupReminderText(args));
+      const sms = settings.sms && (await sendText(s.phone, groupReminderText(args)));
       const entry: MailLogEntry = { at: new Date().toISOString(), kind: "reminder", subject, ...(sms ? { sms } : {}) };
       await store.updateGroupSignup(s.id, { mail_log: [...(s.mail_log ?? []), entry] }, project.mentor).catch((e) => console.error(e));
     }

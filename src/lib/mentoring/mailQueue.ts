@@ -48,8 +48,9 @@ export type QueuedMail = {
 export type QueuedMailRow = Omit<QueuedMail, "html" | "attachments">;
 export const QUEUE_ROW_COLUMNS = "id,mentor,source,label,to_email,subject,reply_to,send_at,status,error,tries,effects,job,dedupe,batch,created_at,sent_at";
 
-export type MailSettings = { reminder: boolean; reminder_hour: number };
-export const DEFAULT_MAIL_SETTINGS: MailSettings = { reminder: true, reminder_hour: 9 };
+/** reminder 전날 알림, reminder_hour 보낼 시각, sms 예약 안내·전날 알림을 문자로도 보낼지 */
+export type MailSettings = { reminder: boolean; reminder_hour: number; sms: boolean };
+export const DEFAULT_MAIL_SETTINGS: MailSettings = { reminder: true, reminder_hour: 9, sms: true };
 
 export const QUEUE_SOURCE_LABEL: Record<QueueSource, string> = {
   invite: "참가 안내",

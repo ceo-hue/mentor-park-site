@@ -195,6 +195,7 @@ function ReminderSettings({ mentor, settings, upcoming, sms }: { mentor: string;
   const [state, action, pending] = useActionState<MailQueueResult, FormData>(saveReminderSettings, {});
   const [on, setOn] = useState(settings.reminder);
   const [hour, setHour] = useState(settings.reminder_hour);
+  const [texts, setTexts] = useState(settings.sms);
   const [, start] = useTransition();
   return (
     <form
@@ -210,7 +211,7 @@ function ReminderSettings({ mentor, settings, upcoming, sms }: { mentor: string;
         <h2 className="text-base font-black">멘토링 전날 알림</h2>
         <p className="mt-1 text-xs leading-relaxed text-mute">확정된 1:1 멘토링과 날짜가 정해진 그룹 멘토링에 전날 일정·장소·접속 링크를 자동으로 보냅니다. 보내기 직전에 예약이 취소되거나 바뀌었는지 확인합니다.</p>
       </div>
-      <SmsNote sms={sms} mentor={mentor} />
+      <SmsNote sms={sms} mentor={mentor} on={texts} onChange={setTexts} changed={texts !== settings.sms} />
       <label className="flex items-center gap-2 text-sm font-bold">
         <input type="checkbox" name="reminder" checked={on} onChange={(e) => setOn(e.target.checked)} className="size-4 accent-planet-ink" />
         전날 알림 보내기
@@ -227,7 +228,7 @@ function ReminderSettings({ mentor, settings, upcoming, sms }: { mentor: string;
         {!on && <input type="hidden" name="hour" value={hour} />}
       </label>
       <p className="text-xs text-mute">앞으로 7일 안의 알림이 목록에 미리 올라옵니다 (지금 {upcoming}통). 한 통씩 취소할 수도 있습니다.</p>
-      <button type="submit" disabled={pending || (on === settings.reminder && hour === settings.reminder_hour)} className={dark}>
+      <button type="submit" disabled={pending || (on === settings.reminder && hour === settings.reminder_hour && texts === settings.sms)} className={dark}>
         {pending ? "저장하는 중…" : "저장"}
       </button>
       {state.error && <p role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</p>}
@@ -237,20 +238,31 @@ function ReminderSettings({ mentor, settings, upcoming, sms }: { mentor: string;
 }
 
 /** 문자 알림 연결 상태: 전날 알림과 예약 확정·거절·취소·진행 정보 변경 안내를 휴대폰 번호가 있는 멘티에게 문자로도 보낸다 */
-function SmsNote({ sms, mentor }: { sms: SmsStatus; mentor: string }) {
-  const tone = sms.live ? "border-[#cae5d8] bg-[#f1faf5]" : "border-ink/10 bg-sky-0";
+function SmsNote({ sms, mentor, on, onChange, changed }: { sms: SmsStatus; mentor: string; on: boolean; onChange: (on: boolean) => void; changed: boolean }) {
+  const ready = sms.live || sms.dev;
+  const tone = sms.live && on ? "border-[#cae5d8] bg-[#f1faf5]" : "border-ink/10 bg-sky-0";
   return (
     <div className={`rounded-xl border px-3 py-2.5 text-xs leading-relaxed ${tone}`}>
       <p className="font-black">
         문자 알림 {sms.live ? <span className="text-[#1d6a45]">● 연결됨{sms.sender && ` · 발신 ${sms.sender}`}</span> : sms.dev ? <span className="text-planet-ink">● 개발용 보관함</span> : <span className="text-mute">○ 연결 안 됨</span>}
       </p>
+      {ready && (
+        <label className="mt-1.5 flex items-center gap-2 text-sm font-bold">
+          <input type="hidden" name="smsShown" value="1" />
+          <input type="checkbox" name="sms" checked={on} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-planet-ink" />
+          문자로도 보내기
+        </label>
+      )}
       <p className="mt-0.5 text-mute">
-        {sms.live || sms.dev
+        {ready && !on
+          ? "문자를 꺼 두어 예약 안내와 전날 알림을 메일로만 보냅니다."
+          : ready
           ? "전날 알림과 예약 확정·거절·취소·진행 정보 변경 안내를 휴대폰 번호가 있는 멘티에게 문자로도 보냅니다. 메일이 나간 뒤에만 보내며, 보낸 안내는 메일 기록에 '+문자'로 표시됩니다."
           : "Vercel에 솔라피 API 키(SOLAPI_API_KEY, SOLAPI_API_SECRET)와 등록한 발신번호(SMS_FROM)를 넣으면 전날 알림과 예약 확정·변경 안내가 문자로도 나갑니다."}
-        {sms.dev && " 지금은 실제로 보내지 않고 .data/sms-outbox 에 남깁니다."}
+        {sms.dev && on && " 지금은 실제로 보내지 않고 .data/sms-outbox 에 남깁니다."}
+        {changed && <b className="text-planet-ink"> 아래 저장을 눌러야 반영됩니다.</b>}
       </p>
-      {(sms.live || sms.dev) && <TestText mentor={mentor} />}
+      {ready && <TestText mentor={mentor} />}
     </div>
   );
 }

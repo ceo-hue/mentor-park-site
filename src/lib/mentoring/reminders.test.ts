@@ -24,7 +24,7 @@ function booking(over: Partial<Booking>): Booking {
 function fakeStore(input: { settings?: MailSettings; bookings?: Booking[]; projects?: Project[]; signups?: GroupSignup[] }) {
   const queued: Omit<QueuedMail, "status" | "error" | "tries" | "created_at" | "sent_at">[] = [];
   const store = {
-    getMailSettings: async () => input.settings ?? { reminder: true, reminder_hour: 9 },
+    getMailSettings: async () => input.settings ?? { reminder: true, reminder_hour: 9, sms: true },
     listBookings: async () => input.bookings ?? [],
     listProjects: async () => input.projects ?? [],
     listGroupSignups: async () => input.signups ?? [],
@@ -53,13 +53,13 @@ describe("1:1 예약 전날 알림", () => {
   });
 
   it("알림 시각을 바꾸면 그 시각에", async () => {
-    const { store, queued } = fakeStore({ settings: { reminder: true, reminder_hour: 18 }, bookings: [booking({})] });
+    const { store, queued } = fakeStore({ settings: { reminder: true, reminder_hour: 18, sms: true }, bookings: [booking({})] });
     await makeReminders(store, MENTOR);
     expect(queued[0].send_at).toBe(KST("2026-12-08", "18:00"));
   });
 
   it("알림을 끄면 만들지 않는다", async () => {
-    const { store, queued } = fakeStore({ settings: { reminder: false, reminder_hour: 9 }, bookings: [booking({})] });
+    const { store, queued } = fakeStore({ settings: { reminder: false, reminder_hour: 9, sms: true }, bookings: [booking({})] });
     expect(await makeReminders(store, MENTOR)).toBe(0);
     expect(queued).toHaveLength(0);
   });

@@ -104,10 +104,12 @@ export async function saveReminderSettings(_prev: MailQueueResult, form: FormDat
   const c = await managed(form);
   if (!c) return DENIED;
   const reminder = form.get("reminder") === "on";
+  // 문자 스위치가 화면에 없었으면(문자 미연결) 저장된 값을 그대로 둔다
+  const sms = form.has("smsShown") ? form.get("sms") === "on" : await c.store.getMailSettings(c.mentor).then((x) => x.sms, () => true);
   const hour = Math.round(Number(form.get("hour")));
   if (!Number.isFinite(hour) || hour < 6 || hour > 22) return { error: "보낼 시각을 다시 골라 주세요." };
   try {
-    await c.store.saveMailSettings(c.mentor, { reminder, reminder_hour: hour });
+    await c.store.saveMailSettings(c.mentor, { reminder, reminder_hour: hour, sms });
   } catch (e) {
     console.error(e);
     return { error: "저장하지 못했습니다. 예약 메일 표(SQL)를 먼저 만들어야 합니다." };
@@ -124,7 +126,8 @@ export async function saveReminderSettings(_prev: MailQueueResult, form: FormDat
   }
   if (reminder) await makeReminders(c.store, c.mentor).catch((e) => console.error(e));
   revalidatePath("/mentoring/admin");
-  return { ok: true, message: reminder ? `멘토링 전날 ${hour}시에 알림을 보냅니다.` : "전날 알림을 껐습니다." };
+  const texts = form.has("smsShown") ? (sms ? " 문자로도 보냅니다." : " 문자는 보내지 않습니다.") : "";
+  return { ok: true, message: (reminder ? `멘토링 전날 ${hour}시에 알림을 보냅니다.` : "전날 알림을 껐습니다.") + texts };
 }
 
 /** 문자 연결 확인: 관리자가 적은 번호로 테스트 문자 한 통 */

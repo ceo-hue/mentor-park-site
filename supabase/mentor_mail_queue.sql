@@ -34,8 +34,12 @@ create table if not exists public.mentor_mail_settings (
   mentor text primary key,
   reminder boolean not null default true,
   reminder_hour int not null default 9 check (reminder_hour between 6 and 22),
+  sms boolean not null default true,
   updated_at timestamptz not null default now()
 );
+
+-- 예전에 만든 표에도 문자 켜기·끄기 열을 더한다
+alter table public.mentor_mail_settings add column if not exists sms boolean not null default true;
 
 alter table public.mentor_mail_queue enable row level security;
 alter table public.mentor_mail_settings enable row level security;
