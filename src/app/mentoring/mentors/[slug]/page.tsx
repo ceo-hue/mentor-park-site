@@ -9,6 +9,10 @@ import { ScheduleSheet } from "../../ScheduleSheet";
 import { getStore } from "@/lib/mentoring/store";
 import { PROFILE_TONE, projectTone } from "@/lib/mentoring/palette";
 import { hasGroups, hasOneOnOne, type Project } from "@/lib/mentoring/config";
+import { CardLabel, Num, Pill, SectionLabel, T, Tag } from "../../ui";
+
+/** 프로필 정보 줄 이름 → 영문 꼬리표 */
+const INFO_EN: Record<string, string> = { "회사·직책": "COMPANY", 전화: "PHONE", 이메일: "EMAIL", 웹사이트: "WEB" };
 
 /** 시트 탭·머리띠에 쓰는 진행 방식: "팀당 3회차", "그룹 멘토링", "팀당 3회차 · 그룹" */
 const formatLabel = (p: Project) => [hasOneOnOne(p) ? `팀당 ${p.sessions}회차` : "", hasGroups(p) ? (hasOneOnOne(p) ? "그룹" : "그룹 멘토링") : ""].filter(Boolean).join(" · ") || `팀당 ${p.sessions}회차`;
@@ -47,11 +51,11 @@ export default async function MentorProfilePage({
     <main className="mx-auto max-w-6xl px-5 pt-6 md:px-8">
       <Link
         href="/mentoring/mentors"
-        className="group inline-flex items-baseline gap-2 rounded-full border border-ink/10 bg-white px-5 py-2.5 text-sm font-black text-mute shadow-sm transition-colors hover:border-ink hover:bg-ink hover:text-white"
+        className="group inline-flex items-baseline gap-2 rounded-full border border-ink/10 bg-white px-5 py-2.5 text-[15px] font-bold text-mute shadow-sm transition-colors hover:border-ink hover:bg-ink hover:text-white"
       >
         <span aria-hidden="true">←</span>
         멘토 목록
-        <span className="font-mono text-[10px] tracking-[0.18em] text-mute/70 group-hover:text-planet-soft">MENTORS</span>
+        <Tag className="text-mute/70 group-hover:text-planet-soft">MENTORS</Tag>
       </Link>
 
       <div className="mt-3">
@@ -94,23 +98,21 @@ export default async function MentorProfilePage({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={m.photo} alt={`${m.name} 멘토 사진`} width={600} height={800} className="h-44 w-32 rounded-2xl object-cover shadow-lg md:h-48 md:w-36" />
           <div>
-            <p className="motion-kicker">멘토 소개</p>
-            <h1 className="mt-1 text-4xl font-black tracking-tight">
+            <Tag>MENTOR</Tag>
+            <h1 className={`mt-2 flex flex-wrap items-baseline gap-x-3 ${T.title}`}>
               {m.name}
-              {(m.hanja || m.en) && (
-                <span className="ml-3 font-mono text-sm font-medium tracking-wide text-mute">{[m.hanja, m.en].filter(Boolean).join(" · ")}</span>
-              )}
+              {(m.hanja || m.en) && <span className={`${T.small} tracking-normal text-mute`}>{[m.hanja, m.en].filter(Boolean).join(" · ")}</span>}
             </h1>
-            <p className="mt-2 text-lg font-extrabold text-planet-ink">{m.title}</p>
-            <p className="mt-3 text-sm leading-relaxed text-mute">{m.summary}</p>
-            {p?.research && <p className="mt-3 text-sm leading-relaxed text-mute">{p.research}</p>}
+            <p className={`mt-2 ${T.heading}`}>{m.title}</p>
+            <p className={`mt-3 ${T.body} text-mute`}>{m.summary}</p>
+            {p?.research && <p className={`mt-3 ${T.body} text-mute`}>{p.research}</p>}
           </div>
           {p && (
-            <dl className="grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-1.5 text-sm">
+            <dl className="grid grid-cols-[5.5rem_1fr] items-baseline gap-x-3 gap-y-2.5">
               {p.info.map((i) => (
                 <div key={i.label} className="contents">
-                  <dt className="pt-0.5 font-mono text-[11px] tracking-wider text-mute">{i.label}</dt>
-                  <dd className="font-semibold">{i.value}</dd>
+                  <dt>{INFO_EN[i.label] ? <Tag>{INFO_EN[i.label]}</Tag> : <span className={`${T.small} text-mute`}>{i.label}</span>}</dt>
+                  <dd className={`${T.body} break-all`}>{i.value}</dd>
                 </div>
               ))}
             </dl>
@@ -120,10 +122,7 @@ export default async function MentorProfilePage({
 
       {p && p.videos.length > 0 && (
         <section className="mt-14">
-          <p className="motion-kicker">창업 교육 영상</p>
-          <h2 className="motion-heading mt-1">
-            <span className="title-gradient">사업계획서 강의, 영상으로 공개되어 있습니다</span>
-          </h2>
+          <SectionLabel en="VIDEOS" ko="사업계획서 강의 영상" />
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             {p.videos.map((v) => (
               <a key={v.url} href={v.url} target="_blank" rel="noopener noreferrer" className="motion-surface group block overflow-hidden">
@@ -132,11 +131,11 @@ export default async function MentorProfilePage({
                   <img src={v.image} alt={`${v.channel} 강의 화면`} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                   <span className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-ink/50" />
                   <span className="absolute left-1/2 top-1/2 grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-planet shadow-lg">▶</span>
-                  <span className="absolute bottom-2.5 left-3 rounded-full bg-planet-ink/90 px-2.5 py-0.5 text-[11px] font-bold text-white">{v.channel}</span>
+                  <Pill tone="ink" className="absolute bottom-2.5 left-3">{v.channel}</Pill>
                 </div>
                 <div className="border-t-[3px] border-planet/70 p-4">
-                  <p className="font-mono text-[11px] text-mute">{v.note}</p>
-                  <p className="mt-1 font-black leading-snug">{v.topic}</p>
+                  <p className={`${T.caption} text-mute`}>{v.note}</p>
+                  <p className={`mt-1 ${T.heading}`}>{v.topic}</p>
                 </div>
               </a>
             ))}
@@ -146,21 +145,21 @@ export default async function MentorProfilePage({
 
       {p?.specialties && (
         <section className="mt-14">
-          <p className="motion-kicker">전문 분야</p>
-          <div className="mt-3 grid gap-4 md:grid-cols-3">
+          <SectionLabel en="EXPERTISE" ko="전문 분야" />
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
             {specialties.map((s, i) => (
               <div key={s.id} className="motion-surface overflow-hidden">
-                <div className="holo relative flex h-14 items-end overflow-hidden px-4 pb-1.5" aria-hidden="true">
-                  <span className="font-display text-3xl leading-none text-white/90">0{i + 1}</span>
+                <div className="holo relative flex h-14 items-end overflow-hidden px-4 pb-2" aria-hidden="true">
+                  <Num className="text-white/90">0{i + 1}</Num>
                   <span className="dots absolute inset-0 opacity-40" />
                 </div>
                 <div className="p-4">
-                  <p className="text-lg font-black text-planet-ink">{s.title}</p>
-                  <p className="mt-1 text-sm font-bold">{s.outcome}</p>
+                  <p className={T.heading}>{s.title}</p>
+                  <p className={`mt-1 ${T.small} text-mute`}>{s.outcome}</p>
                   <ul className="mt-3 flex flex-wrap gap-1.5">
                     {s.features.map((f) => (
-                      <li key={f} className="rounded-full border border-ink/10 px-2.5 py-0.5 text-xs font-semibold">
-                        {f}
+                      <li key={f}>
+                        <Pill>{f}</Pill>
                       </li>
                     ))}
                   </ul>
@@ -173,21 +172,22 @@ export default async function MentorProfilePage({
 
       {p && (
         <section id="mentor-history" aria-labelledby="mentor-history-heading" className="mt-14 scroll-mt-24">
-          <h2 id="mentor-history-heading" className="motion-heading"><span className="title-gradient">멘토 이력</span></h2>
+          <SectionLabel id="mentor-history-heading" en="CAREER" ko="멘토 이력" />
           <div className="mt-5 grid gap-4 lg:grid-cols-2">
             <div className="space-y-4">
               {p.startups && (
                 <div className="motion-surface p-5">
-                  <h3 className="motion-kicker">창업 이력</h3>
-                  <ul className="mt-2 space-y-2">
+                  <CardLabel en="STARTUPS" ko="창업 이력" />
+                  <ul className="mt-3 space-y-2">
                     {p.startups.map((s, i) => (
                       <li key={s.org} className="relative overflow-hidden rounded-xl bg-sky-0 py-2.5 pl-5 pr-3">
                         <span className={`absolute inset-y-0 left-0 w-1.5 ${i === 0 ? "bg-gradient-to-b from-[#3a74e0] via-[#7454f0] to-[#1595ad]" : "bg-ink/10"}`} />
-                        <p className="font-mono text-[11px] text-mute">
+                        <p className={`${T.caption} text-mute`}>
                           {s.period} · {s.field}
                         </p>
-                        <p className="font-black">
-                          {s.org} <span className="ml-1 text-sm font-bold text-planet-ink">{s.role}</span>
+                        <p className="mt-1 flex flex-wrap items-center gap-2">
+                          <span className={T.strong}>{s.org}</span>
+                          <Pill tone="blue">{s.role}</Pill>
                         </p>
                       </li>
                     ))}
@@ -195,23 +195,27 @@ export default async function MentorProfilePage({
                 </div>
               )}
               <div className="motion-surface p-5">
-                <h3 className="motion-kicker">학력 · 자격</h3>
-                <ul className="mt-2 divide-y divide-ink/10 text-sm">
+                <CardLabel en="EDUCATION" ko="학력 · 자격" />
+                <ul className="mt-2 divide-y divide-ink/10">
                   {p.education.map((e) => (
-                    <li key={e.name} className="flex flex-wrap justify-between gap-x-3 py-2">
-                      <span className="font-mono text-xs text-mute">{e.period}</span>
-                      <span className="flex-1 font-bold">{e.name}</span>
-                      <span className="text-xs font-bold text-planet-ink">{e.note}</span>
+                    <li key={e.name} className="grid grid-cols-[7.5rem_1fr] items-baseline gap-x-3 py-2.5 max-sm:grid-cols-1">
+                      <span className={`${T.caption} text-mute`}>{e.period}</span>
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className={T.body}>{e.name}</span>
+                        <Pill>{e.note}</Pill>
+                      </span>
                     </li>
                   ))}
                 </ul>
-                <h3 className="motion-kicker mt-4">스타트업 멘토 풀 등록</h3>
-                <ul className="mt-2 divide-y divide-ink/10 text-sm">
+                <div className="mt-5">
+                  <CardLabel en="POOLS" ko="스타트업 멘토 풀 등록" />
+                </div>
+                <ul className="mt-2 divide-y divide-ink/10">
                   {p.pools.map((x) => (
-                    <li key={x.org + x.role} className="flex flex-wrap gap-x-3 py-2">
-                      <span className="w-24 font-mono text-xs text-mute">{x.period}</span>
-                      <span>
-                        <b>{x.org}</b> <span className="text-mute">· {x.role}</span>
+                    <li key={x.org + x.role} className="grid grid-cols-[7.5rem_1fr] items-baseline gap-x-3 py-2.5 max-sm:grid-cols-1">
+                      <span className={`${T.caption} text-mute`}>{x.period}</span>
+                      <span className={T.body}>
+                        <b className="font-bold">{x.org}</b> <span className="text-mute">· {x.role}</span>
                       </span>
                     </li>
                   ))}
@@ -219,20 +223,22 @@ export default async function MentorProfilePage({
               </div>
             </div>
             <div className="motion-surface p-5">
-              <h3 className="motion-kicker">주요 경력</h3>
-              <ul className="mt-2 divide-y divide-ink/10 text-sm">
+              <CardLabel en="EXPERIENCE" ko="주요 경력" />
+              <ul className="mt-2 divide-y divide-ink/10">
                 {p.career.map((c) => (
-                  <li key={c.org + c.period} className="grid grid-cols-[1fr_auto] gap-x-3 py-2.5">
+                  <li key={c.org + c.period} className="grid grid-cols-[1fr_auto] items-end gap-x-3 py-2.5">
                     <span>
-                      <span className="block font-mono text-[11px] text-mute">{c.period}</span>
-                      <b>{c.org}</b> <span className="text-mute">· {c.duty}</span>
+                      <span className={`block ${T.caption} text-mute`}>{c.period}</span>
+                      <span className={T.body}>
+                        <b className="font-bold">{c.org}</b> <span className="text-mute">· {c.duty}</span>
+                      </span>
                     </span>
-                    <span className="self-end text-xs font-bold text-planet-ink">{c.pos}</span>
+                    <Pill tone="blue">{c.pos}</Pill>
                   </li>
                 ))}
               </ul>
               {p.records && (
-                <a href="#institution-activity" className="mt-5 flex items-center justify-between rounded-2xl bg-sky-0 px-4 py-3 text-sm font-bold text-planet-ink hover:bg-sky-1">
+                <a href="#institution-activity" className={`mt-5 flex items-center justify-between rounded-2xl bg-sky-0 px-4 py-3 ${T.strong} text-planet-ink hover:bg-sky-1`}>
                   기관 멘토링·강의 이력 보기 <span aria-hidden="true">↓</span>
                 </a>
               )}
