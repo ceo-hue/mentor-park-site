@@ -273,13 +273,13 @@ export const stats = (items: { label: string; value: string; sub: string }[]) =>
     .join("")}</tr></table>`;
 
 /** QR 상자: 왼쪽 QR, 오른쪽 안내 (영문 작은 줄 + 제목 + 설명 + 첨부 안내) */
-export const qrBlock = (src: string, t: { title: string; desc: string; note?: string }) =>
+export const qrBlock = (src: string, t: { title: string; href?: string; desc?: string; note?: string }) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.l}px;border-radius:${RADIUS}px;background:${C.tint};border:1px solid ${C.tintLine}"><tr>
     <td class="qr-img" width="132" style="padding:${BOX}px 0 ${BOX}px ${BOX}px;vertical-align:middle">${src ? `<img src="${src}" width="112" height="112" alt="QR" style="display:block;width:112px;height:112px;border-radius:8px;background:${C.white};border:6px solid ${C.white}" />` : ""}</td>
     <td class="qr-text" style="padding:${BOX}px;vertical-align:middle">
       ${kicker("SCAN QR")}
-      <p style="margin:2px 0 0;${TYPE.heading};color:${C.ink}">${esc(t.title)}</p>
-      <p style="margin:${SPACE.xs}px 0 0;${TYPE.small};color:${C.text}">${esc(t.desc)}</p>
+      <p style="margin:2px 0 0;${TYPE.heading};color:${C.ink}">${t.href ? `<a href="${esc(t.href)}" style="color:${C.ink};text-decoration:none">${esc(t.title)} &rarr;</a>` : esc(t.title)}</p>
+      ${t.desc ? `<p style="margin:${SPACE.xs}px 0 0;${TYPE.small};color:${C.text}">${esc(t.desc)}</p>` : ""}
       ${t.note ? `<p style="margin:${SPACE.s}px 0 0;${TYPE.caption};color:${C.muted};word-break:break-all">${t.note}</p>` : ""}
     </td>
   </tr></table>`;

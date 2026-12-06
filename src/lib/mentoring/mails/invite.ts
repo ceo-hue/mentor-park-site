@@ -78,7 +78,7 @@ export function buildInvite(args: InviteArgs) {
         "right"
       )}
     </tr></table>
-    ${qrBlock("cid:signup-qr", { title: "휴대폰 카메라로 찍어 보세요", desc: "신청 페이지가 바로 열립니다.", note: `${chip("첨부")}&nbsp; QR 이미지는 첨부 파일로도 보내 드렸습니다.` })}`;
+    ${qrBlock("cid:signup-qr", { title: "신청 페이지 바로가기", href: args.url })}`;
   const body = `
     ${c.lead}
     ${args.sessions.length ? `${sectionLabel("진행 회차")}${sessionRows}` : ""}
