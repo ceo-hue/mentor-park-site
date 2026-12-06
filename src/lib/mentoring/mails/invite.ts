@@ -44,8 +44,8 @@ export function buildInvite(args: InviteArgs) {
     .map((x, i) =>
       card(
         `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-          <td width="60" style="vertical-align:top;padding:${SPACE.xs}px 0">${display(String(x.no).padStart(2, "0"), 32)}<div style="margin-top:2px;${TYPE.caption};font-weight:800;color:${C.muted}">회차</div></td>
-          <td style="vertical-align:top;padding:${SPACE.xs}px 0">
+          <td width="60" style="vertical-align:middle;padding:${SPACE.xs}px 0">${display(String(x.no).padStart(2, "0"), 32)}<div style="margin-top:2px;${TYPE.caption};font-weight:800;color:${C.muted}">회차</div></td>
+          <td style="vertical-align:middle;padding:${SPACE.xs}px 0">
             <p style="margin:0;${TYPE.heading};color:${C.ink}">${esc(x.title)}</p>
             <p style="margin:${SPACE.s}px 0 0;line-height:1.8">${chip(x.mode === "remote" ? "비대면" : "대면", x.mode)}${x.period ? ` <span style="${TYPE.small};font-weight:700;color:${C.text}">&nbsp;${esc(x.period)}</span>` : ""}</p>
           </td>
@@ -56,14 +56,14 @@ export function buildInvite(args: InviteArgs) {
     .join("");
   // 신청 버튼과 비밀번호를 나란히 두 칸으로 (긴 주소 글자는 보이지 않게). 두 칸 모두 영문 단계 · 큰 글자 · 설명 세 줄
   const tile = (inner: string, style: string, side: "left" | "right") =>
-    `<td class="stack" width="50%" style="padding:${side === "left" ? `0 ${SPACE.s / 2 + 2}px 0 0` : `0 0 0 ${SPACE.s / 2 + 2}px`};vertical-align:top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:${12}px;${style}"><tr><td style="padding:${SPACE.l + 2}px ${SPACE.l + 4}px;height:88px;vertical-align:top">${inner}</td></tr></table></td>`;
+    `<td class="stack" width="50%" style="padding:${side === "left" ? `0 ${SPACE.s / 2 + 2}px 0 0` : `0 0 0 ${SPACE.s / 2 + 2}px`};vertical-align:top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:${12}px;${style}"><tr><td style="padding:${SPACE.l + 2}px 20px;height:88px;vertical-align:top">${inner}</td></tr></table></td>`;
   const access = `${sectionLabel("신청하기")}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed"><tr>
       ${tile(
         `<a href="${esc(args.url)}" style="display:block;text-decoration:none;color:${C.white}">
           ${kicker("STEP 1", "rgba(255,255,255,.85)")}
           <span style="display:block;margin-top:${SPACE.xs}px;${TYPE.heading};color:${C.white}">신청 페이지 열기 &rarr;</span>
           <span style="display:block;margin-top:${SPACE.xs}px;${TYPE.caption};color:rgba(255,255,255,.85)">눌러서 신청 페이지로 이동합니다</span></a>`,
-        `${GRADIENT};box-shadow:0 12px 24px -14px rgba(58,116,224,.95)`,
+        `${GRADIENT};border:1px solid #3a74e0;box-shadow:0 12px 24px -14px rgba(58,116,224,.95)`,
         "left"
       )}
       ${tile(
