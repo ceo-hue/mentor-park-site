@@ -7,6 +7,7 @@ import type { MentoringInquiry } from "./inquiries";
 import type { StoredContact } from "./contacts";
 import type { Offer } from "./offer";
 import type { Deal } from "./deals";
+import type { PmfMember, PmfRequest } from "./pmf";
 
 /**
  * 예약 저장소. 멘토마다(slug) 가능 시간과 신청을 따로 둔다.
@@ -69,6 +70,17 @@ type Store = {
   /** id가 같으면 준 값만 고친다 */
   saveDeal(input: Pick<Deal, "id" | "mentor"> & Partial<Omit<Deal, "id" | "mentor" | "created_at" | "updated_at">>): Promise<void>;
   deleteDeal(mentor: string, id: string): Promise<void>;
+  /** PMF 네트워크 참여자 (멘토와 상관없이 하나의 목록) */
+  listPmfMembers(): Promise<PmfMember[]>;
+  /** 같은 이메일이면 준 값만 고친다 */
+  savePmfMember(input: Pick<PmfMember, "id" | "email" | "kind" | "name"> & Partial<Omit<PmfMember, "id" | "email" | "created_at" | "updated_at">>): Promise<void>;
+  deletePmfMember(email: string): Promise<void>;
+  /** 이 사람이 보내거나 받은 요청 */
+  listPmfRequests(email: string): Promise<PmfRequest[]>;
+  createPmfRequest(input: Pick<PmfRequest, "id" | "from_email" | "to_email" | "message">): Promise<void>;
+  updatePmfRequest(id: string, patch: Partial<Pick<PmfRequest, "status" | "reply" | "decided_at">>): Promise<void>;
+  /** 로그인 링크를 보내도 되는지 (gap초 안에 보낸 적이 있으면 false). true면 지금 보낸 것으로 적는다 */
+  allowPmfLink(email: string, gapSeconds: number): Promise<boolean>;
   getProposalByToken(token: string): Promise<Proposal | null>;
   createProposal(input: Omit<Proposal, "id" | "token" | "status" | "mentor_note" | "booking_token" | "created_at" | "decided_at">): Promise<Proposal>;
   updateProposal(id: string, patch: Partial<Pick<Proposal, "status" | "mentor_note" | "booking_token" | "decided_at">>, mentor?: string): Promise<Proposal | null>;
@@ -235,6 +247,33 @@ function supabaseStore(url: string, key: string): Store {
     async deleteDeal(mentor, id) {
       await req(`/mentor_deals?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
     },
+    listPmfMembers: () => req(`/mentor_pmf_members?select=*&order=created_at.desc`),
+    async savePmfMember(input) {
+      const { id, email, ...patch } = input;
+      const rows = await req(`/mentor_pmf_members?email=eq.${encodeURIComponent(email)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }) });
+      if (!rows?.[0]) await req(`/mentor_pmf_members`, { method: "POST", body: JSON.stringify({ id, email, ...patch }) });
+    },
+    async deletePmfMember(email) {
+      await req(`/mentor_pmf_members?email=eq.${encodeURIComponent(email)}`, { method: "DELETE" });
+    },
+    listPmfRequests(email) {
+      // 값에 점·@가 있으므로 큰따옴표로 감싼다
+      const q = encodeURIComponent(`"${email}"`);
+      return req(`/mentor_pmf_requests?select=*&or=(from_email.eq.${q},to_email.eq.${q})&order=created_at.desc&limit=500`);
+    },
+    async createPmfRequest(input) {
+      await req(`/mentor_pmf_requests`, { method: "POST", body: JSON.stringify(input) });
+    },
+    async updatePmfRequest(id, patch) {
+      await req(`/mentor_pmf_requests?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(patch) });
+    },
+    async allowPmfLink(email, gapSeconds) {
+      const since = new Date(Date.now() - gapSeconds * 1000).toISOString();
+      const rows = await req(`/mentor_pmf_links?select=sent_at&email=eq.${encodeURIComponent(email)}&limit=1`);
+      if (rows?.[0] && rows[0].sent_at > since) return false;
+      await req(`/mentor_pmf_links?on_conflict=email`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ email, sent_at: new Date().toISOString() }) });
+      return true;
+    },
     async updateMentoringInquiry(mentor, id, patch) {
       await req(`/mentor_inquiries?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", body: JSON.stringify(patch) });
     },
@@ -282,7 +321,7 @@ function supabaseStore(url: string, key: string): Store {
 }
 
 /* ---------- 개발용 임시 저장소 ---------- */
-type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[] };
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string> };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
@@ -546,6 +585,58 @@ function fileStore(): Store {
         const data = readFile();
         data.deals = (data.deals ?? []).filter((d) => !(d.mentor === mentor && d.id === id));
         await writeFile(data);
+      });
+    },
+    async listPmfMembers() {
+      return [...(readFile().pmfMembers ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+    savePmfMember(input) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const list = (data.pmfMembers ??= []);
+        const now = new Date().toISOString();
+        const i = list.findIndex((x) => x.email === input.email);
+        if (i >= 0) list[i] = { ...list[i], ...input, id: list[i].id, updated_at: now };
+        else list.push({ company: "", title: "", item: "", target: "", career: "", ask: "", offer: "", formats: [], phone: "", status: "active", ...input, created_at: now, updated_at: now });
+        await writeFile(data);
+      });
+    },
+    deletePmfMember(email) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        data.pmfMembers = (data.pmfMembers ?? []).filter((x) => x.email !== email);
+        await writeFile(data);
+      });
+    },
+    async listPmfRequests(email) {
+      return (readFile().pmfRequests ?? []).filter((r) => r.from_email === email || r.to_email === email).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+    createPmfRequest(input) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const list = (data.pmfRequests ??= []);
+        if (list.some((r) => r.status === "requested" && r.from_email === input.from_email && r.to_email === input.to_email)) throw new Error("duplicate pmf request");
+        list.push({ ...input, status: "requested", reply: "", created_at: new Date().toISOString(), decided_at: null });
+        await writeFile(data);
+      });
+    },
+    updatePmfRequest(id, patch) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const r = data.pmfRequests?.find((x) => x.id === id);
+        if (r) Object.assign(r, patch);
+        await writeFile(data);
+      });
+    },
+    allowPmfLink(email, gapSeconds) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const links = (data.pmfLinks ??= {});
+        const last = links[email];
+        if (last && Date.now() - Date.parse(last) < gapSeconds * 1000) return false;
+        links[email] = new Date().toISOString();
+        await writeFile(data);
+        return true;
       });
     },
     updateMentoringInquiry(mentor, id, patch) {

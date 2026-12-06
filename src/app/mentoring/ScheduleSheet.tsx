@@ -9,6 +9,20 @@ import { AccessForm } from "./schedule/AccessForm";
 import { ProposalForm } from "./ProposalForm";
 
 /** 프로젝트 시트의 예약 일정: 비밀번호 확인 → 달력과 신청서. 일반 일정은 멘토 전용이라 여기서 다루지 않는다 */
+/** 멘티 시트 아래: 멘토·멘티끼리 PMF 인터뷰를 요청하는 네트워크 안내 */
+function PmfInvite() {
+  return (
+    <a href="/mentoring/pmf" className="group flex flex-wrap items-center gap-3 rounded-3xl border border-ink/10 bg-white px-5 py-4 hover:border-planet-ink sm:px-6">
+      <span className="font-display text-2xl leading-none text-planet-ink">PMF</span>
+      <span className="min-w-0 flex-1">
+        <b className="block text-sm">PMF 인터뷰 네트워크</b>
+        <span className="block text-xs leading-relaxed text-mute">참여에 동의한 멘토·멘티끼리 서로의 경력을 보고, 내 아이템의 시장성을 확인할 인터뷰를 요청할 수 있습니다.</span>
+      </span>
+      <span className="text-sm font-bold text-planet-ink group-hover:underline">참여하기 ›</span>
+    </a>
+  );
+}
+
 export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; project: Project }) {
   const store = getStore();
   const passwordHash = store ? project.password_hash || null : null;
@@ -20,6 +34,7 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
         <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-mute">PROJECT COMPLETE</p>
         <h2 className="mt-2 text-2xl font-black tracking-tight">{project.name} 프로젝트가 완료되었습니다</h2>
         <p className="mt-2 text-sm text-mute">{hasOneOnOne(project) ? `팀당 ${project.sessions}회차 멘토링을` : "그룹 멘토링을"} 모두 마쳤습니다. 함께해 주셔서 감사합니다.</p>
+        <div className="mx-auto mt-5 max-w-xl text-left"><PmfInvite /></div>
       </section>
     );
   }
@@ -66,6 +81,7 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
               <p className="mt-1.5 text-sm text-mute">멘토가 그룹을 열면 이곳에서 신청할 수 있습니다.</p>
             </section>
           )}
+          <PmfInvite />
         </div>
       );
     }
@@ -108,6 +124,7 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
             slots={slots}
             place={place}
           />
+          <PmfInvite />
         </div>
       );
     }
@@ -119,6 +136,7 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
         {oneOnOneHeading}
         <BookingPanel key={`${mentor.slug}-${project?.id ?? ""}`} mentor={mentor.slug} mentorName={mentor.name} slots={slots} place={place} project={project?.id ?? ""} sessionNote={sessionNote} />
         <ProposalForm mentor={mentor.slug} mentorName={mentor.name} today={todayKST()} startOpen={!slots.some((s) => s.state === "open")} project={project?.id ?? ""} />
+        <PmfInvite />
       </div>
     );
   }
