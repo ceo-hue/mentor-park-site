@@ -7,7 +7,8 @@ import { INQUIRY_KIND_LABEL, type MentoringInquiry } from "./inquiries";
  * 프로젝트 참가자 명단·담당자·문의함·예약에서 자동으로 모으고, 같은 사람은 이메일로 합친다.
  * 멘토가 남긴 '만난 곳·주요 특징·기록'과 자동으로 생기는 기록(참여·예약·진행·문의)을 함께 보여 준다.
  */
-export type ContactKind = "org" | "company";
+/** 기관(운영사) · 기업 · 예비창업(아직 회사가 없을 수 있다) */
+export type ContactKind = "org" | "company" | "pre";
 /** 멘토가 날짜와 함께 남기는 기록 */
 export type ContactLog = { id: string; at: string; text: string };
 
@@ -95,7 +96,11 @@ export type Contact = {
   lastActivity: string;
 };
 
-export const CONTACT_KIND_LABEL: Record<ContactKind, string> = { org: "기관(운영사)", company: "기업" };
+export const CONTACT_KIND_LABEL: Record<ContactKind, string> = { org: "기관(운영사)", company: "기업", pre: "예비창업" };
+/** 카드처럼 좁은 곳에 쓰는 짧은 구분 */
+export const CONTACT_KIND_SHORT: Record<ContactKind, string> = { org: "기관", company: "기업", pre: "예비창업" };
+/** 보여 줄 기관·회사명: 회사가 없는 예비창업자는 '예비창업'으로 */
+export const contactOrg = (c: Pick<Contact, "org" | "kind">) => c.org || (c.kind === "pre" ? "예비창업" : "");
 export const CONTACT_SOURCE_LABEL: Record<ContactSource, string> = { manual: "직접 등록", roster: "참가자 명단", manager: "프로젝트 담당자", inquiry: "문의", booking: "예약", group: "그룹 신청", deal: "영업" };
 
 export function buildDirectory(input: { projects: Project[]; bookings: Booking[]; inquiries: MentoringInquiry[]; stored: StoredContact[]; groupSignups?: GroupSignup[]; deals?: Deal[] }): Contact[] {
@@ -198,6 +203,8 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
     c.id = s.id;
     c.kind = s.kind;
     for (const k of ["org", "person", "title", "phone", "item"] as const) if (s[k]) c[k] = s[k];
+    // 회사명 없는 예비창업자로 저장했으면 예약·명단에서 모인 회사명을 쓰지 않는다
+    if (s.kind === "pre" && !s.org) c.org = "";
     c.tags = s.tags ?? [];
     c.met = s.met ?? "";
     c.traits = s.traits ?? "";

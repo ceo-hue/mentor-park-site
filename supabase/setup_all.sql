@@ -409,7 +409,7 @@ begin;
 create table if not exists public.mentor_contacts (
   id uuid primary key,
   mentor text not null,
-  kind text not null check (kind in ('org', 'company')),
+  kind text not null check (kind in ('org', 'company', 'pre')),
   email text not null check (char_length(email) between 3 and 120),
   org text not null default '' check (char_length(org) <= 120),
   person text not null default '' check (char_length(person) <= 60),

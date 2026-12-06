@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useOnChange } from "../useOnChange";
-import { CONTACT_KIND_LABEL, CONTACT_SOURCE_LABEL, shortDate, type Contact, type ContactKind, type ContactProject } from "@/lib/mentoring/contacts";
+import { CONTACT_KIND_LABEL, CONTACT_KIND_SHORT, CONTACT_SOURCE_LABEL, contactOrg, shortDate, type Contact, type ContactKind, type ContactProject } from "@/lib/mentoring/contacts";
 import { DEAL_STAGES, DEAL_STAGE_LABEL, won, type Deal, type DealStage } from "@/lib/mentoring/deals";
 import { addContactLog, deleteContact, deleteContactLog, saveContact } from "./contact-actions";
 import { CampaignTools } from "./CampaignTools";
@@ -15,7 +15,8 @@ import type { Offer } from "@/lib/mentoring/offer";
 const PAGE = 60;
 
 const chipBtn = (on: boolean) => `inline-flex min-h-9 items-center gap-1 rounded-full px-3.5 text-xs font-bold ${on ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`;
-const input = "mt-1 w-full min-w-0 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
+const field = "min-w-0 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
+const input = `mt-1 w-full ${field}`;
 const todayKst = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
 const period = (from: string, until: string | null) => `${shortDate(from)} ~ ${until ? shortDate(until) : "진행 중"}`;
 const STAGE_TONE = Object.fromEntries(DEAL_STAGES.map((s) => [s.stage, s.tone])) as Record<DealStage, string>;
@@ -152,7 +153,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, mentorOptio
       )}
 
       <div className="flex flex-wrap items-center gap-1.5">
-        {(["all", "org", "company"] as const).map((k) => (
+        {(["all", "pre", "company", "org"] as const).map((k) => (
           <button key={k} type="button" onClick={() => pickKind(k)} aria-pressed={kind === k} aria-expanded={k === "all" ? undefined : kind === k && tagsOpen} className={chipBtn(kind === k)}>
             {k === "all" ? "전체" : CONTACT_KIND_LABEL[k]} <span className="tabular-nums opacity-70">{count(k)}</span>
             {k !== "all" && <span aria-hidden="true" className="text-[10px] opacity-70">{kind === k && tagsOpen ? "▴" : "▾"}</span>}
@@ -232,10 +233,11 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, mentorOptio
 
 /** 프로젝트 참가자 카드와 같은 모양: 이름 · 구분 / 소속·아이템 / 함께한 프로젝트 칸 / 최근 기록 */
 function ContactCard({ c, today, onOpen }: { c: Contact; today: string; onOpen: () => void }) {
-  const title = c.org || c.person;
+  const org = contactOrg(c);
+  const title = org || c.person;
   const follow = c.nextAt ? followTone(c.nextAt, today) : null;
   const liveDeal = c.deals.find((d) => d.stage !== "done" && d.stage !== "lost");
-  const sub = c.org ? [c.person, c.title].filter(Boolean).join(" ") : c.title;
+  const sub = org ? [c.person, c.title].filter(Boolean).join(" ") : c.title;
   const latest = c.events[0];
   return (
     <button
@@ -247,10 +249,10 @@ function ContactCard({ c, today, onOpen }: { c: Contact; today: string; onOpen: 
     >
       <span className="flex w-full flex-wrap items-baseline justify-between gap-x-1.5">
         <span className="min-w-0 wrap-anywhere text-sm font-black">{title}</span>
-        <span className={`shrink-0 text-[11px] font-bold ${c.kind === "org" ? "text-[#4f30b8]" : "text-planet-ink"}`}>{c.kind === "org" ? "기관" : "기업"}</span>
+        <span className={`shrink-0 text-[11px] font-bold ${c.kind === "org" ? "text-[#4f30b8]" : "text-planet-ink"}`}>{CONTACT_KIND_SHORT[c.kind]}</span>
       </span>
       <span className="block w-full min-w-0 space-y-0.5 text-[11px] leading-snug">
-        <span className="block truncate font-semibold text-ink">{sub || (c.org ? "" : c.kind === "company" ? "회사명 미등록" : "기관명 미등록")}</span>
+        <span className="block truncate font-semibold text-ink">{sub || (org ? "" : c.kind === "org" ? "기관명 미등록" : "회사명 미등록")}</span>
         <span className="block truncate text-mute">{c.item || c.expertise || c.met || CONTACT_SOURCE_LABEL[c.sources[0]]}</span>
       </span>
       <span className="grid w-full grid-cols-2 gap-1">
@@ -285,7 +287,8 @@ function ContactDialog({ mentor, c, today, onClose, onNewDeal, onOpenDeal }: { m
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal();
   }, []);
-  const title = c.org || c.person;
+  const org = contactOrg(c);
+  const title = org || c.person;
   return (
     <dialog ref={dialog} onClose={onClose} aria-label={`${title} 고객 상세`} className="m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100%-1.5rem))] max-w-none overflow-y-auto rounded-3xl border border-ink/10 bg-white p-0 text-ink shadow-xl backdrop:bg-ink/45">
       <header className="holo holo-dots flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-4 sm:px-6">
@@ -293,7 +296,7 @@ function ContactDialog({ mentor, c, today, onClose, onNewDeal, onOpenDeal }: { m
           <p className="text-xs font-bold text-planet-ink">{CONTACT_KIND_LABEL[c.kind]}{c.tags.length ? ` · ${c.tags.map((t) => `#${t}`).join(" ")}` : ""}</p>
           <h3 className="mt-1 text-xl font-black wrap-anywhere">
             {title}
-            {c.org && c.person && <span className="ml-2 text-base font-bold text-mute">{c.person}{c.title && ` ${c.title}`}</span>}
+            {org && c.person && <span className="ml-2 text-base font-bold text-mute">{c.person}{c.title && ` ${c.title}`}</span>}
           </h3>
         </div>
         <button type="button" onClick={() => dialog.current?.close()} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">닫기</button>
@@ -364,7 +367,7 @@ function ContactDetail({ mentor, c, today, onNewDeal, onOpenDeal }: { mentor: st
               )}
             </div>
             <div className="flex flex-wrap gap-1.5">
-              <button type="button" onClick={() => setEditing(true)} className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold text-white hover:bg-planet-ink">정보·특징 수정</button>
+              <button type="button" onClick={() => setEditing(true)} className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold text-white hover:bg-planet-ink">정보 수정</button>
             </div>
           </>
         )}
@@ -435,6 +438,9 @@ function Timeline({ mentor, c }: { mentor: string; c: Contact }) {
 
 function ProfileForm({ mentor, contact, onDone }: { mentor: string; contact?: Contact; onDone: () => void }) {
   const [state, action, pending] = useActionState(saveContact, {});
+  const [kind, setKind] = useState<ContactKind>(contact?.kind ?? "company");
+  const [org, setOrg] = useState(contact?.org ?? "");
+  const [noOrg, setNoOrg] = useState(contact?.kind === "pre" && !contact.org);
   const [, start] = useTransition();
   useEffect(() => {
     if (state.ok) onDone();
@@ -449,17 +455,37 @@ function ProfileForm({ mentor, contact, onDone }: { mentor: string; contact?: Co
       }}
     >
       <input type="hidden" name="mentor" value={mentor} />
-      <label className="text-xs font-bold">구분
-        <select name="kind" defaultValue={contact?.kind ?? "company"} className={input}>
-          <option value="company">기업</option>
-          <option value="org">기관(운영사)</option>
-        </select>
-      </label>
-      <label className="text-xs font-bold">이메일 *<input name="email" type="email" required defaultValue={contact?.email} readOnly={Boolean(contact)} maxLength={120} className={`${input} ${contact ? "bg-sky-1 text-mute" : ""}`} /></label>
-      <label className="text-xs font-bold">기관·회사명<input name="org" defaultValue={contact?.org} maxLength={120} className={input} /></label>
       <label className="text-xs font-bold">이름<input name="person" defaultValue={contact?.person} maxLength={60} className={input} /></label>
       <label className="text-xs font-bold">직책<input name="title" defaultValue={contact?.title} maxLength={30} placeholder="예: 팀장, 대표" className={input} /></label>
+      <label className="text-xs font-bold">이메일 *<input name="email" type="email" required defaultValue={contact?.email} readOnly={Boolean(contact)} maxLength={120} className={`${input} ${contact ? "bg-sky-1 text-mute" : ""}`} /></label>
       <label className="text-xs font-bold">연락처<input name="phone" defaultValue={contact?.phone} maxLength={30} className={input} /></label>
+      {/* 구분과 회사명을 한 줄에: 예비창업은 '회사명 없음'을 고르면 '예비창업'으로 보인다 */}
+      <div className="sm:col-span-2">
+        <p className="text-xs font-bold">구분 · 기관·회사명</p>
+        <div className="mt-1 flex flex-wrap gap-1.5 sm:flex-nowrap">
+          <select name="kind" value={kind} onChange={(e) => setKind(e.target.value as ContactKind)} aria-label="구분" className={`${field} shrink-0`}>
+            <option value="pre">예비창업</option>
+            <option value="company">기업</option>
+            <option value="org">기관(운영사)</option>
+          </select>
+          <input
+            name="org"
+            value={kind === "pre" && noOrg ? "" : org}
+            onChange={(e) => setOrg(e.target.value)}
+            disabled={kind === "pre" && noOrg}
+            maxLength={120}
+            aria-label="기관·회사명"
+            placeholder={kind === "pre" && noOrg ? "‘예비창업’으로 표시됩니다" : kind === "org" ? "기관명" : "회사명"}
+            className={`${field} flex-1 disabled:bg-sky-1 disabled:text-mute`}
+          />
+        </div>
+        {kind === "pre" && (
+          <label className="mt-1.5 flex items-center gap-2 text-xs font-bold">
+            <input type="checkbox" name="noOrg" checked={noOrg} onChange={(e) => setNoOrg(e.target.checked)} className="size-4 accent-planet-ink" />
+            회사명 없음 (아직 회사를 세우지 않았어요)
+          </label>
+        )}
+      </div>
       <label className="text-xs font-bold">아이템·사업 분야<input name="item" defaultValue={contact?.item} maxLength={120} className={input} /></label>
       <label className="text-xs font-bold">내선번호<input name="extension" defaultValue={contact?.extension} maxLength={20} placeholder="예: 02-000-0000 (내선 123)" className={input} /></label>
       <label className="text-xs font-bold sm:col-span-2">주소<input name="address" defaultValue={contact?.address} maxLength={200} placeholder="명함에 있는 회사·기관 주소" className={input} /></label>

@@ -8,7 +8,7 @@ import type { ContactKind, ContactLog } from "@/lib/mentoring/contacts";
 import { getStore } from "@/lib/mentoring/store";
 
 type Result = { error?: string; ok?: boolean };
-const KINDS: ContactKind[] = ["org", "company"];
+const KINDS: ContactKind[] = ["org", "company", "pre"];
 const MAX_LOGS = 300;
 const field = (form: FormData, name: string, max: number) => String(form.get(name) ?? "").trim().slice(0, max);
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
@@ -20,7 +20,7 @@ async function context(form: FormData) {
   if (!store) return { error: "저장소가 연결되지 않았습니다." } as const;
   const kind = field(form, "kind", 10) as ContactKind;
   const email = field(form, "email", 120).toLowerCase();
-  if (!KINDS.includes(kind)) return { error: "구분(기관·기업)을 골라 주세요." } as const;
+  if (!KINDS.includes(kind)) return { error: "구분(예비창업·기업·기관)을 골라 주세요." } as const;
   if (!EMAIL.test(email)) return { error: "이메일 주소를 확인해 주세요." } as const;
   const existing = (await store.listContacts(mentor.slug)).find((c) => c.email.toLowerCase() === email) ?? null;
   return { mentor, store, kind, email, existing } as const;
@@ -40,6 +40,8 @@ export async function saveContact(_prev: Result, form: FormData): Promise<Result
   const c = await context(form);
   if ("error" in c) return { error: c.error };
   const info = profile(form);
+  // 예비창업자가 '회사명 없음'을 고르면 회사명을 비워 두고 '예비창업'으로 보여 준다
+  if (c.kind === "pre" && form.get("noOrg") === "on") info.org = "";
   if (!info.org && !info.person) return { error: "기관·회사명이나 이름 중 하나는 입력해 주세요." };
   const tags = [...new Set(field(form, "tags", 300).split(/[,，#]/).map((t) => t.trim().slice(0, 20)).filter(Boolean))].slice(0, 10);
   try {
