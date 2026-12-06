@@ -10,7 +10,13 @@ import { defaultMentor, findMentor } from "@/content/mentors";
  */
 export type MailAttachment = { filename: string; content: Buffer; cid?: string };
 
-export const mailEnabled = () => Boolean((process.env.SMTP_USER && process.env.SMTP_PASS) || (process.env.RESEND_API_KEY && process.env.MAIL_FROM));
+const realMail = () => Boolean((process.env.SMTP_USER && process.env.SMTP_PASS) || (process.env.RESEND_API_KEY && process.env.MAIL_FROM));
+/**
+ * 개발용 테스트 메일함: 로컬 개발 서버에서 메일 설정이 없으면 실제로 보내지 않고 .data/mail-outbox/ 에 HTML로 남긴다.
+ * 운영(NODE_ENV=production, Vercel 미리보기 포함)에서는 절대 켜지지 않는다.
+ */
+const devOutbox = () => process.env.NODE_ENV !== "production" && !realMail();
+export const mailEnabled = () => realMail() || devOutbox();
 export const mailSender = () => process.env.MAIL_FROM || (process.env.SMTP_USER ? `온에어플래닛 멘토링 <${process.env.SMTP_USER}>` : "");
 
 let transport: import("nodemailer").Transporter | null = null;
@@ -59,6 +65,16 @@ export async function send(to: string, subject: string, html: string, attachment
       });
       if (!res.ok) console.error(`[mentoring mail failed] ${res.status}`);
       return res.ok;
+    }
+    if (devOutbox()) {
+      const { mkdir, writeFile } = await import("node:fs/promises");
+      const path = await import("node:path");
+      const dir = path.join(process.cwd(), ".data", "mail-outbox");
+      await mkdir(dir, { recursive: true });
+      const file = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, "-")}.html`);
+      await writeFile(file, `<!-- to: ${esc(to)} | subject: ${esc(subject)} -->\n${html}`, "utf8");
+      console.info(`[mentoring mail outbox] to=${to} subject=${subject} → ${path.relative(process.cwd(), file)}`);
+      return true;
     }
     console.info(`[mentoring mail skipped] to=${to} subject=${subject}`);
     return false;
