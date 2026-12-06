@@ -20,23 +20,29 @@ export default async function UnsubscribePage({ params, searchParams }: { params
   const done = (await searchParams).done === "1";
   return (
     <main className="mx-auto max-w-xl px-5 py-12">
-      <section className="motion-surface p-6 sm:p-8">
-        <h1 className="text-2xl font-black">메일 수신거부</h1>
-        {done ? (
-          <p className="mt-3 text-sm leading-relaxed text-mute">
-            {mask(who.email)} 주소로는 앞으로 온에어플래닛의 소식·홍보 메일을 보내지 않습니다. 진행 중인 멘토링의 일정 안내는 계속 받으실 수 있습니다.
-          </p>
-        ) : (
-          <>
+      <section className="motion-surface overflow-hidden">
+        <div className="holo relative flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
+          <span className="font-display text-5xl leading-none text-white/90">MAIL</span>
+          <span className="dots absolute inset-0 opacity-40" />
+        </div>
+        <div className="p-6 sm:p-8">
+          <h1 className="text-2xl font-black">메일 수신거부</h1>
+          {done ? (
             <p className="mt-3 text-sm leading-relaxed text-mute">
-              {mask(who.email)} 주소로 보내는 온에어플래닛의 웹진·제안서 등 소식·홍보 메일을 더 이상 받지 않으시겠어요?
+              {mask(who.email)} 주소로는 앞으로 온에어플래닛의 소식·홍보 메일을 보내지 않습니다. 진행 중인 멘토링의 일정 안내는 계속 받으실 수 있습니다.
             </p>
-            <form action={unsubscribe} className="mt-5">
-              <input type="hidden" name="token" value={token} />
-              <button type="submit" className="rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white hover:bg-planet-ink">수신거부하기</button>
-            </form>
-          </>
-        )}
+          ) : (
+            <>
+              <p className="mt-3 text-sm leading-relaxed text-mute">
+                {mask(who.email)} 주소로 보내는 온에어플래닛의 웹진·제안서 등 소식·홍보 메일을 더 이상 받지 않으시겠어요?
+              </p>
+              <form action={unsubscribe} className="mt-5">
+                <input type="hidden" name="token" value={token} />
+                <button type="submit" className="rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white hover:bg-planet-ink">수신거부하기</button>
+              </form>
+            </>
+          )}
+        </div>
       </section>
     </main>
   );

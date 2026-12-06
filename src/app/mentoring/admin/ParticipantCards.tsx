@@ -81,7 +81,7 @@ function ParticipantDialog({ project, person, mailReady, onClose }: { project: C
 
   return (
     <dialog ref={dialog} onClose={onClose} aria-label={`${person.name} 참가자 상세`} className="m-auto max-h-[calc(100dvh-2rem)] w-[min(46rem,calc(100%-1.5rem))] max-w-none overflow-y-auto rounded-3xl border border-ink/10 bg-white p-0 text-ink shadow-xl backdrop:bg-ink/45">
-      <header className="holo flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-4 sm:px-6">
+      <header className="holo holo-dots flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-4 sm:px-6">
         <div><p className="text-xs font-bold text-planet-ink">{project.name}</p><h3 className="mt-1 text-xl font-black">{person.name}</h3></div>
         <button type="button" onClick={() => dialog.current?.close()} className={outline}>닫기</button>
       </header>

@@ -227,7 +227,7 @@ function DealDialog({ mentor, deal, prefill, contacts, offers, projects, today, 
   const contact = deal?.contact ? contacts.find((c) => c.email.toLowerCase() === deal.contact.toLowerCase()) : undefined;
   return (
     <dialog ref={dialog} onClose={onClose} aria-label={deal ? `${deal.title} 영업 카드` : "새 영업 카드"} className="m-auto max-h-[calc(100dvh-2rem)] w-[min(52rem,calc(100%-1.5rem))] max-w-none overflow-y-auto rounded-3xl border border-ink/10 bg-white p-0 text-ink shadow-xl backdrop:bg-ink/45">
-      <header className="holo flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-4 sm:px-6">
+      <header className="holo holo-dots flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-4 sm:px-6">
         <div className="min-w-0">
           <p className="text-xs font-bold text-planet-ink">영업 카드{deal ? ` · ${DEAL_STAGE_LABEL[deal.stage]}` : ""}</p>
           <h3 className="mt-1 text-xl font-black wrap-anywhere">{deal?.title ?? "새 영업 카드"}</h3>

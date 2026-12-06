@@ -288,7 +288,7 @@ function ContactDialog({ mentor, c, today, onClose, onNewDeal, onOpenDeal }: { m
   const title = c.org || c.person;
   return (
     <dialog ref={dialog} onClose={onClose} aria-label={`${title} 고객 상세`} className="m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100%-1.5rem))] max-w-none overflow-y-auto rounded-3xl border border-ink/10 bg-white p-0 text-ink shadow-xl backdrop:bg-ink/45">
-      <header className="holo flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-4 sm:px-6">
+      <header className="holo holo-dots flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-4 sm:px-6">
         <div className="min-w-0">
           <p className="text-xs font-bold text-planet-ink">{CONTACT_KIND_LABEL[c.kind]}{c.tags.length ? ` · ${c.tags.map((t) => `#${t}`).join(" ")}` : ""}</p>
           <h3 className="mt-1 text-xl font-black wrap-anywhere">

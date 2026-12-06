@@ -57,6 +57,22 @@ html.lenis body {
   background-image: radial-gradient(rgb(10 15 28 / 0.16) 0.9px, transparent 1.1px);
   background-size: 7px 7px;
 }
+/* 홀로 띠 위에 글과 버튼을 올릴 때: 도트를 글 아래 층에 깐다 */
+.holo-dots {
+  position: relative;
+  isolation: isolate;
+}
+.holo-dots::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background-image: radial-gradient(rgb(10 15 28 / 0.16) 0.9px, transparent 1.1px);
+  background-size: 7px 7px;
+  opacity: 0.4;
+  pointer-events: none;
+  content: "";
+}
 
 /* 섹션 진입 시 드러나는 블록 */
 .reveal {

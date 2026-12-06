@@ -12,10 +12,16 @@ export const metadata: Metadata = { title: "PMF 인터뷰 네트워크 | 온에�
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <main className="mx-auto max-w-xl px-5 pt-10">
-      <section className="motion-surface p-6 text-center">
-        <h1 className="text-xl font-black">{title}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-mute">{children}</p>
-        <Link href="/mentoring/pmf" className="mt-4 inline-flex min-h-10 items-center rounded-full bg-ink px-5 text-sm font-bold text-white hover:bg-planet-ink">PMF 네트워크 첫 화면</Link>
+      <section className="motion-surface overflow-hidden">
+        <div className="holo relative flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
+          <span className="font-display text-5xl leading-none text-white/90">PMF</span>
+          <span className="dots absolute inset-0 opacity-40" />
+        </div>
+        <div className="p-6 text-center">
+          <h1 className="text-xl font-black">{title}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-mute">{children}</p>
+          <Link href="/mentoring/pmf" className="mt-4 inline-flex min-h-10 items-center rounded-full bg-ink px-5 text-sm font-bold text-white hover:bg-planet-ink">PMF 네트워크 첫 화면</Link>
+        </div>
       </section>
     </main>
   );

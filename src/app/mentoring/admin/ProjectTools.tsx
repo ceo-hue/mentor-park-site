@@ -21,22 +21,25 @@ export function ProjectTools({ tools }: { tools: ProjectTool[] }) {
               aria-selected={on}
               aria-controls={`tool-panel-${t.id}`}
               onClick={() => setActive(on ? null : t.id)}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors ${on ? "bg-ink text-white" : "bg-sky-0 text-ink hover:bg-sky-1"}`}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors ${on ? "holo text-planet-ink shadow-sm" : "bg-sky-0 text-ink hover:bg-sky-1"}`}
             >
               <span aria-hidden="true">{t.icon}</span>
               {t.label}
-              {t.badge && <span className={`rounded-full px-1.5 text-[10px] tabular-nums ${on ? "bg-white/20" : "bg-white text-mute"}`}>{t.badge}</span>}
+              {t.badge && <span className={`rounded-full px-1.5 text-[10px] tabular-nums ${on ? "bg-white/80" : "bg-white text-mute"}`}>{t.badge}</span>}
             </button>
           );
         })}
       </div>
       {current ? (
-        <div id={`tool-panel-${current.id}`} role="tabpanel" className="@container border-t border-ink/10 p-3 sm:p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-mute">{current.hint}</p>
-            <button type="button" onClick={() => setActive(null)} className="text-xs font-bold text-mute hover:text-ink">닫기</button>
+        <div id={`tool-panel-${current.id}`} role="tabpanel" aria-label={current.label} className="@container border-t border-ink/10">
+          <div className="holo holo-dots flex flex-wrap items-start justify-between gap-3 border-b border-ink/10 px-3 py-3 sm:px-4">
+            <div className="min-w-0">
+              <p className="text-sm font-black"><span aria-hidden="true">{current.icon}</span> {current.label}</p>
+              <p className="mt-0.5 text-xs text-ink/70">{current.hint}</p>
+            </div>
+            <button type="button" onClick={() => setActive(null)} className="inline-flex min-h-9 items-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">닫기</button>
           </div>
-          {current.node}
+          <div className="p-3 sm:p-4">{current.node}</div>
         </div>
       ) : (
         <p className="border-t border-ink/10 px-4 py-2.5 text-xs text-mute">필요한 도구를 누르면 여기에 펼쳐집니다.</p>

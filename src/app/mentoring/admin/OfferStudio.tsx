@@ -188,7 +188,7 @@ function OfferEditor({ mentor, mentorOptions, draft, onClose, onSaved }: {
       className="m-auto h-[calc(100dvh-1.5rem)] max-h-none w-[min(96rem,calc(100%-1rem))] max-w-none overflow-hidden rounded-3xl border border-ink/10 bg-[#f6f8ff] p-0 text-ink shadow-xl backdrop:bg-ink/45"
     >
       <div className="flex h-full flex-col">
-        <header className="holo flex flex-wrap items-center gap-2 border-b border-ink/10 px-4 py-3">
+        <header className="holo holo-dots flex flex-wrap items-center gap-2 border-b border-ink/10 px-4 py-3">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-planet-ink">제안서 편집 · 디자인은 그대로, 내용만 바꿉니다</p>
             <input value={d.title} onChange={(e) => { setD((x) => ({ ...x, title: e.target.value })); setDirty(true); }} placeholder="목록에 보일 이름 (예: 관악S밸리 IR 덱 일정 제안)" maxLength={120} aria-label="제안서 이름" className="mt-1 w-full max-w-xl rounded-xl border border-ink/15 bg-white/90 px-3 py-1.5 text-base font-black outline-none focus:border-planet-ink" />
