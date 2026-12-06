@@ -124,8 +124,10 @@ const headBand = (type: MailType, word: string) => `<tr><td style="${HOLO};borde
   </td></tr>`;
 
 /** 꼬리 띠 연락처: 약자(H·E) + 주소. 위 소개 줄과 같은 글꼴·크기. 나란히 두고, 폭이 좁으면 둘째 것이 다음 줄로 */
+/** 꼬리 띠 소개 둘째·셋째 줄의 같은 줄 높이 (제목 아래 두 줄이 같은 간격으로 붙는다) */
+const FOOT_LINE = 20;
 const contact = (abbr: string, href: string, text: string) =>
-  `<span style="display:inline-block;white-space:nowrap;margin-right:${SPACE.l}px;${TYPE.small}">${tag(abbr, 21)}&nbsp; <a href="${href}" style="color:${C.text};text-decoration:none">${text}</a></span>`;
+  `<span style="display:inline-block;white-space:nowrap;margin-right:${SPACE.l}px;${TYPE.small};line-height:${FOOT_LINE}px">${tag(abbr, FOOT_LINE)}&nbsp; <a href="${href}" style="color:${C.text};text-decoration:none">${text}</a></span>`;
 
 const footBand = (type: MailType, unsubscribe?: string) => `<tr><td style="${HOLO};border-radius:0 0 ${FRAME_RADIUS}px ${FRAME_RADIUS}px;padding:${SPACE.xl}px ${PAD}px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
@@ -134,8 +136,8 @@ const footBand = (type: MailType, unsubscribe?: string) => `<tr><td style="${HOL
       </td>
       <td class="ft-col ft-text" style="vertical-align:middle;word-break:keep-all">
         <p style="margin:0;${TYPE.strong};color:${C.brand}">극·초기 스타트업의 첫단추</p>
-        <p style="margin:2px 0 0;${TYPE.small};color:${C.text}">PMF · IR · 바이브 코딩 분야 멘토링 · 프로그램 전문기업</p>
-        <p style="margin:${SPACE.xs + 2}px 0 0;font-size:0;line-height:0">${contact("H", site(), "onairplanet.com")}${contact("E", "mailto:ceo@onairplanet.com", "ceo@onairplanet.com")}</p>
+        <p style="margin:${SPACE.xs}px 0 0;${TYPE.small};line-height:${FOOT_LINE}px;color:${C.text}">PMF · IR · 바이브 코딩 분야 멘토링 · 프로그램 전문기업</p>
+        <p style="margin:0;font-size:0;line-height:0">${contact("H", site(), "onairplanet.com")}${contact("E", "mailto:ceo@onairplanet.com", "ceo@onairplanet.com")}</p>
       </td>
     </tr></table>
     <p style="margin:${SPACE.l}px 0 0;padding-top:${SPACE.m}px;border-top:1px solid rgba(10,15,28,.12);${TYPE.caption};color:${C.muted}">
