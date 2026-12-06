@@ -131,44 +131,6 @@ function ProjectCard({ project, mentorName, bookings, signups }: { project: Proj
         <div className="mt-3 border-t border-ink/10 pt-3">
           <ProjectTools
             tools={[
-              ...(!done && project.roster?.length
-                ? [{
-                    id: "invite",
-                    label: "참가자 안내 메일",
-                    icon: "✉",
-                    hint: `명단 ${project.roster.length}명에게 신청 링크·QR·비밀번호를 메일로 보냅니다.`,
-                    node: (
-                      <InvitePanel
-                        embedded
-                        mailPassword={mailPassword}
-                        projectId={project.id}
-                        projectName={project.name}
-                        sessions={project.sessions}
-                        path={sheet}
-                        people={project.roster.map((r) => ({ name: r.name, email: r.email, booked: bookedByEmail.get(teamKey(r.email)) ?? 0 }))}
-                        mentorEmail={mentorEmail}
-                        mailReady={ready}
-                      />
-                    ),
-                  }]
-                : []),
-              ...(!done
-                ? [{
-                    id: "share",
-                    label: "링크·QR",
-                    icon: "▦",
-                    hint: "직접 보낼 메일이나 문자에 넣을 신청 링크, QR, 안내 문구입니다.",
-                    node: <ShareKit embedded path={sheet} title={project.name} mentorName={mentorName} sessions={project.sessions} fileName={project.id} />,
-                  }]
-                : []),
-              {
-                id: "report",
-                label: "담당자 보고",
-                icon: "📊",
-                badge: String(managers.length),
-                hint: "담당자는 참가자별 회차 현황만 봅니다. 연락처·메모·자료는 보이지 않습니다.",
-                node: <ManagerPanel embedded projectId={project.id} managers={managers} mailReady={ready} mentorEmail={mentorEmail} />,
-              },
               {
                 id: "settings",
                 label: "프로젝트 설정",
@@ -195,6 +157,44 @@ function ProjectCard({ project, mentorName, bookings, signups }: { project: Proj
                   />
                 ),
               },
+              ...(!done && project.roster?.length
+                ? [{
+                    id: "invite",
+                    label: "참가자 안내 메일",
+                    icon: "✉",
+                    hint: `명단 ${project.roster.length}명에게 신청 링크·QR·비밀번호를 메일로 보냅니다.`,
+                    node: (
+                      <InvitePanel
+                        embedded
+                        mailPassword={mailPassword}
+                        projectId={project.id}
+                        projectName={project.name}
+                        sessions={project.sessions}
+                        path={sheet}
+                        people={project.roster.map((r) => ({ name: r.name, email: r.email, booked: bookedByEmail.get(teamKey(r.email)) ?? 0 }))}
+                        mentorEmail={mentorEmail}
+                        mailReady={ready}
+                      />
+                    ),
+                  }]
+                : []),
+              {
+                id: "report",
+                label: "담당자 공유",
+                icon: "📊",
+                badge: String(managers.length),
+                hint: "담당자는 참가자별 회차 현황만 봅니다. 연락처·메모·자료는 보이지 않습니다.",
+                node: <ManagerPanel embedded projectId={project.id} managers={managers} mailReady={ready} mentorEmail={mentorEmail} />,
+              },
+              ...(!done
+                ? [{
+                    id: "share",
+                    label: "링크·QR",
+                    icon: "▦",
+                    hint: "직접 보낼 메일이나 문자에 넣을 신청 링크, QR, 안내 문구입니다.",
+                    node: <ShareKit embedded path={sheet} title={project.name} mentorName={mentorName} sessions={project.sessions} fileName={project.id} />,
+                  }]
+                : []),
               {
                 id: "password",
                 label: "시트 비밀번호",
