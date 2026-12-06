@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { QUEUE_SOURCE_LABEL, QUEUE_STATUS_LABEL, whenLabel, type MailSettings, type QueuedMailRow, type QueueSource } from "@/lib/mentoring/mailQueue";
-import { cancelQueuedMail, previewQueuedMail, rescheduleQueuedMail, saveReminderSettings, sendQueuedNow, type MailQueueResult } from "./mail-actions";
+import { cancelQueuedMail, previewQueuedMail, rescheduleQueuedMail, saveReminderSettings, sendQueuedNow, sendTestText, type MailQueueResult } from "./mail-actions";
 import { SendTiming } from "./SendTiming";
 
 const SOURCE_TONE: Record<QueueSource, string> = {
@@ -210,7 +210,7 @@ function ReminderSettings({ mentor, settings, upcoming, sms }: { mentor: string;
         <h2 className="text-base font-black">멘토링 전날 알림</h2>
         <p className="mt-1 text-xs leading-relaxed text-mute">확정된 1:1 멘토링과 날짜가 정해진 그룹 멘토링에 전날 일정·장소·접속 링크를 자동으로 보냅니다. 보내기 직전에 예약이 취소되거나 바뀌었는지 확인합니다.</p>
       </div>
-      <SmsNote sms={sms} />
+      <SmsNote sms={sms} mentor={mentor} />
       <label className="flex items-center gap-2 text-sm font-bold">
         <input type="checkbox" name="reminder" checked={on} onChange={(e) => setOn(e.target.checked)} className="size-4 accent-planet-ink" />
         전날 알림 보내기
@@ -237,7 +237,7 @@ function ReminderSettings({ mentor, settings, upcoming, sms }: { mentor: string;
 }
 
 /** 문자 알림 연결 상태: 전날 알림과 예약 확정·거절·취소·진행 정보 변경 안내를 휴대폰 번호가 있는 멘티에게 문자로도 보낸다 */
-function SmsNote({ sms }: { sms: SmsStatus }) {
+function SmsNote({ sms, mentor }: { sms: SmsStatus; mentor: string }) {
   const tone = sms.live ? "border-[#cae5d8] bg-[#f1faf5]" : "border-ink/10 bg-sky-0";
   return (
     <div className={`rounded-xl border px-3 py-2.5 text-xs leading-relaxed ${tone}`}>
@@ -250,6 +250,46 @@ function SmsNote({ sms }: { sms: SmsStatus }) {
           : "Vercel에 솔라피 API 키(SOLAPI_API_KEY, SOLAPI_API_SECRET)와 등록한 발신번호(SMS_FROM)를 넣으면 전날 알림과 예약 확정·변경 안내가 문자로도 나갑니다."}
         {sms.dev && " 지금은 실제로 보내지 않고 .data/sms-outbox 에 남깁니다."}
       </p>
+      {(sms.live || sms.dev) && <TestText mentor={mentor} />}
+    </div>
+  );
+}
+
+/** 테스트 문자: 적은 번호로 한 통만 보내 연결을 확인한다. 바깥 폼 안에 있어 폼 대신 버튼으로 보낸다 */
+function TestText({ mentor }: { mentor: string }) {
+  const [phone, setPhone] = useState("");
+  const [result, setResult] = useState<MailQueueResult>({});
+  const [pending, start] = useTransition();
+  const send = () =>
+    start(async () => {
+      setResult(await sendTestText(mentor, phone));
+    });
+  return (
+    <div className="mt-2 border-t border-ink/10 pt-2">
+      <label htmlFor="sms-test-phone" className="font-bold">테스트 문자 보내기</label>
+      <div className="mt-1 flex gap-1.5">
+        <input
+          id="sms-test-phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              if (phone.trim() && !pending) send();
+            }
+          }}
+          placeholder="010-1234-5678"
+          className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-planet-ink"
+        />
+        <button type="button" onClick={send} disabled={pending || !phone.trim()} className={dark}>
+          {pending ? "보내는 중…" : "보내기"}
+        </button>
+      </div>
+      {result.error && <p role="alert" className="mt-1 font-semibold text-[#b33d3d]">{result.error}</p>}
+      {result.message && <p role="status" className="mt-1 font-semibold text-[#1d6a45]">✓ {result.message}</p>}
     </div>
   );
 }

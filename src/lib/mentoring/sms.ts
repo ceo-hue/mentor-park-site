@@ -48,9 +48,15 @@ function randomSalt() {
 }
 
 /** 문자 한 통. 장문은 제목을 붙인다 */
-export async function sendText(to: string, text: string, subject = "[온에어플래닛] 멘토링 안내"): Promise<boolean> {
+export async function sendText(to: string, text: string, subject?: string): Promise<boolean> {
+  return (await deliverText(to, text, subject)).ok;
+}
+
+/** 문자 한 통을 보내고 실패하면 까닭을 돌려준다 (관리자 테스트 발송용) */
+export async function deliverText(to: string, text: string, subject = "[온에어플래닛] 멘토링 안내"): Promise<{ ok: boolean; error?: string }> {
   const phone = mobileNumber(to);
-  if (!phone || !text.trim()) return false;
+  if (!phone) return { ok: false, error: "휴대폰 번호가 아닙니다." };
+  if (!text.trim()) return { ok: false, error: "보낼 내용이 없습니다." };
   const type = smsType(text);
   if (devOutbox()) {
     try {
@@ -60,13 +66,13 @@ export async function sendText(to: string, text: string, subject = "[온에어�
       await mkdir(dir, { recursive: true });
       const file = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, "-")}-${phone.slice(-4)}.txt`);
       await writeFile(file, `받는 사람: ${phone}\n종류: ${type} (${smsBytes(text)}바이트)\n${type === "LMS" ? `제목: ${subject}\n` : ""}\n${text}\n`);
-      return true;
+      return { ok: true };
     } catch (e) {
       console.error("[mentoring sms outbox]", e);
-      return false;
+      return { ok: false, error: "개발용 보관함에 남기지 못했습니다." };
     }
   }
-  if (!realSms()) return false;
+  if (!realSms()) return { ok: false, error: "문자 설정(솔라피 키·발신번호)이 없습니다." };
   const from = mobileNumber(process.env.SMS_FROM) ?? String(process.env.SMS_FROM).replace(/\D/g, "");
   try {
     const res = await fetch("https://api.solapi.com/messages/v4/send-many/fast", {
@@ -75,18 +81,19 @@ export async function sendText(to: string, text: string, subject = "[온에어�
       body: JSON.stringify({ messages: [{ to: phone, from, text, type, ...(type === "LMS" ? { subject } : {}) }] }),
       signal: AbortSignal.timeout(8000),
     });
-    const body = (await res.json().catch(() => null)) as { failedMessageList?: { statusMessage?: string }[]; errorCode?: string; errorMessage?: string } | null;
+    const body = (await res.json().catch(() => null)) as { failedMessageList?: { statusCode?: string; statusMessage?: string }[]; errorCode?: string; errorMessage?: string } | null;
     if (!res.ok) {
       console.error("[mentoring sms]", res.status, body?.errorCode, body?.errorMessage);
-      return false;
+      return { ok: false, error: `솔라피가 거절했습니다 (${[body?.errorCode ?? res.status, body?.errorMessage].filter(Boolean).join(": ")})` };
     }
     if (body?.failedMessageList?.length) {
-      console.error("[mentoring sms] 접수 실패", body.failedMessageList.map((f) => f.statusMessage).join(", "));
-      return false;
+      const why = body.failedMessageList.map((f) => [f.statusCode, f.statusMessage].filter(Boolean).join(" ")).join(", ");
+      console.error("[mentoring sms] 접수 실패", why);
+      return { ok: false, error: `솔라피가 접수하지 않았습니다 (${why})` };
     }
-    return true;
+    return { ok: true };
   } catch (e) {
     console.error("[mentoring sms]", e);
-    return false;
+    return { ok: false, error: "솔라피에 연결하지 못했습니다. 잠시 후 다시 해 주세요." };
   }
 }

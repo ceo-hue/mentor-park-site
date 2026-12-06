@@ -8,6 +8,7 @@ import { canManageMentor } from "@/lib/mentoring/auth";
 import { addDate, isPromo, kstAt, NIGHT_PROMO_ERROR, nightKST, parseSendAt, whenLabel } from "@/lib/mentoring/mailQueue";
 import { deliverNow, makeReminders } from "@/lib/mentoring/mailWorker";
 import { getStore } from "@/lib/mentoring/store";
+import { deliverText, mobileNumber } from "@/lib/mentoring/sms";
 
 export type MailQueueResult = { error?: string; ok?: boolean; message?: string };
 const DENIED = { error: "권한이 없습니다. 다시 로그인해 주세요." };
@@ -124,4 +125,13 @@ export async function saveReminderSettings(_prev: MailQueueResult, form: FormDat
   if (reminder) await makeReminders(c.store, c.mentor).catch((e) => console.error(e));
   revalidatePath("/mentoring/admin");
   return { ok: true, message: reminder ? `멘토링 전날 ${hour}시에 알림을 보냅니다.` : "전날 알림을 껐습니다." };
+}
+
+/** 문자 연결 확인: 관리자가 적은 번호로 테스트 문자 한 통 */
+export async function sendTestText(mentorSlug: string, phone: string): Promise<MailQueueResult> {
+  const mentor = findMentor(String(mentorSlug).slice(0, 80));
+  if (!mentor || !(await canManageMentor(mentor.slug))) return DENIED;
+  if (!mobileNumber(phone)) return { error: "휴대폰 번호를 다시 확인해 주세요. (예: 010-1234-5678)" };
+  const sent = await deliverText(phone, "[온에어플래닛] 문자 알림 테스트입니다. 멘토링 안내가 이렇게 도착합니다.");
+  return sent.ok ? { ok: true, message: "테스트 문자를 보냈습니다. 휴대폰을 확인해 주세요." } : { error: sent.error };
 }
