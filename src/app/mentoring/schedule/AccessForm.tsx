@@ -16,7 +16,7 @@ export function AccessForm({ mentor, project = "" }: { mentor: string; project?:
       <div>
         <label htmlFor="mentoring-password" className="flex items-baseline gap-2">
           <Tag>PASSWORD</Tag>
-          <span className={`${T.small} text-mute`}>일정 예약 비밀번호</span>
+          <span className="sr-only">일정 예약 비밀번호</span>
         </label>
         <input
           id="mentoring-password"
