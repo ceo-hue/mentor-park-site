@@ -9,7 +9,7 @@ const INPUT = "w-full rounded-xl border border-ink/15 bg-white px-3.5 py-2.5 tex
 const PRIMARY = `rounded-full bg-gradient-to-r from-[#3a74e0] to-[#5a63e6] px-6 py-2.5 text-white disabled:opacity-50 ${T.strong}`;
 
 function Message({ state }: { state: CompanyState }) {
-  if (state.error) return <p role="alert" className={`${T.small} text-[#b33d3d]`}>{state.error}</p>;
+  if (state.error) return <p role="alert" className={`rounded-xl bg-[#fdecec] px-3.5 py-2.5 ${T.small} font-semibold text-[#b33d3d]`}>{state.error}</p>;
   if (state.message) return <p role="status" className={`rounded-xl bg-[#e7f6ee] px-3.5 py-2.5 ${T.small} text-[#1d6a45]`}>{state.message}</p>;
   return null;
 }

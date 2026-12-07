@@ -27,10 +27,11 @@ export async function requestCompanyLink(_prev: CompanyState, form: FormData): P
   if (!mailEnabled()) return { error: "지금은 메일을 보낼 수 없습니다. 담당 멘토에게 문의해 주세요." };
   const store = getStore();
   if (!store) return { error: "지금은 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요." };
-  const done: CompanyState = { ok: true, message: `${email} 주소가 멘토링에 참여한 주소라면 로그인 링크를 보냈습니다. 메일함(스팸함 포함)을 확인해 주세요.` };
+  const done: CompanyState = { ok: true, message: `${email} 주소로 로그인 링크를 보냈습니다. 메일함(스팸함 포함)을 확인해 주세요.` };
   try {
+    // 명단·예약·그룹 신청·고객관리 어디에도 없는 주소는 보내지 않고 바로 알린다
     const known = await knownCompany(store, email);
-    if (!known) return done;
+    if (!known) return { error: "멘토링에 등록된 이메일이 아닙니다. 멘토에게 멘토링을 먼저 신청하신 후, 멘토링이 진행되면 이용 가능합니다. 신청할 때 적은 이메일이 맞는지도 확인해 주세요." };
     // 같은 주소로 2분 안에 다시 보내지 않는다 (PMF 링크와 같은 기록 표, 앞에 company: 를 붙인다)
     if (!(await store.allowPmfLink(`company:${email}`, 120))) return { ok: true, message: "방금 링크를 보냈습니다. 2분 뒤에 다시 요청할 수 있습니다." };
     const saved = await store.getCompany(email).catch(ifMissing(null));
