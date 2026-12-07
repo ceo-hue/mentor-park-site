@@ -112,10 +112,11 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
   }
 
   // 고객 목록 ↔ 영업 보드: 필터 줄 맨 앞에 둔다 (필터 칩과 같은 높이)
+  // 휴대폰에서는 한 줄을 다 쓰는 두 칸 버튼이 되어 엄지로 누르기 쉽다
   const viewToggle = (
-    <div role="tablist" aria-label="고객 관리 화면" className="flex shrink-0 rounded-full bg-sky-1 p-1">
+    <div role="tablist" aria-label="고객 관리 화면" className="grid shrink-0 grid-cols-2 rounded-full bg-sky-1 p-1 sm:flex">
       {([["contacts", `고객 목록 ${contacts.length}`], ["deals", `영업 보드 ${deals.filter((d) => d.stage !== "lost").length}`]] as const).map(([id, label]) => (
-        <button key={id} type="button" role="tab" aria-selected={screen === id} onClick={() => setScreen(id)} className={`min-h-7 rounded-full px-3.5 text-xs font-black tabular-nums ${screen === id ? "holo text-planet-ink shadow-sm" : "text-mute hover:text-ink"}`}>
+        <button key={id} type="button" role="tab" aria-selected={screen === id} onClick={() => setScreen(id)} className={`min-h-9 rounded-full px-3.5 text-xs font-black tabular-nums sm:min-h-7 ${screen === id ? "holo text-planet-ink shadow-sm" : "text-mute hover:text-ink"}`}>
           {label}
         </button>
       ))}
@@ -135,7 +136,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
 
       {screen === "deals" && (
         <>
-          <div className="flex flex-wrap items-center gap-1.5">{viewToggle}</div>
+          <div className="grid sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">{viewToggle}</div>
           <DealBoard mentor={mentor} deals={deals} contacts={contacts} offers={offers} projects={projects} today={today} editing={dealEdit} onEdit={setDealEdit} onOpenContact={(key) => setOpen(key)} />
         </>
       )}
@@ -149,9 +150,11 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      {/* 휴대폰: 화면 전환 → 필터 칩(옆으로 밀기 한 줄) → 검색 순서로 쌓는다. PC: 한 줄로 흐른다 */}
+      <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
         {viewToggle}
-        <span aria-hidden="true" className="mx-1 h-5 w-px bg-ink/15" />
+        <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-ink/15 sm:block" />
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none] sm:contents [&>*]:shrink-0">
         {(["all", "pre", "company", "org"] as const).map((k) => (
           <button key={k} type="button" onClick={() => pickKind(k)} aria-pressed={kind === k} aria-expanded={k === "all" ? undefined : kind === k && tagsOpen} className={chipBtn(kind === k)}>
             {k === "all" ? "전체" : CONTACT_KIND_LABEL[k]} <span className="tabular-nums opacity-70">{count(k)}</span>
@@ -166,7 +169,8 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
             #{tag} <span aria-hidden="true">×</span>
           </button>
         )}
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·기관·특징·태그 검색" aria-label="고객 검색" className="ml-auto min-h-9 w-full rounded-full border border-ink/15 bg-white px-3.5 text-sm outline-none focus:border-planet-ink sm:w-64" />
+        </div>
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·기관·특징·태그 검색" aria-label="고객 검색" className="ml-auto min-h-10 w-full sm:min-h-9 rounded-full border border-ink/15 bg-white px-3.5 text-sm outline-none focus:border-planet-ink sm:w-64" />
       </div>
       {kind !== "all" && tagsOpen && (
         <div className="rounded-2xl border border-ink/10 bg-white p-3">
@@ -430,8 +434,8 @@ function Timeline({ mentor, c }: { mentor: string; c: Contact }) {
         <Hidden mentor={mentor} c={c} />
         <div className="flex flex-wrap gap-1.5">
           <input name="at" type="date" defaultValue={todayKst()} required aria-label="기록 날짜" className="min-h-9 rounded-lg border border-ink/15 bg-white px-2 text-sm" />
-          <input name="text" value={text} onChange={(e) => setText(e.target.value)} required maxLength={1000} placeholder="미팅·통화 내용, 소개받은 곳, 성과 등" aria-label="기록 내용" className="min-h-9 min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-3 text-sm outline-none focus:border-planet-ink" />
-          <button type="submit" disabled={pending || !text.trim()} className="min-h-9 rounded-lg bg-ink px-3 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-50">{pending ? "저장 중…" : "기록 남기기"}</button>
+          <input name="text" value={text} onChange={(e) => setText(e.target.value)} required maxLength={1000} placeholder="미팅·통화 내용, 소개받은 곳, 성과 등" aria-label="기록 내용" className="order-first min-h-10 min-w-0 flex-1 basis-full rounded-lg sm:order-none sm:min-h-9 sm:basis-0 border border-ink/15 bg-white px-3 text-sm outline-none focus:border-planet-ink" />
+          <button type="submit" disabled={pending || !text.trim()} className="min-h-10 flex-1 rounded-lg bg-ink px-3 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-50 sm:min-h-9 sm:flex-none">{pending ? "저장 중…" : "기록 남기기"}</button>
         </div>
         {state.error && <p role="alert" className="text-xs font-semibold text-[#9a3030]">{state.error}</p>}
       </form>

@@ -113,7 +113,7 @@ export function FollowUpBox({ mentor, c, today }: { mentor: string; c: Contact; 
       </div>
       <div className="flex flex-wrap gap-1.5">
         <input name="next_at" type="date" value={day} min={today} onChange={(e) => setDay(e.target.value)} aria-label="다음 연락 날짜" className="min-h-9 rounded-lg border border-ink/15 bg-white px-2 text-sm" />
-        <input name="next_text" defaultValue={c.nextText} maxLength={200} placeholder="할 일 · 예: 내년 사업 계획 문의, 견적서 보내기" aria-label="다음 연락 할 일" className="min-h-9 min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-3 text-sm outline-none focus:border-planet-ink" />
+        <input name="next_text" defaultValue={c.nextText} maxLength={200} placeholder="할 일 · 예: 내년 사업 계획 문의, 견적서 보내기" aria-label="다음 연락 할 일" className="min-h-10 min-w-0 flex-1 basis-full rounded-lg sm:min-h-9 sm:basis-0 border border-ink/15 bg-white px-3 text-sm outline-none focus:border-planet-ink" />
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <button type="submit" disabled={saving || !day} className="min-h-9 rounded-lg bg-ink px-3 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-50">{saving ? "저장 중…" : "다음 연락 저장"}</button>
