@@ -12,6 +12,7 @@ import type { FormState } from "@/lib/mentoring/form";
 import { MeetingModeCheckboxes } from "./MeetingModeCheckboxes";
 import { BookingCard, ProposalCard } from "./BookingActions";
 import { byPersonalTime, type PersonalEvent } from "@/lib/mentoring/personal";
+import type { ProfileRecord } from "@/lib/mentoring/profileData";
 import { PersonalDay, PersonalStrip, PersonalUpcoming } from "./PersonalSchedule";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -38,6 +39,8 @@ type AvailabilityCalendarProps = {
   followUps?: FollowUp[];
   /** 개인 일정 (표가 아직 없으면 null) */
   personal?: PersonalEvent[] | null;
+  /** 프로필 활동 이력 (개인 일정 '이력에 올리기'에서 이미 있는지 본다) */
+  records?: { mentoring: ProfileRecord[]; lecture: ProfileRecord[] };
 };
 
 /** 예약 관리 카드에 열어 둔 예약·역제안 */
@@ -53,6 +56,7 @@ const lookOf = (projects: Project[], id: string | null | undefined): SheetLook =
 };
 /** 멘토 전용 전체 보기: 모든 프로젝트의 시간과 예약을 한 달력에 (편성은 프로젝트 시트에서) */
 const OVERVIEW: SheetLook = { id: "", name: "전체 보기", tone: SCHEDULE_TONE };
+const NO_RECORDS = { mentoring: [], lecture: [] };
 /** 개인 일정 시트: 멘토링 밖의 강의·중요한 일정 (멘토만 본다) */
 const PERSONAL_ID = "personal";
 const PERSONAL_TONE: SheetTone = { solid: "bg-[#283247]", soft: "bg-[#eceef3]", text: "text-[#283247]", line: "border-t-[#283247]", ring: "border-[#283247]", hex: "#283247" };
@@ -62,7 +66,7 @@ const modeName = (x: { in_person?: boolean; remote?: boolean } | null | undefine
 
 type SlotEdit = Pick<AvailabilityChange, "hour" | "after">;
 
-export function AvailabilityCalendar({ projects, activeProject, mentor, name, today, requestedMonth, requestedDate, visible, availability, bookings, proposals, defaults, requestedBooking, requestedProposal, followUps = [], personal = [] }: AvailabilityCalendarProps) {
+export function AvailabilityCalendar({ projects, activeProject, mentor, name, today, requestedMonth, requestedDate, visible, availability, bookings, proposals, defaults, requestedBooking, requestedProposal, followUps = [], personal = [], records = NO_RECORDS }: AvailabilityCalendarProps) {
   const editable = projects.filter((x) => x.status === "active");
   const [year, currentMonth] = today.split("-").map(Number);
   const thisMonth = today.slice(0, 7);
@@ -460,7 +464,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
             </div>
             {personalSheet ? (
               selected ? (
-                <PersonalDay key={selected} mentor={mentor} date={selected} events={personalByDate.get(selected) ?? []} missing={personal === null} />
+                <PersonalDay key={selected} mentor={mentor} date={selected} events={personalByDate.get(selected) ?? []} missing={personal === null} records={records} />
               ) : (
                 <PersonalUpcoming events={[...(personal ?? [])].sort(byPersonalTime)} today={today} missing={personal === null} onPick={choose} />
               )

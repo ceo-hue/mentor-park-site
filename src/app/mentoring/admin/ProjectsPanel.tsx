@@ -15,9 +15,14 @@ import { InvitePanel } from "./InvitePanel";
 import { ProjectEditor } from "./ProjectEditor";
 import { mailEnabled } from "@/lib/mentoring/mail";
 import { findMentor } from "@/content/mentors";
+import type { ProfileRecord } from "@/lib/mentoring/profileData";
+import { recordMonth } from "@/lib/mentoring/records";
+import { RecordButton } from "./RecordButton";
+
+type Records = { mentoring: ProfileRecord[]; lecture: ProfileRecord[] };
 
 /** 프로젝트별 팀 진행 현황: 팀마다 회차를 칸으로 보여 주고, 멘토가 진행 완료를 체크한다 */
-export function ProjectsPanel({ mentor, mentorName, projects, bookings, groupSignups }: { mentor: string; mentorName: string; projects: Project[]; bookings: Booking[]; groupSignups: GroupSignup[] }) {
+export function ProjectsPanel({ mentor, mentorName, projects, bookings, groupSignups, records }: { mentor: string; mentorName: string; projects: Project[]; bookings: Booking[]; groupSignups: GroupSignup[]; records: Records }) {
   return (
     <section id="projects" aria-labelledby="projects-heading" className="scroll-mt-24">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -33,7 +38,7 @@ export function ProjectsPanel({ mentor, mentorName, projects, bookings, groupSig
       ) : (
         <div className="mt-3 grid gap-3">
           {projects.map((x) => (
-            <ProjectCard key={x.id} project={x} mentorName={mentorName} bookings={bookings.filter((b) => b.project === x.id)} signups={groupSignups.filter((s) => s.project === x.id && s.status === "confirmed")} />
+            <ProjectCard key={x.id} project={x} mentorName={mentorName} records={records} bookings={bookings.filter((b) => b.project === x.id)} signups={groupSignups.filter((s) => s.project === x.id && s.status === "confirmed")} />
           ))}
         </div>
       )}
@@ -41,7 +46,7 @@ export function ProjectsPanel({ mentor, mentorName, projects, bookings, groupSig
   );
 }
 
-function ProjectCard({ project, mentorName, bookings, signups }: { project: Project; mentorName: string; bookings: Booking[]; signups: GroupSignup[] }) {
+function ProjectCard({ project, mentorName, records, bookings, signups }: { project: Project; mentorName: string; records: Records; bookings: Booking[]; signups: GroupSignup[] }) {
   const tone = projectTone(project.color);
   const done = project.status === "completed";
   const participants = projectParticipants(project, bookings);
@@ -79,6 +84,9 @@ function ProjectCard({ project, mentorName, bookings, signups }: { project: Proj
   const barDone = oneOnOne ? finished : signups.length;
   const barTotal = oneOnOne ? total : groupCap;
   const barPercent = barTotal ? Math.round((barDone / barTotal) * 100) : 0;
+  // 프로필 '기관 멘토링 이력'에 올릴 때 미리 채울 값: 시작한 달 · 담당자 기관 · 프로젝트 이름
+  const startedOn = [...(project.plan ?? []).map((p) => p.from ?? ""), ...bookings.map((b) => b.date)].filter(Boolean).sort()[0] ?? project.created_at.slice(0, 10);
+  const recordDraft = { date: recordMonth(startedOn), org: managers.find((m) => m.org)?.org ?? "", program: project.name, role: "멘토" };
 
   return (
     <details className={`motion-surface group/project overflow-hidden border-t-4 ${tone.line}`}>
@@ -112,9 +120,12 @@ function ProjectCard({ project, mentorName, bookings, signups }: { project: Proj
       <div className="border-t border-ink/10 bg-white/60 p-4 sm:px-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-sm font-black">{oneOnOne ? "참가자 · 회차 진행" : "그룹 멘토링"}</h3>
+          <span className="flex flex-wrap items-center justify-end gap-2">
+          <RecordButton mentor={project.mentor} kind="mentoring" draft={recordDraft} records={records} />
           <PendingButton action={setProjectStatus} fields={{ id: project.id, status: done ? "active" : "completed" }} pendingText="저장 중…" className={`rounded-full px-4 py-2 text-xs font-bold disabled:opacity-60 ${done ? "border border-ink/15 bg-white text-mute hover:text-ink" : "bg-ink text-white hover:bg-planet-ink"}`}>
             {done ? "다시 진행" : "프로젝트 완료"}
           </PendingButton>
+          </span>
         </div>
         {oneOnOne &&
           (participants.length === 0 ? (

@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { findMentor } from "@/content/mentors";
 import { canManageMentor } from "@/lib/mentoring/auth";
-import { cleanProfile } from "@/lib/mentoring/profileData";
+import { cleanProfile, profileOf } from "@/lib/mentoring/profileData";
+import { sameRecord, type RecordDraft, type RecordKind } from "@/lib/mentoring/records";
 import { getStore, mentorsReady, missingTable } from "@/lib/mentoring/store";
 
 /** 관리 화면 '프로필' 탭: 프로필 글과 사진 저장 */
@@ -53,4 +54,27 @@ export async function saveMentorPhoto(mentor: string, photo: string | null): Pro
   const store = getStore();
   if (!store) return TRY_AGAIN;
   return run(mentor, () => store.saveProfilePhoto(mentor, photo));
+}
+
+/**
+ * 프로젝트·개인 일정에서 '이력에 올리기': 프로필의 기관 멘토링 이력 또는 강의 이력에 한 줄을 더한다.
+ * 프로필 탭에서 고친 다른 내용은 그대로 둔다. 같은 기관·프로그램·날짜가 이미 있으면 더하지 않는다.
+ */
+export async function addProfileRecord(mentor: string, kind: RecordKind, draft: RecordDraft): Promise<ProfileResult> {
+  if (kind !== "mentoring" && kind !== "lecture") return { error: "이력 종류를 골라 주세요." };
+  const one = cleanProfile({ records: { [kind]: [draft] } }).records[kind][0];
+  if (!one) return { error: "기관과 프로그램 이름을 적어 주세요." };
+  if (!one.date) return { error: "날짜를 적어 주세요. (예: 2026.11)" };
+  const base = findMentor(mentor);
+  if (!base || !(await canManageMentor(mentor))) return DENIED;
+  const store = getStore();
+  if (!store) return TRY_AGAIN;
+  return run(mentor, async () => {
+    // 저장된 최신 프로필에 더한다 (다른 서버가 바꾼 내용을 덮지 않게 먼저 다시 읽는다)
+    await mentorsReady(true);
+    const data = profileOf(findMentor(mentor) ?? base);
+    if (data.records[kind].some((r) => sameRecord(r, one))) return;
+    data.records[kind] = [one, ...data.records[kind]];
+    await store.saveProfile(mentor, cleanProfile(data));
+  });
 }

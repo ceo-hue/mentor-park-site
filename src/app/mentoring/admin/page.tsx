@@ -177,9 +177,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           requestedProposal={sp.proposal}
           followUps={followUps}
           personal={personal}
+          records={view === "schedule" ? profileOf(mentor).records : undefined}
         />
         {view === "inquiries" && <MentoringInquiries key={`inquiries-${mentor.slug}`} inquiries={inquiries} />}
-        {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} groupSignups={groupSignups} />}
+        {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} groupSignups={groupSignups} records={profileOf(mentor).records} />}
         {view === "contacts" && <ContactsPanel
             key={`contacts-${mentor.slug}`}
             mentor={mentor.slug}

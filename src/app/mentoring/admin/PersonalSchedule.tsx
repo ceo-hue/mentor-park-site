@@ -4,6 +4,11 @@ import { useActionState, useState, useTransition } from "react";
 import { dateLabel } from "@/lib/mentoring/config";
 import { PERSONAL_KINDS, personalKindOf, personalTimeLabel, type PersonalEvent, type PersonalKind } from "@/lib/mentoring/personal";
 import { deletePersonalEvent, savePersonalEvent, type PersonalResult } from "./personal-actions";
+import type { ProfileRecord } from "@/lib/mentoring/profileData";
+import { recordMonth } from "@/lib/mentoring/records";
+import { RecordButton } from "./RecordButton";
+
+type Records = { mentoring: ProfileRecord[]; lecture: ProfileRecord[] };
 
 const input = "min-h-10 w-full min-w-0 rounded-lg border border-ink/15 bg-white px-3 text-sm outline-none focus:border-planet-ink";
 const MISSING = "개인 일정 표가 아직 없습니다. 데이터베이스에 supabase/mentor_personal_events.sql을 실행하면 쓸 수 있습니다.";
@@ -76,7 +81,7 @@ export function PersonalUpcoming({ events, today, missing, onPick }: { events: P
 }
 
 /** 개인 일정 시트 · 하루: 그날 일정 목록과 넣기·고치기·지우기 */
-export function PersonalDay({ mentor, date, events, missing }: { mentor: string; date: string; events: PersonalEvent[]; missing: boolean }) {
+export function PersonalDay({ mentor, date, events, missing, records }: { mentor: string; date: string; events: PersonalEvent[]; missing: boolean; records: Records }) {
   // 고치는 중인 일정 id ('new' = 새로 넣기)
   const [editing, setEditing] = useState<string | null>(events.length ? null : "new");
   const [removing, startRemoving] = useTransition();
@@ -104,12 +109,24 @@ export function PersonalDay({ mentor, date, events, missing }: { mentor: string;
                 <PersonalForm mentor={mentor} date={date} event={e} onDone={() => setEditing(null)} />
               </li>
             ) : (
-              <li key={e.id} className="flex items-start gap-2 px-3 py-2.5">
-                <EventLine e={e} />
-                <span className="flex shrink-0 gap-1">
-                  <button type="button" onClick={() => setEditing(e.id)} className="min-h-9 rounded-lg border border-ink/15 bg-white px-2.5 text-xs font-bold text-planet-ink hover:border-planet-ink">고치기</button>
-                  <button type="button" disabled={removing} onClick={() => remove(e)} className="min-h-9 rounded-lg px-2 text-xs font-bold text-mute hover:text-[#b33d3d] disabled:opacity-50">지우기</button>
-                </span>
+              <li key={e.id} className="px-3 py-2.5">
+                <div className="flex items-start gap-2">
+                  <EventLine e={e} />
+                  <span className="flex shrink-0 gap-1">
+                    <button type="button" onClick={() => setEditing(e.id)} className="min-h-9 rounded-lg border border-ink/15 bg-white px-2.5 text-xs font-bold text-planet-ink hover:border-planet-ink">고치기</button>
+                    <button type="button" disabled={removing} onClick={() => remove(e)} className="min-h-9 rounded-lg px-2 text-xs font-bold text-mute hover:text-[#b33d3d] disabled:opacity-50">지우기</button>
+                  </span>
+                </div>
+                {/* 강의·외부 멘토링은 프로필 활동 이력에 올릴 수 있다 */}
+                <div className="mt-1.5 sm:pl-[6.25rem]">
+                  <RecordButton
+                    mentor={mentor}
+                    kind={e.kind === "lecture" ? "lecture" : "mentoring"}
+                    chooseKind
+                    records={records}
+                    draft={{ date: recordMonth(e.date), org: "", program: e.title, role: e.kind === "lecture" ? "강사" : "멘토" }}
+                  />
+                </div>
               </li>
             ),
           )}
