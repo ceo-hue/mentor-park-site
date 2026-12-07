@@ -129,7 +129,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Prom
           <div className="flex items-baseline gap-2"><Tag>LOGIN</Tag><span className={`${T.small} text-mute`}>기업 화면</span></div>
           <h1 className="mt-2 text-xl font-bold">기업 화면 로그인</h1>
           <div className="mt-3 h-1 w-9 rounded-full bg-gradient-to-r from-[#3a74e0] to-[#5a63e6]" />
-          <p className={`mt-4 ${T.body} text-mute`}>현재 진행 중인 멘토링 현황이 궁금하다면 신청한 이메일을 적어 로그인 링크를 받아 보세요. 현재 진행 중인 멘토링 현황과 자료를 받아 볼 수 있습니다. 별도의 비밀번호는 없습니다.</p>
+          <p className={`mt-4 ${T.body} text-mute`}>현재 진행 중인 멘토링 현황이 궁금하다면 신청한 이메일을 적어 로그인 링크를 받아 보세요. 멘토링 현황과 자료를 확인할 수 있습니다. 별도의 비밀번호는 없습니다.</p>
           {expired && <p role="alert" className={`mt-3 rounded-xl bg-[#fdecec] px-3.5 py-2.5 ${T.small} text-[#9a3030]`}>링크가 만료되었거나 올바르지 않습니다. 새 링크를 받아 주세요.</p>}
           {store ? <CompanyLinkForm /> : <p className={`mt-4 ${T.small} text-mute`}>지금은 준비 중입니다.</p>}
         </section>
