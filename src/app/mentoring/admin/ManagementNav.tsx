@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 
 const menus = [
@@ -15,11 +16,11 @@ const menus = [
 
 export type ManagementView = (typeof menus)[number][0];
 
-export function ManagementNav({ view, mentor, pending, inquiries = 0, scheduledMail = 0 }: { view: ManagementView; mentor: string; pending: number; inquiries?: number; scheduledMail?: number }) {
+export function ManagementNav({ view, mentor, pending, inquiries = 0, scheduledMail = 0, end }: { view: ManagementView; mentor: string; pending: number; inquiries?: number; scheduledMail?: number; /** 메뉴 줄 맨 끝 (로그아웃) */ end?: ReactNode }) {
   const search = useSearchParams();
 
   return (
-    <nav aria-label="멘토링 관리 메뉴" className="mt-5 flex flex-wrap gap-1 border-b border-ink/10 pb-2 sm:gap-2">
+    <nav aria-label="멘토링 관리 메뉴" className="mt-5 flex flex-wrap items-center gap-1 border-b border-ink/10 pb-2 sm:gap-2">
       {menus.map(([id, label]) => {
         const params = new URLSearchParams(search.toString());
         params.set("mentor", mentor);
@@ -53,6 +54,7 @@ export function ManagementNav({ view, mentor, pending, inquiries = 0, scheduledM
           </Link>
         );
       })}
+      {end && <div className="ml-auto">{end}</div>}
     </nav>
   );
 }

@@ -127,17 +127,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   return (
     <Shell>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="motion-kicker">{access.role === "mentor" ? `${mentor.name} 멘토` : "관리자"}</p>
-          <h1 className="motion-heading mt-1">
-            <span className="title-gradient">멘토링 관리</span>
-          </h1>
-        </div>
-        <form action={managementLogout}>
-          <button className="rounded-full border border-ink/15 bg-white px-4 py-2 text-sm font-bold text-mute hover:text-ink">로그아웃</button>
-        </form>
-      </div>
+      <h1 className="motion-heading">
+        <span className="title-gradient">{mentor.name} 멘토 관리페이지</span>
+      </h1>
 
       {/* 멘토 선택 */}
       {access.role === "admin" && <nav className="mt-5 flex flex-wrap gap-2" aria-label="관리할 멘토">
@@ -157,7 +149,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         })}
       </nav>}
 
-      <ManagementNav view={view} mentor={mentor.slug} pending={pending.length + openProposals.length + toNotify + followUps.length} inquiries={newInquiries} scheduledMail={mailQueue?.filter((q) => q.status === "scheduled").length ?? 0} />
+      <ManagementNav
+        view={view}
+        mentor={mentor.slug}
+        pending={pending.length + openProposals.length + toNotify + followUps.length}
+        inquiries={newInquiries}
+        scheduledMail={mailQueue?.filter((q) => q.status === "scheduled").length ?? 0}
+        end={
+          <form action={managementLogout}>
+            <button className="min-h-9 rounded-full border border-ink/15 bg-white px-3.5 text-sm font-bold text-mute hover:text-ink">로그아웃</button>
+          </form>
+        }
+      />
       <div className="mt-5 sm:mt-6">
         <AvailabilityCalendar
           key={`availability-${mentor.slug}`}
