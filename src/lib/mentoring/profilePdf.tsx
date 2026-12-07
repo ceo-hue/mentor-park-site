@@ -3,6 +3,7 @@ import path from "node:path";
 import { Document, Font, Image, Link, Page, Path, StyleSheet, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import type { Mentor } from "@/content/mentors";
 import { specialties } from "@/content/site";
+import { getStore } from "./store";
 
 /**
  * 멘토 프로필 PDF (A4). 기관이 기안에 붙일 수 있게 프로필 페이지 내용을 문서 모양으로 다시 짠다.
@@ -362,6 +363,24 @@ export async function renderProfilePdf(m: Mentor, opts: { storedPhoto: string | 
   registerFonts();
   const photo = await photoOf(m, opts.storedPhoto);
   return renderToBuffer(<ProfileDocument m={m} photo={photo} site={opts.site} issued={today()} />);
+}
+
+/**
+ * 저장된 사진까지 불러와 PDF를 만든다. 고객 메일을 여러 통 보낼 때 매번 새로 그리지 않도록 1분 동안 같은 파일을 쓴다.
+ */
+const recent = new Map<string, { at: number; pdf: Promise<Buffer> }>();
+export function profilePdfOf(m: Mentor, site: string): Promise<Buffer> {
+  const key = `${m.slug}|${site}`;
+  const hit = recent.get(key);
+  if (hit && Date.now() - hit.at < 60_000) return hit.pdf;
+  const pdf = (async () => {
+    const store = getStore();
+    const storedPhoto = store ? await store.getProfilePhoto(m.slug).catch(() => null) : null;
+    return renderProfilePdf(m, { storedPhoto, site });
+  })();
+  pdf.catch(() => recent.delete(key));
+  recent.set(key, { at: Date.now(), pdf });
+  return pdf;
 }
 
 /** 내려받기 파일 이름: "박용근_멘토프로필.pdf" */

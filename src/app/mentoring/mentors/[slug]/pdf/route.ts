@@ -1,7 +1,7 @@
 import { findMentor } from "@/content/mentors";
-import { getStore, mentorsReady } from "@/lib/mentoring/store";
+import { mentorsReady } from "@/lib/mentoring/store";
 import { site } from "@/lib/mentoring/mails/layout";
-import { profilePdfName, renderProfilePdf } from "@/lib/mentoring/profilePdf";
+import { profilePdfName, profilePdfOf } from "@/lib/mentoring/profilePdf";
 
 /**
  * 멘토 프로필 PDF. 프로필 페이지와 같은 내용이라 누구나 받을 수 있다.
@@ -14,9 +14,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   await mentorsReady();
   const m = findMentor((await params).slug);
   if (!m) return new Response("Not found", { status: 404 });
-  const store = getStore();
-  const storedPhoto = store ? await store.getProfilePhoto(m.slug).catch(() => null) : null;
-  const pdf = await renderProfilePdf(m, { storedPhoto, site: site() });
+  const pdf = await profilePdfOf(m, site());
   const name = profilePdfName(m);
   const mode = new URL(request.url).searchParams.get("download") ? "attachment" : "inline";
   return new Response(new Uint8Array(pdf), {

@@ -85,9 +85,17 @@ export default async function MentorProfilePage({
 
       {/* 멘토 프로필 */}
       <section className="motion-surface overflow-hidden">
-        <div className="holo relative flex h-24 items-end overflow-hidden px-6 pb-3 md:h-28 md:px-8" aria-hidden="true">
-          <span className="font-display text-[clamp(3.25rem,8vw,5.5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">PROFILE</span>
-          <span className="dots absolute inset-0 opacity-40" />
+        <div className="holo relative flex h-24 items-end justify-between gap-3 overflow-hidden px-6 pb-3 md:h-28 md:px-8">
+          <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />
+          <span aria-hidden="true" className="relative font-display text-[clamp(3.25rem,8vw,5.5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">PROFILE</span>
+          {/* 기관 기안용: 지금 프로필 내용으로 바로 만든 A4 PDF */}
+          <a
+            href={`/mentoring/mentors/${m.slug}/pdf?download=1`}
+            download
+            className="relative mb-1 inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-planet-ink px-4 text-sm font-bold text-white shadow-md hover:brightness-110"
+          >
+            <span aria-hidden="true">↓</span> 프로필 PDF
+          </a>
         </div>
         <div className="grid gap-6 p-6 md:grid-cols-[9rem_1.1fr_1fr] md:items-center md:p-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}

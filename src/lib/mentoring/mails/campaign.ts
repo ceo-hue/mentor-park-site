@@ -70,7 +70,11 @@ export async function buildCampaign(
       </tr></table>
       ${sectionLabel("전문 분야")}${spec}
       ${sectionLabel("주요 경력")}${card(careerRows, { tone: "white" })}
-      ${button(`${links.site}/mentoring/mentors/${m.slug}`, "프로필 전체 보기")}`;
+      ${hint("기안에 쓰실 수 있게 프로필 PDF를 첨부했습니다. 아래 버튼으로도 최신 프로필 PDF를 받으실 수 있습니다.")}
+      ${buttonPair([`${links.site}/mentoring/mentors/${m.slug}`, "프로필 전체 보기"], [`${links.site}/mentoring/mentors/${m.slug}/pdf?download=1`, "프로필 PDF 받기"])}`;
+    // 기관 기안용 프로필 PDF (지금 프로필 내용으로 만든다)
+    const { profilePdfName, profilePdfOf } = await import("../profilePdf");
+    attachments.push({ filename: profilePdfName(m), content: await profilePdfOf(m, links.site) });
   } else if (input.kind === "proposal") {
     const { dayLabel } = await import("../offer");
     const d = doc?.offer.data;
