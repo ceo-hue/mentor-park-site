@@ -46,7 +46,7 @@ function ProjectCard({ project, mentorName, records, bookings, signups }: { proj
   const tone = projectTone(project.color);
   const done = project.status === "completed";
   const participants = projectParticipants(project, bookings);
-  const bookedByEmail = new Map(participants.map((person) => [person.email, person.rounds.length]));
+  const roundsByEmail = new Map(participants.map((person) => [person.email, person.rounds.map((round) => round.session_no ?? 0).filter(Boolean)]));
   const total = participants.length * project.sessions;
   const finished = participants.reduce((count, person) => count + person.rounds.filter((round) => round.session_done).length, 0);
   const ready = mailEnabled();
@@ -179,7 +179,7 @@ function ProjectCard({ project, mentorName, records, bookings, signups }: { proj
                         projectName={project.name}
                         sessions={project.sessions}
                         path={sheet}
-                        people={project.roster.map((r) => ({ name: r.name, email: r.email, booked: bookedByEmail.get(teamKey(r.email)) ?? 0 }))}
+                        people={project.roster.map((r) => ({ name: r.name, email: r.email, rounds: roundsByEmail.get(teamKey(r.email)) ?? [] }))}
                         mentorEmail={mentorEmail}
                         mailReady={ready}
                       />

@@ -12,10 +12,31 @@ import { findMentor } from "@/content/mentors";
 import { str } from "@/lib/mentoring/form";
 import { siteUrl } from "@/lib/mentoring/site";
 import { mailPasswordOf } from "./action-helpers";
+import type { Project } from "@/lib/mentoring/config";
 
 /** 멘토 관리: 명단 참가자에게 신청 안내 메일 */
 
 export type InviteState = { error?: string; sent?: string[]; failed?: string[]; test?: boolean; scheduled?: string };
+
+/** 메일의 회차 카드: 운영 계획이 있으면 그대로, 없으면 회차 수만큼 '1:1 멘토링' */
+function sessionCards(project: Project) {
+  const md = (d: string) => `${Number(d.slice(5, 7))}. ${Number(d.slice(8))}.`;
+  const plan = [...(project.plan ?? [])].sort((a, b) => a.no - b.no);
+  return plan.length
+    ? plan.map((p) => ({
+        no: p.no,
+        mode: p.mode,
+        title: p.title,
+        period: p.from && p.until ? (p.from === p.until ? md(p.from) : `${md(p.from)} ~ ${md(p.until)}`) : p.until ? `${md(p.until)}까지` : p.from ? `${md(p.from)}부터` : "",
+      }))
+    : Array.from({ length: project.sessions }, (_, i) => ({ no: i + 1, mode: "in_person" as const, title: "1:1 멘토링", period: "" }));
+}
+
+/** 회차 시작 안내: 2회차부터 프로젝트 회차 수까지만. 아니면 처음 안내(전체 회차) */
+function roundOf(form: FormData, sessions: number) {
+  const n = Number(form.get("round"));
+  return Number.isInteger(n) && n >= 2 && n <= sessions ? n : undefined;
+}
 
 /** 멘토 관리: 명단 참가자에게 신청 안내 메일 (링크·QR·비밀번호). test면 멘토 본인에게 한 통만 */
 export async function sendInvites(_prev: InviteState, form: FormData): Promise<InviteState> {
@@ -38,25 +59,17 @@ export async function sendInvites(_prev: InviteState, form: FormData): Promise<I
   const when = test ? { at: null } : parseSendAt(form.get("send_at"));
   if (when.error) return { error: when.error };
   const batch = randomUUID();
+  const round = roundOf(form, project.sessions);
 
   const url = `${await siteUrl()}${mentorSheetPath(mentor.slug, `p-${project.id}`)}`;
   const qr = await QRCode.toBuffer(url, { width: 480, margin: 2, color: { dark: "#0a0f1c", light: "#ffffff" } });
-  const md = (d: string) => `${Number(d.slice(5, 7))}. ${Number(d.slice(8))}.`;
-  const plan = [...(project.plan ?? [])].sort((a, b) => a.no - b.no);
-  const sessions = plan.length
-    ? plan.map((p) => ({
-        no: p.no,
-        mode: p.mode,
-        title: p.title,
-        period: p.from && p.until ? (p.from === p.until ? md(p.from) : `${md(p.from)} ~ ${md(p.until)}`) : p.until ? `${md(p.until)}까지` : p.from ? `${md(p.from)}부터` : "",
-      }))
-    : Array.from({ length: project.sessions }, (_, i) => ({ no: i + 1, mode: "in_person" as const, title: "1:1 멘토링", period: "" }));
+  const sessions = sessionCards(project);
 
   const targets = test ? [{ ...project.roster[picked[0]], email: mentor.email }] : picked.map((i) => project.roster![i]);
   const sent: string[] = [];
   const failed: string[] = [];
   for (const r of targets) {
-    const hold = when.at ? { mentor: mentor.slug, source: "invite" as const, label: `${r.name} · ${project.name}`, sendAt: when.at, batch } : null;
+    const hold = when.at ? { mentor: mentor.slug, source: "invite" as const, label: `${r.name} · ${project.name}${round ? ` ${round}회차` : ""}`, sendAt: when.at, batch } : null;
     const ok = await maybeSchedule(hold, () => mailInvite({
       mentor: mentor.slug,
       to: r.email,
@@ -70,6 +83,7 @@ export async function sendInvites(_prev: InviteState, form: FormData): Promise<I
       password,
       qr,
       instant: project.instant !== false,
+      round,
     }));
     (ok ? sent : failed).push(test ? `${r.name}(테스트 → ${mentor.email})` : r.name);
   }
@@ -89,24 +103,18 @@ export async function previewInvite(_prev: { html?: string; error?: string }, fo
   const person = project.roster[Number(form.getAll("to")[0] ?? 0)] ?? project.roster[0];
   const url = `${await siteUrl()}${mentorSheetPath(mentor.slug, `p-${project.id}`)}`;
   const qr = await QRCode.toBuffer(url, { width: 480, margin: 2, color: { dark: "#0a0f1c", light: "#ffffff" } });
-  const md = (d: string) => `${Number(d.slice(5, 7))}. ${Number(d.slice(8))}.`;
-  const plan = [...(project.plan ?? [])].sort((a, b) => a.no - b.no);
   const mail = buildInvite({
     mentor: mentor.slug,
     to: person.email,
     name: person.name,
     projectName: project.name,
     intro: project.intro ?? "",
-    sessions: plan.map((p) => ({
-      no: p.no,
-      mode: p.mode,
-      title: p.title,
-      period: p.from && p.until ? (p.from === p.until ? md(p.from) : `${md(p.from)} ~ ${md(p.until)}`) : p.until ? `${md(p.until)}까지` : p.from ? `${md(p.from)}부터` : "",
-    })),
+    sessions: sessionCards(project),
     url,
     password: await mailPasswordOf(project),
     qr,
     instant: project.instant !== false,
+    round: roundOf(form, project.sessions),
   });
   return { subject: mail.subject, html: mail.html.replace("cid:signup-qr", `data:image/png;base64,${qr.toString("base64")}`) };
 }

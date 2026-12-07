@@ -2,7 +2,7 @@ import type { Booking, Proposal } from "../config";
 import type { MailKind, MailTexts } from "../mailText";
 import { send } from "./send";
 import { C, DSIZE, GRADIENT, SPACE, TYPE, button, card, chip, display, esc, kicker, mentorOf, mono, noteBox, qrBlock, sectionLabel, site, steps, wrap } from "./layout";
-import { bookingCard, bookingVars, composed } from "./compose";
+import { bookingCard, bookingVars, composed, lead } from "./compose";
 import { optionList, proposalVars } from "./booking";
 
 /** 명단 참가자 신청 안내 메일과 문구 편집기 미리보기 */
@@ -21,13 +21,29 @@ export type InviteArgs = {
   qr: Buffer;
   /** false면 멘토가 확인한 뒤 확정 (신청 방법 3단계 문구가 달라진다) */
   instant?: boolean;
+  /** 2회차 이상이면 그 회차만 새로 시작한다는 안내 (이전 회차는 끝남). 없으면 처음 보내는 전체 회차 안내 */
+  round?: number;
 };
+
+/** 회차 시작 안내 문구: 이전 회차가 끝나고 이 회차 일정을 신청해 달라는 글 */
+export function roundNotice(projectName: string, round: number) {
+  const prev = round - 1;
+  return {
+    subject: `[온에어플래닛] ${projectName} ${round}회차 멘토링 일정 신청 안내`,
+    sub: `${round}회차 멘토링 시작 안내`,
+    body: [
+      `${prev}회차 멘토링에 함께해 주셔서 감사합니다.\n이제 ${round}회차 멘토링을 시작합니다.`,
+      `${prev}회차 때와 같이 아래 신청 페이지에 접속해 ${round}회차 일정을 확인하고, 원하는 시간을 골라 신청해 주세요.`,
+    ].join("\n\n"),
+  };
+}
 
 /** 초대 메일 제목·본문 (보내기와 미리보기가 함께 쓴다) */
 export function buildInvite(args: InviteArgs) {
   const m = mentorOf(args);
   const project = { name: args.projectName, intro: args.intro, mail: args.mail };
-  const c = composed("invite", project, {
+  const round = args.round && args.round > 1 ? args.round : null;
+  const base = composed("invite", project, {
     이름: args.name,
     소속: args.org ?? "",
     멘토: m.name,
@@ -39,8 +55,12 @@ export function buildInvite(args: InviteArgs) {
     장소: "",
     접속링크: "",
   });
+  // 회차 시작 안내: 인사말은 프로젝트 문구 그대로, 제목·부제·본문은 회차 안내로
+  const notice = round ? roundNotice(args.projectName, round) : null;
+  const c = notice ? { ...base, subject: notice.subject, sub: notice.sub, lead: lead(`${args.name} 대표님, 안녕하세요.`, notice.body) } : base;
+  const shown = round ? args.sessions.filter((x) => x.no === round) : args.sessions;
   // 회차 카드: 왼쪽 큰 회차 번호, 오른쪽 제목과 방식·기간
-  const sessionRows = args.sessions
+  const sessionRows = shown
     .map((x, i) =>
       card(
         `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
@@ -81,12 +101,12 @@ export function buildInvite(args: InviteArgs) {
     ${qrBlock("cid:signup-qr", { title: "신청 페이지 바로가기", href: args.url })}`;
   const body = `
     ${c.lead}
-    ${args.sessions.length ? `${sectionLabel("진행 회차")}${sessionRows}` : ""}
+    ${shown.length ? `${sectionLabel(round ? `${round}회차 일정` : "진행 회차")}${sessionRows}` : ""}
     ${access}
     ${sectionLabel("신청 방법")}
     ${steps([
       { title: "이름 체크", desc: "명단에서 본인 이름을 고릅니다." },
-      { title: "시간 선택", desc: "회차별로 원하는 시간을 고릅니다." },
+      { title: "시간 선택", desc: round ? `${round}회차에서 원하는 시간을 고릅니다.` : "회차별로 원하는 시간을 고릅니다." },
       args.instant === false ? { title: "신청 접수", desc: "멘토가 확인한 뒤 확정 메일을 드립니다." } : { title: "신청 완료", desc: "신청하면 바로 확정됩니다." },
     ])}`;
   return {

@@ -4,7 +4,8 @@ import { useActionState, useState, useTransition } from "react";
 import { previewInvite, sendInvites, type InviteState } from "../invite-actions";
 import { SendTiming, sendButtonLabel, scheduleLabel } from "./SendTiming";
 
-type Person = { name: string; email: string; booked: number };
+/** rounds: 신청(확정·확인 대기)한 회차 번호 */
+type Person = { name: string; email: string; rounds: number[] };
 
 /** 멘토 관리: 명단 참가자에게 신청 안내 메일 보내기 (자동 발송 또는 Gmail로 직접 쓰기) */
 export function InvitePanel({
@@ -37,9 +38,14 @@ export function InvitePanel({
   const [preview, previewAction, previewing] = useActionState<{ html?: string; subject?: string; error?: string }, FormData>(previewInvite, {});
   const [showPreview, setShowPreview] = useState(false);
   const [sendAt, setSendAt] = useState("");
+  // 0: 처음 안내(전체 회차) / 2 이상: 그 회차 시작 안내
+  const [round, setRound] = useState(0);
+  const roundChoices = Array.from({ length: Math.max(0, sessions - 1) }, (_, i) => i + 2);
+  const notBooked = people.flatMap((p, i) => (round && !p.rounds.includes(round) ? [i] : []));
   const openPreview = () => {
     const data = new FormData();
     data.set("project", projectId);
+    if (round) data.set("round", String(round));
     picked.forEach((i) => data.append("to", String(i)));
     setShowPreview(true);
     start(() => previewAction(data));
@@ -48,6 +54,7 @@ export function InvitePanel({
   const submit = (test: boolean) => {
     const data = new FormData();
     data.set("project", projectId);
+    if (round) data.set("round", String(round));
     if (test) data.set("test", "1");
     else if (sendAt) data.set("send_at", sendAt);
     picked.forEach((i) => data.append("to", String(i)));
@@ -58,13 +65,15 @@ export function InvitePanel({
     const url = new URL(path, window.location.origin).toString();
     const body = [
       "안녕하세요.",
-      `${projectName} 일정 신청 안내드립니다.`,
+      ...(round
+        ? [`${round - 1}회차 멘토링에 함께해 주셔서 감사합니다. 이제 ${projectName} ${round}회차 멘토링을 시작합니다.`, `${round - 1}회차 때와 같이 아래 신청 페이지에 접속해 ${round}회차 일정을 확인하고 원하는 시간을 골라 신청해 주세요.`]
+        : [`${projectName} 일정 신청 안내드립니다.`]),
       "",
-      `- 진행: 팀당 ${sessions}회차, 1회 1시간`,
+      ...(round ? [] : [`- 진행: 팀당 ${sessions}회차, 1회 1시간`]),
       `- 신청 링크: ${url}`,
       `- 비밀번호: ${password || "[여기에 시트 비밀번호를 적어 주세요]"}`,
       "",
-      "페이지에서 본인 이름에 체크하고 회차별로 원하는 시간을 고르면 바로 신청이 완료됩니다.",
+      round ? `페이지에서 본인 이름에 체크하고 ${round}회차에서 원하는 시간을 고르면 신청됩니다.` : "페이지에서 본인 이름에 체크하고 회차별로 원하는 시간을 고르면 바로 신청이 완료됩니다.",
       "(휴대폰은 첨부한 QR을 찍어도 신청 페이지가 열립니다)",
     ].join("\n");
     const q = new URLSearchParams({
@@ -72,7 +81,7 @@ export function InvitePanel({
       fs: "1",
       authuser: mentorEmail,
       bcc: picked.map((i) => people[i].email).join(","),
-      su: `[온에어플래닛 멘토링] ${projectName} 일정 신청 안내`,
+      su: `[온에어플래닛 멘토링] ${projectName} ${round ? `${round}회차 ` : ""}일정 신청 안내`,
       body,
     });
     return `https://mail.google.com/mail/?${q}`;
@@ -99,11 +108,45 @@ export function InvitePanel({
         </button>
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-2">
+      {roundChoices.length > 0 && (
+        <div className="mt-3">
+          <p className="text-xs font-bold text-mute">보낼 안내</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {[0, ...roundChoices].map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={round === n}
+                onClick={() => {
+                  setRound(n);
+                  setShowPreview(false);
+                }}
+                className={`min-h-9 rounded-full px-4 text-xs font-bold transition ${round === n ? "bg-planet-ink text-white" : "border border-ink/15 bg-white hover:border-planet-ink"}`}
+              >
+                {n ? `${n}회차 시작 안내` : "처음 안내 (전체 회차)"}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs leading-relaxed text-mute">
+            {round
+              ? `${round - 1}회차가 끝나고 ${round}회차를 시작한다는 안내입니다. ${round}회차 일정과 신청 링크·QR·비밀번호가 들어갑니다.`
+              : "전체 회차 일정과 신청 링크·QR·비밀번호를 처음 안내합니다."}
+          </p>
+        </div>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-bold text-mute">받는 사람 ({picked.length}/{people.length})</p>
-        <button type="button" onClick={() => setPicked(all ? [] : people.map((_, i) => i))} className="text-xs font-bold text-planet-ink">
-          {all ? "모두 해제" : "모두 선택"}
-        </button>
+        <div className="flex gap-3">
+          {round > 0 && notBooked.length > 0 && notBooked.length < people.length && (
+            <button type="button" onClick={() => setPicked(notBooked)} className="text-xs font-bold text-planet-ink">
+              {round}회차 미신청 {notBooked.length}명만
+            </button>
+          )}
+          <button type="button" onClick={() => setPicked(all ? [] : people.map((_, i) => i))} className="text-xs font-bold text-planet-ink">
+            {all ? "모두 해제" : "모두 선택"}
+          </button>
+        </div>
       </div>
       <ul className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
         {people.map((p, i) => (
@@ -117,7 +160,11 @@ export function InvitePanel({
               />
               <b>{p.name}</b>
               <span className="min-w-0 truncate text-xs text-mute">{p.email}</span>
-              {p.booked > 0 && <span className="ml-auto shrink-0 rounded-full bg-[#edf8f1] px-2 py-0.5 text-[10px] font-bold text-[#1d6a45]">{p.booked}회 신청</span>}
+              {round ? (
+                p.rounds.includes(round) && <span className="ml-auto shrink-0 rounded-full bg-[#edf8f1] px-2 py-0.5 text-[10px] font-bold text-[#1d6a45]">{round}회차 신청함</span>
+              ) : (
+                p.rounds.length > 0 && <span className="ml-auto shrink-0 rounded-full bg-[#edf8f1] px-2 py-0.5 text-[10px] font-bold text-[#1d6a45]">{p.rounds.length}회 신청</span>
+              )}
             </label>
           </li>
         ))}
@@ -154,7 +201,7 @@ export function InvitePanel({
           type="button"
           disabled={!mailReady || pending || !picked.length}
           onClick={() => {
-            if (window.confirm(sendAt ? `${picked.length}명에게 ${scheduleLabel(sendAt)}에 안내 메일을 보내도록 예약할까요?` : `${picked.length}명에게 안내 메일을 보냅니다. 보낼까요?`)) submit(false);
+            if (window.confirm(`${round ? `${round}회차 시작 안내를 ` : "안내 메일을 "}${sendAt ? `${picked.length}명에게 ${scheduleLabel(sendAt)}에 보내도록 예약할까요?` : `${picked.length}명에게 보냅니다. 보낼까요?`}`)) submit(false);
           }}
           className="rounded-full bg-planet-ink px-4 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50"
         >
