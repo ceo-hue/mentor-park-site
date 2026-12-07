@@ -198,7 +198,7 @@ export function InvitePanel({
       )}
       {state.sent && (
         <p role="status" className="mt-2 rounded-xl bg-[#edf8f1] px-3 py-2 text-xs font-semibold text-[#1d6a45]">
-          {state.test ? "테스트 메일을 보냈습니다: " : state.scheduled ? `${state.sent.length}명에게 ${state.scheduled}에 보내도록 예약했습니다 ('예약 메일' 탭에서 바꾸거나 취소할 수 있습니다): ` : `${state.sent.length}명에게 보냈습니다: `}
+          {state.test ? "테스트 메일을 보냈습니다: " : state.scheduled ? `${state.sent.length}명에게 ${state.scheduled}에 보내도록 예약했습니다 ('예약보기' 탭에서 바꾸거나 취소할 수 있습니다): ` : `${state.sent.length}명에게 보냈습니다: `}
           {state.sent.join(", ")}
           {state.failed?.length ? ` · 실패: ${state.failed.join(", ")}` : ""}
         </p>
