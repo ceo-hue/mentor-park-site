@@ -188,7 +188,8 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   const firstWeekday = new Date(Date.UTC(visibleYear, visibleMonth - 1, 1)).getUTCDay();
   const dayCount = new Date(Date.UTC(visibleYear, visibleMonth, 0)).getUTCDate();
   const dates = Array.from({ length: dayCount }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
-  const selected = picked && dates.includes(picked) && picked >= today ? picked : null;
+  // 개인 일정 시트는 지난 날짜도 열 수 있다 (끝난 일정을 이력에 올리거나 지난 일정을 적어 둘 때)
+  const selected = picked && dates.includes(picked) && (picked >= today || sheet === PERSONAL_ID) ? picked : null;
   const dirty = draft.size > 0;
 
   useEffect(() => {
@@ -341,7 +342,8 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
           <div className="mt-2 grid grid-cols-7 gap-1.5 sm:gap-2.5" aria-label={`${monthLabel(month)} 달력`}>
             {Array.from({ length: firstWeekday }, (_, i) => <div key={`empty-${i}`} aria-hidden="true" />)}
             {dates.map((date, i) => {
-              if (date < today) {
+              const isPast = date < today;
+              if (isPast && !personalSheet) {
                 const records = pastByDate.get(date) ?? [];
                 const held = records.filter((b) => b.status === "confirmed").length;
                 const dropped = records.length - held;
@@ -383,7 +385,9 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
               const label = isSelected ? "하루 접기" : overview ? "하루 보기" : personalSheet ? "개인 일정 보기" : "하루 열기";
               const appearance = isToday
                 ? "holo relative isolate overflow-hidden border-ink/10 text-ink"
-                : isSelected ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/10 bg-white text-ink hover:border-planet-ink hover:bg-sky-0";
+                : isSelected ? "border-planet-ink bg-sky-1 text-planet-ink"
+                  : isPast ? "border-transparent bg-sky-0/55 text-mute hover:border-ink/20 hover:bg-sky-0"
+                    : "border-ink/10 bg-white text-ink hover:border-planet-ink hover:bg-sky-0";
               return (
                 <button
                   type="button"
@@ -464,9 +468,9 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
             </div>
             {personalSheet ? (
               selected ? (
-                <PersonalDay key={selected} mentor={mentor} date={selected} events={personalByDate.get(selected) ?? []} missing={personal === null} records={records} />
+                <PersonalDay key={selected} mentor={mentor} date={selected} today={today} events={personalByDate.get(selected) ?? []} missing={personal === null} records={records} />
               ) : (
-                <PersonalUpcoming events={[...(personal ?? [])].sort(byPersonalTime)} today={today} missing={personal === null} onPick={choose} />
+                <PersonalUpcoming events={[...(personal ?? [])].sort(byPersonalTime)} today={today} missing={personal === null} records={records} onPick={choose} />
               )
             ) : overview ? (
               selected ? (

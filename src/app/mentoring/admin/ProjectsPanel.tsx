@@ -121,7 +121,7 @@ function ProjectCard({ project, mentorName, records, bookings, signups }: { proj
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-sm font-black">{oneOnOne ? "참가자 · 회차 진행" : "그룹 멘토링"}</h3>
           <span className="flex flex-wrap items-center justify-end gap-2">
-          <RecordButton mentor={project.mentor} kind="mentoring" draft={recordDraft} records={records} />
+          <RecordButton mentor={project.mentor} kinds={["mentoring"]} draft={recordDraft} records={records} />
           <PendingButton action={setProjectStatus} fields={{ id: project.id, status: done ? "active" : "completed" }} pendingText="저장 중…" className={`rounded-full px-4 py-2 text-xs font-bold disabled:opacity-60 ${done ? "border border-ink/15 bg-white text-mute hover:text-ink" : "bg-ink text-white hover:bg-planet-ink"}`}>
             {done ? "다시 진행" : "프로젝트 완료"}
           </PendingButton>

@@ -33,6 +33,7 @@
    - 프로젝트마다 참가 방식(명단 전용·공개 참가)을 정하려면 `supabase/mentor_project_join.sql`을 실행합니다. 공개 참가 프로젝트는 신청한 사람을 참가자 명단에 자동으로 넣습니다.
    - 고객 탭에서 고객 이메일을 바꾸려면 `supabase/mentor_contacts_old_emails.sql`을 실행합니다. 예전 주소로 모인 명단·예약·문의 기록도 같은 고객으로 이어집니다.
    - 일정 탭 달력에 강의·중요한 일정을 적어 두는 '개인 일정' 시트를 쓰려면 `supabase/mentor_personal_events.sql`을 실행합니다. 멘토만 보고, 고객 예약 화면에는 보이지 않습니다.
+   - 개인 일정에 '멘토링' 구분을 쓰고 구분을 여러 개(예: 강의 + 멘토링) 고르려면 `supabase/mentor_personal_events_kinds.sql`을 이어서 실행합니다.
    - 멘토 카드의 멘토링 요청과 사이트의 프로젝트 문의를 저장하려면 `supabase/mentor_inquiries.sql`을 실행합니다 (예전에 실행했어도 다시 실행하면 새 열이 더해집니다). 멘토는 **멘토링 관리 → 문의**에서 확인하고 상태와 메모를 관리합니다.
 3. **Project Settings → API**에서 두 값을 복사합니다.
    - Project URL → `SUPABASE_URL`
