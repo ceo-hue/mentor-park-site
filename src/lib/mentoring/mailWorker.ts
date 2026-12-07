@@ -193,7 +193,7 @@ async function applyEffects(store: AnyStore, q: QueuedMail, subject: string) {
       const existing = stored.find((s) => s.email.toLowerCase() === e.email.toLowerCase());
       const today = todayKST();
       await store.saveContact({
-        id: existing?.id ?? randomUUID(),
+        id: existing?.id ?? e.id ?? randomUUID(),
         mentor: q.mentor,
         kind: e.kind,
         email: e.email.toLowerCase(),

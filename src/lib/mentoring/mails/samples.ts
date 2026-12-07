@@ -83,7 +83,8 @@ export async function mailSamples(mentor: string, qrDataUrl: string): Promise<Ma
     { site: "https://onairplanet.com" },
     undefined,
     undefined,
-    [{ name: "온에어플래닛_회사소개서.pdf", size: 2_400_000 }, { name: "멘토_이력서.pdf", size: 380_000 }]
+    [{ name: "온에어플래닛_회사소개서.pdf", size: 2_400_000, url: "https://onairplanet.com/mentoring/documents" }, { name: "멘토_이력서.pdf", size: 380_000, url: "https://onairplanet.com/mentoring/documents" }],
+    day(30)
   );
   html("docs", "news", "서류 보내기 (자료 요청 회신)", docs.subject, docs.html);
   const request = await buildCampaign(

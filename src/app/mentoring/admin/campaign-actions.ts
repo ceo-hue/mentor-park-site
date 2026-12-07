@@ -14,6 +14,7 @@ import { NIGHT_PROMO_ERROR, nightKST, parseSendAt, whenLabel } from "@/lib/mento
 import { getStore, ifMissing } from "@/lib/mentoring/store";
 import { unsubscribeToken } from "@/lib/mentoring/unsubscribe";
 import { readDocuments } from "@/lib/mentoring/document-storage";
+import { documentLinkToken, documentLinkUntil } from "@/lib/mentoring/document-links";
 import { fileSize, MAX_DOCUMENT_RECIPIENTS, MAX_DOCUMENTS, MAX_MAIL_DOCUMENT_BYTES } from "@/lib/mentoring/documents";
 import type { MailAttachment } from "@/lib/mentoring/mail";
 
@@ -21,7 +22,7 @@ type SendResult = { error?: string; sent?: string[]; failed?: string[]; skipped?
 const KINDS: CampaignKind[] = ["webzine", "profile", "proposal", "qr", "docs", "request"];
 
 /** 서류 메일: 고른 서류를 읽어 첨부로 만든다. 고르지 않았거나 너무 크면 오류 문구 */
-async function docsFor(mentorSlug: string, input: CampaignInput): Promise<{ files?: { name: string; size: number }[]; attachments: MailAttachment[]; error?: string }> {
+async function docsFor(mentorSlug: string, input: CampaignInput): Promise<{ files?: { id: string; name: string; size: number }[]; attachments: MailAttachment[]; error?: string }> {
   if (input.kind !== "docs") return { attachments: [] };
   if (!input.docs.ids.length) return { attachments: [], error: "보낼 서류를 하나 이상 골라 주세요." };
   const found = await readDocuments(mentorSlug, input.docs.ids).catch((e) => {
@@ -32,8 +33,11 @@ async function docsFor(mentorSlug: string, input: CampaignInput): Promise<{ file
   if (!found.length) return { attachments: [], error: "고른 서류를 찾지 못했습니다. 설정 탭에서 서류를 확인해 주세요." };
   const total = found.reduce((n, f) => n + f.bytes.length, 0);
   if (total > MAX_MAIL_DOCUMENT_BYTES) return { attachments: [], error: `첨부 합계가 ${fileSize(total)}입니다. 한 통에 ${fileSize(MAX_MAIL_DOCUMENT_BYTES)}까지 보낼 수 있으니 나눠서 보내 주세요.` };
-  return { files: found.map((f) => ({ name: f.doc.name, size: f.doc.size })), attachments: found.map((f) => ({ filename: f.doc.name, content: f.bytes })) };
+  return { files: found.map((f) => ({ id: f.doc.id, name: f.doc.name, size: f.doc.size })), attachments: found.map((f) => ({ filename: f.doc.name, content: f.bytes })) };
 }
+/** 서류 카드의 다운로드 버튼 링크 (contact: 내려받으면 기록할 고객 id, 테스트·미리보기는 빈 값) */
+const linked = (files: { id: string; name: string; size: number }[] | undefined, mentor: string, site: string, contact: string, until: string) =>
+  files?.map((f) => ({ ...f, url: `${site}/mentoring/documents/${documentLinkToken({ mentor, id: f.id, contact, until })}` }));
 const t = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const url = (v: unknown) => {
   const s = t(v, 500);
@@ -122,7 +126,8 @@ export async function previewCampaign(mentorSlug: string, raw: CampaignInput, em
   const docs = await docsFor(mentor.slug, input);
   if (docs.error) return { error: docs.error };
   const qr = input.kind === "qr" ? await QRCode.toBuffer(input.qr.url, { width: 480, margin: 2 }) : undefined;
-  const mail = await buildCampaign(input, { mentor: mentor.slug, call: c ? callOf(c) : "홍길동 대표님" }, { site, unsubscribe: `${site}/mentoring/unsubscribe/preview` }, qr, offer, docs.files);
+  const until = documentLinkUntil();
+  const mail = await buildCampaign(input, { mentor: mentor.slug, call: c ? callOf(c) : "홍길동 대표님" }, { site, unsubscribe: `${site}/mentoring/unsubscribe/preview` }, qr, offer, linked(docs.files, mentor.slug, site, "", until), until);
   return { subject: mail.subject, html: qr ? mail.html.replace("cid:campaign-qr", `data:image/png;base64,${qr.toString("base64")}`) : mail.html };
 }
 
@@ -158,7 +163,8 @@ export async function sendCampaign(mentorSlug: string, raw: CampaignInput, email
   const qr = input.kind === "qr" ? await QRCode.toBuffer(input.qr.url, { width: 480, margin: 2 }) : undefined;
   if (test) {
     const c = chosen[0];
-    const mail = await buildCampaign(input, { mentor: mentor.slug, call: callOf(c) }, { site, unsubscribe: `${site}/mentoring/unsubscribe/${unsubscribeToken(mentor.slug, c.email)}` }, qr, offer, docs.files);
+    const until = documentLinkUntil();
+    const mail = await buildCampaign(input, { mentor: mentor.slug, call: callOf(c) }, { site, unsubscribe: `${site}/mentoring/unsubscribe/${unsubscribeToken(mentor.slug, c.email)}` }, qr, offer, linked(docs.files, mentor.slug, site, "", until), until);
     const ok = await sendMail(mentor.email, `[테스트] ${mail.subject}`, mail.html, [...mail.attachments, ...docs.attachments]);
     return ok ? { sent: [`${callOf(c)} 예시 (테스트 → ${mentor.email})`], test: true } : { error: "테스트 메일을 보내지 못했습니다." };
   }
@@ -167,28 +173,32 @@ export async function sendCampaign(mentorSlug: string, raw: CampaignInput, email
   const failed: string[] = [];
   const skipped: string[] = [];
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
+  // 다운로드 링크 기한: 실제로 보내는 날(예약이면 예약한 날)부터 30일
+  const until = documentLinkUntil(when.at ? new Date(when.at) : new Date());
   for (const c of chosen) {
     const name = c.org ? `${c.org} ${c.person}`.trim() : c.person || c.email;
     if (c.unsubscribed) {
       skipped.push(name);
       continue;
     }
-    const mail = await buildCampaign(input, { mentor: mentor.slug, call: callOf(c) }, { site, unsubscribe: `${site}/mentoring/unsubscribe/${unsubscribeToken(mentor.slug, c.email)}` }, qr, offer, docs.files);
+    // 고객 기록 id를 먼저 정해 다운로드 링크에 담는다 (내려받으면 이 고객 기록에 남긴다)
+    const existing = data.stored.find((s) => s.email.toLowerCase() === c.email.toLowerCase());
+    const contactId = existing?.id ?? randomUUID();
+    const mail = await buildCampaign(input, { mentor: mentor.slug, call: callOf(c) }, { site, unsubscribe: `${site}/mentoring/unsubscribe/${unsubscribeToken(mentor.slug, c.email)}` }, qr, offer, linked(docs.files, mentor.slug, site, contactId, until), until);
     const asked = input.kind === "request" ? `${input.request.items.join(", ")}${input.request.due ? ` (기한 ${input.request.due})` : ""} · ` : "";
     const text = `${CAMPAIGN_LABEL[input.kind]} 메일 발송: ${offer ? `${offer.offer.title} · ` : ""}${docs.files ? `${docs.files.map((f) => f.name).join(", ")} · ` : ""}${asked}${mail.subject}`;
     // 예약이면 고객 기록(과 자료 요청의 다음 연락)은 실제로 보낼 때 남긴다
     const hold = when.at
-      ? { mentor: mentor.slug, source: "campaign" as const, label: name, sendAt: when.at, batch, effects: [{ t: "contact-log" as const, kind: c.kind, email: c.email, org: c.org, person: c.person, title: c.title, phone: c.phone, item: c.item, text, ...(next ? { next } : {}) }] }
+      ? { mentor: mentor.slug, source: "campaign" as const, label: name, sendAt: when.at, batch, effects: [{ t: "contact-log" as const, id: contactId, kind: c.kind, email: c.email, org: c.org, person: c.person, title: c.title, phone: c.phone, item: c.item, text, ...(next ? { next } : {}) }] }
       : null;
     const ok = await maybeSchedule(hold, () => sendMail(c.email, mail.subject, mail.html, [...mail.attachments, ...docs.attachments], mentor.email));
     (ok ? sent : failed).push(name);
     if (!ok || when.at) continue;
     // 고객 기록에 남긴다 (처음이면 자동으로 모인 이름·연락처와 함께 저장)
-    const existing = data.stored.find((s) => s.email.toLowerCase() === c.email.toLowerCase());
     const log = { id: randomUUID(), at: today, text };
     await data.store
       .saveContact({
-        id: existing?.id ?? randomUUID(),
+        id: contactId,
         mentor: mentor.slug,
         kind: c.kind,
         email: c.email.toLowerCase(),

@@ -1,5 +1,5 @@
 import type { MailAttachment } from "./send";
-import { brandSubject, button, card, C, chip, chips, display, DISPLAY, DSIZE, esc, hint, infoCard, link, listCards, mentorOf, noteBox, para, qrBlock, rows, sectionLabel, SPACE, TYPE, wrap, type Head } from "./layout";
+import { brandSubject, button, card, C, chip, chips, display, DISPLAY, DSIZE, esc, hint, infoCard, link, listCards, mentorOf, noteBox, para, qrBlock, rows, sectionLabel, smallButton, SPACE, TYPE, wrap, type Head } from "./layout";
 import { lead as leadOf, paragraphs } from "./compose";
 
 /** 고객 메일 (웹진 · 프로필 · 제안서 · 링크·QR · 서류 · 자료 요청) */
@@ -15,8 +15,9 @@ export async function buildCampaign(
   links: { unsubscribe?: string; site: string },
   qrPng?: Buffer,
   doc?: CampaignOffer,
-  /** 서류 메일: 첨부할 서류 (이름·크기. 파일 내용은 보내는 쪽에서 첨부로 붙인다) */
-  files?: { name: string; size: number }[]
+  /** 서류 메일: 첨부할 서류 (이름·크기. 파일 내용은 보내는 쪽에서 첨부로 붙인다). url이 있으면 카드에 다운로드 버튼, until은 그 링크의 기한 */
+  files?: { name: string; size: number; url?: string }[],
+  until?: string
 ): Promise<{ subject: string; html: string; attachments: MailAttachment[] }> {
   const { CAMPAIGN_LABEL } = await import("../campaign");
   const m = mentorOf(to);
@@ -111,15 +112,28 @@ export async function buildCampaign(
   } else if (input.kind === "docs") {
     // 자료 요청에 답하는 메일: 첨부한 서류 목록 + 멘토 프로필 카드와 링크
     const { fileSize } = await import("../documents");
+    const { dateLabel } = await import("../config");
     const list = files ?? [];
     const profileUrl = `${links.site}/mentoring/mentors/${m.slug}`;
     title = "요청하신 자료를 보내 드립니다";
     sub = `${m.name} 멘토 · 온에어플래닛`;
     word = "DOCUMENTS";
+    // 서류 카드: 왼쪽 이름·크기, 오른쪽 다운로드 버튼 (첨부는 메일 프로그램이 디자인 밖에 따로 보여 준다)
+    const fileCard = (f: (typeof list)[number]) =>
+      card(
+        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+          <td style="vertical-align:middle;${TYPE.body};color:${C.ink};word-break:break-all"><b>${esc(f.name)}</b><br/><span style="${TYPE.small};color:${C.muted}">${fileSize(f.size)}</span></td>
+          ${f.url ? `<td width="1" style="vertical-align:middle;padding-left:${SPACE.m}px;white-space:nowrap">${smallButton(f.url, "다운로드")}</td>` : ""}
+        </tr></table>`,
+        { gap: 0, tone: "white" }
+      );
+    const linked = list.some((f) => f.url);
     body = `${lead}
-      ${sectionLabel(`첨부한 서류 ${list.length}개`, "ATTACHED")}
-      ${list.length ? listCards(list.map((f) => `<b>${esc(f.name)}</b> <span style="${TYPE.small};color:${C.muted}">· ${fileSize(f.size)}</span>`)) : `<p style="margin:0;${TYPE.small};color:${C.muted}">첨부할 서류를 골라 주세요.</p>`}
-      ${hint("서류는 이 메일에 첨부되어 있습니다. 메일 아래쪽(또는 첨부 아이콘)에서 열거나 내려받을 수 있습니다.")}
+      ${sectionLabel(`보내 드리는 서류 ${list.length}개`, "DOWNLOAD")}
+      ${list.length ? list.map((f, i) => `<div style="margin-top:${i ? SPACE.s : 0}px">${fileCard(f)}</div>`).join("") : `<p style="margin:0;${TYPE.small};color:${C.muted}">첨부할 서류를 골라 주세요.</p>`}
+      ${hint(linked
+        ? `다운로드 버튼을 누르면 바로 내려받습니다${until ? ` (${esc(dateLabel(until))}까지)` : ""}. 같은 서류가 이 메일에 첨부로도 붙어 있어, 기한이 지나도 메일 아래쪽 첨부에서 받으실 수 있습니다.`
+        : "서류는 이 메일에 첨부되어 있습니다. 메일 아래쪽(또는 첨부 아이콘)에서 열거나 내려받을 수 있습니다.")}
       ${sectionLabel("멘토 프로필", "PROFILE")}
       ${card(
         `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
