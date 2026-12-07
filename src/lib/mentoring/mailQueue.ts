@@ -21,7 +21,7 @@ export type QueueEffect =
 export type QueueJob =
   | { t: "reminder-booking"; id: string; date: string; hour: number }
   | { t: "reminder-group"; signup: string; project: string; group: string; date: string; start: string }
-  | { t: "report"; project: string; email: string; note: string };
+  | { t: "report"; project: string; email: string; note: string; files?: string[] };
 
 export type QueuedMail = {
   id: string;

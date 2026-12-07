@@ -23,19 +23,30 @@ type Records = { mentoring: ProfileRecord[]; lecture: ProfileRecord[] };
 
 /** 프로젝트별 팀 진행 현황: 팀마다 회차를 칸으로 보여 주고, 멘토가 진행 완료를 체크한다 */
 export function ProjectsPanel({ mentor, mentorName, projects, bookings, groupSignups, records }: { mentor: string; mentorName: string; projects: Project[]; bookings: Booking[]; groupSignups: GroupSignup[]; records: Records }) {
+  const card = (x: Project) => (
+    <ProjectCard key={x.id} project={x} mentorName={mentorName} records={records} bookings={bookings.filter((b) => b.project === x.id)} signups={groupSignups.filter((s) => s.project === x.id && s.status === "confirmed")} />
+  );
+  // 진행 중은 만든 순서대로 위에, 종료된 프로젝트는 최근에 끝난 것부터 아래에 따로
+  const active = projects.filter((x) => x.status !== "completed");
+  const ended = projects.filter((x) => x.status === "completed").sort((a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? ""));
   return (
     <section id="projects" aria-labelledby="projects-heading" className="scroll-mt-24">
       {/* 제목은 화면 읽기용으로만 (탭 이름이 이미 알려 준다). 새 프로젝트 버튼은 목록 바로 위 왼쪽, 카드 사이와 같은 간격 */}
       <h2 id="projects-heading" className="sr-only">{mentorName} 멘토 프로젝트</h2>
       <CreateProjectForm mentor={mentor} />
 
-      {projects.length === 0 ? (
-        <p className="mt-3 rounded-2xl bg-white px-4 py-6 text-center text-sm text-mute">아직 프로젝트가 없습니다.</p>
+      {active.length === 0 ? (
+        <p className="mt-3 rounded-2xl bg-white px-4 py-6 text-center text-sm text-mute">{ended.length ? "진행 중인 프로젝트가 없습니다." : "아직 프로젝트가 없습니다."}</p>
       ) : (
-        <div className="mt-3 grid gap-3">
-          {projects.map((x) => (
-            <ProjectCard key={x.id} project={x} mentorName={mentorName} records={records} bookings={bookings.filter((b) => b.project === x.id)} signups={groupSignups.filter((s) => s.project === x.id && s.status === "confirmed")} />
-          ))}
+        <div className="mt-3 grid gap-3">{active.map(card)}</div>
+      )}
+
+      {ended.length > 0 && (
+        <div className="mt-8">
+          <h3 className="flex items-center gap-2 text-sm font-black text-mute">
+            종료된 프로젝트 <span className="rounded-full bg-sky-1 px-2 py-0.5 text-xs text-planet-ink">{ended.length}</span>
+          </h3>
+          <div className="mt-3 grid gap-3">{ended.map(card)}</div>
         </div>
       )}
     </section>
@@ -191,7 +202,7 @@ function ProjectCard({ project, mentorName, records, bookings, signups }: { proj
                 label: "담당자 공유",
                 icon: "📊",
                 badge: String(managers.length),
-                hint: "담당자는 참가자별 회차 현황만 봅니다. 연락처·메모·자료는 보이지 않습니다.",
+                hint: "담당자는 참가자별 회차 현황과 보고 메일에 고른 자료만 봅니다. 연락처·메모는 보이지 않습니다.",
                 node: <ManagerPanel embedded projectId={project.id} managers={managers} mailReady={ready} mentorEmail={mentorEmail} />,
               },
               ...(!done

@@ -116,3 +116,22 @@ export async function setMaterialVisibility(project: string, email: string, id: 
   await writePrivateFile(materialMeta(folder, id), JSON.stringify({ ...record, shared }));
   return true;
 }
+
+/** 참가자를 가리키는 키 (이메일의 해시) */
+export const participantKey = (email: string) => hash(email.trim().toLowerCase());
+
+/** 프로젝트의 모든 참가자 자료 목록 (내용 없이, 참가자 키 포함). 담당자 보고에 넣을 자료를 고를 때 쓴다 */
+export async function listProjectMaterials(project: string): Promise<(ParticipantMaterial & { participant_key: string })[]> {
+  const req = supabase();
+  let results: MaterialRecord[];
+  if (req) {
+    results = await req(`mentor_participant_materials?select=${materialColumns}&${projectFilter(project)}&order=created_at.desc`);
+  } else {
+    const folder = materialsFolder(project);
+    const names = await fs.readdir(folder).catch((error) => { if (error.code === "ENOENT") return []; throw error; });
+    results = (await Promise.all(names.filter((name) => name.endsWith(".json")).map((name) => localMaterial(folder, name.slice(0, -5)))))
+      .filter((record): record is MaterialRecord => Boolean(record))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  return results.map(({ id, name, mime, size, shared, participant_key }) => ({ id, name, mime, size, shared, participant_key }));
+}

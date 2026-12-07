@@ -19,6 +19,8 @@ export function mailReport(args: {
   asOf: string;
   url: string;
   note?: string;
+  /** 멘토가 골라 넣은 참가자 자료 (참가자별, 담당자용 내려받기 주소) */
+  files?: { name: string; company: string; files: { name: string; size: number; url?: string }[] }[];
   report: {
     name: string;
     sessions: number;
@@ -60,7 +62,31 @@ export function mailReport(args: {
       { tag: "DONE", label: "진행 완료", value: String(pct(report.totals.done)), unit: "%", pct: pct(report.totals.done), sub: `${report.totals.done} / ${report.totals.slots}회` },
     ])}
     ${report.rows.length ? `${sectionLabel("참가자별 현황")}${card(`${legend}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${head}${rows}</table>`, { tone: "white" })}` : ""}
+    ${fileSection(args.files ?? [])}
     ${button(args.url, "진행 현황 보기")}
     ${hint("이 링크는 받으신 분께만 드리는 주소입니다. 언제 열어도 최신 현황이 보입니다.")}`;
   return send(args.to, brandSubject(`${report.name} 멘토링 진행 현황 (${asOf} 기준)`), wrap(args, body, { word: "REPORT", title: "멘토링 진행 현황", sub: report.name }), [], mentorOf(args).email);
+}
+
+/** 파일 크기: 1.2MB · 340KB */
+const fileSize = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)}MB` : `${Math.max(1, Math.round(bytes / 1024))}KB`);
+
+/** 보고 메일의 참가자 자료: 참가자마다 파일 이름을 누르면 바로 내려받는다 */
+function fileSection(groups: { name: string; company: string; files: { name: string; size: number; url?: string }[] }[]) {
+  if (!groups.length) return "";
+  const count = groups.reduce((n, g) => n + g.files.length, 0);
+  const rows = groups
+    .map(
+      (g, i) => `<tr><td style="padding:${SPACE.m}px 0;${i ? `border-top:1px solid ${C.line};` : ""}vertical-align:top">
+        <p style="margin:0;${TYPE.strong};color:${C.ink}">${esc(g.name)}${g.company ? ` <span style="${TYPE.caption};color:${C.muted};font-weight:400">${esc(g.company)}</span>` : ""}</p>
+        ${g.files
+          .map(
+            (f) => `<p style="margin:${SPACE.xs}px 0 0;${TYPE.small}">${f.url ? `<a href="${esc(f.url)}" style="color:${C.brand};text-decoration:none;font-weight:700">&#8595; ${esc(f.name)}</a>` : esc(f.name)} <span style="color:${C.muted}">${fileSize(f.size)}</span></p>`
+          )
+          .join("")}
+      </td></tr>`
+    )
+    .join("");
+  return `${sectionLabel(`참가자 자료 ${count}개`)}${card(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table>`, { tone: "white" })}
+    ${hint("파일 이름을 누르면 바로 내려받습니다. 받으신 분께만 열리는 주소입니다.")}`;
 }

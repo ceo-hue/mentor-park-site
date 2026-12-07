@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { managerCall } from "@/lib/mentoring/config";
-import { renewManagerLink, saveManagers, sendReport } from "./report-actions";
+import { listReportFiles, renewManagerLink, saveManagers, sendReport } from "./report-actions";
 import { SendTiming, scheduleLabel, sendButtonLabel } from "./SendTiming";
 
 type ManagerView = { name: string; title: string; org: string; email: string; path: string };
@@ -33,7 +33,7 @@ export function ManagerPanel({ projectId, managers, mailReady, mentorEmail, embe
     <details className="rounded-2xl border border-ink/10 bg-white" open={managers.length > 0 || undefined}>
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
         <span className="text-sm font-black">담당자 진행 보고 <span className="font-semibold text-mute">({managers.length}명)</span></span>
-        <span className="text-xs font-semibold text-mute">담당자는 참가자별 회차 현황만 봅니다 · 연락처·메모·자료는 보이지 않습니다</span>
+        <span className="text-xs font-semibold text-mute">담당자는 참가자별 회차 현황과 보고 메일에 고른 자료만 봅니다 · 연락처·메모는 보이지 않습니다</span>
       </summary>
       {body}
     </details>
@@ -46,6 +46,7 @@ function ManagerRow({ projectId, manager, mailReady, mentorEmail }: { projectId:
   const [sendAt, setSendAt] = useState("");
   const [notice, setNotice] = useState<{ error?: string; text?: string }>({});
   const [busy, start] = useTransition();
+  const [files, setFiles] = useState<string[]>([]);
   const url = () => new URL(manager.path, window.location.origin).href;
 
   async function copy() {
@@ -66,10 +67,11 @@ function ManagerRow({ projectId, manager, mailReady, mentorEmail }: { projectId:
   }
   function send(test: boolean) {
     const later = !test && sendAt;
-    if (!test && !window.confirm(later ? `${managerCall(manager)}께 ${scheduleLabel(sendAt)}에 진행 현황 메일을 보내도록 예약할까요? 그때의 최신 현황이 담깁니다.` : `${managerCall(manager)}(${manager.email})께 진행 현황 메일을 보낼까요?`)) return;
+    const withFiles = files.length ? `\n참가자 자료 ${files.length}개의 내려받기 링크가 함께 갑니다.` : "";
+    if (!test && !window.confirm((later ? `${managerCall(manager)}께 ${scheduleLabel(sendAt)}에 진행 현황 메일을 보내도록 예약할까요? 그때의 최신 현황이 담깁니다.` : `${managerCall(manager)}(${manager.email})께 진행 현황 메일을 보낼까요?`) + withFiles)) return;
     setNotice({});
     start(async () => {
-      const r = await sendReport(projectId, manager.email, note, test, later ? sendAt : undefined);
+      const r = await sendReport(projectId, manager.email, note, test, later ? sendAt : undefined, files);
       setNotice(r.ok ? { text: test ? `${mentorEmail}로 테스트 메일을 보냈습니다.` : r.scheduled ? `${managerCall(manager)}께 ${r.scheduled}에 보내도록 예약했습니다.` : `${managerCall(manager)}께 보고 메일을 보냈습니다.` } : { error: r.error });
       if (r.ok && later) setSendAt("");
     });
@@ -94,7 +96,8 @@ function ManagerRow({ projectId, manager, mailReady, mentorEmail }: { projectId:
             덧붙일 말 (선택)
             <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} rows={3} placeholder="예: 1회차가 마무리되어 진행 현황 공유드립니다." className={`${cell} mt-1`} />
           </label>
-          <p className="text-xs text-mute">요약 수치와 참가자별 회차 상태, 진행 현황 링크가 함께 갑니다.</p>
+          <ReportFilePicker projectId={projectId} picked={files} onChange={setFiles} />
+          <p className="text-xs text-mute">요약 수치와 참가자별 회차 상태, 진행 현황 링크{files.length ? `, 고른 자료 ${files.length}개의 내려받기 링크` : ""}가 함께 갑니다.</p>
           {!mailReady && <p className="text-xs font-semibold text-[#9a3030]">이 서버에 메일 발송 설정이 필요합니다.</p>}
           {mailReady && <SendTiming value={sendAt} onChange={setSendAt} disabled={busy} />}
           {sendAt && <p className="text-xs text-mute">예약한 보고 메일은 보내는 순간의 최신 진행 현황으로 나갑니다.</p>}
@@ -107,6 +110,91 @@ function ManagerRow({ projectId, manager, mailReady, mentorEmail }: { projectId:
       {notice.error && <p role="alert" className="mt-2 text-xs font-semibold text-[#9a3030]">{notice.error}</p>}
       {notice.text && <p role="status" className="mt-2 text-xs font-semibold text-[#1d6a45]">{notice.text}</p>}
     </li>
+  );
+}
+
+type FileGroup = { name: string; company: string; files: { id: string; name: string; size: number }[] };
+const fileSize = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)}MB` : `${Math.max(1, Math.round(bytes / 1024))}KB`);
+
+/** 보고 메일에 함께 보낼 참가자 자료 고르기: 전체 · 멘티별 · 파일별 체크 */
+function ReportFilePicker({ projectId, picked, onChange }: { projectId: string; picked: string[]; onChange: (ids: string[]) => void }) {
+  const [groups, setGroups] = useState<FileGroup[] | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let live = true;
+    listReportFiles(projectId).then((r) => {
+      if (!live) return;
+      if (r.error) setError(r.error);
+      else setGroups(r.groups ?? []);
+    });
+    return () => {
+      live = false;
+    };
+  }, [projectId]);
+
+  if (error) return <p role="alert" className="text-xs font-semibold text-[#9a3030]">{error}</p>;
+  if (!groups) return <p className="text-xs text-mute">참가자 자료를 불러오는 중…</p>;
+  if (!groups.length) return <p className="rounded-lg bg-sky-0 px-3 py-2 text-xs text-mute">함께 보낼 참가자 자료가 아직 없습니다. 참가자 카드에서 자료를 올리면 여기서 골라 보낼 수 있습니다.</p>;
+
+  const all = groups.flatMap((g) => g.files.map((f) => f.id));
+  const has = new Set(picked);
+  const set = (ids: string[], on: boolean) => {
+    const next = new Set(picked);
+    ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
+    onChange(all.filter((id) => next.has(id)));
+  };
+  const allOn = picked.length === all.length;
+  return (
+    <div className="rounded-xl border border-ink/10">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 px-3 py-2">
+        <p className="text-xs font-bold">
+          함께 보낼 참가자 자료 <span className={picked.length ? "text-planet-ink" : "text-mute"}>{picked.length ? `${picked.length}/${all.length}개 선택` : `${all.length}개 중 선택 안 함`}</span>
+        </p>
+        <div className="flex gap-1.5">
+          <button type="button" aria-pressed={allOn} onClick={() => set(all, true)} className={`rounded-full px-3 py-1 text-xs font-bold ${allOn ? "bg-planet-ink text-white" : "border border-ink/15 bg-white hover:border-planet-ink"}`}>
+            모두 보내기
+          </button>
+          <button type="button" onClick={() => set(all, false)} disabled={!picked.length} className="rounded-full border border-ink/15 bg-white px-3 py-1 text-xs font-bold hover:border-planet-ink disabled:opacity-50">
+            선택 해제
+          </button>
+        </div>
+      </div>
+      <ul className="max-h-72 divide-y divide-ink/10 overflow-y-auto">
+        {groups.map((g) => {
+          const ids = g.files.map((f) => f.id);
+          const on = ids.filter((id) => has.has(id)).length;
+          return (
+            <li key={`${g.name}-${ids[0]}`} className="px-3 py-2">
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={on === ids.length}
+                  ref={(el) => {
+                    if (el) el.indeterminate = on > 0 && on < ids.length;
+                  }}
+                  onChange={(e) => set(ids, e.target.checked)}
+                  className="size-4 accent-planet-ink"
+                />
+                <b>{g.name}</b>
+                {g.company && <span className="min-w-0 truncate text-xs text-mute">{g.company}</span>}
+                <span className="ml-auto shrink-0 text-xs text-mute">{on}/{ids.length}</span>
+              </label>
+              <ul className="mt-1 grid gap-1 pl-6">
+                {g.files.map((f) => (
+                  <li key={f.id}>
+                    <label className="flex cursor-pointer items-center gap-2 text-xs">
+                      <input type="checkbox" checked={has.has(f.id)} onChange={(e) => set([f.id], e.target.checked)} className="size-3.5 accent-planet-ink" />
+                      <span className="min-w-0 truncate">{f.name}</span>
+                      <span className="shrink-0 text-mute">{fileSize(f.size)}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

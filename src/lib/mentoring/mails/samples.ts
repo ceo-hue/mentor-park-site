@@ -56,6 +56,10 @@ export async function mailSamples(mentor: string, qrDataUrl: string): Promise<Ma
         ],
         totals: { teams: 2, slots: 4, booked: 3, confirmed: 2, done: 1 },
       },
+      files: [
+        { name: "홍길동", company: "예시 스타트업", files: [{ name: "IR 자료 최종본.pdf", size: 2_400_000, url }, { name: "1회차 멘토링 결과.hwpx", size: 180_000, url }] },
+        { name: "김예시", company: "샘플랩", files: [{ name: "사업계획서 수정본.docx", size: 520_000, url }] },
+      ],
     })
   );
 

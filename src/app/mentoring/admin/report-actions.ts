@@ -6,7 +6,7 @@ import { findMentor } from "@/content/mentors";
 import { managerCall, teamKey, type ProjectManager } from "@/lib/mentoring/config";
 import { mailEnabled, mailReport } from "@/lib/mentoring/mail";
 import { managedParticipantProject } from "@/lib/mentoring/participant-access";
-import { buildReport, newManagerKey, reportPath } from "@/lib/mentoring/report";
+import { buildReport, newManagerKey, reportFiles, reportPath, type ReportFileGroup } from "@/lib/mentoring/report";
 import { parseSendAt, whenLabel } from "@/lib/mentoring/mailQueue";
 import { getStore } from "@/lib/mentoring/store";
 import { randomUUID } from "node:crypto";
@@ -60,8 +60,22 @@ export async function renewManagerLink(id: string, email: string): Promise<Resul
   return { ok: true };
 }
 
-/** 멘토 관리: 진행 현황 보고 메일. test면 멘토 본인에게 같은 메일을 보낸다. sendAt이면 그 시각의 현황으로 보내도록 예약 */
-export async function sendReport(id: string, email: string, note: string, test: boolean, sendAt?: string): Promise<Result> {
+/** 멘토 관리: 보고 메일에 넣을 수 있는 참가자 자료 (참가자별) */
+export async function listReportFiles(id: string): Promise<{ error?: string; groups?: ReportFileGroup[] }> {
+  const context = await managedParticipantProject(id);
+  if (!context) return { error: accessError };
+  try {
+    return { groups: await reportFiles(context.project, await context.store.listBookings(context.project.mentor)) };
+  } catch (error) {
+    console.error(error);
+    return { error: "자료 목록을 불러오지 못했습니다." };
+  }
+}
+
+const MAX_REPORT_FILES = 200;
+
+/** 멘토 관리: 진행 현황 보고 메일. test면 멘토 본인에게 같은 메일을 보낸다. sendAt이면 그 시각의 현황으로 보내도록 예약. files는 함께 보낼 자료 id */
+export async function sendReport(id: string, email: string, note: string, test: boolean, sendAt?: string, files: string[] = []): Promise<Result> {
   const context = await managedParticipantProject(id);
   if (!context) return { error: accessError };
   if (!mailEnabled()) return { error: "이 서버에 메일 발송 설정이 필요합니다." };
@@ -73,6 +87,7 @@ export async function sendReport(id: string, email: string, note: string, test: 
   if (!to) return { error: "보낼 이메일 주소가 없습니다." };
   const when = test ? { at: null } : parseSendAt(sendAt);
   if (when.error) return { error: when.error };
+  const fileIds = Array.isArray(files) ? [...new Set(files.filter((f) => typeof f === "string" && /^[a-f0-9-]{36}$/i.test(f)))].slice(0, MAX_REPORT_FILES) : [];
   if (when.at) {
     try {
       await getStore()!.enqueueMail({
@@ -87,7 +102,7 @@ export async function sendReport(id: string, email: string, note: string, test: 
         reply_to: findMentor(project.mentor)?.email ?? "",
         send_at: when.at,
         effects: [],
-        job: { t: "report", project: project.id, email: manager.email, note: memo },
+        job: { t: "report", project: project.id, email: manager.email, note: memo, ...(fileIds.length ? { files: fileIds } : {}) },
         dedupe: null,
         batch: null,
       });
@@ -98,7 +113,11 @@ export async function sendReport(id: string, email: string, note: string, test: 
     revalidatePath("/mentoring/admin");
     return { ok: true, scheduled: whenLabel(when.at) };
   }
-  const report = buildReport(project, await store.listBookings(project.mentor));
+  const bookings = await store.listBookings(project.mentor);
+  const report = buildReport(project, bookings);
+  const site = await siteUrl();
+  // 자료 링크는 테스트 메일에서도 그 담당자용으로 만든다 (멘토가 받아 눌러 보면 담당자가 볼 화면 그대로)
+  const fileGroups = fileIds.length ? await reportFiles(project, bookings, { ids: fileIds, manager, site }) : [];
   const asOf = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
   const sent = await mailReport({
     mentor: project.mentor,
@@ -106,8 +125,9 @@ export async function sendReport(id: string, email: string, note: string, test: 
     managerCall: managerCall(manager),
     asOf,
     note: memo,
-    url: `${await siteUrl()}${reportPath(project, manager)}`,
+    url: `${site}${reportPath(project, manager)}`,
     report,
+    files: fileGroups,
   });
   return sent ? { ok: true } : { error: "메일을 보내지 못했습니다. 발송 설정을 확인해 주세요." };
 }

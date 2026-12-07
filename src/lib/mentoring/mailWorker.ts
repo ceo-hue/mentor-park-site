@@ -3,7 +3,7 @@ import { findMentor, mentors } from "@/content/mentors";
 import { groupWhen, managerCall, teamKey, todayKST, type MailLogEntry } from "./config";
 import { mailEnabled, mailGroupReminder, mailReminder, mailReport, sendMail } from "./mail";
 import { addDate, isPromo, kstAt, MAX_TRIES, nightKST, type QueuedMail } from "./mailQueue";
-import { buildReport, reportPath } from "./report";
+import { buildReport, reportFiles, reportPath } from "./report";
 import { followUpPatch, sameContact } from "./contacts";
 import { getStore, ifMissing, mentorsReady, type AnyStore } from "./store";
 import { sendText } from "./sms";
@@ -173,9 +173,11 @@ async function compose(store: AnyStore, q: QueuedMail, site: string): Promise<Ou
   const manager = project?.managers?.find((m) => teamKey(m.email) === teamKey(job.email));
   if (!project || !manager) return { cancel: "담당자나 프로젝트가 없어져 보내지 않았습니다." };
   const to = q.to_email;
-  const report = buildReport(project, await store.listBookings(project.mentor));
+  const bookings = await store.listBookings(project.mentor);
+  const report = buildReport(project, bookings);
+  const files = job.files?.length ? await reportFiles(project, bookings, { ids: job.files, manager, site }) : [];
   const asOf = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
-  const ok = await mailReport({ mentor: project.mentor, to, managerCall: managerCall(manager), asOf, note: job.note, url: `${site}${reportPath(project, manager)}`, report });
+  const ok = await mailReport({ mentor: project.mentor, to, managerCall: managerCall(manager), asOf, note: job.note, url: `${site}${reportPath(project, manager)}`, report, files });
   return { subject: ok ? `[온에어플래닛] ${report.name} 멘토링 진행 현황 (${asOf} 기준)` : false };
 }
 

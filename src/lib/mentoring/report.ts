@@ -2,12 +2,14 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { managementAccess } from "./auth";
 import type { Booking, Project, ProjectManager, SessionPlan } from "./config";
 import { projectParticipants } from "./participants";
+import { listProjectMaterials, participantKey } from "./participant-storage";
 import { getStore } from "./store";
 
 /**
  * 기관 담당자용 진행 현황 보고서.
  * 담당자마다 링크가 따로 있고 (프로젝트 + 담당자 key의 서명), 담당자를 빼거나 링크를 새로 만들면 이전 링크는 열리지 않는다.
- * 보고서에는 이름·회사·아이템과 회차 상태만 보이고, 연락처·메모·자료는 보이지 않는다.
+ * 보고서에는 이름·회사·아이템과 회차 상태만 보이고, 연락처·메모는 보이지 않는다.
+ * 자료는 멘토가 보고 메일에 골라 넣은 것만, 파일마다 서명한 내려받기 링크로 보낸다.
  */
 
 const local = globalThis as typeof globalThis & { onairReportLinkKey?: Buffer };
@@ -15,15 +17,53 @@ const validProject = (id: string) => /^[a-z0-9_-]{1,40}$/i.test(id);
 
 export const newManagerKey = () => randomBytes(18).toString("base64url");
 
-function reportToken(project: Pick<Project, "id" | "mentor">, manager: Pick<ProjectManager, "key">) {
+function sign(parts: string[]) {
   const secret = process.env.MENTOR_LOGIN_SECRET || process.env.ADMIN_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
   return createHmac("sha256", secret || (local.onairReportLinkKey ??= randomBytes(32)))
-    .update(JSON.stringify(["project-report", project.mentor, project.id, manager.key]))
+    .update(JSON.stringify(parts))
     .digest("base64url");
 }
+const reportToken = (project: Pick<Project, "id" | "mentor">, manager: Pick<ProjectManager, "key">) => sign(["project-report", project.mentor, project.id, manager.key]);
+/** 자료 하나의 서명: 그 담당자 · 그 파일에만 맞는다. 담당자를 빼거나 링크를 새로 만들면 함께 막힌다 */
+const fileToken = (project: Pick<Project, "id" | "mentor">, manager: Pick<ProjectManager, "key">, file: string) => sign(["report-file", project.mentor, project.id, manager.key, file]);
+const sameToken = (incoming: string, expected: string) => /^[A-Za-z0-9_-]{43}$/.test(incoming) && timingSafeEqual(Buffer.from(incoming), Buffer.from(expected));
 
 export const reportPath = (project: Pick<Project, "id" | "mentor">, manager: Pick<ProjectManager, "key">) =>
   `/mentoring/report/${project.id}/${reportToken(project, manager)}`;
+
+/** 담당자용 자료 내려받기 주소 */
+export const reportFilePath = (project: Pick<Project, "id" | "mentor">, manager: Pick<ProjectManager, "key">, file: string) =>
+  `${reportPath(project, manager)}/${file}/${fileToken(project, manager, file)}`;
+
+/** 자료 링크 확인: 보고서 서명과 파일 서명이 모두 그 담당자의 것이어야 한다 */
+export async function reportFileAccess(id: string, token: string, file: string, sig: string) {
+  if (!validProject(id)) return null;
+  const project = await getStore()?.getProject(id);
+  if (!project) return null;
+  const manager = (project.managers ?? []).find((m) => m.key && sameToken(token, reportToken(project, m)));
+  return manager && sameToken(sig, fileToken(project, manager, file)) ? project : null;
+}
+
+export type ReportFileGroup = { name: string; company: string; files: { id: string; name: string; size: number; url?: string }[] };
+
+/** 참가자별 자료 목록. ids를 주면 그 자료만, manager와 site를 주면 담당자용 내려받기 주소를 붙인다 */
+export async function reportFiles(project: Project, bookings: Booking[], opts: { ids?: string[]; manager?: ProjectManager; site?: string } = {}): Promise<ReportFileGroup[]> {
+  const pick = opts.ids ? new Set(opts.ids) : null;
+  const materials = (await listProjectMaterials(project.id)).filter((m) => !pick || pick.has(m.id));
+  if (!materials.length) return [];
+  return projectParticipants(project, bookings)
+    .map((person) => {
+      const key = participantKey(person.email);
+      return {
+        name: person.name,
+        company: person.company,
+        files: materials
+          .filter((m) => m.participant_key === key)
+          .map((m) => ({ id: m.id, name: m.name, size: m.size, ...(opts.manager && opts.site ? { url: `${opts.site}${reportFilePath(project, opts.manager, m.id)}` } : {}) })),
+      };
+    })
+    .filter((group) => group.files.length > 0);
+}
 
 /** 보고서 링크 확인. 멘토·관리자는 token "preview"로 미리 볼 수 있다 */
 export async function reportAccess(id: string, token: string): Promise<{ project: Project; bookings: Booking[]; manager: ProjectManager | null } | null> {
@@ -36,9 +76,7 @@ export async function reportAccess(id: string, token: string): Promise<{ project
     const access = await managementAccess();
     if (!access || (access.role === "mentor" && access.mentor.slug !== project.mentor)) return null;
   } else {
-    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
-    const incoming = Buffer.from(token);
-    manager = (project.managers ?? []).find((m) => m.key && timingSafeEqual(incoming, Buffer.from(reportToken(project, m)))) ?? null;
+    manager = (project.managers ?? []).find((m) => m.key && sameToken(token, reportToken(project, m))) ?? null;
     if (!manager) return null;
   }
   return { project, bookings: await store.listBookings(project.mentor), manager };
