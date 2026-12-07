@@ -57,11 +57,10 @@ export default async function MentorProfilePage({
     <main className="mx-auto max-w-6xl px-5 pt-6 md:px-8">
       <Link
         href="/mentoring/mentors"
-        className="group inline-flex items-baseline gap-2 rounded-full border border-ink/10 bg-white px-5 py-2.5 text-[15px] font-bold text-mute shadow-sm transition-colors hover:border-ink hover:bg-ink hover:text-white"
+        className="inline-flex items-baseline gap-2 rounded-full border border-ink/10 bg-white px-5 py-2.5 text-[15px] font-bold text-mute shadow-sm transition-colors hover:border-ink hover:bg-ink hover:text-white"
       >
         <span aria-hidden="true">←</span>
         멘토 목록
-        <Tag className="text-mute/70 group-hover:text-planet-soft">MENTORS</Tag>
       </Link>
 
       <div className="mt-3">
@@ -87,15 +86,14 @@ export default async function MentorProfilePage({
       {/* 멘토 프로필 */}
       <section className="motion-surface overflow-hidden">
         <div className="holo relative flex h-24 items-end overflow-hidden px-6 pb-3 md:h-28 md:px-8" aria-hidden="true">
-          <span className="font-display text-[clamp(3.25rem,8vw,5.5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">PROFILE</span>
+          <span className="font-display text-[clamp(3.25rem,8vw,5.5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">MENTOR</span>
           <span className="dots absolute inset-0 opacity-40" />
         </div>
         <div className="grid gap-6 p-6 md:grid-cols-[9rem_1.1fr_1fr] md:items-center md:p-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={m.photo} alt={`${m.name} 멘토 사진`} width={600} height={800} className="h-44 w-32 rounded-2xl object-cover shadow-lg md:h-48 md:w-36" />
           <div>
-            <Tag>MENTOR</Tag>
-            <h1 className={`mt-2 flex flex-wrap items-baseline gap-x-3 ${T.title}`}>
+            <h1 className={`flex flex-wrap items-baseline gap-x-3 ${T.title}`}>
               {m.name}
               {(m.hanja || m.en) && <span className={`${T.small} tracking-normal text-mute`}>{[m.hanja, m.en].filter(Boolean).join(" · ")}</span>}
             </h1>
