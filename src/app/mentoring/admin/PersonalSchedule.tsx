@@ -153,10 +153,10 @@ function PersonalForm({ mentor, date, event, onDone, onCancel }: { mentor: strin
       {/* 휴대폰: 시작·끝 두 칸 한 줄, 하루 종일은 아래 줄 */}
       <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
         <label className="min-w-0 text-xs font-bold">시작
-          <input name="start_time" type="time" step={600} required={!allDay} disabled={allDay} defaultValue={event?.start_time || "10:00"} className={`mt-1 ${input} sm:w-32 disabled:bg-sky-1 disabled:text-mute`} />
+          <input name="start_time" type="time" step={600} required={!allDay} disabled={allDay} defaultValue={event?.start_time || "10:00"} className={`mt-1 block ${input} sm:w-32 disabled:bg-sky-1 disabled:text-mute`} />
         </label>
         <label className="min-w-0 text-xs font-bold">끝
-          <input name="end_time" type="time" step={600} disabled={allDay} defaultValue={event?.end_time} className={`mt-1 ${input} sm:w-32 disabled:bg-sky-1 disabled:text-mute`} />
+          <input name="end_time" type="time" step={600} disabled={allDay} defaultValue={event?.end_time} className={`mt-1 block ${input} sm:w-32 disabled:bg-sky-1 disabled:text-mute`} />
         </label>
         <label className="col-span-2 flex min-h-10 items-center gap-2 text-xs font-bold">
           <input type="checkbox" name="all_day" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="size-4 accent-planet-ink" />
