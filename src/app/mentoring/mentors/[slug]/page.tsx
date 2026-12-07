@@ -118,7 +118,7 @@ export default async function MentorProfilePage({
 
       {p && p.videos.length > 0 && (
         <section className="mt-14">
-          <SectionLabel en="VIDEOS" ko="사업계획서 강의 영상" />
+          <SectionLabel en="VIDEOS" ko="사업계획서 강의 영상" enOnly inset />
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             {p.videos.map((v) => (
               <a key={v.url} href={v.url} target="_blank" rel="noopener noreferrer" className="motion-surface group block overflow-hidden">
@@ -141,7 +141,7 @@ export default async function MentorProfilePage({
 
       {p?.specialties && (
         <section className="mt-14">
-          <SectionLabel en="EXPERTISE" ko="전문 분야" />
+          <SectionLabel en="EXPERTISE" ko="전문 분야" enOnly inset />
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             {specialties.map((s, i) => (
               <div key={s.id} className="motion-surface overflow-hidden">
@@ -168,12 +168,12 @@ export default async function MentorProfilePage({
 
       {p && (
         <section id="mentor-history" aria-labelledby="mentor-history-heading" className="mt-14 scroll-mt-24">
-          <SectionLabel id="mentor-history-heading" en="CAREER" ko="멘토 이력" />
+          <SectionLabel id="mentor-history-heading" en="CAREER" ko="멘토 이력" enOnly inset />
           <div className="mt-5 grid gap-4 lg:grid-cols-2">
             <div className="space-y-4">
               {p.startups && (
                 <div className="motion-surface p-5">
-                  <CardLabel en="STARTUPS" ko="창업 이력" />
+                  <CardLabel en="STARTUPS" ko="창업 이력" enOnly />
                   <ul className="mt-3 space-y-2">
                     {p.startups.map((s, i) => (
                       <li key={s.org} className="relative overflow-hidden rounded-xl bg-sky-0 py-2.5 pl-5 pr-3">
@@ -191,7 +191,7 @@ export default async function MentorProfilePage({
                 </div>
               )}
               <div className="motion-surface p-5">
-                <CardLabel en="EDUCATION" ko="학력 · 자격" />
+                <CardLabel en="EDUCATION" ko="학력 · 자격" enOnly />
                 <ul className="mt-2 divide-y divide-ink/10">
                   {p.education.map((e) => (
                     <li key={e.name} className="grid grid-cols-[7.5rem_1fr] items-baseline gap-x-3 py-2.5 max-sm:grid-cols-1">
@@ -204,7 +204,7 @@ export default async function MentorProfilePage({
                   ))}
                 </ul>
                 <div className="mt-5">
-                  <CardLabel en="POOLS" ko="스타트업 멘토 풀 등록" />
+                  <CardLabel en="POOLS" ko="스타트업 멘토 풀 등록" enOnly />
                 </div>
                 <ul className="mt-2 divide-y divide-ink/10">
                   {p.pools.map((x) => (
@@ -219,7 +219,7 @@ export default async function MentorProfilePage({
               </div>
             </div>
             <div className="motion-surface p-5">
-              <CardLabel en="EXPERIENCE" ko="주요 경력" />
+              <CardLabel en="EXPERIENCE" ko="주요 경력" enOnly />
               <ul className="mt-2 divide-y divide-ink/10">
                 {p.career.map((c) => (
                   <li key={c.org + c.period} className="grid grid-cols-[1fr_auto] items-end gap-x-3 py-2.5">

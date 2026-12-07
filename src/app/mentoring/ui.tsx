@@ -21,25 +21,28 @@ export function Tag({ children, className = "" }: { children: ReactNode; classNa
   return <span className={`font-display text-[13px] font-normal leading-none tracking-[0.06em] text-planet-ink ${className}`}>{children}</span>;
 }
 
-/** 섹션 제목: 영문(Anton 28, 파랑)이 제목, 옆 한글은 작은 안내 글. 같은 기준선 */
-export function SectionLabel({ en, ko, id, aside }: { en: string; ko: string; id?: string; aside?: ReactNode }) {
+/**
+ * 섹션 제목: 영문(Anton 28, 파랑)이 제목, 옆 한글은 작은 안내 글. 같은 기준선.
+ * enOnly: 한글은 화면 읽기용으로만 두고 영문만 보인다. inset: 아래 카드 안 글자 첫 줄(16px)에 맞춰 들인다
+ */
+export function SectionLabel({ en, ko, id, aside, enOnly = false, inset = false }: { en: string; ko: string; id?: string; aside?: ReactNode; enOnly?: boolean; inset?: boolean }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+    <div className={`flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 ${inset ? "px-4" : ""}`}>
       <h2 id={id} className="flex flex-wrap items-baseline gap-x-2.5">
         <span className="font-display text-[28px] leading-none tracking-[0.02em] text-planet-ink">{en}</span>
-        <span className={`${T.small} text-mute`}>{ko}</span>
+        <span className={enOnly ? "sr-only" : `${T.small} text-mute`}>{ko}</span>
       </h2>
       {aside}
     </div>
   );
 }
 
-/** 카드 머리: 영문 꼬리표 + 한글 이름 */
-export function CardLabel({ en, ko }: { en: string; ko: string }) {
+/** 카드 머리: 영문 꼬리표 + 한글 이름. enOnly면 한글은 화면 읽기용으로만 */
+export function CardLabel({ en, ko, enOnly = false }: { en: string; ko: string; enOnly?: boolean }) {
   return (
     <h3 className="flex items-baseline gap-2">
       <Tag>{en}</Tag>
-      <span className={`${T.small} text-mute`}>{ko}</span>
+      <span className={enOnly ? "sr-only" : `${T.small} text-mute`}>{ko}</span>
     </h3>
   );
 }

@@ -11,7 +11,8 @@ function dateKey(date: string) {
 function ActivityGroup({ title, activities }: { title: string; activities: Activity[] }) {
   return (
     <div>
-      <h4>{/^\d{4}$/.test(title) ? <Num className="text-planet-ink">{title}</Num> : <span className={T.heading}>{title}</span>}</h4>
+      {/* 연도·묶음 이름도 섹션 제목처럼 카드 안 글자 첫 줄에 맞춰 들인다 */}
+      <h4 className="px-4"><Num className="text-planet-ink">{title}</Num></h4>
       <ul className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {activities.map((activity) => (
           <li key={`${activity.kind}-${activity.date}-${activity.org}-${activity.program}`} className="motion-surface p-4 [--surface-radius:0.9rem]">
@@ -62,6 +63,8 @@ export function InstitutionActivity({ records }: { records: InstitutionRecords }
         id="institution-activity-heading"
         en="ACTIVITY"
         ko="기관 멘토링·강의"
+        enOnly
+        inset
         aside={
           <p className="flex gap-1.5">
             <Pill tone="blue">멘토링 {records.mentoring.length}건</Pill>
@@ -81,7 +84,7 @@ export function InstitutionActivity({ records }: { records: InstitutionRecords }
           </div>
         </details>
       )}
-      {undated.length > 0 && <div className="mt-6"><ActivityGroup title="온라인 강의" activities={undated} /></div>}
+      {undated.length > 0 && <div className="mt-6"><ActivityGroup title="ONLINE" activities={undated} /></div>}
     </section>
   );
 }
