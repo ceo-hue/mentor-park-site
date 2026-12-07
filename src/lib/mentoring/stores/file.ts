@@ -234,6 +234,15 @@ export function fileStore(): Store {
         await writeFile(data);
       });
     },
+    changeContactEmail(mentor, id, email, oldEmails) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const c = (data.contacts ?? []).find((x) => x.mentor === mentor && x.id === id);
+        if (!c) return;
+        Object.assign(c, { email, old_emails: oldEmails, updated_at: new Date().toISOString() });
+        await writeFile(data);
+      });
+    },
     async listOffers(mentor) {
       return (readFile().offers ?? []).filter((o) => o.mentor === mentor).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     },

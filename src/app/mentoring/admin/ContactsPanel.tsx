@@ -321,6 +321,7 @@ function ContactDetail({ mentor, c, today, onNewDeal, onOpenDeal }: { mentor: st
             <dl className="grid gap-2 text-sm">
               <Row label="이메일">
                 <a href={`mailto:${c.email}`} className="font-bold text-planet-ink wrap-anywhere">{c.email}</a>
+                {c.oldEmails.length > 0 && <span className="mt-0.5 block text-xs text-mute wrap-anywhere">예전 주소: {c.oldEmails.join(", ")}</span>}
               </Row>
               <Row label="휴대폰">
                 {c.phone ? <a href={`tel:${c.phone.replace(/[^+\d]/g, "")}`} className="font-bold text-planet-ink">{c.phone}</a> : <span className="text-mute">미등록</span>}
@@ -444,6 +445,8 @@ function ProfileForm({ mentor, contact, onDone }: { mentor: string; contact?: Co
   const [kind, setKind] = useState<ContactKind>(contact?.kind ?? "company");
   const [org, setOrg] = useState(contact?.org ?? "");
   const [noOrg, setNoOrg] = useState(contact?.kind === "pre" && !contact.org);
+  const [email, setEmail] = useState(contact?.email ?? "");
+  const moving = Boolean(contact) && email.trim().toLowerCase() !== contact!.email.toLowerCase();
   const [, start] = useTransition();
   useEffect(() => {
     if (state.ok) onDone();
@@ -460,7 +463,11 @@ function ProfileForm({ mentor, contact, onDone }: { mentor: string; contact?: Co
       <input type="hidden" name="mentor" value={mentor} />
       <label className="text-xs font-bold">이름<input name="person" defaultValue={contact?.person} maxLength={60} className={input} /></label>
       <label className="text-xs font-bold">직책<input name="title" defaultValue={contact?.title} maxLength={30} placeholder="예: 팀장, 대표" className={input} /></label>
-      <label className="text-xs font-bold">이메일 *<input name="email" type="email" required defaultValue={contact?.email} readOnly={Boolean(contact)} maxLength={120} className={`${input} ${contact ? "bg-sky-1 text-mute" : ""}`} /></label>
+      <label className="text-xs font-bold">
+        이메일 *<input name="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} className={input} />
+        {contact && <input type="hidden" name="original_email" value={contact.email} />}
+        {moving && <span className="mt-1 block text-[11px] font-normal leading-relaxed text-[#865510]">예전 주소({contact!.email})로 모인 명단·예약·문의 기록도 이 고객으로 이어집니다. 고객 메일은 새 주소로 갑니다. 프로젝트 명단·예약에 적힌 주소(일정 안내 메일)는 그대로라, 필요하면 그쪽도 고쳐 주세요.</span>}
+      </label>
       <label className="text-xs font-bold">연락처<input name="phone" defaultValue={contact?.phone} maxLength={30} className={input} /></label>
       {/* 구분과 회사명을 한 줄에: 예비창업은 '회사명 없음'을 고르면 '예비창업'으로 보인다 */}
       <div className="sm:col-span-2">

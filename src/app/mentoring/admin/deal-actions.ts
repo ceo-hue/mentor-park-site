@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { findMentor } from "@/content/mentors";
 import { canManageMentor } from "@/lib/mentoring/auth";
+import { sameContact } from "@/lib/mentoring/contacts";
 import { isDealStage, MAX_DEALS, type Deal, type DealStage } from "@/lib/mentoring/deals";
 import { getStore } from "@/lib/mentoring/store";
 
@@ -52,11 +53,11 @@ export async function saveDeal(_prev: DealResult, form: FormData): Promise<DealR
       const person = field(form, "cperson", 60);
       if (!EMAIL.test(email)) return { error: "새 담당자 이메일을 확인해 주세요." };
       if (!person) return { error: "새 담당자 이름을 적어 주세요." };
-      const existing = (await c.store.listContacts(c.mentor.slug)).find((s) => s.email.toLowerCase() === email);
+      const existing = (await c.store.listContacts(c.mentor.slug)).find((s) => sameContact(s, email));
       if (!existing) {
         await c.store.saveContact({ id: randomUUID(), mentor: c.mentor.slug, kind: "org", email, org, person, title: field(form, "ctitle", 30), phone: field(form, "cphone", 30) });
       }
-      contact = email;
+      contact = existing?.email.toLowerCase() ?? email;
     } else if (contact && !EMAIL.test(contact)) {
       contact = "";
     }

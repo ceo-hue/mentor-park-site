@@ -102,6 +102,9 @@ export function supabaseStore(url: string, key: string): Store {
     async deleteContact(mentor, id) {
       await req(`/mentor_contacts?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
     },
+    async changeContactEmail(mentor, id, email, oldEmails) {
+      await req(`/mentor_contacts?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", body: JSON.stringify({ email, old_emails: oldEmails, updated_at: new Date().toISOString() }) });
+    },
     listOffers: (mentor) => req(`/mentor_offers?select=*${m(mentor)}&order=updated_at.desc`),
     async getOfferByToken(token) {
       const rows = await req(`/mentor_offers?select=*&token=eq.${encodeURIComponent(token)}&limit=1`);

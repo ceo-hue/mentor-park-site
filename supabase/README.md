@@ -31,6 +31,7 @@
    - 기업 화면(/mentoring/company)에서 기업이 기업 정보를 직접 고치려면 `supabase/mentor_companies.sql`을 실행합니다. 로그인 링크 발송 간격은 `mentor_pmf_network.sql`의 표를 함께 씁니다.
    - 설정 탭에 보낼 서류를 올려 두고 고객 탭에서 서류 메일로 보내려면 `supabase/mentor_documents.sql`을 실행합니다.
    - 프로젝트마다 참가 방식(명단 전용·공개 참가)을 정하려면 `supabase/mentor_project_join.sql`을 실행합니다. 공개 참가 프로젝트는 신청한 사람을 참가자 명단에 자동으로 넣습니다.
+   - 고객 탭에서 고객 이메일을 바꾸려면 `supabase/mentor_contacts_old_emails.sql`을 실행합니다. 예전 주소로 모인 명단·예약·문의 기록도 같은 고객으로 이어집니다.
    - 멘토 카드의 멘토링 요청과 사이트의 프로젝트 문의를 저장하려면 `supabase/mentor_inquiries.sql`을 실행합니다 (예전에 실행했어도 다시 실행하면 새 열이 더해집니다). 멘토는 **멘토링 관리 → 문의**에서 확인하고 상태와 메모를 관리합니다.
 3. **Project Settings → API**에서 두 값을 복사합니다.
    - Project URL → `SUPABASE_URL`

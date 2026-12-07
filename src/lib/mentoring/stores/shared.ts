@@ -76,6 +76,8 @@ export type Store = {
   /** 같은 멘토·이메일이면 준 값만 고친다 (logs를 빼면 기록은 그대로) */
   saveContact(input: Pick<StoredContact, "id" | "mentor" | "kind" | "email"> & Partial<Omit<StoredContact, "id" | "mentor" | "kind" | "email" | "created_at" | "updated_at">>): Promise<void>;
   deleteContact(mentor: string, id: string): Promise<void>;
+  /** 저장된 고객(id)의 이메일을 바꾸고 예전 주소 목록을 함께 저장한다 */
+  changeContactEmail(mentor: string, id: string, email: string, oldEmails: string[]): Promise<void>;
   listOffers(mentor: string): Promise<Offer[]>;
   getOfferByToken(token: string): Promise<Offer | null>;
   /** id가 같으면 고친다. 새로 만들 때만 token을 붙인다 */

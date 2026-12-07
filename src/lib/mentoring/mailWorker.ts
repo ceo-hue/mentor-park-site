@@ -4,7 +4,7 @@ import { groupWhen, managerCall, teamKey, todayKST, type MailLogEntry } from "./
 import { mailEnabled, mailGroupReminder, mailReminder, mailReport, sendMail } from "./mail";
 import { addDate, isPromo, kstAt, MAX_TRIES, nightKST, type QueuedMail } from "./mailQueue";
 import { buildReport, reportPath } from "./report";
-import { followUpPatch } from "./contacts";
+import { followUpPatch, sameContact } from "./contacts";
 import { getStore, ifMissing, mentorsReady, type AnyStore } from "./store";
 import { sendText } from "./sms";
 import { groupReminderText, reminderText } from "./smsText";
@@ -190,13 +190,13 @@ async function applyEffects(store: AnyStore, q: QueuedMail, subject: string) {
     } else if (e.t === "contact-log") {
       // 못 읽었는데 빈 목록으로 보고 저장하면 그 고객의 기존 기록이 지워진다 → 던져서 기록만 남긴다
       const stored = await store.listContacts(q.mentor);
-      const existing = stored.find((s) => s.email.toLowerCase() === e.email.toLowerCase());
+      const existing = stored.find((s) => s.email.toLowerCase() === e.email.toLowerCase()) ?? stored.find((s) => sameContact(s, e.email));
       const today = todayKST();
       await store.saveContact({
         id: existing?.id ?? e.id ?? randomUUID(),
         mentor: q.mentor,
         kind: e.kind,
-        email: e.email.toLowerCase(),
+        email: existing?.email ?? e.email.toLowerCase(),
         ...(existing ? {} : { org: e.org, person: e.person, title: e.title, phone: e.phone, item: e.item }),
         logs: [...(existing?.logs ?? []), { id: randomUUID(), at: today, text: e.text }].slice(-300),
         ...followUpPatch(existing, e.next),

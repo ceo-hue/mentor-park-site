@@ -40,9 +40,15 @@ export type StoredContact = {
   next_at: string | null;
   next_text: string;
   logs: ContactLog[];
+  /** 이메일을 바꾸기 전 주소들: 명단·예약·문의에 남은 예전 주소의 기록도 이 고객으로 모은다 */
+  old_emails?: string[];
   created_at: string;
   updated_at: string;
 };
+
+/** 이 이메일이 저장된 고객의 지금 주소이거나 예전 주소인지 */
+export const sameContact = (s: Pick<StoredContact, "email" | "old_emails">, email: string) =>
+  teamKey(s.email) === teamKey(email) || (s.old_emails ?? []).some((e) => teamKey(e) === teamKey(email));
 
 export type ContactSource = "manual" | "roster" | "manager" | "inquiry" | "booking" | "group" | "deal";
 export type ContactProject = {
@@ -84,6 +90,8 @@ export type Contact = {
   expertise: string;
   extension: string;
   unsubscribed: boolean;
+  /** 바꾸기 전 이메일 (직접 저장한 고객만) */
+  oldEmails: string[];
   /** 다음 연락 (직접 저장한 고객만) */
   nextAt: string | null;
   nextText: string;
@@ -105,11 +113,15 @@ export const CONTACT_SOURCE_LABEL: Record<ContactSource, string> = { manual: "�
 
 export function buildDirectory(input: { projects: Project[]; bookings: Booking[]; inquiries: MentoringInquiry[]; stored: StoredContact[]; groupSignups?: GroupSignup[]; deals?: Deal[] }): Contact[] {
   const map = new Map<string, Contact>();
-  const touch = (email: string, kind: ContactKind, source: ContactSource, when: string) => {
+  // 이메일을 바꾼 고객: 예전 주소로 모인 명단·예약·문의도 지금 주소의 고객으로 합친다
+  const moved = new Map<string, string>();
+  for (const s of input.stored) for (const old of s.old_emails ?? []) if (teamKey(old) !== teamKey(s.email)) moved.set(teamKey(old), s.email.trim());
+  const touch = (raw: string, kind: ContactKind, source: ContactSource, when: string) => {
+    const email = moved.get(teamKey(raw)) ?? raw.trim();
     const key = teamKey(email);
     let c = map.get(key);
     if (!c) {
-      c = { key, id: null, kind, email: email.trim(), org: "", person: "", title: "", phone: "", item: "", tags: [], met: "", traits: "", relation: "", address: "", expertise: "", extension: "", unsubscribed: false, nextAt: null, nextText: "", deals: [], sources: [], projects: [], inquiries: 0, events: [], firstSeen: when, lastActivity: when };
+      c = { key, id: null, kind, email, org: "", person: "", title: "", phone: "", item: "", tags: [], met: "", traits: "", relation: "", address: "", expertise: "", extension: "", unsubscribed: false, oldEmails: [], nextAt: null, nextText: "", deals: [], sources: [], projects: [], inquiries: 0, events: [], firstSeen: when, lastActivity: when };
       map.set(key, c);
     }
     if (!c.sources.includes(source)) c.sources.push(source);
@@ -179,7 +191,7 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
     if (g.status === "cancelled") event(c, g.cancelled_at ?? g.created_at, `${p.name} ${groupName} 신청 취소`);
   }
   for (const q of input.inquiries) {
-    const existing = map.get(teamKey(q.email));
+    const existing = map.get(teamKey(moved.get(teamKey(q.email)) ?? q.email));
     const c = touch(q.email, existing?.kind ?? "company", "inquiry", q.created_at);
     fill(c, { org: q.organization, person: q.name, phone: q.phone });
     c.inquiries += 1;
@@ -189,7 +201,7 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
   // 기관 영업 카드: 담당자에게 영업 요약과 단계 기록을 붙인다
   for (const d of input.deals ?? []) {
     if (!d.contact) continue;
-    const existing = map.get(teamKey(d.contact));
+    const existing = map.get(teamKey(moved.get(teamKey(d.contact)) ?? d.contact));
     const c = touch(d.contact, existing?.kind ?? "org", "deal", d.created_at);
     fill(c, { org: d.org });
     c.deals.push({ id: d.id, title: d.title, stage: d.stage, amount: d.amount });
@@ -213,6 +225,7 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
     c.expertise = s.expertise ?? "";
     c.extension = s.extension ?? "";
     c.unsubscribed = Boolean(s.unsubscribed_at);
+    c.oldEmails = (s.old_emails ?? []).filter((e) => teamKey(e) !== teamKey(s.email));
     c.nextAt = s.next_at ?? null;
     c.nextText = s.next_text ?? "";
     for (const l of s.logs ?? []) {

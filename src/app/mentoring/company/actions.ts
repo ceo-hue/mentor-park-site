@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { joinModeOf, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, teamKey, type Project } from "@/lib/mentoring/config";
+import { sameContact } from "@/lib/mentoring/contacts";
 import { accessKey, checkSchedulePassword, setScheduleAccessCookie } from "@/lib/mentoring/access";
 import { JOIN_CLOSED, JOIN_FULL, joinRoster } from "@/lib/mentoring/roster-join";
 import { revalidateMentoring } from "@/lib/mentoring/site";
@@ -78,12 +79,13 @@ export async function saveCompanyInfo(_prev: CompanyState, form: FormData): Prom
     const { projects, single } = await companyOverview(store, email);
     const slugs = new Set([...projects.map((p) => p.mentor.slug), ...single.map((s) => s.mentor.slug)]);
     for (const slug of slugs) {
-      const existing = (await store.listContacts(slug).catch(ifMissing([]))).find((x) => teamKey(x.email) === email);
+      // 멘토가 고객 이메일을 바꿨으면 예전 주소로 들어온 기업도 그 고객 카드에 반영한다
+      const existing = (await store.listContacts(slug).catch(ifMissing([]))).find((x) => sameContact(x, email));
       await store.saveContact({
         id: existing?.id ?? randomUUID(),
         mentor: slug,
         kind: existing?.kind ?? (c.company ? "company" : "pre"),
-        email,
+        email: existing?.email ?? email,
         org: c.company,
         person: c.person,
         title: c.title,

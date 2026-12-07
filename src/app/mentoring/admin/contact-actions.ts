@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { findMentor } from "@/content/mentors";
 import { canManageMentor } from "@/lib/mentoring/auth";
-import type { ContactKind, ContactLog } from "@/lib/mentoring/contacts";
+import { sameContact, type ContactKind, type ContactLog } from "@/lib/mentoring/contacts";
 import { getStore } from "@/lib/mentoring/store";
 
 type Result = { error?: string; ok?: boolean };
@@ -22,8 +22,24 @@ async function context(form: FormData) {
   const email = field(form, "email", 120).toLowerCase();
   if (!KINDS.includes(kind)) return { error: "구분(예비창업·기업·기관)을 골라 주세요." } as const;
   if (!EMAIL.test(email)) return { error: "이메일 주소를 확인해 주세요." } as const;
-  const existing = (await store.listContacts(mentor.slug)).find((c) => c.email.toLowerCase() === email) ?? null;
-  return { mentor, store, kind, email, existing } as const;
+  const stored = await store.listContacts(mentor.slug);
+  const existing = stored.find((c) => c.email.toLowerCase() === email) ?? stored.find((c) => sameContact(c, email)) ?? null;
+  return { mentor, store, kind, email, existing, stored } as const;
+}
+
+/**
+ * 이메일 바꾸기: 저장된 고객이면 주소를 바꾸고, 예전 주소는 old_emails에 남겨
+ * 명단·예약·문의에 남은 예전 주소의 기록도 계속 이 고객으로 모이게 한다.
+ */
+async function moveEmail(c: Exclude<Awaited<ReturnType<typeof context>>, { error: string }>, original: string) {
+  const from = original.trim().toLowerCase();
+  if (!from || from === c.email || !EMAIL.test(from)) return { existing: c.existing };
+  const current = c.stored.find((s) => s.email.toLowerCase() === from) ?? c.stored.find((s) => sameContact(s, from)) ?? null;
+  const clash = c.stored.find((s) => s.id !== current?.id && sameContact(s, c.email));
+  if (clash) return { error: `이미 다른 고객(${clash.org || clash.person || clash.email})이 쓰는 이메일입니다. 그 고객 카드를 확인해 주세요.` };
+  const oldEmails = [...new Set([...(current?.old_emails ?? []), from].map((e) => e.toLowerCase()))].filter((e) => e !== c.email).slice(-10);
+  if (current) await c.store.changeContactEmail(c.mentor.slug, current.id, c.email, oldEmails);
+  return { existing: current, oldEmails };
 }
 
 /** 기본 정보 (이름·연락처는 처음 등록할 때 자동 값을 그대로 담아 둔다) */
@@ -45,11 +61,16 @@ export async function saveContact(_prev: Result, form: FormData): Promise<Result
   if (!info.org && !info.person) return { error: "기관·회사명이나 이름 중 하나는 입력해 주세요." };
   const tags = [...new Set(field(form, "tags", 300).split(/[,，#]/).map((t) => t.trim().slice(0, 20)).filter(Boolean))].slice(0, 10);
   try {
+    const moved = await moveEmail(c, field(form, "original_email", 120));
+    if ("error" in moved) return { error: moved.error };
+    const existing = moved.existing ?? c.existing;
     await c.store.saveContact({
-      id: c.existing?.id ?? randomUUID(),
+      id: existing?.id ?? randomUUID(),
       mentor: c.mentor.slug,
       kind: c.kind,
       email: c.email,
+      // 저장된 적 없는 고객(자동으로 모인 사람)의 이메일을 바꾸면 새로 저장하며 예전 주소를 남긴다
+      ...(!existing && moved.oldEmails ? { old_emails: moved.oldEmails } : {}),
       ...info,
       tags,
       met: field(form, "met", 200),
@@ -58,11 +79,11 @@ export async function saveContact(_prev: Result, form: FormData): Promise<Result
       address: field(form, "address", 200),
       expertise: field(form, "expertise", 300),
       extension: field(form, "extension", 20),
-      unsubscribed_at: form.get("unsubscribed") === "on" ? (c.existing?.unsubscribed_at ?? new Date().toISOString()) : null,
+      unsubscribed_at: form.get("unsubscribed") === "on" ? (existing?.unsubscribed_at ?? new Date().toISOString()) : null,
     });
   } catch (error) {
     console.error(error);
-    return { error: "저장하지 못했습니다. 데이터베이스에 고객 표가 있는지 확인해 주세요." };
+    return { error: "저장하지 못했습니다. 데이터베이스에 고객 표가 있는지 확인해 주세요. (이메일을 바꿀 때는 supabase/mentor_contacts_old_emails.sql도 필요합니다)" };
   }
   revalidatePath("/mentoring/admin");
   return { ok: true };
