@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { CAMPAIGN_KINDS, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, QUICK_LINKS, emptyCampaign, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
+import { CAMPAIGN_KINDS, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, MAX_REQUEST_ITEMS, QUICK_LINKS, REQUEST_PRESETS, emptyCampaign, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
 import type { Contact } from "@/lib/mentoring/contacts";
 import { previewCampaign, sendCampaign } from "./campaign-actions";
 import { SendTiming, scheduleLabel, sendButtonLabel } from "./SendTiming";
@@ -17,7 +17,7 @@ const dark = "inline-flex min-h-9 items-center rounded-full bg-ink px-3.5 text-x
 export function CampaignTools({ mentor, contacts, mailReady, offers, documents, mentorOptions }: { mentor: string; contacts: Contact[]; mailReady: boolean; offers: Offer[]; documents: MentorDocument[] | null; mentorOptions: { slug: string; name: string }[] }) {
   const [active, setActive] = useState<CampaignKind | null>(null);
   const [drafts, setDrafts] = useState<Record<CampaignKind, CampaignInput>>(() => ({
-    webzine: emptyCampaign("webzine"), profile: emptyCampaign("profile"), proposal: emptyCampaign("proposal"), qr: emptyCampaign("qr"), docs: emptyCampaign("docs"),
+    webzine: emptyCampaign("webzine"), profile: emptyCampaign("profile"), proposal: emptyCampaign("proposal"), qr: emptyCampaign("qr"), docs: emptyCampaign("docs"), request: emptyCampaign("request"),
   }));
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [result, setResult] = useState<{ error?: string; text?: string }>({});
@@ -43,6 +43,7 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, documents, 
     setResult({});
     if (current.kind === "proposal" && !current.proposal.offerId) return setResult({ error: "보낼 제안서를 고르거나 새로 만들어 주세요." });
     if (current.kind === "docs" && !current.docs.ids.length) return setResult({ error: "보낼 서류를 하나 이상 골라 주세요." });
+    if (current.kind === "request" && !current.request.items.some((x) => x.trim())) return setResult({ error: "요청할 자료를 하나 이상 적어 주세요." });
     if (current.kind === "docs" && kind === "send" && chosen.length > MAX_DOCUMENT_RECIPIENTS) return setResult({ error: `서류 메일은 한 번에 ${MAX_DOCUMENT_RECIPIENTS}명까지 보낼 수 있습니다.` });
     if (kind !== "preview" && !chosen.length) return setResult({ error: "받을 사람을 한 명 이상 골라 주세요." });
     if (kind === "send" && !window.confirm(`${chosen.length}명에게 '${current.subject}' 메일을 ${sendAt ? `${scheduleLabel(sendAt)}에 보내도록 예약할까요?` : "보낼까요?"}${current.promo ? "\n광고성 메일로 (광고) 표시와 수신거부 링크가 붙습니다." : ""}`)) return;
@@ -123,6 +124,7 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, documents, 
                 <OfferStudio mentor={mentor} offers={offers} mentorOptions={mentorOptions} selected={current.proposal.offerId} onSelect={(id) => set({ proposal: { offerId: id } })} />
               )}
               {active === "docs" && <DocPicker mentor={mentor} documents={documents} ids={current.docs.ids} onChange={(ids) => set({ docs: { ids } })} />}
+              {active === "request" && <RequestEditor value={current.request} onChange={(request) => set({ request })} />}
               {active === "qr" && (
                 <>
                   <div className="flex flex-wrap gap-1.5">
@@ -134,7 +136,7 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, documents, 
                   <label className="block text-xs font-bold">링크 이름 (버튼·제목)<input value={current.qr.label} onChange={(e) => set({ qr: { ...current.qr, label: e.target.value } })} maxLength={80} className={input} /></label>
                 </>
               )}
-              {active !== "docs" && <label className="flex items-start gap-2 rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">
+              {active !== "docs" && active !== "request" && <label className="flex items-start gap-2 rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">
                 <input type="checkbox" checked={current.promo} onChange={(e) => set({ promo: e.target.checked })} className="mt-0.5 size-4 accent-planet-ink" />
                 <span>광고성 메일 (새 프로그램 홍보·소식 등) · 제목에 &lsquo;(광고)&rsquo;와 수신거부 링크가 붙습니다. 진행 중인 멘토링 안내라면 체크를 풀어도 됩니다. 밤 9시~아침 8시에는 보내지 마세요.</span>
               </label>}
@@ -184,6 +186,50 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, documents, 
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** 자료 요청 메일: 받을 자료 목록(자주 받는 자료는 눌러서 추가)과 회신 기한 */
+function RequestEditor({ value, onChange }: { value: CampaignInput["request"]; onChange: (v: CampaignInput["request"]) => void }) {
+  const { items, due } = value;
+  const [today] = useState(() => new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10));
+  const full = items.length >= MAX_REQUEST_ITEMS;
+  const put = (next: string[]) => onChange({ ...value, items: next });
+  const has = (name: string) => items.some((x) => x.trim() === name);
+  return (
+    <div className="space-y-2.5">
+      <div className="space-y-1.5">
+        <p className="text-xs font-bold">요청할 자료 ({items.length}/{MAX_REQUEST_ITEMS})</p>
+        {items.map((it, i) => (
+          <div key={i} className="flex items-center gap-1.5">
+            <span className="w-6 shrink-0 text-center text-xs font-black text-planet-ink">{String(i + 1).padStart(2, "0")}</span>
+            <input value={it} onChange={(e) => put(items.map((x, j) => (j === i ? e.target.value : x)))} placeholder="예: 사업계획서 (최신본)" maxLength={100} aria-label={`요청 자료 ${i + 1}`} className={input.replace("mt-1 ", "")} />
+            <button type="button" onClick={() => put(items.filter((_, j) => j !== i))} aria-label={`${it || `자료 ${i + 1}`} 빼기`} className="shrink-0 text-[11px] font-bold text-mute hover:text-[#b33d3d]">빼기</button>
+          </div>
+        ))}
+        {!full && <button type="button" onClick={() => put([...items, ""])} className={btn}>+ 항목 추가</button>}
+      </div>
+      <div>
+        <p className="text-xs font-bold">자주 받는 자료 <span className="font-normal text-mute">· 누르면 목록에 더해집니다</span></p>
+        <div className="mt-1 flex flex-wrap gap-1.5">
+          {REQUEST_PRESETS.map((p) => {
+            const on = has(p);
+            return (
+              <button key={p} type="button" disabled={on || full} onClick={() => put([...items.filter((x) => x.trim()), p])} className={`inline-flex min-h-8 items-center rounded-full px-3 text-xs font-bold ${on ? "bg-sky-1 text-planet-ink" : "bg-sky-0 text-ink hover:bg-sky-1 disabled:opacity-50"}`}>
+                {on ? "✓ " : "+ "}{p}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="rounded-xl bg-sky-0 p-2.5">
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="block text-xs font-bold">회신 기한 (선택)<input type="date" value={due} min={today} onChange={(e) => onChange({ ...value, due: e.target.value })} className={`${input.replace("w-full ", "")} block`} /></label>
+          {due && <button type="button" onClick={() => onChange({ ...value, due: "" })} className={btn}>기한 비우기</button>}
+        </div>
+        <p className="mt-1.5 text-[11px] text-mute">{due ? "보내면 이 날짜가 고객마다 '다음 연락'으로 잡혀, 그날 일정 탭 '처리할 일'에 자료 회신 확인이 뜹니다. (더 이른 다음 연락이 있으면 그대로 둡니다.)" : "기한을 비우면 메일에 '준비되는 대로'로 나가고, 다음 연락은 잡지 않습니다."}</p>
+      </div>
     </div>
   );
 }

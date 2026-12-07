@@ -15,7 +15,7 @@ export type QueueEffect =
   /** 예약(1:1)의 메일 기록. confirmed면 보내기 직전에 예약이 아직 확정인지 본다 */
   | { t: "booking-log"; id: string; kind: MailLogKind; note?: string; confirmed?: boolean }
   /** 고객 기록 (처음이면 자동으로 모인 이름·연락처와 함께 저장) */
-  | { t: "contact-log"; kind: ContactKind; email: string; org: string; person: string; title: string; phone: string; item: string; text: string };
+  | { t: "contact-log"; kind: ContactKind; email: string; org: string; person: string; title: string; phone: string; item: string; text: string; /** 자료 요청: 회신 기한을 다음 연락으로 잡는다 */ next?: { at: string; text: string } };
 
 /** 보낼 때 만드는 메일 */
 export type QueueJob =

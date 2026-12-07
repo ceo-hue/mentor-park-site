@@ -4,6 +4,7 @@ import { groupWhen, managerCall, teamKey, todayKST, type MailLogEntry } from "./
 import { mailEnabled, mailGroupReminder, mailReminder, mailReport, sendMail } from "./mail";
 import { addDate, isPromo, kstAt, MAX_TRIES, nightKST, type QueuedMail } from "./mailQueue";
 import { buildReport, reportPath } from "./report";
+import { followUpPatch } from "./contacts";
 import { getStore, ifMissing, mentorsReady, type AnyStore } from "./store";
 import { sendText } from "./sms";
 import { groupReminderText, reminderText } from "./smsText";
@@ -198,6 +199,7 @@ async function applyEffects(store: AnyStore, q: QueuedMail, subject: string) {
         email: e.email.toLowerCase(),
         ...(existing ? {} : { org: e.org, person: e.person, title: e.title, phone: e.phone, item: e.item }),
         logs: [...(existing?.logs ?? []), { id: randomUUID(), at: today, text: e.text }].slice(-300),
+        ...followUpPatch(existing, e.next),
       });
     }
   }

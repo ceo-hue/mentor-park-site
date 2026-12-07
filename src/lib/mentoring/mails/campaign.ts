@@ -2,7 +2,7 @@ import type { MailAttachment } from "./send";
 import { brandSubject, button, card, C, chip, chips, display, DISPLAY, DSIZE, esc, hint, infoCard, link, listCards, mentorOf, noteBox, para, qrBlock, rows, sectionLabel, SPACE, TYPE, wrap, type Head } from "./layout";
 import { lead as leadOf, paragraphs } from "./compose";
 
-/** 고객 메일 (웹진 · 프로필 · 제안서 · 링크·QR · 서류) */
+/** 고객 메일 (웹진 · 프로필 · 제안서 · 링크·QR · 서류 · 자료 요청) */
 
 
 /** 제안서 메일에 붙는 문서 (요약 + 링크) */
@@ -89,6 +89,25 @@ export async function buildCampaign(
       ${hint("문서 위쪽 탭으로 제안 내용과 멘토 프로필을 오가며 볼 수 있고, 'PDF로 저장'으로 내려받을 수 있습니다.")}
       ${d?.reply ? noteBox(d.reply, "회신 요청") : ""}
       ${para(link(`mailto:${m.email}?subject=${encodeURIComponent(`[회신] ${doc?.offer.title ?? title}`)}`, "메일로 회신하기 →"))}`;
+  } else if (input.kind === "request") {
+    // 자료 요청: 받을 자료 체크리스트 + 회신 기한·보내는 방법 + 회신 버튼
+    const { dateLabel } = await import("../config");
+    const r = input.request;
+    title = "자료를 요청드립니다";
+    sub = `${m.name} 멘토 · 온에어플래닛`;
+    word = "REQUEST";
+    const reply = `mailto:${m.email}?subject=${encodeURIComponent(`[자료 제출] ${r.items.slice(0, 2).join(", ")}${r.items.length > 2 ? ` 외 ${r.items.length - 2}건` : ""}`)}`;
+    body = `${lead}
+      ${sectionLabel(`요청 자료 ${r.items.length}가지`, "CHECKLIST")}
+      ${r.items.length ? listCards(r.items.map((it, i) => `${chip(String(i + 1).padStart(2, "0"), "ink")}&nbsp; <b>${esc(it)}</b>`)) : `<p style="margin:0;${TYPE.small};color:${C.muted}">요청할 자료를 적어 주세요.</p>`}
+      ${sectionLabel("보내는 방법", "HOW TO SEND")}
+      ${infoCard([
+        ["회신 기한", r.due ? `<b>${esc(dateLabel(r.due))}</b>까지` : "준비되는 대로"],
+        ["보내실 곳", `이 메일에 회신 · ${link(`mailto:${m.email}`, m.email)}`],
+        ["보내는 법", "회신 메일에 파일을 첨부해 주세요"],
+      ])}
+      ${button(reply, "회신 메일 쓰기")}
+      ${hint("파일이 커서 첨부가 어려우면 구글 드라이브·네이버 MYBOX 같은 공유 링크를 메일에 붙여 주셔도 됩니다. 받은 자료는 멘토링 준비에만 쓰고 외부에 공유하지 않습니다.")}`;
   } else if (input.kind === "docs") {
     // 자료 요청에 답하는 메일: 첨부한 서류 목록 + 멘토 프로필 카드와 링크
     const { fileSize } = await import("../documents");

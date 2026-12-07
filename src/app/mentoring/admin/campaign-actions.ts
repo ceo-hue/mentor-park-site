@@ -6,8 +6,9 @@ import { revalidatePath } from "next/cache";
 import QRCode from "qrcode";
 import { findMentor, mentors } from "@/content/mentors";
 import { canManageMentor } from "@/lib/mentoring/auth";
-import { CAMPAIGN_LABEL, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
-import { buildDirectory, type Contact } from "@/lib/mentoring/contacts";
+import { CAMPAIGN_LABEL, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, MAX_REQUEST_ITEMS, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
+import { buildDirectory, followUpPatch, type Contact } from "@/lib/mentoring/contacts";
+import { todayKST } from "@/lib/mentoring/config";
 import { buildCampaign, mailEnabled, maybeSchedule, sendMail, type CampaignOffer } from "@/lib/mentoring/mail";
 import { NIGHT_PROMO_ERROR, nightKST, parseSendAt, whenLabel } from "@/lib/mentoring/mailQueue";
 import { getStore, ifMissing } from "@/lib/mentoring/store";
@@ -17,7 +18,7 @@ import { fileSize, MAX_DOCUMENT_RECIPIENTS, MAX_DOCUMENTS, MAX_MAIL_DOCUMENT_BYT
 import type { MailAttachment } from "@/lib/mentoring/mail";
 
 type SendResult = { error?: string; sent?: string[]; failed?: string[]; skipped?: string[]; test?: boolean; scheduled?: string };
-const KINDS: CampaignKind[] = ["webzine", "profile", "proposal", "qr", "docs"];
+const KINDS: CampaignKind[] = ["webzine", "profile", "proposal", "qr", "docs", "request"];
 
 /** 서류 메일: 고른 서류를 읽어 첨부로 만든다. 고르지 않았거나 너무 크면 오류 문구 */
 async function docsFor(mentorSlug: string, input: CampaignInput): Promise<{ files?: { name: string; size: number }[]; attachments: MailAttachment[]; error?: string }> {
@@ -56,7 +57,18 @@ function clean(raw: CampaignInput): CampaignInput | null {
     proposal: { offerId: t(raw.proposal?.offerId, 40) },
     qr: { url: url(raw.qr?.url), label: t(raw.qr?.label, 80) },
     docs: { ids: [...new Set((Array.isArray(raw.docs?.ids) ? raw.docs.ids : []).map((id) => t(id, 40)).filter((id) => /^[0-9a-f-]{36}$/.test(id)))].slice(0, MAX_DOCUMENTS) },
+    request: {
+      items: [...new Set((Array.isArray(raw.request?.items) ? raw.request.items : []).map((x) => t(x, 100).replace(/[\r\n]/g, " ")).filter(Boolean))].slice(0, MAX_REQUEST_ITEMS),
+      // 지난 날짜나 형식이 틀린 기한은 '준비되는 대로'로 둔다
+      due: /^\d{4}-\d{2}-\d{2}$/.test(t(raw.request?.due, 10)) && t(raw.request?.due, 10) >= todayKST() ? t(raw.request?.due, 10) : "",
+    },
   };
+}
+
+/** 자료 요청: 보낸 고객의 다음 연락을 회신 기한으로 잡는다 (이미 더 이른 연락이 잡혀 있으면 그대로) */
+function requestFollowUp(input: CampaignInput) {
+  if (input.kind !== "request" || !input.request.due) return null;
+  return { at: input.request.due, text: `자료 회신 확인: ${input.request.items.join(", ")}`.slice(0, 200) };
 }
 
 /** 부르는 말: 이름 + 직책 + 님 (기업 대표는 직책이 없으면 대표님) */
@@ -123,9 +135,11 @@ export async function sendCampaign(mentorSlug: string, raw: CampaignInput, email
   if (!input) return { error: "내용을 다시 확인해 주세요." };
   if (input.kind === "qr" && !input.qr.url) return { error: "링크를 http:// 또는 https://로 시작하는 주소로 넣어 주세요." };
   if (input.kind === "webzine" && !input.webzine.articles.some((a) => a.title || a.body)) return { error: "웹진 기사를 하나 이상 써 주세요." };
+  if (input.kind === "request" && !input.request.items.length) return { error: "요청할 자료를 하나 이상 적어 주세요." };
   const data = await load(mentor.slug).catch(loadFailed);
   if (data === false) return { error: LOAD_ERROR };
   if (!data) return { error: "저장소가 연결되지 않았습니다." };
+  const next = requestFollowUp(input);
   const wanted = new Set((Array.isArray(emails) ? emails : []).map((e) => String(e).toLowerCase()));
   const chosen = data.directory.filter((c) => wanted.has(c.email.toLowerCase()));
   if (!chosen.length) return { error: "받을 사람을 한 명 이상 골라 주세요." };
@@ -160,10 +174,11 @@ export async function sendCampaign(mentorSlug: string, raw: CampaignInput, email
       continue;
     }
     const mail = await buildCampaign(input, { mentor: mentor.slug, call: callOf(c) }, { site, unsubscribe: `${site}/mentoring/unsubscribe/${unsubscribeToken(mentor.slug, c.email)}` }, qr, offer, docs.files);
-    const text = `${CAMPAIGN_LABEL[input.kind]} 메일 발송: ${offer ? `${offer.offer.title} · ` : ""}${docs.files ? `${docs.files.map((f) => f.name).join(", ")} · ` : ""}${mail.subject}`;
-    // 예약이면 고객 기록은 실제로 보낼 때 남긴다
+    const asked = input.kind === "request" ? `${input.request.items.join(", ")}${input.request.due ? ` (기한 ${input.request.due})` : ""} · ` : "";
+    const text = `${CAMPAIGN_LABEL[input.kind]} 메일 발송: ${offer ? `${offer.offer.title} · ` : ""}${docs.files ? `${docs.files.map((f) => f.name).join(", ")} · ` : ""}${asked}${mail.subject}`;
+    // 예약이면 고객 기록(과 자료 요청의 다음 연락)은 실제로 보낼 때 남긴다
     const hold = when.at
-      ? { mentor: mentor.slug, source: "campaign" as const, label: name, sendAt: when.at, batch, effects: [{ t: "contact-log" as const, kind: c.kind, email: c.email, org: c.org, person: c.person, title: c.title, phone: c.phone, item: c.item, text }] }
+      ? { mentor: mentor.slug, source: "campaign" as const, label: name, sendAt: when.at, batch, effects: [{ t: "contact-log" as const, kind: c.kind, email: c.email, org: c.org, person: c.person, title: c.title, phone: c.phone, item: c.item, text, ...(next ? { next } : {}) }] }
       : null;
     const ok = await maybeSchedule(hold, () => sendMail(c.email, mail.subject, mail.html, [...mail.attachments, ...docs.attachments], mentor.email));
     (ok ? sent : failed).push(name);
@@ -179,6 +194,7 @@ export async function sendCampaign(mentorSlug: string, raw: CampaignInput, email
         email: c.email.toLowerCase(),
         ...(existing ? {} : { org: c.org, person: c.person, title: c.title, phone: c.phone, item: c.item }),
         logs: [...(existing?.logs ?? []), log].slice(-300),
+        ...followUpPatch(existing, next),
       })
       .catch((e) => console.error(e));
   }

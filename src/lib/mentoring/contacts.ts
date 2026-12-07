@@ -230,6 +230,19 @@ const kstDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year:
 /** 2026.12.03 (시각이 있으면 한국 시간 기준 날짜) */
 export const shortDate = (iso: string) => (iso.length <= 10 ? iso : kstDate.format(new Date(iso))).slice(0, 10).replace(/-/g, ".");
 
+/**
+ * 자료 요청처럼 '이날 다시 확인'이 생길 때 다음 연락을 잡는다.
+ * 이미 더 이른 다음 연락이 잡혀 있으면 그대로 둔다 (빈 객체).
+ */
+export function followUpPatch(
+  existing: { next_at?: string | null } | undefined,
+  next: { at: string; text: string } | null | undefined
+): { next_at?: string; next_text?: string } {
+  if (!next) return {};
+  if (existing?.next_at && existing.next_at <= next.at) return {};
+  return { next_at: next.at, next_text: next.text };
+}
+
 /** 다음 연락일이 오늘이거나 지난 고객 (일정 탭 '처리할 일') */
 export type FollowUp = { email: string; name: string; org: string; kind: ContactKind; at: string; text: string };
 export function dueFollowUps(stored: StoredContact[], today: string): FollowUp[] {

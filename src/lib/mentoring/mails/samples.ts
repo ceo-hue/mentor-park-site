@@ -64,14 +64,14 @@ export async function mailSamples(mentor: string, qrDataUrl: string): Promise<Ma
     {
       kind: "webzine", subject: "", message: "이번 달 극·초기 스타트업에 도움이 될 소식을 모았습니다.", promo: true,
       webzine: { title: "12월 웹진", intro: "", articles: [{ title: "첫 고객 인터뷰, 무엇부터 물을까", body: "고객이 겪는 문제를 먼저 묻고, 우리 제품 이야기는 마지막에 합니다.", link: url }, { title: "IR 자료 한 장 요약법", body: "문제 · 해결 · 시장 · 팀을 한 장에 담는 연습을 해 보세요.", link: "" }] },
-      proposal: { offerId: "" }, qr: { url, label: "" }, docs: { ids: [] },
+      proposal: { offerId: "" }, qr: { url, label: "" }, docs: { ids: [] }, request: { items: [], due: "" },
     },
     { mentor, call: "홍길동 대표님" },
     { site: "https://onairplanet.com", unsubscribe: `${url}/unsubscribe/sample` }
   );
   html("webzine", "news", "웹진 (광고)", webzine.subject, webzine.html);
   const qr = await buildCampaign(
-    { kind: "qr", subject: "", message: "말씀드린 신청 페이지 링크를 보내 드립니다.", promo: false, webzine: { title: "", intro: "", articles: [] }, proposal: { offerId: "" }, qr: { url, label: "멘토링 신청 페이지" }, docs: { ids: [] } },
+    { kind: "qr", subject: "", message: "말씀드린 신청 페이지 링크를 보내 드립니다.", promo: false, webzine: { title: "", intro: "", articles: [] }, proposal: { offerId: "" }, qr: { url, label: "멘토링 신청 페이지" }, docs: { ids: [] }, request: { items: [], due: "" } },
     { mentor, call: "홍길동 대표님" },
     { site: "https://onairplanet.com" },
     Buffer.from("x")
@@ -86,6 +86,12 @@ export async function mailSamples(mentor: string, qrDataUrl: string): Promise<Ma
     [{ name: "온에어플래닛_회사소개서.pdf", size: 2_400_000 }, { name: "멘토_이력서.pdf", size: 380_000 }]
   );
   html("docs", "news", "서류 보내기 (자료 요청 회신)", docs.subject, docs.html);
+  const request = await buildCampaign(
+    { ...emptyCampaign("request"), request: { items: ["사업계획서", "IR 자료(피치덱)", "사업자등록증"], due: day(7) } },
+    { mentor, call: "홍길동 대표님" },
+    { site: "https://onairplanet.com" }
+  );
+  html("request", "news", "자료 요청", request.subject, request.html);
 
   // 네트워크형
   await add("pmf", "network", "PMF 인터뷰 요청", () =>
