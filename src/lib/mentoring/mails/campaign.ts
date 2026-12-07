@@ -69,7 +69,7 @@ export async function buildCampaign(
         <td style="vertical-align:top;${TYPE.small};color:${C.text}"><span style="${TYPE.heading};color:${C.ink}">${esc(m.name)}</span><br/>${esc(m.title)}<br/>${esc(m.summary)}</td>
       </tr></table>
       ${sectionLabel("전문 분야")}${spec}
-      ${sectionLabel("주요 경력")}${careerRows}
+      ${sectionLabel("주요 경력")}${card(careerRows, { tone: "white" })}
       ${button(`${links.site}/mentoring/mentors/${m.slug}`, "프로필 전체 보기")}`;
   } else if (input.kind === "proposal") {
     const { dayLabel } = await import("../offer");
@@ -84,8 +84,8 @@ export async function buildCampaign(
     body = `${lead}${d?.lead ? paragraphs(d.lead) : ""}
       ${info.length ? `${sectionLabel("한눈에 보기")}${infoCard(info.map((r) => [r.label, esc(r.value)]))}` : ""}
       ${plans.length ? `${sectionLabel(d!.plansTitle || "진행 방식", "PLANS")}${listCards(plans.map((p, i) => `${chip(`${i + 1}안`, "ink")} <b>${esc(p.name)}</b>${p.groups ? `<span style="color:${C.muted}"> · ${esc(p.groups)}</span>` : ""}${p.perPerson ? `<br/><span style="${TYPE.small};color:${C.muted}">1인당 ${esc(p.perPerson)}${p.days ? ` · ${esc(p.days)}` : ""}</span>` : ""}`))}` : ""}
-      ${days ? `${sectionLabel(`${d!.year}년 ${d!.month}월 멘토 가능일${d!.timeLabel ? ` · ${d!.timeLabel}` : ""}`, "AVAILABLE DAYS")}${chips([days])}` : ""}
-      ${sectionLabel("문서에 담긴 내용")}${chips(tabs.map((t) => chip(t)))}
+      ${days ? `${sectionLabel("멘토 가능일")}${card(`<p style="margin:0 0 ${SPACE.s}px;${TYPE.small};color:${C.muted}">${d!.year}년 ${d!.month}월${d!.timeLabel ? ` · ${esc(d!.timeLabel)}` : ""}</p>${chips([days])}`, { tone: "white" })}` : ""}
+      ${sectionLabel("문서에 담긴 내용")}${card(chips(tabs.map((t) => chip(t))), { tone: "white" })}
       ${doc ? button(doc.url, "제안서 전체 보기") : ""}
       ${hint("문서 위쪽 탭으로 제안 내용과 멘토 프로필을 오가며 볼 수 있고, 'PDF로 저장'으로 내려받을 수 있습니다.")}
       ${d?.reply ? noteBox(d.reply, "회신 요청") : ""}
@@ -99,9 +99,9 @@ export async function buildCampaign(
     word = "REQUEST";
     const reply = `mailto:${m.email}?subject=${encodeURIComponent(`[자료 제출] ${r.items.slice(0, 2).join(", ")}${r.items.length > 2 ? ` 외 ${r.items.length - 2}건` : ""}`)}`;
     body = `${lead}
-      ${sectionLabel(`요청 자료 ${r.items.length}가지`, "CHECKLIST")}
+      ${sectionLabel("요청 자료")}
       ${r.items.length ? listCards(r.items.map((it, i) => `${chip(String(i + 1).padStart(2, "0"), "ink")}&nbsp; <b>${esc(it)}</b>`)) : `<p style="margin:0;${TYPE.small};color:${C.muted}">요청할 자료를 적어 주세요.</p>`}
-      ${sectionLabel("보내는 방법", "HOW TO SEND")}
+      ${sectionLabel("보내는 방법")}
       ${infoCard([
         ["회신 기한", r.due ? `<b>${esc(dateLabel(r.due))}</b>까지` : "준비되는 대로"],
         ["보내실 곳", `이 메일에 회신 · ${link(`mailto:${m.email}`, m.email)}`],
@@ -129,12 +129,12 @@ export async function buildCampaign(
       );
     const linked = list.some((f) => f.url);
     body = `${lead}
-      ${sectionLabel(`보내 드리는 서류 ${list.length}개`, "DOWNLOAD")}
+      ${sectionLabel("보내는 서류")}
       ${list.length ? list.map((f, i) => `<div style="margin-top:${i ? SPACE.s : 0}px">${fileCard(f)}</div>`).join("") : `<p style="margin:0;${TYPE.small};color:${C.muted}">첨부할 서류를 골라 주세요.</p>`}
       ${hint(linked
         ? `다운로드 버튼을 누르면 바로 내려받습니다${until ? ` (${esc(dateLabel(until))}까지)` : ""}. 같은 서류가 이 메일에 첨부로도 붙어 있어, 기한이 지나도 메일 아래쪽 첨부에서 받으실 수 있습니다.`
         : "서류는 이 메일에 첨부되어 있습니다. 메일 아래쪽(또는 첨부 아이콘)에서 열거나 내려받을 수 있습니다.")}
-      ${sectionLabel("멘토 프로필", "PROFILE")}
+      ${sectionLabel("멘토 프로필")}
       ${card(
         `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
           <td width="84" style="vertical-align:top"><img src="${links.site}${m.photo}" width="72" height="96" alt="${esc(m.name)} 멘토" style="display:block;width:72px;height:96px;border-radius:10px;object-fit:cover;border:0" /></td>

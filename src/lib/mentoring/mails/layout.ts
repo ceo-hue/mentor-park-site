@@ -238,13 +238,18 @@ const SECTION_EN: Record<string, string> = {
   "제안한 시간": "PROPOSED TIMES", "참석할 그룹": "YOUR GROUP", "신청한 그룹": "YOUR GROUP", "배정된 그룹": "YOUR GROUP",
   "이번 호": "THIS ISSUE", "전문 분야": "EXPERTISE", "주요 경력": "CAREER", "한눈에 보기": "OVERVIEW", "진행 방식": "PLANS",
   "문서에 담긴 내용": "INSIDE", "참가자별 현황": "TEAMS", "멘토링 요청 내용": "INQUIRY", "프로젝트 문의 내용": "INQUIRY",
+  "멘토 가능일": "AVAILABLE DAYS", "요청 자료": "CHECKLIST", "보내는 방법": "HOW TO SEND", "보내는 서류": "DOWNLOAD", "멘토 프로필": "PROFILE",
 };
 /** 섹션 제목 한 줄: 영문(머리 띠 글꼴, 파랑)이 제목, 옆의 한글은 작은 안내 글. 두 글은 같은 기준선에 선다 */
+/**
+ * 섹션 제목: 영문만 (한글 설명은 아래 카드가 대신한다). 글 시작선을 아래 카드 안 글자와 맞춘다 (테두리 1px + 상자 여백).
+ * 영문이 없는 제목(직접 적은 제목 등)은 한글로 같은 자리에 둔다.
+ */
 export const sectionLabel = (s: string, en: string | undefined = SECTION_EN[s]) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:${SPACE.xxl}px 0 ${SPACE.m}px"><tr><td style="line-height:1.2">
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:${SPACE.xxl}px 0 ${SPACE.m}px"><tr><td style="padding:0 0 0 ${BOX + 1}px;line-height:1.2">
     ${
       en
-        ? `<span style="font-family:${DISPLAY};font-size:${DSIZE.section}px;line-height:1.2;letter-spacing:.02em;color:${C.brand}">${esc(en)}</span><span style="${TYPE.small};line-height:1.2;color:${C.muted}">&nbsp;&nbsp;${esc(s)}</span>`
+        ? `<span style="font-family:${DISPLAY};font-size:${DSIZE.section}px;line-height:1.2;letter-spacing:.02em;color:${C.brand}">${esc(en)}</span>`
         : `<span style="${TYPE.heading};color:${C.ink}">${esc(s)}</span>`
     }
   </td></tr></table>`;
@@ -340,7 +345,7 @@ export const bar = (pct: number) => {
 export const stats = (items: { tag: string; label: string; value: string; unit?: string; sub: string; pct?: number }[]) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed"><tr>${items
     .map(
-      (s, i) => `<td style="padding:0 ${i === items.length - 1 ? 0 : SPACE.s}px 0 0;vertical-align:top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:${RADIUS}px;background:${C.tint};border:1px solid ${C.tintLine}"><tr><td style="padding:${SPACE.l}px ${SPACE.l}px ${SPACE.m}px">
+      (s, i) => `<td style="padding:0 ${i === items.length - 1 ? 0 : SPACE.s}px 0 0;vertical-align:top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:${RADIUS}px;background:${C.tint};border:1px solid ${C.tintLine}"><tr><td style="padding:${SPACE.l}px ${BOX}px ${SPACE.m}px">
         ${tag(s.tag, 18)}
         <p style="margin:${SPACE.xs}px 0 0;white-space:nowrap"><span style="font-family:${DISPLAY};font-size:${DSIZE.number}px;line-height:1;color:${C.ink}">${esc(s.value)}</span>${s.unit ? `<span style="${TYPE.small};color:${C.muted}">&nbsp;${esc(s.unit)}</span>` : ""}</p>
         ${s.pct === undefined ? `<div style="height:6px;margin-top:${SPACE.s}px;font-size:0;line-height:0">&nbsp;</div>` : bar(s.pct)}
