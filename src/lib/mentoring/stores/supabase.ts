@@ -141,6 +141,15 @@ export function supabaseStore(url: string, key: string): Store {
     async deleteDeal(mentor, id) {
       await req(`/mentor_deals?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
     },
+    listPersonalEvents: (mentor) => req(`/mentor_personal_events?select=*${m(mentor)}&order=date.asc,start_time.asc`),
+    async savePersonalEvent(input) {
+      const { id, mentor, ...patch } = input;
+      const rows = await req(`/mentor_personal_events?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }) });
+      if (!rows?.[0]) await req(`/mentor_personal_events`, { method: "POST", body: JSON.stringify(input) });
+    },
+    async deletePersonalEvent(mentor, id) {
+      await req(`/mentor_personal_events?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
+    },
     listPmfMembers: () => req(`/mentor_pmf_members?select=*&order=created_at.desc`),
     async savePmfMember(input) {
       const { id, email, ...patch } = input;

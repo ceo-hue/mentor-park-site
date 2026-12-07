@@ -5,6 +5,7 @@ import type { MentoringInquiry } from "../inquiries";
 import type { StoredContact } from "../contacts";
 import type { Offer } from "../offer";
 import type { Deal } from "../deals";
+import type { PersonalEvent } from "../personal";
 import type { PmfMember, PmfRequest } from "../pmf";
 import type { MailSettings, QueuedMail, QueuedMailRow, QueueStatus } from "../mailQueue";
 import type { ProfileData } from "../profileData";
@@ -88,6 +89,11 @@ export type Store = {
   /** id가 같으면 준 값만 고친다 */
   saveDeal(input: Pick<Deal, "id" | "mentor"> & Partial<Omit<Deal, "id" | "mentor" | "created_at" | "updated_at">>): Promise<void>;
   deleteDeal(mentor: string, id: string): Promise<void>;
+  /** 개인 일정 (멘토만 본다. 표가 아직 없으면 오류 → ifMissing) */
+  listPersonalEvents(mentor: string): Promise<PersonalEvent[]>;
+  /** id가 같으면 고친다 */
+  savePersonalEvent(input: Omit<PersonalEvent, "created_at" | "updated_at">): Promise<void>;
+  deletePersonalEvent(mentor: string, id: string): Promise<void>;
   /** PMF 네트워크 참여자 (멘토와 상관없이 하나의 목록) */
   listPmfMembers(): Promise<PmfMember[]>;
   /** 같은 이메일이면 준 값만 고친다 */

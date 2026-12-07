@@ -11,6 +11,8 @@ import { saveAvailability } from "../booking-actions";
 import type { FormState } from "@/lib/mentoring/form";
 import { MeetingModeCheckboxes } from "./MeetingModeCheckboxes";
 import { BookingCard, ProposalCard } from "./BookingActions";
+import { byPersonalTime, type PersonalEvent } from "@/lib/mentoring/personal";
+import { PersonalDay, PersonalStrip, PersonalUpcoming } from "./PersonalSchedule";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const monthLabel = (month: string) => `${month.slice(0, 4)}년 ${Number(month.slice(5))}월`;
@@ -34,6 +36,8 @@ type AvailabilityCalendarProps = {
   requestedProposal?: string;
   /** 다음 연락일이 오늘이거나 지난 고객 */
   followUps?: FollowUp[];
+  /** 개인 일정 (표가 아직 없으면 null) */
+  personal?: PersonalEvent[] | null;
 };
 
 /** 예약 관리 카드에 열어 둔 예약·역제안 */
@@ -49,12 +53,16 @@ const lookOf = (projects: Project[], id: string | null | undefined): SheetLook =
 };
 /** 멘토 전용 전체 보기: 모든 프로젝트의 시간과 예약을 한 달력에 (편성은 프로젝트 시트에서) */
 const OVERVIEW: SheetLook = { id: "", name: "전체 보기", tone: SCHEDULE_TONE };
+/** 개인 일정 시트: 멘토링 밖의 강의·중요한 일정 (멘토만 본다) */
+const PERSONAL_ID = "personal";
+const PERSONAL_TONE: SheetTone = { solid: "bg-[#283247]", soft: "bg-[#eceef3]", text: "text-[#283247]", line: "border-t-[#283247]", ring: "border-[#283247]", hex: "#283247" };
+const PERSONAL: SheetLook = { id: PERSONAL_ID, name: "개인 일정", tone: PERSONAL_TONE };
 const modeName = (x: { in_person?: boolean; remote?: boolean } | null | undefined) =>
   [x?.in_person && "대면", x?.remote && "비대면"].filter(Boolean).join("·") || "방식 미정";
 
 type SlotEdit = Pick<AvailabilityChange, "hour" | "after">;
 
-export function AvailabilityCalendar({ projects, activeProject, mentor, name, today, requestedMonth, requestedDate, visible, availability, bookings, proposals, defaults, requestedBooking, requestedProposal, followUps = [] }: AvailabilityCalendarProps) {
+export function AvailabilityCalendar({ projects, activeProject, mentor, name, today, requestedMonth, requestedDate, visible, availability, bookings, proposals, defaults, requestedBooking, requestedProposal, followUps = [], personal = [] }: AvailabilityCalendarProps) {
   const editable = projects.filter((x) => x.status === "active");
   const [year, currentMonth] = today.split("-").map(Number);
   const thisMonth = today.slice(0, 7);
@@ -79,7 +87,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   const [pastOpen, setPastOpen] = useState(false);
   const [pastDay, setPastDay] = useState<string | null>(null);
   // 처음에는 전체 보기. 주소에 프로젝트가 있으면 그 시트로 편성한다
-  const [sheet, setSheet] = useState(() => (activeProject && editable.some((x) => x.id === activeProject) ? activeProject : ""));
+  const [sheet, setSheet] = useState(() => (activeProject && (activeProject === PERSONAL_ID || editable.some((x) => x.id === activeProject)) ? activeProject : ""));
   const [draft, setDraft] = useState(() => new Map<string, AvailabilityChange>());
   const [result, setResult] = useState<FormState>({});
   const [saving, startSaving] = useTransition();
@@ -88,7 +96,11 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   // 다음 렌더에서 화면에 보이게 할 카드
   const reveal = useRef<"day" | DrawerId | null>(null);
   const overview = !sheet;
-  const active = overview ? OVERVIEW : lookOf(editable, sheet);
+  const personalSheet = sheet === PERSONAL_ID;
+  const active = overview ? OVERVIEW : personalSheet ? PERSONAL : lookOf(editable, sheet);
+  // 날짜별 개인 일정 (시간순)
+  const personalByDate = new Map<string, PersonalEvent[]>();
+  for (const e of [...(personal ?? [])].sort(byPersonalTime)) personalByDate.set(e.date, [...(personalByDate.get(e.date) ?? []), e]);
   const syncUrl = (next: { m: string; date: string | null; proj: string; focus?: Focus }) => {
     const q = new URLSearchParams({ mentor, m: next.m, date: next.date ?? "" });
     if (next.proj) q.set("proj", next.proj);
@@ -298,7 +310,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-1.5 px-1">
-            {[OVERVIEW, ...editable.map((x) => lookOf(editable, x.id))].map((s) => {
+            {[OVERVIEW, PERSONAL, ...editable.map((x) => lookOf(editable, x.id))].map((s) => {
               const on = s.id === active.id;
               return (
                 <button
@@ -314,7 +326,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
               );
             })}
           </div>
-          {!overview && (
+          {!overview && !personalSheet && (
             <p className="mt-3 px-1 text-xs leading-relaxed text-mute">
               날짜를 선택해 <b className={active.tone.text}>{active.name}</b> 시간을 편성하세요. 칸 아래 색은 열린 시간의 프로젝트입니다.
             </p>
@@ -329,7 +341,13 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                 const records = pastByDate.get(date) ?? [];
                 const held = records.filter((b) => b.status === "confirmed").length;
                 const dropped = records.length - held;
-                if (!records.length) return <div key={date} className="min-h-12 rounded-lg bg-sky-0/55 p-1.5 text-sm tabular-nums text-mute/75 sm:min-h-16 sm:p-2">{i + 1}</div>;
+                const mine = personalByDate.get(date)?.length ?? 0;
+                if (!records.length) return (
+                  <div key={date} className="flex min-h-12 min-w-0 flex-col justify-between rounded-lg bg-sky-0/55 p-1.5 text-sm tabular-nums text-mute/75 sm:min-h-16 sm:p-2">
+                    {i + 1}
+                    {mine > 0 && <span className="mt-1 self-start rounded-full bg-white px-1 text-[9px] font-bold text-[#283247]/70 sm:text-[11px]">개인 {mine}</span>}
+                  </div>
+                );
                 const on = pastDay === date;
                 return (
                   <button
@@ -344,6 +362,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                     <span className="mt-1 flex flex-wrap gap-0.5">
                       {held > 0 && <span className="rounded-full bg-white px-1 text-[9px] font-bold text-[#1d6a45] sm:text-[11px]">진행 {held}</span>}
                       {dropped > 0 && <span className="rounded-full bg-white px-1 text-[9px] font-bold text-mute sm:text-[11px]">취소 {dropped}</span>}
+                      {mine > 0 && <span className="rounded-full bg-white px-1 text-[9px] font-bold text-[#283247]/70 sm:text-[11px]">개인 {mine}</span>}
                     </span>
                   </button>
                 );
@@ -354,9 +373,10 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
               const booked = SLOT_HOURS.filter((hour) => busy.has(availabilityKey(date, hour))).length;
               const dayTones = [...new Set(daySlots.map((slot) => slot.project ?? ""))].map((id) => lookOf(projects, id || null));
               const edited = editedDates.has(date);
+              const mine = personalByDate.get(date) ?? [];
               const isToday = date === today;
               const isSelected = date === selected;
-              const label = isSelected ? "하루 접기" : overview ? "하루 보기" : "하루 열기";
+              const label = isSelected ? "하루 접기" : overview ? "하루 보기" : personalSheet ? "개인 일정 보기" : "하루 열기";
               const appearance = isToday
                 ? "holo relative isolate overflow-hidden border-ink/10 text-ink"
                 : isSelected ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/10 bg-white text-ink hover:border-planet-ink hover:bg-sky-0";
@@ -369,7 +389,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                   aria-current={isToday ? "date" : undefined}
                   aria-expanded={isSelected}
                   aria-controls="availability-times"
-                  aria-label={`${dateLabel(date)}${isToday ? " 오늘" : ""} ${label}, ${edited ? `편성 ${count}개, 저장 전` : `예약 가능 ${count}개`}${booked ? `, 예약 ${booked}건` : ""}`}
+                  aria-label={`${dateLabel(date)}${isToday ? " 오늘" : ""} ${label}, ${edited ? `편성 ${count}개, 저장 전` : `예약 가능 ${count}개`}${booked ? `, 예약 ${booked}건` : ""}${mine.length ? `, 개인 일정 ${mine.length}개` : ""}`}
                   className={`flex min-h-12 min-w-0 flex-col justify-between rounded-lg border p-1 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-planet-ink sm:min-h-16 sm:rounded-xl sm:p-2 ${appearance} ${isToday && isSelected ? "ring-2 ring-planet-ink ring-offset-2" : ""}`}
                 >
                   {isToday && <span aria-hidden="true" className="dots pointer-events-none absolute inset-0 -z-10 opacity-40" />}
@@ -378,11 +398,16 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                     {isToday && <span className="rounded-full bg-white/65 px-0.5 text-[9px] font-bold leading-tight text-planet-ink sm:px-1.5 sm:py-0.5 sm:text-[11px]">오늘</span>}
                     {edited && <span aria-hidden="true" className="size-1.5 self-center rounded-full bg-[#a65917]" />}
                   </span>
-                  <span className="mt-1 flex flex-wrap items-baseline justify-between gap-x-1">
-                    {count > 0 && <span className="text-[10px] font-bold tabular-nums text-mute sm:text-xs">{count}개</span>}
-                    {booked > 0 && <span className="rounded-full bg-[#edf8f1] px-1 text-[9px] font-bold tabular-nums text-[#1d6a45] sm:text-[11px]">예약 {booked}</span>}
+                  <span className="mt-1 flex flex-wrap items-baseline justify-between gap-x-1 gap-y-0.5">
+                    {!personalSheet && count > 0 && <span className="text-[10px] font-bold tabular-nums text-mute sm:text-xs">{count}개</span>}
+                    {!personalSheet && booked > 0 && <span className="rounded-full bg-[#edf8f1] px-1 text-[9px] font-bold tabular-nums text-[#1d6a45] sm:text-[11px]">예약 {booked}</span>}
+                    {mine.length > 0 && (
+                      personalSheet
+                        ? <span className="block w-full truncate rounded bg-[#283247] px-1 text-[9px] font-bold text-white sm:text-[11px]">{mine[0].title}{mine.length > 1 ? ` 외 ${mine.length - 1}` : ""}</span>
+                        : <span className="rounded-full bg-[#eceef3] px-1 text-[9px] font-bold tabular-nums text-[#283247] sm:text-[11px]">개인 {mine.length}</span>
+                    )}
                   </span>
-                  {dayTones.length > 0 && (
+                  {!personalSheet && dayTones.length > 0 && (
                     <span className="mt-1 flex gap-0.5" aria-hidden="true">
                       {dayTones.map((t) => (
                         <span key={t.id || "default"} title={t.name} className={`h-1.5 flex-1 rounded-full ${t.tone.solid}`} />
@@ -427,24 +452,36 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
             <div className="flex items-center justify-between gap-3 border-b border-ink/10 bg-white/75 px-4 py-3 sm:px-5">
               <div>
                 <h3 ref={panelHeading} id="availability-times-heading" tabIndex={-1} className="text-base font-black focus:outline-none">
-                  {overview ? (selected ? `${dateLabel(selected)} 일정` : "한눈에 보기") : selected ? `${dateLabel(selected)} 시간 편성` : "시간 편성"}
+                  {overview ? (selected ? `${dateLabel(selected)} 일정` : "한눈에 보기") : personalSheet ? (selected ? `${dateLabel(selected)} 개인 일정` : "개인 일정") : selected ? `${dateLabel(selected)} 시간 편성` : "시간 편성"}
                 </h3>
-                {selected && <p className="mt-0.5 text-xs font-semibold text-mute">09:00–22:00 · 예약을 누르면 아래 &lsquo;예약 관리&rsquo;에 열립니다</p>}
+                {selected && <p className="mt-0.5 text-xs font-semibold text-mute">{personalSheet ? "멘토만 봅니다 · 고객 예약 화면에는 보이지 않습니다" : <>09:00–22:00 · 예약을 누르면 아래 &lsquo;예약 관리&rsquo;에 열립니다</>}</p>}
               </div>
-              {selected && <button type="button" aria-label={overview ? "하루 일정 닫기" : "시간 편성 닫기"} onClick={closeDay} className="grid size-10 shrink-0 place-items-center rounded-lg text-xl text-mute hover:bg-sky-1 hover:text-ink"><span aria-hidden="true">×</span></button>}
+              {selected && <button type="button" aria-label={overview || personalSheet ? "하루 일정 닫기" : "시간 편성 닫기"} onClick={closeDay} className="grid size-10 shrink-0 place-items-center rounded-lg text-xl text-mute hover:bg-sky-1 hover:text-ink"><span aria-hidden="true">×</span></button>}
             </div>
-            {overview ? (
+            {personalSheet ? (
               selected ? (
+                <PersonalDay key={selected} mentor={mentor} date={selected} events={personalByDate.get(selected) ?? []} missing={personal === null} />
+              ) : (
+                <PersonalUpcoming events={[...(personal ?? [])].sort(byPersonalTime)} today={today} missing={personal === null} onPick={choose} />
+              )
+            ) : overview ? (
+              selected ? (
+                <>
+                <PersonalStrip events={personalByDate.get(selected) ?? []} />
                 <DayOverview date={selected} open={open} busy={busy} projects={projects} saving={saving} focusedId={focusedBooking?.id} onEdit={(changes) => edit(selected, changes)} onOpen={openBooking} />
+                </>
               ) : (
                 <Summary today={today} open={open} bookings={bookings} busy={busy} projects={projects} editable={editable} onOpen={openBooking} />
               )
             ) : selected ? (
+              <>
+              <PersonalStrip events={personalByDate.get(selected) ?? []} />
               <DaySchedule date={selected} open={open} saved={saved} busy={busy} active={active} projects={projects} saving={saving} onEdit={(changes) => edit(selected, changes)} onOpen={openBooking} />
+              </>
             ) : (
               <p className="px-4 py-5 text-sm text-mute sm:px-5">달력에서 날짜를 선택하면 이곳에서 시간을 열고 진행 방식을 지정할 수 있습니다.</p>
             )}
-            <div className="border-t border-ink/10 bg-white/85 p-3.5 sm:p-4">
+            {(!personalSheet || dirty) && <div className="border-t border-ink/10 bg-white/85 p-3.5 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p role="status" className="text-xs font-semibold text-mute">
                   {saving ? "저장 중…" : result.ok ? "시간 편성을 저장했습니다." : dirty ? `저장 전 · ${editedDates.size}일 ${draft.size}개 시간` : "저장할 변경사항이 없습니다."}
@@ -455,7 +492,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                 </div>
               </div>
               {result.error && <p role="alert" className="mt-2 text-xs font-semibold text-[#9a3030]">{result.error}</p>}
-            </div>
+            </div>}
           </section>
 
           <FoldCard id="booking" title="예약 관리" hint={bookingHint} open={drawer === "booking"} onToggle={toggleDrawer} cardRef={(el) => { cards.current.booking = el; }}>

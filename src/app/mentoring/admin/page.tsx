@@ -9,6 +9,7 @@ import { LoginForm } from "./LoginForm";
 import { MeetingDefaultsForm } from "./MeetingDefaultsForm";
 import { MentorLoginForm } from "../MentorLoginForm";
 import { AvailabilityCalendar } from "./AvailabilityCalendar";
+import type { PersonalEvent } from "@/lib/mentoring/personal";
 import { ManagementNav, type ManagementView } from "./ManagementNav";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { MentoringInquiries } from "./MentoringInquiries";
@@ -81,7 +82,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const view: ManagementView = sp.tab === "inquiries" || sp.tab === "projects" || sp.tab === "contacts" || sp.tab === "settings" || sp.tab === "mail" || sp.tab === "profile" ? sp.tab : "schedule";
   // 화면에 필요한 것을 한 번에 불러온다 (하나씩 기다리면 그만큼 느려진다)
   const tab = <T,>(on: boolean, load: () => Promise<T>, empty: T) => (on ? load() : Promise.resolve(empty));
-  const [bookings, avail, defaults, proposals, projects, inquiries, stored, deals, allGroupSignups, mailQueue, mailSettings, offers, profiles, documents] = await Promise.all([
+  const [bookings, avail, defaults, proposals, projects, inquiries, stored, deals, allGroupSignups, mailQueue, mailSettings, offers, profiles, documents, personal] = await Promise.all([
     store.listBookings(mentor.slug),
     store.listAvailability(mentor.slug),
     store.getMeetingDefaults(mentor.slug),
@@ -103,6 +104,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     tab(view === "profile", () => store.listProfiles().catch(ifMissing(null)), null),
     // 설정 탭(올리기)과 고객 탭(서류 보내기): 보낼 서류 (표가 아직 없으면 null)
     tab<MentorDocument[] | null>(view === "settings" || view === "contacts", () => listDocuments(mentor.slug).catch(ifMissing(null)), []),
+    // 일정 탭: 개인 일정 (표가 아직 없으면 null)
+    tab<PersonalEvent[] | null>(view === "schedule", () => store.listPersonalEvents(mentor.slug).catch(ifMissing(null)), []),
   ]);
   const savedProfile = profiles?.find((x) => x.mentor === mentor.slug);
   const groupSignups = projects.some(hasGroups) ? allGroupSignups : [];
@@ -173,6 +176,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           requestedBooking={sp.booking}
           requestedProposal={sp.proposal}
           followUps={followUps}
+          personal={personal}
         />
         {view === "inquiries" && <MentoringInquiries key={`inquiries-${mentor.slug}`} inquiries={inquiries} />}
         {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} groupSignups={groupSignups} />}

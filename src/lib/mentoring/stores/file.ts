@@ -7,6 +7,7 @@ import type { MentoringInquiry } from "../inquiries";
 import type { StoredContact } from "../contacts";
 import type { Offer } from "../offer";
 import type { Deal } from "../deals";
+import type { PersonalEvent } from "../personal";
 import type { PmfMember, PmfRequest } from "../pmf";
 import { DEFAULT_MAIL_SETTINGS, type MailSettings, type QueuedMail } from "../mailQueue";
 import type { ProfileData } from "../profileData";
@@ -15,7 +16,7 @@ import { SlotTakenError, SlotChangedError, GroupSignupError, type Avail, type St
 
 /** 개발용 임시 저장소: .data/mentoring.json */
 
-type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }>; companies?: Record<string, CompanyProfile> };
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; personalEvents?: PersonalEvent[]; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }>; companies?: Record<string, CompanyProfile> };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
@@ -287,6 +288,27 @@ export function fileStore(): Store {
       return withFileWrite(FILE, async () => {
         const data = readFile();
         data.deals = (data.deals ?? []).filter((d) => !(d.mentor === mentor && d.id === id));
+        await writeFile(data);
+      });
+    },
+    async listPersonalEvents(mentor) {
+      return (readFile().personalEvents ?? []).filter((e) => e.mentor === mentor);
+    },
+    savePersonalEvent(input) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const list = (data.personalEvents ??= []);
+        const now = new Date().toISOString();
+        const i = list.findIndex((e) => e.id === input.id && e.mentor === input.mentor);
+        if (i >= 0) list[i] = { ...list[i], ...input, updated_at: now };
+        else list.push({ ...input, created_at: now, updated_at: now });
+        await writeFile(data);
+      });
+    },
+    deletePersonalEvent(mentor, id) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        data.personalEvents = (data.personalEvents ?? []).filter((e) => !(e.mentor === mentor && e.id === id));
         await writeFile(data);
       });
     },
