@@ -125,14 +125,8 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
 
   return (
     <section aria-labelledby="contacts-heading" className="grid gap-3">
-      <div>
-        <h2 id="contacts-heading" className="text-lg font-black">고객 관리</h2>
-        <p className="mt-1 text-sm text-mute">
-          {screen === "deals"
-            ? "기관과의 일감을 관심 → 제안 → 협의 → 계약 → 진행 → 완료로 옮기며 관리합니다. 담당자에게 다음 연락을 잡아 두면 그날 일정 탭 ‘처리할 일’에 뜹니다."
-            : "프로젝트 담당자·참가자 명단·그룹 신청·문의·예약에서 자동으로 모이고, 같은 이메일은 한 명으로 합칩니다. 만난 곳·주요 특징·기록을 남기고 다음 연락을 잡아 두세요."}
-        </p>
-      </div>
+      {/* 제목은 화면 읽기용으로만 (탭 이름 '고객관리'가 이미 알려 준다) */}
+      <h2 id="contacts-heading" className="sr-only">고객관리</h2>
 
       {screen === "deals" && (
         <>

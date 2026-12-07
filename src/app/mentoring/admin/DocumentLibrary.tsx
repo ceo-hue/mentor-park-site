@@ -42,7 +42,7 @@ export function DocumentLibrary({ mentor, documents }: { mentor: string; documen
       setList((x) => [...x, ...added]);
       router.refresh();
     }
-    setMessage(error ? { error } : { text: `${added.length}개를 올렸습니다. 고객 탭에서 골라 보낼 수 있습니다.` });
+    setMessage(error ? { error } : { text: `${added.length}개를 올렸습니다. 고객관리 탭에서 골라 보낼 수 있습니다.` });
   }
 
   async function remove(doc: MentorDocument) {
@@ -70,7 +70,7 @@ export function DocumentLibrary({ mentor, documents }: { mentor: string; documen
         )}
       </div>
       <p className="mt-1 text-sm text-mute">
-        기관·기업이 자료를 요청할 때 보낼 서류(회사 소개서, 멘토 이력서, 사업자등록증 등)를 미리 올려 두세요. 고객 탭 &lsquo;고객에게 보내기 → 서류&rsquo;에서 골라 메일에 첨부하고, 멘토 프로필 링크가 함께 붙습니다.
+        기관·기업이 자료를 요청할 때 보낼 서류(회사 소개서, 멘토 이력서, 사업자등록증 등)를 미리 올려 두세요. 고객관리 탭 &lsquo;고객에게 보내기 → 서류&rsquo;에서 골라 메일에 첨부하고, 멘토 프로필 링크가 함께 붙습니다.
       </p>
       {documents === null ? (
         <p className="mt-3 rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">서류를 저장할 표가 아직 없습니다. Supabase에서 mentor_documents.sql을 먼저 실행해 주세요.</p>
