@@ -196,10 +196,6 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     if (drawer !== id) reveal.current = id;
     setDrawer(drawer === id ? null : id);
   };
-  const showTodo = () => {
-    reveal.current = "todo";
-    setDrawer("todo");
-  };
   const index = months.indexOf(month);
   const previous = months[index - 1];
   const next = months[index + 1];
@@ -327,15 +323,9 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
 
   return (
     <section id="availability" aria-labelledby="availability-heading" className="scroll-mt-24">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="availability-heading" className="text-lg font-black">{name} 멘토 일정 관리</h2>
-        {todoCount > 0 && (
-          <button type="button" onClick={showTodo} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-planet-ink px-3.5 text-xs font-bold text-white hover:bg-ink">
-            처리할 일 <span className="rounded-full bg-white px-1.5 py-0.5 text-[11px] leading-none text-planet-ink">{todoCount}</span>
-          </button>
-        )}
-      </div>
-      <div className="mt-3 grid items-start gap-4 min-[840px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {/* 제목은 화면 읽기용으로만 둔다 (탭 이름 '일정'과 달력이 이미 알려 준다). 처리할 일은 아래 카드와 탭 숫자로 */}
+      <h2 id="availability-heading" className="sr-only">{name} 멘토 일정 관리</h2>
+      <div className="grid items-start gap-4 min-[840px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid min-w-0 gap-3">
         <div className="min-w-0 rounded-3xl border border-ink/10 bg-white p-3.5 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 px-1 pb-4">
