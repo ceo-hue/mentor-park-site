@@ -14,8 +14,7 @@ export default async function MentorsPage() {
     <main className="mx-auto max-w-6xl px-5 pt-10 md:px-8 md:pt-12">
       <div>
         <div>
-          <p className="motion-kicker">멘토 소개</p>
-          <h1 className="motion-heading mt-1">
+          <h1 className="motion-heading">
             <span className="title-gradient">함께할 멘토를 만나 보세요</span>
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-mute">멘토의 이력과 전문 분야를 확인하고 멘토링을 요청할 수 있습니다. 프로그램 일정 예약은 안내받은 링크와 비밀번호로 진행합니다.</p>
