@@ -7,16 +7,17 @@ import { previewCampaign, sendCampaign } from "./campaign-actions";
 import { SendTiming, scheduleLabel, sendButtonLabel } from "./SendTiming";
 import { OfferStudio } from "./OfferStudio";
 import type { Offer } from "@/lib/mentoring/offer";
+import { fileSize, MAX_DOCUMENT_RECIPIENTS, MAX_MAIL_DOCUMENT_BYTES, type MentorDocument } from "@/lib/mentoring/documents";
 
 const input = "mt-1 w-full min-w-0 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
 const btn = "inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-3.5 text-xs font-bold hover:border-planet-ink disabled:opacity-50";
 const dark = "inline-flex min-h-9 items-center rounded-full bg-ink px-3.5 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-50";
 
 /** 고객 탭 도구 모음: 웹진 · 프로필 · 제안서 · 링크·QR을 디자인된 메일로 만들어 고른 고객에게 보낸다 */
-export function CampaignTools({ mentor, contacts, mailReady, offers, mentorOptions }: { mentor: string; contacts: Contact[]; mailReady: boolean; offers: Offer[]; mentorOptions: { slug: string; name: string }[] }) {
+export function CampaignTools({ mentor, contacts, mailReady, offers, documents, mentorOptions }: { mentor: string; contacts: Contact[]; mailReady: boolean; offers: Offer[]; documents: MentorDocument[] | null; mentorOptions: { slug: string; name: string }[] }) {
   const [active, setActive] = useState<CampaignKind | null>(null);
   const [drafts, setDrafts] = useState<Record<CampaignKind, CampaignInput>>(() => ({
-    webzine: emptyCampaign("webzine"), profile: emptyCampaign("profile"), proposal: emptyCampaign("proposal"), qr: emptyCampaign("qr"),
+    webzine: emptyCampaign("webzine"), profile: emptyCampaign("profile"), proposal: emptyCampaign("proposal"), qr: emptyCampaign("qr"), docs: emptyCampaign("docs"),
   }));
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [result, setResult] = useState<{ error?: string; text?: string }>({});
@@ -41,6 +42,8 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, mentorOptio
     if (!current) return;
     setResult({});
     if (current.kind === "proposal" && !current.proposal.offerId) return setResult({ error: "보낼 제안서를 고르거나 새로 만들어 주세요." });
+    if (current.kind === "docs" && !current.docs.ids.length) return setResult({ error: "보낼 서류를 하나 이상 골라 주세요." });
+    if (current.kind === "docs" && kind === "send" && chosen.length > MAX_DOCUMENT_RECIPIENTS) return setResult({ error: `서류 메일은 한 번에 ${MAX_DOCUMENT_RECIPIENTS}명까지 보낼 수 있습니다.` });
     if (kind !== "preview" && !chosen.length) return setResult({ error: "받을 사람을 한 명 이상 골라 주세요." });
     if (kind === "send" && !window.confirm(`${chosen.length}명에게 '${current.subject}' 메일을 ${sendAt ? `${scheduleLabel(sendAt)}에 보내도록 예약할까요?` : "보낼까요?"}${current.promo ? "\n광고성 메일로 (광고) 표시와 수신거부 링크가 붙습니다." : ""}`)) return;
     start(async () => {
@@ -119,6 +122,7 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, mentorOptio
               {active === "proposal" && (
                 <OfferStudio mentor={mentor} offers={offers} mentorOptions={mentorOptions} selected={current.proposal.offerId} onSelect={(id) => set({ proposal: { offerId: id } })} />
               )}
+              {active === "docs" && <DocPicker mentor={mentor} documents={documents} ids={current.docs.ids} onChange={(ids) => set({ docs: { ids } })} />}
               {active === "qr" && (
                 <>
                   <div className="flex flex-wrap gap-1.5">
@@ -130,15 +134,15 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, mentorOptio
                   <label className="block text-xs font-bold">링크 이름 (버튼·제목)<input value={current.qr.label} onChange={(e) => set({ qr: { ...current.qr, label: e.target.value } })} maxLength={80} className={input} /></label>
                 </>
               )}
-              <label className="flex items-start gap-2 rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">
+              {active !== "docs" && <label className="flex items-start gap-2 rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">
                 <input type="checkbox" checked={current.promo} onChange={(e) => set({ promo: e.target.checked })} className="mt-0.5 size-4 accent-planet-ink" />
                 <span>광고성 메일 (새 프로그램 홍보·소식 등) · 제목에 &lsquo;(광고)&rsquo;와 수신거부 링크가 붙습니다. 진행 중인 멘토링 안내라면 체크를 풀어도 됩니다. 밤 9시~아침 8시에는 보내지 마세요.</span>
-              </label>
+              </label>}
             </div>
 
             <div className="min-w-0 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-black text-mute">받는 사람 ({chosen.length}명 · 지금 목록 기준, 한 번에 {MAX_CAMPAIGN_RECIPIENTS}명까지)</p>
+                <p className="text-xs font-black text-mute">받는 사람 ({chosen.length}명 · 지금 목록 기준, 한 번에 {active === "docs" ? MAX_DOCUMENT_RECIPIENTS : MAX_CAMPAIGN_RECIPIENTS}명까지)</p>
                 <div className="flex gap-2 text-[11px] font-bold text-planet-ink">
                   <button type="button" onClick={() => setPicked(new Set(pickable.map((c) => c.email)))}>모두 선택</button>
                   <button type="button" onClick={() => setPicked(new Set())}>모두 해제</button>
@@ -180,6 +184,45 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, mentorOptio
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** 서류 메일: 설정 탭에 올려 둔 서류 중 첨부할 것을 고른다 */
+function DocPicker({ mentor, documents, ids, onChange }: { mentor: string; documents: MentorDocument[] | null; ids: string[]; onChange: (ids: string[]) => void }) {
+  const list = documents ?? [];
+  const settings = `?mentor=${mentor}&tab=settings`;
+  const total = list.filter((d) => ids.includes(d.id)).reduce((n, d) => n + d.size, 0);
+  const toggle = (id: string) => onChange(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+  if (!list.length) {
+    return documents === null ? (
+      <p className="rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">서류를 저장할 표가 아직 없습니다. Supabase에서 mentor_documents.sql을 먼저 실행해 주세요.</p>
+    ) : (
+      <p className="rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">
+        올려 둔 서류가 없습니다. <a href={settings} className="underline underline-offset-2">설정 탭 → 보낼 서류</a>에서 먼저 올려 주세요.
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-xs font-bold">첨부할 서류</p>
+        <a href={settings} className="text-[11px] font-bold text-planet-ink">서류 관리 →</a>
+      </div>
+      <ul className="space-y-1 rounded-xl border border-ink/10 p-1.5">
+        {list.map((d) => (
+          <li key={d.id}>
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-sky-0">
+              <input type="checkbox" checked={ids.includes(d.id)} onChange={() => toggle(d.id)} className="size-4 accent-planet-ink" />
+              <b className="min-w-0 flex-1 truncate">{d.name}</b>
+              <span className="shrink-0 text-xs text-mute">{fileSize(d.size)}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <p className={`text-[11px] ${total > MAX_MAIL_DOCUMENT_BYTES ? "font-bold text-[#9a3030]" : "text-mute"}`}>
+        {ids.length}개 · 합계 {fileSize(total)} (한 통에 {fileSize(MAX_MAIL_DOCUMENT_BYTES)}까지) · 메일에 멘토 사진·소개와 &lsquo;멘토 프로필 보기&rsquo; 버튼이 함께 들어갑니다.
+      </p>
     </div>
   );
 }

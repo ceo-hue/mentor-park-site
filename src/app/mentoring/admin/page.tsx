@@ -25,6 +25,9 @@ import { defaultMentor, findMentor, mentorLoginOptions, mentors } from "@/conten
 import { ProfileEditor } from "./ProfileEditor";
 import { profileOf } from "@/lib/mentoring/profileData";
 import { defaultProfile } from "@/lib/mentoring/profiles";
+import { listDocuments } from "@/lib/mentoring/document-storage";
+import type { MentorDocument } from "@/lib/mentoring/documents";
+import { DocumentLibrary } from "./DocumentLibrary";
 
 export const dynamic = "force-dynamic";
 // 고객 메일은 한 번에 여러 통을 보내므로 시간을 넉넉히 준다
@@ -78,7 +81,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const view: ManagementView = sp.tab === "inquiries" || sp.tab === "projects" || sp.tab === "contacts" || sp.tab === "settings" || sp.tab === "mail" || sp.tab === "profile" ? sp.tab : "schedule";
   // 화면에 필요한 것을 한 번에 불러온다 (하나씩 기다리면 그만큼 느려진다)
   const tab = <T,>(on: boolean, load: () => Promise<T>, empty: T) => (on ? load() : Promise.resolve(empty));
-  const [bookings, avail, defaults, proposals, projects, inquiries, stored, deals, allGroupSignups, mailQueue, mailSettings, offers, profiles] = await Promise.all([
+  const [bookings, avail, defaults, proposals, projects, inquiries, stored, deals, allGroupSignups, mailQueue, mailSettings, offers, profiles, documents] = await Promise.all([
     store.listBookings(mentor.slug),
     store.listAvailability(mentor.slug),
     store.getMeetingDefaults(mentor.slug),
@@ -98,6 +101,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     tab(view === "contacts", () => store.listOffers(mentor.slug).catch(ifMissing([])), []),
     // 프로필 탭: 저장한 프로필이 있는지 (표가 아직 없으면 null)
     tab(view === "profile", () => store.listProfiles().catch(ifMissing(null)), null),
+    // 설정 탭(올리기)과 고객 탭(서류 보내기): 보낼 서류 (표가 아직 없으면 null)
+    tab<MentorDocument[] | null>(view === "settings" || view === "contacts", () => listDocuments(mentor.slug).catch(ifMissing(null)), []),
   ]);
   const savedProfile = profiles?.find((x) => x.mentor === mentor.slug);
   const groupSignups = projects.some(hasGroups) ? allGroupSignups : [];
@@ -177,6 +182,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             contacts={contacts}
             mailReady={mailEnabled()}
             offers={offers}
+            documents={documents}
             mentorOptions={mentorLoginOptions}
             deals={deals}
             projects={projects.map((p) => ({ id: p.id, name: p.name, status: p.status }))}
@@ -195,13 +201,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             customPhoto={Boolean(savedProfile?.photo_at)}
             tableReady={profiles !== null}
           />}
-        {view === "settings" && <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} defaults={defaults} samples={samples} />}
+        {view === "settings" && <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} defaults={defaults} samples={samples} documents={documents} />}
       </div>
     </Shell>
   );
 }
 
-function SettingsPanel({ mentor, defaults, samples }: { mentor: string; defaults: MeetingDefaults; samples: MailSample[] }) {
+function SettingsPanel({ mentor, defaults, samples, documents }: { mentor: string; defaults: MeetingDefaults; samples: MailSample[]; documents: MentorDocument[] | null }) {
   return (
     <section aria-label="멘토링 설정" className="grid items-start gap-4 min-[840px]:grid-cols-2">
       <div className="motion-surface min-w-0 p-4 sm:p-5">
@@ -216,6 +222,7 @@ function SettingsPanel({ mentor, defaults, samples }: { mentor: string; defaults
           &lsquo;일정&rsquo; 탭의 전체 보기는 멘토만 볼 수 있습니다.
         </p>
       </div>
+      <DocumentLibrary mentor={mentor} documents={documents} />
       <MailGallery samples={samples} />
     </section>
   );

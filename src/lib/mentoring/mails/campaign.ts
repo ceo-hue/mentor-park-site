@@ -2,7 +2,7 @@ import type { MailAttachment } from "./send";
 import { brandSubject, button, card, C, chip, chips, display, DISPLAY, DSIZE, esc, hint, infoCard, link, listCards, mentorOf, noteBox, para, qrBlock, rows, sectionLabel, SPACE, TYPE, wrap, type Head } from "./layout";
 import { lead as leadOf, paragraphs } from "./compose";
 
-/** 고객 메일 (웹진 · 프로필 · 제안서 · 링크·QR) */
+/** 고객 메일 (웹진 · 프로필 · 제안서 · 링크·QR · 서류) */
 
 
 /** 제안서 메일에 붙는 문서 (요약 + 링크) */
@@ -14,7 +14,9 @@ export async function buildCampaign(
   to: { mentor: string; call: string },
   links: { unsubscribe?: string; site: string },
   qrPng?: Buffer,
-  doc?: CampaignOffer
+  doc?: CampaignOffer,
+  /** 서류 메일: 첨부할 서류 (이름·크기. 파일 내용은 보내는 쪽에서 첨부로 붙인다) */
+  files?: { name: string; size: number }[]
 ): Promise<{ subject: string; html: string; attachments: MailAttachment[] }> {
   const { CAMPAIGN_LABEL } = await import("../campaign");
   const m = mentorOf(to);
@@ -87,6 +89,28 @@ export async function buildCampaign(
       ${hint("문서 위쪽 탭으로 제안 내용과 멘토 프로필을 오가며 볼 수 있고, 'PDF로 저장'으로 내려받을 수 있습니다.")}
       ${d?.reply ? noteBox(d.reply, "회신 요청") : ""}
       ${para(link(`mailto:${m.email}?subject=${encodeURIComponent(`[회신] ${doc?.offer.title ?? title}`)}`, "메일로 회신하기 →"))}`;
+  } else if (input.kind === "docs") {
+    // 자료 요청에 답하는 메일: 첨부한 서류 목록 + 멘토 프로필 카드와 링크
+    const { fileSize } = await import("../documents");
+    const list = files ?? [];
+    const profileUrl = `${links.site}/mentoring/mentors/${m.slug}`;
+    title = "요청하신 자료를 보내 드립니다";
+    sub = `${m.name} 멘토 · 온에어플래닛`;
+    word = "DOCUMENTS";
+    body = `${lead}
+      ${sectionLabel(`첨부한 서류 ${list.length}개`, "ATTACHED")}
+      ${list.length ? listCards(list.map((f) => `<b>${esc(f.name)}</b> <span style="${TYPE.small};color:${C.muted}">· ${fileSize(f.size)}</span>`)) : `<p style="margin:0;${TYPE.small};color:${C.muted}">첨부할 서류를 골라 주세요.</p>`}
+      ${hint("서류는 이 메일에 첨부되어 있습니다. 메일 아래쪽(또는 첨부 아이콘)에서 열거나 내려받을 수 있습니다.")}
+      ${sectionLabel("멘토 프로필", "PROFILE")}
+      ${card(
+        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+          <td width="84" style="vertical-align:top"><img src="${links.site}${m.photo}" width="72" height="96" alt="${esc(m.name)} 멘토" style="display:block;width:72px;height:96px;border-radius:10px;object-fit:cover;border:0" /></td>
+          <td style="vertical-align:top;${TYPE.small};color:${C.text}"><span style="${TYPE.heading};color:${C.ink}">${esc(m.name)} 멘토</span><br/>${esc(m.title)}<br/><span style="color:${C.muted}">${esc(m.summary)}</span></td>
+        </tr></table>`,
+        { tone: "white" }
+      )}
+      ${button(profileUrl, "멘토 프로필 보기")}
+      ${para(link(`mailto:${m.email}?subject=${encodeURIComponent("[회신] 자료 관련 문의")}`, "메일로 회신하기 →"))}`;
   } else {
     const q = input.qr;
     title = q.label || "안내 링크";

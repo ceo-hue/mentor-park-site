@@ -10,6 +10,7 @@ import { PendingButton } from "./PendingButton";
 import { ContactHidden as Hidden, FollowUpBox, followTone } from "./ContactBits";
 import { DealBoard, type DealDraft, type ProjectLite } from "./DealBoard";
 import type { Offer } from "@/lib/mentoring/offer";
+import type { MentorDocument } from "@/lib/mentoring/documents";
 
 /** 고객 카드를 한 번에 그리는 수 */
 const PAGE = 60;
@@ -25,11 +26,13 @@ const projectLine = (p: ContactProject) =>
   p.role === "manager" ? "담당" : p.oneOnOne ? `${p.done}/${p.sessions}회 완료${p.groups.length ? ` · ${p.groups.join(", ")}` : ""}` : p.groups.join(", ") || "그룹 신청 취소";
 
 /** 멘토 관리 · 고객: 기관(운영사) 담당자와 멘토링 받은 기업. 만난 곳·함께한 프로젝트·주요 특징·기록으로 대상을 이해한다 */
-export function ContactsPanel({ mentor, contacts, mailReady, offers, mentorOptions, deals, projects, today, initialContact, initialView }: {
+export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, mentorOptions, deals, projects, today, initialContact, initialView }: {
   mentor: string;
   contacts: Contact[];
   mailReady: boolean;
   offers: Offer[];
+  /** 설정 탭에 올려 둔 보낼 서류 (표가 없으면 null) */
+  documents: MentorDocument[] | null;
   mentorOptions: { slug: string; name: string }[];
   deals: Deal[];
   projects: ProjectLite[];
@@ -193,7 +196,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, mentorOptio
         </div>
       )}
 
-      <CampaignTools mentor={mentor} contacts={shown} mailReady={mailReady} offers={offers} mentorOptions={mentorOptions} />
+      <CampaignTools mentor={mentor} contacts={shown} mailReady={mailReady} offers={offers} documents={documents} mentorOptions={mentorOptions} />
 
       {shown.length === 0 ? (
         <p className="rounded-2xl bg-white px-4 py-6 text-center text-sm text-mute">{contacts.length ? "조건에 맞는 고객이 없습니다." : "아직 모인 고객이 없습니다. 프로젝트 명단이나 담당자를 등록하면 자동으로 들어옵니다."}</p>
