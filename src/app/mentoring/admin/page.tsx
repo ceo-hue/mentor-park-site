@@ -83,6 +83,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   // 예전 '신청 관리' 탭(tab=requests, 이미 보낸 메일 링크)은 일정 탭으로 연다
   // 프로필은 설정 탭 안의 '프로필 관리'로 옮겼다 (예전 tab=profile 링크도 그리로 연다)
   const view: ManagementView = sp.tab === "inquiries" || sp.tab === "projects" || sp.tab === "contacts" || sp.tab === "settings" || sp.tab === "mail" ? sp.tab : sp.tab === "profile" ? "settings" : "schedule";
+  // 보낼 서류는 기본 진행 정보 안으로 옮겼다 (예전 sub=documents 링크도 그리로)
   const settingsTab: SettingsTab | null = view !== "settings" ? null : sp.tab === "profile" ? "profile" : isSettingsTab(sp.sub) ? sp.sub : "meeting";
   // 화면에 필요한 것을 한 번에 불러온다 (하나씩 기다리면 그만큼 느려진다)
   const tab = <T,>(on: boolean, load: () => Promise<T>, empty: T) => (on ? load() : Promise.resolve(empty));
@@ -107,7 +108,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     // 프로필 탭: 저장한 프로필이 있는지 (표가 아직 없으면 null)
     tab(settingsTab === "profile", () => store.listProfiles().catch(ifMissing(null)), null),
     // 설정 탭(올리기)과 고객 탭(서류 보내기): 보낼 서류 (표가 아직 없으면 null)
-    tab<MentorDocument[] | null>(settingsTab === "documents" || view === "contacts", () => listDocuments(mentor.slug).catch(ifMissing(null)), []),
+    tab<MentorDocument[] | null>(settingsTab === "meeting" || view === "contacts", () => listDocuments(mentor.slug).catch(ifMissing(null)), []),
     // 일정 탭: 개인 일정 (표가 아직 없으면 null)
     tab<PersonalEvent[] | null>(view === "schedule", () => store.listPersonalEvents(mentor.slug).catch(ifMissing(null)), []),
   ]);
@@ -205,8 +206,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         {view === "mail" && <MailQueuePanel key={`mail-${mentor.slug}`} mentor={mentor.slug} rows={mailQueue ?? []} settings={mailSettings} mailReady={mailEnabled()} tableReady={mailQueue !== null} sms={{ live: smsLive(), dev: smsEnabled() && !smsLive(), sender: maskedSender() }} />}
         {settingsTab && (
           <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} active={settingsTab}>
-            {settingsTab === "meeting" && <MeetingSettings mentor={mentor.slug} defaults={defaults} />}
-            {settingsTab === "documents" && <DocumentLibrary mentor={mentor.slug} documents={documents} />}
+            {settingsTab === "meeting" && <MeetingSettings mentor={mentor.slug} defaults={defaults} documents={documents} />}
             {settingsTab === "mail" && <MailGallery samples={samples} />}
             {settingsTab === "profile" && <ProfileEditor
                 key={`profile-${mentor.slug}`}
@@ -228,7 +228,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 /** 설정 탭 안의 작은 탭 */
 const SETTINGS_TABS = [
   ["meeting", "기본 진행 정보"],
-  ["documents", "보낼 서류"],
   ["mail", "메일 견본"],
   ["profile", "프로필 관리"],
 ] as const;
@@ -238,7 +237,7 @@ const isSettingsTab = (x: string | undefined): x is SettingsTab => SETTINGS_TABS
 function SettingsPanel({ mentor, active, children }: { mentor: string; active: SettingsTab; children: ReactNode }) {
   return (
     <section aria-label="멘토링 설정">
-      <nav aria-label="설정 메뉴" className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
+      <nav aria-label="설정 메뉴" className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap">
         {SETTINGS_TABS.map(([id, label]) => {
           const on = id === active;
           return (
@@ -247,7 +246,7 @@ function SettingsPanel({ mentor, active, children }: { mentor: string; active: S
               href={`/mentoring/admin?mentor=${mentor}&tab=settings&sub=${id}`}
               scroll={false}
               aria-current={on ? "page" : undefined}
-              className={`inline-flex min-h-10 items-center justify-center rounded-full px-4 text-sm font-bold transition-colors ${on ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute hover:border-planet-ink hover:text-ink"}`}
+              className={`inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full px-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${on ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute hover:border-planet-ink hover:text-ink"}`}
             >
               {label}
             </Link>
@@ -259,7 +258,8 @@ function SettingsPanel({ mentor, active, children }: { mentor: string; active: S
   );
 }
 
-function MeetingSettings({ mentor, defaults }: { mentor: string; defaults: MeetingDefaults }) {
+/** 기본 진행 정보: 대면 장소·비대면 링크와 보낼 서류를 나란히 */
+function MeetingSettings({ mentor, defaults, documents }: { mentor: string; defaults: MeetingDefaults; documents: MentorDocument[] | null }) {
   return (
     <div className="grid items-start gap-4 min-[840px]:grid-cols-2">
       <div className="motion-surface min-w-0 p-4 sm:p-5">
@@ -267,13 +267,7 @@ function MeetingSettings({ mentor, defaults }: { mentor: string; defaults: Meeti
         <p className="mt-1 text-sm text-mute">대면 장소와 비대면 접속 링크를 등록하면 새 신청에 자동으로 입력됩니다. 예약을 확정할 때 바꿀 수 있습니다.</p>
         <MeetingDefaultsForm mentor={mentor} defaults={defaults} />
       </div>
-      <div className="motion-surface min-w-0 p-4 sm:p-5">
-        <h2 className="text-lg font-black">멘티 공개 범위</h2>
-        <p className="mt-1 text-sm leading-relaxed text-mute">
-          멘티는 프로젝트 시트만 봅니다. 신청 링크·QR·비밀번호·안내 메일은 &lsquo;프로젝트&rsquo; 탭에서 프로젝트별로 관리하세요.
-          &lsquo;일정&rsquo; 탭의 전체 보기는 멘토만 볼 수 있습니다.
-        </p>
-      </div>
+      <DocumentLibrary mentor={mentor} documents={documents} />
     </div>
   );
 }

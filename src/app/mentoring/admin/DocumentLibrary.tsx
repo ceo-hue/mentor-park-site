@@ -57,7 +57,7 @@ export function DocumentLibrary({ mentor, documents }: { mentor: string; documen
   }
 
   return (
-    <div className="motion-surface min-w-0 p-4 sm:p-5 min-[840px]:col-span-2">
+    <div className="motion-surface min-w-0 p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-black">
           보낼 서류 <span className="ml-1 text-sm font-bold text-mute">{list.length}/{MAX_DOCUMENTS}</span>

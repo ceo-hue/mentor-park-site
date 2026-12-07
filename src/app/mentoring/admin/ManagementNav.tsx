@@ -28,6 +28,8 @@ export function ManagementNav({ view, mentor, pending, inquiries = 0, scheduledM
         params.delete("proposal");
         // 처리할 일에서 연 고객은 한 번만 연다
         params.delete("contact");
+        // 탭 안의 작은 탭(설정 메뉴, 고객의 거래 보기)은 다른 탭으로 옮기면 처음으로
+        if (id !== view) params.delete("sub");
         if (id === "schedule") params.delete("tab");
         else params.set("tab", id);
         const active = view === id;
