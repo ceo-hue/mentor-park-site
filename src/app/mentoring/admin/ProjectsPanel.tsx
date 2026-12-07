@@ -25,13 +25,9 @@ type Records = { mentoring: ProfileRecord[]; lecture: ProfileRecord[] };
 export function ProjectsPanel({ mentor, mentorName, projects, bookings, groupSignups, records }: { mentor: string; mentorName: string; projects: Project[]; bookings: Booking[]; groupSignups: GroupSignup[]; records: Records }) {
   return (
     <section id="projects" aria-labelledby="projects-heading" className="scroll-mt-24">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="projects-heading" className="text-lg font-black">{mentorName} 멘토 프로젝트</h2>
-          <p className="mt-1 text-sm text-mute">프로젝트를 열면 참가자, 회차 진행, 공유 설정을 확인할 수 있습니다.</p>
-        </div>
-        <CreateProjectForm mentor={mentor} />
-      </div>
+      {/* 제목은 화면 읽기용으로만 (탭 이름이 이미 알려 준다). 새 프로젝트 버튼은 목록 바로 위 왼쪽, 카드 사이와 같은 간격 */}
+      <h2 id="projects-heading" className="sr-only">{mentorName} 멘토 프로젝트</h2>
+      <CreateProjectForm mentor={mentor} />
 
       {projects.length === 0 ? (
         <p className="mt-3 rounded-2xl bg-white px-4 py-6 text-center text-sm text-mute">아직 프로젝트가 없습니다.</p>
