@@ -70,18 +70,10 @@ export default async function MentorProfilePage({
 
       {project ? (
         <section aria-label={`${m.name} ${project ? project.name : "멘토링 일정"}`} className={`rounded-b-3xl rounded-tr-3xl border border-t-4 border-ink/15 ${tone.line} bg-white/60 p-3 sm:p-5`}>
-          {/* 머리 띠: 큰 영문 단어 하나와 멘토 카드. 프로젝트 이름·진행 방식은 띠 아래 제목 줄에 한 번만 */}
-          <div className="holo relative flex min-h-24 items-end justify-between gap-4 overflow-hidden rounded-2xl px-5 pb-3 pt-4 md:min-h-28 md:px-7">
+          {/* 머리 띠: 큰 영문 단어 하나. 멘토는 옆 프로필 탭에 있어 카드를 따로 두지 않는다. 프로젝트 이름·진행 방식은 띠 아래 제목 줄에 한 번만 */}
+          <div className="holo relative flex min-h-24 items-end overflow-hidden rounded-2xl px-5 pb-3 pt-4 md:min-h-28 md:px-7">
             <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />
             <span aria-hidden="true" className="relative font-display text-[clamp(2.75rem,7vw,5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">PROJECT</span>
-            <span className="relative flex items-center gap-3 rounded-2xl bg-white/85 py-1.5 pl-1.5 pr-4 shadow-sm backdrop-blur">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={m.photo} alt="" width={600} height={800} className="h-12 w-9 rounded-lg object-cover" />
-              <span>
-                <Tag>MENTOR</Tag>
-                <b className={`mt-1 block whitespace-nowrap ${T.strong}`}>{m.name} 멘토</b>
-              </span>
-            </span>
           </div>
           <div className="mb-4 mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 px-1">
             <h1 className="text-[28px] font-bold leading-tight tracking-tight">{project.name}</h1>
