@@ -8,7 +8,7 @@ import { SendTiming, scheduleLabel, sendButtonLabel } from "./SendTiming";
 type ManagerView = { name: string; title: string; org: string; email: string; path: string };
 type Row = { key: number; name: string; title: string; org: string; email: string };
 const btn = "inline-flex min-h-9 items-center rounded-lg border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink hover:text-planet-ink disabled:opacity-50";
-const dark = "inline-flex min-h-9 items-center rounded-lg bg-ink px-3 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-50";
+const dark = "inline-flex min-h-9 items-center rounded-lg bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50";
 const cell = "w-full min-w-0 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-planet-ink";
 
 /** 멘토 관리: 기관 담당자 등록 · 진행 현황 링크 · 보고 메일 */

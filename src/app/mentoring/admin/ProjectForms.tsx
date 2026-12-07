@@ -27,7 +27,7 @@ export function CreateProjectForm({ mentor }: { mentor: string }) {
   const [groupMode, setGroupMode] = useState<GroupMode>("session");
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white hover:bg-planet-ink">
+      <button type="button" onClick={() => setOpen(true)} className="rounded-full bg-planet-ink px-5 py-2.5 text-sm font-bold text-white hover:brightness-110">
         + 새 프로젝트
       </button>
     );
@@ -45,10 +45,10 @@ export function CreateProjectForm({ mentor }: { mentor: string }) {
               ["both", "둘 다", "1:1 회차 예약과 그룹 멘토링을 함께 운영합니다."],
             ] as const
           ).map(([value, label, hint]) => (
-            <label key={value} className={`cursor-pointer rounded-xl border px-3 py-2.5 ${method === value ? "border-ink bg-ink text-white" : "border-ink/15 bg-white hover:border-planet-ink"}`}>
+            <label key={value} className={`cursor-pointer rounded-xl border px-3 py-2.5 ${method === value ? "border-planet-ink bg-planet-ink text-white" : "border-ink/15 bg-white hover:border-planet-ink"}`}>
               <input type="radio" name="method" value={value} checked={method === value} onChange={() => setMethod(value)} className="sr-only" />
               <b className="block text-sm">{label}</b>
-              <span className={`text-xs ${method === value ? "text-planet-soft" : "text-mute"}`}>{hint}</span>
+              <span className={`text-xs ${method === value ? "text-white/80" : "text-mute"}`}>{hint}</span>
             </label>
           ))}
         </div>
@@ -86,7 +86,7 @@ export function CreateProjectForm({ mentor }: { mentor: string }) {
         </label>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button type="submit" disabled={pending} className="rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white hover:bg-planet-ink disabled:opacity-60">
+        <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2.5 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60">
           {pending ? "만드는 중…" : "프로젝트 만들기"}
         </button>
         <button type="button" onClick={() => setOpen(false)} className="rounded-full px-4 py-2.5 text-sm font-bold text-mute hover:text-ink">
@@ -126,7 +126,7 @@ export function ProjectPasswordForm({ id, password, inMail }: { id: string; pass
     return (
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-ink/15 bg-ink/[0.06] p-3">
-          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink text-lg text-white">🔒</span>
+          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-planet-ink text-lg text-white">🔒</span>
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-bold text-mute">시트 비밀번호 · 잠김</p>
             <p className="font-mono text-xl font-black tracking-widest text-ink/70 wrap-anywhere">{password}</p>
@@ -174,7 +174,7 @@ export function ProjectPasswordForm({ id, password, inMail }: { id: string; pass
           aria-label="시트 비밀번호"
           className="min-w-0 flex-1 basis-48 rounded-xl border border-ink/15 bg-white px-3 py-2 font-mono text-base tracking-wider outline-none focus:border-planet-ink"
         />
-        <button type="submit" disabled={pending} className="rounded-full bg-ink px-4 py-2 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">
+        <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-4 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
           {pending ? "저장 중…" : "🔒 저장하고 잠그기"}
         </button>
         {password && (

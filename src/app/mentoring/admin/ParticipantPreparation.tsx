@@ -5,7 +5,7 @@ import { canPreviewMaterial, MAX_PARTICIPANT_FILE_BYTES, PARTICIPANT_FILE_ACCEPT
 import { saveParticipantNote, updateParticipantVisibility } from "./participant-actions";
 
 const secondary = "inline-flex min-h-9 items-center rounded-lg border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink disabled:opacity-60";
-const primary = "inline-flex min-h-9 items-center rounded-lg bg-ink px-3 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60";
+const primary = "inline-flex min-h-9 items-center rounded-lg bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60";
 const input = "mt-1 w-full min-w-0 rounded-xl border border-ink/15 bg-white px-3 py-2 text-base font-normal outline-none focus:border-planet-ink";
 type Notice = { error?: string; text?: string };
 

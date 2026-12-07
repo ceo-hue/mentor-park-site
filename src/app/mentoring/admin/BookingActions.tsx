@@ -68,7 +68,7 @@ export function BookingCard({ b, defaults, project, today }: { b: Booking; defau
           />
           {actionable && (
             <div className="flex gap-2">
-              <button formAction={confirmBooking} className="flex-1 rounded-full bg-ink py-2 text-sm font-bold text-white hover:bg-planet-ink">
+              <button formAction={confirmBooking} className="flex-1 rounded-full bg-planet-ink py-2 text-sm font-bold text-white hover:brightness-110">
                 확정
               </button>
               <button formAction={declineBooking} formNoValidate className="flex-1 rounded-full border border-ink/15 bg-white py-2 text-sm font-bold text-mute hover:text-ink">
@@ -142,7 +142,7 @@ function ExtraMailForm({ b, action, pending, state }: { b: Booking; action: (for
         onClick={(e) => {
           if (!window.confirm(sendAt ? `${b.name} 대표님께 ${scheduleLabel(sendAt)}에 추가 안내 메일을 보내도록 예약할까요?` : `${b.name} 대표님(${b.email})께 추가 안내 메일을 보낼까요?`)) e.preventDefault();
         }}
-        className="w-full rounded-full bg-planet-ink py-2 text-sm font-bold text-white hover:bg-ink disabled:opacity-60"
+        className="w-full rounded-full bg-planet-ink py-2 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60"
       >
         {pending ? (sendAt ? "예약하는 중…" : "보내는 중…") : sendButtonLabel(sendAt, "추가 안내 메일 보내기")}
       </button>

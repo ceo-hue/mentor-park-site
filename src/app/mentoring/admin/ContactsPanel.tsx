@@ -15,7 +15,7 @@ import type { MentorDocument } from "@/lib/mentoring/documents";
 /** 고객 카드를 한 번에 그리는 수 */
 const PAGE = 60;
 
-const chipBtn = (on: boolean) => `inline-flex min-h-9 items-center gap-1 rounded-full px-3.5 text-xs font-bold ${on ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`;
+const chipBtn = (on: boolean) => `inline-flex min-h-9 items-center gap-1 rounded-full px-3.5 text-xs font-bold ${on ? "bg-planet-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`;
 const field = "min-w-0 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
 const input = `mt-1 w-full ${field}`;
 const todayKst = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
@@ -207,7 +207,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
         actions={
           <>
             <button type="button" onClick={exportCsv} disabled={!shown.length} className="inline-flex min-h-10 items-center rounded-xl border border-ink/15 bg-white px-3.5 text-xs font-bold hover:border-planet-ink disabled:opacity-50">CSV 내려받기</button>
-            <button type="button" onClick={() => setOpen(open === "new" ? null : "new")} aria-expanded={open === "new"} className="inline-flex min-h-10 items-center rounded-xl bg-ink px-3.5 text-xs font-bold text-white hover:bg-planet-ink">+ 직접 추가</button>
+            <button type="button" onClick={() => setOpen(open === "new" ? null : "new")} aria-expanded={open === "new"} className="inline-flex min-h-10 items-center rounded-xl bg-planet-ink px-3.5 text-xs font-bold text-white hover:brightness-110">+ 직접 추가</button>
           </>
         }
       />
@@ -392,7 +392,7 @@ function ContactDetail({ mentor, c, today, onNewDeal, onOpenDeal }: { mentor: st
               )}
             </div>
             <div className="flex flex-wrap gap-1.5">
-              <button type="button" onClick={() => setEditing(true)} className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold text-white hover:bg-planet-ink">정보 수정</button>
+              <button type="button" onClick={() => setEditing(true)} className="rounded-full bg-planet-ink px-3.5 py-1.5 text-xs font-bold text-white hover:brightness-110">정보 수정</button>
             </div>
           </>
         )}
@@ -436,7 +436,7 @@ function Timeline({ mentor, c }: { mentor: string; c: Contact }) {
         <div className="flex flex-wrap gap-1.5">
           <input name="at" type="date" defaultValue={todayKst()} required aria-label="기록 날짜" className="min-h-9 rounded-lg border border-ink/15 bg-white px-2 text-sm" />
           <input name="text" value={text} onChange={(e) => setText(e.target.value)} required maxLength={1000} placeholder="미팅·통화 내용, 소개받은 곳, 성과 등" aria-label="기록 내용" className="order-first min-h-10 min-w-0 flex-1 basis-full rounded-lg sm:order-none sm:min-h-9 sm:basis-0 border border-ink/15 bg-white px-3 text-sm outline-none focus:border-planet-ink" />
-          <button type="submit" disabled={pending || !text.trim()} className="min-h-10 flex-1 rounded-lg bg-ink px-3 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-50 sm:min-h-9 sm:flex-none">{pending ? "저장 중…" : "기록 남기기"}</button>
+          <button type="submit" disabled={pending || !text.trim()} className="min-h-10 flex-1 rounded-lg bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50 sm:min-h-9 sm:flex-none">{pending ? "저장 중…" : "기록 남기기"}</button>
         </div>
         {state.error && <p role="alert" className="text-xs font-semibold text-[#9a3030]">{state.error}</p>}
       </form>
@@ -530,7 +530,7 @@ function ProfileForm({ mentor, contact, onDone }: { mentor: string; contact?: Co
       </label>
       <label className="text-xs font-bold sm:col-span-2">주요 특징 (사람·기관)<textarea name="traits" defaultValue={contact?.traits} maxLength={2000} rows={3} placeholder="예: 숫자 근거를 중시함, 의사결정은 팀장 → 원장 순, 연말 예산 집행 시기에 사업 공고" className={input} /></label>
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-        <button type="submit" disabled={pending} className="rounded-full bg-ink px-4 py-2 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">{pending ? "저장 중…" : "저장"}</button>
+        <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-4 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">{pending ? "저장 중…" : "저장"}</button>
         <button type="button" onClick={onDone} className="rounded-full px-3 py-2 text-xs font-bold text-mute hover:text-ink">취소</button>
         {state.error && <span role="alert" className="text-xs font-semibold text-[#9a3030]">{state.error}</span>}
         {contact?.id && (

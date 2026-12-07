@@ -36,7 +36,7 @@ export function MailGallery({ samples }: { samples: MailSample[] }) {
                       type="button"
                       onClick={() => setId(s.id)}
                       aria-pressed={s.id === current.id}
-                      className={`rounded-xl border px-3 py-1.5 text-left text-sm font-bold ${s.id === current.id ? "border-ink bg-ink text-white" : "border-ink/15 bg-white hover:border-ink/40"}`}
+                      className={`rounded-xl border px-3 py-1.5 text-left text-sm font-bold ${s.id === current.id ? "border-planet-ink bg-planet-ink text-white" : "border-ink/15 bg-white hover:border-ink/40"}`}
                     >
                       {s.label}
                     </button>

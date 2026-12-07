@@ -37,7 +37,7 @@ export function MeetingDefaultsForm({ mentor, defaults }: { mentor: string; defa
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className="rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white hover:bg-planet-ink disabled:opacity-60">
+        <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2.5 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60">
           {pending ? "저장 중…" : "진행 정보 저장"}
         </button>
         {state.error && <p role="alert" className="text-sm font-semibold text-[#b33d3d]">{state.error}</p>}

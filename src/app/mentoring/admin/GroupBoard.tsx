@@ -205,7 +205,7 @@ function AddMember({ projectId, groupId, roster, mailReady, onClose }: { project
         확정 메일 보내기
       </label>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" disabled={pending} className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">
+        <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-3.5 py-1.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
           {pending ? "넣는 중…" : "그룹에 넣기"}
         </button>
         <button type="button" onClick={onClose} className="text-xs font-bold text-mute hover:text-ink">

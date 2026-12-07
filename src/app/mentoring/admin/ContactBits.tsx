@@ -86,12 +86,12 @@ export function FollowUpBox({ mentor, c, today }: { mentor: string; c: Contact; 
           <form onSubmit={submit(doneAction)} className="mt-2 flex flex-wrap gap-1.5">
             <ContactHidden mentor={mentor} c={c} />
             <input name="memo" maxLength={500} autoFocus placeholder="결과 메모 (선택) · 예: 1월 공고 예정, 견적 재요청" aria-label="연락 결과 메모" className="min-h-9 min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-3 text-sm outline-none focus:border-planet-ink" />
-            <button type="submit" disabled={finishing} className="min-h-9 rounded-lg bg-ink px-3 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">{finishing ? "저장 중…" : "기록하고 완료"}</button>
+            <button type="submit" disabled={finishing} className="min-h-9 rounded-lg bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">{finishing ? "저장 중…" : "기록하고 완료"}</button>
             <button type="button" onClick={() => setClosing(false)} className="min-h-9 px-2 text-xs font-bold text-mute hover:text-ink">취소</button>
           </form>
         ) : (
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <button type="button" onClick={() => setClosing(true)} className="min-h-8 rounded-full bg-ink px-3 text-xs font-bold text-white hover:bg-planet-ink">✓ 연락 완료</button>
+            <button type="button" onClick={() => setClosing(true)} className="min-h-8 rounded-full bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110">✓ 연락 완료</button>
             <button type="button" onClick={() => setEditing(true)} className="min-h-8 rounded-full border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">날짜·할 일 바꾸기</button>
           </div>
         )}
@@ -106,7 +106,7 @@ export function FollowUpBox({ mentor, c, today }: { mentor: string; c: Contact; 
       <p className="text-xs font-black text-mute">다음 연락 잡기 <span className="font-semibold">· 그날 일정 탭 &lsquo;처리할 일&rsquo;에 뜹니다</span></p>
       <div className="flex flex-wrap gap-1">
         {QUICK.map((q) => (
-          <button key={q.days} type="button" onClick={() => setDay(addDays(today, q.days))} aria-pressed={day === addDays(today, q.days)} className={`min-h-8 rounded-full px-2.5 text-[11px] font-bold ${day === addDays(today, q.days) ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`}>
+          <button key={q.days} type="button" onClick={() => setDay(addDays(today, q.days))} aria-pressed={day === addDays(today, q.days)} className={`min-h-8 rounded-full px-2.5 text-[11px] font-bold ${day === addDays(today, q.days) ? "bg-planet-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`}>
             {q.label}
           </button>
         ))}
@@ -116,7 +116,7 @@ export function FollowUpBox({ mentor, c, today }: { mentor: string; c: Contact; 
         <input name="next_text" defaultValue={c.nextText} maxLength={200} placeholder="할 일 · 예: 내년 사업 계획 문의, 견적서 보내기" aria-label="다음 연락 할 일" className="min-h-10 min-w-0 flex-1 basis-full rounded-lg sm:min-h-9 sm:basis-0 border border-ink/15 bg-white px-3 text-sm outline-none focus:border-planet-ink" />
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
-        <button type="submit" disabled={saving || !day} className="min-h-9 rounded-lg bg-ink px-3 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-50">{saving ? "저장 중…" : "다음 연락 저장"}</button>
+        <button type="submit" disabled={saving || !day} className="min-h-9 rounded-lg bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50">{saving ? "저장 중…" : "다음 연락 저장"}</button>
         {c.nextAt && (
           <>
             <button type="button" onClick={() => { setDay(c.nextAt ?? ""); setEditing(false); }} className="min-h-9 px-2 text-xs font-bold text-mute hover:text-ink">취소</button>

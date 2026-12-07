@@ -21,7 +21,7 @@ const STATUS_TONE: Record<QueuedMailRow["status"], string> = {
   cancelled: "text-mute",
 };
 const btn = "rounded-full border border-ink/15 bg-white px-3 py-1.5 text-xs font-bold text-mute hover:border-planet-ink hover:text-ink disabled:opacity-50";
-const dark = "rounded-full bg-ink px-3 py-1.5 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-50";
+const dark = "rounded-full bg-planet-ink px-3 py-1.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50";
 /** ISO → SendTiming 값(한국 시간 YYYY-MM-DDTHH:MM) */
 const toLocal = (iso: string) => new Date(Date.parse(iso) + 9 * 3_600_000).toISOString().slice(0, 16);
 

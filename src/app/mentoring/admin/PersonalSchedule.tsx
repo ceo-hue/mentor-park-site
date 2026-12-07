@@ -309,7 +309,7 @@ function PersonalForm({ mentor, date, event, times, onTimes, onDone, onCancel }:
           {PERSONAL_KINDS.map((k) => {
             const on = kinds.includes(k.kind);
             return (
-              <button key={k.kind} type="button" onClick={() => toggle(k.kind)} aria-pressed={on} className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-bold ${on ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`}>
+              <button key={k.kind} type="button" onClick={() => toggle(k.kind)} aria-pressed={on} className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-bold ${on ? "bg-planet-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`}>
                 <span aria-hidden="true">{on ? "✓" : "+"}</span>{k.label}
               </button>
             );
@@ -340,7 +340,7 @@ function PersonalForm({ mentor, date, event, times, onTimes, onDone, onCancel }:
       </label>
       {state.error && <p role="alert" className="text-xs font-semibold text-[#9a3030]">{state.error}</p>}
       <div className="flex flex-wrap gap-1.5">
-        <button type="submit" disabled={pending || !kinds.length} className="min-h-10 flex-1 rounded-lg bg-[#283247] px-4 text-xs font-bold text-white hover:bg-ink disabled:opacity-50 sm:flex-none">{pending ? "저장 중…" : event ? "고친 내용 저장" : "일정 저장"}</button>
+        <button type="submit" disabled={pending || !kinds.length} className="min-h-10 flex-1 rounded-lg bg-[#283247] px-4 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50 sm:flex-none">{pending ? "저장 중…" : event ? "고친 내용 저장" : "일정 저장"}</button>
         <button type="button" onClick={onCancel ?? (() => onDone())} className="min-h-10 rounded-lg border border-ink/15 bg-white px-3 text-xs font-bold text-mute hover:text-ink">취소</button>
       </div>
     </form>

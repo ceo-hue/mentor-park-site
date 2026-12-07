@@ -68,7 +68,7 @@ export function ProjectEditor(props: Props) {
               key={k}
               type="button"
               onClick={() => setTab(k)}
-              className={`rounded-full px-4 py-1.5 text-xs font-black ${tab === k ? "bg-ink text-white" : "bg-sky-0 text-mute hover:text-ink"}`}
+              className={`rounded-full px-4 py-1.5 text-xs font-black ${tab === k ? "bg-planet-ink text-white" : "bg-sky-0 text-mute hover:text-ink"}`}
             >
               {label}
             </button>
@@ -147,7 +147,7 @@ function InfoForm({ id, name, sessions, intro, plan, instant, oneOnOne }: Props)
       </>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" disabled={pending} className="rounded-full bg-ink px-5 py-2 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">
+        <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
           {pending ? "저장 중…" : "프로젝트 정보 저장"}
         </button>
         {state.error && <span role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</span>}
@@ -250,7 +250,7 @@ function MailForm({ id, mail }: Props) {
         >
           {previewing ? "불러오는 중…" : "미리보기"}
         </button>
-        <button type="button" disabled={pending} onClick={() => start(() => action(formData()))} className="rounded-full bg-ink px-5 py-2 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">
+        <button type="button" disabled={pending} onClick={() => start(() => action(formData()))} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
           {pending ? "저장 중…" : "이 문구 저장"}
         </button>
         {changed && (
@@ -359,7 +359,7 @@ function RosterForm({ id, roster, bookedEmails, joinMode }: Props) {
         >
           + 참가자 추가
         </button>
-        <button type="submit" disabled={pending} className="rounded-full bg-ink px-5 py-2 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">
+        <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
           {pending ? "저장 중…" : "명단 저장"}
         </button>
         {state.error && <span role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</span>}
@@ -400,7 +400,7 @@ function JoinModePicker({ id, mode }: { id: string; mode: JoinMode }) {
             type="button"
             aria-pressed={value === m}
             onClick={() => pick(m)}
-            className={`rounded-full px-4 py-1.5 text-xs font-bold ${value === m ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`}
+            className={`rounded-full px-4 py-1.5 text-xs font-bold ${value === m ? "bg-planet-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`}
           >
             {JOIN_MODE_LABEL[m]}
           </button>

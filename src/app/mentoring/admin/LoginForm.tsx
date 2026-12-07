@@ -19,7 +19,7 @@ export function LoginForm() {
         />
       </label>
       {state.error && <p className="rounded-xl bg-[#fdecec] px-3 py-2 text-sm font-semibold text-[#b33d3d]">{state.error}</p>}
-      <button type="submit" disabled={pending} className="w-full rounded-full bg-ink py-3 text-sm font-bold text-white hover:bg-planet-ink disabled:opacity-60">
+      <button type="submit" disabled={pending} className="w-full rounded-full bg-planet-ink py-3 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60">
         {pending ? "확인 중…" : "들어가기"}
       </button>
     </form>

@@ -81,7 +81,7 @@ export function InvitePanel({
   if (!open) {
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-bold text-white hover:bg-planet-ink">
+        <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-planet-ink px-4 text-xs font-bold text-white hover:brightness-110">
           ✉ 참가자에게 안내 메일
         </button>
         <span className="text-xs text-mute">명단 {people.length}명에게 신청 링크·QR·비밀번호를 보냅니다.</span>
@@ -156,7 +156,7 @@ export function InvitePanel({
           onClick={() => {
             if (window.confirm(sendAt ? `${picked.length}명에게 ${scheduleLabel(sendAt)}에 안내 메일을 보내도록 예약할까요?` : `${picked.length}명에게 안내 메일을 보냅니다. 보낼까요?`)) submit(false);
           }}
-          className="rounded-full bg-planet-ink px-4 py-2 text-xs font-bold text-white hover:bg-ink disabled:opacity-50"
+          className="rounded-full bg-planet-ink px-4 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50"
         >
           {pending ? (sendAt ? "예약하는 중…" : "보내는 중…") : sendButtonLabel(sendAt, `선택한 ${picked.length}명에게 보내기`)}
         </button>

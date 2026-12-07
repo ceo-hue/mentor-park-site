@@ -88,7 +88,7 @@ export function ShareKit({ path, title, mentorName, sessions, fileName, embedded
       <div className="text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={kit.qr} alt={`${title} 신청 페이지 QR 코드`} width={160} height={160} className="mx-auto size-40 rounded-xl border border-ink/10" />
-        <a href={kit.qr} download={`onairplanet-${fileName}-qr.png`} className="mt-2 inline-flex min-h-9 items-center rounded-full bg-ink px-4 text-xs font-bold text-white hover:bg-planet-ink">
+        <a href={kit.qr} download={`onairplanet-${fileName}-qr.png`} className="mt-2 inline-flex min-h-9 items-center rounded-full bg-planet-ink px-4 text-xs font-bold text-white hover:brightness-110">
           QR 이미지 저장
         </a>
       </div>
@@ -105,7 +105,7 @@ export function ShareKit({ path, title, mentorName, sessions, fileName, embedded
         <div>
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-bold text-mute">메일 안내 문구 (비밀번호 자리는 직접 채워 주세요)</p>
-            <button type="button" onClick={() => copy(invite, "text")} className="shrink-0 rounded-full bg-ink px-4 py-1.5 text-xs font-bold text-white hover:bg-planet-ink">
+            <button type="button" onClick={() => copy(invite, "text")} className="shrink-0 rounded-full bg-planet-ink px-4 py-1.5 text-xs font-bold text-white hover:brightness-110">
               {copied === "text" ? "복사됨 ✓" : "문구 복사"}
             </button>
           </div>

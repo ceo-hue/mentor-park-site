@@ -7,7 +7,7 @@ import { deleteOffer, duplicateOffer, previewOffer, saveOffer } from "./offer-ac
 
 const input = "mt-1 w-full min-w-0 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-planet-ink";
 const btn = "inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-3.5 text-xs font-bold hover:border-planet-ink disabled:opacity-50";
-const dark = "inline-flex min-h-9 items-center rounded-full bg-ink px-3.5 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-50";
+const dark = "inline-flex min-h-9 items-center rounded-full bg-planet-ink px-3.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50";
 const small = "text-[11px] font-bold text-mute hover:text-[#b33d3d]";
 const shortDay = (iso: string) => iso.slice(0, 10).replace(/-/g, ".");
 

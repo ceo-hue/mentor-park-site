@@ -62,7 +62,7 @@ export function CrewForm({ id, crew }: { id: string; crew: ProjectMentor[] }) {
         <button type="button" onClick={() => setRows((x) => [...x, { id: newKey("m"), name: "" }])} className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink">
           + 멘토 추가
         </button>
-        <button type="submit" disabled={pending} className="rounded-full bg-ink px-5 py-2 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">
+        <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
           {pending ? "저장 중…" : "멘토진 저장"}
         </button>
         <Status state={state} ok="저장했습니다. 그룹 탭에서 담당 멘토를 배정할 수 있습니다." />
@@ -246,7 +246,7 @@ export function GroupsForm({
       )}
 
       <div className="flex flex-wrap items-center gap-2 border-t border-ink/10 pt-3">
-        <button type="submit" disabled={pending} className="rounded-full bg-ink px-5 py-2 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">
+        <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
           {pending ? "저장 중…" : "운영 방식·그룹 저장"}
         </button>
         <Status state={state} ok="저장했습니다. 신청 페이지에 바로 반영됩니다." />

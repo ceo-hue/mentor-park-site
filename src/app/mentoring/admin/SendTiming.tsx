@@ -31,7 +31,7 @@ export function scheduleLabel(v: string) {
 export const sendButtonLabel = (v: string, now: string) => (v ? `${scheduleLabel(v)} 예약` : now);
 
 const chip = (on: boolean) =>
-  `rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${on ? "border-ink bg-ink text-white" : "border-ink/15 bg-white text-mute hover:border-planet-ink hover:text-ink"}`;
+  `rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${on ? "border-planet-ink bg-planet-ink text-white" : "border-ink/15 bg-white text-mute hover:border-planet-ink hover:text-ink"}`;
 const CELL = "rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-planet-ink";
 
 export function SendTiming({ value, onChange, name, disabled = false, compact = false }: { value: string; onChange: (v: string) => void; name?: string; disabled?: boolean; compact?: boolean }) {

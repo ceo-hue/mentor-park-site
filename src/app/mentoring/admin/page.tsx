@@ -144,7 +144,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <a
               key={x.slug}
               href={`?mentor=${x.slug}${view === "schedule" ? "" : `&tab=${view}`}`}
-              className={`flex items-center gap-2.5 rounded-2xl border py-1.5 pl-1.5 pr-4 text-sm font-bold ${on ? "border-ink bg-ink text-white" : "border-ink/10 bg-white text-mute hover:text-ink"}`}
+              className={`flex items-center gap-2.5 rounded-2xl border py-1.5 pl-1.5 pr-4 text-sm font-bold ${on ? "border-planet-ink bg-planet-ink text-white" : "border-ink/10 bg-white text-mute hover:text-ink"}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={x.photo} alt="" width={600} height={800} className="h-9 w-7 rounded-md object-cover" />

@@ -69,7 +69,7 @@ export function RecordButton({ mentor, kinds: initialKinds, draft, records, choo
       {chooseKind && (
         <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="올릴 이력 (둘 다 고를 수 있습니다)">
           {(["lecture", "mentoring"] as const).map((k) => (
-            <button key={k} type="button" onClick={() => toggle(k)} aria-pressed={kinds.includes(k)} className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-bold ${kinds.includes(k) ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`}>
+            <button key={k} type="button" onClick={() => toggle(k)} aria-pressed={kinds.includes(k)} className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-bold ${kinds.includes(k) ? "bg-planet-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`}>
               <span aria-hidden="true">{kinds.includes(k) ? "✓" : "+"}</span>{RECORD_KIND_LABEL[k]}
             </button>
           ))}
@@ -83,7 +83,7 @@ export function RecordButton({ mentor, kinds: initialKinds, draft, records, choo
       </div>
       {error && <p role="alert" className="mt-2 text-xs font-semibold text-[#9a3030]">{error}</p>}
       <div className="mt-2.5 flex flex-wrap gap-1.5">
-        <button type="button" disabled={pending} onClick={save} className="min-h-10 flex-1 rounded-lg bg-planet-ink px-4 text-xs font-bold text-white hover:bg-ink disabled:opacity-50 sm:flex-none">{pending ? "올리는 중…" : "프로필에 올리기"}</button>
+        <button type="button" disabled={pending} onClick={save} className="min-h-10 flex-1 rounded-lg bg-planet-ink px-4 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50 sm:flex-none">{pending ? "올리는 중…" : "프로필에 올리기"}</button>
         <button type="button" onClick={() => setOpen(false)} className="min-h-10 rounded-lg border border-ink/15 bg-white px-3 text-xs font-bold text-mute hover:text-ink">취소</button>
       </div>
     </div>

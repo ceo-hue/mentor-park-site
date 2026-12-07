@@ -523,7 +523,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {dirty && <button type="button" disabled={saving} onClick={() => { setDraft(new Map()); setResult({}); }} className="min-h-10 rounded-lg border border-ink/15 bg-white px-3 text-xs font-bold text-mute hover:text-ink disabled:opacity-50">변경 취소</button>}
-                  <button type="button" disabled={!dirty || saving} onClick={save} className="min-h-10 rounded-lg bg-planet-ink px-3 text-xs font-bold text-white hover:bg-ink disabled:opacity-50">변경사항 저장</button>
+                  <button type="button" disabled={!dirty || saving} onClick={save} className="min-h-10 rounded-lg bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50">변경사항 저장</button>
                 </div>
               </div>
               {result.error && <p role="alert" className="mt-2 text-xs font-semibold text-[#9a3030]">{result.error}</p>}
@@ -560,7 +560,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                         key={b.id}
                         onClick={() => pickDayBooking(b)}
                         aria-pressed={on}
-                        className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${on ? "border-ink bg-ink text-white" : live ? "border-ink/15 bg-white text-ink hover:border-planet-ink" : "border-ink/10 bg-sky-0 text-mute line-through hover:border-ink/30"}`}
+                        className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${on ? "border-planet-ink bg-planet-ink text-white" : live ? "border-ink/15 bg-white text-ink hover:border-planet-ink" : "border-ink/10 bg-sky-0 text-mute line-through hover:border-ink/30"}`}
                       >
                         <span className="tabular-nums">{slotLabel(b.hour).slice(0, 5)}</span>
                         {b.name}

@@ -20,7 +20,7 @@ export function MentoringInquiries({ inquiries }: { inquiries: MentoringInquiry[
   const byKind = inquiries.filter((q) => kind === "all" || q.kind === kind);
   const shown = byKind.filter((q) => (status === "open" ? q.status !== "done" : q.status === status));
   const count = (k: "all" | InquiryKind) => inquiries.filter((q) => (k === "all" || q.kind === k) && q.status === "requested").length;
-  const chip = (on: boolean) => `${btn} ${on ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`;
+  const chip = (on: boolean) => `${btn} ${on ? "bg-planet-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`;
 
   return (
     <section aria-labelledby="inquiries-heading" className="grid gap-3">
@@ -61,7 +61,7 @@ function InquiryCard({ inquiry }: { inquiry: MentoringInquiry }) {
   const [, start] = useTransition();
   const [note, setNote] = useState(inquiry.note ?? "");
   const statusButton = (next: InquiryStatus, label: string, primary = false) => (
-    <PendingButton action={setInquiryStatus} fields={{ mentor, id, status: next }} pendingText="처리 중…" className={`${btn} ${primary ? "bg-ink text-white hover:bg-planet-ink" : "border border-ink/15 bg-white hover:border-planet-ink"} disabled:opacity-60`}>{label}</PendingButton>
+    <PendingButton action={setInquiryStatus} fields={{ mentor, id, status: next }} pendingText="처리 중…" className={`${btn} ${primary ? "bg-planet-ink text-white hover:brightness-110" : "border border-ink/15 bg-white hover:border-planet-ink"} disabled:opacity-60`}>{label}</PendingButton>
   );
 
   return (

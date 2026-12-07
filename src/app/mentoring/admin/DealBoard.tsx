@@ -65,14 +65,14 @@ export function DealBoard({ mentor, deals, contacts, offers, projects, today, ed
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-mute">카드를 누르면 고치고, &lsquo;다음 단계&rsquo;로 옮깁니다. 담당자의 다음 연락일이 카드에 함께 보입니다.</p>
-        <button type="button" onClick={() => onEdit({})} className="inline-flex min-h-9 items-center rounded-full bg-ink px-3.5 text-xs font-bold text-white hover:bg-planet-ink">+ 영업 카드</button>
+        <button type="button" onClick={() => onEdit({})} className="inline-flex min-h-9 items-center rounded-full bg-planet-ink px-3.5 text-xs font-bold text-white hover:brightness-110">+ 영업 카드</button>
       </div>
 
       {deals.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-ink/20 bg-white px-4 py-8 text-center">
           <p className="text-sm font-black">아직 영업 카드가 없습니다</p>
           <p className="mt-1 text-sm text-mute">기관과 이야기가 오가면 카드를 만들어 두세요. 제안 → 협의 → 계약까지 어디쯤인지, 예상 금액과 시기를 한눈에 봅니다.</p>
-          <button type="button" onClick={() => onEdit({})} className="mt-3 inline-flex min-h-9 items-center rounded-full bg-ink px-4 text-xs font-bold text-white hover:bg-planet-ink">첫 영업 카드 만들기</button>
+          <button type="button" onClick={() => onEdit({})} className="mt-3 inline-flex min-h-9 items-center rounded-full bg-planet-ink px-4 text-xs font-bold text-white hover:brightness-110">첫 영업 카드 만들기</button>
         </div>
       ) : (
         <div className="grid auto-cols-[minmax(12.5rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-2">
@@ -391,7 +391,7 @@ function DealForm({ mentor, deal, prefill, contacts, offers, projects, onDone }:
         <textarea name="note" rows={3} maxLength={2000} defaultValue={deal?.note} placeholder="예: 3월 공고 예정, 예산 규모, 결정권자, 경쟁 업체" className={input} />
       </label>
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-        <button type="submit" disabled={pending} className="rounded-full bg-ink px-4 py-2 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60">{pending ? "저장 중…" : deal ? "저장" : "영업 카드 만들기"}</button>
+        <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-4 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">{pending ? "저장 중…" : deal ? "저장" : "영업 카드 만들기"}</button>
         <button type="button" onClick={onDone} className="rounded-full px-3 py-2 text-xs font-bold text-mute hover:text-ink">취소</button>
         {(state.error || deleteError) && <span role="alert" className="text-xs font-semibold text-[#9a3030]">{state.error || deleteError}</span>}
         {deal && (

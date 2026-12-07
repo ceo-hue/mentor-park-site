@@ -11,7 +11,7 @@ import { SendTiming, sendButtonLabel } from "./SendTiming";
 
 type CardProject = Pick<Project, "id" | "name" | "sessions" | "status">;
 const outline = "inline-flex min-h-10 items-center justify-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink disabled:opacity-60";
-const primary = "inline-flex min-h-10 items-center justify-center rounded-xl bg-ink px-3.5 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-60";
+const primary = "inline-flex min-h-10 items-center justify-center rounded-xl bg-planet-ink px-3.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60";
 const field = "mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-base font-normal outline-none focus:border-planet-ink";
 
 function sessionStatus(booking?: Participant["rounds"][number]) {
