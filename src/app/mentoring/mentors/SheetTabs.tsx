@@ -4,7 +4,7 @@ import type { SheetTone } from "@/lib/mentoring/palette";
 
 /** "profile" | "schedule" | "p-<프로젝트 id>" */
 export type Sheet = string;
-export type SheetInfo = { id: Sheet; label: string; en: string; tone: SheetTone; done?: boolean };
+export type SheetInfo = { id: Sheet; label: string; tone: SheetTone; done?: boolean };
 
 /** 엑셀 시트 탭처럼 멘토 창 안에서 프로필 | 멘토링 일정 | 프로젝트 일정을 번갈아 본다 */
 export function SheetTabs({ mentor, mentorName, sheets, active }: { mentor: string; mentorName: string; sheets: SheetInfo[]; active: Sheet }) {
@@ -29,7 +29,6 @@ export function SheetTabs({ mentor, mentorName, sheets, active }: { mentor: stri
               </span>
               {s.label}
               {s.done && <span className={`rounded-full px-2 py-0.5 text-xs ${on ? "bg-white/25" : "bg-white"}`}>완료</span>}
-              <span className={`hidden font-display text-[13px] font-normal tracking-[0.06em] sm:inline ${on ? "text-white/75" : "opacity-70"}`}>{s.en}</span>
             </Link>
           );
         })}

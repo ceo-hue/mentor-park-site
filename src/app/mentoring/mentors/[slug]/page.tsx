@@ -42,8 +42,8 @@ export default async function MentorProfilePage({
   const store = getStore();
   const projects = store ? await store.listProjects(m.slug) : [];
   const sheets: SheetInfo[] = [
-    { id: "profile", label: "프로필", en: "PROFILE", tone: PROFILE_TONE },
-    ...projects.map((x) => ({ id: `p-${x.id}`, label: x.name, en: hasOneOnOne(x) ? `${x.sessions} SESSIONS` : "GROUP", tone: projectTone(x.color), done: x.status === "completed" })),
+    { id: "profile", label: "멘토 프로필", tone: PROFILE_TONE },
+    ...projects.map((x) => ({ id: `p-${x.id}`, label: x.name, tone: projectTone(x.color), done: x.status === "completed" })),
   ];
   const query = await searchParams;
   const requested = query.sheet;
@@ -86,7 +86,7 @@ export default async function MentorProfilePage({
       {/* 멘토 프로필 */}
       <section className="motion-surface overflow-hidden">
         <div className="holo relative flex h-24 items-end overflow-hidden px-6 pb-3 md:h-28 md:px-8" aria-hidden="true">
-          <span className="whitespace-nowrap font-display text-[clamp(2.25rem,8vw,5.5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">MENTOR PROFILE</span>
+          <span className="font-display text-[clamp(3.25rem,8vw,5.5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">PROFILE</span>
           <span className="dots absolute inset-0 opacity-40" />
         </div>
         <div className="grid gap-6 p-6 md:grid-cols-[9rem_1.1fr_1fr] md:items-center md:p-8">
