@@ -14,7 +14,7 @@ export function MentoringNav() {
       <Link href="/" className={`hidden sm:inline ${item(false)}`}>홈</Link>
       <Link href="/mentoring/mentors" className={item(!mine)} aria-current={!mine ? "page" : undefined}>멘토링</Link>
       <Link href="/mentoring/company" className={item(mine)} aria-current={mine ? "page" : undefined}>내 멘토링</Link>
-      <Link href="/mentoring/inquiry" className="whitespace-nowrap rounded-full bg-ink px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-planet-ink">
+      <Link href="/mentoring/inquiry" className="whitespace-nowrap rounded-full bg-planet-ink px-4 py-2 text-sm font-bold text-white transition hover:brightness-110">
         프로젝트 문의
       </Link>
     </>

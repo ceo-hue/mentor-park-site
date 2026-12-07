@@ -66,7 +66,7 @@ export default async function MentorsPage() {
                 ))}
               </ul>
               <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
-                <Link href={`/mentoring/mentors/${m.slug}`} className="inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-2 text-center text-sm font-bold text-white hover:bg-planet-ink">
+                <Link href={`/mentoring/mentors/${m.slug}`} className="inline-flex min-h-11 items-center justify-center rounded-full bg-planet-ink px-2 text-center text-sm font-bold text-white hover:brightness-110">
                   프로필 보기 →
                 </Link>
                 <Link href={`/mentoring/mentors/${m.slug}/inquiry`} className="inline-flex min-h-11 items-center justify-center rounded-full border border-planet-ink/25 bg-sky-1 px-2 text-center text-sm font-bold text-planet-ink hover:border-planet-ink hover:bg-sky-2">

@@ -82,7 +82,7 @@ export function Chrome() {
           >
             멘토링
           </a>
-          <a href="#m-contact" className={`rounded-full px-4 py-2 text-sm font-bold transition-colors ${dark ? "bg-white text-ink hover:bg-planet-soft" : "bg-ink text-white hover:bg-planet-ink"}`}>
+          <a href="#m-contact" className={`rounded-full px-4 py-2 text-sm font-bold transition-colors ${dark ? "bg-white text-ink hover:bg-planet-soft" : "bg-planet-ink text-white hover:brightness-110"}`}>
             프로젝트 문의
           </a>
         </nav>

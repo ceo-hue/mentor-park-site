@@ -17,7 +17,7 @@ export function InquiryForm({ mentor, submissionId }: { mentor: string; submissi
           <h2 className="text-lg font-black">멘토링 요청을 접수했습니다.</h2>
           <p className="mt-2 text-sm leading-relaxed text-mute">멘토가 요청사항을 확인한 뒤 입력하신 연락처로 안내합니다.</p>
         </div>
-        <Link href={`/mentoring/mentors/${mentor}`} className="mt-5 inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white">
+        <Link href={`/mentoring/mentors/${mentor}`} className="mt-5 inline-flex rounded-full bg-planet-ink px-5 py-2.5 text-sm font-bold text-white hover:brightness-110">
           프로필 보기
         </Link>
       </>
