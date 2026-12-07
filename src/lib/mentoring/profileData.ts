@@ -22,6 +22,7 @@ export type ProfileData = {
   pools: { period: string; org: string; role: string }[];
   videos: { channel: string; topic: string; note: string; url: string; image: string }[];
   records: { mentoring: ProfileRecord[]; lecture: ProfileRecord[] };
+  sns: { url: string }[];
 };
 
 /** 화면에 보이는 멘토 정보에서 편집 값을 뽑는다 */
@@ -41,6 +42,7 @@ export function profileOf(m: Mentor): ProfileData {
     pools: (p?.pools ?? []).map((x) => ({ ...x })),
     videos: (p?.videos ?? []).map((x) => ({ ...x })),
     records: { mentoring: (p?.records?.mentoring ?? []).map((x) => ({ ...x })), lecture: (p?.records?.lecture ?? []).map((x) => ({ ...x })) },
+    sns: (p?.sns ?? []).map((x) => ({ ...x })),
   };
 }
 
@@ -89,6 +91,8 @@ export function cleanProfile(raw: unknown): ProfileData {
       mentoring: rows(rec.mentoring, record, (x) => Boolean(x.org && x.program)),
       lecture: rows(rec.lecture, record, (x) => Boolean(x.org && x.program)),
     },
+    // 바깥 주소(https://)만 받는다
+    sns: rows(r.sns, (x) => ({ url: /^https?:\/\//.test(str(x.url, 500)) ? str(x.url, 500) : "" }), (x) => Boolean(x.url)).slice(0, 10),
   };
 }
 
@@ -114,6 +118,7 @@ export function withProfile(base: Mentor, d: ProfileData, photo?: string): Mento
       videos: d.videos,
       records: d.records,
       research: d.research,
+      sns: d.sns ?? base.profile?.sns ?? [],
     },
   };
 }

@@ -253,6 +253,11 @@ export function ProfileEditor({
         <Rows items={d.info} onChange={(v) => set("info", v)} add="연락처 추가" blank={{ label: "", value: "" }} fields={[{ key: "label", label: "이름", placeholder: "예: 전화" }, { key: "value", label: "내용", placeholder: "예: 010-0000-0000", w: 2.5 }]} />
       </Group>
 
+      <Group en="SNS" ko="SNS 채널" count={(d.sns ?? []).length}>
+        <p className={`mb-3 ${T.small} text-mute`}>채널 주소를 넣으면 프로필 연락처 아래에 아이콘으로 보입니다. 인스타그램·유튜브·블로그·링크드인·페이스북·카카오톡 채널·스레드·X는 주소를 보고 아이콘을 자동으로 고릅니다.</p>
+        <Rows items={d.sns ?? []} onChange={(v) => set("sns", v)} add="SNS 추가" blank={{ url: "" }} fields={[{ key: "url", label: "주소", placeholder: "예: https://www.instagram.com/아이디" }]} />
+      </Group>
+
       <Group en="CAREER" ko="경력" count={d.career.length}>
         <Rows items={d.career} onChange={(v) => set("career", v)} add="경력 추가" blank={{ period: "", org: "", duty: "", pos: "" }} fields={[{ key: "period", label: "기간", placeholder: "2022.05 ~ 현재", w: 1.4 }, { key: "org", label: "회사", w: 1.3 }, { key: "duty", label: "업무", w: 1.3 }, { key: "pos", label: "직책", w: 0.8 }]} />
       </Group>

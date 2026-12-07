@@ -29,6 +29,8 @@ export type Mentor = {
     startups?: typeof startups;
     records?: InstitutionRecords;
     research?: string;
+    /** SNS 채널 주소 (프로필 연락처 아래 아이콘으로 보인다. 주소로 채널 종류를 알아낸다) */
+    sns?: { url: string }[];
   };
 };
 
