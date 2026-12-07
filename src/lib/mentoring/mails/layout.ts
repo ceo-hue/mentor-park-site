@@ -215,6 +215,15 @@ export const button = (href: string, text: string) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:${SPACE.xl}px 0 ${SPACE.xs}px"><tr><td style="${GRADIENT};border-radius:${RADIUS}px;box-shadow:0 10px 22px -12px rgba(58,116,224,.9)">
     <a href="${esc(href)}" style="display:inline-block;padding:14px 28px;${TYPE.strong};color:${C.white};text-decoration:none">${esc(text)} &rarr;</a>
   </td></tr></table>`;
+/** 보조 버튼: 흰 바탕 + 옅은 테두리 + 파랑 글자 (회신하기 등). 테두리 1px만큼 여백을 줄여 그라데이션 버튼과 높이가 같다 */
+const GHOST = `display:inline-block;padding:13px 27px;background:${C.white};border:1px solid ${C.tintLine};border-radius:${RADIUS}px;${TYPE.strong};color:${C.brand};text-decoration:none`;
+export const ghostButton = (href: string, text: string) =>
+  `<p style="margin:${SPACE.l}px 0 0"><a href="${esc(href)}" style="${GHOST}">${esc(text)} &rarr;</a></p>`;
+/** 주 버튼 + 보조 버튼을 한 줄에 (좁은 화면에서는 아래로 내려간다) */
+export const buttonPair = (main: [href: string, text: string], sub: [href: string, text: string]) =>
+  `<div style="margin:${SPACE.xl}px 0 ${SPACE.xs}px;font-size:0;line-height:0">
+    <a href="${esc(main[0])}" style="display:inline-block;margin:0 ${SPACE.s}px ${SPACE.s}px 0;padding:14px 28px;${GRADIENT};border-radius:${RADIUS}px;box-shadow:0 10px 22px -12px rgba(58,116,224,.9);${TYPE.strong};color:${C.white};text-decoration:none">${esc(main[1])} &rarr;</a><a href="${esc(sub[0])}" style="${GHOST};margin:0 0 ${SPACE.s}px">${esc(sub[1])} &rarr;</a>
+  </div>`;
 /** 카드 안에 들어가는 작은 버튼 */
 export const smallButton = (href: string, text: string) =>
   `<a href="${esc(href)}" style="display:inline-block;${GRADIENT};color:${C.white};text-decoration:none;border-radius:${RADIUS}px;padding:8px 16px;${TYPE.strong}">${esc(text)} &rarr;</a>`;

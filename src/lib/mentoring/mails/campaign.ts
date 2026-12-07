@@ -1,5 +1,5 @@
 import type { MailAttachment } from "./send";
-import { brandSubject, button, card, C, chip, chips, display, DISPLAY, DSIZE, esc, hint, infoCard, link, listCards, mentorOf, noteBox, para, qrBlock, rows, sectionLabel, smallButton, SPACE, TYPE, wrap, type Head } from "./layout";
+import { brandSubject, button, buttonPair, card, ghostButton, C, chip, chips, display, DISPLAY, DSIZE, esc, hint, infoCard, link, listCards, mentorOf, noteBox, qrBlock, rows, sectionLabel, smallButton, SPACE, TYPE, wrap, type Head } from "./layout";
 import { lead as leadOf, paragraphs } from "./compose";
 
 /** 고객 메일 (웹진 · 프로필 · 제안서 · 링크·QR · 서류 · 자료 요청) */
@@ -89,7 +89,7 @@ export async function buildCampaign(
       ${doc ? button(doc.url, "제안서 전체 보기") : ""}
       ${hint("문서 위쪽 탭으로 제안 내용과 멘토 프로필을 오가며 볼 수 있고, 'PDF로 저장'으로 내려받을 수 있습니다.")}
       ${d?.reply ? noteBox(d.reply, "회신 요청") : ""}
-      ${para(link(`mailto:${m.email}?subject=${encodeURIComponent(`[회신] ${doc?.offer.title ?? title}`)}`, "메일로 회신하기 →"))}`;
+      ${ghostButton(`mailto:${m.email}?subject=${encodeURIComponent(`[회신] ${doc?.offer.title ?? title}`)}`, "메일로 회신하기")}`;
   } else if (input.kind === "request") {
     // 자료 요청: 받을 자료 체크리스트 + 회신 기한·보내는 방법 + 회신 버튼
     const { dateLabel } = await import("../config");
@@ -142,8 +142,7 @@ export async function buildCampaign(
         </tr></table>`,
         { tone: "white" }
       )}
-      ${button(profileUrl, "멘토 프로필 보기")}
-      ${para(link(`mailto:${m.email}?subject=${encodeURIComponent("[회신] 자료 관련 문의")}`, "메일로 회신하기 →"))}`;
+      ${buttonPair([profileUrl, "멘토 프로필 보기"], [`mailto:${m.email}?subject=${encodeURIComponent("[회신] 자료 관련 문의")}`, "메일로 회신하기"])}`;
   } else {
     const q = input.qr;
     title = q.label || "안내 링크";
