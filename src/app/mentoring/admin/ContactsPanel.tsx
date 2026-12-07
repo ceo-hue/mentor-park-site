@@ -150,7 +150,8 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
         </div>
       )}
 
-      {/* 휴대폰: 화면 전환 → 필터 칩(옆으로 밀기 한 줄) → 검색 순서로 쌓는다. PC: 한 줄로 흐른다 */}
+      {/* 휴대폰: 화면 전환 → 필터 칩(옆으로 밀기 한 줄) → 검색 순서로 쌓는다.
+          태블릿·PC: 한 줄로 흐르고, 검색창은 남은 폭을 채운다 (줄이 넘치면 다음 줄 전체) */}
       <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
         {viewToggle}
         <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-ink/15 sm:block" />
@@ -170,7 +171,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
           </button>
         )}
         </div>
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·기관·특징·태그 검색" aria-label="고객 검색" className="ml-auto min-h-10 w-full sm:min-h-9 rounded-full border border-ink/15 bg-white px-3.5 text-sm outline-none focus:border-planet-ink sm:w-64" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·기관·특징·태그 검색" aria-label="고객 검색" className="min-h-10 w-full rounded-full border border-ink/15 bg-white px-3.5 text-sm outline-none focus:border-planet-ink sm:min-h-9 sm:w-auto sm:min-w-56 sm:flex-1" />
       </div>
       {kind !== "all" && tagsOpen && (
         <div className="rounded-2xl border border-ink/10 bg-white p-3">

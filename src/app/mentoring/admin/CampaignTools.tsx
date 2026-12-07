@@ -72,15 +72,16 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, documents, 
 
   return (
     <div className="rounded-2xl border border-ink/10 bg-white">
-      {/* 휴대폰: 윗줄에 제목 + CSV·직접 추가, 아래에 메일 종류 3칸 × 2줄. PC: 제목 · 메일 종류 · (오른쪽 끝) 버튼 한 줄 */}
+      {/* 휴대폰: 윗줄에 제목 + CSV·직접 추가, 아래에 메일 종류 3칸 × 2줄
+          태블릿: 같은 윗줄 + 메일 종류 6칸 한 줄. 넓은 화면(lg): 제목 · 메일 종류 · (오른쪽 끝) 버튼 한 줄 */}
       <div className="flex flex-wrap items-center gap-1.5 p-2">
         <span className="px-2 text-xs font-black text-mute">고객에게 보내기</span>
-        {actions && <div className="ml-auto flex gap-1.5 sm:order-last">{actions}</div>}
-        <div role="tablist" aria-label="고객 메일 도구" className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+        {actions && <div className="ml-auto flex gap-1.5 lg:order-last">{actions}</div>}
+        <div role="tablist" aria-label="고객 메일 도구" className="grid w-full grid-cols-3 gap-1.5 sm:grid-cols-6 lg:flex lg:w-auto lg:flex-wrap lg:items-center">
           {CAMPAIGN_KINDS.map((k) => {
             const on = k.kind === active;
             return (
-              <button key={k.kind} type="button" role="tab" aria-selected={on} onClick={() => { setActive(on ? null : k.kind); setPreview(null); setResult({}); }} className={`inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 text-xs font-bold sm:min-h-10 sm:px-3.5 ${on ? "holo text-planet-ink shadow-sm" : "bg-sky-0 text-ink hover:bg-sky-1"}`}>
+              <button key={k.kind} type="button" role="tab" aria-selected={on} onClick={() => { setActive(on ? null : k.kind); setPreview(null); setResult({}); }} className={`inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 text-xs font-bold sm:min-h-10 lg:px-3.5 ${on ? "holo text-planet-ink shadow-sm" : "bg-sky-0 text-ink hover:bg-sky-1"}`}>
                 <span aria-hidden="true">{k.icon}</span>{k.label}
               </button>
             );
