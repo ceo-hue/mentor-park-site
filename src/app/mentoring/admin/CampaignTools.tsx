@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { CAMPAIGN_KINDS, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, MAX_REQUEST_ITEMS, QUICK_LINKS, REQUEST_PRESETS, emptyCampaign, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
 import type { Contact } from "@/lib/mentoring/contacts";
 import { previewCampaign, sendCampaign } from "./campaign-actions";
@@ -14,7 +14,7 @@ const btn = "inline-flex min-h-9 items-center rounded-full border border-ink/15 
 const dark = "inline-flex min-h-9 items-center rounded-full bg-ink px-3.5 text-xs font-bold text-white hover:bg-planet-ink disabled:opacity-50";
 
 /** 고객 탭 도구 모음: 웹진 · 프로필 · 제안서 · 링크·QR을 디자인된 메일로 만들어 고른 고객에게 보낸다 */
-export function CampaignTools({ mentor, contacts, mailReady, offers, documents, mentorOptions }: { mentor: string; contacts: Contact[]; mailReady: boolean; offers: Offer[]; documents: MentorDocument[] | null; mentorOptions: { slug: string; name: string }[] }) {
+export function CampaignTools({ mentor, contacts, mailReady, offers, documents, mentorOptions, actions }: { mentor: string; contacts: Contact[]; mailReady: boolean; offers: Offer[]; documents: MentorDocument[] | null; mentorOptions: { slug: string; name: string }[]; /** 도구 줄 오른쪽 끝 버튼 (CSV 내려받기 · 직접 추가) */ actions?: ReactNode }) {
   const [active, setActive] = useState<CampaignKind | null>(null);
   const [drafts, setDrafts] = useState<Record<CampaignKind, CampaignInput>>(() => ({
     webzine: emptyCampaign("webzine"), profile: emptyCampaign("profile"), proposal: emptyCampaign("proposal"), qr: emptyCampaign("qr"), docs: emptyCampaign("docs"), request: emptyCampaign("request"),
@@ -72,16 +72,19 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, documents, 
 
   return (
     <div className="rounded-2xl border border-ink/10 bg-white">
-      <div role="tablist" aria-label="고객 메일 도구" className="flex flex-wrap items-center gap-1.5 p-2">
-        <span className="px-2 text-xs font-black text-mute">고객에게 보내기</span>
-        {CAMPAIGN_KINDS.map((k) => {
-          const on = k.kind === active;
-          return (
-            <button key={k.kind} type="button" role="tab" aria-selected={on} onClick={() => { setActive(on ? null : k.kind); setPreview(null); setResult({}); }} className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold ${on ? "holo text-planet-ink shadow-sm" : "bg-sky-0 text-ink hover:bg-sky-1"}`}>
-              <span aria-hidden="true">{k.icon}</span>{k.label}
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap items-center gap-1.5 p-2">
+        <div role="tablist" aria-label="고객 메일 도구" className="flex flex-wrap items-center gap-1.5">
+          <span className="px-2 text-xs font-black text-mute">고객에게 보내기</span>
+          {CAMPAIGN_KINDS.map((k) => {
+            const on = k.kind === active;
+            return (
+              <button key={k.kind} type="button" role="tab" aria-selected={on} onClick={() => { setActive(on ? null : k.kind); setPreview(null); setResult({}); }} className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold ${on ? "holo text-planet-ink shadow-sm" : "bg-sky-0 text-ink hover:bg-sky-1"}`}>
+                <span aria-hidden="true">{k.icon}</span>{k.label}
+              </button>
+            );
+          })}
+        </div>
+        {actions && <div className="ml-auto flex flex-wrap gap-1.5">{actions}</div>}
       </div>
       {current && meta && (
         <div role="tabpanel" aria-label={meta.label} className="border-t border-ink/10">

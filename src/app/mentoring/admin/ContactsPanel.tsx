@@ -111,51 +111,47 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
     URL.revokeObjectURL(a.href);
   }
 
+  // 고객 목록 ↔ 영업 보드: 필터 줄 맨 앞에 둔다 (필터 칩과 같은 높이)
+  const viewToggle = (
+    <div role="tablist" aria-label="고객 관리 화면" className="flex shrink-0 rounded-full bg-sky-1 p-1">
+      {([["contacts", `고객 목록 ${contacts.length}`], ["deals", `영업 보드 ${deals.filter((d) => d.stage !== "lost").length}`]] as const).map(([id, label]) => (
+        <button key={id} type="button" role="tab" aria-selected={screen === id} onClick={() => setScreen(id)} className={`min-h-7 rounded-full px-3.5 text-xs font-black tabular-nums ${screen === id ? "holo text-planet-ink shadow-sm" : "text-mute hover:text-ink"}`}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <section aria-labelledby="contacts-heading" className="grid gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="contacts-heading" className="text-lg font-black">고객 관리</h2>
-          <p className="mt-1 text-sm text-mute">
-            {screen === "deals"
-              ? "기관과의 일감을 관심 → 제안 → 협의 → 계약 → 진행 → 완료로 옮기며 관리합니다. 담당자에게 다음 연락을 잡아 두면 그날 일정 탭 ‘처리할 일’에 뜹니다."
-              : "프로젝트 담당자·참가자 명단·그룹 신청·문의·예약에서 자동으로 모이고, 같은 이메일은 한 명으로 합칩니다. 만난 곳·주요 특징·기록을 남기고 다음 연락을 잡아 두세요."}
-          </p>
-        </div>
-        <div role="tablist" aria-label="고객 관리 화면" className="flex rounded-full bg-sky-1 p-1">
-          {([["contacts", `고객 목록 ${contacts.length}`], ["deals", `영업 보드 ${deals.filter((d) => d.stage !== "lost").length}`]] as const).map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={screen === id} onClick={() => setScreen(id)} className={`min-h-9 rounded-full px-4 text-xs font-black tabular-nums ${screen === id ? "holo text-planet-ink shadow-sm" : "text-mute hover:text-ink"}`}>
-              {label}
-            </button>
-          ))}
-        </div>
+      <div>
+        <h2 id="contacts-heading" className="text-lg font-black">고객 관리</h2>
+        <p className="mt-1 text-sm text-mute">
+          {screen === "deals"
+            ? "기관과의 일감을 관심 → 제안 → 협의 → 계약 → 진행 → 완료로 옮기며 관리합니다. 담당자에게 다음 연락을 잡아 두면 그날 일정 탭 ‘처리할 일’에 뜹니다."
+            : "프로젝트 담당자·참가자 명단·그룹 신청·문의·예약에서 자동으로 모이고, 같은 이메일은 한 명으로 합칩니다. 만난 곳·주요 특징·기록을 남기고 다음 연락을 잡아 두세요."}
+        </p>
       </div>
 
       {screen === "deals" && (
-        <DealBoard mentor={mentor} deals={deals} contacts={contacts} offers={offers} projects={projects} today={today} editing={dealEdit} onEdit={setDealEdit} onOpenContact={(key) => setOpen(key)} />
+        <>
+          <div className="flex flex-wrap items-center gap-1.5">{viewToggle}</div>
+          <DealBoard mentor={mentor} deals={deals} contacts={contacts} offers={offers} projects={projects} today={today} editing={dealEdit} onEdit={setDealEdit} onOpenContact={(key) => setOpen(key)} />
+        </>
       )}
 
       {screen === "contacts" && (<>
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        {dueCount > 0 ? (
+      {dueCount > 0 && (
+        <div>
           <button type="button" onClick={() => setFollow(true)} className="rounded-full bg-[#fdf0e6] px-3 py-1.5 text-xs font-bold text-[#9a4b14] hover:bg-[#fbe3cf]">
             오늘 연락할 고객 {dueCount}명 · 지난 날짜 포함 ›
           </button>
-        ) : <span />}
-        <div className="flex flex-wrap gap-1.5">
-          <button type="button" onClick={exportCsv} disabled={!shown.length} className="inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-3.5 text-xs font-bold hover:border-planet-ink disabled:opacity-50">CSV 내려받기</button>
-          <button type="button" onClick={() => setOpen(open === "new" ? null : "new")} className="inline-flex min-h-9 items-center rounded-full bg-ink px-3.5 text-xs font-bold text-white hover:bg-planet-ink">+ 직접 추가</button>
-        </div>
-      </div>
-
-      {open === "new" && (
-        <div className="rounded-2xl border border-ink/10 bg-white p-4">
-          <p className="text-sm font-black">고객 직접 추가</p>
-          <ProfileForm mentor={mentor} onDone={() => setOpen(null)} />
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-1.5">
+        {viewToggle}
+        <span aria-hidden="true" className="mx-1 h-5 w-px bg-ink/15" />
         {(["all", "pre", "company", "org"] as const).map((k) => (
           <button key={k} type="button" onClick={() => pickKind(k)} aria-pressed={kind === k} aria-expanded={k === "all" ? undefined : kind === k && tagsOpen} className={chipBtn(kind === k)}>
             {k === "all" ? "전체" : CONTACT_KIND_LABEL[k]} <span className="tabular-nums opacity-70">{count(k)}</span>
@@ -196,7 +192,27 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
         </div>
       )}
 
-      <CampaignTools mentor={mentor} contacts={shown} mailReady={mailReady} offers={offers} documents={documents} mentorOptions={mentorOptions} />
+      <CampaignTools
+        mentor={mentor}
+        contacts={shown}
+        mailReady={mailReady}
+        offers={offers}
+        documents={documents}
+        mentorOptions={mentorOptions}
+        actions={
+          <>
+            <button type="button" onClick={exportCsv} disabled={!shown.length} className="inline-flex min-h-10 items-center rounded-xl border border-ink/15 bg-white px-3.5 text-xs font-bold hover:border-planet-ink disabled:opacity-50">CSV 내려받기</button>
+            <button type="button" onClick={() => setOpen(open === "new" ? null : "new")} aria-expanded={open === "new"} className="inline-flex min-h-10 items-center rounded-xl bg-ink px-3.5 text-xs font-bold text-white hover:bg-planet-ink">+ 직접 추가</button>
+          </>
+        }
+      />
+
+      {open === "new" && (
+        <div className="rounded-2xl border border-ink/10 bg-white p-4">
+          <p className="text-sm font-black">고객 직접 추가</p>
+          <ProfileForm mentor={mentor} onDone={() => setOpen(null)} />
+        </div>
+      )}
 
       {shown.length === 0 ? (
         <p className="rounded-2xl bg-white px-4 py-6 text-center text-sm text-mute">{contacts.length ? "조건에 맞는 고객이 없습니다." : "아직 모인 고객이 없습니다. 프로젝트 명단이나 담당자를 등록하면 자동으로 들어옵니다."}</p>
