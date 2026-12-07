@@ -8,7 +8,6 @@ export type SheetInfo = { id: Sheet; label: string; en: string; tone: SheetTone;
 
 /** 엑셀 시트 탭처럼 멘토 창 안에서 프로필 | 멘토링 일정 | 프로젝트 일정을 번갈아 본다 */
 export function SheetTabs({ mentor, mentorName, sheets, active }: { mentor: string; mentorName: string; sheets: SheetInfo[]; active: Sheet }) {
-  const index = sheets.findIndex((s) => s.id === active);
   return (
     <div className="sticky top-16 z-30 -mx-5 bg-sky-0/90 px-5 pt-2 backdrop-blur-md md:top-20 md:-mx-8 md:px-8">
       <nav aria-label={`${mentorName} 멘토 시트`} className="flex items-end gap-1.5 overflow-x-auto [scrollbar-width:none]">
@@ -34,9 +33,6 @@ export function SheetTabs({ mentor, mentorName, sheets, active }: { mentor: stri
             </Link>
           );
         })}
-        <span className="ml-auto hidden shrink-0 pb-2.5 pl-3 text-xs text-mute md:inline">
-          {mentorName} 멘토 · 시트 {index + 1}/{sheets.length}
-        </span>
       </nav>
     </div>
   );

@@ -86,7 +86,7 @@ export default async function MentorProfilePage({
       {/* 멘토 프로필 */}
       <section className="motion-surface overflow-hidden">
         <div className="holo relative flex h-24 items-end overflow-hidden px-6 pb-3 md:h-28 md:px-8" aria-hidden="true">
-          <span className="font-display text-[clamp(3.25rem,8vw,5.5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">MENTOR</span>
+          <span className="whitespace-nowrap font-display text-[clamp(2.25rem,8vw,5.5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">MENTOR PROFILE</span>
           <span className="dots absolute inset-0 opacity-40" />
         </div>
         <div className="grid gap-6 p-6 md:grid-cols-[9rem_1.1fr_1fr] md:items-center md:p-8">
