@@ -65,7 +65,7 @@ export function RecordButton({ mentor, kinds: initialKinds, draft, records, choo
   return (
     <div role="group" aria-label="프로필 이력에 올리기" className={`w-full rounded-xl border border-planet-ink/25 bg-sky-0 p-3 text-left ${className}`}>
       <p className="text-xs font-black text-planet-ink">{title}에 올리기</p>
-      <p className="mt-0.5 text-[11px] leading-relaxed text-mute">저장하면 멘토 프로필(공개)의 활동 이력에 바로 보입니다. 나중에 프로필 탭에서 고치거나 지울 수 있습니다.</p>
+      <p className="mt-0.5 text-[11px] leading-relaxed text-mute">저장하면 멘토 프로필(공개)의 활동 이력에 바로 보입니다. 나중에 설정 › 프로필 관리에서 고치거나 지울 수 있습니다.</p>
       {chooseKind && (
         <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="올릴 이력 (둘 다 고를 수 있습니다)">
           {(["lecture", "mentoring"] as const).map((k) => (

@@ -242,7 +242,7 @@ function RequestEditor({ value, onChange }: { value: CampaignInput["request"]; o
 /** 서류 메일: 설정 탭에 올려 둔 서류 중 첨부할 것을 고른다 */
 function DocPicker({ mentor, documents, ids, onChange }: { mentor: string; documents: MentorDocument[] | null; ids: string[]; onChange: (ids: string[]) => void }) {
   const list = documents ?? [];
-  const settings = `?mentor=${mentor}&tab=settings`;
+  const settings = `?mentor=${mentor}&tab=settings&sub=documents`;
   const total = list.filter((d) => ids.includes(d.id)).reduce((n, d) => n + d.size, 0);
   const toggle = (id: string) => onChange(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
   if (!list.length) {

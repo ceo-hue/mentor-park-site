@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { after } from "next/server";
 import { siteUrl } from "@/lib/mentoring/site";
 import { getStore, ifMissing } from "@/lib/mentoring/store";
@@ -14,7 +16,7 @@ import { ManagementNav, type ManagementView } from "./ManagementNav";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { MentoringInquiries } from "./MentoringInquiries";
 import { ContactsPanel } from "./ContactsPanel";
-import { mailEnabled, mailSamples, type MailSample } from "@/lib/mentoring/mail";
+import { mailEnabled, mailSamples } from "@/lib/mentoring/mail";
 import QRCode from "qrcode";
 import { MailGallery } from "./MailGallery";
 import { buildDirectory, dueFollowUps } from "@/lib/mentoring/contacts";
@@ -79,7 +81,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   const mentor = access.role === "mentor" ? access.mentor : (findMentor(sp.mentor) ?? defaultMentor);
   // 예전 '신청 관리' 탭(tab=requests, 이미 보낸 메일 링크)은 일정 탭으로 연다
-  const view: ManagementView = sp.tab === "inquiries" || sp.tab === "projects" || sp.tab === "contacts" || sp.tab === "settings" || sp.tab === "mail" || sp.tab === "profile" ? sp.tab : "schedule";
+  // 프로필은 설정 탭 안의 '프로필 관리'로 옮겼다 (예전 tab=profile 링크도 그리로 연다)
+  const view: ManagementView = sp.tab === "inquiries" || sp.tab === "projects" || sp.tab === "contacts" || sp.tab === "settings" || sp.tab === "mail" ? sp.tab : sp.tab === "profile" ? "settings" : "schedule";
+  const settingsTab: SettingsTab | null = view !== "settings" ? null : sp.tab === "profile" ? "profile" : isSettingsTab(sp.sub) ? sp.sub : "meeting";
   // 화면에 필요한 것을 한 번에 불러온다 (하나씩 기다리면 그만큼 느려진다)
   const tab = <T,>(on: boolean, load: () => Promise<T>, empty: T) => (on ? load() : Promise.resolve(empty));
   const [bookings, avail, defaults, proposals, projects, inquiries, stored, deals, allGroupSignups, mailQueue, mailSettings, offers, profiles, documents, personal] = await Promise.all([
@@ -101,16 +105,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     // 고객 탭의 제안서 목록 (표가 아직 없으면 빈 목록)
     tab(view === "contacts", () => store.listOffers(mentor.slug).catch(ifMissing([])), []),
     // 프로필 탭: 저장한 프로필이 있는지 (표가 아직 없으면 null)
-    tab(view === "profile", () => store.listProfiles().catch(ifMissing(null)), null),
+    tab(settingsTab === "profile", () => store.listProfiles().catch(ifMissing(null)), null),
     // 설정 탭(올리기)과 고객 탭(서류 보내기): 보낼 서류 (표가 아직 없으면 null)
-    tab<MentorDocument[] | null>(view === "settings" || view === "contacts", () => listDocuments(mentor.slug).catch(ifMissing(null)), []),
+    tab<MentorDocument[] | null>(settingsTab === "documents" || view === "contacts", () => listDocuments(mentor.slug).catch(ifMissing(null)), []),
     // 일정 탭: 개인 일정 (표가 아직 없으면 null)
     tab<PersonalEvent[] | null>(view === "schedule", () => store.listPersonalEvents(mentor.slug).catch(ifMissing(null)), []),
   ]);
   const savedProfile = profiles?.find((x) => x.mentor === mentor.slug);
   const groupSignups = projects.some(hasGroups) ? allGroupSignups : [];
   // 설정 탭: 메일 견본 (예시 값으로 그린다)
-  const samples = view === "settings" ? await mailSamples(mentor.slug, await QRCode.toDataURL("https://onairplanet.com/mentoring", { width: 260, margin: 2 })) : [];
+  const samples = settingsTab === "mail" ? await mailSamples(mentor.slug, await QRCode.toDataURL("https://onairplanet.com/mentoring", { width: 260, margin: 2 })) : [];
   // 관리 화면을 열 때도 때가 된 메일을 보낸다 (5분마다 도는 발송기가 멈췄을 때의 보조)
   if (mailQueue) {
     const origin = await siteUrl();
@@ -199,25 +203,65 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             initialView={sp.sub === "deals" ? "deals" : "contacts"}
           />}
         {view === "mail" && <MailQueuePanel key={`mail-${mentor.slug}`} mentor={mentor.slug} rows={mailQueue ?? []} settings={mailSettings} mailReady={mailEnabled()} tableReady={mailQueue !== null} sms={{ live: smsLive(), dev: smsEnabled() && !smsLive(), sender: maskedSender() }} />}
-        {view === "profile" && <ProfileEditor
-            key={`profile-${mentor.slug}`}
-            mentor={mentor.slug}
-            initial={profileOf(mentor)}
-            defaults={defaultProfile(mentor.slug) ?? profileOf(mentor)}
-            custom={Boolean(savedProfile?.data)}
-            photo={mentor.photo}
-            customPhoto={Boolean(savedProfile?.photo_at)}
-            tableReady={profiles !== null}
-          />}
-        {view === "settings" && <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} defaults={defaults} samples={samples} documents={documents} />}
+        {settingsTab && (
+          <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} active={settingsTab}>
+            {settingsTab === "meeting" && <MeetingSettings mentor={mentor.slug} defaults={defaults} />}
+            {settingsTab === "documents" && <DocumentLibrary mentor={mentor.slug} documents={documents} />}
+            {settingsTab === "mail" && <MailGallery samples={samples} />}
+            {settingsTab === "profile" && <ProfileEditor
+                key={`profile-${mentor.slug}`}
+                mentor={mentor.slug}
+                initial={profileOf(mentor)}
+                defaults={defaultProfile(mentor.slug) ?? profileOf(mentor)}
+                custom={Boolean(savedProfile?.data)}
+                photo={mentor.photo}
+                customPhoto={Boolean(savedProfile?.photo_at)}
+                tableReady={profiles !== null}
+              />}
+          </SettingsPanel>
+        )}
       </div>
     </Shell>
   );
 }
 
-function SettingsPanel({ mentor, defaults, samples, documents }: { mentor: string; defaults: MeetingDefaults; samples: MailSample[]; documents: MentorDocument[] | null }) {
+/** 설정 탭 안의 작은 탭 */
+const SETTINGS_TABS = [
+  ["meeting", "기본 진행 정보"],
+  ["documents", "보낼 서류"],
+  ["mail", "메일 견본"],
+  ["profile", "프로필 관리"],
+] as const;
+type SettingsTab = (typeof SETTINGS_TABS)[number][0];
+const isSettingsTab = (x: string | undefined): x is SettingsTab => SETTINGS_TABS.some(([id]) => id === x);
+
+function SettingsPanel({ mentor, active, children }: { mentor: string; active: SettingsTab; children: ReactNode }) {
   return (
-    <section aria-label="멘토링 설정" className="grid items-start gap-4 min-[840px]:grid-cols-2">
+    <section aria-label="멘토링 설정">
+      <nav aria-label="설정 메뉴" className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
+        {SETTINGS_TABS.map(([id, label]) => {
+          const on = id === active;
+          return (
+            <Link
+              key={id}
+              href={`/mentoring/admin?mentor=${mentor}&tab=settings&sub=${id}`}
+              scroll={false}
+              aria-current={on ? "page" : undefined}
+              className={`inline-flex min-h-10 items-center justify-center rounded-full px-4 text-sm font-bold transition-colors ${on ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute hover:border-planet-ink hover:text-ink"}`}
+            >
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+function MeetingSettings({ mentor, defaults }: { mentor: string; defaults: MeetingDefaults }) {
+  return (
+    <div className="grid items-start gap-4 min-[840px]:grid-cols-2">
       <div className="motion-surface min-w-0 p-4 sm:p-5">
         <h2 className="text-lg font-black">기본 진행 정보</h2>
         <p className="mt-1 text-sm text-mute">대면 장소와 비대면 접속 링크를 등록하면 새 신청에 자동으로 입력됩니다. 예약을 확정할 때 바꿀 수 있습니다.</p>
@@ -230,8 +274,6 @@ function SettingsPanel({ mentor, defaults, samples, documents }: { mentor: strin
           &lsquo;일정&rsquo; 탭의 전체 보기는 멘토만 볼 수 있습니다.
         </p>
       </div>
-      <DocumentLibrary mentor={mentor} documents={documents} />
-      <MailGallery samples={samples} />
-    </section>
+    </div>
   );
 }
