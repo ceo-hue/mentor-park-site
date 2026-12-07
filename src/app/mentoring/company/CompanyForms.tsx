@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { COMPANY_LIMITS, type CompanyFields } from "@/lib/mentoring/company";
-import { requestCompanyLink, saveCompanyInfo, type CompanyState } from "./actions";
+import { joinWithPassword, requestCompanyLink, saveCompanyInfo, type CompanyState } from "./actions";
 import { T, Tag } from "../ui";
 
 const INPUT = "w-full rounded-xl border border-ink/15 bg-white px-3.5 py-2.5 text-base leading-snug outline-none focus:border-planet-ink";
@@ -63,6 +63,21 @@ export function CompanyInfoForm({ initial }: { initial: CompanyFields }) {
         <button type="submit" disabled={pending} className={PRIMARY}>{pending ? "저장 중…" : "기업 정보 저장"}</button>
         <Message state={state} />
       </div>
+    </form>
+  );
+}
+
+/** 프로젝트 참가: 안내받은 프로젝트 비밀번호를 넣으면 그 프로젝트 신청 화면으로 간다 */
+export function JoinProjectCard() {
+  const [state, action, pending] = useActionState<CompanyState, FormData>(joinWithPassword, {});
+  return (
+    <form action={action} className="motion-surface flex flex-wrap items-end gap-3 p-4 sm:p-6">
+      <label className="block min-w-0 flex-1 basis-60">
+        <span className="flex items-baseline gap-2"><Tag>JOIN</Tag><span className={`${T.small} text-mute`}>새 프로젝트 참가 · 안내받은 프로젝트 비밀번호</span></span>
+        <input name="password" type="password" required maxLength={128} autoComplete="off" placeholder="프로젝트 비밀번호" className={`mt-2 ${INPUT}`} />
+      </label>
+      <button type="submit" disabled={pending} className={PRIMARY}>{pending ? "확인 중…" : "참가하기"}</button>
+      <div className="basis-full empty:hidden"><Message state={state} /></div>
     </form>
   );
 }

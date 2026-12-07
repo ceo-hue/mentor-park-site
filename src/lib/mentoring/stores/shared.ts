@@ -62,7 +62,7 @@ export type Store = {
   createProject(input: Omit<Project, "id" | "status" | "created_at" | "completed_at">): Promise<Project>;
   updateProject(
     id: string,
-    patch: Partial<Pick<Project, "name" | "sessions" | "status" | "password_hash" | "completed_at" | "roster" | "plan" | "instant" | "intro" | "mail" | "managers" | "mail_password" | "one_on_one" | "group_mode" | "groups" | "group_pick" | "crew">>,
+    patch: Partial<Pick<Project, "name" | "sessions" | "status" | "password_hash" | "completed_at" | "roster" | "plan" | "instant" | "intro" | "mail" | "managers" | "mail_password" | "one_on_one" | "group_mode" | "groups" | "group_pick" | "crew" | "join_mode">>,
     mentor?: string
   ): Promise<Project | null>;
   setAvailabilityMode(mentor: string, date: string, hour: number, mode: MeetingMode, enabled: boolean): Promise<boolean>;

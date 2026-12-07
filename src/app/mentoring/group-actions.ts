@@ -23,6 +23,7 @@ import { getStore, GroupSignupError, type AnyStore, type GroupSignupProblem } fr
 import { str, type FormState } from "@/lib/mentoring/form";
 import { revalidateMentoring } from "@/lib/mentoring/site";
 import { managedProject } from "./action-helpers";
+import { joinIfOpen } from "@/lib/mentoring/roster-join";
 
 /** 그룹 멘토링: 멘토진·그룹 설정 (멘토 관리)과 그룹 신청 (멘티) */
 
@@ -264,6 +265,8 @@ export async function joinGroups(_prev: GroupSignupState, form: FormData): Promi
       break;
     }
   }
+  // 명단 없이 받은 신청: 공개 참가 프로젝트면 참가자 명단에도 넣는다
+  if (joined.length && !project.roster?.length) await joinIfOpen(store, project, input);
   const mailed = joined.length ? await sendJoinedMail(store, project, input.name, input.email, joined) : false;
   revalidateMentoring();
   const names = joined.map((s) => project.groups!.find((g) => g.id === s.group_id)?.name ?? "");

@@ -3,9 +3,12 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { teamKey } from "@/lib/mentoring/config";
+import { joinModeOf, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, teamKey, type Project } from "@/lib/mentoring/config";
+import { accessKey, checkSchedulePassword, setScheduleAccessCookie } from "@/lib/mentoring/access";
+import { JOIN_CLOSED, JOIN_FULL, joinRoster } from "@/lib/mentoring/roster-join";
+import { revalidateMentoring } from "@/lib/mentoring/site";
 import { COMPANY_LIMITS, type CompanyProfile } from "@/lib/mentoring/company";
-import { clearCompanySession, companyLinkPath, companyOverview, companySession, knownCompany } from "@/lib/mentoring/company-access";
+import { clearCompanySession, companyLinkPath, companyOverview, companyProfile, companySession, knownCompany } from "@/lib/mentoring/company-access";
 import { mailCompanyLink, mailEnabled } from "@/lib/mentoring/mail";
 import { siteUrl } from "@/lib/mentoring/site";
 import { getStore, ifMissing, missingTable } from "@/lib/mentoring/store";
@@ -95,4 +98,59 @@ export async function saveCompanyInfo(_prev: CompanyState, form: FormData): Prom
   }
   revalidatePath("/mentoring/company");
   return { ok: true, message: "저장했습니다." };
+}
+
+/**
+ * 내 멘토링: 안내받은 프로젝트 비밀번호로 참가한다.
+ * 이미 참가한 프로젝트면 그 시트를 열고, 공개 참가 프로젝트면 기업 정보로 명단에 넣은 뒤 연다.
+ * 명단 전용 프로젝트는 멘토가 명단에 넣어야 한다.
+ */
+export async function joinWithPassword(_prev: CompanyState, form: FormData): Promise<CompanyState> {
+  const email = await companySession();
+  if (!email) return { error: "다시 로그인해 주세요." };
+  const store = getStore();
+  if (!store) return { error: "지금은 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요." };
+  const password = String(form.get("password") ?? "");
+  if (password.length < SCHEDULE_PASSWORD_MIN_LENGTH || password.length > SCHEDULE_PASSWORD_MAX_LENGTH) return { error: "비밀번호를 확인해 주세요." };
+  // 비밀번호를 하나씩 대 보지 못하게 3초에 한 번만
+  if (!(await store.allowPmfLink(`join:${email}`, 3))) return { error: "잠시 뒤 다시 눌러 주세요." };
+
+  const key = teamKey(email);
+  let target: Project | null = null;
+  let mine = false;
+  for (const p of await store.listProjects()) {
+    if (p.status === "completed" || !p.password_hash) continue;
+    if (!(await checkSchedulePassword(password, p.password_hash))) continue;
+    const listed = (p.roster ?? []).some((r) => teamKey(r.email) === key);
+    // 같은 비밀번호의 프로젝트가 여럿이면 이미 참가한 곳, 그다음 공개 참가인 곳을 고른다
+    if (!target || listed || (!mine && joinModeOf(p) === "open" && joinModeOf(target) !== "open")) {
+      target = p;
+      mine = listed;
+      if (listed) break;
+    }
+  }
+  if (!target) return { error: "비밀번호가 맞는 진행 중인 프로젝트가 없습니다." };
+
+  let index: number | null = null;
+  const at = (target.roster ?? []).findIndex((r) => teamKey(r.email) === key);
+  if (at >= 0) index = at;
+  else {
+    const booked = (await store.listBookings(target.mentor)).some((b) => b.project === target.id && teamKey(b.email) === key && (b.status === "requested" || b.status === "confirmed"));
+    if (!booked) {
+      if (joinModeOf(target) !== "open") return { error: JOIN_CLOSED };
+      const c = await companyProfile(store, email);
+      if (!c.person) return { error: "아래 기업 정보에 담당자 이름을 먼저 저장해 주세요." };
+      try {
+        const r = await joinRoster(store, target.id, { name: c.person, email, phone: c.phone, company: c.company, item: c.item });
+        if (!r.ok) return { error: r.reason === "full" ? JOIN_FULL : r.reason === "closed" ? JOIN_CLOSED : "프로젝트를 찾지 못했습니다." };
+        index = r.index;
+      } catch (e) {
+        console.error("[company join]", e);
+        return { error: "참가하지 못했습니다. 잠시 뒤 다시 시도해 주세요." };
+      }
+      revalidateMentoring();
+    }
+  }
+  await setScheduleAccessCookie(accessKey(target.mentor, target.id), target.password_hash!);
+  redirect(`/mentoring/mentors/${target.mentor}?sheet=p-${target.id}${index !== null ? `&me=${index}` : ""}`);
 }

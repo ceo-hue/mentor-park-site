@@ -33,7 +33,7 @@ export default async function MentorProfilePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ sheet?: string | string[] }>;
+  searchParams: Promise<{ sheet?: string | string[]; me?: string | string[] }>;
 }) {
   await mentorsReady();
   const m = findMentor((await params).slug);
@@ -45,7 +45,10 @@ export default async function MentorProfilePage({
     { id: "profile", label: "프로필", en: "PROFILE", tone: PROFILE_TONE },
     ...projects.map((x) => ({ id: `p-${x.id}`, label: x.name, en: hasOneOnOne(x) ? `${x.sessions} SESSIONS` : "GROUP", tone: projectTone(x.color), done: x.status === "completed" })),
   ];
-  const requested = (await searchParams).sheet;
+  const query = await searchParams;
+  const requested = query.sheet;
+  // 참가 등록 직후 본인 순번 (명단에서 이름이 골라진 채로 보인다)
+  const me = typeof query.me === "string" && /^\d{1,3}$/.test(query.me) ? Number(query.me) : null;
   const sheet = sheets.find((s) => s.id === requested && s.id !== "profile")?.id ?? "profile";
   const project = projects.find((x) => `p-${x.id}` === sheet) ?? null;
   const tone = sheets.find((s) => s.id === sheet)!.tone;
@@ -84,7 +87,7 @@ export default async function MentorProfilePage({
             <h1 className="text-[28px] font-bold leading-tight tracking-tight">{project.name}</h1>
             <Pill tone="blue">{formatLabel(project)}</Pill>
           </div>
-          <ScheduleSheet mentor={m} project={project} />
+          <ScheduleSheet mentor={m} project={project} me={me} />
         </section>
       ) : (
       <div className={`rounded-b-3xl rounded-tr-3xl border border-t-4 border-ink/15 ${PROFILE_TONE.line} bg-white/60 p-3 pb-6 sm:p-5 sm:pb-8`}>

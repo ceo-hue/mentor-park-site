@@ -130,7 +130,14 @@ export type Project = {
   group_pick?: number | null;
   /** 프로젝트 멘토진: 그룹마다 이 중에서 담당 멘토를 배정한다 */
   crew?: ProjectMentor[] | null;
+  /** 참가 방식. roster: 명단에 있는 사람만 / open: 비밀번호를 아는 누구나 참가 등록 (명단에 자동 추가). null이면 joinModeOf 참고 */
+  join_mode?: JoinMode | null;
 };
+
+export type JoinMode = "roster" | "open";
+/** 참가 방식: 정하지 않은 예전 프로젝트는 명단이 있으면 명단 전용, 없으면 공개 참가 */
+export const joinModeOf = (p: Pick<Project, "join_mode" | "roster">): JoinMode => p.join_mode ?? (p.roster?.length ? "roster" : "open");
+export const JOIN_MODE_LABEL: Record<JoinMode, string> = { roster: "명단 전용", open: "공개 참가" };
 
 /* ---------- 그룹 멘토링 ---------- */
 
@@ -195,7 +202,16 @@ export const nextGroupName = (count: number) => `그룹 ${count < 26 ? String.fr
 export type ProjectManager = { name: string; email: string; org?: string; title?: string; key: string };
 /** 담당자 부르는 말: 이름 + 직책 + 님 (직책이 없으면 이름 + 님). 예: 양효정 팀장님 */
 export const managerCall = (m: { name: string; title?: string | null }) => `${m.name}${m.title ? ` ${m.title}` : ""}님`;
-export type RosterEntry = { name: string; email: string; phone: string; company?: string; item?: string };
+export type RosterEntry = {
+  name: string;
+  email: string;
+  phone: string;
+  company?: string;
+  item?: string;
+  /** 참가자가 직접 등록했으면 true (공개 참가 신청·내 멘토링 참가) */
+  self?: boolean;
+  joined_at?: string;
+};
 export type SessionPlan = {
   no: number;
   title: string;

@@ -1,4 +1,4 @@
-import { GROUP_MODE_LABEL, groupWhen, hasGroups, hasOneOnOne, teamKey, todayKST, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
+import { GROUP_MODE_LABEL, groupWhen, hasGroups, hasOneOnOne, joinModeOf, teamKey, todayKST, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
 import { GroupBoard, type BoardGroup } from "./GroupBoard";
 import { projectTone } from "@/lib/mentoring/palette";
 import { setProjectStatus } from "../project-actions";
@@ -147,6 +147,7 @@ function ProjectCard({ project, mentorName, bookings, signups }: { project: Proj
                     instant={Boolean(project.instant)}
                     mail={project.mail ?? {}}
                     roster={project.roster ?? []}
+                    joinMode={joinModeOf(project)}
                     bookedEmails={participants.filter((person) => person.rounds.length > 0).map((person) => person.email)}
                     oneOnOne={oneOnOne}
                     groupMode={project.group_mode ?? null}

@@ -10,6 +10,7 @@ import { findMentor } from "@/content/mentors";
 import { str, type FormState } from "@/lib/mentoring/form";
 import { revalidateMentoring, siteUrl } from "@/lib/mentoring/site";
 import { logMail, nextSession, sheetOf, sheetPath } from "./action-helpers";
+import { JOIN_CLOSED, joinIfOpen, outsideRoster } from "@/lib/mentoring/roster-join";
 
 /** 멘티 쪽: 시트 열기, 시간 신청, 원하는 시간 제안, 명단에서 바로 신청 */
 
@@ -56,6 +57,7 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
   if (!name || !org || !email || !phone) return { error: "이름, 소속, 이메일, 연락처를 모두 입력해 주세요." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "이메일 주소를 확인해 주세요." };
   if (form.get("consent") !== "on") return { error: "개인정보 수집·이용에 동의해 주세요." };
+  if (outsideRoster(project, email)) return { error: JOIN_CLOSED };
 
   const avail = await store.listAvailability(mentor.slug);
   const slot = avail.find((a) => a.date === date && a.hour === hour);
@@ -85,6 +87,8 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
     return { error: "신청을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
 
+  // 공개 참가 프로젝트면 신청한 사람을 참가자 명단에도 넣는다
+  await joinIfOpen(store, project, { name, email, phone, company: org });
   const base = await siteUrl();
   const [, received] = await Promise.all([
     mailNewRequest(booking, `${base}/mentoring/admin?mentor=${mentor.slug}&booking=${booking.id}`),
@@ -132,6 +136,7 @@ export async function requestProposal(_prev: FormState, form: FormData): Promise
   if (!name || !org || !email || !phone) return { error: "이름, 소속, 이메일, 연락처를 모두 입력해 주세요." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "이메일 주소를 확인해 주세요." };
   if (form.get("consent") !== "on") return { error: "개인정보 수집·이용에 동의해 주세요." };
+  if (outsideRoster(project, email)) return { error: JOIN_CLOSED };
   const rawMode = form.get("meeting_mode");
   const meetingMode = isMeetingMode(rawMode) ? rawMode : null;
 
@@ -142,6 +147,7 @@ export async function requestProposal(_prev: FormState, form: FormData): Promise
     console.error(e);
     return { error: "제안을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
+  await joinIfOpen(store, project, { name, email, phone, company: org });
   const base = await siteUrl();
   await Promise.all([
     mailNewProposal(proposal, `${base}/mentoring/admin?mentor=${mentor.slug}&proposal=${proposal.id}`),

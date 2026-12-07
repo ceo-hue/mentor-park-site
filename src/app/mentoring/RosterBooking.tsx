@@ -26,6 +26,7 @@ export function RosterBooking({
   plan,
   slots,
   place,
+  initialPerson = null,
 }: {
   mentor: string;
   projectId: string;
@@ -35,8 +36,10 @@ export function RosterBooking({
   plan: SessionPlan[];
   slots: Slot[];
   place: string;
+  /** 참가 등록·로그인으로 이미 알게 된 본인 (명단 순번) */
+  initialPerson?: number | null;
 }) {
-  const [person, setPerson] = useState<number | null>(null);
+  const [person, setPerson] = useState<number | null>(initialPerson !== null && names[initialPerson] !== undefined ? initialPerson : null);
   const [picks, setPicks] = useState<Record<number, string>>({});
   const [day, setDay] = useState<Record<number, string>>({});
   const [consent, setConsent] = useState(false);
@@ -93,13 +96,14 @@ export function RosterBooking({
       <section className="rounded-3xl border border-ink/10 bg-white p-4 sm:p-6">
         <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-planet-ink">STEP 01 · 본인 이름 선택</p>
         <h2 className="mt-1 text-xl font-black tracking-tight">{projectName} 참가자 명단에서 본인 이름에 체크해 주세요</h2>
+        {names.length === 0 && <p className="mt-3 rounded-2xl bg-sky-0 px-4 py-3 text-sm text-mute">아직 등록한 참가자가 없습니다. 위에서 참가 등록을 먼저 해 주세요.</p>}
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {names.map((n, i) => {
             const on = person === i;
             const doneCount = booked[i]?.length ?? 0;
             return (
               <label
-                key={n}
+                key={`${n}-${i}`}
                 className={`flex cursor-pointer items-center gap-2.5 rounded-2xl border px-3 py-3 transition-colors ${on ? "border-ink bg-ink text-white" : "border-ink/10 bg-white hover:border-planet-ink"}`}
               >
                 <input
@@ -231,7 +235,7 @@ export function RosterBooking({
           )}
           <label className="mt-4 flex items-start gap-2.5 text-xs leading-relaxed text-mute">
             <input type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-planet-ink" />
-            <span>멘토링 일정 조율과 진행 안내를 위해 프로그램 운영기관에서 받은 이름, 연락처, 이메일을 이용하는 데 동의합니다. 멘토링 종료 후 1년이 지나면 파기합니다.</span>
+            <span>멘토링 일정 조율과 진행 안내를 위해 참가자 명단의 이름, 연락처, 이메일을 이용하는 데 동의합니다. 멘토링 종료 후 1년이 지나면 파기합니다.</span>
           </label>
           {state.error && (
             <p role="alert" className="mt-3 rounded-xl bg-[#fdecec] px-3 py-2 text-sm font-semibold text-[#b33d3d]">

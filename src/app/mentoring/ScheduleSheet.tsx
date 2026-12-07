@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { Mentor } from "@/content/mentors";
 import { getStore, publicSlots } from "@/lib/mentoring/store";
 import { accessKey, hasScheduleAccess } from "@/lib/mentoring/access";
-import { groupWhen, hasGroups, hasOneOnOne, teamKey, todayKST, type Project } from "@/lib/mentoring/config";
+import { groupWhen, hasGroups, hasOneOnOne, joinModeOf, teamKey, todayKST, type Project } from "@/lib/mentoring/config";
+import { companyProfile, companySession } from "@/lib/mentoring/company-access";
+import { JoinProjectForm, type JoinPrefill } from "./JoinProjectForm";
 import { GroupSignup, type SheetGroup } from "./GroupSignup";
 import { BookingPanel } from "./BookingPanel";
 import { RosterBooking } from "./RosterBooking";
@@ -25,7 +27,7 @@ function PmfInvite() {
   );
 }
 
-export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; project: Project }) {
+export async function ScheduleSheet({ mentor, project, me }: { mentor: Mentor; project: Project; me?: number | null }) {
   const store = getStore();
   const passwordHash = store ? project.password_hash || null : null;
   const unlocked = Boolean(store && passwordHash && (await hasScheduleAccess(accessKey(mentor.slug, project?.id), passwordHash)));
@@ -42,6 +44,25 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
   }
 
   if (store && unlocked) {
+    const roster = project.roster ?? [];
+    const open = joinModeOf(project) === "open";
+    // 본인: 방금 참가 등록한 순번(?me=) 또는 로그인한 기업의 이메일로 찾는다
+    const session = await companySession();
+    const sessionAt = session ? roster.findIndex((r) => teamKey(r.email) === teamKey(session)) : -1;
+    const self = me !== null && me !== undefined && roster[me] ? me : sessionAt >= 0 ? sessionAt : null;
+    // 1:1 회차는 명단이 있거나 공개 참가면 이름을 골라 신청한다
+    const namesBooking = Boolean(hasOneOnOne(project) && project.plan?.length && (roster.length || open));
+    const groupNames = hasGroups(project) && roster.length > 0;
+    let joinPart: React.ReactNode = null;
+    if (open && self === null && (namesBooking || groupNames)) {
+      // 로그인한 기업이면 기업 정보로 미리 채운다
+      let prefill: JoinPrefill | undefined;
+      if (session) {
+        const c = await companyProfile(store, session);
+        prefill = { name: c.person, email: session, phone: c.phone, company: c.company, item: c.item };
+      }
+      joinPart = <JoinProjectForm key={`join-${project.id}`} mentor={mentor.slug} projectId={project.id} startOpen={!roster.length || Boolean(session)} prefill={prefill} />;
+    }
     // 그룹 멘토링: 그룹을 골라 신청. 1:1 회차 예약도 받으면 그 아래에 이어서 보인다
     let groupPart: React.ReactNode = null;
     if (hasGroups(project)) {
@@ -58,18 +79,19 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
         note: g.note ?? "",
         mentors: g.mentors.map((id) => crew.get(id)).filter(Boolean).map((c) => `${c!.name}${c!.org ? ` (${c!.org})` : ""}`),
       }));
-      const roster = project.roster?.length ? project.roster : null;
+      const names = groupNames ? roster : null;
       groupPart = (
         <GroupSignup
-          key={`group-${project.id}`}
+          key={`group-${project.id}-${self ?? ""}`}
           mentor={mentor.slug}
           projectId={project.id}
           projectName={project.name}
           groupMode={project.group_mode!}
           pick={project.group_pick ?? 1}
-          names={roster ? roster.map((r) => r.name) : null}
-          joined={roster ? roster.map((r) => signups.filter((s) => teamKey(s.email) === teamKey(r.email)).map((s) => s.group_id)) : []}
+          names={names ? names.map((r) => r.name) : null}
+          joined={names ? names.map((r) => signups.filter((s) => teamKey(s.email) === teamKey(r.email)).map((s) => s.group_id)) : []}
           groups={groups}
+          initialPerson={self}
         />
       );
     }
@@ -77,6 +99,7 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
       return (
         <div className="space-y-4">
           {project.intro && <p className={`whitespace-pre-wrap rounded-3xl border border-ink/10 bg-white px-5 py-4 ${T.body} text-mute sm:px-6`}>{project.intro}</p>}
+          {joinPart}
           {groupPart ?? (
             <section className="rounded-3xl border border-ink/10 bg-white px-5 py-6 sm:p-8">
               <h2 className={T.heading}>아직 신청을 받고 있지 않습니다</h2>
@@ -103,25 +126,27 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
     ) : null;
     const [slots, { place }] = await Promise.all([publicSlots(store, mentor.slug, project?.id ?? null), store.getMeetingDefaults(mentor.slug)]);
 
-    // 참가자 명단이 있는 프로젝트: 이름을 골라 회차별로 바로 신청 (연락처는 화면에 보내지 않는다)
-    if (project?.roster?.length && project.plan?.length) {
+    // 참가자 명단이 있거나 공개 참가인 프로젝트: 이름을 골라 회차별로 바로 신청 (연락처는 화면에 보내지 않는다)
+    if (namesBooking && project.plan) {
       const bookings = (await store.listBookings(mentor.slug)).filter((b) => b.project === project.id && (b.status === "requested" || b.status === "confirmed"));
-      const booked = project.roster.map((r) =>
+      const booked = roster.map((r) =>
         bookings.filter((b) => teamKey(b.email) === teamKey(r.email) && b.session_no).map((b) => ({ no: b.session_no!, date: b.date, hour: b.hour }))
       );
       return (
         <div className="space-y-4">
           {project.intro && <p className={`whitespace-pre-wrap rounded-3xl border border-ink/10 bg-white px-5 py-4 ${T.body} text-mute sm:px-6`}>{project.intro}</p>}
+          {joinPart}
           {groupHeading}
           {groupPart}
           {oneOnOneHeading}
           <RosterBooking
-            key={project.id}
+            key={`${project.id}-${self ?? ""}`}
             mentor={mentor.slug}
             projectId={project.id}
             projectName={project.name}
-            names={project.roster.map((r) => r.name)}
+            names={roster.map((r) => r.name)}
             booked={booked}
+            initialPerson={self}
             plan={[...project.plan].sort((a, b) => a.no - b.no)}
             slots={slots}
             place={place}
@@ -133,6 +158,7 @@ export async function ScheduleSheet({ mentor, project }: { mentor: Mentor; proje
     const sessionNote = project ? `이 프로젝트는 팀당 ${project.sessions}회차입니다. 신청할 때마다 다음 회차로 자동 기록됩니다.` : "";
     return (
       <div className="space-y-4">
+        {joinPart}
         {groupHeading}
         {groupPart}
         {oneOnOneHeading}

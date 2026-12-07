@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState, useRef, useState, useTransition } from "react";
-import type { GroupMode, ProjectGroup, ProjectMentor, RosterEntry, SessionPlan } from "@/lib/mentoring/config";
+import { JOIN_MODE_LABEL, type GroupMode, type JoinMode, type ProjectGroup, ProjectMentor, RosterEntry, SessionPlan } from "@/lib/mentoring/config";
 import { DEFAULT_MAIL, MAIL_KINDS, MAIL_VARS, mailTextFor, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
-import { previewMailText, saveMailText, saveProjectInfo, saveRoster } from "../project-actions";
+import { previewMailText, saveMailText, saveProjectInfo, saveRoster, setJoinMode } from "../project-actions";
 import type { FormState } from "@/lib/mentoring/form";
 import { CrewForm, GroupsForm } from "./GroupEditor";
 
@@ -16,6 +16,8 @@ type Props = {
   instant: boolean;
   mail: MailTexts;
   roster: RosterEntry[];
+  /** 참가 방식 (joinModeOf로 정한 값) */
+  joinMode: JoinMode;
   /** 이미 신청한 참가자의 이메일 (명단에서 빼거나 바꿀 수 없다) */
   bookedEmails: string[];
   /** 도구 모음 안에서 바로 펼친 채로 보인다 */
@@ -289,7 +291,7 @@ function MailForm({ id, mail }: Props) {
 type Row = RosterEntry & { key: number };
 
 /** 참가자 명단: 이름·이메일·연락처·아이템. 신청 페이지에는 이름만 보이고 연락처는 서버에서만 쓴다 */
-function RosterForm({ id, roster, bookedEmails }: Props) {
+function RosterForm({ id, roster, bookedEmails, joinMode }: Props) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveRoster, {});
   const [, start] = useTransition();
   const [rows, setRows] = useState<Row[]>(() => (roster.length ? roster : [{ name: "", email: "", phone: "" }]).map((r, i) => ({ ...r, key: i })));
@@ -309,6 +311,7 @@ function RosterForm({ id, roster, bookedEmails }: Props) {
       }}
     >
       <input type="hidden" name="id" value={id} />
+      <JoinModePicker id={id} mode={joinMode} />
       <p className="text-xs text-mute">신청 페이지에는 이름만 보입니다. 이메일로 회차가 이어지므로, 이미 신청한 사람의 이메일은 바꾸거나 뺄 수 없습니다.</p>
       <div className="grid gap-1.5">
         <div className="hidden grid-cols-[2rem_1fr_1.4fr_1fr_1.1fr_1.4fr_2.25rem] gap-1.5 px-1 text-[11px] font-bold text-mute md:grid">
@@ -324,7 +327,11 @@ function RosterForm({ id, roster, bookedEmails }: Props) {
           const locked = isBooked(r);
           return (
             <div key={r.key} className="grid grid-cols-2 gap-1.5 rounded-xl bg-sky-0 p-2 md:grid-cols-[2rem_1fr_1.4fr_1fr_1.1fr_1.4fr_2.25rem] md:items-center md:bg-transparent md:p-0">
-              <span className="col-span-2 font-mono text-xs font-bold text-mute md:col-span-1">{i + 1}{locked && <span className="ml-1 text-[#1d6a45]">신청함</span>}</span>
+              <span className="col-span-2 font-mono text-xs font-bold text-mute md:col-span-1">
+                {i + 1}
+                {locked && <span className="ml-1 text-[#1d6a45]">신청함</span>}
+                {r.self && <span className="ml-1 text-planet-ink md:ml-0 md:block md:text-[10px]" title={r.joined_at ? `${r.joined_at.slice(0, 10)} 직접 등록` : "직접 등록"}>직접</span>}
+              </span>
               <input name="name" value={r.name} onChange={(e) => set(r.key, "name", e.target.value)} placeholder="이름" maxLength={40} className={cell} aria-label={`${i + 1}번 이름`} />
               <input name="email" type="email" value={r.email} onChange={(e) => set(r.key, "email", e.target.value)} readOnly={locked} placeholder="이메일" maxLength={120} className={`${cell} ${locked ? "bg-sky-0 text-mute" : ""}`} aria-label={`${i + 1}번 이메일`} />
               <input name="phone" value={r.phone} onChange={(e) => set(r.key, "phone", e.target.value)} placeholder="010-0000-0000" maxLength={30} className={cell} aria-label={`${i + 1}번 연락처`} />
@@ -359,5 +366,49 @@ function RosterForm({ id, roster, bookedEmails }: Props) {
         {state.ok && <span role="status" className="text-xs font-semibold text-planet-ink">저장했습니다. 신청 페이지와 안내 메일 명단에 바로 반영됩니다.</span>}
       </div>
     </form>
+  );
+}
+
+const JOIN_MODE_HINT: Record<JoinMode, string> = {
+  roster: "명단에 있는 사람만 이름을 골라 신청합니다. 명단은 여기서 직접 채웁니다.",
+  open: "비밀번호를 아는 누구나 참가 등록할 수 있고, 등록한 사람은 명단에 자동으로 들어옵니다.",
+};
+
+/** 참가 방식: 고르면 바로 저장된다 */
+function JoinModePicker({ id, mode }: { id: string; mode: JoinMode }) {
+  const [value, setValue] = useState(mode);
+  const [state, setState] = useState<FormState>({});
+  const [pending, start] = useTransition();
+  const pick = (next: JoinMode) => {
+    if (next === value || pending) return;
+    const prev = value;
+    setValue(next);
+    start(async () => {
+      const r = await setJoinMode(id, next);
+      if (r.error) setValue(prev);
+      setState(r);
+    });
+  };
+  return (
+    <fieldset className="rounded-2xl border border-ink/10 bg-sky-0 p-3">
+      <legend className="sr-only">참가 방식</legend>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-bold text-mute">참가 방식</span>
+        {(["roster", "open"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={value === m}
+            onClick={() => pick(m)}
+            className={`rounded-full px-4 py-1.5 text-xs font-bold ${value === m ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`}
+          >
+            {JOIN_MODE_LABEL[m]}
+          </button>
+        ))}
+        {pending && <span className="text-xs text-mute">저장 중…</span>}
+        {state.error && <span role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</span>}
+      </div>
+      <p className="mt-2 text-xs text-mute">{JOIN_MODE_HINT[value]}</p>
+    </fieldset>
   );
 }

@@ -1,7 +1,7 @@
 "use server";
 
 import { getStore } from "@/lib/mentoring/store";
-import { isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, MAX_PROJECT_SESSIONS, teamKey, type GroupMode } from "@/lib/mentoring/config";
+import { isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, MAX_PROJECT_SESSIONS, teamKey, type GroupMode, type JoinMode, type RosterEntry } from "@/lib/mentoring/config";
 import { previewMail } from "@/lib/mentoring/mail";
 import QRCode from "qrcode";
 import { DEFAULT_MAIL, MAIL_KINDS, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
@@ -188,7 +188,9 @@ export async function saveRoster(_prev: FormState, form: FormData): Promise<Form
   const phones = form.getAll("phone").map((v) => String(v).trim().slice(0, 30));
   const items = form.getAll("item").map((v) => String(v).trim().slice(0, 120));
   const companies = form.getAll("company").map((v) => String(v).trim().slice(0, 120));
-  const roster = [];
+  // 직접 등록한 참가자 표시는 이메일이 같으면 그대로 둔다
+  const before = new Map((project.roster ?? []).map((r) => [teamKey(r.email), r]));
+  const roster: RosterEntry[] = [];
   const seen = new Set<string>();
   for (let i = 0; i < names.length; i++) {
     if (!names[i] && !emails[i]) continue;
@@ -196,7 +198,15 @@ export async function saveRoster(_prev: FormState, form: FormData): Promise<Form
     const key = teamKey(emails[i]);
     if (seen.has(key)) return { error: `${emails[i]} 이메일이 두 번 들어 있습니다.` };
     seen.add(key);
-    roster.push({ name: names[i], email: emails[i], phone: phones[i] ?? "", ...(companies[i] ? { company: companies[i] } : {}), ...(items[i] ? { item: items[i] } : {}) });
+    const old = before.get(key);
+    roster.push({
+      name: names[i],
+      email: emails[i],
+      phone: phones[i] ?? "",
+      ...(companies[i] ? { company: companies[i] } : {}),
+      ...(items[i] ? { item: items[i] } : {}),
+      ...(old?.self ? { self: true, ...(old.joined_at ? { joined_at: old.joined_at } : {}) } : {}),
+    });
   }
   if (roster.length > 200) return { error: "명단은 200명까지 넣을 수 있습니다." };
   const booked = new Set(
@@ -205,6 +215,21 @@ export async function saveRoster(_prev: FormState, form: FormData): Promise<Form
   const missing = (project.roster ?? []).filter((r) => booked.has(teamKey(r.email)) && !seen.has(teamKey(r.email)));
   if (missing.length) return { error: `이미 신청한 ${missing.map((r) => r.name).join(", ")} 대표님은 명단에서 빼거나 이메일을 바꿀 수 없습니다. 먼저 신청을 취소해 주세요.` };
   await store.updateProject(project.id, { roster: roster.length ? roster : null }, scope);
+  revalidateMentoring();
+  return { ok: true };
+}
+
+/** 멘토 관리: 참가 방식 (명단 전용 / 공개 참가) */
+export async function setJoinMode(id: string, mode: JoinMode): Promise<FormState> {
+  if (mode !== "roster" && mode !== "open") return { error: "참가 방식을 다시 골라 주세요." };
+  const found = await managedProject(String(id).slice(0, 40));
+  if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
+  try {
+    await found.store.updateProject(found.project.id, { join_mode: mode }, found.scope);
+  } catch (e) {
+    console.error(e);
+    return { error: "참가 방식을 저장하지 못했습니다. Supabase에서 mentor_project_join.sql을 먼저 실행해야 합니다." };
+  }
   revalidateMentoring();
   return { ok: true };
 }

@@ -5,7 +5,7 @@ import { companyOverview, companyProfile, companySession, type CompanyGroup, typ
 import { canPreviewMaterial } from "@/lib/mentoring/participants";
 import { getStore, mentorsReady } from "@/lib/mentoring/store";
 import { companyLogout } from "./actions";
-import { CompanyInfoForm, CompanyLinkForm } from "./CompanyForms";
+import { CompanyInfoForm, CompanyLinkForm, JoinProjectCard } from "./CompanyForms";
 import { CardLabel, Pill, SectionLabel, T, Tag } from "../ui";
 
 export const dynamic = "force-dynamic";
@@ -167,6 +167,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Prom
             </article>
           )}
           {!overview.projects.length && !overview.single.length && <p className={`motion-surface p-5 ${T.body} text-mute`}>아직 참여한 멘토링이 없습니다.</p>}
+          <JoinProjectCard />
         </div>
       </section>
 

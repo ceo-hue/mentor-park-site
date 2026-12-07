@@ -36,6 +36,7 @@ export function GroupSignup({
   names,
   joined,
   groups,
+  initialPerson = null,
 }: {
   mentor: string;
   projectId: string;
@@ -48,8 +49,10 @@ export function GroupSignup({
   /** 명단 사람마다 이미 들어간 그룹 id */
   joined: string[][];
   groups: SheetGroup[];
+  /** 참가 등록·로그인으로 이미 알게 된 본인 (명단 순번) */
+  initialPerson?: number | null;
 }) {
-  const [person, setPerson] = useState<number | null>(null);
+  const [person, setPerson] = useState<number | null>(names && initialPerson !== null && names[initialPerson] !== undefined ? initialPerson : null);
   const [chosen, setChosen] = useState<string[]>([]);
   const [consent, setConsent] = useState(false);
   const [state, action, pending] = useActionState<GroupSignupState, FormData>(joinGroups, {});
@@ -233,7 +236,7 @@ export function GroupSignup({
           <label className="mt-4 flex items-start gap-2.5 text-xs leading-relaxed text-mute">
             <input type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-planet-ink" />
             <span>
-              {roster ? "멘토링 진행 안내를 위해 프로그램 운영기관에서 받은 이름, 연락처, 이메일을 이용하는 데 동의합니다." : "멘토링 진행 안내를 위해 입력한 이름, 회사명, 연락처, 이메일을 이용하는 데 동의합니다."} 멘토링 종료 후 1년이 지나면 파기합니다.
+              {roster ? "멘토링 진행 안내를 위해 참가자 명단의 이름, 연락처, 이메일을 이용하는 데 동의합니다." : "멘토링 진행 안내를 위해 입력한 이름, 회사명, 연락처, 이메일을 이용하는 데 동의합니다."} 멘토링 종료 후 1년이 지나면 파기합니다.
             </span>
           </label>
           {state.error && (
