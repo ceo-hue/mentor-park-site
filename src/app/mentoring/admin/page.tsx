@@ -246,7 +246,7 @@ function SettingsPanel({ mentor, active, children }: { mentor: string; active: S
               href={`/mentoring/admin?mentor=${mentor}&tab=settings&sub=${id}`}
               scroll={false}
               aria-current={on ? "page" : undefined}
-              className={`inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full px-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${on ? "bg-ink text-white" : "border border-ink/15 bg-white text-mute hover:border-planet-ink hover:text-ink"}`}
+              className={`inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full px-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${on ? "bg-planet-ink text-white" : "border border-ink/15 bg-white text-mute hover:border-planet-ink hover:text-planet-ink"}`}
             >
               {label}
             </Link>
