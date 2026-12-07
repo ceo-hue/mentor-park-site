@@ -298,7 +298,6 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-1.5 px-1">
-            <span className="mr-1 text-xs font-bold text-mute">시트</span>
             {[OVERVIEW, ...editable.map((x) => lookOf(editable, x.id))].map((s) => {
               const on = s.id === active.id;
               return (
@@ -315,13 +314,11 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
               );
             })}
           </div>
-          <p className="mt-3 px-1 text-xs leading-relaxed text-mute">
-            {overview
-              ? editable.length
-                ? "멘토만 보는 전체 일정입니다. 모든 프로젝트의 열린 시간과 예약을 색으로 구분해 보여 줍니다. 시간을 열고 닫으려면 위에서 프로젝트를 고르세요."
-                : "멘토만 보는 전체 일정입니다. 시간을 열려면 '프로젝트' 탭에서 프로젝트를 먼저 만드세요."
-              : <>날짜를 선택해 <b className={active.tone.text}>{active.name}</b> 시간을 편성하세요. 칸 아래 색은 열린 시간의 프로젝트입니다.</>}
-          </p>
+          {!overview && (
+            <p className="mt-3 px-1 text-xs leading-relaxed text-mute">
+              날짜를 선택해 <b className={active.tone.text}>{active.name}</b> 시간을 편성하세요. 칸 아래 색은 열린 시간의 프로젝트입니다.
+            </p>
+          )}
           <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-mute sm:gap-2.5">
             {WEEKDAYS.map((day, i) => <div key={day} className={i === 0 ? "text-[#a94949]" : i === 6 ? "text-planet-ink" : ""}>{day}</div>)}
           </div>
