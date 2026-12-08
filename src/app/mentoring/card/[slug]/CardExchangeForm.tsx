@@ -62,7 +62,7 @@ export function CardExchangeForm({ slug, mentorName }: { slug: string; mentorNam
           <span>남긴 이름·연락처는 {mentorName} 멘토가 연락과 멘토링 안내에만 쓰는 데 동의합니다.</span>
         </label>
         {state.error && <p role="alert" className="text-sm font-semibold text-[#b33d3d]">{state.error}</p>}
-        <button type="submit" disabled={pending} className="flex min-h-12 w-full items-center justify-center rounded-full bg-gradient-to-r from-[#3a74e0] via-[#5a63e6] to-[#7454f0] px-5 text-[15px] font-bold text-white shadow-[0_10px_22px_-12px_rgba(90,99,230,0.9)] hover:brightness-110 disabled:opacity-60">
+        <button type="submit" disabled={pending} className="flex min-h-12 w-full items-center justify-center rounded-full bg-planet-ink px-5 text-[15px] font-bold text-white hover:brightness-110 disabled:opacity-60">
           {pending ? "보내는 중…" : "명함 보내기"}
         </button>
       </form>
