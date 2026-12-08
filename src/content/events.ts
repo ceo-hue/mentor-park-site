@@ -1,5 +1,5 @@
 /**
- * 행사 페이지(/mentoring/events/[slug]) 내용.
+ * 행사 페이지(/events/[slug], 온에어플래닛 머리글 없이 포스터 디자인으로 보인다) 내용.
  * 연사·멘토는 멘토 목록(src/content/mentors.ts)의 slug로 불러와 멘토 카드를 그대로 보여 준다.
  * 행사를 추가하려면 이 배열에 항목을 하나 더 넣는다.
  */
@@ -87,7 +87,7 @@ export const events: MentorEvent[] = [
 ];
 
 export const findEvent = (slug: string | null | undefined) => events.find((e) => e.slug === slug) ?? null;
-export const eventPath = (slug: string) => `/mentoring/events/${slug}`;
+export const eventPath = (slug: string) => `/events/${slug}`;
 
 /** 오늘(한국 시간) YYYY-MM-DD */
 export const todayKST = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
