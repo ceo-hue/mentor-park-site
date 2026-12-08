@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { eventPath, eventsOf } from "@/content/events";
 import { findMentor } from "@/content/mentors";
 import { specialties } from "@/content/site";
 import { InstitutionActivity } from "../InstitutionActivity";
@@ -99,6 +100,13 @@ export default async function MentorProfilePage({
               {(m.hanja || m.en) && <span className={`${T.small} tracking-normal text-mute`}>{[m.hanja, m.en].filter(Boolean).join(" · ")}</span>}
             </h1>
             <p className={`mt-2 ${T.heading}`}>{m.title}</p>
+            {/* 함께하는 행사: 누르면 행사 페이지로 */}
+            {eventsOf(m.slug).map((ev) => (
+              <Link key={ev.slug} href={eventPath(ev.slug)} className="holo mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-[13px] font-bold text-planet-ink hover:brightness-105">
+                <span aria-hidden="true">🎟️</span>
+                {ev.title} {ev.speakers.includes(m.slug) ? "연사" : "멘토"} <span aria-hidden="true">→</span>
+              </Link>
+            ))}
             <p className={`mt-3 ${T.body} text-mute`}>{m.summary}</p>
             {p?.research && <p className={`mt-3 ${T.body} text-mute`}>{p.research}</p>}
           </div>
@@ -193,12 +201,14 @@ export default async function MentorProfilePage({
                   </ul>
                 </div>
               )}
+              {(p.education.length > 0 || p.pools.length > 0) && (
               <div className="motion-surface p-5">
+                {p.education.length > 0 && <>
                 <CardLabel en="EDUCATION" ko="학력 · 자격" enOnly />
                 <ul className="mt-2 divide-y divide-ink/10">
                   {p.education.map((e) => (
-                    <li key={e.name} className="grid grid-cols-[7.5rem_1fr] items-baseline gap-x-3 py-2.5 max-sm:grid-cols-1">
-                      <span className={`${T.caption} text-mute`}>{e.period}</span>
+                    <li key={e.name + e.period} className={`grid ${e.period ? "grid-cols-[7.5rem_1fr]" : "grid-cols-1"} items-baseline gap-x-3 py-2.5 max-sm:grid-cols-1`}>
+                      {e.period && <span className={`${T.caption} text-mute`}>{e.period}</span>}
                       <span className="flex flex-wrap items-center gap-2">
                         <span className={T.body}>{e.name}</span>
                         <Pill>{e.note}</Pill>
@@ -206,7 +216,9 @@ export default async function MentorProfilePage({
                     </li>
                   ))}
                 </ul>
-                <div className="mt-5">
+                </>}
+                {p.pools.length > 0 && <>
+                <div className={p.education.length > 0 ? "mt-5" : undefined}>
                   <CardLabel en="POOLS" ko="스타트업 멘토 풀 등록" enOnly />
                 </div>
                 <ul className="mt-2 divide-y divide-ink/10">
@@ -219,13 +231,15 @@ export default async function MentorProfilePage({
                     </li>
                   ))}
                 </ul>
+                </>}
               </div>
+              )}
             </div>
             <div className="motion-surface p-5">
               <CardLabel en="EXPERIENCE" ko="주요 경력" enOnly />
               <ul className="mt-2 divide-y divide-ink/10">
-                {p.career.map((c) => (
-                  <li key={c.org + c.period} className="grid grid-cols-[1fr_auto] items-end gap-x-3 py-2.5">
+                {p.career.map((c, i) => (
+                  <li key={i} className="grid grid-cols-[1fr_auto] items-end gap-x-3 py-2.5">
                     <span>
                       <span className={`block ${T.caption} text-mute`}>{c.period}</span>
                       <span className={T.body}>

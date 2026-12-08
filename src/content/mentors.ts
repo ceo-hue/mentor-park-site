@@ -5,6 +5,7 @@
  * - profile: 상세 페이지 내용 (없으면 카드 정보만 보인다)
  */
 import { brand, person, specialties } from "./site";
+import { eventMentors } from "./event-mentors";
 import { career, education, eduVideos, institutionRecords, mentor as parkInfo, pools, startups, type InstitutionRecords } from "./mentor-profile";
 
 export type Mentor = {
@@ -58,6 +59,8 @@ export const mentors: Mentor[] = [
       research: person.research,
     },
   },
+  // 행사(Re:Start Up 한성 등)에서 함께하는 연사·멘토
+  ...eventMentors,
 ];
 
 export const findMentor = (slug: string | null | undefined) => mentors.find((m) => m.slug === slug) ?? null;

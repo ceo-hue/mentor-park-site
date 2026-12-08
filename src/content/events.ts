@@ -1,0 +1,102 @@
+/**
+ * 행사 페이지(/mentoring/events/[slug]) 내용.
+ * 연사·멘토는 멘토 목록(src/content/mentors.ts)의 slug로 불러와 멘토 카드를 그대로 보여 준다.
+ * 행사를 추가하려면 이 배열에 항목을 하나 더 넣는다.
+ */
+
+export type EventSession = {
+  start: string;
+  end: string;
+  title: string;
+  detail?: string;
+  /** 포스터의 단계 표시 (RE · START · UP 등) */
+  stage?: string;
+  /** 연사 멘토 slug (카드로 이어진다) */
+  speaker?: string;
+  /** 멘토단 전체가 함께하는 순서 */
+  crew?: boolean;
+  place?: { name: string; address?: string; map?: string };
+};
+
+export type MentorEvent = {
+  slug: string;
+  title: string;
+  subtitle: string;
+  /** 한 줄 소개 */
+  tagline: string;
+  date: string; // YYYY-MM-DD
+  start: string;
+  end: string;
+  poster: string;
+  timetable?: string;
+  /** 멘토 목록 맨 위에 행사 안내를 띄우는 마지막 날 (YYYY-MM-DD) */
+  featuredUntil: string;
+  hosts: string[];
+  program: { icon: string; label: string }[];
+  speakers: string[];
+  mentors: string[];
+  sessions: EventSession[];
+  venue: { name: string; room: string; address: string; transit: string; checkin: string; map?: string };
+};
+
+export const events: MentorEvent[] = [
+  {
+    slug: "restartup-hansung",
+    title: "Re:Start Up 한성",
+    subtitle: "2027 넥스트라운드",
+    tagline: "한성대학교가 여러분의 다음 도전을 응원합니다.",
+    date: "2026-12-09",
+    start: "10:00",
+    end: "17:30",
+    poster: "/events/restartup-hansung/poster.jpg",
+    timetable: "/events/restartup-hansung/timetable.jpg",
+    featuredUntil: "2026-12-16",
+    hosts: ["모두의 창업", "한성대학교"],
+    program: [
+      { icon: "🎓", label: "키노트 연사" },
+      { icon: "🤖", label: "AI 특강" },
+      { icon: "💡", label: "멘토링" },
+    ],
+    speakers: ["jin-seonhee", "oh-hyunju"],
+    mentors: ["kim-sunok", "kim-minhun", "kim-inbae", "kim-jeongdae", "kim-hyunhoe", "park-gitaek", "choi-bora"],
+    sessions: [
+      { start: "09:30", end: "10:00", title: "현장 등록", detail: "명찰과 웰컴푸드" },
+      { start: "10:00", end: "10:15", title: "오프닝", detail: "행사 소개, 아이스브레이킹, 럭키드로우", stage: "RE" },
+      { start: "10:15", end: "11:15", title: "재도전 연사 특강", detail: "재도전에서 선정까지", stage: "RE", speaker: "jin-seonhee" },
+      {
+        start: "11:15",
+        end: "12:40",
+        title: "점심·네트워킹",
+        detail: "분야별 테이블 운영",
+        place: { name: "거궁 창동점", address: "서울 도봉구 마들로13길 61, 씨드큐브 창동 B동 3층", map: "https://map.naver.com/p/entry/place/1107969106" },
+      },
+      { start: "12:40", end: "13:40", title: "사업계획서 특강", detail: "사업계획서 작성법", stage: "START", speaker: "oh-hyunju" },
+      { start: "13:40", end: "17:00", title: "소그룹 멘토링 1·2·3", detail: "멘토 소개, 소그룹 멘토링, 사업계획서 보완", stage: "UP", crew: true },
+      { start: "17:00", end: "17:10", title: "제출·설문", detail: "사업계획서 제출, 현장 QR 설문조사", stage: "마무리" },
+      { start: "17:10", end: "17:30", title: "럭키드로우·폐회", detail: "럭키드로우, 기념품 전달, 단체 사진", stage: "마무리" },
+    ],
+    venue: {
+      name: "서울시50플러스 북부캠퍼스 (창동 아우르네)",
+      room: "지하 1층 모두의 강당",
+      address: "서울특별시 도봉구 마들로13길 84",
+      transit: "지하철 1·4호선 창동역 1번 출구에서 걸어서 약 5분",
+      checkin: "09:30 – 10:00",
+      map: "https://www.50plus.or.kr/jpp/location_inform_north.do",
+    },
+  },
+];
+
+export const findEvent = (slug: string | null | undefined) => events.find((e) => e.slug === slug) ?? null;
+export const eventPath = (slug: string) => `/mentoring/events/${slug}`;
+
+/** 오늘(한국 시간) YYYY-MM-DD */
+export const todayKST = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+/** 지금(한국 시간) HH:MM */
+export const nowKST = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(11, 16);
+
+/** 멘토 목록 위에 띄울 행사 (안내 기간 안, 날짜 가까운 순) */
+export const featuredEvents = (today = todayKST()) =>
+  events.filter((e) => today <= e.featuredUntil).sort((a, b) => a.date.localeCompare(b.date));
+
+/** 이 멘토가 함께하는 행사 */
+export const eventsOf = (mentor: string) => events.filter((e) => e.speakers.includes(mentor) || e.mentors.includes(mentor));
