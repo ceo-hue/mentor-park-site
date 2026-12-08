@@ -703,3 +703,30 @@ html.lenis body {
   height: 100%;
   pointer-events: none;
 }
+
+/* 행사 실시간 띠: 모바일 입장권의 위조 방지 띠처럼 빛이 지나가고, LIVE 점이 깜박인다 */
+@keyframes event-shine {
+  from {
+    transform: translateX(-150%) skewX(-20deg);
+  }
+  to {
+    transform: translateX(650%) skewX(-20deg);
+  }
+}
+.event-shine {
+  animation: event-shine 3.4s ease-in-out infinite;
+}
+@keyframes event-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+.event-blink {
+  animation: event-blink 1.1s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .event-shine,
+  .event-blink {
+    animation: none;
+  }
+}

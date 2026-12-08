@@ -5,6 +5,7 @@ import { findEvent, type EventSession, type MentorEvent } from "@/content/events
 import { findMentor, type Mentor } from "@/content/mentors";
 import { mentorsReady } from "@/lib/mentoring/store";
 import { eventDate, eventStatus, liveSession } from "../../mentoring/events/format";
+import { EventTicker } from "../EventTicker";
 
 // 행사 당일에는 '지금 진행 중' 순서가 바뀌므로 매번 새로 그린다
 export const dynamic = "force-dynamic";
@@ -88,15 +89,15 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           </div>
         </section>
 
-        {live && (
-          <a href="#timetable" className="mt-8 flex items-center gap-3 rounded-2xl bg-[#3fc8f4] px-5 py-4 text-[15px] font-black text-[#16134d] shadow-[0_12px_40px_-12px_rgba(63,200,244,0.7)]">
-            <span aria-hidden="true" className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#16134d]" />
-            지금 진행 중 · {live.start} {live.title}
-          </a>
-        )}
+        {/* 실시간 띠: 초 단위 시계 + 지금 순서 + 흐르는 행사 정보 */}
+        <EventTicker
+          date={e.date}
+          sessions={e.sessions.map(({ start, end, title }) => ({ start, end, title }))}
+          items={[`${e.title} ${e.subtitle}`, `${eventDate(e.date)} ${e.start}–${e.end}`, `${e.venue.name.replace(/\s*\(.*\)$/, "")} ${e.venue.room}`, e.hosts.join(" × ")]}
+        />
 
         {/* 바로 가기: 화면 위에 붙어 따라온다 */}
-        <nav aria-label="행사 안내 바로 가기" className="sticky top-0 z-30 -mx-5 mt-8 bg-[#16134d]/85 px-5 py-3 backdrop-blur-md md:-mx-8 md:px-8">
+        <nav aria-label="행사 안내 바로 가기" className="sticky top-0 z-30 -mx-5 mt-2 bg-[#16134d]/85 px-5 py-3 backdrop-blur-md md:-mx-8 md:px-8">
           <ul className="flex gap-2 overflow-x-auto">
             {jumps.map((j) => (
               <li key={j.href} className="shrink-0">

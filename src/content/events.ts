@@ -56,6 +56,7 @@ export const events: MentorEvent[] = [
     featuredUntil: "2026-12-16",
     hosts: ["모두의 창업", "한성대학교"],
     program: [
+      { icon: "🎓", label: "연사 특강" },
       { icon: "📝", label: "사업계획서 특강" },
       { icon: "💡", label: "멘토링" },
     ],
