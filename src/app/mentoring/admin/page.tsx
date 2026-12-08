@@ -15,6 +15,8 @@ import { ManagementNav, type ManagementView } from "./ManagementNav";
 import { AdminBody, AdminNavProvider, AdminTabLink } from "./AdminNavigation";
 import { AppShell } from "./AppShell";
 import { AppSettings } from "./AppSettings";
+import { MyCardButton } from "./MyCardButton";
+import { cardPath } from "@/lib/mentoring/card";
 import { calendarUrl } from "./calendar-actions";
 import { pushPublicKey } from "@/lib/mentoring/push";
 import { ProjectsPanel } from "./ProjectsPanel";
@@ -173,9 +175,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         inquiries={newInquiries}
         scheduledMail={mailQueue?.filter((q) => q.status === "scheduled").length ?? 0}
         end={
-          <form action={managementLogout}>
-            <button className="min-h-9 rounded-full border border-ink/15 bg-white px-3.5 text-sm font-bold text-mute hover:text-ink">로그아웃</button>
-          </form>
+          <div className="flex items-center gap-2">
+            <MyCardButton path={cardPath(mentor.slug)} name={mentor.name} />
+            <form action={managementLogout}>
+              <button className="min-h-9 rounded-full border border-ink/15 bg-white px-3.5 text-sm font-bold text-mute hover:text-ink">로그아웃</button>
+            </form>
+          </div>
         }
       />
       {/* 스마트폰: 알림 워커 등록, 홈 화면 아이콘 숫자, '홈 화면에 추가' 안내 */}
