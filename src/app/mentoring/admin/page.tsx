@@ -151,8 +151,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <MyCardButton path={cardPath(mentor.slug)} name={mentor.name} />
       </div>
 
-      {/* 멘토 선택 */}
-      {access.role === "admin" && <nav className="mt-5 flex flex-wrap gap-2" aria-label="관리할 멘토">
+      {/* 멘토 선택: 멘토가 둘 이상일 때만 (한 명이면 제목에 이미 이름이 있다) */}
+      {access.role === "admin" && mentors.length > 1 && <nav className="mt-5 flex flex-wrap gap-2" aria-label="관리할 멘토">
         {mentors.map((x) => {
           const on = x.slug === mentor.slug;
           return (
