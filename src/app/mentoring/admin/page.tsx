@@ -5,7 +5,6 @@ import { siteUrl } from "@/lib/mentoring/site";
 import { getStore, ifMissing } from "@/lib/mentoring/store";
 import { adminEnabled, managementAccess } from "@/lib/mentoring/auth";
 import { todayKST, type MeetingDefaults, hasGroups } from "@/lib/mentoring/config";
-import { managementLogout } from "../auth-actions";
 import { LoginForm } from "./LoginForm";
 import { MeetingDefaultsForm } from "./MeetingDefaultsForm";
 import { MentorLoginForm } from "../MentorLoginForm";
@@ -145,9 +144,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   return (
     <Shell>
-      <h1 className="motion-heading">
-        <span className="title-gradient">{mentor.name} 멘토 관리페이지</span>
-      </h1>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <h1 className="motion-heading">
+          <span className="title-gradient">{mentor.name} 멘토 관리페이지</span>
+        </h1>
+        <MyCardButton path={cardPath(mentor.slug)} name={mentor.name} />
+      </div>
 
       {/* 멘토 선택 */}
       {access.role === "admin" && <nav className="mt-5 flex flex-wrap gap-2" aria-label="관리할 멘토">
@@ -174,14 +176,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         pending={pending.length + openProposals.length + toNotify + followUps.length}
         inquiries={newInquiries}
         scheduledMail={mailQueue?.filter((q) => q.status === "scheduled").length ?? 0}
-        end={
-          <div className="flex items-center gap-2">
-            <MyCardButton path={cardPath(mentor.slug)} name={mentor.name} />
-            <form action={managementLogout}>
-              <button className="min-h-9 rounded-full border border-ink/15 bg-white px-3.5 text-sm font-bold text-mute hover:text-ink">로그아웃</button>
-            </form>
-          </div>
-        }
       />
       {/* 스마트폰: 알림 워커 등록, 홈 화면 아이콘 숫자, '홈 화면에 추가' 안내 */}
       <AppShell mentor={mentor.slug} badge={pending.length + openProposals.length + newInquiries} tip={settingsTab !== "app"} />
