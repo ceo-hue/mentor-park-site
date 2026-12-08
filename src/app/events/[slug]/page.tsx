@@ -54,7 +54,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
       <main className="relative mx-auto max-w-5xl px-5 pb-16 md:px-8">
         {/* 첫 화면: 포스터처럼 큰 제목 + 프로그램 · 일시 · 장소 */}
-        <section className="pt-10 md:grid md:grid-cols-[1fr_15rem] md:items-end md:gap-10 md:pt-14 lg:grid-cols-[1fr_17rem]">
+        <section className="pt-10 md:pt-14">
           <div>
             <Chevrons />
             <h1 className="mt-5 text-[clamp(3.4rem,15vw,7.25rem)] font-black leading-[0.95] tracking-[-0.03em]">
@@ -86,13 +86,6 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               </PosterInfo>
             </dl>
           </div>
-
-          {/* 포스터: 큰 화면에서는 옆에, 휴대폰에서는 아래에 작게 */}
-          <a href={e.poster} target="_blank" rel="noopener" aria-label="행사 포스터 크게 보기 (새 창)" className="group mt-8 flex items-center gap-4 rounded-2xl bg-white/[0.06] p-3 ring-1 ring-white/10 md:mt-0 md:block md:bg-transparent md:p-0 md:ring-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={e.poster} alt={`${e.title} 행사 포스터`} width={874} height={1240} className="w-20 rounded-lg shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/15 transition-transform group-hover:-translate-y-0.5 md:w-full md:rounded-2xl" />
-            <span className={`text-sm font-bold ${CYAN} md:mt-3 md:block md:text-center`}>포스터 크게 보기 ↗</span>
-          </a>
         </section>
 
         {live && (
@@ -117,11 +110,18 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
         {/* 시간표: 포스터의 표처럼 단계 · 시각 · 순서 */}
         <Section id="timetable" en="TIMETABLE" ko="시간표" aside={e.timetable && <a href={e.timetable} target="_blank" rel="noopener" className={`text-[13px] font-bold ${CYAN} hover:underline`}>시간표 원본 ↗</a>}>
-          <ol className="overflow-hidden rounded-3xl bg-white/[0.05] ring-1 ring-white/10">
-            {e.sessions.map((s, i) => (
-              <SessionRow key={s.start} s={s} live={live?.start === s.start} first={i === 0} />
-            ))}
-          </ol>
+          {/* 인쇄용 시간표처럼: 가로 포스터를 머리로 두고 바로 아래에 순서를 잇는다 */}
+          <div className="overflow-hidden rounded-3xl bg-white/[0.05] ring-1 ring-white/10">
+            {e.wide && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={e.wide} alt={`${e.title} ${e.subtitle} · ${eventDate(e.date)} · ${e.venue.name}`} width={2000} height={400} className="block w-full border-b border-white/10" />
+            )}
+            <ol>
+              {e.sessions.map((s, i) => (
+                <SessionRow key={s.start} s={s} live={live?.start === s.start} first={i === 0} />
+              ))}
+            </ol>
+          </div>
         </Section>
 
         {speakers.length > 0 && (

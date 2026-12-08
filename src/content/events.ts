@@ -28,6 +28,8 @@ export type MentorEvent = {
   start: string;
   end: string;
   poster: string;
+  /** 가로 포스터 (첫 화면과 시간표 사이 띠) */
+  wide?: string;
   timetable?: string;
   /** 멘토 목록 맨 위에 행사 안내를 띄우는 마지막 날 (YYYY-MM-DD) */
   featuredUntil: string;
@@ -49,6 +51,7 @@ export const events: MentorEvent[] = [
     start: "10:00",
     end: "17:30",
     poster: "/events/restartup-hansung/poster.jpg",
+    wide: "/events/restartup-hansung/wide.jpg",
     timetable: "/events/restartup-hansung/timetable.jpg",
     featuredUntil: "2026-12-16",
     hosts: ["모두의 창업", "한성대학교"],
@@ -58,7 +61,7 @@ export const events: MentorEvent[] = [
       { icon: "💡", label: "멘토링" },
     ],
     speakers: ["jin-seonhee", "oh-hyunju"],
-    mentors: ["kim-sunok", "kim-minhun", "kim-inbae", "kim-jeongdae", "kim-hyunhoe", "park-gitaek", "choi-bora"],
+    mentors: ["oh-hyunju", "kim-sunok", "kim-minhun", "kim-inbae", "kim-jeongdae", "kim-hyunhoe", "park-gitaek", "choi-bora"],
     sessions: [
       { start: "09:30", end: "10:00", title: "현장 등록", detail: "명찰과 웰컴푸드" },
       { start: "10:00", end: "10:15", title: "오프닝", detail: "행사 소개, 아이스브레이킹, 럭키드로우", stage: "RE" },
