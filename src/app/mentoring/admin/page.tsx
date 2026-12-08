@@ -13,6 +13,9 @@ import { AvailabilityCalendar } from "./AvailabilityCalendar";
 import type { PersonalEvent } from "@/lib/mentoring/personal";
 import { ManagementNav, type ManagementView } from "./ManagementNav";
 import { AdminBody, AdminNavProvider, AdminTabLink } from "./AdminNavigation";
+import { AppShell } from "./AppShell";
+import { AppSettings } from "./AppSettings";
+import { pushPublicKey } from "@/lib/mentoring/push";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { MentoringInquiries } from "./MentoringInquiries";
 import { ContactsPanel } from "./ContactsPanel";
@@ -35,7 +38,14 @@ import { DocumentLibrary } from "./DocumentLibrary";
 export const dynamic = "force-dynamic";
 // 고객 메일은 한 번에 여러 통을 보내므로 시간을 넉넉히 준다
 export const maxDuration = 60;
-export const metadata: Metadata = { title: "멘토링 관리 | 온에어플래닛", robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: "멘토링 관리 | 온에어플래닛",
+  robots: { index: false, follow: false },
+  // 스마트폰 '홈 화면에 추가'로 앱처럼 쓴다 (관리 화면에서만)
+  manifest: "/mentoring/app/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "멘토링 관리", statusBarStyle: "default" },
+  icons: { icon: "/icon.png", apple: "/mentoring/app/apple-touch-icon.png" },
+};
 
 function Shell({ children }: { children: React.ReactNode }) {
   return <main className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 md:px-8">{children}</main>;
@@ -167,6 +177,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </form>
         }
       />
+      {/* 스마트폰: 알림 워커 등록, 홈 화면 아이콘 숫자, '홈 화면에 추가' 안내 */}
+      <AppShell mentor={mentor.slug} badge={pending.length + openProposals.length + newInquiries} tip={settingsTab !== "app"} />
       <AdminBody className="mt-5 sm:mt-6">
         <AvailabilityCalendar
           key={`availability-${mentor.slug}`}
@@ -209,6 +221,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} active={settingsTab}>
             {settingsTab === "meeting" && <MeetingSettings mentor={mentor.slug} defaults={defaults} documents={documents} />}
             {settingsTab === "mail" && <MailGallery samples={samples} />}
+            {settingsTab === "app" && <AppSettings mentor={mentor.slug} publicKey={pushPublicKey()} />}
             {settingsTab === "profile" && <ProfileEditor
                 key={`profile-${mentor.slug}`}
                 mentor={mentor.slug}
@@ -232,6 +245,7 @@ const SETTINGS_TABS = [
   ["meeting", "기본 진행 정보"],
   ["mail", "메일 견본"],
   ["profile", "프로필 관리"],
+  ["app", "앱·알림"],
 ] as const;
 type SettingsTab = (typeof SETTINGS_TABS)[number][0];
 const isSettingsTab = (x: string | undefined): x is SettingsTab => SETTINGS_TABS.some(([id]) => id === x);
@@ -239,7 +253,7 @@ const isSettingsTab = (x: string | undefined): x is SettingsTab => SETTINGS_TABS
 function SettingsPanel({ mentor, active, children }: { mentor: string; active: SettingsTab; children: ReactNode }) {
   return (
     <section aria-label="멘토링 설정">
-      <nav aria-label="설정 메뉴" className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap">
+      <nav aria-label="설정 메뉴" className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
         {SETTINGS_TABS.map(([id, label]) => (
             <AdminTabLink
               key={id}

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { canPreviewMaterial, MAX_PARTICIPANT_FILE_BYTES, PARTICIPANT_FILE_ACCEPT, type ParticipantMaterial } from "@/lib/mentoring/participants";
 import { saveParticipantNote, updateParticipantVisibility } from "./participant-actions";
+import { CameraButton } from "./CameraButton";
 
 const secondary = "inline-flex min-h-9 items-center rounded-lg border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink disabled:opacity-60";
 const primary = "inline-flex min-h-9 items-center rounded-lg bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60";
@@ -17,6 +18,7 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
   const [saved, setSaved] = useState(note);
   const [noteNotice, setNoteNotice] = useState<Notice>({});
   const [fileNotice, setFileNotice] = useState<Notice>({});
+  const fileInput = useRef<HTMLInputElement>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [preview, setPreview] = useState<ParticipantMaterial | null>(null);
   const [noteBusy, startNote] = useTransition();
@@ -91,7 +93,19 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
       <section aria-label="첨부 자료" className="min-w-0 rounded-2xl border border-ink/10 p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-black">첨부 자료</h4><button type="button" className={secondary} aria-expanded={uploadOpen} onClick={() => setUploadOpen(!uploadOpen)} disabled={fileBusy}>{uploadOpen ? "자료 추가 닫기" : "자료 추가"}</button></div>
         {uploadOpen && <form onSubmit={uploadFile} className="mt-3 space-y-2.5 rounded-xl bg-sky-0 p-3">
-          <label className="block text-xs font-bold">파일 선택<input className={`${input} text-sm`} type="file" name="document" accept={PARTICIPANT_FILE_ACCEPT} required /></label>
+          <label className="block text-xs font-bold">파일 선택<input ref={fileInput} className={`${input} text-sm`} type="file" name="document" accept={PARTICIPANT_FILE_ACCEPT} required /></label>
+          <CameraButton
+            label="찍어서 넣기"
+            disabled={fileBusy}
+            className={secondary}
+            onPhoto={(file) => {
+              // 찍은 사진을 위 '파일 선택' 칸에 넣는다 (공유 범위를 고른 뒤 '자료 올리기')
+              const box = new DataTransfer();
+              box.items.add(file);
+              if (fileInput.current) fileInput.current.files = box.files;
+              setFileNotice({});
+            }}
+          />
           <p className="text-xs text-mute">PDF, 한글, 워드, 파워포인트, 엑셀, PNG, JPG · 파일당 4MB</p>
           <label className="block text-xs font-bold">공유 범위<select name="visibility" className={input}><option value="private">멘토만 보기</option><option value="shared">해당 멘티와 공유</option></select></label>
           <button className={primary} type="submit" disabled={fileBusy}>{fileBusy ? "저장 중…" : "자료 올리기"}</button>

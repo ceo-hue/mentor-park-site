@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { ProfileData, ProfileRecord } from "@/lib/mentoring/profileData";
 import { resetMentorProfile, saveMentorPhoto, saveMentorProfile, type ProfileResult } from "./profile-actions";
 import { Pill, SectionLabel, T, Tag } from "../ui";
+import { CameraButton } from "./CameraButton";
 
 /**
  * 관리 화면 '프로필' 탭: 멘토 프로필 페이지·메일·제안서에 보이는 내용을 직접 고친다.
@@ -227,6 +228,7 @@ export function ProfileEditor({
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { uploadPhoto(e.target.files?.[0]); e.target.value = ""; }} />
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={() => fileRef.current?.click()} disabled={pending || !tableReady} className={SMALL_BTN}>사진 바꾸기</button>
+            <CameraButton label="사진 찍기" facing="user" onPhoto={uploadPhoto} disabled={pending || !tableReady} className={SMALL_BTN} />
             {customPhoto && <button type="button" onClick={resetPhoto} disabled={pending} className={SMALL_BTN}>처음 사진으로</button>}
           </div>
           <p className={`mt-2 ${T.caption} text-mute`}>세로 3:4로 맞춰 줄여서 저장합니다. 올리면 바로 바뀝니다.</p>

@@ -2,6 +2,8 @@
 
 import { siteUrl } from "@/lib/mentoring/site";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { pushToMentor } from "@/lib/mentoring/push";
 import { defaultMentor, findMentor } from "@/content/mentors";
 import { canManageMentor } from "@/lib/mentoring/auth";
 import {
@@ -64,6 +66,14 @@ async function saveInquiry(mentor: string, kind: InquiryKind, contact: Exclude<R
   if (created && mailEnabled()) {
     const adminUrl = `${await siteUrl()}/mentoring/admin?tab=inquiries&mentor=${encodeURIComponent(mentor)}`;
     await Promise.allSettled([mailNewInquiry(inquiry, adminUrl), mailInquiryReceived(inquiry)]);
+  }
+  if (created) {
+    after(() => pushToMentor(mentor, {
+      title: kind === "project" ? "새 프로젝트 문의" : "새 멘토링 요청",
+      body: `${contact.name}${contact.organization ? ` (${contact.organization})` : ""} · ${contact.message.replace(/\s+/g, " ").slice(0, 80)}`,
+      url: `/mentoring/admin?mentor=${encodeURIComponent(mentor)}&tab=inquiries`,
+      tag: `inquiry-${contact.id}`,
+    }));
   }
   revalidatePath("/mentoring/admin");
   return { ok: true };

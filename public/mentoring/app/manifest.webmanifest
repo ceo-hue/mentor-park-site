@@ -1,0 +1,17 @@
+{
+  "id": "/mentoring/admin",
+  "name": "온에어플래닛 멘토링 관리",
+  "short_name": "멘토링 관리",
+  "description": "멘토링 일정·프로젝트·고객을 관리하고 새 신청 알림을 받습니다.",
+  "lang": "ko",
+  "start_url": "/mentoring/admin",
+  "scope": "/mentoring/",
+  "display": "standalone",
+  "background_color": "#eef3ff",
+  "theme_color": "#eef3ff",
+  "icons": [
+    { "src": "/mentoring/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/mentoring/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/mentoring/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

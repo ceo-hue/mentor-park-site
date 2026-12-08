@@ -14,6 +14,9 @@ import type { CompanyProfile } from "../company";
 /** 저장된 멘토 프로필: data 가 null 이면 코드 기본값, photo_at 이 있으면 올린 사진이 있다 */
 export type StoredProfile = { mentor: string; data: ProfileData | null; photo_at: string | null; updated_at: string };
 
+/** 스마트폰 알림을 받을 기기 (브라우저가 준 구독 정보) */
+export type PushSubscriptionRow = { mentor: string; endpoint: string; p256dh: string; auth: string; device: string; created_at: string };
+
 /** 저장소 공통: 저장소 모양(Store), 오류, 공용 도우미 */
 
 export class SlotTakenError extends Error {}
@@ -124,6 +127,11 @@ export type Store = {
   getProfilePhoto(mentor: string): Promise<string | null>;
   /** null 이면 기본 사진으로 되돌린다 */
   saveProfilePhoto(mentor: string, photo: string | null): Promise<void>;
+  /** 스마트폰 알림을 켠 기기 (표가 아직 없으면 오류 → ifMissing) */
+  listPushSubscriptions(mentor: string): Promise<PushSubscriptionRow[]>;
+  /** 같은 멘토·기기면 새 값으로 바꾼다 */
+  savePushSubscription(input: Omit<PushSubscriptionRow, "created_at">): Promise<void>;
+  deletePushSubscription(mentor: string, endpoint: string): Promise<void>;
   /** 기업 화면: 기업이 직접 적은 기업 정보 (이메일당 한 줄) */
   getCompany(email: string): Promise<CompanyProfile | null>;
   saveCompany(company: CompanyProfile): Promise<void>;

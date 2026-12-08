@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import QRCode from "qrcode";
 
 type Props = {
@@ -22,11 +22,21 @@ async function makeKit(path: string) {
   return { url, qr };
 }
 
+/** 스마트폰 공유 창(카카오톡·문자 등)을 쓸 수 있는지. 서버에서는 false */
+const useCanShare = () => useSyncExternalStore(() => () => {}, () => typeof navigator.share === "function", () => false);
+
+/** QR 이미지(data: 주소)를 공유할 파일로 */
+async function qrFile(dataUrl: string, name: string) {
+  const blob = await (await fetch(dataUrl)).blob();
+  return new File([blob], name, { type: "image/png" });
+}
+
 /** 멘토 관리: 시트 링크·QR·안내 문구를 만들어 메일에 붙여 쓰게 한다 */
 export function ShareKit({ path, title, mentorName, sessions, fileName, embedded = false }: Props & { embedded?: boolean }) {
   const [kit, setKit] = useState<{ url: string; qr: string } | null>(null);
   const [copied, setCopied] = useState<"" | "link" | "text">("");
   const [error, setError] = useState("");
+  const canShare = useCanShare();
 
   async function generate() {
     setError("");
@@ -60,6 +70,22 @@ export function ShareKit({ path, title, mentorName, sessions, fileName, embedded
       ].join("\n")
     : "";
 
+  /** 스마트폰 공유 창: 안내 문구 + 링크, 되면 QR 이미지도 함께 */
+  async function share() {
+    if (!kit) return;
+    setError("");
+    // 링크는 url로 따로 붙고, 비밀번호 자리(직접 채우는 칸)는 공유 문구에서 뺀다 (비밀번호는 따로 알려 주세요)
+    const text = invite.split("\n").filter((line) => !line.startsWith("- 신청 링크:") && !line.startsWith("- 비밀번호:")).join("\n");
+    try {
+      const file = await qrFile(kit.qr, `onairplanet-${fileName}-qr.png`).catch(() => null);
+      const withFile = file && navigator.canShare?.({ files: [file] }) ? { files: [file] } : {};
+      await navigator.share({ title: `${title} 신청 안내`, text, url: kit.url, ...withFile });
+    } catch (e) {
+      // 사용자가 공유 창을 닫은 것은 오류가 아니다
+      if ((e as Error).name !== "AbortError") setError("공유하지 못했습니다. '링크 복사'를 써 주세요.");
+    }
+  }
+
   async function copy(text: string, what: "link" | "text") {
     try {
       await navigator.clipboard.writeText(text);
@@ -88,9 +114,16 @@ export function ShareKit({ path, title, mentorName, sessions, fileName, embedded
       <div className="text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={kit.qr} alt={`${title} 신청 페이지 QR 코드`} width={160} height={160} className="mx-auto size-40 rounded-xl border border-ink/10" />
-        <a href={kit.qr} download={`onairplanet-${fileName}-qr.png`} className="mt-2 inline-flex min-h-9 items-center rounded-full bg-planet-ink px-4 text-xs font-bold text-white hover:brightness-110">
-          QR 이미지 저장
-        </a>
+        <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+          {canShare && (
+            <button type="button" onClick={share} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-planet-ink px-4 text-xs font-bold text-white hover:brightness-110">
+              <span aria-hidden="true">↗</span> 공유하기
+            </button>
+          )}
+          <a href={kit.qr} download={`onairplanet-${fileName}-qr.png`} className={canShare ? "inline-flex min-h-9 items-center rounded-full border border-planet-ink/40 bg-white px-4 text-xs font-bold text-planet-ink hover:border-planet-ink" : "inline-flex min-h-9 items-center rounded-full bg-planet-ink px-4 text-xs font-bold text-white hover:brightness-110"}>
+            QR 이미지 저장
+          </a>
+        </div>
       </div>
       <div className="min-w-0 space-y-3">
         <div>

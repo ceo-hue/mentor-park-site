@@ -141,6 +141,13 @@ export function supabaseStore(url: string, key: string): Store {
     async deleteDeal(mentor, id) {
       await req(`/mentor_deals?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
     },
+    listPushSubscriptions: (mentor) => req(`/mentor_push_subscriptions?select=*${m(mentor)}`),
+    async savePushSubscription(input) {
+      await req("/mentor_push_subscriptions", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify(input) });
+    },
+    async deletePushSubscription(mentor, endpoint) {
+      await req(`/mentor_push_subscriptions?endpoint=eq.${encodeURIComponent(endpoint)}${m(mentor)}`, { method: "DELETE" });
+    },
     listPersonalEvents: (mentor) => req(`/mentor_personal_events?select=*${m(mentor)}&order=date.asc,start_time.asc`),
     async savePersonalEvent(input) {
       const { id, mentor, ...patch } = input;

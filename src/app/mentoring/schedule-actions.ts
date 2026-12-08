@@ -2,8 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { pushToMentor } from "@/lib/mentoring/push";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
-import { allowsMeetingMode, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, MAX_PROPOSAL_OPTIONS, teamKey, type ProposalOption } from "@/lib/mentoring/config";
+import { allowsMeetingMode, dateLabel, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, MAX_PROPOSAL_OPTIONS, teamKey, type ProposalOption } from "@/lib/mentoring/config";
 import { mailDecision, mailNewProposal, mailNewRequest, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
 import { accessKey, checkSchedulePassword, hasScheduleAccess, setScheduleAccessCookie } from "@/lib/mentoring/access";
 import { findMentor } from "@/content/mentors";
@@ -95,6 +97,13 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
     mailReceived(booking, `${base}/mentoring/request/${booking.token}`, project),
   ]);
   await logMail(store, booking, received, "received");
+  // 멘토 스마트폰 알림 (응답을 늦추지 않게 뒤에서)
+  after(() => pushToMentor(mentor.slug, {
+    title: `새 멘토링 신청 · ${dateLabel(booking.date)} ${booking.hour}시`,
+    body: `${booking.name}${booking.org ? ` (${booking.org})` : ""}${project ? ` · ${project.name}` : ""}`,
+    url: `/mentoring/admin?mentor=${mentor.slug}&booking=${booking.id}`,
+    tag: `booking-${booking.id}`,
+  }));
   revalidatePath("/mentoring/schedule");
   revalidatePath("/mentoring/mentors/[slug]", "page");
   redirect(`/mentoring/request/${booking.token}`);
@@ -153,6 +162,12 @@ export async function requestProposal(_prev: FormState, form: FormData): Promise
     mailNewProposal(proposal, `${base}/mentoring/admin?mentor=${mentor.slug}&proposal=${proposal.id}`),
     mailProposalReceived(proposal, `${base}/mentoring/request/${proposal.token}`, project),
   ]);
+  after(() => pushToMentor(mentor.slug, {
+    title: `새 시간 제안 · 후보 ${proposal.options.length}개`,
+    body: `${proposal.name}${proposal.org ? ` (${proposal.org})` : ""} · ${proposal.options.map((o) => `${dateLabel(o.date)} ${o.hour}시`).join(", ")}`,
+    url: `/mentoring/admin?mentor=${mentor.slug}&proposal=${proposal.id}`,
+    tag: `proposal-${proposal.id}`,
+  }));
   revalidatePath("/mentoring/admin");
   redirect(`/mentoring/request/${proposal.token}`);
 }

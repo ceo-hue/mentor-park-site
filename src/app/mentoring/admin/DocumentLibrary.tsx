@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DOCUMENT_ACCEPT, fileSize, MAX_DOCUMENT_BYTES, MAX_DOCUMENTS, type MentorDocument } from "@/lib/mentoring/documents";
+import { CameraButton } from "./CameraButton";
 
 const btn = "inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-3.5 text-xs font-bold hover:border-planet-ink disabled:opacity-50";
 
@@ -15,7 +16,7 @@ export function DocumentLibrary({ mentor, documents }: { mentor: string; documen
   const router = useRouter();
   const base = `/mentoring/admin/documents/${mentor}`;
 
-  async function upload(files: FileList | null) {
+  async function upload(files: FileList | File[] | null) {
     if (!files?.length) return;
     setMessage({});
     const added: MentorDocument[] = [];
@@ -68,6 +69,7 @@ export function DocumentLibrary({ mentor, documents }: { mentor: string; documen
             <input ref={input} type="file" multiple accept={DOCUMENT_ACCEPT} className="sr-only" disabled={Boolean(busy) || list.length >= MAX_DOCUMENTS} onChange={(e) => upload(e.target.files)} />
           </label>
         )}
+        {documents !== null && <CameraButton label="찍어서 올리기" onPhoto={(file) => upload([file])} disabled={Boolean(busy) || list.length >= MAX_DOCUMENTS} className={btn} />}
       </div>
       <p className="mt-1 text-sm text-mute">
         기관·기업이 자료를 요청할 때 보낼 서류(회사 소개서, 멘토 이력서, 사업자등록증 등)를 미리 올려 두세요. 고객관리 탭 &lsquo;고객에게 보내기 → 서류&rsquo;에서 골라 메일에 첨부하고, 멘토 프로필 링크가 함께 붙습니다.

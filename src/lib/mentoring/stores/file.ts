@@ -12,11 +12,11 @@ import type { PmfMember, PmfRequest } from "../pmf";
 import { DEFAULT_MAIL_SETTINGS, type MailSettings, type QueuedMail } from "../mailQueue";
 import type { ProfileData } from "../profileData";
 import type { CompanyProfile } from "../company";
-import { SlotTakenError, SlotChangedError, GroupSignupError, type Avail, type Store, SEED_MENTOR, newToken, active, newProjectId } from "./shared";
+import { SlotTakenError, SlotChangedError, GroupSignupError, type Avail, type Store, type PushSubscriptionRow, SEED_MENTOR, newToken, active, newProjectId } from "./shared";
 
 /** 개발용 임시 저장소: .data/mentoring.json */
 
-type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; personalEvents?: PersonalEvent[]; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }>; companies?: Record<string, CompanyProfile> };
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; personalEvents?: PersonalEvent[]; pushSubscriptions?: PushSubscriptionRow[]; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }>; companies?: Record<string, CompanyProfile> };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
@@ -288,6 +288,24 @@ export function fileStore(): Store {
       return withFileWrite(FILE, async () => {
         const data = readFile();
         data.deals = (data.deals ?? []).filter((d) => !(d.mentor === mentor && d.id === id));
+        await writeFile(data);
+      });
+    },
+    async listPushSubscriptions(mentor) {
+      return (readFile().pushSubscriptions ?? []).filter((x) => x.mentor === mentor);
+    },
+    savePushSubscription(input) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const list = (data.pushSubscriptions ??= []).filter((x) => !(x.mentor === input.mentor && x.endpoint === input.endpoint));
+        data.pushSubscriptions = [...list, { ...input, created_at: new Date().toISOString() }];
+        await writeFile(data);
+      });
+    },
+    deletePushSubscription(mentor, endpoint) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        data.pushSubscriptions = (data.pushSubscriptions ?? []).filter((x) => !(x.mentor === mentor && x.endpoint === endpoint));
         await writeFile(data);
       });
     },

@@ -3,6 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { addGroupMember, cancelGroupSignup, moveGroupSignup } from "../group-actions";
 import type { FormState } from "@/lib/mentoring/form";
+import { dialable } from "./PhoneLinks";
 
 export type BoardMember = { id: string; name: string; company: string; item: string; email: string; phone: string; mailed: boolean };
 export type BoardGroup = { id: string; name: string; capacity: number; when: string; place: string; note: string; mentors: string[]; members: BoardMember[] };
@@ -125,7 +126,7 @@ function MemberRow({ projectId, member, others }: { projectId: string; member: B
           {(member.company || member.item) && <span className="text-xs text-mute"> · {[member.company, member.item].filter(Boolean).join(" · ")}</span>}
           <span className="block truncate text-[11px] text-mute">
             {member.email}
-            {member.phone ? ` · ${member.phone}` : ""}
+            {member.phone ? <> · <a href={`tel:${dialable(member.phone)}`} className="font-semibold text-planet-ink">{member.phone}</a></> : ""}
             {member.mailed ? " · ✉ 확정 메일" : ""}
           </span>
         </span>

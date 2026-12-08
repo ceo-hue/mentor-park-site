@@ -11,6 +11,7 @@ import { ContactHidden as Hidden, FollowUpBox, followTone } from "./ContactBits"
 import { DealBoard, type DealDraft, type ProjectLite } from "./DealBoard";
 import type { Offer } from "@/lib/mentoring/offer";
 import type { MentorDocument } from "@/lib/mentoring/documents";
+import { PhoneLinks } from "./PhoneLinks";
 
 /** 고객 카드를 한 번에 그리는 수 */
 const PAGE = 60;
@@ -339,7 +340,7 @@ function ContactDetail({ mentor, c, today, onNewDeal, onOpenDeal }: { mentor: st
                 {c.oldEmails.length > 0 && <span className="mt-0.5 block text-xs text-mute wrap-anywhere">예전 주소: {c.oldEmails.join(", ")}</span>}
               </Row>
               <Row label="휴대폰">
-                {c.phone ? <a href={`tel:${c.phone.replace(/[^+\d]/g, "")}`} className="font-bold text-planet-ink">{c.phone}</a> : <span className="text-mute">미등록</span>}
+                {c.phone ? <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><b>{c.phone}</b><PhoneLinks phone={c.phone} name={c.person || c.org} /></span> : <span className="text-mute">미등록</span>}
               </Row>
               {c.extension && <Row label="내선번호"><a href={`tel:${c.extension.replace(/[^+\d]/g, "")}`} className="font-bold text-planet-ink">{c.extension}</a></Row>}
               {c.address && <Row label="주소">{c.address}</Row>}

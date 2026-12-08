@@ -8,6 +8,7 @@ import { loadParticipantWorkspace, sendParticipantNotice } from "./participant-a
 import { ParticipantPreparation } from "./ParticipantPreparation";
 import { PendingButton } from "./PendingButton";
 import { ScheduleFields, ScheduleToggle, sendButtonLabel } from "./SendTiming";
+import { PhoneLinks } from "./PhoneLinks";
 
 type CardProject = Pick<Project, "id" | "name" | "sessions" | "status">;
 const outline = "inline-flex min-h-10 items-center justify-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink disabled:opacity-60";
@@ -154,6 +155,7 @@ function ParticipantInfoForm({ projectId, person, onGone }: { projectId: string;
           </label>
         ))}
       </div>
+      {person.phone && <PhoneLinks phone={person.phone} name={person.name} className="mt-2" />}
       {booked && <p className="mt-2 text-[11px] text-mute">신청한 참가자라 이메일은 바꿀 수 없고 명단에서 뺄 수도 없습니다 (회차 기록이 이메일로 이어집니다).</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="submit" disabled={pending} className={primary}>{pending ? "저장 중…" : "정보 저장"}</button>

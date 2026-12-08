@@ -1,6 +1,8 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
+import { after } from "next/server";
+import { pushToMentor } from "@/lib/mentoring/push";
 import { findMentor } from "@/content/mentors";
 import { accessKey, hasScheduleAccess } from "@/lib/mentoring/access";
 import { managementAccess } from "@/lib/mentoring/auth";
@@ -270,6 +272,14 @@ export async function joinGroups(_prev: GroupSignupState, form: FormData): Promi
   const mailed = joined.length ? await sendJoinedMail(store, project, input.name, input.email, joined) : false;
   revalidateMentoring();
   const names = joined.map((s) => project.groups!.find((g) => g.id === s.group_id)?.name ?? "");
+  if (joined.length) {
+    after(() => pushToMentor(mentor.slug, {
+      title: `새 그룹 신청 · ${project.name}`,
+      body: `${input.name}${input.company ? ` (${input.company})` : ""} · ${names.join(", ")}`,
+      url: `/mentoring/admin?mentor=${mentor.slug}&tab=projects`,
+      tag: `group-${project.id}`,
+    }));
+  }
   return problem ? { error: problem, joined: names, mailed } : { joined: names, mailed };
 }
 
