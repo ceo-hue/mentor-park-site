@@ -132,6 +132,10 @@ export type Store = {
   /** 같은 멘토·기기면 새 값으로 바꾼다 */
   savePushSubscription(input: Omit<PushSubscriptionRow, "created_at">): Promise<void>;
   deletePushSubscription(mentor: string, endpoint: string): Promise<void>;
+  /** 캘린더 구독 주소의 비밀 열쇠 (끄면 null) */
+  getCalendarKey(mentor: string): Promise<string | null>;
+  /** 열쇠를 새로 두거나 (null이면) 지운다. 바꾸면 예전 주소는 더 열리지 않는다 */
+  setCalendarKey(mentor: string, key: string | null): Promise<void>;
   /** 기업 화면: 기업이 직접 적은 기업 정보 (이메일당 한 줄) */
   getCompany(email: string): Promise<CompanyProfile | null>;
   saveCompany(company: CompanyProfile): Promise<void>;

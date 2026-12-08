@@ -4,11 +4,13 @@ import { useEffect, useState, useSyncExternalStore, useTransition } from "react"
 import QRCode from "qrcode";
 import { currentSubscription, deviceLabel, deviceSnapshot, install, keyBytes, registerWorker, serverDevice, subscribeDevice, SW_SCOPE } from "./appDevice";
 import { pushStatus, subscribePush, testPush, unsubscribePush } from "./push-actions";
+import { CalendarSettings } from "./CalendarSettings";
 
 /**
- * 설정 → 앱·알림
+ * 설정 → 앱·알림·캘린더
  * 1. 홈 화면 앱: 안드로이드는 '앱 설치' 버튼, 아이폰은 사파리 '홈 화면에 추가' 순서 안내, PC는 휴대폰으로 열 QR
  * 2. 새 신청 알림: 이 기기에서 켜기·끄기·시험 알림
+ * 3. 캘린더 연동: 멘토 일정을 아이폰·구글 캘린더가 구독하는 주소
  */
 
 const primary = "inline-flex min-h-10 items-center justify-center rounded-full bg-planet-ink px-4 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60";
@@ -16,7 +18,7 @@ const outline = "inline-flex min-h-10 items-center justify-center rounded-full b
 
 type Push = { state: "loading" | "off" | "on" | "denied"; endpoint: string; devices: number };
 
-export function AppSettings({ mentor, publicKey }: { mentor: string; publicKey: string }) {
+export function AppSettings({ mentor, publicKey, calendarUrl }: { mentor: string; publicKey: string; calendarUrl: string }) {
   const device = useSyncExternalStore(subscribeDevice, deviceSnapshot, serverDevice);
   const [push, setPush] = useState<Push>({ state: "loading", endpoint: "", devices: 0 });
   const [message, setMessage] = useState<{ ok?: string; error?: string }>({});
@@ -169,6 +171,9 @@ export function AppSettings({ mentor, publicKey }: { mentor: string; publicKey: 
           {message.error && <p role="alert" className="text-sm font-semibold text-[#b33d3d]">{message.error}</p>}
         </div>
       </section>
+
+      {/* 3. 캘린더 연동 */}
+      <CalendarSettings mentor={mentor} initialUrl={calendarUrl} />
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { ManagementNav, type ManagementView } from "./ManagementNav";
 import { AdminBody, AdminNavProvider, AdminTabLink } from "./AdminNavigation";
 import { AppShell } from "./AppShell";
 import { AppSettings } from "./AppSettings";
+import { calendarUrl } from "./calendar-actions";
 import { pushPublicKey } from "@/lib/mentoring/push";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { MentoringInquiries } from "./MentoringInquiries";
@@ -221,7 +222,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <SettingsPanel key={`settings-${mentor.slug}`} mentor={mentor.slug} active={settingsTab}>
             {settingsTab === "meeting" && <MeetingSettings mentor={mentor.slug} defaults={defaults} documents={documents} />}
             {settingsTab === "mail" && <MailGallery samples={samples} />}
-            {settingsTab === "app" && <AppSettings mentor={mentor.slug} publicKey={pushPublicKey()} />}
+            {settingsTab === "app" && <AppSettings mentor={mentor.slug} publicKey={pushPublicKey()} calendarUrl={await calendarUrl(mentor.slug)} />}
             {settingsTab === "profile" && <ProfileEditor
                 key={`profile-${mentor.slug}`}
                 mentor={mentor.slug}
@@ -245,7 +246,7 @@ const SETTINGS_TABS = [
   ["meeting", "기본 진행 정보"],
   ["mail", "메일 견본"],
   ["profile", "프로필 관리"],
-  ["app", "앱·알림"],
+  ["app", "앱·알림·캘린더"],
 ] as const;
 type SettingsTab = (typeof SETTINGS_TABS)[number][0];
 const isSettingsTab = (x: string | undefined): x is SettingsTab => SETTINGS_TABS.some(([id]) => id === x);

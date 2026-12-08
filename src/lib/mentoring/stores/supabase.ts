@@ -148,6 +148,17 @@ export function supabaseStore(url: string, key: string): Store {
     async deletePushSubscription(mentor, endpoint) {
       await req(`/mentor_push_subscriptions?endpoint=eq.${encodeURIComponent(endpoint)}${m(mentor)}`, { method: "DELETE" });
     },
+    async getCalendarKey(mentor) {
+      const rows = await req(`/mentor_calendar_feeds?select=key${m(mentor)}&limit=1`);
+      return rows?.[0]?.key ?? null;
+    },
+    async setCalendarKey(mentor, key) {
+      if (!key) {
+        await req(`/mentor_calendar_feeds?${m(mentor).slice(1)}`, { method: "DELETE" });
+        return;
+      }
+      await req("/mentor_calendar_feeds", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ mentor, key, created_at: new Date().toISOString() }) });
+    },
     listPersonalEvents: (mentor) => req(`/mentor_personal_events?select=*${m(mentor)}&order=date.asc,start_time.asc`),
     async savePersonalEvent(input) {
       const { id, mentor, ...patch } = input;
