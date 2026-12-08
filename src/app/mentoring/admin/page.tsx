@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { after } from "next/server";
 import { siteUrl } from "@/lib/mentoring/site";
@@ -13,6 +12,7 @@ import { MentorLoginForm } from "../MentorLoginForm";
 import { AvailabilityCalendar } from "./AvailabilityCalendar";
 import type { PersonalEvent } from "@/lib/mentoring/personal";
 import { ManagementNav, type ManagementView } from "./ManagementNav";
+import { AdminBody, AdminNavProvider, AdminTabLink } from "./AdminNavigation";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { MentoringInquiries } from "./MentoringInquiries";
 import { ContactsPanel } from "./ContactsPanel";
@@ -154,6 +154,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         })}
       </nav>}
 
+      <AdminNavProvider here={settingsTab ? `settings:${settingsTab}` : view}>
       <ManagementNav
         view={view}
         mentor={mentor.slug}
@@ -166,7 +167,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </form>
         }
       />
-      <div className="mt-5 sm:mt-6">
+      <AdminBody className="mt-5 sm:mt-6">
         <AvailabilityCalendar
           key={`availability-${mentor.slug}`}
           visible={view === "schedule"}
@@ -220,7 +221,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               />}
           </SettingsPanel>
         )}
-      </div>
+      </AdminBody>
+      </AdminNavProvider>
     </Shell>
   );
 }
@@ -238,20 +240,18 @@ function SettingsPanel({ mentor, active, children }: { mentor: string; active: S
   return (
     <section aria-label="멘토링 설정">
       <nav aria-label="설정 메뉴" className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap">
-        {SETTINGS_TABS.map(([id, label]) => {
-          const on = id === active;
-          return (
-            <Link
+        {SETTINGS_TABS.map(([id, label]) => (
+            <AdminTabLink
               key={id}
+              to={`settings:${id}`}
               href={`/mentoring/admin?mentor=${mentor}&tab=settings&sub=${id}`}
-              scroll={false}
-              aria-current={on ? "page" : undefined}
-              className={`inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full px-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${on ? "bg-planet-ink text-white" : "border border-ink/15 bg-white text-mute hover:border-planet-ink hover:text-planet-ink"}`}
+              on={id === active}
+              className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full px-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm"
+              look={{ on: "bg-planet-ink text-white", off: "border border-ink/15 bg-white text-mute hover:border-planet-ink hover:text-planet-ink" }}
             >
               {label}
-            </Link>
-          );
-        })}
+            </AdminTabLink>
+        ))}
       </nav>
       <div className="mt-4">{children}</div>
     </section>

@@ -202,6 +202,33 @@ html.lenis body {
   }
 }
 
+/* 관리 화면: 탭을 누른 뒤 새 화면을 받는 동안 흐르는 막대 (빨리 오면 아예 안 보이게 잠깐 늦게 뜬다) */
+@keyframes admin-loading-bar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+.admin-loading {
+  animation: admin-fade-in 0.15s ease-out 0.12s both;
+}
+@keyframes admin-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.admin-loading-bar {
+  animation: admin-loading-bar 0.9s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-loading-bar {
+    animation: none;
+    width: 100%;
+  }
+}
+
 .motion-heading {
   font-size: clamp(1.85rem, 4.15vw, 3.45rem);
   font-weight: 900;
