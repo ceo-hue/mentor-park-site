@@ -111,36 +111,36 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         {/* 시간표: 포스터의 표처럼 단계 · 시각 · 순서 */}
         <Section id="timetable" en="TIMETABLE" ko="시간표" aside={e.timetable && <a href={e.timetable} target="_blank" rel="noopener" className={`text-[13px] font-bold ${CYAN} hover:underline`}>시간표 원본 ↗</a>}>
           {/* 인쇄용 시간표처럼: 가로 포스터를 머리로 두고 바로 아래에 순서를 잇는다 */}
-          <div className="overflow-hidden rounded-3xl bg-white/[0.05] ring-1 ring-white/10">
-            {e.wide && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={e.wide} alt={`${e.title} ${e.subtitle} · ${eventDate(e.date)} · ${e.venue.name}`} width={2000} height={400} className="block w-full border-b border-white/10" />
-            )}
+          <PosterPanel e={e}>
             <ol>
               {e.sessions.map((s, i) => (
                 <SessionRow key={s.start} s={s} live={live?.start === s.start} first={i === 0} />
               ))}
             </ol>
-          </div>
+          </PosterPanel>
         </Section>
 
         {speakers.length > 0 && (
           <Section id="speakers" en="SPEAKERS" ko="연사">
-            <div className="grid gap-4 md:grid-cols-2">
-              {speakers.map((m) => (
-                <PersonCard key={m.slug} m={m} talk={e.sessions.find((s) => s.speaker === m.slug)} />
-              ))}
-            </div>
+            <PosterPanel e={e}>
+              <div className="grid gap-4 p-3 sm:p-5 md:grid-cols-2">
+                {speakers.map((m) => (
+                  <PersonCard key={m.slug} m={m} talk={e.sessions.find((s) => s.speaker === m.slug)} />
+                ))}
+              </div>
+            </PosterPanel>
           </Section>
         )}
 
         {crew.length > 0 && (
           <Section id="mentors" en="MENTORS" ko="멘토단" aside={<span className="text-[13px] text-white/60">오후 소그룹 멘토링을 함께합니다</span>}>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {crew.map((m) => (
-                <PersonCard key={m.slug} m={m} />
-              ))}
-            </div>
+            <PosterPanel e={e}>
+              <div className="grid gap-4 p-3 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
+                {crew.map((m) => (
+                  <PersonCard key={m.slug} m={m} />
+                ))}
+              </div>
+            </PosterPanel>
           </Section>
         )}
 
@@ -226,6 +226,19 @@ function Section({ id, en, ko, aside, children }: { id: string; en: string; ko: 
   );
 }
 
+/** 가로 포스터를 머리로 둔 큰 판 (시간표 · 연사 · 멘토단이 같은 모양으로 보인다) */
+function PosterPanel({ e, children }: { e: MentorEvent; children: ReactNode }) {
+  return (
+    <div className="overflow-hidden rounded-3xl bg-white/[0.05] ring-1 ring-white/10">
+      {e.wide && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={e.wide} alt={`${e.title} ${e.subtitle} · ${eventDate(e.date)} · ${e.venue.name}`} width={2000} height={400} className="block w-full border-b border-white/10" />
+      )}
+      {children}
+    </div>
+  );
+}
+
 /** 시간표 한 줄. 연사가 있으면 연사 카드로 가는 작은 칩 */
 function SessionRow({ s, live, first }: { s: EventSession; live: boolean; first: boolean }) {
   const speaker = s.speaker ? findMentor(s.speaker) : null;
@@ -283,7 +296,7 @@ function PersonCard({ m, talk }: { m: Mentor; talk?: EventSession }) {
   const career = (p?.career ?? []).slice(0, 5);
   const education = (p?.education ?? []).slice(0, 3);
   return (
-    <article id={anchor(m.slug)} className="flex scroll-mt-20 flex-col rounded-3xl bg-white/[0.06] p-5 ring-1 ring-white/10">
+    <article id={anchor(m.slug)} className="flex scroll-mt-20 flex-col rounded-2xl bg-[#1f1c63]/80 p-5 ring-1 ring-white/10">
       <div className="flex items-center gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={m.photo} alt={`${m.name} 사진`} width={600} height={800} className="h-24 w-[4.5rem] shrink-0 rounded-xl object-cover ring-1 ring-white/15" />
