@@ -46,7 +46,8 @@ type AvailabilityCalendarProps = {
 /** 예약 관리 카드에 열어 둔 예약·역제안·개인 일정 */
 type Focus = { kind: "booking" | "proposal" | "personal"; id: string } | null;
 /** 오른쪽 패널에서 접었다 펼치는 카드 (일정 카드는 항상 펼쳐 둔다). 한 번에 하나만 펼친다 */
-type DrawerId = "booking" | "todo" | "past";
+/** 오른쪽 카드의 탭: 하루 일정 · 예약 관리 · 처리할 일 · 지난 기록 */
+type PanelId = "day" | "booking" | "todo" | "past";
 
 /** 시트별 색과 이름. 프로젝트가 없는 시간(예전 일반 시트)은 멘티에게 보이지 않는다 */
 type SheetLook = { id: string; name: string; tone: SheetTone };
@@ -88,9 +89,9 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
         // 개인 일정 시트로 열면 그날 개인 일정을 먼저
         : activeProject === PERSONAL_ID && picked && firstPersonalOn(personal, picked) ? { kind: "personal", id: firstPersonalOn(personal, picked)!.id }
         : picked && picked >= today && bookingsOn(bookings, picked)[0] ? { kind: "booking", id: bookingsOn(bookings, picked)[0].id } : null);
-  const [drawer, setDrawer] = useState<DrawerId | null>(() => (focus ? "booking" : null));
-  // 달력 아래 지난 기록: 오른쪽 카드와 따로 접고 편다. 지난 날짜를 누르면 그날 기록만 본다
-  const [pastOpen, setPastOpen] = useState(false);
+  // 오른쪽 카드는 한 번에 한 탭만 보여 준다. 주소로 예약·역제안을 열면 예약 관리부터
+  const [tab, setTab] = useState<PanelId>(() => (linkedBooking || focus?.kind === "proposal" ? "booking" : "day"));
+  // 지난 날짜를 누르면 지난 기록 탭에서 그날 기록만 본다
   const [pastDay, setPastDay] = useState<string | null>(null);
   // 처음에는 전체 보기. 주소에 프로젝트가 있으면 그 시트로 편성한다
   const [sheet, setSheet] = useState(() => (activeProject && (activeProject === PERSONAL_ID || editable.some((x) => x.id === activeProject)) ? activeProject : ""));
@@ -98,9 +99,9 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   const [result, setResult] = useState<FormState>({});
   const [saving, startSaving] = useTransition();
   const panelHeading = useRef<HTMLHeadingElement>(null);
-  const cards = useRef<Partial<Record<"day" | DrawerId, HTMLElement | null>>>({});
-  // 다음 렌더에서 화면에 보이게 할 카드
-  const reveal = useRef<"day" | DrawerId | null>(null);
+  const panel = useRef<HTMLElement>(null);
+  // 다음 렌더에서 할 일: 날짜를 골랐으면 읽기 순서만 넘기고, 예약을 열었으면 카드가 화면 밖일 때 보이게 한다
+  const reveal = useRef<"day" | "panel" | null>(null);
   const overview = !sheet;
   const personalSheet = sheet === PERSONAL_ID;
   const active = overview ? OVERVIEW : personalSheet ? PERSONAL : lookOf(editable, sheet);
@@ -115,7 +116,10 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   };
   /** 날짜를 고르면 예약 관리도 그날 예약으로 맞춘다 (이미 그날 예약을 보고 있으면 그대로) */
   const choose = (date: string | null) => {
-    if (date) reveal.current = "day";
+    if (date) {
+      reveal.current = "day";
+      setTab("day");
+    }
     setPicked(date);
     let next = focus;
     if (date) {
@@ -124,10 +128,8 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
       const mine = personalSheet ? personalByDate.get(date) ?? [] : [];
       if (mine.length) {
         if (!(focus?.kind === "personal" && mine.some((e) => e.id === focus.id))) next = { kind: "personal", id: mine[0].id };
-        setDrawer("booking");
       } else if (day.length) {
         if (!(focus?.kind === "booking" && day.some((b) => b.id === focus.id))) next = { kind: "booking", id: day[0].id };
-        setDrawer("booking");
       } else if (focus?.kind === "booking" || focus?.kind === "personal") next = null;
       setFocus(next);
     }
@@ -145,12 +147,10 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     setPastDay(null);
     syncUrl({ m, date: null, proj: active.id, focus });
   };
-  // 지난 기록은 접고 펼치기만 한다. 화면은 스크롤하지 않는다
-  const togglePast = () => setPastOpen(!pastOpen);
-  /** 지난 날짜를 누르면 그날 기록만 펼쳐 보고, 다시 누르면 그 달 전체로 돌아간다 */
+  /** 지난 날짜를 누르면 지난 기록 탭에서 그날 기록만 보고, 다시 누르면 그 달 전체로 돌아간다 */
   const pickPastDay = (date: string) => {
     setPastDay(pastDay === date ? null : date);
-    setPastOpen(true);
+    setTab("past");
   };
   const pickSheet = (id: string) => {
     setSheet(id);
@@ -162,39 +162,35 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     const m = jump ? b.date.slice(0, 7) : month;
     const date = jump ? b.date : picked;
     const next: Focus = { kind: "booking", id: b.id };
-    reveal.current = "booking";
+    reveal.current = "panel";
     setMonthState(m);
     setPicked(date);
     setFocus(next);
-    setDrawer("booking");
+    setTab("booking");
     syncUrl({ m, date, proj: active.id, focus: next });
   };
   /** 예약 관리 카드에 개인 일정을 연다 (저장한 뒤, 시간표·목록에서 누를 때) */
   const openPersonal = (id: string, date: string) => {
     const m = months.includes(date.slice(0, 7)) ? date.slice(0, 7) : month;
     const next: Focus = { kind: "personal", id };
-    reveal.current = "booking";
+    reveal.current = "panel";
     setMonthState(m);
     setPicked(date);
     setFocus(next);
-    setDrawer("booking");
+    setTab("booking");
     // 저장 직후에는 주소를 건드리지 않는다 (같은 날짜면 주소가 그대로이고, 저장 뒤 새로 받는 화면을 덮지 않게)
     if (m !== month || date !== picked) syncUrl({ m, date, proj: active.id, focus: next });
   };
   const openProposal = (id: string) => {
     const next: Focus = { kind: "proposal", id };
-    reveal.current = "booking";
+    reveal.current = "panel";
     setFocus(next);
-    setDrawer("booking");
+    setTab("booking");
     syncUrl({ m: month, date: picked, proj: active.id, focus: next });
   };
   const clearFocus = () => {
     setFocus(null);
     syncUrl({ m: month, date: picked, proj: active.id });
-  };
-  const toggleDrawer = (id: DrawerId) => {
-    if (drawer !== id) reveal.current = id;
-    setDrawer(drawer === id ? null : id);
   };
   const index = months.indexOf(month);
   const previous = months[index - 1];
@@ -220,7 +216,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   const focusKey = focus ? `${focus.kind}-${focus.id}` : "";
   useEffect(() => {
     const target = reveal.current;
-    const card = target && cards.current[target];
+    const card = panel.current;
     if (!target || !card) return;
     reveal.current = null;
     // 날짜를 누를 때는 화면을 옮기지 않는다 (휴대폰에서 달력을 보다가 아래로 튀지 않게). 읽기 순서만 그날 일정으로 넘긴다
@@ -231,7 +227,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     const { top } = card.getBoundingClientRect();
     const headerBottom = document.getElementById("mentoring-site-header")?.getBoundingClientRect().bottom ?? 0;
     if (top < headerBottom || top > window.innerHeight - 220) card.scrollIntoView({ block: "start" });
-  }, [selected, focusKey, drawer]);
+  }, [selected, focusKey, tab]);
 
   const closeDay = () => {
     document.getElementById(`availability-day-${selected}`)?.focus();
@@ -282,6 +278,12 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   const bookingHint = selected
     ? `${dateLabel(selected)} · ${[dayPersonal.length && `개인 일정 ${dayPersonal.length}건`, dayBookings.length && `예약 ${dayBookings.length}건`].filter(Boolean).join(" · ") || (personalSheet ? "일정 없음" : "예약 없음")}${focus ? ` · ${focusLabel}` : ""}`
     : focusLabel;
+  const panelTabs: { id: PanelId; label: string; count: number; tone: string }[] = [
+    { id: "day", label: selected ? `${Number(selected.slice(8))}일 일정` : "일정", count: 0, tone: "" },
+    { id: "booking", label: "예약 관리", count: dayBookings.length + dayPersonal.length, tone: "bg-sky-1 text-planet-ink" },
+    { id: "todo", label: "처리할 일", count: todoCount, tone: "bg-planet-ink text-white" },
+    { id: "past", label: "지난 기록", count: monthPast.length, tone: "bg-sky-1 text-planet-ink" },
+  ];
   // 개인 일정 시간표: 같은 시간의 예약·열린 시간을 보여 준다
   const othersOn = (date: string) => {
     const m = new Map<number, string>();
@@ -459,28 +461,38 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
           </div>
         </div>
 
-          {/* 지난 기록: 보고 있는 달 기준. 지난 날짜를 누르면 그날 기록만 */}
-          <FoldCard
-            id="past"
-            title={`${monthLabel(month)} 지난 기록`}
-            count={monthPast.length}
-            hint={pastDay ? `${dateLabel(pastDay)} 기록 ${shownPast.length}건` : "거절·취소된 신청과 지난 예약 · 지난 날짜를 누르면 그날만 봅니다"}
-            open={pastOpen}
-            onToggle={togglePast}
-            cardRef={(el) => { cards.current.past = el; }}
-          >
-            {pastDay && <button type="button" onClick={() => setPastDay(null)} className="mb-2 text-xs font-bold text-planet-ink hover:text-ink">‹ {monthLabel(month)} 전체 보기</button>}
-            <PastList past={shownPast} projects={projects} focusedId={focusedBooking?.id} onOpen={openBooking} />
-          </FoldCard>
         </div>
 
-        <div className="grid min-w-0 gap-3">
-          {/* 일정 카드: 항상 펼쳐 둔다 */}
-          <section
-            id="availability-times"
-            ref={(el) => { cards.current.day = el; }}
-            aria-labelledby="availability-times-heading"
-            className={`motion-surface min-w-0 scroll-mt-24 overflow-hidden ${selected ? "motion-spectrum" : ""}`}
+        {/* 오른쪽 카드: 탭으로 한 번에 하나만 (세로 자리를 아끼고 달력을 넓게) */}
+        <section
+          ref={panel}
+          aria-label="일정 내용"
+          className={`motion-surface min-w-0 scroll-mt-24 overflow-hidden ${tab === "day" && selected ? "motion-spectrum" : ""}`}
+        >
+          <div role="tablist" aria-label="일정 내용 고르기" className="flex gap-0.5 overflow-x-auto border-b border-ink/10 bg-white/75 p-1 sm:gap-1 sm:p-1.5">
+            {panelTabs.map(({ id, label, count, tone }) => {
+              const on = tab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  id={`panel-tab-${id}`}
+                  aria-selected={on}
+                  aria-controls={`panel-${id}`}
+                  onClick={() => setTab(id)}
+                  className={`inline-flex min-h-10 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1.5 text-[13px] font-bold transition-colors sm:px-3 sm:text-sm ${on ? "holo text-planet-ink" : "text-mute hover:bg-sky-1 hover:text-ink"}`}
+                >
+                  {label}
+                  {count > 0 && <span className={`rounded-full px-1 py-0.5 text-[11px] leading-none sm:px-1.5 ${tone}`}>{count}</span>}
+                </button>
+              );
+            })}
+          </div>
+          {tab === "day" && <div
+            id="panel-day"
+            role="tabpanel"
+            aria-labelledby="panel-tab-day"
             onKeyDown={(event) => {
               if (selected && event.key === "Escape" && !event.defaultPrevented) {
                 event.preventDefault();
@@ -488,12 +500,12 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
               }
             }}
           >
-            <div className="flex items-center justify-between gap-3 border-b border-ink/10 bg-white/75 px-4 py-3 sm:px-5">
+            <div id="availability-times" className="flex items-center justify-between gap-3 border-b border-ink/10 bg-white/75 px-4 py-3 sm:px-5">
               <div>
                 <h3 ref={panelHeading} id="availability-times-heading" tabIndex={-1} className="text-base font-black focus:outline-none">
                   {overview ? (selected ? `${dateLabel(selected)} 일정` : "한눈에 보기") : personalSheet ? (selected ? `${dateLabel(selected)} 개인 일정` : "개인 일정") : selected ? `${dateLabel(selected)} 시간 편성` : "시간 편성"}
                 </h3>
-                {selected && <p className="mt-0.5 text-xs font-semibold text-mute">{personalSheet ? <>09:00–22:00 · 멘토만 봅니다 · 저장하면 아래 &lsquo;예약 관리&rsquo;에 열립니다</> : <>09:00–22:00 · 예약을 누르면 아래 &lsquo;예약 관리&rsquo;에 열립니다</>}</p>}
+                {selected && <p className="mt-0.5 text-xs font-semibold text-mute">{personalSheet ? <>09:00–22:00 · 멘토만 봅니다 · 저장하면 &lsquo;예약 관리&rsquo; 탭에 열립니다</> : <>09:00–22:00 · 예약을 누르면 &lsquo;예약 관리&rsquo; 탭에 열립니다</>}</p>}
               </div>
               {selected && <button type="button" aria-label={overview || personalSheet ? "하루 일정 닫기" : "시간 편성 닫기"} onClick={closeDay} className="grid size-10 shrink-0 place-items-center rounded-lg text-xl text-mute hover:bg-sky-1 hover:text-ink"><span aria-hidden="true">×</span></button>}
             </div>
@@ -520,7 +532,9 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
             ) : (
               <p className="px-4 py-5 text-sm text-mute sm:px-5">달력에서 날짜를 선택하면 이곳에서 시간을 열고 진행 방식을 지정할 수 있습니다.</p>
             )}
-            {(!personalSheet || dirty) && <div className="border-t border-ink/10 bg-white/85 p-3.5 sm:p-4">
+          </div>}
+            {/* 저장 줄: 하루 일정 탭에서, 또는 저장 안 한 편성이 있으면 어느 탭에서나 */}
+            {((tab === "day" && !personalSheet) || dirty) && <div className="border-t border-ink/10 bg-white/85 p-3.5 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p role="status" className="text-xs font-semibold text-mute">
                   {saving ? "저장 중…" : result.ok ? "시간 편성을 저장했습니다." : dirty ? `저장 전 · ${editedDates.size}일 ${draft.size}개 시간` : "저장할 변경사항이 없습니다."}
@@ -532,9 +546,9 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
               </div>
               {result.error && <p role="alert" className="mt-2 text-xs font-semibold text-[#9a3030]">{result.error}</p>}
             </div>}
-          </section>
 
-          <FoldCard id="booking" title="예약 관리" hint={bookingHint} open={drawer === "booking"} onToggle={toggleDrawer} cardRef={(el) => { cards.current.booking = el; }}>
+          {tab === "booking" && <div id="panel-booking" role="tabpanel" aria-labelledby="panel-tab-booking" className="bg-white/55 p-3.5 sm:p-4">
+            <p className="mb-3 text-xs font-semibold text-mute">{bookingHint}</p>
             {dayPersonal.length > 0 && (
               <div className="mb-3">
                 <p className="mb-1.5 text-xs font-bold text-mute">{dateLabel(selected!)} 개인 일정 {dayPersonal.length}건</p>
@@ -593,11 +607,19 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
             ) : (
               <p className="text-sm text-mute">{personalSheet ? "위 시간표에서 시간을 골라 개인 일정을 넣거나, 이미 넣은 일정을 누르면 여기서 고치기·지우기·이력에 올리기를 할 수 있습니다. " : ""}{selected && !dayBookings.length && !personalSheet ? `${dateLabel(selected)}에는 예약이 없습니다. ` : ""}달력에서 예약이 있는 날짜를 고르거나 처리할 일에서 예약을 누르면 여기서 확정·거절·최종 안내·취소를 할 수 있습니다.</p>
             )}
-          </FoldCard>
+          </div>}
 
-          <FoldCard id="todo" title="처리할 일" count={todoCount} countTone="bg-planet-ink text-white" hint={todoCount ? `확인 대기 ${todo.pending.length} · 역제안 ${todo.proposals.length} · 최종 안내 전 ${todo.toNotify.length}${followUps.length ? ` · 연락할 고객 ${followUps.length}` : ""}` : "모두 처리했습니다"} open={drawer === "todo"} onToggle={toggleDrawer} cardRef={(el) => { cards.current.todo = el; }}>
+          {tab === "todo" && <div id="panel-todo" role="tabpanel" aria-labelledby="panel-tab-todo" className="bg-white/55 p-3.5 sm:p-4">
+            <p className="mb-3 text-xs font-semibold text-mute">{todoCount ? `확인 대기 ${todo.pending.length} · 역제안 ${todo.proposals.length} · 최종 안내 전 ${todo.toNotify.length}${followUps.length ? ` · 연락할 고객 ${followUps.length}` : ""}` : "모두 처리했습니다"}</p>
             <TodoList todo={todo} projects={projects} focusedId={focus?.id} onOpen={openBooking} onOpenProposal={openProposal} followUps={followUps} mentor={mentor} today={today} />
-          </FoldCard>        </div>
+          </div>}
+
+          {tab === "past" && <div id="panel-past" role="tabpanel" aria-labelledby="panel-tab-past" className="bg-white/55 p-3.5 sm:p-4">
+            <p className="mb-3 text-xs font-semibold text-mute">{pastDay ? `${dateLabel(pastDay)} 기록 ${shownPast.length}건` : `${monthLabel(month)} · 거절·취소된 신청과 지난 예약 · 달력의 지난 날짜를 누르면 그날만 봅니다`}</p>
+            {pastDay && <button type="button" onClick={() => setPastDay(null)} className="mb-2 text-xs font-bold text-planet-ink hover:text-ink">‹ {monthLabel(month)} 전체 보기</button>}
+            <PastList past={shownPast} projects={projects} focusedId={focusedBooking?.id} onOpen={openBooking} />
+          </div>}
+        </section>
       </div>
     </section>
   );
@@ -748,36 +770,6 @@ function DayOverview({ date, open, busy, projects, saving, focusedId, onEdit, on
 }
 
 type Todo = { pending: Booking[]; proposals: Proposal[]; toNotify: Booking[] };
-
-/** 접었다 펼치는 카드: 머리를 누르면 펼치고, 접혀 있어도 한 줄 요약과 개수가 보인다 */
-function FoldCard({ id, title, hint, count, countTone = "bg-sky-1 text-planet-ink", open, onToggle, cardRef, children }: {
-  id: DrawerId; title: string; hint: string; count?: number; countTone?: string; open: boolean;
-  onToggle: (id: DrawerId) => void; cardRef: (el: HTMLElement | null) => void; children: React.ReactNode;
-}) {
-  return (
-    <section ref={cardRef} aria-labelledby={`fold-${id}-heading`} className="motion-surface min-w-0 scroll-mt-24 overflow-hidden">
-      <h3 id={`fold-${id}-heading`} className="m-0">
-        <button
-          type="button"
-          onClick={() => onToggle(id)}
-          aria-expanded={open}
-          aria-controls={`fold-${id}`}
-          className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-sky-0 sm:px-5 ${open ? "border-b border-ink/10 bg-white/75" : ""}`}
-        >
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5 text-base font-black">
-              {title}
-              {count !== undefined && count > 0 && <span className={`rounded-full px-1.5 py-0.5 text-[11px] leading-none ${countTone}`}>{count}</span>}
-            </span>
-            <span className="mt-0.5 block truncate text-xs font-semibold text-mute">{hint}</span>
-          </span>
-          <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-lg text-mute transition-transform ${open ? "rotate-180" : ""}`}>▾</span>
-        </button>
-      </h3>
-      {open && <div id={`fold-${id}`} className="bg-white/55 p-3.5 sm:p-4">{children}</div>}
-    </section>
-  );
-}
 
 /** 그날 예약: 진행할 예약(신청·확정)을 먼저, 그 안에서 시간순. 거절·취소는 뒤로 */
 function firstPersonalOn(personal: PersonalEvent[] | null, date: string) {
