@@ -3,7 +3,7 @@
 import { useEffect, useOptimistic, useRef, useState, useTransition, type FormEvent } from "react";
 import { dateLabel, slotLabel, type Project } from "@/lib/mentoring/config";
 import type { Participant, ParticipantMaterial } from "@/lib/mentoring/participants";
-import { markSession } from "../project-actions";
+import { addParticipants, markSession, removeParticipant, saveParticipant, type ParticipantInput } from "../project-actions";
 import { loadParticipantWorkspace, sendParticipantNotice } from "./participant-actions";
 import { ParticipantPreparation } from "./ParticipantPreparation";
 import { PendingButton } from "./PendingButton";
@@ -21,8 +21,13 @@ function sessionStatus(booking?: Participant["rounds"][number]) {
   return { label: "대기", tone: "bg-[#fff3de] text-[#855919]" };
 }
 
-export function ParticipantCards({ project, participants, today, mailReady }: { project: CardProject; participants: Participant[]; today: string; mailReady: boolean }) {
+/**
+ * 참가자 카드 목록. 카드를 누르면 정보 수정·메모·자료·안내 메일, 끝의 '+ 참가자 추가'로 명단에 사람을 더한다.
+ * showRounds=false(그룹 멘토링만 하는 프로젝트)면 회차 진행 칸을 감춘다.
+ */
+export function ParticipantCards({ project, participants, today, mailReady, showRounds = true }: { project: CardProject; participants: Participant[]; today: string; mailReady: boolean; showRounds?: boolean }) {
   const [selected, setSelected] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const person = participants.find((entry) => entry.email === selected);
 
   return (
@@ -38,30 +43,37 @@ export function ParticipantCards({ project, participants, today, mailReady }: { 
             <button type="button" onClick={() => setSelected(entry.email)} aria-haspopup="dialog" aria-label={`${entry.name} 참가자 상세`} className="flex min-h-33 w-full min-w-0 flex-col gap-1.5 rounded-xl border border-ink/10 bg-white p-2.5 text-left transition-colors hover:border-planet-ink focus-visible:outline-2 focus-visible:outline-planet-ink sm:p-3">
               <span className="flex w-full flex-wrap items-baseline justify-between gap-x-1.5">
                 <span className="min-w-0 wrap-anywhere text-sm font-black">{entry.name}</span>
-                <span className="shrink-0 text-[11px] font-bold tabular-nums text-planet-ink">{finished}/{project.sessions}회 완료</span>
+                {showRounds && <span className="shrink-0 text-[11px] font-bold tabular-nums text-planet-ink">{finished}/{project.sessions}회 완료</span>}
               </span>
               <span className="block w-full min-w-0 space-y-0.5 text-[11px] leading-snug">
                 <span className="block truncate font-semibold text-ink">{entry.company || "회사명 미등록"}</span>
                 <span className="block truncate text-mute">{entry.item || "아이템명 미등록"}</span>
               </span>
-              <span className="grid w-full grid-cols-3 gap-1">
+              {showRounds && <span className="grid w-full grid-cols-3 gap-1">
                 {Array.from({ length: Math.min(3, project.sessions) }, (_, i) => {
                   const number = i + start;
                   const status = sessionStatus(rounds.get(number));
                   return <span key={number} className={`flex min-w-0 flex-col items-center rounded-md px-0.5 py-1 text-[10px] font-bold leading-tight ${status.tone}`}><span>{number}회</span><span>{status.label}</span></span>;
                 })}
-              </span>
-              {next && <span className="mt-auto text-[11px] text-mute">다음 {dateLabel(next.date)} {slotLabel(next.hour).slice(0, 5)}</span>}
+              </span>}
+              {showRounds && next && <span className="mt-auto text-[11px] text-mute">다음 {dateLabel(next.date)} {slotLabel(next.hour).slice(0, 5)}</span>}
             </button>
           </li>;
         })}
+        <li className="min-w-0">
+          <button type="button" onClick={() => setAdding(true)} aria-haspopup="dialog" className={`flex w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-planet-ink/35 bg-sky-0/60 p-3 text-center text-planet-ink transition-colors hover:border-planet-ink hover:bg-sky-1 ${showRounds ? "min-h-33" : "min-h-20"}`}>
+            <span aria-hidden="true" className="text-xl leading-none">+</span>
+            <span className="text-xs font-black">참가자 추가</span>
+          </button>
+        </li>
       </ul>
-      {person && <ParticipantDialog key={person.email} project={project} person={person} mailReady={mailReady} onClose={() => setSelected(null)} />}
+      {person && <ParticipantDialog key={person.email} project={project} person={person} mailReady={mailReady} showRounds={showRounds} onClose={() => setSelected(null)} />}
+      {adding && <AddParticipantsDialog projectId={project.id} onClose={() => setAdding(false)} />}
     </div>
   );
 }
 
-function ParticipantDialog({ project, person, mailReady, onClose }: { project: CardProject; person: Participant; mailReady: boolean; onClose: () => void }) {
+function ParticipantDialog({ project, person, mailReady, showRounds, onClose }: { project: CardProject; person: Participant; mailReady: boolean; showRounds: boolean; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [view, setView] = useState<"info" | "prep" | "mail">("info");
   const [workspace, setWorkspace] = useState<Awaited<ReturnType<typeof loadParticipantWorkspace>> | null>(null);
@@ -92,14 +104,14 @@ function ParticipantDialog({ project, person, mailReady, onClose }: { project: C
             className={`min-h-10 rounded-xl px-3 text-sm font-bold ${view === id ? "holo text-planet-ink" : "text-mute hover:bg-sky-0"}`}>{label}</button>)}
         </nav>}
         {view === "info" && <>
-          <dl className="grid grid-cols-1 gap-3 rounded-2xl bg-sky-0 p-4 min-[380px]:grid-cols-2">
-            {[["회사명", person.company], ["아이템명", person.item], ["이메일", person.email], ["연락처", person.phone]].map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-xs font-bold text-mute">{label}</dt><dd className="mt-0.5 wrap-anywhere text-sm font-semibold">{value || "미등록"}</dd></div>)}
-          </dl>
+          <ParticipantInfoForm projectId={project.id} person={person} onGone={() => dialog.current?.close()} />
           <button className={`${primary} mt-3`} type="button" onClick={() => openView("mail")}>안내 메일 쓰기</button>
+          {showRounds && <>
           <h4 className="mt-5 text-sm font-black">회차 진행</h4>
           <ul className="mt-2 divide-y divide-ink/10 border-y border-ink/10">
             {Array.from({ length: project.sessions }, (_, i) => <SessionRow key={i} no={i + 1} booking={person.rounds.find((round) => round.session_no === i + 1)} />)}
           </ul>
+          </>}
         </>}
         {view === "prep" && !workspace?.ok && <div className="flex flex-wrap items-center gap-2 text-sm text-mute">
           <p role={workspace?.error ? "alert" : "status"}>{loading || !workspace ? "메모와 자료를 불러오는 중입니다." : workspace.error}</p>
@@ -108,6 +120,114 @@ function ParticipantDialog({ project, person, mailReady, onClose }: { project: C
         {workspace?.ok && <div hidden={view !== "prep"}><ParticipantPreparation project={project.id} email={person.email} note={workspace.note ?? ""} files={workspace.materials ?? []} sharePath={workspace.sharePath ?? ""} setFiles={setFiles} /></div>}
         {view === "mail" && <ParticipantMail project={project} person={person} mailReady={mailReady} canShare={Boolean(workspace?.materials?.some((file) => file.shared))} loadingFiles={loading} onBack={() => setView("info")} />}
       </div>
+    </dialog>
+  );
+}
+
+const cell = "mt-1 w-full min-w-0 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm font-normal outline-none focus:border-planet-ink read-only:bg-sky-0 read-only:text-mute";
+
+/** 참가자 정보 고치기 (명단에 저장). 신청한 사람은 이메일을 바꾸거나 명단에서 뺄 수 없다 */
+function ParticipantInfoForm({ projectId, person, onGone }: { projectId: string; person: Participant; onGone: () => void }) {
+  const [v, setV] = useState<ParticipantInput>({ name: person.name, email: person.email, phone: person.phone, company: person.company, item: person.item });
+  const [state, setState] = useState<{ error?: string; ok?: boolean }>({});
+  const [pending, start] = useTransition();
+  const booked = person.rounds.length > 0;
+  const set = (k: keyof ParticipantInput) => (e: { target: { value: string } }) => { setV((x) => ({ ...x, [k]: e.target.value })); setState({}); };
+  const fields: [keyof ParticipantInput, string, string][] = [["name", "이름 *", "이름"], ["email", "이메일 *", "이메일"], ["company", "회사명", "회사명"], ["item", "아이템명", "아이템명"], ["phone", "연락처", "010-0000-0000"]];
+  return (
+    <form
+      className="rounded-2xl bg-sky-0 p-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        start(async () => {
+          const r = await saveParticipant(projectId, person.email, v);
+          setState(r);
+          if (r.ok && v.email.trim().toLowerCase() !== person.email) onGone();
+        });
+      }}
+    >
+      <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
+        {fields.map(([k, label, ph]) => (
+          <label key={k} className="block min-w-0 text-xs font-bold text-mute">
+            {label}
+            <input value={v[k] ?? ""} onChange={set(k)} placeholder={ph} readOnly={k === "email" && booked} type={k === "email" ? "email" : "text"} maxLength={k === "name" ? 40 : k === "phone" ? 30 : 120} className={cell} />
+          </label>
+        ))}
+      </div>
+      {booked && <p className="mt-2 text-[11px] text-mute">신청한 참가자라 이메일은 바꿀 수 없고 명단에서 뺄 수도 없습니다 (회차 기록이 이메일로 이어집니다).</p>}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button type="submit" disabled={pending} className={primary}>{pending ? "저장 중…" : "정보 저장"}</button>
+        {!booked && (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              if (!window.confirm(`${person.name} 님을 명단에서 뺄까요?`)) return;
+              start(async () => {
+                const r = await removeParticipant(projectId, person.email);
+                setState(r);
+                if (r.ok) onGone();
+              });
+            }}
+            className="inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-bold text-mute hover:text-[#b33d3d] disabled:opacity-60"
+          >
+            명단에서 빼기
+          </button>
+        )}
+        {state.error && <span role="alert" className="text-xs font-semibold text-[#9a3030]">{state.error}</span>}
+        {state.ok && <span role="status" className="text-xs font-semibold text-[#1d6a45]">저장했습니다.</span>}
+      </div>
+    </form>
+  );
+}
+
+/** '+ 참가자 추가': 여러 명을 한 번에 적어 명단에 더한다 */
+function AddParticipantsDialog({ projectId, onClose }: { projectId: string; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const blank = (): ParticipantInput & { key: number } => ({ key: Math.random(), name: "", email: "", phone: "", company: "", item: "" });
+  const [rows, setRows] = useState(() => [blank(), blank(), blank()]);
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  useEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
+  const set = (key: number, k: keyof ParticipantInput, value: string) => { setRows((x) => x.map((r) => (r.key === key ? { ...r, [k]: value } : r))); setError(""); };
+  const cols: [keyof ParticipantInput, string, string][] = [["name", "이름 *", "이름"], ["email", "이메일 *", "이메일"], ["phone", "연락처", "010-0000-0000"], ["company", "회사명", "회사명"], ["item", "아이템명", "아이템명"]];
+  return (
+    <dialog ref={dialog} onClose={onClose} aria-label="참가자 추가" className="m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100%-1.5rem))] max-w-none overflow-y-auto rounded-3xl border border-ink/10 bg-white p-0 text-ink shadow-xl backdrop:bg-ink/45">
+      <header className="holo holo-dots flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-4 sm:px-6">
+        <div><h3 className="text-xl font-black">참가자 추가</h3><p className="mt-1 text-xs text-ink/70">여러 명을 한 번에 적을 수 있습니다. 신청 페이지에는 이름만 보입니다.</p></div>
+        <button type="button" onClick={() => dialog.current?.close()} className={outline}>닫기</button>
+      </header>
+      <form
+        className="space-y-3 p-4 sm:p-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          start(async () => {
+            const r = await addParticipants(projectId, rows.map(({ key: _key, ...x }) => x));
+            if (r.ok) dialog.current?.close();
+            else setError(r.error ?? "저장하지 못했습니다.");
+          });
+        }}
+      >
+        <div className="hidden grid-cols-[1.5rem_1fr_1.4fr_1fr_1.1fr_1.4fr_2rem] gap-1.5 px-1 text-[11px] font-bold text-mute md:grid">
+          <span>#</span>
+          {cols.map(([k, label]) => <span key={k}>{label}</span>)}
+          <span />
+        </div>
+        {rows.map((r, i) => (
+          <div key={r.key} className="grid grid-cols-2 gap-1.5 rounded-xl bg-sky-0 p-2 md:grid-cols-[1.5rem_1fr_1.4fr_1fr_1.1fr_1.4fr_2rem] md:items-center md:bg-transparent md:p-0">
+            <span className="col-span-2 font-mono text-xs font-bold text-mute md:col-span-1">{i + 1}</span>
+            {cols.map(([k, , ph]) => (
+              <input key={k} value={r[k] ?? ""} onChange={(e) => set(r.key, k, e.target.value)} placeholder={ph} type={k === "email" ? "email" : "text"} maxLength={k === "name" ? 40 : k === "phone" ? 30 : 120} aria-label={`${i + 1}번 ${ph}`} className={cell.replace("mt-1 ", "")} />
+            ))}
+            <button type="button" onClick={() => setRows((x) => (x.length > 1 ? x.filter((y) => y.key !== r.key) : [blank()]))} aria-label={`${i + 1}번 줄 지우기`} className="grid size-8 place-items-center rounded-lg text-mute hover:bg-white hover:text-[#b33d3d]">×</button>
+          </div>
+        ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setRows((x) => [...x, blank()])} className={outline}>+ 줄 추가</button>
+          <button type="submit" disabled={pending} className={primary}>{pending ? "저장 중…" : "명단에 추가"}</button>
+          {error && <span role="alert" className="text-xs font-semibold text-[#9a3030]">{error}</span>}
+        </div>
+      </form>
     </dialog>
   );
 }

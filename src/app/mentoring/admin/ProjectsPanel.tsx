@@ -134,18 +134,15 @@ function ProjectCard({ project, mentorName, records, bookings, signups }: { proj
           </PendingButton>
           </span>
         </div>
-        {oneOnOne &&
-          (participants.length === 0 ? (
-            <p className="text-sm text-mute">아직 등록된 참가자가 없습니다. 프로젝트 설정에서 참가자 명단을 등록해 주세요.</p>
-          ) : (
-            <ParticipantCards project={{ id: project.id, name: project.name, sessions: project.sessions, status: project.status }} participants={participants} today={todayKST()} mailReady={ready} />
-          ))}
+        {/* 참가자 명단: 카드를 눌러 정보(아이템명 등)를 고치고, 끝의 '+ 참가자 추가'로 사람을 더한다 */}
+        {participants.length === 0 && <p className="mb-2 text-sm text-mute">아직 등록된 참가자가 없습니다. &lsquo;+ 참가자 추가&rsquo;로 명단을 채워 주세요.</p>}
+        <ParticipantCards project={{ id: project.id, name: project.name, sessions: project.sessions, status: project.status }} participants={participants} today={todayKST()} mailReady={ready} showRounds={oneOnOne} />
         {grouped && (
-          <div className={oneOnOne ? "mt-4 border-t border-ink/10 pt-3" : ""}>
+          <div className="mt-4 border-t border-ink/10 pt-3">
             <GroupBoard projectId={project.id} modeLabel={GROUP_MODE_LABEL[project.group_mode!]} groups={board} roster={(project.roster ?? []).map((r) => r.name)} waiting={waiting} mailReady={ready} done={done} title={oneOnOne} />
           </div>
         )}
-        {!oneOnOne && !grouped && <p className="text-sm text-mute">프로젝트 설정 → 운영 방식·그룹에서 그룹을 만들어 주세요.</p>}
+        {!oneOnOne && !grouped && <p className="mt-3 text-sm text-mute">프로젝트 설정 → 프로젝트 정보의 운영 방식·그룹에서 그룹을 만들어 주세요.</p>}
         <div className="mt-3 border-t border-ink/10 pt-3">
           <ProjectTools
             tools={[
@@ -153,7 +150,7 @@ function ProjectCard({ project, mentorName, records, bookings, signups }: { proj
                 id: "settings",
                 label: "프로젝트 설정",
                 icon: "✎",
-                hint: "프로젝트 정보, 참가자 명단, 멘토진, 운영 방식·그룹, 메일 문구, 링크·QR, 시트 비밀번호를 정합니다.",
+                hint: "프로젝트 정보·참가 방식·운영 방식, 멘토진, 메일 문구, 링크·QR, 시트 비밀번호를 정합니다. 참가자는 위 카드에서 고치고 더합니다.",
                 node: (
                   <ProjectEditor
                     embedded

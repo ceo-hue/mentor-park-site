@@ -178,45 +178,79 @@ export async function previewMailText(_prev: { html?: string; subject?: string; 
   return { subject: mail.subject, html: mail.html };
 }
 
-/** 멘토 관리: 참가자 명단 저장 (신청한 사람의 이메일은 바꾸거나 뺄 수 없다: 회차 기록이 이메일로 이어지기 때문) */
-export async function saveRoster(_prev: FormState, form: FormData): Promise<FormState> {
-  const found = await managedProject(str(form, "id", 40));
+/** 참가자 카드에서 고치는 한 사람 */
+export type ParticipantInput = { name: string; email: string; phone?: string; company?: string; item?: string };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const cleanParticipant = (x: ParticipantInput) => ({
+  name: String(x?.name ?? "").trim().slice(0, 40),
+  email: String(x?.email ?? "").trim().slice(0, 120),
+  phone: String(x?.phone ?? "").trim().slice(0, 30),
+  company: String(x?.company ?? "").trim().slice(0, 120),
+  item: String(x?.item ?? "").trim().slice(0, 120),
+});
+
+/**
+ * 명단 한 곳을 바꾸고 저장한다 (참가자 카드의 추가·수정·빼기가 함께 쓴다).
+ * 규칙은 명단 저장과 같다: 이름·이메일 필수, 이메일 중복 금지, 200명까지, 신청한 사람은 빼거나 이메일을 바꿀 수 없다.
+ */
+async function changeRoster(id: string, change: (roster: RosterEntry[]) => RosterEntry[] | string): Promise<FormState> {
+  const found = await managedProject(String(id).slice(0, 40));
   if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
   const { store, project, scope } = found;
-  const names = form.getAll("name").map((v) => String(v).trim().slice(0, 40));
-  const emails = form.getAll("email").map((v) => String(v).trim().slice(0, 120));
-  const phones = form.getAll("phone").map((v) => String(v).trim().slice(0, 30));
-  const items = form.getAll("item").map((v) => String(v).trim().slice(0, 120));
-  const companies = form.getAll("company").map((v) => String(v).trim().slice(0, 120));
-  // 직접 등록한 참가자 표시는 이메일이 같으면 그대로 둔다
-  const before = new Map((project.roster ?? []).map((r) => [teamKey(r.email), r]));
-  const roster: RosterEntry[] = [];
+  const next = change((project.roster ?? []).map((r) => ({ ...r })));
+  if (typeof next === "string") return { error: next };
   const seen = new Set<string>();
-  for (let i = 0; i < names.length; i++) {
-    if (!names[i] && !emails[i]) continue;
-    if (!names[i] || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emails[i])) return { error: `${i + 1}번째 줄의 이름과 이메일을 확인해 주세요.` };
-    const key = teamKey(emails[i]);
-    if (seen.has(key)) return { error: `${emails[i]} 이메일이 두 번 들어 있습니다.` };
+  for (const r of next) {
+    if (!r.name || !EMAIL_RE.test(r.email)) return { error: `${r.name || r.email || "참가자"}의 이름과 이메일을 확인해 주세요.` };
+    const key = teamKey(r.email);
+    if (seen.has(key)) return { error: `${r.email} 이메일이 이미 명단에 있습니다.` };
     seen.add(key);
-    const old = before.get(key);
-    roster.push({
-      name: names[i],
-      email: emails[i],
-      phone: phones[i] ?? "",
-      ...(companies[i] ? { company: companies[i] } : {}),
-      ...(items[i] ? { item: items[i] } : {}),
-      ...(old?.self ? { self: true, ...(old.joined_at ? { joined_at: old.joined_at } : {}) } : {}),
-    });
   }
-  if (roster.length > 200) return { error: "명단은 200명까지 넣을 수 있습니다." };
+  if (next.length > 200) return { error: "명단은 200명까지 넣을 수 있습니다." };
   const booked = new Set(
     (await store.listBookings(project.mentor)).filter((b) => b.project === project.id && (b.status === "requested" || b.status === "confirmed")).map((b) => teamKey(b.email))
   );
   const missing = (project.roster ?? []).filter((r) => booked.has(teamKey(r.email)) && !seen.has(teamKey(r.email)));
   if (missing.length) return { error: `이미 신청한 ${missing.map((r) => r.name).join(", ")} 대표님은 명단에서 빼거나 이메일을 바꿀 수 없습니다. 먼저 신청을 취소해 주세요.` };
-  await store.updateProject(project.id, { roster: roster.length ? roster : null }, scope);
+  await store.updateProject(project.id, { roster: next.length ? next : null }, scope);
   revalidateMentoring();
   return { ok: true };
+}
+
+const entryOf = (x: ReturnType<typeof cleanParticipant>, old?: RosterEntry): RosterEntry => ({
+  name: x.name,
+  email: x.email,
+  phone: x.phone,
+  ...(x.company ? { company: x.company } : {}),
+  ...(x.item ? { item: x.item } : {}),
+  ...(old?.self ? { self: true, ...(old.joined_at ? { joined_at: old.joined_at } : {}) } : {}),
+});
+
+/** 참가자 카드: 여러 명을 한 번에 명단에 더한다 (빈 줄은 건너뛴다) */
+export async function addParticipants(id: string, people: ParticipantInput[]): Promise<FormState> {
+  const rows = (Array.isArray(people) ? people : []).slice(0, 200).map(cleanParticipant).filter((x) => x.name || x.email);
+  if (!rows.length) return { error: "추가할 참가자의 이름과 이메일을 적어 주세요." };
+  return changeRoster(id, (roster) => [...roster, ...rows.map((x) => entryOf(x))]);
+}
+
+/** 참가자 카드: 한 사람의 정보를 고친다. 명단에 없던 사람(명단 없이 신청한 사람)이면 명단에 넣는다 */
+export async function saveParticipant(id: string, original: string, person: ParticipantInput): Promise<FormState> {
+  const x = cleanParticipant(person);
+  const key = teamKey(String(original ?? ""));
+  return changeRoster(id, (roster) => {
+    const i = roster.findIndex((r) => teamKey(r.email) === key);
+    if (i < 0) return [...roster, entryOf(x)];
+    const next = [...roster];
+    next[i] = entryOf(x, roster[i]);
+    return next;
+  });
+}
+
+/** 참가자 카드: 명단에서 뺀다 (신청한 사람은 뺄 수 없다) */
+export async function removeParticipant(id: string, email: string): Promise<FormState> {
+  const key = teamKey(String(email ?? ""));
+  return changeRoster(id, (roster) => (roster.some((r) => teamKey(r.email) === key) ? roster.filter((r) => teamKey(r.email) !== key) : "명단에 없는 참가자입니다."));
 }
 
 /** 멘토 관리: 참가 방식 (명단 전용 / 공개 참가) */

@@ -3,7 +3,7 @@
 import { useActionState, useRef, useState, useTransition, type ReactNode } from "react";
 import { JOIN_MODE_LABEL, type GroupMode, type JoinMode, type ProjectGroup, ProjectMentor, RosterEntry, SessionPlan } from "@/lib/mentoring/config";
 import { DEFAULT_MAIL, MAIL_KINDS, MAIL_VARS, mailTextFor, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
-import { previewMailText, saveMailText, saveProjectInfo, saveRoster, setJoinMode } from "../project-actions";
+import { previewMailText, saveMailText, saveProjectInfo, setJoinMode } from "../project-actions";
 import type { FormState } from "@/lib/mentoring/form";
 import { CrewForm, GroupsForm } from "./GroupEditor";
 
@@ -61,9 +61,7 @@ export function ProjectEditor(props: Props) {
           {(
             [
               ["info", "프로젝트 정보"],
-              ["roster", `참가자 명단 (${props.roster.length})`],
               ["crew", `멘토진 (${props.crew.length})`],
-              ["groups", props.groupMode ? `그룹 (${props.groups.length})` : "운영 방식·그룹"],
               ["mail", "메일 문구"],
               ...(props.extraTabs ?? []).map((t) => [t.id, t.label] as const),
             ] as const
@@ -87,13 +85,20 @@ export function ProjectEditor(props: Props) {
       {extra ? (
         <div className="mt-4">{extra.node}</div>
       ) : tab === "info" ? (
-        <InfoForm {...props} />
-      ) : tab === "roster" ? (
-        <RosterForm {...props} />
+        <>
+          <InfoForm {...props} />
+          {/* 참가 방식·운영 방식도 프로젝트 정보에서 함께 정한다 (참가자 명단은 프로젝트 카드 위쪽 참가자 카드에서) */}
+          <section className="mt-6 border-t border-ink/10 pt-4">
+            <h4 className="mb-2 text-xs font-black">참가 방식</h4>
+            <JoinModePicker id={props.id} mode={props.joinMode} />
+          </section>
+          <section className="mt-6 border-t border-ink/10 pt-4">
+            <h4 className="text-xs font-black">운영 방식 · 그룹{props.groupMode ? ` (${props.groups.length})` : ""}</h4>
+            <GroupsForm id={props.id} oneOnOne={props.oneOnOne} groupMode={props.groupMode} groups={props.groups} groupPick={props.groupPick} crew={props.crew} taken={props.groupTaken} />
+          </section>
+        </>
       ) : tab === "crew" ? (
         <CrewForm id={props.id} crew={props.crew} />
-      ) : tab === "groups" ? (
-        <GroupsForm id={props.id} oneOnOne={props.oneOnOne} groupMode={props.groupMode} groups={props.groups} groupPick={props.groupPick} crew={props.crew} taken={props.groupTaken} />
       ) : (
         <MailForm {...props} />
       )}
@@ -294,89 +299,8 @@ function MailForm({ id, mail }: Props) {
   );
 }
 
-type Row = RosterEntry & { key: number };
-
-/** 참가자 명단: 이름·이메일·연락처·아이템. 신청 페이지에는 이름만 보이고 연락처는 서버에서만 쓴다 */
-function RosterForm({ id, roster, bookedEmails, joinMode }: Props) {
-  const [state, action, pending] = useActionState<FormState, FormData>(saveRoster, {});
-  const [, start] = useTransition();
-  const [rows, setRows] = useState<Row[]>(() => (roster.length ? roster : [{ name: "", email: "", phone: "" }]).map((r, i) => ({ ...r, key: i })));
-  const nextKey = useRef(rows.length);
-  const booked = new Set(bookedEmails.map((e) => e.trim().toLowerCase()));
-  const isBooked = (r: Row) => roster.some((o) => o.email === r.email) && booked.has(r.email.trim().toLowerCase());
-  const set = (key: number, field: keyof RosterEntry, value: string) => setRows((x) => x.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
-  const cell = "min-w-0 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-planet-ink disabled:bg-sky-0 disabled:text-mute";
-
-  return (
-    <form
-      className="mt-4 space-y-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        start(() => action(data));
-      }}
-    >
-      <input type="hidden" name="id" value={id} />
-      <JoinModePicker id={id} mode={joinMode} />
-      <p className="text-xs text-mute">신청 페이지에는 이름만 보입니다. 이메일로 회차가 이어지므로, 이미 신청한 사람의 이메일은 바꾸거나 뺄 수 없습니다.</p>
-      <div className="grid gap-1.5">
-        <div className="hidden grid-cols-[2rem_1fr_1.4fr_1fr_1.1fr_1.4fr_2.25rem] gap-1.5 px-1 text-[11px] font-bold text-mute md:grid">
-          <span>#</span>
-          <span>이름 *</span>
-          <span>이메일 *</span>
-          <span>연락처</span>
-          <span>회사명</span>
-          <span>아이템명</span>
-          <span />
-        </div>
-        {rows.map((r, i) => {
-          const locked = isBooked(r);
-          return (
-            <div key={r.key} className="grid grid-cols-2 gap-1.5 rounded-xl bg-sky-0 p-2 md:grid-cols-[2rem_1fr_1.4fr_1fr_1.1fr_1.4fr_2.25rem] md:items-center md:bg-transparent md:p-0">
-              <span className="col-span-2 font-mono text-xs font-bold text-mute md:col-span-1">
-                {i + 1}
-                {locked && <span className="ml-1 text-[#1d6a45]">신청함</span>}
-                {r.self && <span className="ml-1 text-planet-ink md:ml-0 md:block md:text-[10px]" title={r.joined_at ? `${r.joined_at.slice(0, 10)} 직접 등록` : "직접 등록"}>직접</span>}
-              </span>
-              <input name="name" value={r.name} onChange={(e) => set(r.key, "name", e.target.value)} placeholder="이름" maxLength={40} className={cell} aria-label={`${i + 1}번 이름`} />
-              <input name="email" type="email" value={r.email} onChange={(e) => set(r.key, "email", e.target.value)} readOnly={locked} placeholder="이메일" maxLength={120} className={`${cell} ${locked ? "bg-sky-0 text-mute" : ""}`} aria-label={`${i + 1}번 이메일`} />
-              <input name="phone" value={r.phone} onChange={(e) => set(r.key, "phone", e.target.value)} placeholder="010-0000-0000" maxLength={30} className={cell} aria-label={`${i + 1}번 연락처`} />
-              <input name="company" value={r.company ?? ""} onChange={(e) => set(r.key, "company", e.target.value)} placeholder="회사명" maxLength={120} className={cell} aria-label={`${i + 1}번 회사명`} />
-              <input name="item" value={r.item ?? ""} onChange={(e) => set(r.key, "item", e.target.value)} placeholder="아이템명" maxLength={120} className={cell} aria-label={`${i + 1}번 아이템명`} />
-              <button
-                type="button"
-                disabled={locked}
-                onClick={() => setRows((x) => x.filter((y) => y.key !== r.key))}
-                aria-label={`${i + 1}번 빼기`}
-                title={locked ? "신청한 참가자는 뺄 수 없습니다" : "명단에서 빼기"}
-                className="grid size-9 place-items-center rounded-lg text-mute hover:bg-white hover:text-[#b33d3d] disabled:opacity-30"
-              >
-                ×
-              </button>
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setRows((x) => [...x, { name: "", email: "", phone: "", key: nextKey.current++ }])}
-          className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink"
-        >
-          + 참가자 추가
-        </button>
-        <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
-          {pending ? "저장 중…" : "명단 저장"}
-        </button>
-        {state.error && <span role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</span>}
-        {state.ok && <span role="status" className="text-xs font-semibold text-planet-ink">저장했습니다. 신청 페이지와 안내 메일 명단에 바로 반영됩니다.</span>}
-      </div>
-    </form>
-  );
-}
-
 const JOIN_MODE_HINT: Record<JoinMode, string> = {
-  roster: "명단에 있는 사람만 이름을 골라 신청합니다. 명단은 여기서 직접 채웁니다.",
+  roster: "명단에 있는 사람만 이름을 골라 신청합니다. 명단은 프로젝트 카드 위쪽 참가자 카드의 '+ 참가자 추가'로 채웁니다.",
   open: "비밀번호를 아는 누구나 참가 등록할 수 있고, 등록한 사람은 명단에 자동으로 들어옵니다.",
 };
 
