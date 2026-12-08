@@ -56,7 +56,7 @@ export function MailQueuePanel({ mentor, rows, settings, mailReady, tableReady, 
           {!mailReady && <p className="mt-3 rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">이 서버에 메일 발송 설정이 없어 예약 메일이 나가지 않습니다.</p>}
           {upcoming.length === 0 ? (
             <p className="mt-4 rounded-xl bg-sky-0 p-4 text-sm text-mute">
-              예약한 메일이 없습니다. 메일을 쓰는 곳(참가 안내, 추가 안내, 보고 메일, 참가자 안내, 고객 메일)에서 <b>⏰ 예약 보내기</b>를 고르면 여기에 모입니다.
+              예약한 메일이 없습니다. 메일을 쓰는 곳(참가 안내, 추가 안내, 보고 메일, 참가자 안내, 고객 메일)에서 <b>⏰ 예약 보내기</b>를 누르면 여기에 모입니다.
             </p>
           ) : (
             <ul className="mt-3 grid gap-2">

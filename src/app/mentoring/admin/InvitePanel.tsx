@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { previewInvite, sendInvites, type InviteState } from "../invite-actions";
-import { SendTiming, sendButtonLabel, scheduleLabel } from "./SendTiming";
+import { ScheduleFields, ScheduleToggle, sendButtonLabel, scheduleLabel } from "./SendTiming";
 
 /** rounds: 신청(확정·확인 대기)한 회차 번호 */
 type Person = { name: string; email: string; rounds: number[] };
@@ -174,12 +174,6 @@ export function InvitePanel({
         {password ? <>2단계에 들어갈 시트 비밀번호: <b className="font-mono tracking-wider">{password}</b></> : "2단계에 비밀번호가 들어가지 않고 '따로 안내드린 비밀번호를 입력해 주세요'로 나갑니다. '시트 비밀번호' 탭에서 비밀번호를 저장하고 '안내 메일에 넣기'를 체크하세요."}
       </p>
 
-      {mailReady && (
-        <div className="mt-3">
-          <SendTiming value={sendAt} onChange={setSendAt} disabled={pending} />
-        </div>
-      )}
-
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
@@ -207,6 +201,7 @@ export function InvitePanel({
         >
           {pending ? (sendAt ? "예약하는 중…" : "보내는 중…") : sendButtonLabel(sendAt, `선택한 ${picked.length}명에게 보내기`)}
         </button>
+        {mailReady && <ScheduleToggle value={sendAt} onChange={setSendAt} disabled={pending} shape="rounded-full px-4 py-2 text-xs font-bold" />}
         <a
           href={picked.length ? gmailUrl() : undefined}
           target="_blank"
@@ -217,6 +212,11 @@ export function InvitePanel({
           Gmail로 쓰기 ↗
         </a>
       </div>
+      {mailReady && (
+        <div className="mt-2">
+          <ScheduleFields value={sendAt} onChange={setSendAt} disabled={pending} />
+        </div>
+      )}
 
       {showPreview && (preview.html || preview.error) && (
         <div className="mt-3 overflow-hidden rounded-2xl border border-ink/10">

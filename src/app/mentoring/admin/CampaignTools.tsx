@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { CAMPAIGN_KINDS, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, MAX_REQUEST_ITEMS, QUICK_LINKS, REQUEST_PRESETS, emptyCampaign, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
 import type { Contact } from "@/lib/mentoring/contacts";
 import { previewCampaign, sendCampaign } from "./campaign-actions";
-import { SendTiming, scheduleLabel, sendButtonLabel } from "./SendTiming";
+import { ScheduleFields, ScheduleToggle, scheduleLabel, sendButtonLabel } from "./SendTiming";
 import { OfferStudio } from "./OfferStudio";
 import type { Offer } from "@/lib/mentoring/offer";
 import { fileSize, MAX_DOCUMENT_RECIPIENTS, MAX_MAIL_DOCUMENT_BYTES, type MentorDocument } from "@/lib/mentoring/documents";
@@ -169,12 +169,13 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, documents, 
               </ul>
               <p className="text-[11px] text-mute">위쪽 검색·필터로 목록을 좁힌 뒤 &lsquo;모두 선택&rsquo;하면 편합니다. 보낸 뒤에는 고객마다 기록이 남습니다.</p>
               {!mailReady && <p className="text-xs font-semibold text-[#9a3030]">이 서버에 메일 발송 설정이 필요합니다.</p>}
-              {mailReady && <SendTiming value={sendAt} onChange={setSendAt} disabled={busy} />}
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" disabled={busy} onClick={() => run("preview")} className={btn}>미리보기</button>
                 <button type="button" disabled={busy || !mailReady} onClick={() => run("test")} className={btn}>나에게 테스트</button>
                 <button type="button" disabled={busy || !mailReady || !chosen.length} onClick={() => run("send")} className={dark}>{busy ? "처리 중…" : sendButtonLabel(sendAt, `${chosen.length}명에게 보내기`)}</button>
+                {mailReady && <ScheduleToggle value={sendAt} onChange={setSendAt} disabled={busy} shape="inline-flex min-h-9 items-center rounded-full px-3.5 text-xs font-bold" />}
               </div>
+              {mailReady && <ScheduleFields value={sendAt} onChange={setSendAt} disabled={busy} />}
               {result.error && <p role="alert" className="text-xs font-semibold text-[#9a3030]">{result.error}</p>}
               {result.text && <p role="status" className="text-xs font-semibold text-[#1d6a45]">✓ {result.text}</p>}
             </div>

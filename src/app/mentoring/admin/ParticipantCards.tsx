@@ -7,7 +7,7 @@ import { markSession } from "../project-actions";
 import { loadParticipantWorkspace, sendParticipantNotice } from "./participant-actions";
 import { ParticipantPreparation } from "./ParticipantPreparation";
 import { PendingButton } from "./PendingButton";
-import { SendTiming, sendButtonLabel } from "./SendTiming";
+import { ScheduleFields, ScheduleToggle, sendButtonLabel } from "./SendTiming";
 
 type CardProject = Pick<Project, "id" | "name" | "sessions" | "status">;
 const outline = "inline-flex min-h-10 items-center justify-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink disabled:opacity-60";
@@ -152,9 +152,9 @@ function ParticipantMail({ project, person, mailReady, canShare, loadingFiles, o
       {loadingFiles && <p className="text-xs text-mute">공유 자료를 확인하는 중입니다.</p>}
       {!mailReady && <p className="text-sm text-mute">서버에 메일 발송 설정이 필요합니다.</p>}
       {result.error && <p role="alert" className="text-sm font-semibold text-[#9a3030]">{result.error}</p>}
-      {mailReady && !result.ok && <SendTiming value={sendAt} onChange={setSendAt} disabled={pending} />}
       {result.ok && <p role="status" className="text-sm font-semibold text-[#1d6a45]">{result.scheduled ? `${person.name} 대표님께 ${result.scheduled}에 보내도록 예약했습니다.` : `${person.name} 대표님께 메일을 보냈습니다.`}</p>}
-      <div className="flex flex-wrap justify-end gap-2"><button className={outline} type="button" onClick={onBack} disabled={pending}>참가자 정보</button><button className={primary} type="submit" disabled={!mailReady || loadingFiles || pending || result.ok}>{pending ? "발송 중…" : sendButtonLabel(sendAt, "안내 메일 보내기")}</button></div>
+      <div className="flex flex-wrap justify-end gap-2"><button className={outline} type="button" onClick={onBack} disabled={pending}>참가자 정보</button><button className={primary} type="submit" disabled={!mailReady || loadingFiles || pending || result.ok}>{pending ? "발송 중…" : sendButtonLabel(sendAt, "안내 메일 보내기")}</button>{mailReady && !result.ok && <ScheduleToggle value={sendAt} onChange={setSendAt} disabled={pending} shape="inline-flex min-h-10 items-center justify-center rounded-xl px-3 text-xs font-bold" />}</div>
+      {mailReady && !result.ok && <ScheduleFields value={sendAt} onChange={setSendAt} disabled={pending} />}
     </form>
   );
 }
