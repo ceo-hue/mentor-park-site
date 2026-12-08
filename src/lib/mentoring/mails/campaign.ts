@@ -74,15 +74,14 @@ export async function buildCampaign(
     };
     const records = [...(p?.records?.mentoring ?? []), ...(p?.records?.lecture ?? [])].sort((a, b) => recordKey(b.date) - recordKey(a.date));
     const recentRows = records.slice(0, 5).map((x): [string, string] => [x.date || "온라인", line(x.org, x.program)]);
-    const counts = p?.records ? `기관 멘토링 ${p.records.mentoring.length}건 · 강의 ${p.records.lecture.length}건` : "";
     body = `${lead}
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.xl}px"><tr>
         <td width="128" style="vertical-align:top"><img src="${links.site}${m.photo}" width="112" height="148" alt="${esc(m.name)} 멘토" style="display:block;width:112px;height:148px;border-radius:12px;object-fit:cover;border:0" /></td>
         <td style="vertical-align:top;${TYPE.small};color:${C.text}"><span style="${TYPE.heading};color:${C.ink}">${esc(m.name)}</span><br/>${esc(m.title)}<br/>${esc(m.summary)}</td>
       </tr></table>
       ${sectionLabel("전문 분야")}${spec}
-      ${poolRows.length ? `${sectionLabel("스타트업 멘토 풀 · 자격")}${card(rows(poolRows, 140), { tone: "white" })}` : ""}
-      ${recentRows.length ? `${sectionLabel("최근 기관 멘토링 · 강의")}${card(`${rows(recentRows, 140)}${counts ? `<p style="margin:${SPACE.s}px 0 0;${TYPE.small};color:${C.muted}">전체 ${counts} · 모든 이력은 첨부한 프로필 PDF에 있습니다.</p>` : ""}`, { tone: "white" })}` : ""}
+      ${poolRows.length ? `${sectionLabel("스타트업 멘토 풀 · 자격", "POOLS")}${card(rows(poolRows, 140), { tone: "white" })}` : ""}
+      ${recentRows.length ? `${sectionLabel("최근 기관 멘토링 · 강의", "ACTIVITY")}${card(rows(recentRows, 140), { tone: "white" })}` : ""}
       ${hint("기안에 쓰실 수 있게 프로필 PDF를 첨부했습니다. 아래 버튼으로도 최신 프로필 PDF를 받으실 수 있습니다.")}
       ${buttonPair([`${links.site}/mentoring/mentors/${m.slug}`, "프로필 전체 보기"], [`${links.site}/mentoring/mentors/${m.slug}/pdf?download=1`, "프로필 PDF 받기"])}`;
     // 기관 기안용 프로필 PDF (지금 프로필 내용으로 만든다)
