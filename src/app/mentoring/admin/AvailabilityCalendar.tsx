@@ -223,7 +223,11 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     const card = target && cards.current[target];
     if (!target || !card) return;
     reveal.current = null;
-    if (target === "day") panelHeading.current?.focus({ preventScroll: true });
+    // 날짜를 누를 때는 화면을 옮기지 않는다 (휴대폰에서 달력을 보다가 아래로 튀지 않게). 읽기 순서만 그날 일정으로 넘긴다
+    if (target === "day") {
+      panelHeading.current?.focus({ preventScroll: true });
+      return;
+    }
     const { top } = card.getBoundingClientRect();
     const headerBottom = document.getElementById("mentoring-site-header")?.getBoundingClientRect().bottom ?? 0;
     if (top < headerBottom || top > window.innerHeight - 220) card.scrollIntoView({ block: "start" });
