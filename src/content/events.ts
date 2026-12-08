@@ -15,7 +15,7 @@ export type EventSession = {
   speaker?: string;
   /** 멘토단 전체가 함께하는 순서 */
   crew?: boolean;
-  place?: { name: string; address?: string; map?: string };
+  place?: { name: string; kind?: string; address?: string; directions?: string; tel?: string; map?: string };
 };
 
 export type MentorEvent = {
@@ -56,8 +56,7 @@ export const events: MentorEvent[] = [
     featuredUntil: "2026-12-16",
     hosts: ["모두의 창업", "한성대학교"],
     program: [
-      { icon: "🎓", label: "키노트 연사" },
-      { icon: "🤖", label: "AI 특강" },
+      { icon: "📝", label: "사업계획서 특강" },
       { icon: "💡", label: "멘토링" },
     ],
     speakers: ["jin-seonhee", "oh-hyunju"],
@@ -71,7 +70,14 @@ export const events: MentorEvent[] = [
         end: "12:40",
         title: "점심·네트워킹",
         detail: "분야별 테이블 운영",
-        place: { name: "거궁 창동점", address: "서울 도봉구 마들로13길 61, 씨드큐브 창동 B동 3층", map: "https://map.naver.com/p/entry/place/1107969106" },
+        place: {
+          name: "거궁 창동점",
+          kind: "한정식",
+          address: "서울 도봉구 마들로13길 61, 씨드큐브 창동 B동 3층",
+          directions: "창동역 1번 출구 앞",
+          tel: "02-6077-8989",
+          map: "https://map.naver.com/p/entry/place/1107969106",
+        },
       },
       { start: "12:40", end: "13:40", title: "사업계획서 특강", detail: "사업계획서 작성법", stage: "START", speaker: "oh-hyunju" },
       { start: "13:40", end: "17:00", title: "소그룹 멘토링 1·2·3", detail: "멘토 소개, 소그룹 멘토링, 사업계획서 보완", stage: "UP", crew: true },

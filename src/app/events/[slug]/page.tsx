@@ -272,18 +272,28 @@ function SessionRow({ s, live, first }: { s: EventSession; live: boolean; first:
           </a>
         )}
         {s.place && (
-          <p className="mt-2 text-[13px] leading-relaxed">
-            <span className="font-bold">{s.place.name}</span>
-            {s.place.address && <span className="text-white/60"> · {s.place.address}</span>}
-            {s.place.map && (
-              <>
-                {" "}
-                <a href={s.place.map} target="_blank" rel="noopener" className={`font-bold ${CYAN} hover:underline`}>
-                  지도 ↗
-                </a>
-              </>
+          <div className="mt-2 rounded-xl bg-white/[0.06] px-3 py-2.5 text-[13px] leading-relaxed ring-1 ring-white/10">
+            <p>
+              <span className="font-bold">{s.place.name}</span>
+              {s.place.kind && <span className="text-white/60"> · {s.place.kind}</span>}
+              {s.place.directions && <span className={`font-bold ${CYAN}`}> · {s.place.directions}</span>}
+            </p>
+            {s.place.address && <p className="text-white/65">{s.place.address}</p>}
+            {(s.place.tel || s.place.map) && (
+              <p className="mt-1.5 flex flex-wrap gap-2">
+                {s.place.tel && (
+                  <a href={`tel:${s.place.tel.replace(/[^0-9]/g, "")}`} className="inline-flex min-h-8 items-center rounded-full bg-white/10 px-3 font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60">
+                    📞 {s.place.tel}
+                  </a>
+                )}
+                {s.place.map && (
+                  <a href={s.place.map} target="_blank" rel="noopener" className={`inline-flex min-h-8 items-center rounded-full bg-white/10 px-3 font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
+                    지도 보기 ↗
+                  </a>
+                )}
+              </p>
             )}
-          </p>
+          </div>
         )}
       </div>
     </li>
