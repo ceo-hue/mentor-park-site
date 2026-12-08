@@ -22,6 +22,8 @@ export const metadata: Metadata = {
   description,
   openGraph: { title, description, siteName: brand.nameKo, locale: "ko_KR", type: "website" },
   twitter: { card: "summary_large_image", title, description },
+  // 네이버 서치어드바이저 사이트 소유 확인
+  verification: { other: { "naver-site-verification": "63ff29c76cb80770487ae83ff103b0e83e1a2ee2" } },
 };
 
 export const viewport: Viewport = {
