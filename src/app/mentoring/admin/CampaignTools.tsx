@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { CAMPAIGN_KINDS, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, MAX_REQUEST_ITEMS, QUICK_LINKS, REQUEST_PRESETS, emptyCampaign, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
 import type { Contact } from "@/lib/mentoring/contacts";
 import { previewCampaign, sendCampaign } from "./campaign-actions";
@@ -24,6 +24,20 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, documents, 
   const [sendAt, setSendAt] = useState("");
   const [preview, setPreview] = useState<{ html?: string; subject?: string } | null>(null);
   const [busy, start] = useTransition();
+  // '고객에게 보내기' 메뉴: 누르면 열리고, 밖을 누르거나 Esc로 닫힌다
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const outside = (e: PointerEvent) => { if (!menuBox.current?.contains(e.target as Node)) setMenuOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [menuOpen]);
   const current = active ? drafts[active] : null;
   const meta = CAMPAIGN_KINDS.find((k) => k.kind === active);
   const set = (patch: Partial<CampaignInput>) => active && setDrafts((d) => ({ ...d, [active]: { ...d[active], ...patch } }));
@@ -72,24 +86,50 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, documents, 
 
   return (
     <div className="rounded-2xl border border-ink/10 bg-white">
-      {/* 휴대폰: 윗줄에 제목 + CSV·직접 추가, 아래에 메일 종류 3칸 × 2줄
-          태블릿: 같은 윗줄 + 메일 종류 6칸 한 줄. 넓은 화면(lg): 제목 · 메일 종류 · (오른쪽 끝) 버튼 한 줄 */}
+      {/* 한 줄: 왼쪽 '고객에게 보내기' 메뉴 버튼 (누르면 메일 종류 6가지가 열린다), 오른쪽 CSV·직접 추가 */}
       <div className="flex flex-wrap items-center gap-1.5 p-2">
-        <span className="px-2 text-xs font-black text-mute">고객에게 보내기</span>
-        {actions && <div className="ml-auto flex gap-1.5 lg:order-last">{actions}</div>}
-        <div role="tablist" aria-label="고객 메일 도구" className="grid w-full grid-cols-3 gap-1.5 sm:grid-cols-6 lg:flex lg:w-auto lg:flex-wrap lg:items-center">
-          {CAMPAIGN_KINDS.map((k) => {
-            const on = k.kind === active;
-            return (
-              <button key={k.kind} type="button" role="tab" aria-selected={on} onClick={() => { setActive(on ? null : k.kind); setPreview(null); setResult({}); }} className={`inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 text-xs font-bold sm:min-h-10 lg:px-3.5 ${on ? "holo text-planet-ink shadow-sm" : "bg-sky-0 text-ink hover:bg-sky-1"}`}>
-                <span aria-hidden="true">{k.icon}</span>{k.label}
-              </button>
-            );
-          })}
+        <div ref={menuBox} className="relative">
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(!menuOpen)}
+            className={`inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-bold sm:px-3.5 ${meta || menuOpen ? "holo text-planet-ink" : "bg-sky-0 text-ink hover:bg-sky-1"}`}
+          >
+            <span aria-hidden="true">{meta ? meta.icon : "✉️"}</span>
+            {/* 휴대폰에서는 짧게 써서 CSV·직접 추가와 한 줄에 둔다 */}
+            <span className="sm:hidden">{meta ? meta.label : "보내기"}</span>
+            <span className="hidden sm:inline">{meta ? `${meta.label} 메일` : "고객에게 보내기"}</span>
+            <span aria-hidden="true" className={`text-xs transition-transform ${menuOpen ? "rotate-180" : ""}`}>▾</span>
+          </button>
+          {menuOpen && (
+            <div role="menu" aria-label="고객에게 보낼 메일 종류" className="absolute left-0 top-full z-30 mt-1.5 w-[min(21rem,calc(100vw-2.5rem))] rounded-2xl border border-ink/10 bg-white p-1.5 shadow-[0_18px_40px_-18px_rgba(10,15,28,0.35)]">
+              {CAMPAIGN_KINDS.map((k) => {
+                const on = k.kind === active;
+                return (
+                  <button
+                    key={k.kind}
+                    type="button"
+                    role="menuitem"
+                    aria-current={on ? "true" : undefined}
+                    onClick={() => { setActive(k.kind); setMenuOpen(false); setPreview(null); setResult({}); }}
+                    className={`flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left ${on ? "holo text-planet-ink" : "hover:bg-sky-0"}`}
+                  >
+                    <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-0 text-base">{k.icon}</span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold">{k.label}</span>
+                      <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-mute">{k.hint}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
+        {actions && <div className="ml-auto flex gap-1.5">{actions}</div>}
       </div>
       {current && meta && (
-        <div role="tabpanel" aria-label={meta.label} className="border-t border-ink/10">
+        <div role="region" aria-label={`${meta.label} 메일`} className="border-t border-ink/10">
           <div className="holo holo-dots flex flex-wrap items-start justify-between gap-3 border-b border-ink/10 px-3 py-3 sm:px-4">
             <div className="min-w-0">
               <p className="text-sm font-black"><span aria-hidden="true">{meta.icon}</span> {meta.label} 메일</p>
