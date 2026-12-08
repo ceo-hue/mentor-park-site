@@ -56,7 +56,7 @@ export function EventTicker({ date, sessions, items, top = false }: { date: stri
   );
 
   return (
-    <div className={top ? "relative border-b border-[#3fc8f4]/35 bg-[#0e0b36]/90" : "relative left-1/2 mt-16 w-screen -translate-x-1/2 border-y border-[#3fc8f4]/35 bg-[#0e0b36]/90"}>
+    <div className={top ? "relative border-b border-[#3fc8f4]/35 bg-[#0e0b36]/90" : "relative border-y border-[#3fc8f4]/35 bg-[#0e0b36]/90"}>
       {/* 띠 왼쪽 위에 붙은 LIVE 표시와 초 단위 시계 (바탕 없음) */}
       {!top && <div className="absolute inset-x-0 bottom-full">
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-5 pb-1.5 md:px-8">
@@ -68,13 +68,13 @@ export function EventTicker({ date, sessions, items, top = false }: { date: stri
         </div>
       </div>}
       <div className={`flex items-stretch ${top ? "h-10" : "h-12"}`}>
-        {/* 흐르는 행사 정보 + 지나가는 빛 */}
-        <div className="relative flex-1 overflow-hidden">
+        {/* 흐르는 행사 정보 + 마우스를 올리면 지나가는 유리 빛 */}
+        <div className="group relative flex-1 overflow-hidden">
           <div className="marquee flex w-max items-center" style={{ height: "100%", animationDuration: top ? "40s" : "32s", animationDirection: top ? "reverse" : undefined }}>
             {run(0)}
             {run(1)}
           </div>
-          <span aria-hidden="true" className="event-shine pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+          <span aria-hidden="true" className="event-shine pointer-events-none absolute inset-y-0 left-0 w-16 opacity-0 transition-opacity duration-300 group-hover:opacity-100 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
         </div>
       </div>
       {!top && <p className="sr-only">{now ? statusLine(date, sessions, now) : ""}</p>}

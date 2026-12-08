@@ -47,54 +47,53 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,#2f2f9e_0%,#1b1863_42%,#16134d_75%)]" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[44rem] opacity-70" style={DOTS} />
 
-      {/* 맨 꼭대기 띠: 아래 실시간 띠와 반대 방향으로 흐른다 */}
-      <EventTicker
-        top
-        date={e.date}
-        sessions={[]}
-        items={[e.tagline, e.program.map((p) => p.label).join(" · "), `${e.title} ${e.subtitle}`, e.hosts.join(" × ")]}
-      />
+      {/* 첫 화면: 위 띠부터 아래 띠까지가 휴대폰·PC 모두 화면 하나에 딱 맞는다 (크기는 화면 높이에 맞춰 줄어든다) */}
+      <div className="relative flex min-h-svh flex-col">
+        {/* 맨 꼭대기 띠: 아래 실시간 띠와 반대 방향으로 흐른다 */}
+        <EventTicker
+          top
+          date={e.date}
+          sessions={[]}
+          items={[e.tagline, e.program.map((p) => p.label).join(" · "), `${e.title} ${e.subtitle}`, e.hosts.join(" × ")]}
+        />
 
-      {/* 맨 위 작은 줄: 주최 · 행사 상태 (사이트 머리글 대신) */}
-      <header className="relative mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 pt-5 md:px-8 md:pt-7">
-        <p className="text-[13px] font-bold tracking-tight text-white/70">{e.hosts.join(" × ")}</p>
-        <StatusPill status={status} />
-      </header>
+        {/* 맨 위 작은 줄: 주최 · 행사 상태 (사이트 머리글 대신) */}
+        <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-5 pt-[2.2svh] md:px-8">
+          <p className="text-[13px] font-bold tracking-tight text-white/70">{e.hosts.join(" × ")}</p>
+          <StatusPill status={status} />
+        </header>
 
-      <main className="relative mx-auto max-w-5xl px-5 pb-16 md:px-8">
-        {/* 첫 화면: 포스터처럼 큰 제목 + 프로그램 · 일시 · 장소 */}
-        <section className="pt-10 md:pt-14">
-          <div>
-            <Chevrons />
-            <h1 className="mt-5 text-[clamp(3.4rem,15vw,7.25rem)] font-black leading-[0.95] tracking-[-0.03em]">
-              <TitleWithColon text={e.title} />
-            </h1>
-            <p className={`mt-4 text-[clamp(1.5rem,6vw,2.4rem)] font-black tracking-tight ${CYAN}`}>{e.subtitle}</p>
-            <p className="mt-3 text-[15px] font-medium text-white/70">{e.tagline}</p>
+        {/* 포스터처럼 큰 제목 + 일시 · 장소 · 프로그램 */}
+        <section className="relative mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-5 pb-[calc(2.5svh+1.75rem)] pt-[2.5svh] md:px-8">
+          <Chevrons />
+          <h1 className="mt-[1.8svh] text-[length:clamp(2.75rem,min(15vw,11.5svh),7.25rem)] font-black leading-[0.95] tracking-[-0.03em]">
+            <TitleWithColon text={e.title} />
+          </h1>
+          <p className={`mt-[1.6svh] text-[length:clamp(1.35rem,min(6vw,4.2svh),2.4rem)] font-black tracking-tight ${CYAN}`}>{e.subtitle}</p>
+          <p className="mt-[1svh] text-sm font-medium text-white/70 sm:text-[15px]">{e.tagline}</p>
 
-            <dl className="mt-8 grid gap-x-8 gap-y-5 sm:grid-cols-2">
-              <PosterInfo label="일시">
-                <span className="text-lg font-bold">{eventDate(e.date)}</span>
-                <span className={`block text-[15px] font-bold ${CYAN}`}>
-                  {e.start} – {e.end}
-                </span>
-              </PosterInfo>
-              <PosterInfo label="장소">
-                <span className="text-lg font-bold leading-snug">{e.venue.name}</span>
-                <span className={`block text-[15px] font-bold ${CYAN}`}>{e.venue.room}</span>
-              </PosterInfo>
-              <PosterInfo label="프로그램" wide>
-                <span className="flex flex-wrap gap-2 pt-0.5">
-                  {e.program.map((p) => (
-                    <span key={p.label} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1 text-[15px] font-bold ring-1 ring-white/15">
-                      <span aria-hidden="true">{p.icon}</span>
-                      {p.label}
-                    </span>
-                  ))}
-                </span>
-              </PosterInfo>
-            </dl>
-          </div>
+          <dl className="mt-[3.5svh] grid gap-x-8 gap-y-[2svh] sm:grid-cols-2">
+            <PosterInfo label="일시">
+              <span className="text-base font-bold sm:text-lg">{eventDate(e.date)}</span>
+              <span className={`block text-sm font-bold sm:text-[15px] ${CYAN}`}>
+                {e.start} – {e.end}
+              </span>
+            </PosterInfo>
+            <PosterInfo label="장소">
+              <span className="text-base font-bold leading-snug sm:text-lg">{e.venue.name}</span>
+              <span className={`block text-sm font-bold sm:text-[15px] ${CYAN}`}>{e.venue.room}</span>
+            </PosterInfo>
+            <PosterInfo label="프로그램" wide>
+              <span className="flex flex-wrap gap-1.5 sm:gap-2">
+                {e.program.map((p) => (
+                  <span key={p.label} className="inline-flex items-center gap-1 rounded-full bg-white/[0.08] px-2.5 py-0.5 text-[13px] font-bold ring-1 ring-white/15 sm:gap-1.5 sm:px-3 sm:py-1 sm:text-[15px]">
+                    <span aria-hidden="true">{p.icon}</span>
+                    {p.label}
+                  </span>
+                ))}
+              </span>
+            </PosterInfo>
+          </dl>
         </section>
 
         {/* 실시간 띠: 초 단위 시계 + 지금 순서 + 흐르는 행사 정보 */}
@@ -103,7 +102,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           sessions={e.sessions.map(({ start, end, title }) => ({ start, end, title }))}
           items={[`${e.title} ${e.subtitle}`, `${eventDate(e.date)} ${e.start}–${e.end}`, `${e.venue.name.replace(/\s*\(.*\)$/, "")} ${e.venue.room}`, e.hosts.join(" × ")]}
         />
+      </div>
 
+      <main className="relative mx-auto max-w-5xl px-5 pb-16 md:px-8">
         {/* 바로 가기: 화면 위에 붙어 따라온다 */}
         <nav aria-label="행사 안내 바로 가기" className="sticky top-0 z-30 -mx-5 mt-2 px-5 py-3 md:-mx-8 md:px-8">
           <ul className="-my-1 flex gap-2 overflow-x-auto py-1">
@@ -210,8 +211,8 @@ function StatusPill({ status }: { status: ReturnType<typeof eventStatus> }) {
 /** 포스터의 "• 일시  2026. 12. 09." 같은 한 칸 */
 function PosterInfo({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
-    <div className={`grid grid-cols-[5.25rem_1fr] items-baseline gap-x-3 ${wide ? "sm:col-span-2" : ""}`}>
-      <dt className={`text-[15px] font-black ${CYAN}`}>
+    <div className={`grid grid-cols-[4.75rem_1fr] items-baseline gap-x-2.5 sm:grid-cols-[5.25rem_1fr] sm:gap-x-3 ${wide ? "sm:col-span-2" : ""}`}>
+      <dt className={`text-sm font-black sm:text-[15px] ${CYAN}`}>
         <span aria-hidden="true">• </span>
         {label}
       </dt>
