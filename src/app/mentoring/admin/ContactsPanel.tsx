@@ -112,17 +112,8 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
     URL.revokeObjectURL(a.href);
   }
 
-  // 고객 목록 ↔ 영업 보드: 필터 줄 맨 앞에 둔다 (필터 칩과 같은 높이)
-  // 휴대폰에서는 한 줄을 다 쓰는 두 칸 버튼이 되어 엄지로 누르기 쉽다
-  const viewToggle = (
-    <div role="tablist" aria-label="고객 관리 화면" className="grid shrink-0 grid-cols-2 rounded-full bg-sky-1 p-1 sm:flex">
-      {([["contacts", `고객 목록 ${contacts.length}`], ["deals", `영업 보드 ${deals.filter((d) => d.stage !== "lost").length}`]] as const).map(([id, label]) => (
-        <button key={id} type="button" role="tab" aria-selected={screen === id} onClick={() => setScreen(id)} className={`min-h-9 rounded-full px-3.5 text-xs font-black tabular-nums sm:min-h-7 ${screen === id ? "holo text-planet-ink shadow-sm" : "text-mute hover:text-ink"}`}>
-          {label}
-        </button>
-      ))}
-    </div>
-  );
+  // 영업 보드에 걸린 건수 (놓친 건 빼고)
+  const liveDeals = deals.filter((d) => d.stage !== "lost").length;
 
   return (
     <section aria-labelledby="contacts-heading" className="grid gap-3">
@@ -131,7 +122,9 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
 
       {screen === "deals" && (
         <>
-          <div className="grid sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">{viewToggle}</div>
+          <button type="button" onClick={() => setScreen("contacts")} className="inline-flex min-h-10 w-fit items-center gap-1 rounded-xl bg-sky-0 px-3.5 text-sm font-bold text-planet-ink hover:bg-sky-1">
+            <span aria-hidden="true">‹</span> 고객 목록으로
+          </button>
           <DealBoard mentor={mentor} deals={deals} contacts={contacts} offers={offers} projects={projects} today={today} editing={dealEdit} onEdit={setDealEdit} onOpenContact={(key) => setOpen(key)} />
         </>
       )}
@@ -145,15 +138,14 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
         </div>
       )}
 
-      {/* 화면 전환 + 검색 (구분·다음 연락은 아래 '고객리스트' 메뉴로) */}
-      <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
-        {viewToggle}
+      {/* 검색 (구분·다음 연락은 아래 '고객리스트' 메뉴, 영업 보드는 그 옆 버튼) */}
+      <div className="flex flex-wrap items-center gap-1.5">
         {tag && (
           <button type="button" onClick={() => setTag(null)} className="inline-flex min-h-9 w-fit items-center gap-1 rounded-full bg-planet-ink px-3 text-xs font-bold text-white" aria-label={`태그 ${tag} 해제`}>
             #{tag} <span aria-hidden="true">×</span>
           </button>
         )}
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·기관·특징·태그 검색" aria-label="고객 검색" className="min-h-10 w-full rounded-full border border-ink/15 bg-white px-3.5 text-sm outline-none focus:border-planet-ink sm:min-h-9 sm:w-auto sm:min-w-56 sm:flex-1" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·기관·특징·태그 검색" aria-label="고객 검색" className="min-h-10 min-w-0 flex-1 rounded-full border border-ink/15 bg-white px-3.5 text-sm outline-none focus:border-planet-ink" />
       </div>
       {kind !== "all" && tagsOpen && (
         <div className="rounded-2xl border border-ink/10 bg-white p-3">
@@ -187,6 +179,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
         documents={documents}
         mentorOptions={mentorOptions}
         after={
+          <>
           <PopMenu
             active={kind !== "all" || follow}
             menuLabel="고객리스트 고르기"
@@ -222,13 +215,26 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                   <span className="flex-1 text-sm font-bold">다음 연락이 잡힌 고객만</span>
                   <span className="text-xs tabular-nums text-mute">{followCount}명</span>
                 </button>
+                <div role="separator" className="my-1 h-px bg-ink/10" />
+                {/* 지금 보이는 목록(구분·검색 반영)을 엑셀용 파일로 */}
+                <button type="button" role="menuitem" disabled={!shown.length} onClick={() => { exportCsv(); close(); }} className={`${menuItem(false)} disabled:opacity-50`}>
+                  <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center text-xs">⬇</span>
+                  <span className="flex-1 text-sm font-bold">이 목록 CSV 내려받기</span>
+                  <span className="text-xs tabular-nums text-mute">{shown.length}명</span>
+                </button>
               </>
             )}
           </PopMenu>
+          <button type="button" onClick={() => setScreen("deals")} className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl bg-sky-0 px-3 text-sm font-bold text-ink hover:bg-sky-1 sm:px-3.5">
+            <span aria-hidden="true" className="hidden sm:inline">📊</span>
+            <span className="sm:hidden">영업</span>
+            <span className="hidden sm:inline">영업 보드</span>
+            <span className="rounded-full bg-white/70 px-1.5 py-0.5 text-[11px] leading-none tabular-nums">{liveDeals}</span>
+          </button>
+          </>
         }
         actions={
           <>
-            <button type="button" onClick={exportCsv} disabled={!shown.length} className="inline-flex min-h-10 items-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink disabled:opacity-50 sm:px-3.5">CSV<span className="hidden sm:inline">&nbsp;내려받기</span></button>
             <button type="button" onClick={() => setOpen(open === "new" ? null : "new")} aria-expanded={open === "new"} className="inline-flex min-h-10 items-center rounded-xl bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110 sm:px-3.5">+&nbsp;<span className="hidden sm:inline">직접&nbsp;</span>추가</button>
           </>
         }
