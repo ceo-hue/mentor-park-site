@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { PopMenu, menuItem } from "./PopMenu";
 import { CAMPAIGN_KINDS, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, MAX_REQUEST_ITEMS, QUICK_LINKS, REQUEST_PRESETS, emptyCampaign, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
 import type { Contact } from "@/lib/mentoring/contacts";
 import { previewCampaign, sendCampaign } from "./campaign-actions";
@@ -14,7 +15,7 @@ const btn = "inline-flex min-h-9 items-center rounded-full border border-ink/15 
 const dark = "inline-flex min-h-9 items-center rounded-full bg-planet-ink px-3.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50";
 
 /** 고객 탭 도구 모음: 웹진 · 프로필 · 제안서 · 링크·QR을 디자인된 메일로 만들어 고른 고객에게 보낸다 */
-export function CampaignTools({ mentor, contacts, mailReady, offers, documents, mentorOptions, actions }: { mentor: string; contacts: Contact[]; mailReady: boolean; offers: Offer[]; documents: MentorDocument[] | null; mentorOptions: { slug: string; name: string }[]; /** 도구 줄 오른쪽 끝 버튼 (CSV 내려받기 · 직접 추가) */ actions?: ReactNode }) {
+export function CampaignTools({ mentor, contacts, mailReady, offers, documents, mentorOptions, after, actions }: { mentor: string; contacts: Contact[]; mailReady: boolean; offers: Offer[]; documents: MentorDocument[] | null; mentorOptions: { slug: string; name: string }[]; /** '고객에게 보내기' 바로 옆 (고객리스트 메뉴) */ after?: ReactNode; /** 도구 줄 오른쪽 끝 버튼 (CSV 내려받기 · 직접 추가) */ actions?: ReactNode }) {
   const [active, setActive] = useState<CampaignKind | null>(null);
   const [drafts, setDrafts] = useState<Record<CampaignKind, CampaignInput>>(() => ({
     webzine: emptyCampaign("webzine"), profile: emptyCampaign("profile"), proposal: emptyCampaign("proposal"), qr: emptyCampaign("qr"), docs: emptyCampaign("docs"), request: emptyCampaign("request"),
@@ -24,20 +25,6 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, documents, 
   const [sendAt, setSendAt] = useState("");
   const [preview, setPreview] = useState<{ html?: string; subject?: string } | null>(null);
   const [busy, start] = useTransition();
-  // '고객에게 보내기' 메뉴: 누르면 열리고, 밖을 누르거나 Esc로 닫힌다
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuBox = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!menuOpen) return;
-    const outside = (e: PointerEvent) => { if (!menuBox.current?.contains(e.target as Node)) setMenuOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [menuOpen]);
   const current = active ? drafts[active] : null;
   const meta = CAMPAIGN_KINDS.find((k) => k.kind === active);
   const set = (patch: Partial<CampaignInput>) => active && setDrafts((d) => ({ ...d, [active]: { ...d[active], ...patch } }));
@@ -86,46 +73,38 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, documents, 
 
   return (
     <div className="rounded-2xl border border-ink/10 bg-white">
-      {/* 한 줄: 왼쪽 '고객에게 보내기' 메뉴 버튼 (누르면 메일 종류 6가지가 열린다), 오른쪽 CSV·직접 추가 */}
-      <div className="flex flex-wrap items-center gap-1.5 p-2">
-        <div ref={menuBox} className="relative">
-          <button
-            type="button"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(!menuOpen)}
-            className={`inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-bold sm:px-3.5 ${meta || menuOpen ? "holo text-planet-ink" : "bg-sky-0 text-ink hover:bg-sky-1"}`}
-          >
-            <span aria-hidden="true">{meta ? meta.icon : "✉️"}</span>
-            {/* 휴대폰에서는 짧게 써서 CSV·직접 추가와 한 줄에 둔다 */}
-            <span className="sm:hidden">{meta ? meta.label : "보내기"}</span>
-            <span className="hidden sm:inline">{meta ? `${meta.label} 메일` : "고객에게 보내기"}</span>
-            <span aria-hidden="true" className={`text-xs transition-transform ${menuOpen ? "rotate-180" : ""}`}>▾</span>
-          </button>
-          {menuOpen && (
-            <div role="menu" aria-label="고객에게 보낼 메일 종류" className="absolute left-0 top-full z-30 mt-1.5 w-[min(21rem,calc(100vw-2.5rem))] rounded-2xl border border-ink/10 bg-white p-1.5 shadow-[0_18px_40px_-18px_rgba(10,15,28,0.35)]">
-              {CAMPAIGN_KINDS.map((k) => {
-                const on = k.kind === active;
-                return (
-                  <button
-                    key={k.kind}
-                    type="button"
-                    role="menuitem"
-                    aria-current={on ? "true" : undefined}
-                    onClick={() => { setActive(k.kind); setMenuOpen(false); setPreview(null); setResult({}); }}
-                    className={`flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left ${on ? "holo text-planet-ink" : "hover:bg-sky-0"}`}
-                  >
-                    <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-0 text-base">{k.icon}</span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-bold">{k.label}</span>
-                      <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-mute">{k.hint}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+      {/* 한 줄: 왼쪽 '고객에게 보내기' · '고객리스트' 메뉴 버튼 (누르면 열린다), 오른쪽 CSV·직접 추가 */}
+      <div className="relative flex flex-wrap items-center gap-1.5 p-2">
+        <PopMenu
+          active={Boolean(meta)}
+          menuLabel="고객에게 보낼 메일 종류"
+          label={
+            <>
+              <span aria-hidden="true" className="hidden sm:inline">{meta ? meta.icon : "✉️"}</span>
+              {/* 휴대폰에서는 짧게 써서 한 줄에 둔다 */}
+              <span className="sm:hidden">{meta ? meta.label : "보내기"}</span>
+              <span className="hidden sm:inline">{meta ? `${meta.label} 메일` : "고객에게 보내기"}</span>
+            </>
+          }
+        >
+          {(close) => CAMPAIGN_KINDS.map((k) => (
+            <button
+              key={k.kind}
+              type="button"
+              role="menuitem"
+              aria-current={k.kind === active ? "true" : undefined}
+              onClick={() => { setActive(k.kind); close(); setPreview(null); setResult({}); }}
+              className={`${menuItem(k.kind === active)} items-start`}
+            >
+              <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-0 text-base">{k.icon}</span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold">{k.label}</span>
+                <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-mute">{k.hint}</span>
+              </span>
+            </button>
+          ))}
+        </PopMenu>
+        {after}
         {actions && <div className="ml-auto flex gap-1.5">{actions}</div>}
       </div>
       {current && meta && (

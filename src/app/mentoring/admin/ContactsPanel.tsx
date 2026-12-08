@@ -6,6 +6,7 @@ import { CONTACT_KIND_LABEL, CONTACT_KIND_SHORT, CONTACT_SOURCE_LABEL, contactOr
 import { DEAL_STAGES, DEAL_STAGE_LABEL, won, type Deal, type DealStage } from "@/lib/mentoring/deals";
 import { addContactLog, deleteContact, deleteContactLog, saveContact } from "./contact-actions";
 import { CampaignTools } from "./CampaignTools";
+import { PopMenu, menuItem } from "./PopMenu";
 import { PendingButton } from "./PendingButton";
 import { ContactHidden as Hidden, FollowUpBox, followTone } from "./ContactBits";
 import { DealBoard, type DealDraft, type ProjectLite } from "./DealBoard";
@@ -16,7 +17,6 @@ import { PhoneLinks } from "./PhoneLinks";
 /** 고객 카드를 한 번에 그리는 수 */
 const PAGE = 60;
 
-const chipBtn = (on: boolean) => `inline-flex min-h-9 items-center gap-1 rounded-full px-3.5 text-xs font-bold ${on ? "bg-planet-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`;
 const field = "min-w-0 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
 const input = `mt-1 w-full ${field}`;
 const todayKst = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
@@ -145,27 +145,14 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
         </div>
       )}
 
-      {/* 휴대폰: 화면 전환 → 필터 칩(옆으로 밀기 한 줄) → 검색 순서로 쌓는다.
-          태블릿·PC: 한 줄로 흐르고, 검색창은 남은 폭을 채운다 (줄이 넘치면 다음 줄 전체) */}
+      {/* 화면 전환 + 검색 (구분·다음 연락은 아래 '고객리스트' 메뉴로) */}
       <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
         {viewToggle}
-        <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-ink/15 sm:block" />
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none] sm:contents [&>*]:shrink-0">
-        {(["all", "pre", "company", "org"] as const).map((k) => (
-          <button key={k} type="button" onClick={() => pickKind(k)} aria-pressed={kind === k} aria-expanded={k === "all" ? undefined : kind === k && tagsOpen} className={chipBtn(kind === k)}>
-            {k === "all" ? "전체" : CONTACT_KIND_LABEL[k]} <span className="tabular-nums opacity-70">{count(k)}</span>
-            {k !== "all" && <span aria-hidden="true" className="text-[10px] opacity-70">{kind === k && tagsOpen ? "▴" : "▾"}</span>}
-          </button>
-        ))}
-        <button type="button" onClick={() => setFollow((v) => !v)} aria-pressed={follow} className={chipBtn(follow)}>
-          다음 연락 <span className="tabular-nums opacity-70">{followCount}</span>
-        </button>
         {tag && (
-          <button type="button" onClick={() => setTag(null)} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-planet-ink px-3 text-xs font-bold text-white" aria-label={`태그 ${tag} 해제`}>
+          <button type="button" onClick={() => setTag(null)} className="inline-flex min-h-9 w-fit items-center gap-1 rounded-full bg-planet-ink px-3 text-xs font-bold text-white" aria-label={`태그 ${tag} 해제`}>
             #{tag} <span aria-hidden="true">×</span>
           </button>
         )}
-        </div>
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·기관·특징·태그 검색" aria-label="고객 검색" className="min-h-10 w-full rounded-full border border-ink/15 bg-white px-3.5 text-sm outline-none focus:border-planet-ink sm:min-h-9 sm:w-auto sm:min-w-56 sm:flex-1" />
       </div>
       {kind !== "all" && tagsOpen && (
@@ -199,10 +186,50 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
         offers={offers}
         documents={documents}
         mentorOptions={mentorOptions}
+        after={
+          <PopMenu
+            active={kind !== "all" || follow}
+            menuLabel="고객리스트 고르기"
+            width="sm:w-64"
+            label={
+              <>
+                <span aria-hidden="true" className="hidden sm:inline">👥</span>
+                {kind === "all" && !follow ? (
+                  <>
+                    {/* 휴대폰에서는 짧게 */}
+                    <span className="sm:hidden">고객</span>
+                    <span className="hidden sm:inline">고객리스트</span>
+                  </>
+                ) : (
+                  <span>{kind === "all" ? "다음 연락" : CONTACT_KIND_LABEL[kind]}</span>
+                )}
+                {kind !== "all" && follow && <span className="hidden sm:inline">· 다음 연락</span>}
+                <span className="rounded-full bg-white/70 px-1.5 py-0.5 text-[11px] leading-none tabular-nums">{shown.length}</span>
+              </>
+            }
+          >
+            {(close) => (
+              <>
+                {(["all", "pre", "company", "org"] as const).map((k) => (
+                  <button key={k} type="button" role="menuitemradio" aria-checked={kind === k} onClick={() => { pickKind(k); close(); }} className={menuItem(kind === k)}>
+                    <span className="flex-1 text-sm font-bold">{k === "all" ? "전체" : CONTACT_KIND_LABEL[k]}</span>
+                    <span className="text-xs tabular-nums text-mute">{count(k)}명</span>
+                  </button>
+                ))}
+                <div role="separator" className="my-1 h-px bg-ink/10" />
+                <button type="button" role="menuitemcheckbox" aria-checked={follow} onClick={() => { setFollow((v) => !v); close(); }} className={menuItem(follow)}>
+                  <span aria-hidden="true" className={`grid size-4 shrink-0 place-items-center rounded border text-[10px] ${follow ? "border-planet-ink bg-planet-ink text-white" : "border-ink/25"}`}>{follow ? "✓" : ""}</span>
+                  <span className="flex-1 text-sm font-bold">다음 연락이 잡힌 고객만</span>
+                  <span className="text-xs tabular-nums text-mute">{followCount}명</span>
+                </button>
+              </>
+            )}
+          </PopMenu>
+        }
         actions={
           <>
-            <button type="button" onClick={exportCsv} disabled={!shown.length} className="inline-flex min-h-10 items-center rounded-xl border border-ink/15 bg-white px-3.5 text-xs font-bold hover:border-planet-ink disabled:opacity-50">CSV 내려받기</button>
-            <button type="button" onClick={() => setOpen(open === "new" ? null : "new")} aria-expanded={open === "new"} className="inline-flex min-h-10 items-center rounded-xl bg-planet-ink px-3.5 text-xs font-bold text-white hover:brightness-110">+ 직접 추가</button>
+            <button type="button" onClick={exportCsv} disabled={!shown.length} className="inline-flex min-h-10 items-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink disabled:opacity-50 sm:px-3.5">CSV<span className="hidden sm:inline">&nbsp;내려받기</span></button>
+            <button type="button" onClick={() => setOpen(open === "new" ? null : "new")} aria-expanded={open === "new"} className="inline-flex min-h-10 items-center rounded-xl bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110 sm:px-3.5">+&nbsp;<span className="hidden sm:inline">직접&nbsp;</span>추가</button>
           </>
         }
       />
