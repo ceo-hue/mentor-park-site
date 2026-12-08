@@ -31,6 +31,11 @@ try {
     }
   }
 } finally {
-  rmSync(work, { recursive: true, force: true });
+  // 윈도우에서는 방금 끝난 vercel이 폴더를 잠깐 붙잡고 있어 지우기가 실패할 수 있다 (폴더에는 프로젝트 연결 정보만 있다)
+  try {
+    rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+  } catch {
+    console.log(`(임시 폴더를 지우지 못했습니다: ${work} — 열쇠 값은 들어 있지 않으니 그냥 두셔도 됩니다)`);
+  }
 }
 console.log(process.exitCode ? "\n일부 값이 등록되지 않았습니다." : "\n알림 열쇠 2개를 등록했습니다. Claude에게 '알림 키 등록 완료'라고 알려 주세요.");
