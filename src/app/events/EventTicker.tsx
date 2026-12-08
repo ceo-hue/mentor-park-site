@@ -54,16 +54,18 @@ export function EventTicker({ date, sessions, items }: { date: string; sessions:
   );
 
   return (
-    <div className="relative left-1/2 mt-10 w-screen -translate-x-1/2 border-y border-[#3fc8f4]/35 bg-[#0e0b36]/90">
-      <div className="flex h-12 items-stretch">
-        {/* 왼쪽 고정: LIVE 표시와 초 단위 시계 */}
-        <div className="relative z-10 flex shrink-0 items-center gap-2 bg-[#3fc8f4] px-3 font-black text-[#16134d] shadow-[8px_0_20px_-6px_rgba(14,11,54,0.9)] sm:px-5">
+    <div className="relative left-1/2 mt-16 w-screen -translate-x-1/2 border-y border-[#3fc8f4]/35 bg-[#0e0b36]/90">
+      {/* 띠 왼쪽 위에 붙은 LIVE 표시와 초 단위 시계 (바탕 없음) */}
+      <div className="absolute inset-x-0 bottom-full">
+        <div className="mx-auto flex max-w-5xl items-center gap-2 px-5 pb-1.5 md:px-8">
           <span className={`h-2 w-2 rounded-full bg-[#e5304c] ${isToday ? "event-blink" : ""}`} aria-hidden="true" />
-          <span className="text-xs tracking-[0.12em] sm:text-sm">{isToday ? "LIVE" : "EVENT"}</span>
-          <time className="min-w-[4.6rem] text-[15px] tabular-nums sm:text-base" aria-label="지금 시각 (한국 시간)">
+          <span className="text-xs font-black tracking-[0.14em] text-[#3fc8f4]">{isToday ? "LIVE" : "EVENT"}</span>
+          <time className="text-[13px] font-bold tabular-nums text-white/80" aria-label="지금 시각 (한국 시간)">
             {now?.time ?? "--:--:--"}
           </time>
         </div>
+      </div>
+      <div className="flex h-12 items-stretch">
         {/* 흐르는 행사 정보 + 지나가는 빛 */}
         <div className="relative flex-1 overflow-hidden">
           <div className="marquee flex w-max items-center" style={{ height: "100%", animationDuration: "32s" }}>
