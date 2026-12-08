@@ -5,7 +5,7 @@ import { findEvent, type EventSession, type MentorEvent } from "@/content/events
 import { findMentor, type Mentor } from "@/content/mentors";
 import { mentorsReady } from "@/lib/mentoring/store";
 import { eventDate, eventStatus, liveSession } from "../../mentoring/events/format";
-import { EventTicker } from "../EventTicker";
+import { EventTicker, LiveStatus } from "../EventTicker";
 
 // 행사 당일에는 '지금 진행 중' 순서가 바뀌므로 매번 새로 그린다
 export const dynamic = "force-dynamic";
@@ -58,13 +58,13 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         />
 
         {/* 맨 위 작은 줄: 주최 · 행사 상태 (사이트 머리글 대신) */}
-        <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-5 pt-[2.2svh] md:px-8">
-          <p className="text-[13px] font-bold tracking-tight text-white/70">{e.hosts.join(" × ")}</p>
-          <StatusPill status={status} />
+        <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-5 pt-[2.2svh] md:px-8">
+          <p className="truncate whitespace-nowrap text-xs font-bold tracking-tight text-white/70 sm:text-[13px]">{e.hosts.join(" × ")}</p>
+          <LiveStatus date={e.date} label={status.label} />
         </header>
 
         {/* 포스터처럼 큰 제목 + 일시 · 장소 · 프로그램 */}
-        <section className="relative mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-5 pb-[calc(2.5svh+1.75rem)] pt-[2.5svh] md:px-8">
+        <section className="relative mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-5 pb-[3svh] pt-[2.5svh] md:px-8">
           <Chevrons />
           <h1 className="mt-[1.8svh] text-[length:clamp(2.75rem,min(15vw,11.5svh),7.25rem)] font-black leading-[0.95] tracking-[-0.03em]">
             <TitleWithColon text={e.title} />
@@ -194,16 +194,6 @@ function Chevrons({ small = false }: { small?: boolean }) {
       {Array.from({ length: 6 }, (_, i) => (
         <span key={i}>▶</span>
       ))}
-    </span>
-  );
-}
-
-function StatusPill({ status }: { status: ReturnType<typeof eventStatus> }) {
-  const on = status.kind !== "done";
-  return (
-    <span className={`inline-flex min-h-7 shrink-0 items-center rounded-full px-3 text-xs font-black ${on ? "bg-[#3fc8f4] text-[#16134d]" : "bg-white/10 text-white/70"}`}>
-      {status.kind === "today" && <span aria-hidden="true" className="mr-1.5 h-1.5 w-1.5 animate-pulse rounded-full bg-[#16134d]" />}
-      {status.label}
     </span>
   );
 }

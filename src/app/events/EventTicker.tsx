@@ -43,7 +43,6 @@ export function EventTicker({ date, sessions, items, top = false }: { date: stri
   // 맨 위 띠는 행사 소개만 흐르고, 아래 띠는 지금 상황을 맨 앞에 둔다
   const withStatus = !top && now !== null;
   const line = withStatus ? [statusLine(date, sessions, now), ...items] : items;
-  const isToday = now?.date === date;
   const run = (copy: number) => (
     <div aria-hidden={copy > 0 || undefined} className="flex shrink-0 items-center">
       {line.map((t, i) => (
@@ -57,16 +56,6 @@ export function EventTicker({ date, sessions, items, top = false }: { date: stri
 
   return (
     <div className={top ? "relative border-b border-[#3fc8f4]/35 bg-[#0e0b36]/90" : "relative border-y border-[#3fc8f4]/35 bg-[#0e0b36]/90"}>
-      {/* 띠 왼쪽 위에 붙은 LIVE 표시와 초 단위 시계 (바탕 없음) */}
-      {!top && <div className="absolute inset-x-0 bottom-full">
-        <div className="mx-auto flex max-w-5xl items-center gap-2 px-5 pb-1.5 md:px-8">
-          <span className={`h-2 w-2 rounded-full bg-[#e5304c] ${isToday ? "event-blink" : ""}`} aria-hidden="true" />
-          <span className="text-xs font-black tracking-[0.14em] text-[#3fc8f4]">{isToday ? "LIVE" : "EVENT"}</span>
-          <time className="text-[13px] font-bold tabular-nums text-white/80" aria-label="지금 시각 (한국 시간)">
-            {now?.time ?? "--:--:--"}
-          </time>
-        </div>
-      </div>}
       <div className={`flex items-stretch ${top ? "h-10" : "h-12"}`}>
         {/* 흐르는 행사 정보 + 마우스를 올리면 지나가는 유리 빛 */}
         <div className="group relative flex-1 overflow-hidden">
@@ -79,5 +68,43 @@ export function EventTicker({ date, sessions, items, top = false }: { date: stri
       </div>
       {!top && <p className="sr-only">{now ? statusLine(date, sessions, now) : ""}</p>}
     </div>
+  );
+}
+
+/**
+ * 첫 화면 오른쪽 위 상태 표시 (바탕 없음).
+ * 행사 당일: 깜박이는 빨간 점 + LIVE + 초 단위 시계 + "오늘 진행".
+ * 다른 날: D-n · 지난 행사만.
+ */
+export function LiveStatus({ date, label }: { date: string; label: string }) {
+  const [now, setNow] = useState<{ date: string; time: string } | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(kst(Date.now()));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const live = now?.date === date;
+  if (!live) {
+    return (
+      <span className="inline-flex min-h-8 shrink-0 items-center rounded-full px-3 text-xs font-black text-[#3fc8f4] ring-1 ring-[#3fc8f4]/50">
+        {label}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full py-1 pl-2.5 pr-3 sm:gap-2 ring-1 ring-[#e5304c]/60 shadow-[0_0_18px_-4px_rgba(229,48,76,0.7)]">
+      <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+        <span className="absolute inset-0 animate-ping rounded-full bg-[#e5304c] opacity-70" />
+        <span className="relative h-2.5 w-2.5 rounded-full bg-[#ff3b5c]" />
+      </span>
+      <span className="text-[13px] font-black tracking-[0.12em] text-[#ff5a74] sm:tracking-[0.16em]">LIVE</span>
+      <time className="text-[13px] font-bold tabular-nums text-white" aria-label="지금 시각 (한국 시간)">
+        {now.time}
+      </time>
+      <span aria-hidden="true" className="h-3 w-px bg-white/25" />
+      <span className="text-xs font-black text-[#3fc8f4]">{label}</span>
+    </span>
   );
 }
