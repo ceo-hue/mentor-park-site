@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findMentor } from "@/content/mentors";
+import { specialties } from "@/content/site";
 import { cardOf, telDigits, vcardPath } from "@/lib/mentoring/card";
 import { mentorsReady } from "@/lib/mentoring/store";
 import { CardExchangeForm } from "./CardExchangeForm";
@@ -65,7 +66,7 @@ export default async function CardPage({ params }: { params: Promise<{ slug: str
         {card.web && <a href={card.web} target="_blank" rel="noopener noreferrer" className={action}><span aria-hidden="true" className="text-lg">🌐</span>웹사이트</a>}
       </nav>
 
-      <a href={vcardPath(card.slug)} className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-full bg-planet-ink px-5 text-[15px] font-bold text-white hover:brightness-110">
+      <a href={vcardPath(card.slug)} className="holo holo-dots mt-3 flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-black text-planet-ink shadow-[0_10px_22px_-14px_rgba(33,90,152,0.7)] ring-1 ring-ink/10 hover:ring-planet-ink/40">
         <span aria-hidden="true">＋</span> 내 휴대폰 연락처에 저장
       </a>
       <div className="mt-2 grid grid-cols-2 gap-2">
@@ -77,7 +78,27 @@ export default async function CardPage({ params }: { params: Promise<{ slug: str
         </a>
       </div>
 
-      {card.summary && <p className="mt-5 rounded-2xl bg-white px-4 py-3.5 text-sm leading-relaxed text-ink/80">{card.summary}</p>}
+      {/* 전문 분야 3가지 (멘토 프로필의 EXPERTISE와 같다). 보여 주지 않는 멘토는 소개 글 */}
+      {m.profile?.specialties ? (
+        <section aria-label="전문 분야" className="mt-5">
+          <h2 className="px-1 font-display text-lg tracking-wide text-planet-ink">EXPERTISE</h2>
+          <ul className="mt-2 grid grid-cols-3 gap-2">
+            {specialties.map((s, i) => (
+              <li key={s.id} className="overflow-hidden rounded-2xl border border-ink/10 bg-white">
+                <div className="holo holo-dots flex h-8 items-end px-3 pb-1" aria-hidden="true">
+                  <span className="font-display text-sm text-planet-ink/80">0{i + 1}</span>
+                </div>
+                <div className="px-3 pb-3 pt-2">
+                  <p className="text-[13px] font-black leading-snug">{s.title}</p>
+                  <p className="mt-1 text-[11px] leading-snug text-mute">{s.outcome}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        card.summary && <p className="mt-5 rounded-2xl bg-white px-4 py-3.5 text-sm leading-relaxed text-ink/80">{card.summary}</p>
+      )}
 
       {/* 명함 교환 */}
       <CardExchangeForm slug={card.slug} mentorName={card.name} />
