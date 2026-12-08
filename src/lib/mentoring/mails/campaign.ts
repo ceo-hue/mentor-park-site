@@ -64,10 +64,20 @@ export async function buildCampaign(
     const spec = listCards(specialties.map((s) => `<b>${esc(s.title)}</b><br/><span style="${TYPE.small};color:${C.muted}">${esc(s.outcome)}</span>`));
     // 경력 대신 스타트업 멘토 이력만: 멘토 풀 등록 + 창업 관련 자격, 최근 기관 멘토링·강의
     const line = (head: string, tail: string) => `${esc(head)}${tail ? ` <span style="color:${C.muted}">· ${esc(tail)}</span>` : ""}`;
+    // 날짜순: 지금도 활동 중(~ 현재)이 먼저, 그다음 끝난(받은) 때가 최근인 순. 끝난 때가 같으면 시작이 늦은 쪽이 먼저
+    const periodKey = (period: string) => {
+      const dates = [...period.matchAll(/(\d{4})(?:\.(\d{1,2}))?/g)].map((d) => Number(d[1]) * 100 + Number(d[2] ?? 0));
+      const end = /현재/.test(period) ? 999999 : (dates.at(-1) ?? 0);
+      return { end, start: dates[0] ?? 0 };
+    };
     const poolRows: [string, string][] = [
       ...(p?.pools ?? []).map((x): [string, string] => [x.period, line(x.org, x.role)]),
       ...(p?.education ?? []).filter((x) => /창업|멘토|컨설팅|투자/.test(x.name)).map((x): [string, string] => [x.period, line(x.name, x.note)]),
-    ];
+    ].sort(([a], [b]) => {
+      const x = periodKey(a);
+      const y = periodKey(b);
+      return y.end - x.end || y.start - x.start;
+    });
     const recordKey = (date: string) => {
       const d = date.match(/(\d{4})(?:\.(\d{2}))?/);
       return d ? Number(d[1]) * 100 + Number(d[2] ?? 0) : 0;
