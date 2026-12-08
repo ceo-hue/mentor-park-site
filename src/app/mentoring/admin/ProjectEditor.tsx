@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState, useTransition } from "react";
+import { useActionState, useRef, useState, useTransition, type ReactNode } from "react";
 import { JOIN_MODE_LABEL, type GroupMode, type JoinMode, type ProjectGroup, ProjectMentor, RosterEntry, SessionPlan } from "@/lib/mentoring/config";
 import { DEFAULT_MAIL, MAIL_KINDS, MAIL_VARS, mailTextFor, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
 import { previewMailText, saveMailText, saveProjectInfo, saveRoster, setJoinMode } from "../project-actions";
@@ -29,6 +29,8 @@ type Props = {
   crew: ProjectMentor[];
   /** 그룹별 확정 신청 수 */
   groupTaken: Record<string, number>;
+  /** 메일 문구 뒤에 붙는 탭 (링크·QR, 시트 비밀번호 등) */
+  extraTabs?: { id: string; label: string; node: ReactNode }[];
 };
 
 const INPUT = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
@@ -43,7 +45,8 @@ const FIELDS: { key: keyof MailText; label: string; rows?: number }[] = [
 /** 멘토 관리: 프로젝트 정보와 메일 문구를 고친다 (디자인은 그대로, 글만 바뀐다) */
 export function ProjectEditor(props: Props) {
   const [open, setOpen] = useState(Boolean(props.embedded));
-  const [tab, setTab] = useState<"info" | "roster" | "crew" | "groups" | "mail">("info");
+  const [tab, setTab] = useState<string>("info");
+  const extra = (props.extraTabs ?? []).find((t) => t.id === tab);
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 text-xs font-bold hover:border-planet-ink hover:text-planet-ink">
@@ -62,6 +65,7 @@ export function ProjectEditor(props: Props) {
               ["crew", `멘토진 (${props.crew.length})`],
               ["groups", props.groupMode ? `그룹 (${props.groups.length})` : "운영 방식·그룹"],
               ["mail", "메일 문구"],
+              ...(props.extraTabs ?? []).map((t) => [t.id, t.label] as const),
             ] as const
           ).map(([k, label]) => (
             <button
@@ -80,7 +84,9 @@ export function ProjectEditor(props: Props) {
           </button>
         )}
       </div>
-      {tab === "info" ? (
+      {extra ? (
+        <div className="mt-4">{extra.node}</div>
+      ) : tab === "info" ? (
         <InfoForm {...props} />
       ) : tab === "roster" ? (
         <RosterForm {...props} />

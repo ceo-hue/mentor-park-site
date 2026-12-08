@@ -153,7 +153,7 @@ function ProjectCard({ project, mentorName, records, bookings, signups }: { proj
                 id: "settings",
                 label: "프로젝트 설정",
                 icon: "✎",
-                hint: "프로젝트 정보, 참가자 명단, 멘토진, 운영 방식·그룹, 메일 문구를 고칩니다.",
+                hint: "프로젝트 정보, 참가자 명단, 멘토진, 운영 방식·그룹, 메일 문구, 링크·QR, 시트 비밀번호를 정합니다.",
                 node: (
                   <ProjectEditor
                     embedded
@@ -173,6 +173,21 @@ function ProjectCard({ project, mentorName, records, bookings, signups }: { proj
                     groupPick={project.group_pick ?? 1}
                     crew={project.crew ?? []}
                     groupTaken={groupTaken}
+                    extraTabs={[
+                      ...(!done
+                        ? [{ id: "share", label: "링크·QR", node: (<><p className="mb-3 text-xs text-mute">직접 보낼 메일이나 문자에 넣을 신청 링크, QR, 안내 문구입니다.</p><ShareKit embedded path={sheet} title={project.name} mentorName={mentorName} sessions={project.sessions} fileName={project.id} /></>) }]
+                        : []),
+                      {
+                        id: "password",
+                        label: "시트 비밀번호",
+                        node: (
+                          <>
+                            <p className="mb-3 text-xs text-mute">참가자가 신청 페이지를 열 때 쓰는 비밀번호입니다. 안내 메일에 넣을지도 여기서 정합니다.</p>
+                            <ProjectPasswordForm id={project.id} password={sheetPassword.password} inMail={sheetPassword.inMail} />
+                          </>
+                        ),
+                      },
+                    ]}
                   />
                 ),
               },
@@ -204,22 +219,6 @@ function ProjectCard({ project, mentorName, records, bookings, signups }: { proj
                 badge: String(managers.length),
                 hint: "담당자는 참가자별 회차 현황과 보고 메일에 고른 자료만 봅니다. 연락처·메모는 보이지 않습니다.",
                 node: <ManagerPanel embedded projectId={project.id} managers={managers} mailReady={ready} mentorEmail={mentorEmail} />,
-              },
-              ...(!done
-                ? [{
-                    id: "share",
-                    label: "링크·QR",
-                    icon: "▦",
-                    hint: "직접 보낼 메일이나 문자에 넣을 신청 링크, QR, 안내 문구입니다.",
-                    node: <ShareKit embedded path={sheet} title={project.name} mentorName={mentorName} sessions={project.sessions} fileName={project.id} />,
-                  }]
-                : []),
-              {
-                id: "password",
-                label: "시트 비밀번호",
-                icon: "🔒",
-                hint: "참가자가 신청 페이지를 열 때 쓰는 비밀번호입니다. 안내 메일에 넣을지도 여기서 정합니다.",
-                node: <ProjectPasswordForm id={project.id} password={sheetPassword.password} inMail={sheetPassword.inMail} />,
               },
             ]}
           />
