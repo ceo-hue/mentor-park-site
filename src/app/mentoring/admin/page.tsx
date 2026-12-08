@@ -146,7 +146,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <Shell>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <h1 className="motion-heading">
-          <span className="title-gradient">{mentor.name} 멘토 관리페이지</span>
+          <span className="title-gradient">관리페이지</span>
         </h1>
         <MyCardButton path={cardPath(mentor.slug)} name={mentor.name} />
       </div>
