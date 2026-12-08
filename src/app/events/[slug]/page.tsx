@@ -42,10 +42,18 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   ].filter((x): x is { href: string; label: string } => Boolean(x));
 
   return (
-    <div className="relative overflow-hidden">
+    <div className="relative overflow-x-clip">
       {/* 바탕: 포스터처럼 남색 그라데이션 + 점 무늬 + 빛 번짐 */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,#2f2f9e_0%,#1b1863_42%,#16134d_75%)]" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[44rem] opacity-70" style={DOTS} />
+
+      {/* 맨 꼭대기 띠: 아래 실시간 띠와 반대 방향으로 흐른다 */}
+      <EventTicker
+        top
+        date={e.date}
+        sessions={[]}
+        items={[e.tagline, e.program.map((p) => p.label).join(" · "), `${e.title} ${e.subtitle}`, e.hosts.join(" × ")]}
+      />
 
       {/* 맨 위 작은 줄: 주최 · 행사 상태 (사이트 머리글 대신) */}
       <header className="relative mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 pt-5 md:px-8 md:pt-7">
@@ -97,11 +105,11 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         />
 
         {/* 바로 가기: 화면 위에 붙어 따라온다 */}
-        <nav aria-label="행사 안내 바로 가기" className="sticky top-0 z-30 -mx-5 mt-2 bg-[#16134d]/85 px-5 py-3 backdrop-blur-md md:-mx-8 md:px-8">
-          <ul className="flex gap-2 overflow-x-auto">
+        <nav aria-label="행사 안내 바로 가기" className="sticky top-0 z-30 -mx-5 mt-2 px-5 py-3 md:-mx-8 md:px-8">
+          <ul className="-my-1 flex gap-2 overflow-x-auto py-1">
             {jumps.map((j) => (
               <li key={j.href} className="shrink-0">
-                <a href={j.href} className="inline-flex min-h-10 items-center rounded-xl px-4 text-sm font-bold text-white ring-1 ring-white/20 hover:bg-white/10 hover:ring-[#3fc8f4]/60">
+                <a href={j.href} className="inline-flex min-h-10 items-center rounded-xl bg-[#1d1a5c]/80 px-4 text-sm font-bold text-white ring-1 ring-white/10 backdrop-blur-sm hover:bg-white/10 hover:ring-[#3fc8f4]/60">
                   {j.label}
                 </a>
               </li>
@@ -110,7 +118,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         </nav>
 
         {/* 시간표: 포스터의 표처럼 단계 · 시각 · 순서 */}
-        <Section id="timetable" en="TIMETABLE" ko="시간표" aside={e.timetable && <a href={e.timetable} target="_blank" rel="noopener" className={`text-[13px] font-bold ${CYAN} hover:underline`}>시간표 원본 ↗</a>}>
+        <Section id="timetable" en="TIMETABLE" ko="시간표">
           {/* 인쇄용 시간표처럼: 가로 포스터를 머리로 두고 바로 아래에 순서를 잇는다 */}
           <PosterPanel e={e}>
             <ol>

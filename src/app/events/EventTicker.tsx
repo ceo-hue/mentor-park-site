@@ -31,7 +31,7 @@ function statusLine(date: string, sessions: Session[], now: { date: string; time
  * 모바일 입장권처럼 시계가 초 단위로 가고, 행사 정보가 옆으로 흐르고, 빛이 지나간다.
  * 화면 캡처가 아니라 '지금 열린 진짜 행사 화면'이라는 느낌을 준다.
  */
-export function EventTicker({ date, sessions, items }: { date: string; sessions: Session[]; items: string[] }) {
+export function EventTicker({ date, sessions, items, top = false }: { date: string; sessions: Session[]; items: string[]; top?: boolean }) {
   const [now, setNow] = useState<{ date: string; time: string } | null>(null);
   useEffect(() => {
     const tick = () => setNow(kst(Date.now()));
@@ -40,13 +40,15 @@ export function EventTicker({ date, sessions, items }: { date: string; sessions:
     return () => clearInterval(id);
   }, []);
 
-  const line = now ? [statusLine(date, sessions, now), ...items] : items;
+  // 맨 위 띠는 행사 소개만 흐르고, 아래 띠는 지금 상황을 맨 앞에 둔다
+  const withStatus = !top && now !== null;
+  const line = withStatus ? [statusLine(date, sessions, now), ...items] : items;
   const isToday = now?.date === date;
   const run = (copy: number) => (
     <div aria-hidden={copy > 0 || undefined} className="flex shrink-0 items-center">
       {line.map((t, i) => (
         <Fragment key={i}>
-          <span className={`whitespace-nowrap px-4 text-sm font-black tracking-tight sm:text-[15px] ${i === 0 && now ? "text-[#3fc8f4]" : "text-white"}`}>{t}</span>
+          <span className={`whitespace-nowrap px-4 text-sm font-black tracking-tight sm:text-[15px] ${i === 0 && withStatus ? "text-[#3fc8f4]" : "text-white"}`}>{t}</span>
           <span aria-hidden="true" className="text-xs text-[#4d58d8]">▶▶▶</span>
         </Fragment>
       ))}
@@ -54,9 +56,9 @@ export function EventTicker({ date, sessions, items }: { date: string; sessions:
   );
 
   return (
-    <div className="relative left-1/2 mt-16 w-screen -translate-x-1/2 border-y border-[#3fc8f4]/35 bg-[#0e0b36]/90">
+    <div className={top ? "relative border-b border-[#3fc8f4]/35 bg-[#0e0b36]/90" : "relative left-1/2 mt-16 w-screen -translate-x-1/2 border-y border-[#3fc8f4]/35 bg-[#0e0b36]/90"}>
       {/* 띠 왼쪽 위에 붙은 LIVE 표시와 초 단위 시계 (바탕 없음) */}
-      <div className="absolute inset-x-0 bottom-full">
+      {!top && <div className="absolute inset-x-0 bottom-full">
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-5 pb-1.5 md:px-8">
           <span className={`h-2 w-2 rounded-full bg-[#e5304c] ${isToday ? "event-blink" : ""}`} aria-hidden="true" />
           <span className="text-xs font-black tracking-[0.14em] text-[#3fc8f4]">{isToday ? "LIVE" : "EVENT"}</span>
@@ -64,18 +66,18 @@ export function EventTicker({ date, sessions, items }: { date: string; sessions:
             {now?.time ?? "--:--:--"}
           </time>
         </div>
-      </div>
-      <div className="flex h-12 items-stretch">
+      </div>}
+      <div className={`flex items-stretch ${top ? "h-10" : "h-12"}`}>
         {/* 흐르는 행사 정보 + 지나가는 빛 */}
         <div className="relative flex-1 overflow-hidden">
-          <div className="marquee flex w-max items-center" style={{ height: "100%", animationDuration: "32s" }}>
+          <div className="marquee flex w-max items-center" style={{ height: "100%", animationDuration: top ? "40s" : "32s", animationDirection: top ? "reverse" : undefined }}>
             {run(0)}
             {run(1)}
           </div>
           <span aria-hidden="true" className="event-shine pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
         </div>
       </div>
-      <p className="sr-only">{now ? statusLine(date, sessions, now) : ""}</p>
+      {!top && <p className="sr-only">{now ? statusLine(date, sessions, now) : ""}</p>}
     </div>
   );
 }
