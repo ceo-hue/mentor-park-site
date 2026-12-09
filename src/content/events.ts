@@ -43,7 +43,7 @@ export type MentorEvent = {
   mentors: string[];
   sessions: EventSession[];
   /** 장소 (정해지기 전에는 비워 두면 장소 칸 · 오시는 길이 숨는다) */
-  venue?: { name: string; room: string; address: string; transit: string; checkin: string; map?: string; badge?: string };
+  venue?: { name: string; room?: string; address: string; transit: string; checkin: string; parking?: string; map?: string; mapLabel?: string; badge?: string };
   /** 멘토단 제목 옆 한 줄 */
   mentorsNote?: string;
   /** 마무리: 사업계획서 제출 메일 · 만족도 조사 */
@@ -122,6 +122,7 @@ export const events: MentorEvent[] = [
       transit: "지하철 1·4호선 창동역 1번 출구에서 걸어서 약 5분",
       checkin: "09:30 – 10:00",
       map: "https://www.50plus.or.kr/jpp/location_inform_north.do",
+      mapLabel: "캠퍼스 약도 보기",
       badge: "B1",
     },
     mentorsNote: "오후 소그룹 멘토링을 함께합니다",
@@ -153,6 +154,14 @@ export const events: MentorEvent[] = [
       { start: "12:00", end: "13:00", title: "점심 · 네트워킹", detail: "다 같이", stage: "네트워킹" },
       { start: "13:00", end: "13:30", title: "이동 · 해산", detail: "개별 이동", stage: "마무리" },
     ],
+    venue: {
+      name: "아일랜드캐슬",
+      address: "경기도 의정부시 장곡로 22",
+      transit: "7호선 장암역에서 차로 약 4분 · 1호선 망월사역",
+      checkin: "09:30 – 10:00",
+      parking: "건물 주차장 이용",
+      map: "https://map.naver.com/p/search/%EC%9D%98%EC%A0%95%EB%B6%80%20%EC%95%84%EC%9D%BC%EB%9E%9C%EB%93%9C%EC%BA%90%EC%8A%AC",
+    },
   },
 ];
 

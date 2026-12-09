@@ -84,7 +84,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             {e.venue && (
               <PosterInfo label="장소">
                 <span className="text-base font-bold leading-snug sm:text-lg">{e.venue.name}</span>
-                <span className={`block text-sm font-bold sm:text-[15px] ${CYAN}`}>{e.venue.room}</span>
+                {e.venue.room && <span className={`block text-sm font-bold sm:text-[15px] ${CYAN}`}>{e.venue.room}</span>}
               </PosterInfo>
             )}
             <PosterInfo label="프로그램" wide>
@@ -104,7 +104,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         <EventTicker
           date={e.date}
           sessions={e.sessions.map(({ start, end, title }) => ({ start, end, title }))}
-          items={[`${e.title} ${e.subtitle}`, `${eventDate(e.date)} ${e.start}–${e.end}`, e.venue ? `${e.venue.name.replace(/\s*\(.*\)$/, "")} ${e.venue.room}` : "", e.hosts.join(" × ")].filter(Boolean)}
+          items={[`${e.title} ${e.subtitle}`, `${eventDate(e.date)} ${e.start}–${e.end}`, e.venue ? `${e.venue.name.replace(/\s*\(.*\)$/, "")} ${e.venue.room ?? ""}`.trim() : "", e.hosts.join(" × ")].filter(Boolean)}
         />
       </div>
 
@@ -391,19 +391,25 @@ function Venue({ v }: { v: NonNullable<MentorEvent["venue"]> }) {
         {v.badge ?? "📍"}
       </span>
       <div>
-        <p className="text-lg font-bold">{v.room}</p>
-        <p className="mt-0.5 text-[15px] text-white/70">{v.name}</p>
+        <p className="text-lg font-bold">{v.room ?? v.name}</p>
+        {v.room && <p className="mt-0.5 text-[15px] text-white/70">{v.name}</p>}
         <dl className="mt-4 grid grid-cols-[4.5rem_1fr] gap-x-3 gap-y-2 text-[15px]">
           <dt className={`text-[13px] font-bold ${CYAN}`}>주소</dt>
           <dd>{v.address}</dd>
-          <dt className={`text-[13px] font-bold ${CYAN}`}>지하철</dt>
+          <dt className={`text-[13px] font-bold ${CYAN}`}>교통</dt>
           <dd>{v.transit}</dd>
           <dt className={`text-[13px] font-bold ${CYAN}`}>현장 등록</dt>
           <dd>{v.checkin}</dd>
+          {v.parking && (
+            <>
+              <dt className={`text-[13px] font-bold ${CYAN}`}>주차</dt>
+              <dd>{v.parking}</dd>
+            </>
+          )}
         </dl>
         {v.map && (
           <a href={v.map} target="_blank" rel="noopener" className="mt-5 inline-flex min-h-11 items-center gap-1 rounded-full bg-[#3fc8f4] px-5 text-sm font-black text-[#16134d] hover:brightness-110">
-            캠퍼스 약도 보기 <span aria-hidden="true">↗</span>
+            {v.mapLabel ?? "지도 보기"} <span aria-hidden="true">↗</span>
           </a>
         )}
       </div>
