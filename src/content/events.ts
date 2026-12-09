@@ -42,7 +42,10 @@ export type MentorEvent = {
   speakers: string[];
   mentors: string[];
   sessions: EventSession[];
-  venue: { name: string; room: string; address: string; transit: string; checkin: string; map?: string };
+  /** 장소 (정해지기 전에는 비워 두면 장소 칸 · 오시는 길이 숨는다) */
+  venue?: { name: string; room: string; address: string; transit: string; checkin: string; map?: string; badge?: string };
+  /** 멘토단 제목 옆 한 줄 */
+  mentorsNote?: string;
   /** 마무리: 사업계획서 제출 메일 · 만족도 조사 */
   wrapUp?: {
     email: string;
@@ -119,7 +122,37 @@ export const events: MentorEvent[] = [
       transit: "지하철 1·4호선 창동역 1번 출구에서 걸어서 약 5분",
       checkin: "09:30 – 10:00",
       map: "https://www.50plus.or.kr/jpp/location_inform_north.do",
+      badge: "B1",
     },
+    mentorsNote: "오후 소그룹 멘토링을 함께합니다",
+  },
+  {
+    slug: "members-day-2026",
+    title: "회원 만남의 날",
+    subtitle: "2027 트렌드와 창업상권",
+    tagline: "한 해를 함께한 회원들이 모여 다음 해를 준비합니다.",
+    date: "2026-12-10",
+    start: "09:30",
+    end: "13:30",
+    poster: "/events/members-day-2026/poster.jpg",
+    wide: "/events/members-day-2026/wide.jpg",
+    featuredUntil: "2026-12-17",
+    hosts: [],
+    program: [
+      { icon: "🎤", label: "트렌드 특강" },
+      { icon: "🏆", label: "창업유공자 시상" },
+      { icon: "🍱", label: "점심·네트워킹" },
+    ],
+    speakers: ["park-gitaek"],
+    mentors: [],
+    sessions: [
+      { start: "09:30", end: "10:00", title: "참석자 등록", detail: "매니저 안내", stage: "등록" },
+      { start: "10:00", end: "10:10", title: "인사말 · 주의사항 전달", stage: "오프닝" },
+      { start: "10:10", end: "11:30", title: "2027년 트렌드와 창업상권", stage: "특강", speaker: "park-gitaek" },
+      { start: "11:30", end: "12:00", title: "창업유공자 시상", detail: "센터장 시상", stage: "시상" },
+      { start: "12:00", end: "13:00", title: "점심 · 네트워킹", detail: "다 같이", stage: "네트워킹" },
+      { start: "13:00", end: "13:30", title: "이동 · 해산", detail: "개별 이동", stage: "마무리" },
+    ],
   },
 ];
 

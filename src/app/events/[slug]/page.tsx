@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const e = findEvent((await params).slug);
   if (!e) return { title: "행사" };
   const title = `${e.title} · ${e.subtitle}`;
-  const description = `${eventDate(e.date)} ${e.start}–${e.end} · ${e.venue.name}. ${e.tagline}`;
+  const description = [`${eventDate(e.date)} ${e.start}–${e.end}`, e.venue?.name].filter(Boolean).join(" · ") + `. ${e.tagline}`;
   return { title, description, openGraph: { title, description, images: [e.poster], siteName: e.title } };
 }
 
@@ -39,7 +39,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     { href: "#timetable", label: "시간표" },
     speakers.length > 0 && { href: "#speakers", label: "연사" },
     crew.length > 0 && { href: "#mentors", label: "멘토단" },
-    { href: "#venue", label: "오시는 길" },
+    e.venue && { href: "#venue", label: "오시는 길" },
     e.wrapUp && { href: "#submit", label: "제출·설문" },
   ].filter((x): x is { href: string; label: string } => Boolean(x));
 
@@ -56,7 +56,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           top
           date={e.date}
           sessions={[]}
-          items={[e.tagline, e.program.map((p) => p.label).join(" · "), `${e.title} ${e.subtitle}`, e.hosts.join(" × ")]}
+          items={[e.tagline, e.program.map((p) => p.label).join(" · "), `${e.title} ${e.subtitle}`, e.hosts.join(" × ")].filter(Boolean)}
         />
 
         {/* 맨 위 작은 줄: 주최 · 행사 상태 (사이트 머리글 대신) */}
@@ -81,10 +81,12 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                 {e.start} – {e.end}
               </span>
             </PosterInfo>
-            <PosterInfo label="장소">
-              <span className="text-base font-bold leading-snug sm:text-lg">{e.venue.name}</span>
-              <span className={`block text-sm font-bold sm:text-[15px] ${CYAN}`}>{e.venue.room}</span>
-            </PosterInfo>
+            {e.venue && (
+              <PosterInfo label="장소">
+                <span className="text-base font-bold leading-snug sm:text-lg">{e.venue.name}</span>
+                <span className={`block text-sm font-bold sm:text-[15px] ${CYAN}`}>{e.venue.room}</span>
+              </PosterInfo>
+            )}
             <PosterInfo label="프로그램" wide>
               <span className="flex flex-wrap gap-1.5 sm:gap-2">
                 {e.program.map((p) => (
@@ -102,7 +104,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         <EventTicker
           date={e.date}
           sessions={e.sessions.map(({ start, end, title }) => ({ start, end, title }))}
-          items={[`${e.title} ${e.subtitle}`, `${eventDate(e.date)} ${e.start}–${e.end}`, `${e.venue.name.replace(/\s*\(.*\)$/, "")} ${e.venue.room}`, e.hosts.join(" × ")]}
+          items={[`${e.title} ${e.subtitle}`, `${eventDate(e.date)} ${e.start}–${e.end}`, e.venue ? `${e.venue.name.replace(/\s*\(.*\)$/, "")} ${e.venue.room}` : "", e.hosts.join(" × ")].filter(Boolean)}
         />
       </div>
 
@@ -145,7 +147,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         )}
 
         {crew.length > 0 && (
-          <Section id="mentors" en="MENTORS" ko="멘토단" aside={<span className="text-[13px] text-white/60">오후 소그룹 멘토링을 함께합니다</span>}>
+          <Section id="mentors" en="MENTORS" ko="멘토단" aside={e.mentorsNote && <span className="text-[13px] text-white/60">{e.mentorsNote}</span>}>
             <PosterPanel e={e}>
               <div className="grid gap-4 p-3 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
                 {crew.map((m) => (
@@ -156,9 +158,11 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           </Section>
         )}
 
-        <Section id="venue" en="VENUE" ko="오시는 길">
-          <Venue e={e} />
-        </Section>
+        {e.venue && (
+          <Section id="venue" en="VENUE" ko="오시는 길">
+            <Venue v={e.venue} />
+          </Section>
+        )}
 
         {e.wrapUp && (
           <Section id="submit" en="SUBMIT" ko="사업계획서 제출 & 만족도 조사">
@@ -240,7 +244,7 @@ function PosterPanel({ e, children }: { e: MentorEvent; children: ReactNode }) {
     <div className="overflow-hidden rounded-3xl bg-white/[0.05] ring-1 ring-white/10">
       {e.wide && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={e.wide} alt={`${e.title} ${e.subtitle} · ${eventDate(e.date)} · ${e.venue.name}`} width={2000} height={400} className="block w-full border-b border-white/10" />
+        <img src={e.wide} alt={[`${e.title} ${e.subtitle}`, eventDate(e.date), e.venue?.name].filter(Boolean).join(" · ")} width={2000} height={400} className="block w-full border-b border-white/10" />
       )}
       {children}
     </div>
@@ -380,25 +384,25 @@ function PersonCard({ m, talk }: { m: Mentor; talk?: EventSession }) {
   );
 }
 
-function Venue({ e }: { e: MentorEvent }) {
+function Venue({ v }: { v: NonNullable<MentorEvent["venue"]> }) {
   return (
     <div className="grid gap-5 rounded-3xl bg-white/[0.06] p-5 ring-1 ring-white/10 sm:grid-cols-[auto_1fr] sm:p-6">
       <span aria-hidden="true" className={`flex h-16 w-16 items-center justify-center rounded-2xl bg-[#3fc8f4]/12 font-display text-3xl ring-1 ring-[#3fc8f4]/30 ${CYAN}`}>
-        B1
+        {v.badge ?? "📍"}
       </span>
       <div>
-        <p className="text-lg font-bold">{e.venue.room}</p>
-        <p className="mt-0.5 text-[15px] text-white/70">{e.venue.name}</p>
+        <p className="text-lg font-bold">{v.room}</p>
+        <p className="mt-0.5 text-[15px] text-white/70">{v.name}</p>
         <dl className="mt-4 grid grid-cols-[4.5rem_1fr] gap-x-3 gap-y-2 text-[15px]">
           <dt className={`text-[13px] font-bold ${CYAN}`}>주소</dt>
-          <dd>{e.venue.address}</dd>
+          <dd>{v.address}</dd>
           <dt className={`text-[13px] font-bold ${CYAN}`}>지하철</dt>
-          <dd>{e.venue.transit}</dd>
+          <dd>{v.transit}</dd>
           <dt className={`text-[13px] font-bold ${CYAN}`}>현장 등록</dt>
-          <dd>{e.venue.checkin}</dd>
+          <dd>{v.checkin}</dd>
         </dl>
-        {e.venue.map && (
-          <a href={e.venue.map} target="_blank" rel="noopener" className="mt-5 inline-flex min-h-11 items-center gap-1 rounded-full bg-[#3fc8f4] px-5 text-sm font-black text-[#16134d] hover:brightness-110">
+        {v.map && (
+          <a href={v.map} target="_blank" rel="noopener" className="mt-5 inline-flex min-h-11 items-center gap-1 rounded-full bg-[#3fc8f4] px-5 text-sm font-black text-[#16134d] hover:brightness-110">
             캠퍼스 약도 보기 <span aria-hidden="true">↗</span>
           </a>
         )}
