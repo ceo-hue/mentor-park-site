@@ -61,7 +61,7 @@ export const events: MentorEvent[] = [
       { icon: "💡", label: "멘토링" },
     ],
     speakers: ["jin-seonhee", "oh-hyunju"],
-    mentors: ["oh-hyunju", "kim-sunok", "kim-minhun", "kim-inbae", "kim-jeongdae", "kim-hyunhoe", "park-gitaek", "choi-bora"],
+    mentors: ["oh-hyunju", "kim-sunok", "kim-minhun", "kim-inbae", "kim-jeongdae", "kim-hyunhoe", "park-gitaek", "choi-bora", "lee-mijung"],
     sessions: [
       { start: "09:30", end: "10:00", title: "현장 등록", detail: "명찰과 웰컴푸드" },
       { start: "10:00", end: "10:15", title: "오프닝", detail: "행사 소개, 아이스브레이킹, 럭키드로우", stage: "RE" },
