@@ -15,6 +15,8 @@ export type EventSession = {
   speaker?: string;
   /** 멘토단 전체가 함께하는 순서 */
   crew?: boolean;
+  /** 사업계획서 제출 · 설문 안내로 이어지는 순서 */
+  wrap?: boolean;
   place?: { name: string; kind?: string; address?: string; directions?: string; tel?: string; map?: string };
 };
 
@@ -39,6 +41,8 @@ export type MentorEvent = {
   mentors: string[];
   sessions: EventSession[];
   venue: { name: string; room: string; address: string; transit: string; checkin: string; map?: string };
+  /** 마무리: 사업계획서 제출 메일 · 만족도 조사 */
+  wrapUp?: { email: string; survey: string; surveyQr: string; minutes?: number };
 };
 
 export const events: MentorEvent[] = [
@@ -82,9 +86,15 @@ export const events: MentorEvent[] = [
       },
       { start: "12:40", end: "13:40", title: "사업계획서 특강", detail: "사업계획서 작성법", stage: "START", speaker: "oh-hyunju" },
       { start: "13:40", end: "17:00", title: "소그룹 멘토링 1·2·3", detail: "멘토 소개, 소그룹 멘토링, 사업계획서 보완", stage: "UP", crew: true },
-      { start: "17:00", end: "17:10", title: "제출·설문", detail: "사업계획서 제출, 현장 QR 설문조사", stage: "마무리" },
+      { start: "17:00", end: "17:10", title: "제출·설문", detail: "사업계획서 제출, 현장 QR 설문조사", stage: "마무리", wrap: true },
       { start: "17:10", end: "17:30", title: "럭키드로우·폐회", detail: "럭키드로우, 기념품 전달, 단체 사진", stage: "마무리" },
     ],
+    wrapUp: {
+      email: "senior@hansung.ac.kr",
+      survey: "https://forms.gle/xQHP8QfvyDmj8svR6",
+      surveyQr: "/events/restartup-hansung/survey-qr.png",
+      minutes: 3,
+    },
     venue: {
       name: "서울시50플러스 북부캠퍼스 (창동 아우르네)",
       room: "지하 1층 모두의 강당",

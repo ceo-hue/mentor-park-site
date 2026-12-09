@@ -6,6 +6,7 @@ import { findMentor, type Mentor } from "@/content/mentors";
 import { mentorsReady } from "@/lib/mentoring/store";
 import { eventDate, eventStatus, liveSession } from "../../mentoring/events/format";
 import { EventTicker, LiveStatus } from "../EventTicker";
+import { CopyButton } from "../CopyButton";
 
 // 행사 당일에는 '지금 진행 중' 순서가 바뀌므로 매번 새로 그린다
 export const dynamic = "force-dynamic";
@@ -39,6 +40,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     speakers.length > 0 && { href: "#speakers", label: "연사" },
     crew.length > 0 && { href: "#mentors", label: "멘토단" },
     { href: "#venue", label: "오시는 길" },
+    e.wrapUp && { href: "#submit", label: "제출·설문" },
   ].filter((x): x is { href: string; label: string } => Boolean(x));
 
   return (
@@ -107,7 +109,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
       <main className="relative mx-auto max-w-5xl px-5 pb-16 md:px-8">
         {/* 바로 가기: 화면 위에 붙어 따라온다 */}
         <nav aria-label="행사 안내 바로 가기" className="sticky top-0 z-30 -mx-5 mt-2 px-5 py-3 md:-mx-8 md:px-8">
-          <ul className="-my-1 flex gap-2 overflow-x-auto py-1">
+          <ul className="-my-1 flex gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {jumps.map((j) => (
               <li key={j.href} className="shrink-0">
                 <a href={j.href} className="inline-flex min-h-10 items-center rounded-xl bg-[#1d1a5c]/80 px-4 text-sm font-bold text-white ring-1 ring-white/10 backdrop-blur-sm hover:bg-white/10 hover:ring-[#3fc8f4]/60">
@@ -157,6 +159,12 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         <Section id="venue" en="VENUE" ko="오시는 길">
           <Venue e={e} />
         </Section>
+
+        {e.wrapUp && (
+          <Section id="submit" en="SUBMIT" ko="사업계획서 제출 & 만족도 조사">
+            <WrapUp w={e.wrapUp} />
+          </Section>
+        )}
 
         <footer className="mt-16 flex flex-col items-center gap-3 text-center">
           <Chevrons small />
@@ -269,6 +277,11 @@ function SessionRow({ s, live, first }: { s: EventSession; live: boolean; first:
         {s.crew && (
           <a href="#mentors" className={`mt-2 inline-flex min-h-8 items-center rounded-full bg-white/10 px-3 text-[13px] font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
             멘토단 보기 ↓
+          </a>
+        )}
+        {s.wrap && (
+          <a href="#submit" className={`mt-2 inline-flex min-h-8 items-center rounded-full bg-white/10 px-3 text-[13px] font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
+            제출 메일 · 설문 QR ↓
           </a>
         )}
         {s.place && (
@@ -385,6 +398,60 @@ function Venue({ e }: { e: MentorEvent }) {
           </a>
         )}
       </div>
+    </div>
+  );
+}
+
+/** 행사 마무리: ① 사업계획서 제출 메일 ② 만족도 조사 QR (발표 화면과 같은 구성) */
+function WrapUp({ w }: { w: NonNullable<MentorEvent["wrapUp"]> }) {
+  const step = (n: number) => (
+    <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#3fc8f4] text-base font-black text-[#16134d] shadow-[0_0_16px_rgba(63,200,244,0.55)]">
+      {n}
+    </span>
+  );
+  const card = "rounded-2xl bg-[#1d1a5c]/70 p-5 ring-1 ring-[#3fc8f4]/45 sm:p-6";
+  const chip = "inline-flex min-h-10 items-center gap-1 rounded-full px-4 text-sm font-black";
+  return (
+    <div className="grid gap-4 md:grid-cols-[1fr_17rem] md:gap-6">
+      <div className="grid gap-4">
+        <div className={card}>
+          <div className="flex items-center gap-3">
+            {step(1)}
+            <h3 className="text-lg font-black sm:text-xl">사업계획서 제출</h3>
+          </div>
+          <p className={`mt-4 break-all text-center text-[clamp(1.35rem,6.2vw,2.1rem)] font-black tracking-tight drop-shadow-[0_0_14px_rgba(63,200,244,0.55)] ${CYAN}`}>
+            {w.email}
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <a href={`mailto:${w.email}`} className={`${chip} bg-[#3fc8f4] text-[#16134d] hover:brightness-110`}>
+              메일 보내기 <span aria-hidden="true">✉</span>
+            </a>
+            <CopyButton text={w.email} className={`${chip} text-white ring-1 ring-white/25 hover:bg-white/10`} />
+          </div>
+        </div>
+        <div className={card}>
+          <div className="flex items-center gap-3">
+            {step(2)}
+            <h3 className="text-lg font-black sm:text-xl">만족도 조사</h3>
+          </div>
+          <p className="mt-3 text-[15px] font-bold text-white/85">
+            <span className="hidden md:inline">오른쪽 QR코드를 스캔하거나 버튼을 눌러 응답해 주세요</span>
+            <span className="md:hidden">아래 버튼을 눌러 응답해 주세요</span>
+            {w.minutes && <span className={CYAN}> (약 {w.minutes}분)</span>}
+          </p>
+          <a href={w.survey} target="_blank" rel="noopener" className={`${chip} mt-4 bg-[#3fc8f4] text-[#16134d] hover:brightness-110`}>
+            설문 응답하기 <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+
+      <figure className="mx-auto flex w-full max-w-[17rem] flex-col items-center">
+        <div className="w-full rounded-3xl bg-white p-4 ring-[6px] ring-[#3fc8f4] shadow-[0_0_36px_rgba(63,200,244,0.6)]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={w.surveyQr} alt="만족도 조사 QR코드" width={600} height={600} className="aspect-square w-full" />
+        </div>
+        <figcaption className={`mt-4 text-sm font-black ${CYAN}`}>② 만족도 조사 QR</figcaption>
+      </figure>
     </div>
   );
 }
