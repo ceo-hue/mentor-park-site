@@ -126,7 +126,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           <PosterPanel e={e}>
             <ol>
               {e.sessions.map((s, i) => (
-                <SessionRow key={s.start} s={s} live={live?.start === s.start} first={i === 0} />
+                <SessionRow key={s.start} s={s} live={live?.start === s.start} first={i === 0} form={e.wrapUp?.form} />
               ))}
             </ol>
           </PosterPanel>
@@ -248,7 +248,7 @@ function PosterPanel({ e, children }: { e: MentorEvent; children: ReactNode }) {
 }
 
 /** 시간표 한 줄. 연사가 있으면 연사 카드로 가는 작은 칩 */
-function SessionRow({ s, live, first }: { s: EventSession; live: boolean; first: boolean }) {
+function SessionRow({ s, live, first, form }: { s: EventSession; live: boolean; first: boolean; form?: FormFile }) {
   const speaker = s.speaker ? findMentor(s.speaker) : null;
   return (
     <li
@@ -277,6 +277,11 @@ function SessionRow({ s, live, first }: { s: EventSession; live: boolean; first:
         {s.crew && (
           <a href="#mentors" className={`mt-2 inline-flex min-h-8 items-center rounded-full bg-white/10 px-3 text-[13px] font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
             멘토단 보기 ↓
+          </a>
+        )}
+        {s.form && form && (
+          <a href={form.href} download={form.name} className={`mt-2 inline-flex min-h-8 items-center gap-1 rounded-full bg-white/10 px-3 text-[13px] font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
+            사업계획서 양식 받기 <span aria-hidden="true">↓</span>
           </a>
         )}
         {s.wrap && (
@@ -402,6 +407,8 @@ function Venue({ e }: { e: MentorEvent }) {
   );
 }
 
+type FormFile = NonNullable<NonNullable<MentorEvent["wrapUp"]>["form"]>;
+
 /** 행사 마무리: ① 사업계획서 제출 메일 ② 만족도 조사 QR (발표 화면과 같은 구성) */
 function WrapUp({ w }: { w: NonNullable<MentorEvent["wrapUp"]> }) {
   const step = (n: number) => (
@@ -428,6 +435,28 @@ function WrapUp({ w }: { w: NonNullable<MentorEvent["wrapUp"]> }) {
             </a>
             <CopyButton text={w.email} className={`${chip} text-white ring-1 ring-white/25 hover:bg-white/10`} />
           </div>
+          {w.form && (
+            <div className="mt-5 border-t border-white/10 pt-4">
+              <a href={w.form.href} download={w.form.name} className="group flex items-center gap-3 rounded-xl bg-white/[0.06] p-3 ring-1 ring-white/15 hover:ring-[#3fc8f4]/60">
+                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#3fc8f4]/15 text-[11px] font-black text-[#3fc8f4] ring-1 ring-[#3fc8f4]/40">
+                  HWP
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-bold leading-snug">{w.form.name.replace(/\.hwp$/, "")}</span>
+                  <span className="block text-xs text-white/60">{w.form.meta}</span>
+                </span>
+                <span className={`shrink-0 text-sm font-black ${CYAN}`}>
+                  받기 <span aria-hidden="true">↓</span>
+                </span>
+              </a>
+              <p className="mt-2 text-xs leading-relaxed text-white/60">
+                {w.form.note}{" "}
+                <a href={w.form.source} target="_blank" rel="noopener" className={`font-bold underline-offset-2 hover:underline ${CYAN}`}>
+                  {w.form.sourceLabel} ↗
+                </a>
+              </p>
+            </div>
+          )}
         </div>
         <div className={card}>
           <div className="flex items-center gap-3">

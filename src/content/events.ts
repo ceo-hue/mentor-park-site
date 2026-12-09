@@ -17,6 +17,8 @@ export type EventSession = {
   crew?: boolean;
   /** 사업계획서 제출 · 설문 안내로 이어지는 순서 */
   wrap?: boolean;
+  /** 사업계획서 양식 받기 버튼을 다는 순서 */
+  form?: boolean;
   place?: { name: string; kind?: string; address?: string; directions?: string; tel?: string; map?: string };
 };
 
@@ -42,7 +44,14 @@ export type MentorEvent = {
   sessions: EventSession[];
   venue: { name: string; room: string; address: string; transit: string; checkin: string; map?: string };
   /** 마무리: 사업계획서 제출 메일 · 만족도 조사 */
-  wrapUp?: { email: string; survey: string; surveyQr: string; minutes?: number };
+  wrapUp?: {
+    email: string;
+    survey: string;
+    surveyQr: string;
+    minutes?: number;
+    /** 내려받는 사업계획서 양식 (원본 공고 링크와 함께) */
+    form?: { href: string; name: string; meta: string; note: string; source: string; sourceLabel: string };
+  };
 };
 
 export const events: MentorEvent[] = [
@@ -84,7 +93,7 @@ export const events: MentorEvent[] = [
           map: "https://map.naver.com/p/entry/place/1107969106",
         },
       },
-      { start: "12:40", end: "13:40", title: "사업계획서 특강", detail: "사업계획서 작성법", stage: "START", speaker: "oh-hyunju" },
+      { start: "12:40", end: "13:40", title: "사업계획서 특강", detail: "사업계획서 작성법", stage: "START", speaker: "oh-hyunju", form: true },
       { start: "13:40", end: "17:00", title: "소그룹 멘토링 1·2·3", detail: "멘토 소개, 소그룹 멘토링, 사업계획서 보완", stage: "UP", crew: true },
       { start: "17:00", end: "17:10", title: "제출·설문", detail: "사업계획서 제출, 현장 QR 설문조사", stage: "마무리", wrap: true },
       { start: "17:10", end: "17:30", title: "럭키드로우·폐회", detail: "럭키드로우, 기념품 전달, 단체 사진", stage: "마무리" },
@@ -94,6 +103,14 @@ export const events: MentorEvent[] = [
       survey: "https://forms.gle/xQHP8QfvyDmj8svR6",
       surveyQr: "/events/restartup-hansung/survey-qr.png",
       minutes: 3,
+      form: {
+        href: "/events/restartup-hansung/yechang-2026-bizplan-form.hwp",
+        name: "2026년 예비창업패키지 사업계획서 양식.hwp",
+        meta: "한글(HWP) · 66KB",
+        note: "2026년 공고 양식입니다. 실제 신청은 2027년 공고에 올라오는 새 양식으로 확인하세요.",
+        source: "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000119859",
+        sourceLabel: "기업마당 원본 공고",
+      },
     },
     venue: {
       name: "서울시50플러스 북부캠퍼스 (창동 아우르네)",
