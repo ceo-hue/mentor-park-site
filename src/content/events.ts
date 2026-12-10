@@ -45,12 +45,13 @@ export type MentorEvent = {
   mentors: string[];
   sessions: EventSession[];
   /** 장소 (정해지기 전에는 비워 두면 장소 칸 · 오시는 길이 숨는다) */
-  venue?: { name: string; room?: string; address: string; transit: string; checkin: string; parking?: string; map?: string; mapLabel?: string; badge?: string };
+  venue?: { name: string; room?: string; address: string; transit: string; checkin: string; parking?: string; parkingLink?: { href: string; label: string }; map?: string; mapLabel?: string; badge?: string };
   /** 멘토단 제목 옆 한 줄 */
   mentorsNote?: string;
   /** 마무리: 사업계획서 제출 메일 · 만족도 조사 */
   wrapUp?: {
-    email: string;
+    /** 사업계획서 제출 메일 (없으면 설문만 보인다) */
+    email?: string;
     survey: string;
     surveyQr: string;
     minutes?: number;
@@ -155,15 +156,20 @@ export const events: MentorEvent[] = [
       { start: "10:10", end: "11:30", title: "2027년 트렌드와 창업상권", stage: "특강", speaker: "park-gitaek" },
       { start: "11:30", end: "12:00", title: "창업유공자 시상", detail: "센터장 시상", stage: "시상" },
       { start: "12:00", end: "13:00", title: "점심 · 네트워킹", detail: "다 같이", stage: "네트워킹" },
-      { start: "13:00", end: "13:30", title: "이동 · 해산", detail: "개별 이동", stage: "마무리" },
+      { start: "13:00", end: "13:30", title: "이동 · 해산", detail: "개별 이동", stage: "마무리", wrap: true },
     ],
+    wrapUp: {
+      survey: "https://m.site.naver.com/2lG8x",
+      surveyQr: "/events/members-day-2026/survey-qr.png",
+    },
     venue: {
       name: "아일랜드캐슬",
       room: "루비B",
       address: "경기도 의정부시 장곡로 22, 아일랜드캐슬 루비B",
       transit: "7호선 장암역에서 차로 약 4분 · 1호선 망월사역",
       checkin: "09:30 – 10:00",
-      parking: "건물 주차장 이용",
+      parking: "건물 주차장 이용 · 아래 버튼에서 차량번호를 등록하면 주차 할인",
+      parkingLink: { href: "https://a21818.pweb.kr/discount/byUser/eJJV41wxFGGM*jTF41LaPw==", label: "주차 할인 등록" },
       map: "https://map.naver.com/p/search/%EC%9D%98%EC%A0%95%EB%B6%80%20%EC%95%84%EC%9D%BC%EB%9E%9C%EB%93%9C%EC%BA%90%EC%8A%AC",
     },
   },

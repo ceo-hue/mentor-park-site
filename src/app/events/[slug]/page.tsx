@@ -40,7 +40,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     speakers.length > 0 && { href: "#speakers", label: "연사" },
     crew.length > 0 && { href: "#mentors", label: "멘토단" },
     e.venue && { href: "#venue", label: "오시는 길" },
-    e.wrapUp && { href: "#submit", label: "제출·설문" },
+    e.wrapUp && { href: "#submit", label: e.wrapUp.email ? "제출·설문" : "설문" },
   ].filter((x): x is { href: string; label: string } => Boolean(x));
 
   return (
@@ -129,7 +129,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           <PosterPanel e={e}>
             <ol>
               {e.sessions.map((s, i) => (
-                <SessionRow key={s.start} s={s} live={live?.start === s.start} first={i === 0} form={e.wrapUp?.form} />
+                <SessionRow key={s.start} s={s} live={live?.start === s.start} first={i === 0} form={e.wrapUp?.form} wrapLabel={e.wrapUp?.email ? "제출 메일 · 설문 QR" : "설문 QR"} />
               ))}
             </ol>
           </PosterPanel>
@@ -166,7 +166,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         )}
 
         {e.wrapUp && (
-          <Section id="submit" en="SUBMIT" ko="사업계획서 제출 & 만족도 조사">
+          <Section id="submit" en={e.wrapUp.email ? "SUBMIT" : "SURVEY"} ko={e.wrapUp.email ? "사업계획서 제출 & 만족도 조사" : "만족도 조사"}>
             <WrapUp w={e.wrapUp} />
           </Section>
         )}
@@ -253,7 +253,7 @@ function PosterPanel({ e, children }: { e: MentorEvent; children: ReactNode }) {
 }
 
 /** 시간표 한 줄. 연사가 있으면 연사 카드로 가는 작은 칩 */
-function SessionRow({ s, live, first, form }: { s: EventSession; live: boolean; first: boolean; form?: FormFile }) {
+function SessionRow({ s, live, first, form, wrapLabel }: { s: EventSession; live: boolean; first: boolean; form?: FormFile; wrapLabel?: string }) {
   const speaker = s.speaker ? findMentor(s.speaker) : null;
   return (
     <li
@@ -291,7 +291,7 @@ function SessionRow({ s, live, first, form }: { s: EventSession; live: boolean; 
         )}
         {s.wrap && (
           <a href="#submit" className={`mt-2 inline-flex min-h-8 items-center rounded-full bg-white/10 px-3 text-[13px] font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
-            제출 메일 · 설문 QR ↓
+            {wrapLabel} ↓
           </a>
         )}
         {s.place && (
@@ -404,7 +404,14 @@ function Venue({ v }: { v: NonNullable<MentorEvent["venue"]> }) {
           {v.parking && (
             <>
               <dt className={`text-[13px] font-bold ${CYAN}`}>주차</dt>
-              <dd>{v.parking}</dd>
+              <dd>
+                {v.parking}
+                {v.parkingLink && (
+                  <a href={v.parkingLink.href} target="_blank" rel="noopener" className={`mt-2 flex w-fit min-h-10 items-center gap-1 rounded-full bg-white/10 px-4 text-sm font-black ring-1 ring-[#3fc8f4]/50 hover:bg-white/15 ${CYAN}`}>
+                    🚗 {v.parkingLink.label} <span aria-hidden="true">↗</span>
+                  </a>
+                )}
+              </dd>
             </>
           )}
         </dl>
@@ -420,7 +427,7 @@ function Venue({ v }: { v: NonNullable<MentorEvent["venue"]> }) {
 
 type FormFile = NonNullable<NonNullable<MentorEvent["wrapUp"]>["form"]>;
 
-/** 행사 마무리: ① 사업계획서 제출 메일 ② 만족도 조사 QR (발표 화면과 같은 구성) */
+/** 행사 마무리: ① 사업계획서 제출 메일(있을 때) ② 만족도 조사 QR (발표 화면과 같은 구성) */
 function WrapUp({ w }: { w: NonNullable<MentorEvent["wrapUp"]> }) {
   const step = (n: number) => (
     <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#3fc8f4] text-base font-black text-[#16134d] shadow-[0_0_16px_rgba(63,200,244,0.55)]">
@@ -432,7 +439,7 @@ function WrapUp({ w }: { w: NonNullable<MentorEvent["wrapUp"]> }) {
   return (
     <div className="grid gap-4 md:grid-cols-[1fr_17rem] md:gap-6">
       <div className="grid gap-4">
-        <div className={card}>
+        {w.email && <div className={card}>
           <div className="flex items-center gap-3">
             {step(1)}
             <h3 className="text-lg font-black sm:text-xl">사업계획서 제출</h3>
@@ -468,10 +475,10 @@ function WrapUp({ w }: { w: NonNullable<MentorEvent["wrapUp"]> }) {
               </p>
             </div>
           )}
-        </div>
+        </div>}
         <div className={card}>
           <div className="flex items-center gap-3">
-            {step(2)}
+            {step(w.email ? 2 : 1)}
             <h3 className="text-lg font-black sm:text-xl">만족도 조사</h3>
           </div>
           <p className="mt-3 text-[15px] font-bold text-white/85">
@@ -490,7 +497,7 @@ function WrapUp({ w }: { w: NonNullable<MentorEvent["wrapUp"]> }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={w.surveyQr} alt="만족도 조사 QR코드" width={600} height={600} className="aspect-square w-full" />
         </div>
-        <figcaption className={`mt-4 text-sm font-black ${CYAN}`}>② 만족도 조사 QR</figcaption>
+        <figcaption className={`mt-4 text-sm font-black ${CYAN}`}>{w.email ? "② " : ""}만족도 조사 QR</figcaption>
       </figure>
     </div>
   );
