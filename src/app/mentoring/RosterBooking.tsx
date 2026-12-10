@@ -21,6 +21,10 @@ const seatsLeft = (s: Slot) => (s.split === 1 && s.capacity > 1 ? `그룹 · ${M
 
 /** 고를 수 있는 시간 버튼: 1:1 나누기 칸은 나눈 시간마다 한 개 */
 type Choice = { value: string; label: string; open: boolean; slot: Slot };
+/** 이 칸이 이 회차에서 쓰는 방식 (회차가 허용하고 멘토가 그 시간에 연 방식) */
+const slotModes = (s: Slot, p: SessionPlan): MeetingMode[] => sessionModes(p).filter((m) => s.modes?.includes(m));
+const modesText = (modes: MeetingMode[]) => modes.map((m) => MEETING_MODE_LABEL[m]).join("·");
+
 function choicesOf(s: Slot): Choice[] {
   if (s.split <= 1) return [{ value: `${s.date}|${s.hour}`, label: slotLabel(s.hour), open: s.state === "open", slot: s }];
   const len = 60 / s.split;
@@ -185,6 +189,10 @@ export function RosterBooking({
               const dates = [...new Set(list.map((s) => s.date))].sort();
               const activeDay = day[p.no] && dates.includes(day[p.no]) ? day[p.no] : dates.find((d) => list.some((s) => s.date === d && s.state === "open")) ?? dates[0];
               const hours = list.filter((s) => s.date === activeDay);
+              // 시간마다 장소가 정해져 있으면 회차 머리에는 그 장소들을 보여 준다
+              const inPersonOpen = list.filter((s) => s.state === "open" && slotModes(s, p).includes("in_person"));
+              const fixedPlaces = inPersonOpen.length && inPersonOpen.every((s) => s.place) ? [...new Set(inPersonOpen.map((s) => s.place as string))] : [];
+              const mixed = sessionModes(p).length > 1;
               return (
                 <div key={p.no} className="overflow-hidden rounded-2xl border border-ink/10">
                   <div className="flex flex-wrap items-center gap-2 bg-sky-0 px-4 py-3">
@@ -195,7 +203,12 @@ export function RosterBooking({
                     {sessionModes(p).length > 1 && <span className="text-[11px] font-bold text-mute">중 선택</span>}
                     <span className="font-mono text-[11px] font-semibold text-mute">{periodLabel(p)}</span>
                     <p className="w-full text-sm font-bold">{p.title}</p>
-                    {sessionModes(p).includes("in_person") && placesOf(p).length > 0 && <p className="w-full text-xs text-mute">대면 장소: {placesOf(p).length > 1 ? `${placesOf(p).length}곳 중 선택` : placesOf(p)[0]}</p>}
+                    {mixed && <p className="w-full text-xs text-mute">시간마다 대면·비대면이 정해져 있습니다. 시간 아래 표시를 확인하세요.</p>}
+                    {fixedPlaces.length > 0 ? (
+                      <p className="w-full text-xs text-mute">대면 장소: {fixedPlaces.join(" / ")}{fixedPlaces.length > 1 ? " (시간마다 다름)" : ""}</p>
+                    ) : (
+                      sessionModes(p).includes("in_person") && placesOf(p).length > 0 && <p className="w-full text-xs text-mute">대면 장소: {placesOf(p).length > 1 ? `${placesOf(p).length}곳 중 선택` : placesOf(p)[0]}</p>
+                    )}
                   </div>
                   <div className="p-4">
                     {already ? (
@@ -210,6 +223,8 @@ export function RosterBooking({
                           {dates.map((d) => {
                             const open = list.filter((s) => s.date === d).flatMap(choicesOf).filter((c) => c.open).length;
                             const on = d === activeDay;
+                            // 그날 열린 시간의 방식 (한 가지뿐이면 날짜에 붙인다)
+                            const dayModes = sessionModes(p).filter((m) => list.some((s) => s.date === d && s.state === "open" && slotModes(s, p).includes(m)));
                             return (
                               <button
                                 key={d}
@@ -219,7 +234,7 @@ export function RosterBooking({
                                   on ? "bg-ink text-white" : open ? "bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] text-white hover:brightness-110" : "bg-sky-1 text-mute"
                                 }`}
                               >
-                                {shortDate(d)} <span className="opacity-80">{open ? `${open}칸` : "마감"}</span>
+                                {shortDate(d)}{mixed && dayModes.length === 1 ? ` ${MEETING_MODE_LABEL[dayModes[0]]}` : ""} <span className="opacity-80">{open ? `${open}칸` : "마감"}</span>
                               </button>
                             );
                           })}
@@ -240,7 +255,11 @@ export function RosterBooking({
                                 <span className="block font-mono text-xs font-semibold">{label}</span>
                                 <span className="text-[11px] font-bold">{on ? "선택됨" : can ? "신청 가능" : "마감"}</span>
                                 {seatsLeft(s) && <span className={`ml-1 text-[10px] font-bold ${on ? "text-planet-soft" : "text-planet-ink"}`}>· {seatsLeft(s)}</span>}
-                                {s.place && sessionModes(p).includes("in_person") && <span className={`block truncate text-[10px] font-semibold ${on ? "text-white/80" : "text-[#204b83]"}`}>대면 · {s.place}</span>}
+                                {slotModes(s, p).length > 0 && (
+                                  <span className={`mt-0.5 block truncate text-[10px] font-bold ${on ? "text-white/85" : slotModes(s, p).length > 1 ? "text-mute" : slotModes(s, p)[0] === "remote" ? "text-[#59368f]" : "text-[#204b83]"}`}>
+                                    {modesText(slotModes(s, p))}{slotModes(s, p).includes("in_person") && s.place ? ` · ${s.place}` : ""}
+                                  </span>
+                                )}
                               </button>
                             );
                           })}
