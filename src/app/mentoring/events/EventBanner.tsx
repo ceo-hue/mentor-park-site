@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { MentorEvent } from "@/content/events";
+import { eventName, type MentorEvent } from "@/content/events";
 import { eventDate, eventStatus, liveSession } from "./format";
 
 /** 멘토 목록 맨 위의 행사 안내 (누르면 행사 페이지로) */
@@ -21,7 +21,7 @@ export function EventBanner({ event: e, href }: { event: MentorEvent; href: stri
           </span>
           <span className="font-display text-[13px] tracking-[0.08em] text-planet-ink">EVENT</span>
         </p>
-        <p className="mt-2 text-2xl font-black leading-tight tracking-tight sm:text-3xl">{e.title}</p>
+        <p className="mt-2 text-2xl font-black leading-tight tracking-tight sm:text-3xl">{eventName(e)}</p>
         <p className="text-sm font-bold text-planet-ink sm:text-base">{e.subtitle}</p>
         <p className="mt-2 text-[13px] font-semibold leading-snug text-ink/75">
           {eventDate(e.date)} {e.start}–{e.end}

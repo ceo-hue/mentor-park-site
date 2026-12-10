@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { eventPath, eventsOf } from "@/content/events";
+import { eventName, eventPath, eventsOf } from "@/content/events";
 import { findMentor } from "@/content/mentors";
 import { specialties } from "@/content/site";
 import { InstitutionActivity } from "../InstitutionActivity";
@@ -104,7 +104,7 @@ export default async function MentorProfilePage({
             {eventsOf(m.slug).map((ev) => (
               <Link key={ev.slug} href={eventPath(ev.slug)} className="holo mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-[13px] font-bold text-planet-ink hover:brightness-105">
                 <span aria-hidden="true">🎟️</span>
-                {ev.title} {[ev.speakers.includes(m.slug) && "연사", ev.mentors.includes(m.slug) && "멘토"].filter(Boolean).join("·")} <span aria-hidden="true">→</span>
+                {eventName(ev)} {[ev.speakers.includes(m.slug) && "연사", ev.mentors.includes(m.slug) && "멘토"].filter(Boolean).join("·")} <span aria-hidden="true">→</span>
               </Link>
             ))}
             <p className={`mt-3 ${T.body} text-mute`}>{m.summary}</p>

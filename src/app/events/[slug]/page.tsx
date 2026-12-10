@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
-import { findEvent, type EventSession, type MentorEvent } from "@/content/events";
+import { eventName, findEvent, type EventSession, type MentorEvent } from "@/content/events";
 import { findMentor, type Mentor } from "@/content/mentors";
 import { mentorsReady } from "@/lib/mentoring/store";
 import { eventDate, eventStatus, liveSession } from "../../mentoring/events/format";
@@ -14,9 +14,9 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const e = findEvent((await params).slug);
   if (!e) return { title: "행사" };
-  const title = `${e.title} · ${e.subtitle}`;
+  const title = `${eventName(e)} · ${e.subtitle}`;
   const description = [`${eventDate(e.date)} ${e.start}–${e.end}`, e.venue?.name].filter(Boolean).join(" · ") + `. ${e.tagline}`;
-  return { title, description, openGraph: { title, description, images: [e.poster], siteName: e.title } };
+  return { title, description, openGraph: { title, description, images: [e.poster], siteName: eventName(e) } };
 }
 
 /** 포스터 색: 남색 바탕 · 하늘색 강조 */
@@ -56,7 +56,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           top
           date={e.date}
           sessions={[]}
-          items={[e.tagline, e.program.map((p) => p.label).join(" · "), `${e.title} ${e.subtitle}`, e.hosts.join(" × ")].filter(Boolean)}
+          items={[e.tagline, e.program.map((p) => p.label).join(" · "), `${eventName(e)} ${e.subtitle}`, e.hosts.join(" × ")].filter(Boolean)}
         />
 
         {/* 맨 위 작은 줄: 주최 · 행사 상태 (사이트 머리글 대신) */}
@@ -68,6 +68,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         {/* 포스터처럼 큰 제목 + 일시 · 장소 · 프로그램 */}
         <section className="relative mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-5 pb-[3svh] pt-[2.5svh] md:px-8">
           <Chevrons />
+          {e.titleLead && <p className="mt-[1.6svh] text-[length:clamp(1.2rem,min(5.4vw,3.6svh),2.1rem)] font-black tracking-tight text-white/85">{e.titleLead}</p>}
           <h1 className="mt-[1.8svh] text-[length:clamp(2.75rem,min(15vw,11.5svh),7.25rem)] font-black leading-[0.95] tracking-[-0.03em]">
             <TitleWithColon text={e.title} />
           </h1>
@@ -104,7 +105,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         <EventTicker
           date={e.date}
           sessions={e.sessions.map(({ start, end, title }) => ({ start, end, title }))}
-          items={[`${e.title} ${e.subtitle}`, `${eventDate(e.date)} ${e.start}–${e.end}`, e.venue ? `${e.venue.name.replace(/\s*\(.*\)$/, "")} ${e.venue.room ?? ""}`.trim() : "", e.hosts.join(" × ")].filter(Boolean)}
+          items={[`${eventName(e)} ${e.subtitle}`, `${eventDate(e.date)} ${e.start}–${e.end}`, e.venue ? `${e.venue.name.replace(/\s*\(.*\)$/, "")} ${e.venue.room ?? ""}`.trim() : "", e.hosts.join(" × ")].filter(Boolean)}
         />
       </div>
 
@@ -244,7 +245,7 @@ function PosterPanel({ e, children }: { e: MentorEvent; children: ReactNode }) {
     <div className="overflow-hidden rounded-3xl bg-white/[0.05] ring-1 ring-white/10">
       {e.wide && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={e.wide} alt={[`${e.title} ${e.subtitle}`, eventDate(e.date), e.venue?.name].filter(Boolean).join(" · ")} width={2000} height={400} className="block w-full border-b border-white/10" />
+        <img src={e.wide} alt={[`${eventName(e)} ${e.subtitle}`, eventDate(e.date), e.venue?.name].filter(Boolean).join(" · ")} width={2000} height={400} className="block w-full border-b border-white/10" />
       )}
       {children}
     </div>

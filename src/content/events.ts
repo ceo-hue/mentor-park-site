@@ -24,6 +24,8 @@ export type EventSession = {
 
 export type MentorEvent = {
   slug: string;
+  /** 제목 앞에 작게 붙는 말 (예: 입주·졸업기업) */
+  titleLead?: string;
   title: string;
   subtitle: string;
   /** 한 줄 소개 */
@@ -129,6 +131,7 @@ export const events: MentorEvent[] = [
   },
   {
     slug: "members-day-2026",
+    titleLead: "입주·졸업기업",
     title: "회원 만남의 날",
     subtitle: "2027 트렌드와 창업상권",
     tagline: "한 해를 함께한 회원들이 모여 다음 해를 준비합니다.",
@@ -156,7 +159,8 @@ export const events: MentorEvent[] = [
     ],
     venue: {
       name: "아일랜드캐슬",
-      address: "경기도 의정부시 장곡로 22",
+      room: "루비B",
+      address: "경기도 의정부시 장곡로 22, 아일랜드캐슬 루비B",
       transit: "7호선 장암역에서 차로 약 4분 · 1호선 망월사역",
       checkin: "09:30 – 10:00",
       parking: "건물 주차장 이용",
@@ -164,6 +168,9 @@ export const events: MentorEvent[] = [
     },
   },
 ];
+
+/** 앞말까지 붙인 행사 이름 */
+export const eventName = (e: Pick<MentorEvent, "titleLead" | "title">) => [e.titleLead, e.title].filter(Boolean).join(" ");
 
 export const findEvent = (slug: string | null | undefined) => events.find((e) => e.slug === slug) ?? null;
 export const eventPath = (slug: string) => `/events/${slug}`;
