@@ -235,7 +235,11 @@ export type SessionPlan = {
   until?: string;
   /** 멘토가 정한 대면 장소 (멘토의 장소 목록 중 하나). 없으면 장소가 여러 곳일 때 참가자가 고른다 */
   place?: string | null;
+  /** 회차 안내·변경사항 (멘토가 직접 적는다). 신청 시트와 안내 메일의 회차 카드에 그대로 보인다 */
+  note?: string | null;
 };
+/** 회차 안내 글자 수 한도 */
+export const SESSION_NOTE_MAX = 300;
 /** 회차에서 고를 수 있는 방식 (기본 방식이 먼저) */
 export const sessionModes = (s: Pick<SessionPlan, "mode" | "modes">): MeetingMode[] => {
   const extra = (s.modes ?? []).filter(isMeetingMode);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState, useTransition, type ReactNode } from "react";
-import { JOIN_MODE_LABEL, sessionModes, type GroupMode, type JoinMode, type ProjectGroup, ProjectMentor, RosterEntry, SessionPlan } from "@/lib/mentoring/config";
+import { JOIN_MODE_LABEL, SESSION_NOTE_MAX, sessionModes, type GroupMode, type JoinMode, type ProjectGroup, ProjectMentor, RosterEntry, SessionPlan } from "@/lib/mentoring/config";
 import { DEFAULT_MAIL, MAIL_KINDS, MAIL_VARS, mailTextFor, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
 import { previewMailText, saveMailText, saveProjectInfo, setJoinMode } from "../project-actions";
 import type { FormState } from "@/lib/mentoring/form";
@@ -149,6 +149,10 @@ function InfoForm({ id, name, sessions, intro, plan, places, instant, oneOnOne }
                 </select>
                 <input type="date" name={`from_${i + 1}`} defaultValue={p?.from ?? ""} aria-label={`${i + 1}회차 시작일`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
                 <input type="date" name={`until_${i + 1}`} defaultValue={p?.until ?? ""} aria-label={`${i + 1}회차 마지막 날`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
+                <label className="flex flex-wrap items-start gap-2 text-xs font-bold text-mute sm:col-span-4 sm:col-start-2">
+                  회차 안내
+                  <textarea name={`note_${i + 1}`} defaultValue={p?.note ?? ""} rows={2} maxLength={SESSION_NOTE_MAX} aria-label={`${i + 1}회차 안내·변경사항`} placeholder="변경사항·안내 (예: 11~13일은 비대면, 14·15일은 대면입니다)" className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm font-normal text-ink" />
+                </label>
                 {places.length > 0 && (
                   <label className="flex flex-wrap items-center gap-2 text-xs font-bold text-mute sm:col-span-4 sm:col-start-2">
                     대면 장소
@@ -162,7 +166,7 @@ function InfoForm({ id, name, sessions, intro, plan, places, instant, oneOnOne }
             );
           })}
         </div>
-        <p className="mt-1 text-[11px] text-mute">회차 내용을 비우면 그 회차는 계획 없이 신청을 받습니다. 기간은 비워 두어도 됩니다. &lsquo;대면 (비대면도 가능)&rsquo;을 고르면 참가자가 신청할 때 대면·비대면 중 하나를 고릅니다 (일정 탭에서 그 시간에 두 방식을 모두 체크해 두세요). 대면 장소를 정하면 참가자는 고르지 않고 그 장소로 안내됩니다. 장소 목록은 설정 → 기본 진행 정보에서 바꿉니다.</p>
+        <p className="mt-1 text-[11px] text-mute">회차 내용을 비우면 그 회차는 계획 없이 신청을 받습니다. 기간은 비워 두어도 됩니다. &lsquo;대면 (비대면도 가능)&rsquo;을 고르면 참가자가 신청할 때 대면·비대면 중 하나를 고릅니다 (일정 탭에서 그 시간에 두 방식을 모두 체크해 두세요). 대면 장소를 정하면 참가자는 고르지 않고 그 장소로 안내됩니다. 장소 목록은 설정 → 기본 진행 정보에서 바꿉니다. 회차 안내에 적은 글은 신청 페이지와 안내 메일의 그 회차 카드에 바로 보입니다. 일정이나 방식이 바뀌면 여기만 고쳐 저장하세요.</p>
       </div>
       <label className="flex items-center gap-2 text-xs font-bold">
         <input type="checkbox" name="instant" defaultChecked={instant} className="size-4 accent-planet-ink" />

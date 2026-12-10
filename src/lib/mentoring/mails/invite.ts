@@ -17,7 +17,7 @@ export type InviteArgs = {
   projectName: string;
   intro: string;
   mail?: MailTexts | null;
-  sessions: { no: number; mode: "remote" | "in_person"; modes?: ("remote" | "in_person")[] | null; title: string; period: string; place?: string | null }[];
+  sessions: { no: number; mode: "remote" | "in_person"; modes?: ("remote" | "in_person")[] | null; title: string; period: string; place?: string | null; note?: string | null }[];
   url: string;
   password: string;
   qr: Buffer;
@@ -61,7 +61,7 @@ export function buildInvite(args: InviteArgs) {
           <td width="60" style="vertical-align:middle;padding:${SPACE.xs}px 0">${display(String(x.no).padStart(2, "0"), DSIZE.number)}<div style="margin-top:2px;${TYPE.caption};color:${C.muted}">회차</div></td>
           <td style="vertical-align:middle;padding:${SPACE.xs}px 0">
             <p style="margin:0;${TYPE.heading};color:${C.ink}">${esc(x.title)}</p>
-            <p style="margin:${SPACE.s}px 0 0;line-height:1.8">${sessionModes(x).map((m) => chip(m === "remote" ? "비대면" : "대면", m)).join(" ")}${x.period ? ` <span style="${TYPE.small};color:${C.text}">&nbsp;${esc(x.period)}</span>` : ""}</p>${x.place && sessionModes(x).includes("in_person") ? `<p style="margin:${SPACE.xs}px 0 0;${TYPE.small};color:${C.text}">대면 장소: ${esc(x.place)}</p>` : ""}
+            <p style="margin:${SPACE.s}px 0 0;line-height:1.8">${sessionModes(x).map((m) => chip(m === "remote" ? "비대면" : "대면", m)).join(" ")}${x.period ? ` <span style="${TYPE.small};color:${C.text}">&nbsp;${esc(x.period)}</span>` : ""}</p>${x.place && sessionModes(x).includes("in_person") ? `<p style="margin:${SPACE.xs}px 0 0;${TYPE.small};color:${C.text}">대면 장소: ${esc(x.place)}</p>` : ""}${x.note ? `<p style="margin:${SPACE.s}px 0 0;padding:${SPACE.s}px ${SPACE.m}px;border-radius:10px;background:#fff6df;${TYPE.small};color:#6b4a0c;white-space:pre-line">📌 ${esc(x.note)}</p>` : ""}
           </td>
         </tr></table>`,
         { gap: i ? SPACE.s : 0, tone: "white" }
@@ -118,7 +118,7 @@ export function mailInvite(args: InviteArgs) {
 
 
 /** 저장 전 문구로 메일 모양을 그린다. 예시 값으로 채운다 */
-export function previewMail(kind: MailKind, project: { mentor: string; name: string; intro: string; mail: MailTexts; plan: { no: number; mode: "remote" | "in_person"; modes?: ("remote" | "in_person")[] | null; title: string; period: string }[] }, sample: { name: string; org: string }, qrDataUrl: string) {
+export function previewMail(kind: MailKind, project: { mentor: string; name: string; intro: string; mail: MailTexts; plan: { no: number; mode: "remote" | "in_person"; modes?: ("remote" | "in_person")[] | null; title: string; period: string; note?: string | null }[] }, sample: { name: string; org: string }, qrDataUrl: string) {
   if (kind === "invite") {
     const mail = buildInvite({
       mentor: project.mentor,

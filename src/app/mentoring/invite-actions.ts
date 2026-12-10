@@ -38,6 +38,7 @@ function sessionCards(project: Project) {
         modes: p.modes ?? null,
         title: p.title,
         place: p.place ?? null,
+        note: p.note ?? null,
         period: p.from && p.until ? (p.from === p.until ? md(p.from) : `${md(p.from)} ~ ${md(p.until)}`) : p.until ? `${md(p.until)}까지` : p.from ? `${md(p.from)}부터` : "",
       }))
     : Array.from({ length: project.sessions }, (_, i) => ({ no: i + 1, mode: "in_person" as const, title: "1:1 멘토링", period: "" }));

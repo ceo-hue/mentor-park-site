@@ -1,7 +1,7 @@
 "use server";
 
 import { getStore } from "@/lib/mentoring/store";
-import { isMeetingMode, MEETING_MODES, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, MAX_PROJECT_SESSIONS, teamKey, type GroupMode, type JoinMode, type RosterEntry } from "@/lib/mentoring/config";
+import { isMeetingMode, MEETING_MODES, SESSION_NOTE_MAX, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, MAX_PROJECT_SESSIONS, teamKey, type GroupMode, type JoinMode, type RosterEntry } from "@/lib/mentoring/config";
 import { previewMail } from "@/lib/mentoring/mail";
 import QRCode from "qrcode";
 import { DEFAULT_MAIL, MAIL_KINDS, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
@@ -124,12 +124,13 @@ export async function saveProjectInfo(_prev: FormState, form: FormData): Promise
     const from = str(form, `from_${no}`, 10);
     const until = str(form, `until_${no}`, 10);
     const place = str(form, `place_${no}`, 120);
+    const note = String(form.get(`note_${no}`) ?? "").replace(/\r\n/g, "\n").trim().slice(0, SESSION_NOTE_MAX);
     if (!title) continue;
     if (!isMeetingMode(mode)) return { error: `${no}회차 방식을 골라 주세요.` };
     if ((from && !/^\d{4}-\d{2}-\d{2}$/.test(from)) || (until && !/^\d{4}-\d{2}-\d{2}$/.test(until))) return { error: `${no}회차 기간을 다시 확인해 주세요.` };
     if (from && until && from > until) return { error: `${no}회차 시작일이 끝나는 날보다 늦습니다.` };
     const inPerson = both || mode === "in_person";
-    plan.push({ no, title, mode, ...(both ? { modes: [...MEETING_MODES] } : {}), ...(from ? { from } : {}), ...(until ? { until } : {}), ...(place && inPerson ? { place } : {}) });
+    plan.push({ no, title, mode, ...(both ? { modes: [...MEETING_MODES] } : {}), ...(from ? { from } : {}), ...(until ? { until } : {}), ...(place && inPerson ? { place } : {}), ...(note ? { note } : {}) });
   }
   // 그룹 멘토링만 하는 프로젝트는 회차 계획 칸이 없다: 저장된 계획은 그대로 둔다
   const oneOnOne = project.one_on_one !== false;
@@ -176,6 +177,7 @@ export async function previewMailText(_prev: { html?: string; subject?: string; 
     mode: p.mode,
     modes: p.modes ?? null,
     title: p.title,
+    note: p.note ?? null,
     period: p.from && p.until ? (p.from === p.until ? md(p.from) : `${md(p.from)} ~ ${md(p.until)}`) : p.until ? `${md(p.until)}까지` : p.from ? `${md(p.from)}부터` : "",
   }));
   const sample = project.roster?.[0] ? { name: project.roster[0].name, org: project.roster[0].item ?? "" } : { name: "홍길동", org: "온에어팀" };

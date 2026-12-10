@@ -203,6 +203,7 @@ export function RosterBooking({
                     {sessionModes(p).length > 1 && <span className="text-[11px] font-bold text-mute">중 선택</span>}
                     <span className="font-mono text-[11px] font-semibold text-mute">{periodLabel(p)}</span>
                     <p className="w-full text-sm font-bold">{p.title}</p>
+                    {p.note && <p className="w-full whitespace-pre-line rounded-lg bg-[#fff6df] px-2.5 py-1.5 text-xs font-semibold text-[#6b4a0c]">📌 {p.note}</p>}
                     {mixed && <p className="w-full text-xs text-mute">시간마다 대면·비대면이 정해져 있습니다. 시간 아래 표시를 확인하세요.</p>}
                     {fixedPlaces.length > 0 ? (
                       <p className="w-full text-xs text-mute">대면 장소: {fixedPlaces.join(" / ")}{fixedPlaces.length > 1 ? " (시간마다 다름)" : ""}</p>

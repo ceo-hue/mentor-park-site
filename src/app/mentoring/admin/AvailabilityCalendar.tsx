@@ -1103,6 +1103,7 @@ function ProjectSummary({ project, plans, look, mentor, bookings, openSlots, ban
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-bold">{x.title || `${x.no}회차`}</span>
                       <span className="block text-xs font-semibold text-mute">{sessionModeLabel(x)}{dated ? ` · ${shortDate(x.from!)}–${shortDate(x.until!)}` : " · 기간 미정"}{x.place && sessionModes(x).includes("in_person") ? ` · ${x.place}` : ""}</span>
+                      {x.note && <span className="mt-0.5 block whitespace-pre-line text-[11px] font-semibold text-[#6b4a0c]">📌 {x.note}</span>}
                     </span>
                     <span className="w-16 text-right">
                       <span className="block text-xs font-black tabular-nums">{teams ? `${done}/${teams}` : `${done}팀`}</span>
