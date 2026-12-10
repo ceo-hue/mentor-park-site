@@ -3,6 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { previewInvite, sendInvites, type InviteState } from "../invite-actions";
 import { ScheduleFields, ScheduleToggle, sendButtonLabel, scheduleLabel } from "./SendTiming";
+import { ROUND_BODY_MAX, ROUND_SUBJECT_MAX, roundNotice } from "@/lib/mentoring/roundNotice";
 
 /** rounds: 신청(확정·확인 대기)한 회차 번호 */
 type Person = { name: string; email: string; rounds: number[] };
@@ -18,7 +19,10 @@ export function InvitePanel({
   people,
   mentorEmail,
   mailReady,
+  initialRound = 0,
 }: {
+  /** 처음 고를 안내 (일정 탭 회차 카드에서 열 때 그 회차). 0이면 처음 안내 */
+  initialRound?: number;
   /** 안내 메일에 넣을 시트 비밀번호 (프로젝트 설정 → 시트 비밀번호에서 정한 값, 없으면 빈칸) */
   mailPassword?: string;
   embedded?: boolean;
@@ -39,13 +43,24 @@ export function InvitePanel({
   const [showPreview, setShowPreview] = useState(false);
   const [sendAt, setSendAt] = useState("");
   // 0: 처음 안내(전체 회차) / 2 이상: 그 회차 시작 안내
-  const [round, setRound] = useState(0);
+  const [round, setRound] = useState(initialRound >= 2 && initialRound <= sessions ? initialRound : 0);
+  // 회차 시작 안내 문구: 기본 문구에서 시작해 고쳐 보낼 수 있다 (회차를 바꾸면 그 회차 기본 문구로)
+  const [text, setText] = useState(() => roundNotice(projectName, round || 2));
+  const pickRound = (n: number) => {
+    setRound(n);
+    if (n) setText(roundNotice(projectName, n));
+  };
+  const textDirty = round > 0 && (text.subject !== roundNotice(projectName, round).subject || text.body !== roundNotice(projectName, round).body);
   const roundChoices = Array.from({ length: Math.max(0, sessions - 1) }, (_, i) => i + 2);
   const notBooked = people.flatMap((p, i) => (round && !p.rounds.includes(round) ? [i] : []));
   const openPreview = () => {
     const data = new FormData();
     data.set("project", projectId);
-    if (round) data.set("round", String(round));
+    if (round) {
+      data.set("round", String(round));
+      data.set("subject", text.subject);
+      data.set("body", text.body);
+    }
     picked.forEach((i) => data.append("to", String(i)));
     setShowPreview(true);
     start(() => previewAction(data));
@@ -54,7 +69,11 @@ export function InvitePanel({
   const submit = (test: boolean) => {
     const data = new FormData();
     data.set("project", projectId);
-    if (round) data.set("round", String(round));
+    if (round) {
+      data.set("round", String(round));
+      data.set("subject", text.subject);
+      data.set("body", text.body);
+    }
     if (test) data.set("test", "1");
     else if (sendAt) data.set("send_at", sendAt);
     picked.forEach((i) => data.append("to", String(i)));
@@ -65,9 +84,7 @@ export function InvitePanel({
     const url = new URL(path, window.location.origin).toString();
     const body = [
       "안녕하세요.",
-      ...(round
-        ? [`${round - 1}회차 멘토링에 함께해 주셔서 감사합니다. 이제 ${projectName} ${round}회차 멘토링을 시작합니다.`, `${round - 1}회차 때와 같이 아래 신청 페이지에 접속해 ${round}회차 일정을 확인하고 원하는 시간을 골라 신청해 주세요.`]
-        : [`${projectName} 일정 신청 안내드립니다.`]),
+      ...(round ? [text.body] : [`${projectName} 일정 신청 안내드립니다.`]),
       "",
       ...(round ? [] : [`- 진행: 팀당 ${sessions}회차, 1회 1시간`]),
       `- 신청 링크: ${url}`,
@@ -81,7 +98,7 @@ export function InvitePanel({
       fs: "1",
       authuser: mentorEmail,
       bcc: picked.map((i) => people[i].email).join(","),
-      su: `[온에어플래닛 멘토링] ${projectName} ${round ? `${round}회차 ` : ""}일정 신청 안내`,
+      su: round ? text.subject : `[온에어플래닛 멘토링] ${projectName} 일정 신청 안내`,
       body,
     });
     return `https://mail.google.com/mail/?${q}`;
@@ -118,7 +135,7 @@ export function InvitePanel({
                 type="button"
                 aria-pressed={round === n}
                 onClick={() => {
-                  setRound(n);
+                  pickRound(n);
                   setShowPreview(false);
                 }}
                 className={`min-h-9 rounded-full px-4 text-xs font-bold transition ${round === n ? "bg-planet-ink text-white" : "border border-ink/15 bg-white hover:border-planet-ink"}`}
@@ -130,8 +147,26 @@ export function InvitePanel({
           <p className="mt-1.5 text-xs leading-relaxed text-mute">
             {round
               ? `${round - 1}회차가 끝나고 ${round}회차를 시작한다는 안내입니다. ${round}회차 일정과 신청 링크·QR·비밀번호가 들어갑니다.`
-              : "전체 회차 일정과 신청 링크·QR·비밀번호를 처음 안내합니다."}
+              : "전체 회차 일정과 신청 링크·QR·비밀번호를 처음 안내합니다. 이 메일의 문구는 '프로젝트 설정 → 메일 문구 → 신청 안내'에서 고칩니다."}
           </p>
+        </div>
+      )}
+
+      {round > 0 && (
+        <div className="mt-3 rounded-xl border border-ink/10 bg-sky-0 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-black">{round}회차 안내 문구 <span className="font-semibold text-mute">· 고쳐서 보낼 수 있습니다</span></p>
+            {textDirty && <button type="button" onClick={() => { setText(roundNotice(projectName, round)); setShowPreview(false); }} className="text-xs font-bold text-planet-ink hover:text-ink">기본 문구로</button>}
+          </div>
+          <label className="mt-2 block text-xs font-bold text-mute">
+            메일 제목
+            <input value={text.subject} maxLength={ROUND_SUBJECT_MAX} onChange={(e) => { setText((t) => ({ ...t, subject: e.target.value })); setShowPreview(false); }} className="mt-1 w-full rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-sm font-normal text-ink" />
+          </label>
+          <label className="mt-2 block text-xs font-bold text-mute">
+            본문 <span className="font-semibold">(&lsquo;○○ 대표님, 안녕하세요.&rsquo; 다음에 들어갑니다. 빈 줄로 문단을 나눕니다)</span>
+            <textarea value={text.body} rows={6} maxLength={ROUND_BODY_MAX} onChange={(e) => { setText((t) => ({ ...t, body: e.target.value })); setShowPreview(false); }} className="mt-1 w-full rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-sm font-normal leading-relaxed text-ink" />
+          </label>
+          <p className="mt-1 text-[11px] text-mute">본문 아래에는 {round}회차 일정 카드, 신청 링크·QR·비밀번호, 신청 방법이 그대로 붙습니다. 비우면 기본 문구로 나갑니다.</p>
         </div>
       )}
 

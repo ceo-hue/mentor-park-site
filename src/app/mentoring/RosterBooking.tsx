@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useMemo, useState, useTransition } from "react";
-import { MEETING_MODE_LABEL, dateLabel, meetingPlaces, sessionModes, slotFitsSession, slotLabel, type MeetingMode, type SessionPlan, type Slot } from "@/lib/mentoring/config";
+import { MEETING_MODE_LABEL, dateLabel, sessionPlaces, sessionModes, slotFitsSession, slotLabel, type MeetingMode, type SessionPlan, type Slot } from "@/lib/mentoring/config";
 import { rosterBook, type RosterState } from "./schedule-actions";
 
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
@@ -47,9 +47,10 @@ export function RosterBooking({
   // 대면·비대면을 고를 수 있는 회차에서 참가자가 고른 방식
   const [modePick, setModePick] = useState<Record<number, MeetingMode>>({});
   // 대면 장소가 여러 곳이면 회차마다 고른 장소
-  const places = meetingPlaces(place);
+  // 멘토가 회차 장소를 정했으면 그 한 곳만
+  const placesOf = (p: SessionPlan) => sessionPlaces(place, p);
   const [placePick, setPlacePick] = useState<Record<number, string>>({});
-  const chosenPlace = (p: SessionPlan) => (placePick[p.no] && places.includes(placePick[p.no]) ? placePick[p.no] : places[0] ?? "");
+  const chosenPlace = (p: SessionPlan) => (placePick[p.no] && placesOf(p).includes(placePick[p.no]) ? placePick[p.no] : placesOf(p)[0] ?? "");
   const [day, setDay] = useState<Record<number, string>>({});
   const [consent, setConsent] = useState(false);
   const [state, action, pending] = useActionState<RosterState, FormData>(rosterBook, {});
@@ -174,7 +175,7 @@ export function RosterBooking({
                     {sessionModes(p).length > 1 && <span className="text-[11px] font-bold text-mute">중 선택</span>}
                     <span className="font-mono text-[11px] font-semibold text-mute">{periodLabel(p)}</span>
                     <p className="w-full text-sm font-bold">{p.title}</p>
-                    {sessionModes(p).includes("in_person") && places.length > 0 && <p className="w-full text-xs text-mute">대면 장소: {places.length > 1 ? `${places.length}곳 중 선택` : places[0]}</p>}
+                    {sessionModes(p).includes("in_person") && placesOf(p).length > 0 && <p className="w-full text-xs text-mute">대면 장소: {placesOf(p).length > 1 ? `${placesOf(p).length}곳 중 선택` : placesOf(p)[0]}</p>}
                   </div>
                   <div className="p-4">
                     {already ? (
@@ -248,11 +249,11 @@ export function RosterBooking({
                           </fieldset>
                         )}
                         {picks[p.no] && <input type="hidden" name={`mode_${p.no}`} value={chosenMode(p)} />}
-                        {picks[p.no] && chosenMode(p) === "in_person" && places.length > 1 && (
+                        {picks[p.no] && chosenMode(p) === "in_person" && placesOf(p).length > 1 && (
                           <fieldset className="mt-3 rounded-xl border border-ink/10 bg-sky-0 px-3 py-2.5">
                             <legend className="px-1 text-xs font-black">대면 장소</legend>
                             <div className="mt-1 grid gap-1.5">
-                              {places.map((x) => {
+                              {placesOf(p).map((x) => {
                                 const sel = chosenPlace(p) === x;
                                 return (
                                   <button
@@ -269,7 +270,7 @@ export function RosterBooking({
                             </div>
                           </fieldset>
                         )}
-                        {picks[p.no] && chosenMode(p) === "in_person" && places.length > 0 && <input type="hidden" name={`place_${p.no}`} value={chosenPlace(p)} />}
+                        {picks[p.no] && chosenMode(p) === "in_person" && placesOf(p).length > 0 && <input type="hidden" name={`place_${p.no}`} value={chosenPlace(p)} />}
                       </>
                     )}
                   </div>
@@ -294,7 +295,7 @@ export function RosterBooking({
                   return (
                     <li key={p.no} className="rounded-xl bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] px-3.5 py-2.5 font-bold text-white">
                       {p.no}회차 · {MEETING_MODE_LABEL[chosenMode(p)]} · {dateLabel(d)} {slotLabel(Number(h))}
-                      {chosenMode(p) === "in_person" && places.length > 1 && <span className="block text-xs font-semibold opacity-85">장소: {chosenPlace(p)}</span>}
+                      {chosenMode(p) === "in_person" && chosenPlace(p) && <span className="block text-xs font-semibold opacity-85">장소: {chosenPlace(p)}</span>}
                     </li>
                   );
                 })}

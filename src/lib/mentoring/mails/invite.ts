@@ -2,6 +2,7 @@ import { sessionModes } from "../config";
 import type { Booking, Proposal } from "../config";
 import type { MailKind, MailTexts } from "../mailText";
 import { send } from "./send";
+import { roundNotice, type RoundText } from "../roundNotice";
 import { C, DSIZE, GRADIENT, SPACE, TYPE, button, card, chip, display, esc, kicker, mentorOf, mono, noteBox, qrBlock, sectionLabel, site, steps, wrap } from "./layout";
 import { bookingCard, bookingVars, composed, lead } from "./compose";
 import { optionList, proposalVars } from "./booking";
@@ -16,7 +17,7 @@ export type InviteArgs = {
   projectName: string;
   intro: string;
   mail?: MailTexts | null;
-  sessions: { no: number; mode: "remote" | "in_person"; modes?: ("remote" | "in_person")[] | null; title: string; period: string }[];
+  sessions: { no: number; mode: "remote" | "in_person"; modes?: ("remote" | "in_person")[] | null; title: string; period: string; place?: string | null }[];
   url: string;
   password: string;
   qr: Buffer;
@@ -24,20 +25,11 @@ export type InviteArgs = {
   instant?: boolean;
   /** 2회차 이상이면 그 회차만 새로 시작한다는 안내 (이전 회차는 끝남). 없으면 처음 보내는 전체 회차 안내 */
   round?: number;
+  /** 회차 시작 안내에서 멘토가 고친 제목·본문 (비우면 기본 문구) */
+  roundText?: RoundText | null;
 };
 
-/** 회차 시작 안내 문구: 이전 회차가 끝나고 이 회차 일정을 신청해 달라는 글 */
-export function roundNotice(projectName: string, round: number) {
-  const prev = round - 1;
-  return {
-    subject: `[온에어플래닛] ${projectName} ${round}회차 멘토링 일정 신청 안내`,
-    sub: `${round}회차 멘토링 시작 안내`,
-    body: [
-      `${prev}회차 멘토링에 함께해 주셔서 감사합니다.\n이제 ${round}회차 멘토링을 시작합니다.`,
-      `${prev}회차 때와 같이 아래 신청 페이지에 접속해 ${round}회차 일정을 확인하고, 원하는 시간을 골라 신청해 주세요.`,
-    ].join("\n\n"),
-  };
-}
+export { roundNotice } from "../roundNotice";
 
 /** 초대 메일 제목·본문 (보내기와 미리보기가 함께 쓴다) */
 export function buildInvite(args: InviteArgs) {
@@ -57,7 +49,8 @@ export function buildInvite(args: InviteArgs) {
     접속링크: "",
   });
   // 회차 시작 안내: 인사말은 프로젝트 문구 그대로, 제목·부제·본문은 회차 안내로
-  const notice = round ? roundNotice(args.projectName, round) : null;
+  const base0 = round ? roundNotice(args.projectName, round) : null;
+  const notice = base0 ? { ...base0, subject: args.roundText?.subject?.trim() || base0.subject, body: args.roundText?.body?.trim() || base0.body } : null;
   const c = notice ? { ...base, subject: notice.subject, sub: notice.sub, lead: lead(`${args.name} 대표님, 안녕하세요.`, notice.body) } : base;
   const shown = round ? args.sessions.filter((x) => x.no === round) : args.sessions;
   // 회차 카드: 왼쪽 큰 회차 번호, 오른쪽 제목과 방식·기간
@@ -68,7 +61,7 @@ export function buildInvite(args: InviteArgs) {
           <td width="60" style="vertical-align:middle;padding:${SPACE.xs}px 0">${display(String(x.no).padStart(2, "0"), DSIZE.number)}<div style="margin-top:2px;${TYPE.caption};color:${C.muted}">회차</div></td>
           <td style="vertical-align:middle;padding:${SPACE.xs}px 0">
             <p style="margin:0;${TYPE.heading};color:${C.ink}">${esc(x.title)}</p>
-            <p style="margin:${SPACE.s}px 0 0;line-height:1.8">${sessionModes(x).map((m) => chip(m === "remote" ? "비대면" : "대면", m)).join(" ")}${x.period ? ` <span style="${TYPE.small};color:${C.text}">&nbsp;${esc(x.period)}</span>` : ""}</p>
+            <p style="margin:${SPACE.s}px 0 0;line-height:1.8">${sessionModes(x).map((m) => chip(m === "remote" ? "비대면" : "대면", m)).join(" ")}${x.period ? ` <span style="${TYPE.small};color:${C.text}">&nbsp;${esc(x.period)}</span>` : ""}</p>${x.place && sessionModes(x).includes("in_person") ? `<p style="margin:${SPACE.xs}px 0 0;${TYPE.small};color:${C.text}">대면 장소: ${esc(x.place)}</p>` : ""}
           </td>
         </tr></table>`,
         { gap: i ? SPACE.s : 0, tone: "white" }

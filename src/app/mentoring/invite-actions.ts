@@ -13,6 +13,15 @@ import { str } from "@/lib/mentoring/form";
 import { siteUrl } from "@/lib/mentoring/site";
 import { mailPasswordOf } from "./action-helpers";
 import type { Project } from "@/lib/mentoring/config";
+import { ROUND_BODY_MAX, ROUND_SUBJECT_MAX, type RoundText } from "@/lib/mentoring/roundNotice";
+
+/** 회차 시작 안내에서 멘토가 고친 제목·본문 */
+function roundTextOf(form: FormData): RoundText {
+  return {
+    subject: String(form.get("subject") ?? "").replace(/\s+/g, " ").trim().slice(0, ROUND_SUBJECT_MAX),
+    body: String(form.get("body") ?? "").replace(/\r\n/g, "\n").trim().slice(0, ROUND_BODY_MAX),
+  };
+}
 
 /** 멘토 관리: 명단 참가자에게 신청 안내 메일 */
 
@@ -28,6 +37,7 @@ function sessionCards(project: Project) {
         mode: p.mode,
         modes: p.modes ?? null,
         title: p.title,
+        place: p.place ?? null,
         period: p.from && p.until ? (p.from === p.until ? md(p.from) : `${md(p.from)} ~ ${md(p.until)}`) : p.until ? `${md(p.until)}까지` : p.from ? `${md(p.from)}부터` : "",
       }))
     : Array.from({ length: project.sessions }, (_, i) => ({ no: i + 1, mode: "in_person" as const, title: "1:1 멘토링", period: "" }));
@@ -85,6 +95,7 @@ export async function sendInvites(_prev: InviteState, form: FormData): Promise<I
       qr,
       instant: project.instant !== false,
       round,
+      roundText: round ? roundTextOf(form) : null,
     }));
     (ok ? sent : failed).push(test ? `${r.name}(테스트 → ${mentor.email})` : r.name);
   }
@@ -116,6 +127,7 @@ export async function previewInvite(_prev: { html?: string; error?: string }, fo
     qr,
     instant: project.instant !== false,
     round: roundOf(form, project.sessions),
+    roundText: roundTextOf(form),
   });
   return { subject: mail.subject, html: mail.html.replace("cid:signup-qr", `data:image/png;base64,${qr.toString("base64")}`) };
 }

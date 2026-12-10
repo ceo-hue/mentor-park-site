@@ -8,6 +8,7 @@ import { availabilityKey, availabilitySettings, sameAvailability, type Availabil
 import { SCHEDULE_TONE, projectTone, type SheetTone } from "@/lib/mentoring/palette";
 import type { Avail } from "@/lib/mentoring/store";
 import { saveAvailability } from "../booking-actions";
+import { InvitePanel } from "./InvitePanel";
 import type { FormState } from "@/lib/mentoring/form";
 import { MeetingModeCheckboxes, SlotCapacityField } from "./MeetingModeCheckboxes";
 import { BookingCard, ProposalCard } from "./BookingActions";
@@ -41,7 +42,13 @@ type AvailabilityCalendarProps = {
   personal?: PersonalEvent[] | null;
   /** 프로필 활동 이력 (개인 일정 '이력에 올리기'에서 이미 있는지 본다) */
   records?: { mentoring: ProfileRecord[]; lecture: ProfileRecord[] };
+  /** 프로젝트별 안내 메일 재료 (명단과 회차 신청, 메일에 넣을 시트 비밀번호) */
+  inviteKits?: Record<string, InviteKit>;
+  mentorEmail?: string;
+  mailReady?: boolean;
 };
+type InviteKit = { password: string; people: { name: string; email: string; rounds: number[] }[] };
+const NO_KITS: Record<string, InviteKit> = {};
 
 /** 예약 탭에서 상세로 열어 둔 예약·역제안·개인 일정 (없으면 목록) */
 type Focus = { kind: "booking" | "proposal" | "personal"; id: string } | null;
@@ -66,7 +73,7 @@ const modeName = (x: { in_person?: boolean; remote?: boolean } | null | undefine
 
 type SlotEdit = Pick<AvailabilityChange, "hour" | "after">;
 
-export function AvailabilityCalendar({ projects, activeProject, mentor, name, today, requestedMonth, requestedDate, visible, availability, bookings, proposals, defaults, requestedBooking, requestedProposal, followUps = [], personal = [], records = NO_RECORDS }: AvailabilityCalendarProps) {
+export function AvailabilityCalendar({ projects, activeProject, mentor, name, today, requestedMonth, requestedDate, visible, availability, bookings, proposals, defaults, requestedBooking, requestedProposal, followUps = [], personal = [], records = NO_RECORDS, inviteKits = NO_KITS, mentorEmail = "", mailReady = false }: AvailabilityCalendarProps) {
   const editable = projects.filter((x) => x.status === "active");
   const [year, currentMonth] = today.split("-").map(Number);
   const thisMonth = today.slice(0, 7);
@@ -490,6 +497,9 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
             openSlots={[...open.values()].filter((slot) => slot.project === activeProjectData.id && slot.date >= today && hasRoom(availabilityKey(slot.date, slot.hour))).length}
             bandNo={band ? band.no : null}
             onBand={(no) => setBandPick({ sheet, no: no === bandNo ? null : no })}
+            kit={inviteKits[activeProjectData.id]}
+            mentorEmail={mentorEmail}
+            mailReady={mailReady}
           />
         )}
         {/* 탭으로 한 번에 하나만 (세로 자리를 아끼고 달력을 넓게) */}
@@ -973,9 +983,12 @@ function plansOf(project: Project): SessionPlan[] {
 const shortDate = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8))}`;
 
 /** 일정 탭 오른쪽 위: 고른 프로젝트 요약. 보기 전용이고, 고치는 곳은 프로젝트 탭 하나뿐이다 */
-function ProjectSummary({ project, plans, look, mentor, bookings, openSlots, bandNo, onBand }: {
+function ProjectSummary({ project, plans, look, mentor, bookings, openSlots, bandNo, onBand, kit, mentorEmail, mailReady }: {
   project: Project; plans: SessionPlan[]; look: SheetLook; mentor: string; bookings: Booking[]; openSlots: number; bandNo: number | null; onBand: (no: number) => void;
+  kit?: InviteKit; mentorEmail: string; mailReady: boolean;
 }) {
+  // 안내 메일을 펼친 회차 (1회차는 처음 안내)
+  const [mailNo, setMailNo] = useState<number | null>(null);
   const teams = project.roster?.length ?? 0;
   const live = bookings.filter((b) => b.project === project.id && (b.status === "requested" || b.status === "confirmed"));
   // 명단이 있으면 명단에 있는 팀만 센다 (분모와 같은 기준)
@@ -1009,29 +1022,61 @@ function ProjectSummary({ project, plans, look, mentor, bookings, openSlots, ban
               const dated = Boolean(x.from && x.until);
               const percent = teams ? Math.min(100, Math.round((done / teams) * 100)) : 0;
               return (
-                <li key={x.no}>
+                <li key={x.no} className="flex items-stretch">
                   <button
                     type="button"
                     disabled={!dated}
                     onClick={() => onBand(x.no)}
                     aria-pressed={dated ? on : undefined}
-                    className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 px-4 py-2 text-left sm:px-5 ${on ? look.tone.soft : dated ? "hover:bg-sky-0" : ""}`}
+                    className={`grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 py-2 pl-4 pr-2 text-left sm:pl-5 ${on ? look.tone.soft : dated ? "hover:bg-sky-0" : ""}`}
                   >
                     <span className={`grid size-7 place-items-center rounded-full text-xs font-black ${on ? `${look.tone.solid} text-white` : "bg-sky-0 text-ink"}`}>{x.no}</span>
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-bold">{x.title || `${x.no}회차`}</span>
-                      <span className="block text-xs font-semibold text-mute">{sessionModeLabel(x)}{dated ? ` · ${shortDate(x.from!)}–${shortDate(x.until!)}` : " · 기간 미정"}</span>
+                      <span className="block text-xs font-semibold text-mute">{sessionModeLabel(x)}{dated ? ` · ${shortDate(x.from!)}–${shortDate(x.until!)}` : " · 기간 미정"}{x.place && sessionModes(x).includes("in_person") ? ` · ${x.place}` : ""}</span>
                     </span>
                     <span className="w-16 text-right">
                       <span className="block text-xs font-black tabular-nums">{teams ? `${done}/${teams}` : `${done}팀`}</span>
                       {teams > 0 && <span aria-hidden="true" className="mt-1 block h-1 overflow-hidden rounded-full bg-sky-1"><span className={`block h-full ${look.tone.solid}`} style={{ width: `${percent}%` }} /></span>}
                     </span>
                   </button>
+                  {kit && (
+                    <button
+                      type="button"
+                      onClick={() => setMailNo(mailNo === x.no ? null : x.no)}
+                      aria-expanded={mailNo === x.no}
+                      aria-label={`${x.no}회차 안내 메일 보내기`}
+                      className={`flex shrink-0 items-center gap-1 px-3 text-xs font-bold sm:pr-5 ${mailNo === x.no ? "bg-planet-ink text-white" : `${on ? look.tone.soft : ""} text-planet-ink hover:bg-sky-0`}`}
+                    >
+                      <span aria-hidden="true">✉</span>메일
+                    </button>
+                  )}
                 </li>
               );
             })}
           </ul>
-          <p className="border-t border-ink/10 px-4 py-2 text-[11px] font-semibold text-mute sm:px-5">회차를 누르면 달력에 그 기간이 칠해집니다 · 숫자는 신청·확정한 팀</p>
+          {kit && mailNo !== null && (
+            <div className="border-t border-ink/10 bg-sky-0/60 p-3.5 sm:p-4">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-sm font-black">{mailNo === 1 ? "처음 안내 메일 (전체 회차)" : `${mailNo}회차 시작 안내 메일`}</p>
+                <button type="button" onClick={() => setMailNo(null)} className="text-xs font-bold text-mute hover:text-ink">닫기</button>
+              </div>
+              <InvitePanel
+                key={mailNo}
+                embedded
+                initialRound={mailNo}
+                mailPassword={kit.password}
+                projectId={project.id}
+                projectName={project.name}
+                sessions={project.sessions}
+                path={`/mentoring/mentors/${project.mentor}?sheet=p-${project.id}`}
+                people={kit.people}
+                mentorEmail={mentorEmail}
+                mailReady={mailReady}
+              />
+            </div>
+          )}
+          <p className="border-t border-ink/10 px-4 py-2 text-[11px] font-semibold text-mute sm:px-5">회차를 누르면 달력에 그 기간이 칠해집니다 · 숫자는 신청·확정한 팀{kit ? " · ✉ 메일로 그 회차 안내를 보냅니다" : ""}</p>
         </>
       ) : (
         <p className="mt-2 px-4 pb-3.5 text-xs font-semibold text-mute sm:px-5">그룹 멘토링 프로젝트입니다. 그룹 편성은 프로젝트 탭에서 합니다.</p>

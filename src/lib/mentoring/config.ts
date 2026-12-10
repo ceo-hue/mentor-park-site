@@ -222,6 +222,8 @@ export type SessionPlan = {
   /** 이 회차에 쓸 수 있는 날짜 범위 (YYYY-MM-DD, 둘 다 포함) */
   from?: string;
   until?: string;
+  /** 멘토가 정한 대면 장소 (멘토의 장소 목록 중 하나). 없으면 장소가 여러 곳일 때 참가자가 고른다 */
+  place?: string | null;
 };
 /** 회차에서 고를 수 있는 방식 (기본 방식이 먼저) */
 export const sessionModes = (s: Pick<SessionPlan, "mode" | "modes">): MeetingMode[] => {
@@ -246,6 +248,12 @@ export const MAX_MEETING_PLACES = 5;
 export const meetingPlaces = (place: string) =>
   [...new Set(place.split("\n").map((x) => x.trim()).filter(Boolean))].slice(0, MAX_MEETING_PLACES);
 /** 참가자가 고른 장소. 등록한 장소 목록에 없으면 첫 장소 */
+/** 이 회차에서 쓸 수 있는 대면 장소: 멘토가 정한 장소가 목록에 있으면 그 하나, 아니면 목록 전체 */
+export function sessionPlaces(place: string, plan: Pick<SessionPlan, "place"> | null | undefined) {
+  const list = meetingPlaces(place);
+  return plan?.place && list.includes(plan.place) ? [plan.place] : list;
+}
+
 export function pickMeetingPlace(place: string, picked: unknown) {
   const list = meetingPlaces(place);
   const want = typeof picked === "string" ? picked.trim() : "";

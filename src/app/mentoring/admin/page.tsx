@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { siteUrl } from "@/lib/mentoring/site";
 import { getStore, ifMissing } from "@/lib/mentoring/store";
 import { adminEnabled, managementAccess } from "@/lib/mentoring/auth";
-import { todayKST, type MeetingDefaults, hasGroups } from "@/lib/mentoring/config";
+import { todayKST, type MeetingDefaults, hasGroups, meetingPlaces } from "@/lib/mentoring/config";
 import { LoginForm } from "./LoginForm";
 import { MeetingDefaultsForm } from "./MeetingDefaultsForm";
 import { MentorLoginForm } from "../MentorLoginForm";
@@ -28,6 +28,9 @@ import { buildDirectory, dueFollowUps } from "@/lib/mentoring/contacts";
 import { DEFAULT_MAIL_SETTINGS } from "@/lib/mentoring/mailQueue";
 import { runMailTick } from "@/lib/mentoring/mailWorker";
 import { MailQueuePanel } from "./MailQueuePanel";
+import { projectParticipants } from "@/lib/mentoring/participants";
+import { readSheetPassword } from "@/lib/mentoring/sheetPassword";
+import { teamKey } from "@/lib/mentoring/config";
 import { maskedSender, smsEnabled, smsLive } from "@/lib/mentoring/sms";
 import { defaultMentor, findMentor, mentorLoginOptions, mentors } from "@/content/mentors";
 import { ProfileEditor } from "./ProfileEditor";
@@ -125,6 +128,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     tab<PersonalEvent[] | null>(view === "schedule", () => store.listPersonalEvents(mentor.slug).catch(ifMissing(null)), []),
   ]);
   const savedProfile = profiles?.find((x) => x.mentor === mentor.slug);
+  // 일정 탭 회차 카드에서 바로 보낼 안내 메일 재료 (진행 중이고 명단이 있는 프로젝트만)
+  const inviteKits = view === "schedule"
+    ? Object.fromEntries(projects.filter((p) => p.status === "active" && p.roster?.length).map((p) => {
+        const rounds = new Map(projectParticipants(p, bookings).map((person) => [person.email, person.rounds.map((r) => r.session_no ?? 0).filter(Boolean)]));
+        const pw = readSheetPassword(p);
+        return [p.id, { password: pw.inMail ? (pw.password ?? "") : "", people: p.roster!.map((r) => ({ name: r.name, email: r.email, rounds: rounds.get(teamKey(r.email)) ?? [] })) }];
+      }))
+    : {};
   const groupSignups = projects.some(hasGroups) ? allGroupSignups : [];
   // 설정 탭: 메일 견본 (예시 값으로 그린다)
   const samples = settingsTab === "mail" ? await mailSamples(mentor.slug, await QRCode.toDataURL("https://onairplanet.com/mentoring", { width: 260, margin: 2 })) : [];
@@ -199,9 +210,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           followUps={followUps}
           personal={personal}
           records={view === "schedule" ? profileOf(mentor).records : undefined}
+          inviteKits={inviteKits}
+          mentorEmail={mentor.email}
+          mailReady={mailEnabled()}
         />
         {view === "inquiries" && <MentoringInquiries key={`inquiries-${mentor.slug}`} inquiries={inquiries} />}
-        {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} groupSignups={groupSignups} records={profileOf(mentor).records} openProject={sp.proj} />}
+        {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} groupSignups={groupSignups} records={profileOf(mentor).records} openProject={sp.proj} places={meetingPlaces(defaults.place)} />}
         {view === "contacts" && <ContactsPanel
             key={`contacts-${mentor.slug}`}
             mentor={mentor.slug}

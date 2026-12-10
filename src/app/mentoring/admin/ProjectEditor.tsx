@@ -13,6 +13,8 @@ type Props = {
   sessions: number;
   intro: string;
   plan: SessionPlan[];
+  /** 멘토의 대면 장소 목록 (설정 → 기본 진행 정보) */
+  places: string[];
   instant: boolean;
   mail: MailTexts;
   roster: RosterEntry[];
@@ -106,7 +108,7 @@ export function ProjectEditor(props: Props) {
   );
 }
 
-function InfoForm({ id, name, sessions, intro, plan, instant, oneOnOne }: Props) {
+function InfoForm({ id, name, sessions, intro, plan, places, instant, oneOnOne }: Props) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveProjectInfo, {});
   const [, start] = useTransition();
   return (
@@ -147,11 +149,20 @@ function InfoForm({ id, name, sessions, intro, plan, instant, oneOnOne }: Props)
                 </select>
                 <input type="date" name={`from_${i + 1}`} defaultValue={p?.from ?? ""} aria-label={`${i + 1}회차 시작일`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
                 <input type="date" name={`until_${i + 1}`} defaultValue={p?.until ?? ""} aria-label={`${i + 1}회차 마지막 날`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
+                {places.length > 0 && (
+                  <label className="flex flex-wrap items-center gap-2 text-xs font-bold text-mute sm:col-span-4 sm:col-start-2">
+                    대면 장소
+                    <select name={`place_${i + 1}`} defaultValue={p?.place && places.includes(p.place) ? p.place : ""} aria-label={`${i + 1}회차 대면 장소`} className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm font-normal text-ink">
+                      <option value="">{places.length > 1 ? `참가자가 고름 (${places.length}곳 중)` : places[0]}</option>
+                      {places.length > 1 && places.map((x) => <option key={x} value={x}>{x}</option>)}
+                    </select>
+                  </label>
+                )}
               </div>
             );
           })}
         </div>
-        <p className="mt-1 text-[11px] text-mute">회차 내용을 비우면 그 회차는 계획 없이 신청을 받습니다. 기간은 비워 두어도 됩니다. &lsquo;대면 (비대면도 가능)&rsquo;을 고르면 참가자가 신청할 때 대면·비대면 중 하나를 고릅니다 (일정 탭에서 그 시간에 두 방식을 모두 체크해 두세요).</p>
+        <p className="mt-1 text-[11px] text-mute">회차 내용을 비우면 그 회차는 계획 없이 신청을 받습니다. 기간은 비워 두어도 됩니다. &lsquo;대면 (비대면도 가능)&rsquo;을 고르면 참가자가 신청할 때 대면·비대면 중 하나를 고릅니다 (일정 탭에서 그 시간에 두 방식을 모두 체크해 두세요). 대면 장소를 정하면 참가자는 고르지 않고 그 장소로 안내됩니다. 장소 목록은 설정 → 기본 진행 정보에서 바꿉니다.</p>
       </div>
       <label className="flex items-center gap-2 text-xs font-bold">
         <input type="checkbox" name="instant" defaultChecked={instant} className="size-4 accent-planet-ink" />
