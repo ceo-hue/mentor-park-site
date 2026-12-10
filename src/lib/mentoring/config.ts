@@ -8,6 +8,13 @@ export const SCHEDULE_PASSWORD_MAX_LENGTH = 128;
 export const SLOT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21] as const;
 
 export const slotLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00 ~ ${String(hour + 1).padStart(2, "0")}:00`;
+const clock = (total: number) => `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+/** 시작 분·길이가 있는 시간: 1:1 나누기 칸이면 "14:30 ~ 15:00", 아니면 한 시간 */
+export const timeLabel = (hour: number, minute = 0, minutes = 60) => `${clock(hour * 60 + minute)} ~ ${clock(hour * 60 + minute + minutes)}`;
+/** 예약 시간 ("14:00 ~ 15:00" 또는 나눈 칸 "14:30 ~ 15:00") */
+export const bookingTimeLabel = (b: { hour: number; minute?: number | null; minutes?: number | null }) => timeLabel(b.hour, b.minute ?? 0, b.minutes ?? 60);
+/** 예약 시작 시각 "14:30" */
+export const bookingStartLabel = (b: { hour: number; minute?: number | null }) => clock(b.hour * 60 + (b.minute ?? 0));
 
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 /** "2026-12-08" → "12월 8일 (화)" */
@@ -75,6 +82,10 @@ export type Booking = {
   final_notified_at?: string | null;
   /** 이 예약으로 멘티에게 보낸 메일 기록 (오래된 것부터). 기록 열을 만들기 전 예약은 비어 있다 */
   mail_log?: MailLogEntry[] | null;
+  /** 1:1 나누기 칸: 그 시간 안에서 시작하는 분 (0, 30 …). 없으면 정각 */
+  minute?: number | null;
+  /** 1:1 나누기 칸: 진행 길이(분). 없으면 60 */
+  minutes?: number | null;
 };
 
 /** 멘티에게 보낸 메일 한 통의 기록 */
@@ -301,7 +312,17 @@ export type Proposal = {
 
 export type SlotState = "open" | "pending" | "booked";
 /** capacity: 한 시간에 함께 신청할 수 있는 사람 수 (1이면 1:1), taken: 이미 신청한 사람 수 */
-export type Slot = { date: string; hour: number; state: SlotState; modes: MeetingMode[]; capacity: number; taken: number };
+/** capacity: 받을 수 있는 사람 수 (그룹이면 동시 인원, 나누기면 나눈 칸 수). split: 1:1 나누기 칸 수 (1이면 나누지 않음). parts: 이미 잡힌 시작 분 */
+export type Slot = { date: string; hour: number; state: SlotState; modes: MeetingMode[]; capacity: number; taken: number; split: number; parts: number[] };
+
+/** 1:1 시간 나누기: 한 시간을 2·3·4칸으로 (30분·20분·15분씩) */
+export const SPLIT_CHOICES = [2, 3, 4] as const;
+export const slotSplit = (value: unknown) => {
+  const n = Math.floor(Number(value));
+  return (SPLIT_CHOICES as readonly number[]).includes(n) ? n : 1;
+};
+/** 나눈 칸의 시작 분들 (2칸이면 0·30) */
+export const splitStarts = (split: number) => Array.from({ length: slotSplit(split) }, (_, i) => (i * 60) / slotSplit(split));
 
 /** 동시 신청: 한 시간 칸에 함께 신청할 수 있는 최대 인원 */
 export const MAX_SLOT_CAPACITY = 10;

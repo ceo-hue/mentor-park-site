@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { dateLabel, meetingModeLabel, slotLabel, type MeetingMode } from "@/lib/mentoring/config";
+import { bookingTimeLabel, dateLabel, meetingModeLabel, type MeetingMode } from "@/lib/mentoring/config";
 import { companyOverview, companyProfile, companySession, type CompanyGroup, type CompanyProject, type CompanyRound } from "@/lib/mentoring/company-access";
 import { canPreviewMaterial } from "@/lib/mentoring/participants";
 import { getStore, mentorsReady } from "@/lib/mentoring/store";
@@ -38,7 +38,7 @@ function Round({ r, sheet }: { r: CompanyRound; sheet?: string }) {
         </div>
         {b ? (
           <div className={`mt-1.5 ${T.body}`}>
-            <p>{dateLabel(b.date)} · {slotLabel(b.hour)}</p>
+            <p>{dateLabel(b.date)} · {bookingTimeLabel(b)}</p>
             {b.place && <p className={`${T.small} text-mute`}>{b.place} <a href={`https://map.naver.com/p/search/${encodeURIComponent(b.place)}`} target="_blank" rel="noopener" className="text-planet-ink">지도 ↗</a></p>}
             <p className="mt-2 flex flex-wrap gap-2">
               {b.link && <a href={b.link} target="_blank" rel="noopener" className={`rounded-full bg-ink px-3.5 py-1.5 text-white ${T.small}`}>비대면 접속하기</a>}

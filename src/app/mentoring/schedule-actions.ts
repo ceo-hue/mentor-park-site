@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { pushToMentor } from "@/lib/mentoring/push";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
-import { allowsMeetingMode, dateLabel, isMeetingMode, pickMeetingPlace, sessionModes, sessionPlaces, type MeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, MAX_PROPOSAL_OPTIONS, teamKey, type ProposalOption } from "@/lib/mentoring/config";
+import { allowsMeetingMode, dateLabel, slotSplit, splitStarts, isMeetingMode, pickMeetingPlace, sessionModes, sessionPlaces, type MeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, MAX_PROPOSAL_OPTIONS, teamKey, type ProposalOption } from "@/lib/mentoring/config";
 import { mailDecision, mailNewProposal, mailNewRequest, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
 import { accessKey, checkSchedulePassword, hasScheduleAccess, setScheduleAccessCookie } from "@/lib/mentoring/access";
 import { findMentor } from "@/content/mentors";
@@ -64,6 +64,9 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
   const avail = await store.listAvailability(mentor.slug);
   const slot = avail.find((a) => a.date === date && a.hour === hour);
   if (!slot || (slot.project ?? null) !== (project?.id ?? null)) return { error: "선택한 시간은 멘토 가능 시간이 아닙니다. 다른 시간을 골라 주세요." };
+  // 1:1 나누기 칸이면 고른 시작 분과 길이
+  const part = splitPart(slot, form.get("minute"));
+  if (!part) return { error: "시작 시간을 골라 주세요." };
   const sessionNo = project ? await nextSession(store, project, email) : null;
   if (project && !sessionNo) return { error: `이 프로젝트의 ${project.sessions}회차를 이미 모두 신청했습니다.` };
   const selectedMode = form.get("meeting_mode");
@@ -77,7 +80,7 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
   let booking;
   try {
     booking = await store.createBooking({
-      mentor: mentor.slug, date, hour, name, org, email, phone, message, meeting_mode: meetingMode,
+      mentor: mentor.slug, date, hour, ...part, name, org, email, phone, message, meeting_mode: meetingMode,
       project: project?.id ?? null, session_no: sessionNo,
       meeting_place: meetingMode === "in_person" ? pickMeetingPlace(defaults.place, form.get("meeting_place")) : "",
       meeting_link: meetingMode === "remote" ? defaults.link : "",
@@ -173,7 +176,15 @@ export async function requestProposal(_prev: FormState, form: FormData): Promise
 }
 
 
-export type RosterState = { error?: string; booked?: { no: number; date: string; hour: number; mode: MeetingMode; token: string }[] };
+export type RosterState = { error?: string; booked?: { no: number; date: string; hour: number; minute: number; minutes: number; mode: MeetingMode; token: string }[] };
+
+/** 1:1 나누기 칸이면 고른 시작 분이 나눈 경계에 있어야 한다. 나누지 않은 칸은 정각 한 시간 (값을 넣지 않는다) */
+function splitPart(slot: { split?: number | null }, raw: FormDataEntryValue | string | null): { minute?: number; minutes?: number } | null {
+  const split = slotSplit(slot.split ?? 1);
+  if (split === 1) return {};
+  const minute = Number(raw);
+  return raw !== null && raw !== "" && splitStarts(split).includes(minute) ? { minute, minutes: 60 / split } : null;
+}
 
 /** 멘티: 명단에서 본인 이름을 고르고 회차별 시간을 골라 신청 → 즉시 확정 */
 export async function rosterBook(_prev: RosterState, form: FormData): Promise<RosterState> {
@@ -194,11 +205,11 @@ export async function rosterBook(_prev: RosterState, form: FormData): Promise<Ro
     .map((plan) => ({ plan, raw: str(form, `slot_${plan.no}`, 20) }))
     .filter((x) => x.raw)
     .map(({ plan, raw }) => {
-      const [date, hour] = raw.split("|");
+      const [date, hour, minute] = raw.split("|");
       // 대면·비대면을 고를 수 있는 회차는 참가자가 고른 방식, 아니면 회차 방식
       const picked = form.get(`mode_${plan.no}`);
       const mode = isMeetingMode(picked) && sessionModes(plan).includes(picked) ? picked : plan.mode;
-      return { plan, date, hour: Number(hour), mode };
+      return { plan, date, hour: Number(hour), minute: minute ?? null, mode };
     });
   if (!picks.length) return { error: "신청할 시간을 하나 이상 골라 주세요." };
   if (new Set(picks.map((x) => `${x.date}|${x.hour}`)).size < picks.length) return { error: "두 회차에 같은 시간을 고를 수는 없습니다. 회차마다 다른 시간을 골라 주세요." };
@@ -210,19 +221,23 @@ export async function rosterBook(_prev: RosterState, form: FormData): Promise<Ro
   ]);
   const mine = bookings.filter((b) => b.project === project.id && teamKey(b.email) === teamKey(person.email) && (b.status === "requested" || b.status === "confirmed"));
   const today = todayKST();
-  for (const { plan, date, hour, mode } of picks) {
+  const parts = new Map<number, { minute?: number; minutes?: number }>();
+  for (const { plan, date, hour, minute, mode } of picks) {
     if (mine.some((b) => b.session_no === plan.no)) return { error: `${plan.no}회차는 이미 신청되어 있습니다.` };
     if (mine.some((b) => b.date === date && b.hour === hour)) return { error: `${plan.no}회차로 고른 시간은 이미 다른 회차로 신청한 시간입니다.` };
     const slot = avail.find((a) => a.date === date && a.hour === hour && a.project === project.id);
     const fits = slot && slot[mode] && (!plan.from || date >= plan.from) && (!plan.until || date <= plan.until) && date >= today;
     if (!fits) return { error: `${plan.no}회차 시간을 다시 골라 주세요.` };
+    const part = splitPart(slot, minute);
+    if (!part) return { error: `${plan.no}회차 시작 시간을 골라 주세요.` };
+    parts.set(plan.no, part);
   }
 
   const booked: NonNullable<RosterState["booked"]> = [];
   for (const { plan, date, hour, mode } of picks) {
     try {
       const created = await store.createBooking({
-        mentor: mentor.slug, date, hour, meeting_mode: mode,
+        mentor: mentor.slug, date, hour, ...parts.get(plan.no), meeting_mode: mode,
         name: person.name, org: person.company || person.item || project.name, email: person.email, phone: person.phone,
         message: `${project.name} ${plan.no}회차 · ${plan.title}`,
         project: project.id, session_no: plan.no,
@@ -234,7 +249,7 @@ export async function rosterBook(_prev: RosterState, form: FormData): Promise<Ro
         ? await store.updateBooking(created.id, { status: "confirmed", decided_at: new Date().toISOString() }, mentor.slug)
         : created;
       if (done) {
-        booked.push({ no: plan.no, date, hour, mode, token: done.token });
+        booked.push({ no: plan.no, date, hour, minute: done.minute ?? 0, minutes: done.minutes ?? 60, mode, token: done.token });
         const url = `${await siteUrl()}/mentoring/request/${done.token}`;
         await logMail(store, done, await (project.instant ? mailDecision(done, url, false, project) : mailReceived(done, url, project)), project.instant ? "confirmed" : "received");
       }

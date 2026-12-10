@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, promises as fs, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { allowsMeetingMode, slotCapacity, SEED_DATES, SEED_HOURS, type Booking, type GroupSignup, type MeetingDefaults, type Project, type Proposal } from "../config";
+import { allowsMeetingMode, slotCapacity, slotSplit, splitStarts, SEED_DATES, SEED_HOURS, type Booking, type GroupSignup, type MeetingDefaults, type Project, type Proposal } from "../config";
 import { availabilityKey, availabilitySettings, sameAvailability } from "../availability";
 import type { MentoringInquiry } from "../inquiries";
 import type { StoredContact } from "../contacts";
@@ -510,9 +510,16 @@ export function fileStore(): Store {
         if (!slot || (slot.project ?? null) !== (input.project ?? null) || !allowsMeetingMode(slot, input.meeting_mode)) {
           throw new SlotChangedError("slot changed");
         }
-        // 동시 신청 칸은 정원까지 받는다. 같은 사람이 같은 칸을 두 번 잡지는 못한다
+        // 1:1 나누기 칸은 나눈 시간마다 한 명, 그룹 칸은 정원까지. 같은 사람이 같은 칸을 두 번 잡지는 못한다
         const live = d.bookings.filter((b) => sameTime(b) && active(b.status));
-        if (live.length >= slotCapacity(slot.capacity ?? 1) || live.some((b) => b.email.trim().toLowerCase() === input.email.trim().toLowerCase())) throw new SlotTakenError("slot taken");
+        const split = slotSplit(slot.split ?? 1);
+        if (split > 1) {
+          if (!splitStarts(split).includes(input.minute ?? -1) || input.minutes !== 60 / split) throw new SlotChangedError("slot changed");
+          if (live.some((b) => (b.minute ?? 0) === input.minute)) throw new SlotTakenError("slot taken");
+        } else if (input.minute || (input.minutes && input.minutes !== 60)) {
+          throw new SlotChangedError("slot changed");
+        }
+        if (live.length >= (split > 1 ? split : slotCapacity(slot.capacity ?? 1)) || live.some((b) => b.email.trim().toLowerCase() === input.email.trim().toLowerCase())) throw new SlotTakenError("slot taken");
         const b: Booking = { ...input, id: randomUUID(), token: newToken(), status: "requested", mentor_note: "", meeting_place: input.meeting_place ?? "", meeting_link: input.meeting_link ?? "", project: input.project ?? null, session_no: input.session_no ?? null, session_done: false, created_at: new Date().toISOString(), decided_at: null };
         d.bookings.push(b);
         await writeFile(d);

@@ -1,10 +1,9 @@
 import { defaultMentor, findMentor } from "@/content/mentors";
-import { dateLabel, todayKST, type Booking, type MailLogKind } from "./config";
+import { bookingStartLabel, dateLabel, todayKST, type Booking, type MailLogKind } from "./config";
 
 /** 문자 문구. 메일이 본편이고 문자는 "메일·페이지를 확인해 주세요"로 이끄는 짧은 알림이다 */
 
 const HEAD = "[온에어플래닛]";
-const time = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
 const mentorName = (slug: string) => (findMentor(slug) ?? defaultMentor).name;
 
 /** 오늘·내일이면 그 말로, 아니면 날짜로 */
@@ -25,11 +24,11 @@ function where(b: Pick<Booking, "meeting_mode" | "meeting_place">) {
 /** 문자를 보내는 예약 메일 종류 */
 export const TEXT_KINDS: readonly MailLogKind[] = ["confirmed", "declined", "cancelled", "updated"];
 
-type TextBooking = Pick<Booking, "name" | "mentor" | "date" | "hour" | "meeting_mode" | "meeting_place">;
+type TextBooking = Pick<Booking, "name" | "mentor" | "date" | "hour" | "meeting_mode" | "meeting_place" | "minute">;
 
 /** 예약 확정·거절·취소·진행 정보 변경 */
 export function bookingText(b: TextBooking, kind: MailLogKind, url: string) {
-  const when = `${dateLabel(b.date)} ${time(b.hour)}`;
+  const when = `${dateLabel(b.date)} ${bookingStartLabel(b)}`;
   const hello = `${HEAD} ${b.name} 대표님,`;
   switch (kind) {
     case "confirmed":
@@ -47,7 +46,7 @@ export function bookingText(b: TextBooking, kind: MailLogKind, url: string) {
 
 /** 1:1 멘토링 전날 알림 */
 export function reminderText(b: TextBooking, url: string, today?: string) {
-  return `${HEAD} ${b.name} 대표님, ${dayWord(b.date, today)} ${time(b.hour)} ${mentorName(b.mentor)} 멘토링이 있습니다.${where(b)}\n${url}`;
+  return `${HEAD} ${b.name} 대표님, ${dayWord(b.date, today)} ${bookingStartLabel(b)} ${mentorName(b.mentor)} 멘토링이 있습니다.${where(b)}\n${url}`;
 }
 
 /** 그룹 멘토링 전날 알림 (그룹은 개인 페이지가 없어 메일로 안내한다) */

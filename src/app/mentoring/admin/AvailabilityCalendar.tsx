@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import type { FollowUp } from "@/lib/mentoring/contacts";
-import { SLOT_HOURS, dateLabel, hasOneOnOne, meetingModesFor, sessionModeLabel, sessionModes, slotCapacity, slotLabel, type Booking, type MeetingDefaults, type Project, type Proposal, type SessionPlan } from "@/lib/mentoring/config";
-import { availabilityKey, availabilitySettings, sameAvailability, type AvailabilityChange, type AvailabilitySettings } from "@/lib/mentoring/availability";
+import { SLOT_HOURS, dateLabel, hasOneOnOne, meetingModesFor, sessionModeLabel, sessionModes, slotCapacity, slotLabel, slotSplit, bookingStartLabel, type Booking, type MeetingDefaults, type Project, type Proposal, type SessionPlan } from "@/lib/mentoring/config";
+import { availabilityKey, availabilitySettings, slotSeats, sameAvailability, type AvailabilityChange, type AvailabilitySettings } from "@/lib/mentoring/availability";
 import { SCHEDULE_TONE, projectTone, type SheetTone } from "@/lib/mentoring/palette";
 import type { Avail } from "@/lib/mentoring/store";
 import { saveAvailability } from "../booking-actions";
 import { InvitePanel } from "./InvitePanel";
 import type { FormState } from "@/lib/mentoring/form";
-import { MeetingModeCheckboxes, SlotCapacityField } from "./MeetingModeCheckboxes";
+import { MeetingModeCheckboxes, SlotFormatField, slotFormatLabel } from "./MeetingModeCheckboxes";
 import { BookingCard, ProposalCard } from "./BookingActions";
 import { byPersonalTime, personalTimeLabel, type PersonalEvent } from "@/lib/mentoring/personal";
 import type { ProfileRecord } from "@/lib/mentoring/profileData";
@@ -265,7 +265,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     }
   }
   /** 자리가 남은 열린 칸인지 (1:1 칸은 신청이 없을 때만) */
-  const hasRoom = (key: string) => (busyCount.get(key) ?? 0) < slotCapacity(open.get(key)?.capacity ?? 1);
+  const hasRoom = (key: string) => (busyCount.get(key) ?? 0) < slotSeats(open.get(key));
   const projectById = new Map(projects.map((x) => [x.id, x]));
   const focusedBooking = focus?.kind === "booking" ? bookings.find((b) => b.id === focus.id) : undefined;
   const focusedProposal = focus?.kind === "proposal" ? proposals.find((x) => x.id === focus.id) : undefined;
@@ -543,7 +543,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
               selected ? (
                 <>
                 <PersonalStrip events={personalByDate.get(selected) ?? []} />
-                <DayOverview date={selected} open={open} busy={busy} busyCount={busyCount} projects={projects} saving={saving} focusedId={focusedBooking?.id} onEdit={(changes) => edit(selected, changes)} onOpen={openBooking} />
+                <DayOverview date={selected} open={open} busy={busy} busyCount={busyCount} bookings={bookings} projects={projects} saving={saving} focusedId={focusedBooking?.id} onEdit={(changes) => edit(selected, changes)} onOpen={openBooking} />
                 </>
               ) : (
                 <Summary today={today} open={open} bookings={bookings} hasRoom={hasRoom} projects={projects} editable={editable} onOpen={openBooking} />
@@ -606,7 +606,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                           aria-pressed={on}
                           className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${on ? "border-planet-ink bg-planet-ink text-white" : live ? "border-ink/15 bg-white text-ink hover:border-planet-ink" : "border-ink/10 bg-sky-0 text-mute line-through hover:border-ink/30"}`}
                         >
-                          <span className="tabular-nums">{slotLabel(b.hour).slice(0, 5)}</span>
+                          <span className="tabular-nums">{bookingStartLabel(b)}</span>
                           {b.name}
                           {b.status === "requested" && <span className={`rounded-full px-1 text-[10px] ${on ? "bg-white/20" : "bg-[#fff5e4] text-[#865510]"}`}>대기</span>}
                         </button>
@@ -657,7 +657,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                           aria-pressed={on}
                           className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${on ? "border-planet-ink bg-planet-ink text-white" : live ? "border-ink/15 bg-white text-ink hover:border-planet-ink" : "border-ink/10 bg-sky-0 text-mute line-through hover:border-ink/30"}`}
                         >
-                          <span className="tabular-nums">{slotLabel(b.hour).slice(0, 5)}</span>
+                          <span className="tabular-nums">{bookingStartLabel(b)}</span>
                           {b.name}
                           {b.status === "requested" && <span className={`rounded-full px-1 text-[10px] ${on ? "bg-white/20" : "bg-[#fff5e4] text-[#865510]"}`}>대기</span>}
                         </button>
@@ -771,15 +771,16 @@ function DaySchedule({ date, open, saved, busy, busyCount, active, projects, sav
           const look = availability ? lookOf(projects, availability.project) : active;
           const time = slotLabel(hour);
           const rosterWarning = slot && hiddenFromRoster(projects, slot);
-          const capacity = slotCapacity(slot?.capacity ?? 1);
+          const capacity = slotSeats(slot);
+          const split = slotSplit(slot?.split ?? 1);
           const people = busyCount.get(key) ?? 0;
           return (
             <li key={hour}>
               {booking ? (
-                <button type="button" onClick={() => onOpen(booking)} title={`${booking.org} ${booking.name}`} aria-label={`${time} ${capacity > 1 ? `동시 신청 ${people}/${capacity}명` : `${booking.org} ${booking.name} ${booking.status === "confirmed" ? "확정" : "신청 대기"}`}, 처리하기`} className={`w-full rounded-lg border px-2 py-2 text-left transition-colors hover:border-planet-ink ${booking.status === "confirmed" ? "border-[#cae5d8] bg-[#edf8f1] text-[#1d6a45]" : "border-[#f0dfc1] bg-[#fff5e4] text-[#865510]"}`}>
+                <button type="button" onClick={() => onOpen(booking)} title={`${booking.org} ${booking.name}`} aria-label={`${time} ${capacity > 1 ? `${split > 1 ? "1:1 나누기" : "그룹"} ${people}/${capacity}명` : `${booking.org} ${booking.name} ${booking.status === "confirmed" ? "확정" : "신청 대기"}`}, 처리하기`} className={`w-full rounded-lg border px-2 py-2 text-left transition-colors hover:border-planet-ink ${booking.status === "confirmed" ? "border-[#cae5d8] bg-[#edf8f1] text-[#1d6a45]" : "border-[#f0dfc1] bg-[#fff5e4] text-[#865510]"}`}>
                   <span className="block text-xs font-bold tabular-nums">{time}</span>
                   <span className="block truncate text-xs font-semibold">
-                    {capacity > 1 ? `동시 ${people}/${capacity}명${people < capacity ? " · 모집 중" : " · 마감"}` : `${booking.status === "confirmed" ? "확정" : "신청 대기"} · ${booking.name}`}
+                    {capacity > 1 ? `${slotFormatLabel({ capacity: slotCapacity(slot?.capacity ?? 1), split })} · ${people}/${capacity}명${people < capacity ? " · 모집 중" : " · 마감"}` : `${booking.status === "confirmed" ? "확정" : "신청 대기"} · ${booking.name}`}
                   </span>
                 </button>
               ) : (
@@ -790,14 +791,15 @@ function DaySchedule({ date, open, saved, busy, busyCount, active, projects, sav
                   </button>
                   {availability && <MeetingModeCheckboxes hour={hour} modes={meetingModesFor(availability)} disabled={saving} onChange={(mode, enabled) => onEdit([{ hour, after: { ...availability, [mode]: enabled } }])} />}
                   {availability && (
-                    <SlotCapacityField
+                    <SlotFormatField
                       hour={hour}
-                      capacity={availability.capacity ?? 1}
+                      format={{ capacity: availability.capacity ?? 1, split: availability.split ?? 1 }}
                       disabled={saving}
-                      onChange={(n) => {
-                        const { capacity: _drop, ...rest } = availability;
-                        void _drop;
-                        onEdit([{ hour, after: n > 1 ? { ...rest, capacity: n } : rest }]);
+                      onChange={({ capacity: n, split: k }) => {
+                        const { capacity: _c, split: _s, ...rest } = availability;
+                        void _c;
+                        void _s;
+                        onEdit([{ hour, after: { ...rest, ...(n > 1 ? { capacity: n } : {}), ...(k > 1 ? { split: k } : {}) } }]);
                       }}
                     />
                   )}
@@ -828,35 +830,42 @@ function hiddenFromRoster(projects: Project[], slot: Avail): string | null {
 }
 
 /** 전체 보기 · 하루: 모든 프로젝트의 시간과 예약. 예약을 누르면 처리 카드가 열리고, 프로젝트 미지정 시간만 여기서 닫을 수 있다 */
-function DayOverview({ date, open, busy, busyCount, projects, saving, focusedId, onEdit, onOpen }: {
-  date: string; open: Map<string, Avail>; busy: Map<string, Booking>; busyCount: Map<string, number>; projects: Project[]; saving: boolean; focusedId?: string;
+function DayOverview({ date, open, busy, busyCount, bookings, projects, saving, focusedId, onEdit, onOpen }: {
+  date: string; open: Map<string, Avail>; busy: Map<string, Booking>; busyCount: Map<string, number>; bookings: Booking[]; projects: Project[]; saving: boolean; focusedId?: string;
   onEdit: (changes: SlotEdit[]) => void; onOpen: (booking: Booking) => void;
 }) {
   const rows = SLOT_HOURS.flatMap((hour) => {
     const key = availabilityKey(date, hour);
     const slot = open.get(key);
     const booking = busy.get(key);
-    return slot || booking ? [{ hour, slot, booking }] : [];
+    // 1:1 나누기 칸은 신청마다 한 줄 (시작 시간 순)
+    if (slotSplit(slot?.split ?? 1) > 1) {
+      const parts = bookings
+        .filter((b) => b.date === date && b.hour === hour && (b.status === "requested" || b.status === "confirmed"))
+        .sort((a, b) => (a.minute ?? 0) - (b.minute ?? 0));
+      if (parts.length) return parts.map((b) => ({ hour, slot, booking: b, rowKey: b.id }));
+    }
+    return slot || booking ? [{ hour, slot, booking, rowKey: String(hour) }] : [];
   });
   if (!rows.length) return <p className="px-4 py-5 text-sm text-mute sm:px-5">이 날은 열린 시간이 없습니다. 시간을 열려면 위에서 프로젝트 시트를 고르세요.</p>;
   return (
     <ul className="divide-y divide-ink/10 bg-white/55">
-      {rows.map(({ hour, slot, booking }) => {
+      {rows.map(({ hour, slot, booking, rowKey }) => {
         const look = lookOf(projects, booking?.project ?? slot?.project);
         const unassigned = !look.id;
         const content = (
           <>
-            <span className="w-12 shrink-0 pt-0.5 font-mono text-xs font-bold tabular-nums">{slotLabel(hour).slice(0, 5)}</span>
+            <span className="w-12 shrink-0 pt-0.5 font-mono text-xs font-bold tabular-nums">{booking ? bookingStartLabel(booking) : slotLabel(hour).slice(0, 5)}</span>
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-1.5">
                 <span className={`inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${look.tone.soft} ${look.tone.text}`}>
                   <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${look.tone.solid}`} />
                   <span className="truncate">{look.name}</span>
                 </span>
-                <span className="text-[11px] font-semibold text-mute">{booking?.meeting_mode && slotCapacity(slot?.capacity ?? 1) === 1 ? (booking.meeting_mode === "remote" ? "비대면" : "대면") : modeName(slot)}</span>
-                {slotCapacity(slot?.capacity ?? 1) > 1 && (
-                  <span className="rounded-full bg-[#fff6df] px-1.5 py-0.5 text-[10px] font-bold text-[#7a5410]">
-                    동시 {busyCount.get(availabilityKey(date, hour)) ?? 0}/{slotCapacity(slot?.capacity ?? 1)}명
+                <span className="text-[11px] font-semibold text-mute">{booking?.meeting_mode && slotSeats(slot) === 1 ? (booking.meeting_mode === "remote" ? "비대면" : "대면") : modeName(slot)}</span>
+                {slotSeats(slot) > 1 && (
+                  <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${slotSplit(slot?.split ?? 1) > 1 ? "bg-[#eaf4ff] text-[#1f4f86]" : "bg-[#fff6df] text-[#7a5410]"}`}>
+                    {slotFormatLabel({ capacity: slotCapacity(slot?.capacity ?? 1), split: slotSplit(slot?.split ?? 1) })} · {busyCount.get(availabilityKey(date, hour)) ?? 0}/{slotSeats(slot)}명
                   </span>
                 )}
               </span>
@@ -873,7 +882,7 @@ function DayOverview({ date, open, busy, busyCount, projects, saving, focusedId,
           </>
         );
         return (
-          <li key={hour}>
+          <li key={rowKey}>
             {booking ? (
               <button type="button" onClick={() => onOpen(booking)} aria-current={booking.id === focusedId ? "true" : undefined} className={`flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-sky-0 sm:px-5 ${booking.id === focusedId ? "bg-sky-1" : ""}`}>
                 {content}
@@ -902,7 +911,7 @@ function bookingsOn(bookings: Booking[], date: string) {
   return bookings.filter((b) => b.date === date).sort((a, b) => live(a) - live(b) || a.hour - b.hour);
 }
 
-const whenLabel = (b: { date: string; hour: number }) => `${dateLabel(b.date)} ${slotLabel(b.hour).slice(0, 5)}`;
+const whenLabel = (b: { date: string; hour: number; minute?: number | null }) => `${dateLabel(b.date)} ${bookingStartLabel(b)}`;
 const withSession = (b: Booking) => `${b.name}${b.session_no ? ` · ${b.session_no}회차` : ""}`;
 
 /** 처리할 일: 확인 대기 → 역제안 → 최종 안내 전. 누르면 예약 탭 상세로 열린다 */
@@ -1151,7 +1160,7 @@ function Summary({ today, open, bookings, hasRoom, projects, editable, onOpen }:
                 <li key={b.id}>
                   <button type="button" onClick={() => onOpen(b)} className="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-sky-0">
                     <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${look.tone.solid}`} />
-                    <span className="w-28 shrink-0 text-xs font-bold tabular-nums">{dateLabel(b.date)} {slotLabel(b.hour).slice(0, 5)}</span>
+                    <span className="w-28 shrink-0 text-xs font-bold tabular-nums">{dateLabel(b.date)} {bookingStartLabel(b)}</span>
                     <span className="min-w-0 flex-1 truncate text-sm"><b>{b.org}</b> <span className="text-mute">{b.name}{b.session_no ? ` · ${b.session_no}회차` : ""}</span></span>
                     <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${b.status === "confirmed" ? "bg-[#edf8f1] text-[#1d6a45]" : "bg-[#fff5e4] text-[#865510]"}`}>{b.status === "confirmed" ? "확정" : "대기"}</span>
                   </button>

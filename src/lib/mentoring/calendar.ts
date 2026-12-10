@@ -61,7 +61,6 @@ function nextDay(date: string) {
   const next = new Date(Date.UTC(y, m - 1, d + 1));
   return `${next.getUTCFullYear()}${pad(next.getUTCMonth() + 1)}${pad(next.getUTCDate())}`;
 }
-const hm = (hour: number) => `${pad(hour)}:00`;
 const plusHour = (time: string) => {
   const [h, m] = time.split(":").map(Number);
   return `${pad(Math.min(h + 1, 23))}:${pad(h + 1 > 23 ? 59 : m)}`;
@@ -128,8 +127,9 @@ function bookingEvent(b: Booking, project: Project | undefined, site: string): C
     uid: `booking-${b.id}@onairplanet.com`,
     title: `${waiting ? "확인 대기 · " : ""}${what} · ${who}`,
     date: b.date,
-    start: hm(b.hour),
-    end: hm(b.hour + 1),
+    // 1:1 나누기 칸이면 그 시작 분과 길이로
+    start: `${pad(b.hour + Math.floor(((b.minute ?? 0)) / 60))}:${pad((b.minute ?? 0) % 60)}`,
+    end: `${pad(b.hour + Math.floor(((b.minute ?? 0) + (b.minutes ?? 60)) / 60))}:${pad(((b.minute ?? 0) + (b.minutes ?? 60)) % 60)}`,
     location: place,
     description: [
       waiting ? "아직 확정하지 않은 신청입니다. 관리 화면에서 확정해 주세요." : "",

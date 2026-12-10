@@ -1,4 +1,4 @@
-import { meetingModesFor, slotCapacity, SLOT_HOURS, todayKST, type Slot, type SlotState } from "./config";
+import { meetingModesFor, slotCapacity, slotSplit, SLOT_HOURS, todayKST, type Slot, type SlotState } from "./config";
 import { type Store, active } from "./stores/shared";
 import { supabaseStore } from "./stores/supabase";
 import { fileStore } from "./stores/file";
@@ -44,21 +44,23 @@ export async function publicSlots(store: Store, mentor: string, project: string 
   const today = todayKST();
   const [avail, bookings] = await Promise.all([store.listAvailability(mentor), store.listBookings(mentor)]);
   // 칸마다 진행 중인 신청 수와, 하나라도 확인 대기인지
-  const taken = new Map<string, { count: number; waiting: boolean }>();
+  const taken = new Map<string, { count: number; waiting: boolean; parts: number[] }>();
   for (const b of bookings) {
     if (!active(b.status)) continue;
     const key = `${b.date}-${b.hour}`;
-    const t = taken.get(key) ?? { count: 0, waiting: false };
-    taken.set(key, { count: t.count + 1, waiting: t.waiting || b.status === "requested" });
+    const t = taken.get(key) ?? { count: 0, waiting: false, parts: [] };
+    taken.set(key, { count: t.count + 1, waiting: t.waiting || b.status === "requested", parts: [...t.parts, b.minute ?? 0] });
   }
   return avail
     .filter((a) => a.date >= today && SLOT_HOURS.some((hour) => hour === a.hour) && (a.project ?? null) === project)
     .map((a): Slot => {
-      const capacity = slotCapacity(a.capacity ?? 1);
+      // 1:1 나누기 칸은 나눈 칸 수만큼, 그룹 칸은 인원만큼 받는다
+      const split = slotSplit(a.split ?? 1);
+      const capacity = split > 1 ? split : slotCapacity(a.capacity ?? 1);
       const t = taken.get(`${a.date}-${a.hour}`);
       const count = t?.count ?? 0;
-      // 동시 신청 칸은 자리가 남아 있으면 계속 신청 가능
+      // 자리가 남아 있으면 계속 신청 가능
       const state: SlotState = count < capacity ? "open" : t?.waiting && capacity === 1 ? "pending" : "booked";
-      return { date: a.date, hour: a.hour, state, modes: state === "open" ? meetingModesFor(a) : [], capacity, taken: count };
+      return { date: a.date, hour: a.hour, state, modes: state === "open" ? meetingModesFor(a) : [], capacity, taken: count, split, parts: split > 1 ? (t?.parts ?? []) : [] };
     });
 }

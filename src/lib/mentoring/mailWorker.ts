@@ -231,7 +231,7 @@ export async function makeReminders(store: AnyStore, only?: string): Promise<num
     const bookings = await store.listBookings(m.slug);
     for (const b of bookings) {
       if (b.status !== "confirmed" || b.date < from || b.date > until) continue;
-      const sendAt = when(b.date, b.hour, 0, Date.parse(b.decided_at ?? b.created_at));
+      const sendAt = when(b.date, b.hour, b.minute ?? 0, Date.parse(b.decided_at ?? b.created_at));
       if (!sendAt) continue;
       const ok = await store.enqueueMail({
         id: randomUUID(),

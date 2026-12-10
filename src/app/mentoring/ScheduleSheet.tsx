@@ -130,7 +130,7 @@ export async function ScheduleSheet({ mentor, project, me }: { mentor: Mentor; p
     if (namesBooking && project.plan) {
       const bookings = (await store.listBookings(mentor.slug)).filter((b) => b.project === project.id && (b.status === "requested" || b.status === "confirmed"));
       const booked = roster.map((r) =>
-        bookings.filter((b) => teamKey(b.email) === teamKey(r.email) && b.session_no).map((b) => ({ no: b.session_no!, date: b.date, hour: b.hour }))
+        bookings.filter((b) => teamKey(b.email) === teamKey(r.email) && b.session_no).map((b) => ({ no: b.session_no!, date: b.date, hour: b.hour, minute: b.minute ?? 0, minutes: b.minutes ?? 60 }))
       );
       return (
         <div className="space-y-4">

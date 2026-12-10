@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getStore } from "@/lib/mentoring/store";
-import { PROPOSAL_STATUS_LABEL, STATUS_LABEL, dateLabel, slotLabel, type Proposal } from "@/lib/mentoring/config";
+import { PROPOSAL_STATUS_LABEL, STATUS_LABEL, bookingTimeLabel, dateLabel, slotLabel, type Proposal } from "@/lib/mentoring/config";
 import { MeetingModeBadge } from "../../MeetingModeBadge";
 import { defaultMentor, findMentor } from "@/content/mentors";
 import { mentorSheetPath } from "@/lib/mentoring/access";
@@ -45,7 +45,7 @@ export default async function RequestStatusPage({ params }: { params: Promise<{ 
           <p className="motion-kicker">멘토링 신청 상태</p>
           <p className={`mt-2 inline-block rounded-full px-3 py-1 text-sm font-black ${tone}`}>{STATUS_LABEL[b.status]}</p>
           <h1 className="mt-4 text-2xl font-black">
-            {dateLabel(b.date)} · {slotLabel(b.hour)}
+            {dateLabel(b.date)} · {bookingTimeLabel(b)}
           </h1>
           {project && b.session_no && (
             <p className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-full border border-ink/10 bg-white px-3 py-1 text-sm font-bold">

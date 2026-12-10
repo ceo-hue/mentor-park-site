@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useMemo, useState, useTransition } from "react";
-import { MEETING_MODE_LABEL, dateLabel, sessionPlaces, sessionModes, slotFitsSession, slotLabel, type MeetingMode, type SessionPlan, type Slot } from "@/lib/mentoring/config";
+import { MEETING_MODE_LABEL, bookingTimeLabel, splitStarts, timeLabel, dateLabel, sessionPlaces, sessionModes, slotFitsSession, slotLabel, type MeetingMode, type SessionPlan, type Slot } from "@/lib/mentoring/config";
 import { rosterBook, type RosterState } from "./schedule-actions";
 
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
@@ -14,10 +14,24 @@ const MODE_TONE = {
   in_person: "bg-[#e5efff] text-[#204b83] border-[#a5c6f2]",
 } as const;
 
-type Booked = { no: number; date: string; hour: number };
+type Booked = { no: number; date: string; hour: number; minute?: number | null; minutes?: number | null };
 
-/** 동시 신청 칸이면 남은 자리 ("3자리 남음"), 1:1 칸이면 빈 문자열 */
-const seatsLeft = (s: Slot) => (s.capacity > 1 ? `${Math.max(0, s.capacity - s.taken)}자리 남음` : "");
+/** 그룹 칸이면 남은 자리 ("그룹 · 3자리 남음"), 1:1 칸이면 빈 문자열 */
+const seatsLeft = (s: Slot) => (s.split === 1 && s.capacity > 1 ? `그룹 · ${Math.max(0, s.capacity - s.taken)}자리 남음` : "");
+
+/** 고를 수 있는 시간 버튼: 1:1 나누기 칸은 나눈 시간마다 한 개 */
+type Choice = { value: string; label: string; open: boolean; slot: Slot };
+function choicesOf(s: Slot): Choice[] {
+  if (s.split <= 1) return [{ value: `${s.date}|${s.hour}`, label: slotLabel(s.hour), open: s.state === "open", slot: s }];
+  const len = 60 / s.split;
+  return splitStarts(s.split).map((x) => ({ value: `${s.date}|${s.hour}|${x}`, label: timeLabel(s.hour, x, len), open: s.state === "open" && !s.parts.includes(x), slot: s }));
+}
+/** 고른 값 → 날짜·시·시작 분·길이 */
+function parsePick(raw: string, slots: Slot[]) {
+  const [d, h, m] = raw.split("|");
+  const slot = slots.find((s) => s.date === d && s.hour === Number(h));
+  return { date: d, hour: Number(h), minute: m ? Number(m) : 0, minutes: m && slot ? 60 / slot.split : 60 };
+}
 
 /** 정해진 참가자가 본인 이름을 고르고 회차별 시간을 골라 바로 신청하는 화면 */
 export function RosterBooking({
@@ -61,8 +75,8 @@ export function RosterBooking({
   const modesFor = (p: SessionPlan) => {
     const raw = picks[p.no];
     if (!raw) return sessionModes(p);
-    const [d, h] = raw.split("|");
-    const slot = slots.find((s) => s.date === d && s.hour === Number(h));
+    const { date: d, hour: h } = parsePick(raw, slots);
+    const slot = slots.find((s) => s.date === d && s.hour === h);
     return sessionModes(p).filter((m) => !slot || slot.modes.includes(m));
   };
   const chosenMode = (p: SessionPlan): MeetingMode => {
@@ -84,7 +98,7 @@ export function RosterBooking({
                 <span className="rounded-full bg-ink px-2.5 py-0.5 text-xs font-black text-white">{b.no}회차</span>
                 <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${MODE_TONE[b.mode]}`}>{MEETING_MODE_LABEL[b.mode]}</span>
                 <b>{dateLabel(b.date)}</b>
-                <span className="font-mono text-sm text-planet-ink">{slotLabel(b.hour)}</span>
+                <span className="font-mono text-sm text-planet-ink">{bookingTimeLabel(b)}</span>
                 <Link href={`/mentoring/request/${b.token}`} className="ml-auto text-xs font-bold text-planet-ink underline underline-offset-4">
                   확인 페이지 ↗
                 </Link>
@@ -180,7 +194,7 @@ export function RosterBooking({
                   <div className="p-4">
                     {already ? (
                       <p className="rounded-xl border border-[#cae5d8] bg-[#edf8f1] px-3 py-2.5 text-sm font-bold text-[#1d6a45]">
-                        신청 완료 · {dateLabel(already.date)} {slotLabel(already.hour)}
+                        신청 완료 · {dateLabel(already.date)} {bookingTimeLabel(already)}
                       </p>
                     ) : !dates.length ? (
                       <p className="text-sm text-mute">아직 열린 시간이 없습니다. 멘토가 시간을 열면 이곳에 표시됩니다.</p>
@@ -188,7 +202,7 @@ export function RosterBooking({
                       <>
                         <div className="flex flex-wrap gap-1.5">
                           {dates.map((d) => {
-                            const open = list.filter((s) => s.date === d && s.state === "open").length;
+                            const open = list.filter((s) => s.date === d).flatMap(choicesOf).filter((c) => c.open).length;
                             const on = d === activeDay;
                             return (
                               <button
@@ -205,10 +219,8 @@ export function RosterBooking({
                           })}
                         </div>
                         <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                          {hours.map((s) => {
-                            const value = `${s.date}|${s.hour}`;
+                          {hours.flatMap(choicesOf).map(({ value, label, open: can, slot: s }) => {
                             const on = picks[p.no] === value;
-                            const can = s.state === "open";
                             return (
                               <button
                                 key={value}
@@ -219,7 +231,7 @@ export function RosterBooking({
                                   on ? "border-ink bg-ink text-white" : can ? "border-planet/35 bg-white hover:border-planet-ink hover:bg-sky-0" : "cursor-not-allowed border-ink/5 bg-sky-0 text-mute/60"
                                 }`}
                               >
-                                <span className="block font-mono text-xs font-semibold">{slotLabel(s.hour)}</span>
+                                <span className="block font-mono text-xs font-semibold">{label}</span>
                                 <span className="text-[11px] font-bold">{on ? "선택됨" : can ? "신청 가능" : "마감"}</span>
                                 {seatsLeft(s) && <span className={`ml-1 text-[10px] font-bold ${on ? "text-planet-soft" : "text-planet-ink"}`}>· {seatsLeft(s)}</span>}
                               </button>
@@ -291,10 +303,10 @@ export function RosterBooking({
               {plan
                 .filter((p) => picks[p.no])
                 .map((p) => {
-                  const [d, h] = picks[p.no].split("|");
+                  const picked = parsePick(picks[p.no], slots);
                   return (
                     <li key={p.no} className="rounded-xl bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] px-3.5 py-2.5 font-bold text-white">
-                      {p.no}회차 · {MEETING_MODE_LABEL[chosenMode(p)]} · {dateLabel(d)} {slotLabel(Number(h))}
+                      {p.no}회차 · {MEETING_MODE_LABEL[chosenMode(p)]} · {dateLabel(picked.date)} {bookingTimeLabel(picked)}
                       {chosenMode(p) === "in_person" && chosenPlace(p) && <span className="block text-xs font-semibold opacity-85">장소: {chosenPlace(p)}</span>}
                     </li>
                   );

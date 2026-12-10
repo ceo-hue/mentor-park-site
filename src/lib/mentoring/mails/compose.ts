@@ -1,4 +1,4 @@
-import { dateLabel, meetingModeLabel, slotLabel, type Booking } from "../config";
+import { bookingTimeLabel, dateLabel, meetingModeLabel, type Booking } from "../config";
 import { fillVars, mailTextFor, type MailKind, type MailTexts } from "../mailText";
 import { brandSubject, chip, esc, greeting, infoCard, mentorOf, para, sectionLabel, smallButton, TYPE, C } from "./layout";
 
@@ -41,7 +41,7 @@ export const bookingVars = (b: Booking, project: ProjectText): Vars => {
     멘토: m.name,
     프로젝트: project?.name || "멘토링",
     소개: project?.intro ?? "",
-    일시: `${dateLabel(b.date)} ${slotLabel(b.hour)}`,
+    일시: `${dateLabel(b.date)} ${bookingTimeLabel(b)}`,
     회차: b.session_no ? `${b.session_no}회차` : "",
     방식: meetingModeLabel(b.meeting_mode),
     장소: b.meeting_place,
@@ -54,7 +54,7 @@ export function bookingCard(b: Booking) {
   const mode = b.meeting_mode ? chip(meetingModeLabel(b.meeting_mode), b.meeting_mode) : chip("방식 협의");
   const map = `<br/><a href="https://map.naver.com/p/search/${encodeURIComponent(b.meeting_place)}" style="${TYPE.small};color:${C.brand};text-decoration:none">지도에서 보기 ↗</a>`;
   return `${sectionLabel("일정")}${infoCard([
-    ["일시", esc(`${dateLabel(b.date)} ${slotLabel(b.hour)}`)],
+    ["일시", esc(`${dateLabel(b.date)} ${bookingTimeLabel(b)}`)],
     ["회차", b.session_no ? chip(`${b.session_no}회차`, "ink") : ""],
     ["방식", mode],
     ["장소", b.meeting_place ? `${esc(b.meeting_place)}${map}` : ""],

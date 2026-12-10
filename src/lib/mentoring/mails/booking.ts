@@ -1,4 +1,4 @@
-import { dateLabel, meetingModeLabel, slotLabel, type Booking, type Proposal } from "../config";
+import { bookingTimeLabel, dateLabel, meetingModeLabel, slotLabel, type Booking, type Proposal } from "../config";
 import type { MailKind } from "../mailText";
 import { send } from "./send";
 import { brandSubject, button, chip, esc, hint, infoCard, link, listCards, mentorOf, noteBox, sectionLabel, wrap } from "./layout";
@@ -61,11 +61,11 @@ function dayWord(date: string) {
 export function mailReminder(b: Booking, url: string, project?: ProjectText): Promise<string | false> {
   const m = mentorOf(b);
   const day = dayWord(b.date);
-  const subject = brandSubject(`${day} ${slotLabel(b.hour)} ${project?.name || "멘토링"}${b.session_no ? ` ${b.session_no}회차` : ""} 안내`);
+  const subject = brandSubject(`${day} ${bookingTimeLabel(b)} ${project?.name || "멘토링"}${b.session_no ? ` ${b.session_no}회차` : ""} 안내`);
   const body = `${lead(`${b.name} 대표님, 안녕하세요.`, `${day} ${m.name} 멘토와의 멘토링이 있습니다. 아래 일정과 ${b.meeting_mode === "remote" ? "접속 링크" : "장소"}를 확인해 주세요.`)}
     ${bookingCard(b)}${noteBox(b.mentor_note)}${button(url, "신청 상태 확인하기")}
     ${hint("일정이 어려워졌다면 이 메일에 회신해 주세요.")}`;
-  return send(b.email, subject, wrap(b, body, { title: `${day} 멘토링이 있습니다`, sub: `${m.name} 멘토 · ${dateLabel(b.date)} ${slotLabel(b.hour)}` }), [], m.email).then(sentSubject(subject));
+  return send(b.email, subject, wrap(b, body, { title: `${day} 멘토링이 있습니다`, sub: `${m.name} 멘토 · ${dateLabel(b.date)} ${bookingTimeLabel(b)}` }), [], m.email).then(sentSubject(subject));
 }
 
 type GroupInfo = { name: string; when: string; mode?: "in_person" | "remote"; place?: string; note?: string; mentors: string[] };

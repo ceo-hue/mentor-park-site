@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useOptimistic, useRef, useState, useTransition, type FormEvent } from "react";
-import { dateLabel, slotLabel, type Project } from "@/lib/mentoring/config";
+import { bookingTimeLabel, dateLabel, slotLabel, type Project } from "@/lib/mentoring/config";
 import type { Participant, ParticipantMaterial } from "@/lib/mentoring/participants";
 import { addParticipants, markSession, removeParticipant, saveParticipant, type ParticipantInput } from "../project-actions";
 import { loadParticipantWorkspace, sendParticipantNotice } from "./participant-actions";
@@ -239,7 +239,7 @@ function SessionRow({ no, booking }: { no: number; booking?: Participant["rounds
   const [done, setDone] = useOptimistic(booking?.session_done ?? false);
   const status = sessionStatus(booking && { ...booking, session_done: done });
   return <li className="flex flex-wrap items-center justify-between gap-3 py-2.5">
-    <div><strong className="text-sm">{no}회차</strong>{booking && <p className="text-xs text-mute">{dateLabel(booking.date)} · {slotLabel(booking.hour)}</p>}</div>
+    <div><strong className="text-sm">{no}회차</strong>{booking && <p className="text-xs text-mute">{dateLabel(booking.date)} · {bookingTimeLabel(booking)}</p>}</div>
     <div className="flex flex-wrap items-center gap-2">
       <span className={`rounded-md px-2 py-1 text-xs font-bold ${status.tone}`}>{booking?.status === "requested" ? "확인 대기" : status.label}</span>
       {booking?.status === "confirmed" && <PendingButton

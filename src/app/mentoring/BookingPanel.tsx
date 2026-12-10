@@ -3,7 +3,7 @@
 import { useActionState, useMemo, useState } from "react";
 import { requestBooking } from "./schedule-actions";
 import type { FormState } from "@/lib/mentoring/form";
-import { dateLabel, MEETING_MODE_LABEL, meetingPlaces, slotLabel, type MeetingMode, type Slot } from "@/lib/mentoring/config";
+import { dateLabel, MEETING_MODE_LABEL, meetingPlaces, slotLabel, splitStarts, timeLabel, type MeetingMode, type Slot } from "@/lib/mentoring/config";
 import { MeetingModeBadge, MEETING_MODE_COLORS } from "./MeetingModeBadge";
 
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
@@ -25,6 +25,8 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
   const [month, setMonth] = useState(firstDate?.slice(0, 7) ?? "");
   const [date, setDate] = useState(firstDate);
   const [hour, setHour] = useState<number | null>(null);
+  // 1:1 나누기 칸: 고른 시작 분
+  const [minute, setMinute] = useState<number | null>(null);
   const [state, action, pending] = useActionState<FormState, FormData>(requestBooking, {});
 
   if (!months.length) {
@@ -48,6 +50,10 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
     : preferredDate(slots.filter((slot) => slot.date.startsWith(visibleMonth)));
   const daySlots = activeDate ? (byDate.get(activeDate) ?? []) : [];
   const activeSlot = date === activeDate ? daySlots.find((slot) => slot.hour === hour && slot.state === "open") : undefined;
+  // 나눈 칸이면 아직 비어 있는 시간만 고를 수 있다
+  const freeParts = activeSlot && activeSlot.split > 1 ? splitStarts(activeSlot.split).filter((x) => !activeSlot.parts.includes(x)) : [];
+  const activeMinute = activeSlot && activeSlot.split > 1 ? (minute !== null && freeParts.includes(minute) ? minute : null) : 0;
+  const partMinutes = activeSlot && activeSlot.split > 1 ? 60 / activeSlot.split : 60;
 
   function moveToMonth(target: string) {
     setMonth(target);
@@ -174,7 +180,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                 <span>상태</span>
                 <span>방식</span>
               </div>
-              {daySlots.map(({ hour: h, state: st, modes, capacity, taken }) => {
+              {daySlots.map(({ hour: h, state: st, modes, capacity, taken, split }) => {
                 const can = st === "open";
                 const on = activeSlot?.hour === h;
                 return (
@@ -186,6 +192,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                     onClick={() => {
                       setDate(activeDate);
                       setHour(h);
+                      setMinute(null);
                     }}
                     className={`grid w-full grid-cols-[8.25rem_1fr_auto] items-center gap-2 border-b px-2 py-2.5 text-left transition-colors ${
                       on ? "rounded-xl border-transparent bg-ink text-white" : can ? "border-ink/10 hover:bg-sky-0" : "cursor-not-allowed border-ink/10"
@@ -196,7 +203,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                       {on ? "선택됨" : STATE_LABEL[st]}
                       {capacity > 1 && (
                         <span className={`ml-1.5 whitespace-nowrap text-[11px] font-bold ${on ? "text-planet-soft" : can ? "text-planet-ink" : "text-mute/60"}`}>
-                          {can ? `${capacity - taken}/${capacity}자리 남음` : `${capacity}명 마감`}
+                          {split > 1 ? (can ? `1:1 ${60 / split}분씩 · ${capacity - taken}칸 남음` : "1:1 마감") : can ? `그룹 · ${capacity - taken}/${capacity}자리 남음` : `${capacity}명 마감`}
                         </span>
                       )}
                     </span>
@@ -218,16 +225,34 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                 <input type="hidden" name="project" value={project} />
                 <input type="hidden" name="date" value={activeDate} />
                 <input type="hidden" name="hour" value={activeSlot.hour} />
+                {activeMinute !== null && <input type="hidden" name="minute" value={activeMinute} />}
                 {/* 자동 입력 방지 (사람에게는 보이지 않음) */}
                 <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
                 <div>
                   <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-planet-ink">STEP 03 · 멘토링 신청</p>
                   <h3 id="booking-application" className="sr-only">멘토링 신청</h3>
                   <p className="mt-2 rounded-xl bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] px-3.5 py-2.5 text-sm font-bold text-white shadow-[0_8px_16px_-10px_rgba(58,116,224,0.9)]">
-                    {mentorName} 멘토 · {dateLabel(activeDate)} · {slotLabel(activeSlot.hour)}
-                    {activeSlot.capacity > 1 && <span className="mt-0.5 block text-xs font-semibold text-white/85">최대 {activeSlot.capacity}명이 함께 참여하는 시간입니다 · 남은 자리 {activeSlot.capacity - activeSlot.taken}</span>}
+                    {mentorName} 멘토 · {dateLabel(activeDate)} · {activeMinute !== null ? timeLabel(activeSlot.hour, activeMinute, partMinutes) : slotLabel(activeSlot.hour)}
+                    {activeSlot.split > 1 && <span className="mt-0.5 block text-xs font-semibold text-white/85">1:1로 {partMinutes}분씩 진행하는 시간입니다. 아래에서 시작 시간을 골라 주세요</span>}
+                    {activeSlot.split === 1 && activeSlot.capacity > 1 && <span className="mt-0.5 block text-xs font-semibold text-white/85">최대 {activeSlot.capacity}명이 함께 참여하는 시간입니다 · 남은 자리 {activeSlot.capacity - activeSlot.taken}</span>}
                   </p>
                 </div>
+                {activeSlot.split > 1 && (
+                  <fieldset className="rounded-xl border border-ink/10 bg-sky-0 px-3 py-2.5">
+                    <legend className="px-1 text-xs font-black">시작 시간 ({partMinutes}분 1:1)</legend>
+                    <div className="flex flex-wrap gap-1.5">
+                      {splitStarts(activeSlot.split).map((x) => {
+                        const free = freeParts.includes(x);
+                        const on = activeMinute === x;
+                        return (
+                          <button key={x} type="button" disabled={!free} aria-pressed={on} onClick={() => setMinute(x)} className={`rounded-lg border px-2.5 py-1.5 font-mono text-xs font-bold ${on ? "border-ink bg-ink text-white" : free ? "border-planet/35 bg-white text-planet-ink hover:border-planet-ink" : "cursor-not-allowed border-ink/5 bg-white/60 text-mute/60 line-through"}`}>
+                            {timeLabel(activeSlot.hour, x, partMinutes)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                )}
                 <BookingModeField key={`${activeDate}-${activeSlot.hour}-${activeSlot.modes.join("-")}`} modes={activeSlot.modes} />
                 <MeetingInfo modes={activeSlot.modes} place={place} />
                 {sessionNote && <p className="rounded-xl border border-ink/10 bg-white px-3.5 py-2.5 text-sm font-semibold">{sessionNote}</p>}
@@ -256,7 +281,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                 {state.error && <p role="alert" className="rounded-xl bg-[#fdecec] px-3 py-2 text-sm font-semibold text-[#b33d3d]">{state.error}</p>}
                 <button
                   type="submit"
-                  disabled={pending}
+                  disabled={pending || activeMinute === null}
                   className="w-full rounded-xl bg-planet-ink px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-ink disabled:opacity-60"
                 >
                   {pending ? "신청 중…" : "멘토링 신청하기"}

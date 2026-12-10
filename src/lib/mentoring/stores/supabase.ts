@@ -56,11 +56,19 @@ export function supabaseStore(url: string, key: string): Store {
       });
     },
     async listAvailability(mentor) {
+      const list = (cols: string) => req(`/availability?select=mentor,date,hour,in_person,remote,project${cols}${m(mentor)}&order=date.asc,hour.asc`);
+      const missing = (e: unknown) => e instanceof Error && /42703|capacity|split/.test(e.message);
       try {
-        return await req(`/availability?select=mentor,date,hour,in_person,remote,project,capacity${m(mentor)}&order=date.asc,hour.asc`);
+        return await list(",capacity,split");
+      } catch (e) {
+        if (!missing(e)) throw e;
+      }
+      // mentor_slot_split.sql을 실행하기 전: 나누기 열이 없으면 나누지 않은 칸으로 본다
+      try {
+        return await list(",capacity");
       } catch (e) {
         // mentor_slot_capacity.sql을 실행하기 전: 동시 신청 열이 없으면 모두 1:1 칸으로 본다
-        if (e instanceof Error && /42703|capacity/.test(e.message)) return req(`/availability?select=mentor,date,hour,in_person,remote,project${m(mentor)}&order=date.asc,hour.asc`);
+        if (missing(e)) return list("");
         throw e;
       }
     },
