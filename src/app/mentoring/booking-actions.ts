@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
 import { availabilityKey, availabilitySettings, type AvailabilityChange, type AvailabilitySettings } from "@/lib/mentoring/availability";
-import { MAX_SLOT_CAPACITY, SLOT_HOURS, todayKST, safeMeetingLink } from "@/lib/mentoring/config";
+import { MAX_SLOT_CAPACITY, meetingPlaces, pickMeetingPlace, SLOT_HOURS, todayKST, safeMeetingLink } from "@/lib/mentoring/config";
 import { mailDecision, mailEnabled, mailExtra, mailProposalDeclined, maybeSchedule } from "@/lib/mentoring/mail";
 import { parseSendAt, whenLabel } from "@/lib/mentoring/mailQueue";
 import { randomUUID } from "node:crypto";
@@ -72,7 +72,9 @@ export async function saveMeetingDefaults(_prev: FormState, form: FormData): Pro
   const link = safeMeetingLink(rawLink);
   if (rawLink && !link) return { error: "접속 링크는 https://로 시작하는 주소로 입력해 주세요." };
   try {
-    await store.setMeetingDefaults(mentor.slug, { place: str(form, "place", 300), link });
+    // 장소는 여러 곳 (한 줄에 하나씩 저장)
+    const places = meetingPlaces(form.getAll("place").map((x) => String(x).replace(/\s+/g, " ").trim().slice(0, 300)).join("\n"));
+    await store.setMeetingDefaults(mentor.slug, { place: places.join("\n"), link });
   } catch (error) {
     console.error(error);
     return { error: "진행 정보를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
@@ -241,7 +243,7 @@ export async function acceptProposal(form: FormData) {
       mentor, date: option.date, hour: option.hour, meeting_mode: proposal.meeting_mode,
       name: proposal.name, org: proposal.org, email: proposal.email, phone: proposal.phone, message: proposal.message,
       project: project?.id ?? null, session_no: sessionNo,
-      meeting_place: proposal.meeting_mode === "in_person" ? defaults.place : "",
+      meeting_place: proposal.meeting_mode === "in_person" ? pickMeetingPlace(defaults.place, null) : "",
       meeting_link: proposal.meeting_mode === "remote" ? defaults.link : "",
     });
     const booking = await store.updateBooking(created.id, { status: "confirmed", mentor_note: str(form, "note", 1000), decided_at: new Date().toISOString() }, mentor);

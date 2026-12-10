@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { useOnChange } from "../useOnChange";
-import { MAIL_LOG_LABEL, STATUS_LABEL, dateLabel, slotLabel, type Booking, type MailLogEntry, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
+import { MAIL_LOG_LABEL, STATUS_LABEL, dateLabel, meetingPlaces, pickMeetingPlace, slotLabel, type Booking, type MailLogEntry, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
 import { projectTone } from "@/lib/mentoring/palette";
 import { acceptProposal, confirmBooking, declineBooking, declineProposal, markFinalNotifiedDone, markFinalNotifiedUndo, sendExtraMail, type NotifyState } from "../booking-actions";
 import { MeetingModeBadge } from "../MeetingModeBadge";
@@ -214,7 +214,11 @@ function MeetingDetailFields({ b, defaults }: { b: Booking; defaults: MeetingDef
       {place && (
         <label className="block text-xs font-bold">
           대면 장소
-          <input name="place" required={b.meeting_mode === "in_person"} maxLength={300} defaultValue={b.meeting_place || (b.meeting_mode === "in_person" ? defaults.place : "")} placeholder="예: 서울 강남구 테헤란로 ○○ 3층 회의실" className={DETAIL_INPUT} />
+          <input name="place" list={`places-${b.id}`} required={b.meeting_mode === "in_person"} maxLength={300} defaultValue={b.meeting_place || (b.meeting_mode === "in_person" ? pickMeetingPlace(defaults.place, null) : "")} placeholder="예: 서울 강남구 테헤란로 ○○ 3층 회의실" className={DETAIL_INPUT} />
+          {/* 등록한 장소들 중에서 고를 수 있게 */}
+          <datalist id={`places-${b.id}`}>
+            {meetingPlaces(defaults.place).map((x) => <option key={x} value={x} />)}
+          </datalist>
         </label>
       )}
       {link && (

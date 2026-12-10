@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { pushToMentor } from "@/lib/mentoring/push";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
-import { allowsMeetingMode, dateLabel, isMeetingMode, sessionModes, type MeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, MAX_PROPOSAL_OPTIONS, teamKey, type ProposalOption } from "@/lib/mentoring/config";
+import { allowsMeetingMode, dateLabel, isMeetingMode, pickMeetingPlace, sessionModes, type MeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, MAX_PROPOSAL_OPTIONS, teamKey, type ProposalOption } from "@/lib/mentoring/config";
 import { mailDecision, mailNewProposal, mailNewRequest, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
 import { accessKey, checkSchedulePassword, hasScheduleAccess, setScheduleAccessCookie } from "@/lib/mentoring/access";
 import { findMentor } from "@/content/mentors";
@@ -79,7 +79,7 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
     booking = await store.createBooking({
       mentor: mentor.slug, date, hour, name, org, email, phone, message, meeting_mode: meetingMode,
       project: project?.id ?? null, session_no: sessionNo,
-      meeting_place: meetingMode === "in_person" ? defaults.place : "",
+      meeting_place: meetingMode === "in_person" ? pickMeetingPlace(defaults.place, form.get("meeting_place")) : "",
       meeting_link: meetingMode === "remote" ? defaults.link : "",
     });
   } catch (e) {
@@ -226,7 +226,7 @@ export async function rosterBook(_prev: RosterState, form: FormData): Promise<Ro
         name: person.name, org: person.company || person.item || project.name, email: person.email, phone: person.phone,
         message: `${project.name} ${plan.no}회차 · ${plan.title}`,
         project: project.id, session_no: plan.no,
-        meeting_place: mode === "in_person" ? defaults.place : "",
+        meeting_place: mode === "in_person" ? pickMeetingPlace(defaults.place, form.get(`place_${plan.no}`)) : "",
         meeting_link: mode === "remote" ? defaults.link : "",
       });
       const done = project.instant

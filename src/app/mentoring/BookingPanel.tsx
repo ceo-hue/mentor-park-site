@@ -3,7 +3,7 @@
 import { useActionState, useMemo, useState } from "react";
 import { requestBooking } from "./schedule-actions";
 import type { FormState } from "@/lib/mentoring/form";
-import { dateLabel, MEETING_MODE_LABEL, slotLabel, type MeetingMode, type Slot } from "@/lib/mentoring/config";
+import { dateLabel, MEETING_MODE_LABEL, meetingPlaces, slotLabel, type MeetingMode, type Slot } from "@/lib/mentoring/config";
 import { MeetingModeBadge, MEETING_MODE_COLORS } from "./MeetingModeBadge";
 
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
@@ -277,13 +277,30 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
   );
 }
 
-/** 대면이면 멘토가 등록한 장소를 미리 보여 주고, 비대면 링크는 확정 뒤에 알린다 */
+/** 대면이면 멘토가 등록한 장소를 미리 보여 주고 (여러 곳이면 고르게), 비대면 링크는 확정 뒤에 알린다 */
 function MeetingInfo({ modes, place }: { modes: MeetingMode[]; place: string }) {
+  const places = meetingPlaces(place);
   const rows: [string, string][] = [];
-  if (modes.includes("in_person")) rows.push(["대면 장소", place || "확정 때 멘토가 안내합니다"]);
+  if (modes.includes("in_person") && places.length < 2) rows.push(["대면 장소", places[0] || "확정 때 멘토가 안내합니다"]);
   if (modes.includes("remote")) rows.push(["비대면 링크", "확정되면 접속 링크를 메일로 보내 드립니다"]);
-  if (!rows.length) return null;
+  const choose = modes.includes("in_person") && places.length > 1;
+  if (!rows.length && !choose) return null;
   return (
+    <>
+    {choose && (
+      <fieldset className="rounded-xl border border-ink/10 bg-sky-0 px-3.5 py-3">
+        <legend className="px-1 text-sm font-semibold">대면 장소 {modes.includes("remote") && <span className="text-xs font-semibold text-mute">(대면으로 신청할 때)</span>}</legend>
+        <div className="mt-1 grid gap-1.5">
+          {places.map((x, i) => (
+            <label key={x} className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border border-ink/10 bg-white px-3 py-2 text-sm font-semibold has-[:checked]:border-planet-ink has-[:checked]:ring-1 has-[:checked]:ring-planet-ink">
+              <input type="radio" name="meeting_place" value={x} defaultChecked={i === 0} className="size-4 shrink-0 accent-[#1f4f8f]" />
+              {x}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    )}
+    {rows.length > 0 && (
     <dl className="grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-1.5 rounded-xl border border-ink/10 bg-sky-0 px-3.5 py-3 text-sm">
       {rows.map(([k, v]) => (
         <div key={k} className="contents">
@@ -292,6 +309,8 @@ function MeetingInfo({ modes, place }: { modes: MeetingMode[]; place: string }) 
         </div>
       ))}
     </dl>
+    )}
+    </>
   );
 }
 

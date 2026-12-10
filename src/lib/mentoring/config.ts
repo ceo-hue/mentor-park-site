@@ -241,6 +241,17 @@ export const teamKey = (email: string) => email.trim().toLowerCase();
 export type MeetingDefaults = { place: string; link: string };
 export const EMPTY_MEETING_DEFAULTS: MeetingDefaults = { place: "", link: "" };
 
+/** 대면 장소는 여러 곳을 등록할 수 있다 (place에 한 줄에 하나씩 저장) */
+export const MAX_MEETING_PLACES = 5;
+export const meetingPlaces = (place: string) =>
+  [...new Set(place.split("\n").map((x) => x.trim()).filter(Boolean))].slice(0, MAX_MEETING_PLACES);
+/** 참가자가 고른 장소. 등록한 장소 목록에 없으면 첫 장소 */
+export function pickMeetingPlace(place: string, picked: unknown) {
+  const list = meetingPlaces(place);
+  const want = typeof picked === "string" ? picked.trim() : "";
+  return list.includes(want) ? want : (list[0] ?? "");
+}
+
 /** 접속 링크는 http(s) 주소만 받는다. 아니면 빈 문자열 */
 export function safeMeetingLink(value: string) {
   try {
