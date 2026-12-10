@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState, useTransition, type ReactNode } from "react";
-import { JOIN_MODE_LABEL, type GroupMode, type JoinMode, type ProjectGroup, ProjectMentor, RosterEntry, SessionPlan } from "@/lib/mentoring/config";
+import { JOIN_MODE_LABEL, sessionModes, type GroupMode, type JoinMode, type ProjectGroup, ProjectMentor, RosterEntry, SessionPlan } from "@/lib/mentoring/config";
 import { DEFAULT_MAIL, MAIL_KINDS, MAIL_VARS, mailTextFor, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
 import { previewMailText, saveMailText, saveProjectInfo, setJoinMode } from "../project-actions";
 import type { FormState } from "@/lib/mentoring/form";
@@ -136,12 +136,14 @@ function InfoForm({ id, name, sessions, intro, plan, instant, oneOnOne }: Props)
           {Array.from({ length: sessions }, (_, i) => {
             const p = plan.find((x) => x.no === i + 1);
             return (
-              <div key={i} className="grid gap-2 rounded-xl bg-sky-0 p-2.5 sm:grid-cols-[3rem_1fr_7rem_9rem_9rem] sm:items-center">
+              <div key={i} className="grid gap-2 rounded-xl bg-sky-0 p-2.5 sm:grid-cols-[3rem_1fr_10.5rem_9rem_9rem] sm:items-center">
                 <span className="font-mono text-xs font-bold text-planet-ink">{i + 1}회차</span>
                 <input name={`title_${i + 1}`} defaultValue={p?.title ?? ""} placeholder="회차 내용 (예: 사업계획서 검토)" maxLength={120} className="rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm" />
-                <select name={`mode_${i + 1}`} defaultValue={p?.mode ?? "in_person"} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm">
+                <select name={`mode_${i + 1}`} defaultValue={p ? (sessionModes(p).length > 1 ? `both_${p.mode}` : p.mode) : "in_person"} aria-label={`${i + 1}회차 방식`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm">
                   <option value="remote">비대면</option>
                   <option value="in_person">대면</option>
+                  <option value="both_in_person">대면 (비대면도 가능)</option>
+                  <option value="both_remote">비대면 (대면도 가능)</option>
                 </select>
                 <input type="date" name={`from_${i + 1}`} defaultValue={p?.from ?? ""} aria-label={`${i + 1}회차 시작일`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
                 <input type="date" name={`until_${i + 1}`} defaultValue={p?.until ?? ""} aria-label={`${i + 1}회차 마지막 날`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
@@ -149,7 +151,7 @@ function InfoForm({ id, name, sessions, intro, plan, instant, oneOnOne }: Props)
             );
           })}
         </div>
-        <p className="mt-1 text-[11px] text-mute">회차 내용을 비우면 그 회차는 계획 없이 신청을 받습니다. 기간은 비워 두어도 됩니다.</p>
+        <p className="mt-1 text-[11px] text-mute">회차 내용을 비우면 그 회차는 계획 없이 신청을 받습니다. 기간은 비워 두어도 됩니다. &lsquo;대면 (비대면도 가능)&rsquo;을 고르면 참가자가 신청할 때 대면·비대면 중 하나를 고릅니다 (일정 탭에서 그 시간에 두 방식을 모두 체크해 두세요).</p>
       </div>
       <label className="flex items-center gap-2 text-xs font-bold">
         <input type="checkbox" name="instant" defaultChecked={instant} className="size-4 accent-planet-ink" />

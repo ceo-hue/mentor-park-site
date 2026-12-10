@@ -215,14 +215,24 @@ export type RosterEntry = {
 export type SessionPlan = {
   no: number;
   title: string;
+  /** 기본 방식 */
   mode: MeetingMode;
+  /** 참가자가 고를 수 있는 방식 (예: 대면·비대면 둘 다). 없으면 mode 하나 */
+  modes?: MeetingMode[] | null;
   /** 이 회차에 쓸 수 있는 날짜 범위 (YYYY-MM-DD, 둘 다 포함) */
   from?: string;
   until?: string;
 };
-/** 시간 칸이 이 회차에 속하는지: 방식이 맞고 날짜가 기간 안 */
+/** 회차에서 고를 수 있는 방식 (기본 방식이 먼저) */
+export const sessionModes = (s: Pick<SessionPlan, "mode" | "modes">): MeetingMode[] => {
+  const extra = (s.modes ?? []).filter(isMeetingMode);
+  return [s.mode, ...MEETING_MODES.filter((m) => m !== s.mode && extra.includes(m))];
+};
+/** 회차 방식 이름: "대면" 또는 "대면·비대면" */
+export const sessionModeLabel = (s: Pick<SessionPlan, "mode" | "modes">) => sessionModes(s).map((m) => MEETING_MODE_LABEL[m]).join("·");
+/** 시간 칸이 이 회차에 속하는지: 방식이 하나라도 맞고 날짜가 기간 안 */
 export const slotFitsSession = (slot: { date: string; modes: MeetingMode[] }, s: SessionPlan) =>
-  slot.modes.includes(s.mode) && (!s.from || slot.date >= s.from) && (!s.until || slot.date <= s.until);
+  sessionModes(s).some((m) => slot.modes.includes(m)) && (!s.from || slot.date >= s.from) && (!s.until || slot.date <= s.until);
 export const MAX_PROJECT_SESSIONS = 20;
 /** 회차 계산: 같은 이메일을 한 팀으로 본다 */
 export const teamKey = (email: string) => email.trim().toLowerCase();
@@ -271,4 +281,12 @@ export type Proposal = {
 };
 
 export type SlotState = "open" | "pending" | "booked";
-export type Slot = { date: string; hour: number; state: SlotState; modes: MeetingMode[] };
+/** capacity: 한 시간에 함께 신청할 수 있는 사람 수 (1이면 1:1), taken: 이미 신청한 사람 수 */
+export type Slot = { date: string; hour: number; state: SlotState; modes: MeetingMode[]; capacity: number; taken: number };
+
+/** 동시 신청: 한 시간 칸에 함께 신청할 수 있는 최대 인원 */
+export const MAX_SLOT_CAPACITY = 10;
+export const slotCapacity = (value: unknown) => {
+  const n = Math.floor(Number(value));
+  return Number.isFinite(n) ? Math.min(MAX_SLOT_CAPACITY, Math.max(1, n)) : 1;
+};

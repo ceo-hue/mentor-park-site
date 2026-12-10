@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { pushToMentor } from "@/lib/mentoring/push";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
-import { allowsMeetingMode, dateLabel, isMeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, MAX_PROPOSAL_OPTIONS, teamKey, type ProposalOption } from "@/lib/mentoring/config";
+import { allowsMeetingMode, dateLabel, isMeetingMode, sessionModes, type MeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, MAX_PROPOSAL_OPTIONS, teamKey, type ProposalOption } from "@/lib/mentoring/config";
 import { mailDecision, mailNewProposal, mailNewRequest, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
 import { accessKey, checkSchedulePassword, hasScheduleAccess, setScheduleAccessCookie } from "@/lib/mentoring/access";
 import { findMentor } from "@/content/mentors";
@@ -83,7 +83,7 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
       meeting_link: meetingMode === "remote" ? defaults.link : "",
     });
   } catch (e) {
-    if (e instanceof SlotTakenError) return { error: "방금 다른 팀이 먼저 신청한 시간입니다. 다른 시간을 골라 주세요." };
+    if (e instanceof SlotTakenError) return { error: "방금 자리가 찼거나 이미 신청한 시간입니다. 다른 시간을 골라 주세요." };
     if (e instanceof SlotChangedError) return { error: "시간이나 진행 방식이 바뀌었습니다. 일정을 다시 열어 확인해 주세요." };
     console.error(e);
     return { error: "신청을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
@@ -173,7 +173,7 @@ export async function requestProposal(_prev: FormState, form: FormData): Promise
 }
 
 
-export type RosterState = { error?: string; booked?: { no: number; date: string; hour: number; token: string }[] };
+export type RosterState = { error?: string; booked?: { no: number; date: string; hour: number; mode: MeetingMode; token: string }[] };
 
 /** 멘티: 명단에서 본인 이름을 고르고 회차별 시간을 골라 신청 → 즉시 확정 */
 export async function rosterBook(_prev: RosterState, form: FormData): Promise<RosterState> {
@@ -195,9 +195,13 @@ export async function rosterBook(_prev: RosterState, form: FormData): Promise<Ro
     .filter((x) => x.raw)
     .map(({ plan, raw }) => {
       const [date, hour] = raw.split("|");
-      return { plan, date, hour: Number(hour) };
+      // 대면·비대면을 고를 수 있는 회차는 참가자가 고른 방식, 아니면 회차 방식
+      const picked = form.get(`mode_${plan.no}`);
+      const mode = isMeetingMode(picked) && sessionModes(plan).includes(picked) ? picked : plan.mode;
+      return { plan, date, hour: Number(hour), mode };
     });
   if (!picks.length) return { error: "신청할 시간을 하나 이상 골라 주세요." };
+  if (new Set(picks.map((x) => `${x.date}|${x.hour}`)).size < picks.length) return { error: "두 회차에 같은 시간을 고를 수는 없습니다. 회차마다 다른 시간을 골라 주세요." };
 
   const [avail, bookings, defaults] = await Promise.all([
     store.listAvailability(mentor.slug),
@@ -206,35 +210,36 @@ export async function rosterBook(_prev: RosterState, form: FormData): Promise<Ro
   ]);
   const mine = bookings.filter((b) => b.project === project.id && teamKey(b.email) === teamKey(person.email) && (b.status === "requested" || b.status === "confirmed"));
   const today = todayKST();
-  for (const { plan, date, hour } of picks) {
+  for (const { plan, date, hour, mode } of picks) {
     if (mine.some((b) => b.session_no === plan.no)) return { error: `${plan.no}회차는 이미 신청되어 있습니다.` };
+    if (mine.some((b) => b.date === date && b.hour === hour)) return { error: `${plan.no}회차로 고른 시간은 이미 다른 회차로 신청한 시간입니다.` };
     const slot = avail.find((a) => a.date === date && a.hour === hour && a.project === project.id);
-    const fits = slot && slot[plan.mode] && (!plan.from || date >= plan.from) && (!plan.until || date <= plan.until) && date >= today;
+    const fits = slot && slot[mode] && (!plan.from || date >= plan.from) && (!plan.until || date <= plan.until) && date >= today;
     if (!fits) return { error: `${plan.no}회차 시간을 다시 골라 주세요.` };
   }
 
   const booked: NonNullable<RosterState["booked"]> = [];
-  for (const { plan, date, hour } of picks) {
+  for (const { plan, date, hour, mode } of picks) {
     try {
       const created = await store.createBooking({
-        mentor: mentor.slug, date, hour, meeting_mode: plan.mode,
+        mentor: mentor.slug, date, hour, meeting_mode: mode,
         name: person.name, org: person.company || person.item || project.name, email: person.email, phone: person.phone,
         message: `${project.name} ${plan.no}회차 · ${plan.title}`,
         project: project.id, session_no: plan.no,
-        meeting_place: plan.mode === "in_person" ? defaults.place : "",
-        meeting_link: plan.mode === "remote" ? defaults.link : "",
+        meeting_place: mode === "in_person" ? defaults.place : "",
+        meeting_link: mode === "remote" ? defaults.link : "",
       });
       const done = project.instant
         ? await store.updateBooking(created.id, { status: "confirmed", decided_at: new Date().toISOString() }, mentor.slug)
         : created;
       if (done) {
-        booked.push({ no: plan.no, date, hour, token: done.token });
+        booked.push({ no: plan.no, date, hour, mode, token: done.token });
         const url = `${await siteUrl()}/mentoring/request/${done.token}`;
         await logMail(store, done, await (project.instant ? mailDecision(done, url, false, project) : mailReceived(done, url, project)), project.instant ? "confirmed" : "received");
       }
     } catch (e) {
       revalidateMentoring();
-      if (e instanceof SlotTakenError) return { error: `${plan.no}회차로 고른 시간은 방금 다른 분이 신청했습니다. 다른 시간을 골라 주세요.`, booked };
+      if (e instanceof SlotTakenError) return { error: `${plan.no}회차로 고른 시간은 방금 자리가 찼습니다. 다른 시간을 골라 주세요.`, booked };
       console.error(e);
       return { error: "신청을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.", booked };
     }

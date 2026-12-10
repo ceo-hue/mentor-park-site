@@ -1,3 +1,4 @@
+import { sessionModes } from "../config";
 import type { Booking, Proposal } from "../config";
 import type { MailKind, MailTexts } from "../mailText";
 import { send } from "./send";
@@ -15,7 +16,7 @@ export type InviteArgs = {
   projectName: string;
   intro: string;
   mail?: MailTexts | null;
-  sessions: { no: number; mode: "remote" | "in_person"; title: string; period: string }[];
+  sessions: { no: number; mode: "remote" | "in_person"; modes?: ("remote" | "in_person")[] | null; title: string; period: string }[];
   url: string;
   password: string;
   qr: Buffer;
@@ -67,7 +68,7 @@ export function buildInvite(args: InviteArgs) {
           <td width="60" style="vertical-align:middle;padding:${SPACE.xs}px 0">${display(String(x.no).padStart(2, "0"), DSIZE.number)}<div style="margin-top:2px;${TYPE.caption};color:${C.muted}">회차</div></td>
           <td style="vertical-align:middle;padding:${SPACE.xs}px 0">
             <p style="margin:0;${TYPE.heading};color:${C.ink}">${esc(x.title)}</p>
-            <p style="margin:${SPACE.s}px 0 0;line-height:1.8">${chip(x.mode === "remote" ? "비대면" : "대면", x.mode)}${x.period ? ` <span style="${TYPE.small};color:${C.text}">&nbsp;${esc(x.period)}</span>` : ""}</p>
+            <p style="margin:${SPACE.s}px 0 0;line-height:1.8">${sessionModes(x).map((m) => chip(m === "remote" ? "비대면" : "대면", m)).join(" ")}${x.period ? ` <span style="${TYPE.small};color:${C.text}">&nbsp;${esc(x.period)}</span>` : ""}</p>
           </td>
         </tr></table>`,
         { gap: i ? SPACE.s : 0, tone: "white" }
@@ -124,7 +125,7 @@ export function mailInvite(args: InviteArgs) {
 
 
 /** 저장 전 문구로 메일 모양을 그린다. 예시 값으로 채운다 */
-export function previewMail(kind: MailKind, project: { mentor: string; name: string; intro: string; mail: MailTexts; plan: { no: number; mode: "remote" | "in_person"; title: string; period: string }[] }, sample: { name: string; org: string }, qrDataUrl: string) {
+export function previewMail(kind: MailKind, project: { mentor: string; name: string; intro: string; mail: MailTexts; plan: { no: number; mode: "remote" | "in_person"; modes?: ("remote" | "in_person")[] | null; title: string; period: string }[] }, sample: { name: string; org: string }, qrDataUrl: string) {
   if (kind === "invite") {
     const mail = buildInvite({
       mentor: project.mentor,

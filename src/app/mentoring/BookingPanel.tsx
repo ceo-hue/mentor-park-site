@@ -174,7 +174,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                 <span>상태</span>
                 <span>방식</span>
               </div>
-              {daySlots.map(({ hour: h, state: st, modes }) => {
+              {daySlots.map(({ hour: h, state: st, modes, capacity, taken }) => {
                 const can = st === "open";
                 const on = activeSlot?.hour === h;
                 return (
@@ -192,7 +192,14 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                     }`}
                   >
                     <span className={`whitespace-nowrap font-mono text-xs font-semibold sm:text-sm ${on ? "text-planet-soft" : can ? "text-planet-ink" : "text-mute/60 line-through"}`}>{slotLabel(h)}</span>
-                    <span className={`text-sm font-bold ${on ? "text-white" : can ? "text-ink" : "text-mute/70"}`}>{on ? "선택됨" : STATE_LABEL[st]}</span>
+                    <span className={`text-sm font-bold ${on ? "text-white" : can ? "text-ink" : "text-mute/70"}`}>
+                      {on ? "선택됨" : STATE_LABEL[st]}
+                      {capacity > 1 && (
+                        <span className={`ml-1.5 whitespace-nowrap text-[11px] font-bold ${on ? "text-planet-soft" : can ? "text-planet-ink" : "text-mute/60"}`}>
+                          {can ? `${capacity - taken}/${capacity}자리 남음` : `${capacity}명 마감`}
+                        </span>
+                      )}
+                    </span>
                     <span className="flex flex-wrap justify-end gap-1">
                       {can ? (
                         modes.length ? modes.map((mode) => <MeetingModeBadge key={mode} mode={mode} />) : <MeetingModeBadge mode={null} />
@@ -218,6 +225,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                   <h3 id="booking-application" className="sr-only">멘토링 신청</h3>
                   <p className="mt-2 rounded-xl bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] px-3.5 py-2.5 text-sm font-bold text-white shadow-[0_8px_16px_-10px_rgba(58,116,224,0.9)]">
                     {mentorName} 멘토 · {dateLabel(activeDate)} · {slotLabel(activeSlot.hour)}
+                    {activeSlot.capacity > 1 && <span className="mt-0.5 block text-xs font-semibold text-white/85">최대 {activeSlot.capacity}명이 함께 참여하는 시간입니다 · 남은 자리 {activeSlot.capacity - activeSlot.taken}</span>}
                   </p>
                 </div>
                 <BookingModeField key={`${activeDate}-${activeSlot.hour}-${activeSlot.modes.join("-")}`} modes={activeSlot.modes} />

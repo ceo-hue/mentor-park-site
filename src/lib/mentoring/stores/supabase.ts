@@ -55,7 +55,15 @@ export function supabaseStore(url: string, key: string): Store {
         body: JSON.stringify({ mentor, password_hash: passwordHash }),
       });
     },
-    listAvailability: (mentor) => req(`/availability?select=mentor,date,hour,in_person,remote,project${m(mentor)}&order=date.asc,hour.asc`),
+    async listAvailability(mentor) {
+      try {
+        return await req(`/availability?select=mentor,date,hour,in_person,remote,project,capacity${m(mentor)}&order=date.asc,hour.asc`);
+      } catch (e) {
+        // mentor_slot_capacity.sql을 실행하기 전: 동시 신청 열이 없으면 모두 1:1 칸으로 본다
+        if (e instanceof Error && /42703|capacity/.test(e.message)) return req(`/availability?select=mentor,date,hour,in_person,remote,project${m(mentor)}&order=date.asc,hour.asc`);
+        throw e;
+      }
+    },
     async saveAvailability(mentor, changes) {
       await req("/rpc/save_mentoring_availability", { method: "POST", body: JSON.stringify({ p_mentor: mentor, p_changes: changes }) });
     },

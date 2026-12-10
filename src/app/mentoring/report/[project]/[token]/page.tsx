@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { findMentor } from "@/content/mentors";
-import { dateLabel, GROUP_MODE_LABEL, groupWhen, hasGroups, hasOneOnOne, managerCall, slotLabel } from "@/lib/mentoring/config";
+import { dateLabel, GROUP_MODE_LABEL, sessionModeLabel, groupWhen, hasGroups, hasOneOnOne, managerCall, slotLabel } from "@/lib/mentoring/config";
 import { getStore } from "@/lib/mentoring/store";
 import { buildReport, percent, reportAccess, SESSION_STATE_LABEL, type ReportSession } from "@/lib/mentoring/report";
 import { PrintButton } from "./PrintButton";
@@ -104,7 +104,7 @@ export default async function ProjectReportPage({ params }: { params: Promise<{ 
                 const booked = cells.filter((c) => c.state !== "none").length;
                 return (
                   <li key={p.no} className="rounded-2xl bg-sky-0 px-4 py-3 text-sm">
-                    <b>{p.no}회차</b> <span className="text-mute">· {p.mode === "remote" ? "비대면" : "대면"}{period(p) ? ` · ${period(p)}` : ""}</span>
+                    <b>{p.no}회차</b> <span className="text-mute">· {sessionModeLabel(p)}{period(p) ? ` · ${period(p)}` : ""}</span>
                     <p className="mt-0.5 font-semibold">{p.title}</p>
                     <p className="mt-1 text-xs font-semibold tabular-nums text-mute">신청 {booked}/{cells.length}팀 · 완료 {done}/{cells.length}팀</p>
                   </li>

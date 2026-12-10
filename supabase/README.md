@@ -36,6 +36,7 @@
    - 개인 일정에 '멘토링' 구분을 쓰고 구분을 여러 개(예: 강의 + 멘토링) 고르려면 `supabase/mentor_personal_events_kinds.sql`을 이어서 실행합니다.
    - 스마트폰 알림(새 신청·문의)을 받으려면 `supabase/mentor_push_subscriptions.sql`을 실행하고, 환경 변수 `VAPID_PUBLIC_KEY`·`VAPID_PRIVATE_KEY`를 등록합니다. 멘토는 **설정 → 앱·알림·캘린더**에서 알림을 켭니다.
    - 멘토 일정을 아이폰·구글 캘린더에 자동으로 띄우려면 `supabase/mentor_calendar_feeds.sql`을 실행합니다. 멘토는 **설정 → 앱·알림·캘린더 → 캘린더 연동**에서 켭니다.
+   - 한 시간에 여러 명(최대 10명)이 함께 신청하는 **동시 신청**을 쓰려면 새 앱 버전을 배포하기 전에 `supabase/mentor_slot_capacity.sql`을 실행합니다. 멘토는 일정 탭에서 시간 칸마다 '동시 신청'을 체크하고 인원을 고릅니다. 실행 전에는 모든 칸이 예전처럼 1:1입니다.
    - 멘토 카드의 멘토링 요청과 사이트의 프로젝트 문의를 저장하려면 `supabase/mentor_inquiries.sql`을 실행합니다 (예전에 실행했어도 다시 실행하면 새 열이 더해집니다). 멘토는 **멘토링 관리 → 문의**에서 확인하고 상태와 메모를 관리합니다.
 3. **Project Settings → API**에서 두 값을 복사합니다.
    - Project URL → `SUPABASE_URL`

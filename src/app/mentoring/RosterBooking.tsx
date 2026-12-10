@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useMemo, useState, useTransition } from "react";
-import { MEETING_MODE_LABEL, dateLabel, slotFitsSession, slotLabel, type SessionPlan, type Slot } from "@/lib/mentoring/config";
+import { MEETING_MODE_LABEL, dateLabel, sessionModes, slotFitsSession, slotLabel, type MeetingMode, type SessionPlan, type Slot } from "@/lib/mentoring/config";
 import { rosterBook, type RosterState } from "./schedule-actions";
 
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
@@ -15,6 +15,9 @@ const MODE_TONE = {
 } as const;
 
 type Booked = { no: number; date: string; hour: number };
+
+/** 동시 신청 칸이면 남은 자리 ("3자리 남음"), 1:1 칸이면 빈 문자열 */
+const seatsLeft = (s: Slot) => (s.capacity > 1 ? `${Math.max(0, s.capacity - s.taken)}자리 남음` : "");
 
 /** 정해진 참가자가 본인 이름을 고르고 회차별 시간을 골라 바로 신청하는 화면 */
 export function RosterBooking({
@@ -41,12 +44,26 @@ export function RosterBooking({
 }) {
   const [person, setPerson] = useState<number | null>(initialPerson !== null && names[initialPerson] !== undefined ? initialPerson : null);
   const [picks, setPicks] = useState<Record<number, string>>({});
+  // 대면·비대면을 고를 수 있는 회차에서 참가자가 고른 방식
+  const [modePick, setModePick] = useState<Record<number, MeetingMode>>({});
   const [day, setDay] = useState<Record<number, string>>({});
   const [consent, setConsent] = useState(false);
   const [state, action, pending] = useActionState<RosterState, FormData>(rosterBook, {});
   const [, start] = useTransition();
 
-  const bySession = useMemo(() => plan.map((p) => slots.filter((s) => slotFitsSession({ date: s.date, modes: s.state === "open" ? s.modes : [p.mode] }, p) || (s.state !== "open" && (!p.from || s.date >= p.from) && (!p.until || s.date <= p.until)))), [plan, slots]);
+  const bySession = useMemo(() => plan.map((p) => slots.filter((s) => slotFitsSession({ date: s.date, modes: s.state === "open" ? s.modes : sessionModes(p) }, p) || (s.state !== "open" && (!p.from || s.date >= p.from) && (!p.until || s.date <= p.until)))), [plan, slots]);
+  /** 고른 칸에서 이 회차가 쓸 수 있는 방식 */
+  const modesFor = (p: SessionPlan) => {
+    const raw = picks[p.no];
+    if (!raw) return sessionModes(p);
+    const [d, h] = raw.split("|");
+    const slot = slots.find((s) => s.date === d && s.hour === Number(h));
+    return sessionModes(p).filter((m) => !slot || slot.modes.includes(m));
+  };
+  const chosenMode = (p: SessionPlan): MeetingMode => {
+    const can = modesFor(p);
+    return modePick[p.no] && can.includes(modePick[p.no]) ? modePick[p.no] : can[0] ?? p.mode;
+  };
   const mine = person === null ? [] : booked[person] ?? [];
   const todo = plan.filter((p) => !mine.some((b) => b.no === p.no));
 
@@ -57,11 +74,10 @@ export function RosterBooking({
         <h2 className="mt-1 text-2xl font-black tracking-tight">{person !== null && names[person]} 대표님, 신청이 완료되었습니다</h2>
         <ul className="mt-4 grid gap-2">
           {state.booked.map((b) => {
-            const p = plan.find((x) => x.no === b.no)!;
             return (
               <li key={b.no} className="flex flex-wrap items-center gap-3 rounded-2xl border border-ink/10 bg-sky-0 px-4 py-3">
                 <span className="rounded-full bg-ink px-2.5 py-0.5 text-xs font-black text-white">{b.no}회차</span>
-                <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${MODE_TONE[p.mode]}`}>{MEETING_MODE_LABEL[p.mode]}</span>
+                <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${MODE_TONE[b.mode]}`}>{MEETING_MODE_LABEL[b.mode]}</span>
                 <b>{dateLabel(b.date)}</b>
                 <span className="font-mono text-sm text-planet-ink">{slotLabel(b.hour)}</span>
                 <Link href={`/mentoring/request/${b.token}`} className="ml-auto text-xs font-bold text-planet-ink underline underline-offset-4">
@@ -148,10 +164,13 @@ export function RosterBooking({
                 <div key={p.no} className="overflow-hidden rounded-2xl border border-ink/10">
                   <div className="flex flex-wrap items-center gap-2 bg-sky-0 px-4 py-3">
                     <span className="rounded-full bg-ink px-2.5 py-0.5 text-xs font-black text-white">{p.no}회차</span>
-                    <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${MODE_TONE[p.mode]}`}>{MEETING_MODE_LABEL[p.mode]}</span>
+                    {sessionModes(p).map((m) => (
+                      <span key={m} className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${MODE_TONE[m]}`}>{MEETING_MODE_LABEL[m]}</span>
+                    ))}
+                    {sessionModes(p).length > 1 && <span className="text-[11px] font-bold text-mute">중 선택</span>}
                     <span className="font-mono text-[11px] font-semibold text-mute">{periodLabel(p)}</span>
                     <p className="w-full text-sm font-bold">{p.title}</p>
-                    {p.mode === "in_person" && place && <p className="w-full text-xs text-mute">장소: {place}</p>}
+                    {sessionModes(p).includes("in_person") && place && <p className="w-full text-xs text-mute">대면 장소: {place}</p>}
                   </div>
                   <div className="p-4">
                     {already ? (
@@ -197,11 +216,34 @@ export function RosterBooking({
                               >
                                 <span className="block font-mono text-xs font-semibold">{slotLabel(s.hour)}</span>
                                 <span className="text-[11px] font-bold">{on ? "선택됨" : can ? "신청 가능" : "마감"}</span>
+                                {seatsLeft(s) && <span className={`ml-1 text-[10px] font-bold ${on ? "text-planet-soft" : "text-planet-ink"}`}>· {seatsLeft(s)}</span>}
                               </button>
                             );
                           })}
                         </div>
                         {picks[p.no] && <input type="hidden" name={`slot_${p.no}`} value={picks[p.no]} />}
+                        {picks[p.no] && modesFor(p).length > 1 && (
+                          <fieldset className="mt-3 rounded-xl border border-ink/10 bg-sky-0 px-3 py-2.5">
+                            <legend className="px-1 text-xs font-black">이 회차 진행 방식</legend>
+                            <div className="mt-1 flex flex-wrap gap-1.5">
+                              {modesFor(p).map((m) => {
+                                const sel = chosenMode(p) === m;
+                                return (
+                                  <button
+                                    key={m}
+                                    type="button"
+                                    aria-pressed={sel}
+                                    onClick={() => setModePick((x) => ({ ...x, [p.no]: m }))}
+                                    className={`min-h-9 rounded-full border px-3.5 text-xs font-extrabold transition-colors ${sel ? "border-ink bg-ink text-white" : `${MODE_TONE[m]} hover:brightness-95`}`}
+                                  >
+                                    {sel ? "✓ " : ""}{MEETING_MODE_LABEL[m]}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </fieldset>
+                        )}
+                        {picks[p.no] && <input type="hidden" name={`mode_${p.no}`} value={chosenMode(p)} />}
                       </>
                     )}
                   </div>
@@ -225,7 +267,7 @@ export function RosterBooking({
                   const [d, h] = picks[p.no].split("|");
                   return (
                     <li key={p.no} className="rounded-xl bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] px-3.5 py-2.5 font-bold text-white">
-                      {p.no}회차 · {MEETING_MODE_LABEL[p.mode]} · {dateLabel(d)} {slotLabel(Number(h))}
+                      {p.no}회차 · {MEETING_MODE_LABEL[chosenMode(p)]} · {dateLabel(d)} {slotLabel(Number(h))}
                     </li>
                   );
                 })}

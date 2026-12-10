@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
 import { availabilityKey, availabilitySettings, type AvailabilityChange, type AvailabilitySettings } from "@/lib/mentoring/availability";
-import { SLOT_HOURS, todayKST, safeMeetingLink } from "@/lib/mentoring/config";
+import { MAX_SLOT_CAPACITY, SLOT_HOURS, todayKST, safeMeetingLink } from "@/lib/mentoring/config";
 import { mailDecision, mailEnabled, mailExtra, mailProposalDeclined, maybeSchedule } from "@/lib/mentoring/mail";
 import { parseSendAt, whenLabel } from "@/lib/mentoring/mailQueue";
 import { randomUUID } from "node:crypto";
@@ -164,9 +164,10 @@ export async function sendExtraMail(_prev: NotifyState, form: FormData): Promise
 function isAvailabilitySettings(value: unknown): value is AvailabilitySettings | null {
   if (value === null) return true;
   if (typeof value !== "object" || Array.isArray(value)) return false;
-  const { project, in_person, remote } = value as Record<string, unknown>;
+  const { project, in_person, remote, capacity } = value as Record<string, unknown>;
   return (project === null || (typeof project === "string" && project.length > 0 && project.length <= 40))
-    && typeof in_person === "boolean" && typeof remote === "boolean";
+    && typeof in_person === "boolean" && typeof remote === "boolean"
+    && (capacity === undefined || (typeof capacity === "number" && Number.isInteger(capacity) && capacity >= 1 && capacity <= MAX_SLOT_CAPACITY));
 }
 
 export async function saveAvailability(mentorSlug: string, changes: AvailabilityChange[]): Promise<FormState> {

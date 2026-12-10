@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { FollowUp } from "@/lib/mentoring/contacts";
-import { SLOT_HOURS, dateLabel, meetingModesFor, slotLabel, type Booking, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
+import { SLOT_HOURS, dateLabel, meetingModesFor, sessionModes, slotCapacity, slotLabel, type Booking, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
 import { availabilityKey, availabilitySettings, sameAvailability, type AvailabilityChange, type AvailabilitySettings } from "@/lib/mentoring/availability";
 import { SCHEDULE_TONE, projectTone, type SheetTone } from "@/lib/mentoring/palette";
 import type { Avail } from "@/lib/mentoring/store";
 import { saveAvailability } from "../booking-actions";
 import type { FormState } from "@/lib/mentoring/form";
-import { MeetingModeCheckboxes } from "./MeetingModeCheckboxes";
+import { MeetingModeCheckboxes, SlotCapacityField } from "./MeetingModeCheckboxes";
 import { BookingCard, ProposalCard } from "./BookingActions";
 import { byPersonalTime, personalTimeLabel, type PersonalEvent } from "@/lib/mentoring/personal";
 import type { ProfileRecord } from "@/lib/mentoring/profileData";
@@ -244,9 +244,17 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     else open.delete(key);
   }
   const busy = new Map<string, Booking>();
+  // 칸마다 진행 중인 신청 수 (동시 신청 칸은 여러 명)
+  const busyCount = new Map<string, number>();
   for (const booking of bookings) {
-    if (booking.status === "requested" || booking.status === "confirmed") busy.set(availabilityKey(booking.date, booking.hour), booking);
+    if (booking.status === "requested" || booking.status === "confirmed") {
+      const key = availabilityKey(booking.date, booking.hour);
+      if (!busy.has(key)) busy.set(key, booking);
+      busyCount.set(key, (busyCount.get(key) ?? 0) + 1);
+    }
   }
+  /** 자리가 남은 열린 칸인지 (1:1 칸은 신청이 없을 때만) */
+  const hasRoom = (key: string) => (busyCount.get(key) ?? 0) < slotCapacity(open.get(key)?.capacity ?? 1);
   const projectById = new Map(projects.map((x) => [x.id, x]));
   const focusedBooking = focus?.kind === "booking" ? bookings.find((b) => b.id === focus.id) : undefined;
   const focusedProposal = focus?.kind === "proposal" ? proposals.find((x) => x.id === focus.id) : undefined;
@@ -408,7 +416,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
               }
 
               const daySlots = SLOT_HOURS.flatMap((hour) => open.get(availabilityKey(date, hour)) ?? []);
-              const count = daySlots.filter((slot) => !busy.has(availabilityKey(date, slot.hour))).length;
+              const count = daySlots.filter((slot) => hasRoom(availabilityKey(date, slot.hour))).length;
               const booked = SLOT_HOURS.filter((hour) => busy.has(availabilityKey(date, hour))).length;
               const dayTones = [...new Set(daySlots.map((slot) => slot.project ?? ""))].map((id) => lookOf(projects, id || null));
               const edited = editedDates.has(date);
@@ -519,15 +527,15 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
               selected ? (
                 <>
                 <PersonalStrip events={personalByDate.get(selected) ?? []} />
-                <DayOverview date={selected} open={open} busy={busy} projects={projects} saving={saving} focusedId={focusedBooking?.id} onEdit={(changes) => edit(selected, changes)} onOpen={openBooking} />
+                <DayOverview date={selected} open={open} busy={busy} busyCount={busyCount} projects={projects} saving={saving} focusedId={focusedBooking?.id} onEdit={(changes) => edit(selected, changes)} onOpen={openBooking} />
                 </>
               ) : (
-                <Summary today={today} open={open} bookings={bookings} busy={busy} projects={projects} editable={editable} onOpen={openBooking} />
+                <Summary today={today} open={open} bookings={bookings} hasRoom={hasRoom} projects={projects} editable={editable} onOpen={openBooking} />
               )
             ) : selected ? (
               <>
               <PersonalStrip events={personalByDate.get(selected) ?? []} />
-              <DaySchedule date={selected} open={open} saved={saved} busy={busy} active={active} projects={projects} saving={saving} onEdit={(changes) => edit(selected, changes)} onOpen={openBooking} />
+              <DaySchedule date={selected} open={open} saved={saved} busy={busy} busyCount={busyCount} active={active} projects={projects} saving={saving} onEdit={(changes) => edit(selected, changes)} onOpen={openBooking} />
               </>
             ) : (
               <p className="px-4 py-5 text-sm text-mute sm:px-5">달력에서 날짜를 선택하면 이곳에서 시간을 열고 진행 방식을 지정할 수 있습니다.</p>
@@ -625,8 +633,8 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   );
 }
 
-function DaySchedule({ date, open, saved, busy, active, projects, saving, onEdit, onOpen }: {
-  date: string; open: Map<string, Avail>; saved: Map<string, Avail>; busy: Map<string, Booking>;
+function DaySchedule({ date, open, saved, busy, busyCount, active, projects, saving, onEdit, onOpen }: {
+  date: string; open: Map<string, Avail>; saved: Map<string, Avail>; busy: Map<string, Booking>; busyCount: Map<string, number>;
   active: SheetLook; projects: Project[]; saving: boolean; onEdit: (changes: SlotEdit[]) => void; onOpen: (booking: Booking) => void;
 }) {
   const keyFor = (hour: number) => availabilityKey(date, hour);
@@ -639,8 +647,8 @@ function DaySchedule({ date, open, saved, busy, active, projects, saving, onEdit
   const planned = plansOnDate(projects.find((p) => p.id === active.id), date);
   const defaults: AvailabilitySettings = {
     project: active.id || null,
-    in_person: planned.some((p) => p.mode === "in_person"),
-    remote: planned.some((p) => p.mode === "remote"),
+    in_person: planned.some((p) => sessionModes(p).includes("in_person")),
+    remote: planned.some((p) => sessionModes(p).includes("remote")),
   };
   const openEdit = (hour: number): SlotEdit => {
     const previous = availabilitySettings(saved.get(keyFor(hour)));
@@ -667,12 +675,16 @@ function DaySchedule({ date, open, saved, busy, active, projects, saving, onEdit
           const look = availability ? lookOf(projects, availability.project) : active;
           const time = slotLabel(hour);
           const rosterWarning = slot && hiddenFromRoster(projects, slot);
+          const capacity = slotCapacity(slot?.capacity ?? 1);
+          const people = busyCount.get(key) ?? 0;
           return (
             <li key={hour}>
               {booking ? (
-                <button type="button" onClick={() => onOpen(booking)} title={`${booking.org} ${booking.name}`} aria-label={`${time} ${booking.org} ${booking.name} ${booking.status === "confirmed" ? "확정" : "신청 대기"}, 처리하기`} className={`w-full rounded-lg border px-2 py-2 text-left transition-colors hover:border-planet-ink ${booking.status === "confirmed" ? "border-[#cae5d8] bg-[#edf8f1] text-[#1d6a45]" : "border-[#f0dfc1] bg-[#fff5e4] text-[#865510]"}`}>
+                <button type="button" onClick={() => onOpen(booking)} title={`${booking.org} ${booking.name}`} aria-label={`${time} ${capacity > 1 ? `동시 신청 ${people}/${capacity}명` : `${booking.org} ${booking.name} ${booking.status === "confirmed" ? "확정" : "신청 대기"}`}, 처리하기`} className={`w-full rounded-lg border px-2 py-2 text-left transition-colors hover:border-planet-ink ${booking.status === "confirmed" ? "border-[#cae5d8] bg-[#edf8f1] text-[#1d6a45]" : "border-[#f0dfc1] bg-[#fff5e4] text-[#865510]"}`}>
                   <span className="block text-xs font-bold tabular-nums">{time}</span>
-                  <span className="block truncate text-xs font-semibold">{booking.status === "confirmed" ? "확정" : "신청 대기"} · {booking.name}</span>
+                  <span className="block truncate text-xs font-semibold">
+                    {capacity > 1 ? `동시 ${people}/${capacity}명${people < capacity ? " · 모집 중" : " · 마감"}` : `${booking.status === "confirmed" ? "확정" : "신청 대기"} · ${booking.name}`}
+                  </span>
                 </button>
               ) : (
                 <>
@@ -681,6 +693,18 @@ function DaySchedule({ date, open, saved, busy, active, projects, saving, onEdit
                     <span className="block truncate text-xs font-semibold">{availability ? look.name : "닫힘"}</span>
                   </button>
                   {availability && <MeetingModeCheckboxes hour={hour} modes={meetingModesFor(availability)} disabled={saving} onChange={(mode, enabled) => onEdit([{ hour, after: { ...availability, [mode]: enabled } }])} />}
+                  {availability && (
+                    <SlotCapacityField
+                      hour={hour}
+                      capacity={availability.capacity ?? 1}
+                      disabled={saving}
+                      onChange={(n) => {
+                        const { capacity: _drop, ...rest } = availability;
+                        void _drop;
+                        onEdit([{ hour, after: n > 1 ? { ...rest, capacity: n } : rest }]);
+                      }}
+                    />
+                  )}
                   {rosterWarning && (
                     <p className="mt-1 rounded-md bg-[#fdecec] px-1.5 py-0.5 text-[10px] font-bold leading-snug text-[#b33d3d]">참가자에게 안 보임 · {rosterWarning}</p>
                   )}
@@ -704,12 +728,12 @@ function hiddenFromRoster(projects: Project[], slot: Avail): string | null {
   if (!project?.plan?.length) return null;
   const fits = plansOnDate(project, slot.date);
   if (!fits.length) return "회차 기간 밖의 날짜";
-  return fits.some((p) => slot[p.mode]) ? null : `${[...new Set(fits.map((p) => (p.mode === "remote" ? "비대면" : "대면")))].join("/")} 체크 필요`;
+  return fits.some((p) => sessionModes(p).some((m) => slot[m])) ? null : `${[...new Set(fits.flatMap((p) => sessionModes(p)).map((m) => (m === "remote" ? "비대면" : "대면")))].join("/")} 체크 필요`;
 }
 
 /** 전체 보기 · 하루: 모든 프로젝트의 시간과 예약. 예약을 누르면 처리 카드가 열리고, 프로젝트 미지정 시간만 여기서 닫을 수 있다 */
-function DayOverview({ date, open, busy, projects, saving, focusedId, onEdit, onOpen }: {
-  date: string; open: Map<string, Avail>; busy: Map<string, Booking>; projects: Project[]; saving: boolean; focusedId?: string;
+function DayOverview({ date, open, busy, busyCount, projects, saving, focusedId, onEdit, onOpen }: {
+  date: string; open: Map<string, Avail>; busy: Map<string, Booking>; busyCount: Map<string, number>; projects: Project[]; saving: boolean; focusedId?: string;
   onEdit: (changes: SlotEdit[]) => void; onOpen: (booking: Booking) => void;
 }) {
   const rows = SLOT_HOURS.flatMap((hour) => {
@@ -733,7 +757,12 @@ function DayOverview({ date, open, busy, projects, saving, focusedId, onEdit, on
                   <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${look.tone.solid}`} />
                   <span className="truncate">{look.name}</span>
                 </span>
-                <span className="text-[11px] font-semibold text-mute">{booking?.meeting_mode ? (booking.meeting_mode === "remote" ? "비대면" : "대면") : modeName(slot)}</span>
+                <span className="text-[11px] font-semibold text-mute">{booking?.meeting_mode && slotCapacity(slot?.capacity ?? 1) === 1 ? (booking.meeting_mode === "remote" ? "비대면" : "대면") : modeName(slot)}</span>
+                {slotCapacity(slot?.capacity ?? 1) > 1 && (
+                  <span className="rounded-full bg-[#fff6df] px-1.5 py-0.5 text-[10px] font-bold text-[#7a5410]">
+                    동시 {busyCount.get(availabilityKey(date, hour)) ?? 0}/{slotCapacity(slot?.capacity ?? 1)}명
+                  </span>
+                )}
               </span>
               {booking ? (
                 <span className="mt-1 block text-sm">
@@ -854,13 +883,13 @@ function TodoRow({ on, when, org, name, tone, badge, badgeClass, onClick }: { on
 }
 
 /** 전체 보기 · 날짜를 고르기 전: 프로젝트별 열린 시간·예약 수와 다가오는 예약 */
-function Summary({ today, open, bookings, busy, projects, editable, onOpen }: {
-  today: string; open: Map<string, Avail>; bookings: Booking[]; busy: Map<string, Booking>; projects: Project[]; editable: Project[]; onOpen: (booking: Booking) => void;
+function Summary({ today, open, bookings, hasRoom, projects, editable, onOpen }: {
+  today: string; open: Map<string, Avail>; bookings: Booking[]; hasRoom: (key: string) => boolean; projects: Project[]; editable: Project[]; onOpen: (booking: Booking) => void;
 }) {
   const upcoming = bookings
     .filter((b) => (b.status === "requested" || b.status === "confirmed") && b.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
-  const free = [...open.values()].filter((slot) => slot.date >= today && !busy.has(availabilityKey(slot.date, slot.hour)));
+  const free = [...open.values()].filter((slot) => slot.date >= today && hasRoom(availabilityKey(slot.date, slot.hour)));
   const unassigned = free.filter((slot) => !slot.project);
   return (
     <div className="space-y-4 bg-white/55 p-4 sm:p-5">

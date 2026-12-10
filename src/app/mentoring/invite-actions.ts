@@ -26,6 +26,7 @@ function sessionCards(project: Project) {
     ? plan.map((p) => ({
         no: p.no,
         mode: p.mode,
+        modes: p.modes ?? null,
         title: p.title,
         period: p.from && p.until ? (p.from === p.until ? md(p.from) : `${md(p.from)} ~ ${md(p.until)}`) : p.until ? `${md(p.until)}까지` : p.from ? `${md(p.from)}부터` : "",
       }))

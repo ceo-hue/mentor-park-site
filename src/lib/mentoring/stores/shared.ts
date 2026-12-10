@@ -49,7 +49,8 @@ export const groupProblem = (text: string): GroupSignupProblem | null => {
   return m ? (m[1] as GroupSignupProblem) : text.includes("mentor_group_signups_once") ? "dup" : null;
 };
 
-export type Avail = { mentor: string; date: string; hour: number; project?: string | null } & Partial<Record<MeetingMode, boolean>>;
+/** capacity: 동시 신청 인원 (없거나 1이면 1:1) */
+export type Avail = { mentor: string; date: string; hour: number; project?: string | null; capacity?: number | null } & Partial<Record<MeetingMode, boolean>>;
 
 export type Store = {
   allowMentorLoginAttempt(mentor: string, valid: boolean): Promise<boolean>;
