@@ -289,6 +289,11 @@ function SessionRow({ s, live, first, form, wrapLabel }: { s: EventSession; live
             사업계획서 양식 받기 <span aria-hidden="true">↓</span>
           </a>
         )}
+        {s.link && (
+          <a href={s.link.href} target="_blank" rel="noopener" className="mt-2 inline-flex min-h-8 items-center gap-1 rounded-full bg-[#f6d98c]/10 px-3 text-[13px] font-bold text-[#f6d98c] ring-1 ring-[#f6d98c]/45 hover:ring-[#f6d98c]/80">
+            {s.link.label} <span aria-hidden="true">↗</span>
+          </a>
+        )}
         {s.wrap && (
           <a href="#submit" className={`mt-2 inline-flex min-h-8 items-center rounded-full bg-white/10 px-3 text-[13px] font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
             {wrapLabel} ↓

@@ -19,6 +19,8 @@ export type EventSession = {
   wrap?: boolean;
   /** 사업계획서 양식 받기 버튼을 다는 순서 */
   form?: boolean;
+  /** 이 순서에서 여는 화면 (예: 시상 화면) */
+  link?: { href: string; label: string };
   place?: { name: string; kind?: string; address?: string; directions?: string; tel?: string; map?: string };
 };
 
@@ -154,7 +156,14 @@ export const events: MentorEvent[] = [
       { start: "09:30", end: "10:00", title: "참석자 등록", detail: "매니저 안내", stage: "등록" },
       { start: "10:00", end: "10:10", title: "인사말 · 주의사항 전달", stage: "오프닝" },
       { start: "10:10", end: "11:30", title: "2027년 트렌드와 창업상권", stage: "특강", speaker: "park-gitaek" },
-      { start: "11:30", end: "12:00", title: "창업유공자 시상", detail: "전영상 센터장 시상", stage: "시상" },
+      {
+        start: "11:30",
+        end: "12:00",
+        title: "창업유공자 시상",
+        detail: "전영상 센터장 시상",
+        stage: "시상",
+        link: { href: "/events/members-day-2026/award.html", label: "🏆 시상 화면 열기" },
+      },
       {
         start: "12:00",
         end: "13:00",
