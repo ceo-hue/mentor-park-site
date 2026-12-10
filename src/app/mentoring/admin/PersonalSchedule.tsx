@@ -79,7 +79,7 @@ export function PersonalUpcoming({ events, today, missing, records, onPick }: { 
       {waiting.length > 0 && (
         <div className="rounded-xl border border-planet-ink/25 bg-sky-0 p-3">
           <h4 className="text-xs font-black text-planet-ink">이력에 올릴 끝난 일정 {waiting.length}</h4>
-          <p className="mt-0.5 text-[11px] text-mute">누르면 아래 &lsquo;예약 관리&rsquo;에 열리고, &lsquo;이력에 올리기&rsquo;로 프로필에 올릴 수 있습니다.</p>
+          <p className="mt-0.5 text-[11px] text-mute">누르면 아래 &lsquo;예약&rsquo; 탭에 열리고, &lsquo;이력에 올리기&rsquo;로 프로필에 올릴 수 있습니다.</p>
           <ul className="mt-2 divide-y divide-ink/10 rounded-lg border border-ink/10 bg-white">
             {waiting.slice(0, 8).map((e) => (
               <li key={e.id}>
@@ -130,7 +130,7 @@ type Times = { start: string; end: string; allDay: boolean };
 
 /**
  * 개인 일정 시트 · 하루: 시간 편성과 같은 시간표에서 시간을 골라 적는다.
- * 저장하면 그 일정이 아래 '예약 관리'에 열린다 (고치기·지우기·이력에 올리기는 거기서).
+ * 저장하면 그 일정이 아래 '예약' 탭에 열린다 (고치기·지우기·이력에 올리기는 거기서).
  */
 export function PersonalDayGrid({ mentor, date, events, missing, others, onSaved, onOpen }: {
   mentor: string;
@@ -173,7 +173,7 @@ export function PersonalDayGrid({ mentor, date, events, missing, others, onSaved
         <button type="button" onClick={() => setTimes({ start: "10:00", end: "", allDay: true })} aria-pressed={Boolean(times?.allDay)} className={`min-h-9 rounded-lg px-3 text-xs font-bold ${times?.allDay ? "bg-[#283247] text-white" : "border border-[#283247]/30 bg-white text-[#283247] hover:border-[#283247]"}`}>하루 종일 일정</button>
         {times && <button type="button" onClick={() => setTimes(null)} className="min-h-9 rounded-lg border border-ink/15 bg-white/90 px-3 text-xs font-bold text-mute hover:border-planet-ink hover:text-planet-ink">선택 해제</button>}
       </div>
-      <p className="mt-2 text-xs leading-relaxed text-mute"><b className="text-[#283247]">개인 일정</b> 시간을 고르고 내용을 적어 저장하세요. 저장하면 아래 &lsquo;예약 관리&rsquo;에 들어갑니다.</p>
+      <p className="mt-2 text-xs leading-relaxed text-mute"><b className="text-[#283247]">개인 일정</b> 시간을 고르고 내용을 적어 저장하세요. 저장하면 아래 &lsquo;예약&rsquo; 탭에 열립니다.</p>
       {outside.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {outside.map((e) => (
@@ -190,7 +190,7 @@ export function PersonalDayGrid({ mentor, date, events, missing, others, onSaved
           if (event) {
             return (
               <li key={hour}>
-                <button type="button" onClick={() => onOpen(event.id)} aria-label={`${time} ${event.title}, 예약 관리에서 보기`} className="w-full rounded-lg border border-transparent bg-[#283247] px-2 py-2 text-left text-white transition-colors hover:brightness-110">
+                <button type="button" onClick={() => onOpen(event.id)} aria-label={`${time} ${event.title}, 예약 탭에서 보기`} className="w-full rounded-lg border border-transparent bg-[#283247] px-2 py-2 text-left text-white transition-colors hover:brightness-110">
                   <span className="block text-xs font-bold tabular-nums">{time}</span>
                   <span className="block truncate text-xs font-semibold">{event.title}</span>
                 </button>
@@ -226,7 +226,7 @@ export function PersonalDayGrid({ mentor, date, events, missing, others, onSaved
   );
 }
 
-/** 예약 관리 카드 안: 고른 개인 일정 한 건 (고치기·지우기·이력에 올리기) */
+/** 예약 탭 상세: 고른 개인 일정 한 건 (고치기·지우기·이력에 올리기) */
 export function PersonalEventCard({ mentor, event, today, records }: { mentor: string; event: PersonalEvent; today: string; records: Records }) {
   const [nowHm] = useState(kstNowHm);
   const [editing, setEditing] = useState(false);

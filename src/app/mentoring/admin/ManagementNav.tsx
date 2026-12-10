@@ -8,7 +8,7 @@ const menus = [
   ["schedule", "일정"],
   ["projects", "프로젝트"],
   ["contacts", "고객관리"],
-  ["mail", "예약보기"],
+  ["mail", "메일"],
   ["inquiries", "문의"],
   ["settings", "설정"],
 ] as const;

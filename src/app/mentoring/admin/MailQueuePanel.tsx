@@ -25,7 +25,7 @@ const dark = "rounded-full bg-planet-ink px-3 py-1.5 text-xs font-bold text-whit
 /** ISO → SendTiming 값(한국 시간 YYYY-MM-DDTHH:MM) */
 const toLocal = (iso: string) => new Date(Date.parse(iso) + 9 * 3_600_000).toISOString().slice(0, 16);
 
-/** 예약보기 탭: 보낼 예정 · 최근 보낸 메일 · 멘토링 전날 알림 설정 */
+/** 메일 탭: 보낼 예정 · 최근 보낸 메일 · 멘토링 전날 알림 설정 */
 /** 문자 연결 상태: live 솔라피로 나감, dev 개발용 보관함에만 남김, sender 가린 발신번호 */
 export type SmsStatus = { live: boolean; dev: boolean; sender: string };
 

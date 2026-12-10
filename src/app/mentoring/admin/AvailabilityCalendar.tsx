@@ -43,11 +43,10 @@ type AvailabilityCalendarProps = {
   records?: { mentoring: ProfileRecord[]; lecture: ProfileRecord[] };
 };
 
-/** 예약 관리 카드에 열어 둔 예약·역제안·개인 일정 */
+/** 예약 탭에서 상세로 열어 둔 예약·역제안·개인 일정 (없으면 목록) */
 type Focus = { kind: "booking" | "proposal" | "personal"; id: string } | null;
-/** 오른쪽 패널에서 접었다 펼치는 카드 (일정 카드는 항상 펼쳐 둔다). 한 번에 하나만 펼친다 */
-/** 오른쪽 카드의 탭: 하루 일정 · 예약 관리 · 처리할 일 · 지난 기록 */
-type PanelId = "day" | "booking" | "todo" | "past";
+/** 아래 카드의 탭: 그날 일정 · 예약 (처리할 일 → 다가오는 예약 → 지난 기록을 한 목록으로, 누르면 그 자리에 상세) */
+type PanelId = "day" | "booking";
 
 /** 시트별 색과 이름. 프로젝트가 없는 시간(예전 일반 시트)은 멘티에게 보이지 않는다 */
 type SheetLook = { id: string; name: string; tone: SheetTone };
@@ -82,17 +81,14 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   // 날짜·달·시트 고르기는 서버를 거치지 않고 바로 바꾼다 (주소만 따라 바꿔 새로고침해도 유지)
   const [month, setMonthState] = useState(linkedMonth ?? (requestedMonth && months.includes(requestedMonth) ? requestedMonth : thisMonth));
   const [picked, setPicked] = useState<string | null>(() => linkedMonth ? linkedBooking!.date : requestedDate === undefined ? (month === thisMonth ? today : null) : requestedDate || null);
-  // 예약 관리는 고른 날짜를 따라간다: 처음에도 그날 첫 예약을 열어 둔다
+  // 예약 탭은 목록부터 보여 준다. 메일 속 링크처럼 주소로 예약·역제안을 받았을 때만 바로 상세를 연다
   const [focus, setFocus] = useState<Focus>(() =>
     linkedBooking ? { kind: "booking", id: linkedBooking.id }
-      : requestedProposal && proposals.some((x) => x.id === requestedProposal) ? { kind: "proposal", id: requestedProposal }
-        // 개인 일정 시트로 열면 그날 개인 일정을 먼저
-        : activeProject === PERSONAL_ID && picked && firstPersonalOn(personal, picked) ? { kind: "personal", id: firstPersonalOn(personal, picked)!.id }
-        : picked && picked >= today && bookingsOn(bookings, picked)[0] ? { kind: "booking", id: bookingsOn(bookings, picked)[0].id } : null);
-  // 오른쪽 카드는 한 번에 한 탭만 보여 준다. 주소로 예약·역제안을 열면 예약 관리부터
-  const [tab, setTab] = useState<PanelId>(() => (linkedBooking || focus?.kind === "proposal" ? "booking" : "day"));
-  // 지난 날짜를 누르면 지난 기록 탭에서 그날 기록만 본다
+      : requestedProposal && proposals.some((x) => x.id === requestedProposal) ? { kind: "proposal", id: requestedProposal } : null);
+  const [tab, setTab] = useState<PanelId>(() => (focus ? "booking" : "day"));
+  // 지난 날짜를 누르면 예약 탭의 지난 기록을 펼쳐 그날 기록만 본다
   const [pastDay, setPastDay] = useState<string | null>(null);
+  const [pastOpen, setPastOpen] = useState(false);
   // 처음에는 전체 보기. 주소에 프로젝트가 있으면 그 시트로 편성한다
   const [sheet, setSheet] = useState(() => (activeProject && (activeProject === PERSONAL_ID || editable.some((x) => x.id === activeProject)) ? activeProject : ""));
   const [draft, setDraft] = useState(() => new Map<string, AvailabilityChange>());
@@ -114,7 +110,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     if (next.focus && next.focus.kind !== "personal") q.set(next.focus.kind, next.focus.id);
     window.history.replaceState(null, "", `/mentoring/admin?${q}${window.location.hash}`);
   };
-  /** 날짜를 고르면 예약 관리도 그날 예약으로 맞춘다 (이미 그날 예약을 보고 있으면 그대로) */
+  /** 날짜를 고르면 그날 일정 탭으로. 다른 날짜의 예약 상세를 보고 있었으면 예약 탭은 목록으로 돌린다 */
   const choose = (date: string | null) => {
     if (date) {
       reveal.current = "day";
@@ -123,19 +119,15 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     setPicked(date);
     let next = focus;
     if (date) {
-      const day = bookingsOn(bookings, date);
-      // 개인 일정 시트: 그날 개인 일정을 예약 관리에 먼저 연다
-      const mine = personalSheet ? personalByDate.get(date) ?? [] : [];
-      if (mine.length) {
-        if (!(focus?.kind === "personal" && mine.some((e) => e.id === focus.id))) next = { kind: "personal", id: mine[0].id };
-      } else if (day.length) {
-        if (!(focus?.kind === "booking" && day.some((b) => b.id === focus.id))) next = { kind: "booking", id: day[0].id };
-      } else if (focus?.kind === "booking" || focus?.kind === "personal") next = null;
+      const sameDay = focus?.kind === "booking" ? bookingsOn(bookings, date).some((b) => b.id === focus.id)
+        : focus?.kind === "personal" ? (personalByDate.get(date) ?? []).some((e) => e.id === focus.id)
+        : true;
+      if (!sameDay) next = null;
       setFocus(next);
     }
     syncUrl({ m: month, date, proj: active.id, focus: next });
   };
-  /** 예약 관리 안의 그날 예약 목록에서 고르기: 화면은 움직이지 않는다 */
+  /** 예약 탭의 그날 예약에서 고르기: 화면은 움직이지 않는다 */
   const pickDayBooking = (b: Booking) => {
     const next: Focus = { kind: "booking", id: b.id };
     setFocus(next);
@@ -147,16 +139,18 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     setPastDay(null);
     syncUrl({ m, date: null, proj: active.id, focus });
   };
-  /** 지난 날짜를 누르면 지난 기록 탭에서 그날 기록만 보고, 다시 누르면 그 달 전체로 돌아간다 */
+  /** 지난 날짜를 누르면 예약 탭의 지난 기록을 펼쳐 그날 기록만 보고, 다시 누르면 그 달 전체로 돌아간다 */
   const pickPastDay = (date: string) => {
     setPastDay(pastDay === date ? null : date);
-    setTab("past");
+    setPastOpen(true);
+    setTab("booking");
+    if (focus) clearFocus();
   };
   const pickSheet = (id: string) => {
     setSheet(id);
     syncUrl({ m: month, date: picked, proj: id, focus });
   };
-  /** 예약 관리 카드에 예약을 연다. 다가오는 예약이면 일정 카드도 그 날짜로 옮긴다 */
+  /** 예약 탭에 예약 상세를 연다. 다가오는 예약이면 달력도 그 날짜로 옮긴다 */
   const openBooking = (b: Booking) => {
     const jump = b.date >= today && months.includes(b.date.slice(0, 7));
     const m = jump ? b.date.slice(0, 7) : month;
@@ -169,7 +163,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     setTab("booking");
     syncUrl({ m, date, proj: active.id, focus: next });
   };
-  /** 예약 관리 카드에 개인 일정을 연다 (저장한 뒤, 시간표·목록에서 누를 때) */
+  /** 예약 탭에 개인 일정 상세를 연다 (저장한 뒤, 시간표·목록에서 누를 때) */
   const openPersonal = (id: string, date: string) => {
     const m = months.includes(date.slice(0, 7)) ? date.slice(0, 7) : month;
     const next: Focus = { kind: "personal", id };
@@ -275,23 +269,25 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   const pastByDate = new Map<string, Booking[]>();
   for (const b of monthPast) pastByDate.set(b.date, [...(pastByDate.get(b.date) ?? []), b]);
   const shownPast = pastDay ? monthPast.filter((b) => b.date === pastDay) : monthPast;
+  // 다가오는 예약: 확정되고 최종 안내까지 보낸 예약 (안내 전인 예약은 처리할 일에 있다)
+  const upcoming = bookings.filter((b) => b.status === "confirmed" && b.date >= today && b.final_notified_at).sort(byTime);
   const focusLabel = focusedBooking
     ? `${focusedBooking.org} ${focusedBooking.name} · ${focusedBooking.status === "requested" ? "신청 확인" : focusedBooking.status === "confirmed" && focusedBooking.date >= today ? (focusedBooking.final_notified_at ? "안내 완료" : "최종 안내 전") : "기록"}`
     : focusedProposal ? `${focusedProposal.org} ${focusedProposal.name} · 역제안`
       : focusedPersonal ? `개인 일정 · ${focusedPersonal.title}` : "선택한 예약 없음";
-  // 고른 날짜의 예약 (예약 관리 카드 위 목록)
+  // 고른 날짜의 예약 (예약 탭 맨 위)
   const dayBookings = selected ? bookingsOn(bookings, selected) : [];
-  // 개인 일정 시트: 그날 개인 일정도 예약 관리에 함께 둔다
+  // 개인 일정 시트: 그날 개인 일정도 예약 탭에 함께 둔다
   const dayPersonal = personalSheet && selected ? personalByDate.get(selected) ?? [] : [];
   const bookingHint = selected
     ? `${dateLabel(selected)} · ${[dayPersonal.length && `개인 일정 ${dayPersonal.length}건`, dayBookings.length && `예약 ${dayBookings.length}건`].filter(Boolean).join(" · ") || (personalSheet ? "일정 없음" : "예약 없음")}${focus ? ` · ${focusLabel}` : ""}`
     : focusLabel;
+  // 예약 탭 숫자는 처리할 일 수 (진한 색: 내가 처리할 것)
   const panelTabs: { id: PanelId; label: string; count: number; tone: string }[] = [
     { id: "day", label: selected ? `${Number(selected.slice(8))}일 일정` : "일정", count: 0, tone: "" },
-    { id: "booking", label: "예약 관리", count: dayBookings.length + dayPersonal.length, tone: "bg-sky-1 text-planet-ink" },
-    { id: "todo", label: "처리할 일", count: todoCount, tone: "bg-planet-ink text-white" },
-    { id: "past", label: "지난 기록", count: monthPast.length, tone: "bg-sky-1 text-planet-ink" },
+    { id: "booking", label: "예약", count: todoCount, tone: "bg-planet-ink text-white" },
   ];
+  const detail = Boolean(focusedBooking || focusedProposal || focusedPersonal);
   // 개인 일정 시간표: 같은 시간의 예약·열린 시간을 보여 준다
   const othersOn = (date: string) => {
     const m = new Map<number, string>();
@@ -513,7 +509,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                 <h3 ref={panelHeading} id="availability-times-heading" tabIndex={-1} className="text-base font-black focus:outline-none">
                   {overview ? (selected ? `${dateLabel(selected)} 일정` : "한눈에 보기") : personalSheet ? (selected ? `${dateLabel(selected)} 개인 일정` : "개인 일정") : selected ? `${dateLabel(selected)} 시간 편성` : "시간 편성"}
                 </h3>
-                {selected && <p className="mt-0.5 text-xs font-semibold text-mute">{personalSheet ? <>09:00–22:00 · 멘토만 봅니다 · 저장하면 &lsquo;예약 관리&rsquo; 탭에 열립니다</> : <>09:00–22:00 · 예약을 누르면 &lsquo;예약 관리&rsquo; 탭에 열립니다</>}</p>}
+                {selected && <p className="mt-0.5 text-xs font-semibold text-mute">{personalSheet ? <>09:00–22:00 · 멘토만 봅니다 · 저장하면 &lsquo;예약&rsquo; 탭에 열립니다</> : <>09:00–22:00 · 예약을 누르면 &lsquo;예약&rsquo; 탭에 열립니다</>}</p>}
               </div>
               {selected && <button type="button" aria-label={overview || personalSheet ? "하루 일정 닫기" : "시간 편성 닫기"} onClick={closeDay} className="grid size-10 shrink-0 place-items-center rounded-lg text-xl text-mute hover:bg-sky-1 hover:text-ink"><span aria-hidden="true">×</span></button>}
             </div>
@@ -556,76 +552,140 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
             </div>}
 
           {tab === "booking" && <div id="panel-booking" role="tabpanel" aria-labelledby="panel-tab-booking" className="bg-white/55 p-3.5 sm:p-4">
-            <p className="mb-3 text-xs font-semibold text-mute">{bookingHint}</p>
-            {dayPersonal.length > 0 && (
-              <div className="mb-3">
-                <p className="mb-1.5 text-xs font-bold text-mute">{dateLabel(selected!)} 개인 일정 {dayPersonal.length}건</p>
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${dateLabel(selected!)} 개인 일정`}>
-                  {dayPersonal.map((e) => {
-                    const on = focusedPersonal?.id === e.id;
-                    return (
-                      <button type="button" key={e.id} onClick={() => setFocus({ kind: "personal", id: e.id })} aria-pressed={on} className={`inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${on ? "border-[#283247] bg-[#283247] text-white" : "border-ink/15 bg-white text-ink hover:border-[#283247]"}`}>
-                        <span className="shrink-0 tabular-nums">{personalTimeLabel(e)}</span>
-                        <span className="truncate">{e.title}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            {dayBookings.length > 0 && (
-              <div className="mb-3">
-                <p className="mb-1.5 text-xs font-bold text-mute">{dateLabel(selected!)} 예약 {dayBookings.length}건</p>
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${dateLabel(selected!)} 예약`}>
-                  {dayBookings.map((b) => {
-                    const on = focusedBooking?.id === b.id;
-                    const live = b.status === "requested" || b.status === "confirmed";
-                    return (
-                      <button
-                        type="button"
-                        key={b.id}
-                        onClick={() => pickDayBooking(b)}
-                        aria-pressed={on}
-                        className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${on ? "border-planet-ink bg-planet-ink text-white" : live ? "border-ink/15 bg-white text-ink hover:border-planet-ink" : "border-ink/10 bg-sky-0 text-mute line-through hover:border-ink/30"}`}
-                      >
-                        <span className="tabular-nums">{slotLabel(b.hour).slice(0, 5)}</span>
-                        {b.name}
-                        {b.status === "requested" && <span className={`rounded-full px-1 text-[10px] ${on ? "bg-white/20" : "bg-[#fff5e4] text-[#865510]"}`}>대기</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            {focusedPersonal ? (
+            {detail ? (
               <>
-                <PersonalEventCard key={focusedPersonal.id} mentor={mentor} event={focusedPersonal} today={today} records={records} />
-                <button type="button" onClick={clearFocus} className="mt-2 text-xs font-bold text-mute hover:text-ink">선택 해제</button>
-              </>
-            ) : focusedBooking ? (
-              <>
-                <BookingCard key={focusedBooking.id} b={focusedBooking} defaults={defaults} project={focusedBooking.project ? projectById.get(focusedBooking.project) : undefined} today={today} />
-                <button type="button" onClick={clearFocus} className="mt-2 text-xs font-bold text-mute hover:text-ink">선택 해제</button>
-              </>
-            ) : focusedProposal ? (
-              <>
-                <ProposalCard key={focusedProposal.id} x={focusedProposal} busyTimes={busyTimes} today={today} project={focusedProposal.project ? projectById.get(focusedProposal.project) : undefined} />
-                <button type="button" onClick={clearFocus} className="mt-2 text-xs font-bold text-mute hover:text-ink">선택 해제</button>
+                {/* 상세: 목록으로 돌아가는 버튼, 같은 날 다른 예약, 처리 카드 */}
+                <button type="button" onClick={clearFocus} className="mb-2 inline-flex min-h-9 items-center gap-1 rounded-full border border-ink/15 bg-white px-3 text-xs font-bold text-planet-ink hover:border-planet-ink">‹ 예약 목록</button>
+                <p className="mb-3 text-xs font-semibold text-mute">{bookingHint}</p>
+                {(dayPersonal.length > 0 || dayBookings.length > 0) && <div className="mb-3">
+                {dayPersonal.length > 0 && (
+                  <div className="mb-2">
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${dateLabel(selected!)} 개인 일정`}>
+                      {dayPersonal.map((e) => {
+                        const on = focusedPersonal?.id === e.id;
+                        return (
+                          <button type="button" key={e.id} onClick={() => setFocus({ kind: "personal", id: e.id })} aria-pressed={on} className={`inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${on ? "border-[#283247] bg-[#283247] text-white" : "border-ink/15 bg-white text-ink hover:border-[#283247]"}`}>
+                            <span className="shrink-0 tabular-nums">{personalTimeLabel(e)}</span>
+                            <span className="truncate">{e.title}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                {dayBookings.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${dateLabel(selected!)} 예약`}>
+                    {dayBookings.map((b) => {
+                      const on = focusedBooking?.id === b.id;
+                      const live = b.status === "requested" || b.status === "confirmed";
+                      return (
+                        <button
+                          type="button"
+                          key={b.id}
+                          onClick={() => pickDayBooking(b)}
+                          aria-pressed={on}
+                          className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${on ? "border-planet-ink bg-planet-ink text-white" : live ? "border-ink/15 bg-white text-ink hover:border-planet-ink" : "border-ink/10 bg-sky-0 text-mute line-through hover:border-ink/30"}`}
+                        >
+                          <span className="tabular-nums">{slotLabel(b.hour).slice(0, 5)}</span>
+                          {b.name}
+                          {b.status === "requested" && <span className={`rounded-full px-1 text-[10px] ${on ? "bg-white/20" : "bg-[#fff5e4] text-[#865510]"}`}>대기</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                </div>}
+                {focusedPersonal ? (
+                  <PersonalEventCard key={focusedPersonal.id} mentor={mentor} event={focusedPersonal} today={today} records={records} />
+                ) : focusedBooking ? (
+                  <BookingCard key={focusedBooking.id} b={focusedBooking} defaults={defaults} project={focusedBooking.project ? projectById.get(focusedBooking.project) : undefined} today={today} />
+                ) : focusedProposal ? (
+                  <ProposalCard key={focusedProposal.id} x={focusedProposal} busyTimes={busyTimes} today={today} project={focusedProposal.project ? projectById.get(focusedProposal.project) : undefined} />
+                ) : null}
               </>
             ) : (
-              <p className="text-sm text-mute">{personalSheet ? "위 시간표에서 시간을 골라 개인 일정을 넣거나, 이미 넣은 일정을 누르면 여기서 고치기·지우기·이력에 올리기를 할 수 있습니다. " : ""}{selected && !dayBookings.length && !personalSheet ? `${dateLabel(selected)}에는 예약이 없습니다. ` : ""}달력에서 예약이 있는 날짜를 고르거나 처리할 일에서 예약을 누르면 여기서 확정·거절·최종 안내·취소를 할 수 있습니다.</p>
+              <div className="space-y-5">
+                {/* 고른 날짜의 예약 (있을 때만) */}
+                {selected && (dayPersonal.length > 0 || dayBookings.length > 0) && (
+                  <section aria-labelledby="list-day">
+                    <h4 id="list-day" className="mb-2 text-xs font-black text-mute">{dateLabel(selected)} · {[dayPersonal.length && `개인 일정 ${dayPersonal.length}`, dayBookings.length && `예약 ${dayBookings.length}`].filter(Boolean).join(" · ")}</h4>
+                {dayPersonal.length > 0 && (
+                  <div className="mb-2">
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${dateLabel(selected!)} 개인 일정`}>
+                      {dayPersonal.map((e) => {
+                        const on = focusedPersonal?.id === e.id;
+                        return (
+                          <button type="button" key={e.id} onClick={() => setFocus({ kind: "personal", id: e.id })} aria-pressed={on} className={`inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${on ? "border-[#283247] bg-[#283247] text-white" : "border-ink/15 bg-white text-ink hover:border-[#283247]"}`}>
+                            <span className="shrink-0 tabular-nums">{personalTimeLabel(e)}</span>
+                            <span className="truncate">{e.title}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                {dayBookings.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${dateLabel(selected!)} 예약`}>
+                    {dayBookings.map((b) => {
+                      const on = focusedBooking?.id === b.id;
+                      const live = b.status === "requested" || b.status === "confirmed";
+                      return (
+                        <button
+                          type="button"
+                          key={b.id}
+                          onClick={() => pickDayBooking(b)}
+                          aria-pressed={on}
+                          className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${on ? "border-planet-ink bg-planet-ink text-white" : live ? "border-ink/15 bg-white text-ink hover:border-planet-ink" : "border-ink/10 bg-sky-0 text-mute line-through hover:border-ink/30"}`}
+                        >
+                          <span className="tabular-nums">{slotLabel(b.hour).slice(0, 5)}</span>
+                          {b.name}
+                          {b.status === "requested" && <span className={`rounded-full px-1 text-[10px] ${on ? "bg-white/20" : "bg-[#fff5e4] text-[#865510]"}`}>대기</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                  </section>
+                )}
+                <section aria-labelledby="list-todo">
+                  <h4 id="list-todo" className="mb-1 flex items-center gap-1.5 text-sm font-black">
+                    처리할 일
+                    {todoCount > 0 && <span className="rounded-full bg-planet-ink px-1.5 py-0.5 text-[11px] leading-none text-white">{todoCount}</span>}
+                  </h4>
+                  {todoCount > 0 && <p className="mb-2 text-xs font-semibold text-mute">확인 대기 {todo.pending.length} · 역제안 {todo.proposals.length} · 최종 안내 전 {todo.toNotify.length}{followUps.length ? ` · 연락할 고객 ${followUps.length}` : ""}</p>}
+                  <TodoList todo={todo} projects={projects} focusedId={focus?.id} onOpen={openBooking} onOpenProposal={openProposal} followUps={followUps} mentor={mentor} today={today} />
+                </section>
+                <section aria-labelledby="list-upcoming">
+                  <h4 id="list-upcoming" className="mb-2 flex items-center gap-1.5 text-sm font-black">
+                    다가오는 예약
+                    {upcoming.length > 0 && <span className="rounded-full bg-sky-1 px-1.5 py-0.5 text-[11px] leading-none text-planet-ink">{upcoming.length}</span>}
+                  </h4>
+                  {upcoming.length ? (
+                    <ul className="divide-y divide-ink/10 rounded-xl border border-ink/10 bg-white">
+                      {upcoming.map((b) => (
+                        <TodoRow key={b.id} when={whenLabel(b)} org={b.org} name={withSession(b)} tone={lookOf(projects, b.project)} badge="안내 완료" badgeClass="bg-[#e7f6ee] text-[#1d6a45]" onClick={() => openBooking(b)} />
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-mute">안내까지 마친 다가오는 예약이 없습니다.</p>
+                  )}
+                </section>
+                <details open={pastOpen} onToggle={(event) => setPastOpen(event.currentTarget.open)} className="group rounded-xl border border-ink/10 bg-white/70">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-black [&::-webkit-details-marker]:hidden">
+                    <span className="flex items-center gap-1.5">
+                      지난 기록
+                      <span className="text-xs font-semibold text-mute">{monthLabel(month)} {monthPast.length}건</span>
+                    </span>
+                    <span aria-hidden="true" className="text-mute transition-transform group-open:rotate-90">›</span>
+                  </summary>
+                  <div className="border-t border-ink/10 p-3">
+                    <p className="mb-2 text-xs font-semibold text-mute">{pastDay ? `${dateLabel(pastDay)} 기록 ${shownPast.length}건` : "거절·취소된 신청과 지난 예약 · 달력의 지난 날짜를 누르면 그날만 봅니다"}</p>
+                    {pastDay && <button type="button" onClick={() => setPastDay(null)} className="mb-2 text-xs font-bold text-planet-ink hover:text-ink">‹ {monthLabel(month)} 전체 보기</button>}
+                    <PastList past={shownPast} projects={projects} focusedId={focusedBooking?.id} onOpen={openBooking} />
+                  </div>
+                </details>
+              </div>
             )}
-          </div>}
-
-          {tab === "todo" && <div id="panel-todo" role="tabpanel" aria-labelledby="panel-tab-todo" className="bg-white/55 p-3.5 sm:p-4">
-            <p className="mb-3 text-xs font-semibold text-mute">{todoCount ? `확인 대기 ${todo.pending.length} · 역제안 ${todo.proposals.length} · 최종 안내 전 ${todo.toNotify.length}${followUps.length ? ` · 연락할 고객 ${followUps.length}` : ""}` : "모두 처리했습니다"}</p>
-            <TodoList todo={todo} projects={projects} focusedId={focus?.id} onOpen={openBooking} onOpenProposal={openProposal} followUps={followUps} mentor={mentor} today={today} />
-          </div>}
-
-          {tab === "past" && <div id="panel-past" role="tabpanel" aria-labelledby="panel-tab-past" className="bg-white/55 p-3.5 sm:p-4">
-            <p className="mb-3 text-xs font-semibold text-mute">{pastDay ? `${dateLabel(pastDay)} 기록 ${shownPast.length}건` : `${monthLabel(month)} · 거절·취소된 신청과 지난 예약 · 달력의 지난 날짜를 누르면 그날만 봅니다`}</p>
-            {pastDay && <button type="button" onClick={() => setPastDay(null)} className="mb-2 text-xs font-bold text-planet-ink hover:text-ink">‹ {monthLabel(month)} 전체 보기</button>}
-            <PastList past={shownPast} projects={projects} focusedId={focusedBooking?.id} onOpen={openBooking} />
           </div>}
         </section>
       </div>
@@ -801,10 +861,6 @@ function DayOverview({ date, open, busy, busyCount, projects, saving, focusedId,
 type Todo = { pending: Booking[]; proposals: Proposal[]; toNotify: Booking[] };
 
 /** 그날 예약: 진행할 예약(신청·확정)을 먼저, 그 안에서 시간순. 거절·취소는 뒤로 */
-function firstPersonalOn(personal: PersonalEvent[] | null, date: string) {
-  return (personal ?? []).filter((e) => e.date === date).sort(byPersonalTime)[0];
-}
-
 function bookingsOn(bookings: Booking[], date: string) {
   const live = (b: Booking) => (b.status === "requested" || b.status === "confirmed" ? 0 : 1);
   return bookings.filter((b) => b.date === date).sort((a, b) => live(a) - live(b) || a.hour - b.hour);
@@ -813,7 +869,7 @@ function bookingsOn(bookings: Booking[], date: string) {
 const whenLabel = (b: { date: string; hour: number }) => `${dateLabel(b.date)} ${slotLabel(b.hour).slice(0, 5)}`;
 const withSession = (b: Booking) => `${b.name}${b.session_no ? ` · ${b.session_no}회차` : ""}`;
 
-/** 처리할 일: 확인 대기 → 역제안 → 최종 안내 전. 누르면 예약 관리 카드에 열린다 */
+/** 처리할 일: 확인 대기 → 역제안 → 최종 안내 전. 누르면 예약 탭 상세로 열린다 */
 function TodoList({ todo, projects, focusedId, onOpen, onOpenProposal, followUps, mentor, today }: {
   todo: Todo; projects: Project[]; focusedId?: string; onOpen: (booking: Booking) => void; onOpenProposal: (id: string) => void; followUps: FollowUp[]; mentor: string; today: string;
 }) {
@@ -852,7 +908,7 @@ function TodoList({ todo, projects, focusedId, onOpen, onOpenProposal, followUps
   );
 }
 
-/** 지난 기록: 누르면 예약 관리 카드에서 그 기록을 본다 */
+/** 지난 기록: 누르면 예약 탭 상세로 그 기록을 본다 */
 function PastList({ past, projects, focusedId, onOpen }: { past: Booking[]; projects: Project[]; focusedId?: string; onOpen: (booking: Booking) => void }) {
   if (!past.length) return <p className="text-sm text-mute">이 달의 지난 기록이 없습니다.</p>;
   return (
@@ -865,7 +921,7 @@ function PastList({ past, projects, focusedId, onOpen }: { past: Booking[]; proj
 }
 const PAST_LABEL: Record<Booking["status"], string> = { requested: "신청", confirmed: "진행", declined: "거절", cancelled: "취소" };
 
-/** 처리할 일·지난 기록 한 줄: 누르면 예약 관리 카드에 열린다 */
+/** 예약 목록 한 줄: 누르면 그 자리에 상세가 열린다 */
 function TodoRow({ on, when, org, name, tone, badge, badgeClass, onClick }: { on?: boolean; when: string; org: string; name: string; tone: SheetLook; badge: string; badgeClass: string; onClick: () => void }) {
   return (
     <li>
