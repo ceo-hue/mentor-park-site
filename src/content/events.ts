@@ -154,7 +154,7 @@ export const events: MentorEvent[] = [
       { start: "09:30", end: "10:00", title: "참석자 등록", detail: "매니저 안내", stage: "등록" },
       { start: "10:00", end: "10:10", title: "인사말 · 주의사항 전달", stage: "오프닝" },
       { start: "10:10", end: "11:30", title: "2027년 트렌드와 창업상권", stage: "특강", speaker: "park-gitaek" },
-      { start: "11:30", end: "12:00", title: "창업유공자 시상", detail: "센터장 시상", stage: "시상" },
+      { start: "11:30", end: "12:00", title: "창업유공자 시상", detail: "전영상 센터장 시상", stage: "시상" },
       {
         start: "12:00",
         end: "13:00",
