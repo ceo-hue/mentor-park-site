@@ -12,7 +12,7 @@ import { InvitePanel } from "./InvitePanel";
 import type { FormState } from "@/lib/mentoring/form";
 import { MeetingModeCheckboxes, SlotFormatField, SlotPlaceField, slotFormatLabel } from "./MeetingModeCheckboxes";
 import { BookingCard, ProposalCard } from "./BookingActions";
-import { byPersonalTime, personalTimeLabel, type PersonalEvent } from "@/lib/mentoring/personal";
+import { byPersonalTime, kindsOf, personalKindOf, personalTimeLabel, type PersonalEvent } from "@/lib/mentoring/personal";
 import type { ProfileRecord } from "@/lib/mentoring/profileData";
 import { PersonalDayGrid, PersonalEventCard, PersonalStrip, PersonalUpcoming } from "./PersonalSchedule";
 
@@ -541,10 +541,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
               )
             ) : overview ? (
               selected ? (
-                <>
-                <PersonalStrip events={personalByDate.get(selected) ?? []} />
-                <DayOverview date={selected} open={open} busy={busy} busyCount={busyCount} bookings={bookings} projects={projects} saving={saving} focusedId={focusedBooking?.id} onEdit={(changes) => edit(selected, changes)} onOpen={openBooking} />
-                </>
+                <DayOverview date={selected} open={open} busy={busy} busyCount={busyCount} bookings={bookings} personal={personalByDate.get(selected) ?? []} projects={projects} saving={saving} focusedId={focusedBooking?.id ?? (focus?.kind === "personal" ? focus.id : undefined)} onEdit={(changes) => edit(selected, changes)} onOpen={openBooking} onOpenPersonal={(id) => openPersonal(id, selected)} />
               ) : (
                 <Summary today={today} open={open} bookings={bookings} hasRoom={hasRoom} projects={projects} editable={editable} onOpen={openBooking} />
               )
@@ -843,11 +840,14 @@ function hiddenFromRoster(projects: Project[], slot: Avail): string | null {
 }
 
 /** 전체 보기 · 하루: 모든 프로젝트의 시간과 예약. 예약을 누르면 처리 카드가 열리고, 프로젝트 미지정 시간만 여기서 닫을 수 있다 */
-function DayOverview({ date, open, busy, busyCount, bookings, projects, saving, focusedId, onEdit, onOpen }: {
-  date: string; open: Map<string, Avail>; busy: Map<string, Booking>; busyCount: Map<string, number>; bookings: Booking[]; projects: Project[]; saving: boolean; focusedId?: string;
-  onEdit: (changes: SlotEdit[]) => void; onOpen: (booking: Booking) => void;
+/** 프로젝트 색으로 줄을 칠한다: 왼쪽 띠는 진하게, 바탕은 옅게 */
+const toneRow = (tone: SheetTone) => ({ borderLeft: `4px solid ${tone.hex}`, background: `${tone.hex}12` });
+
+function DayOverview({ date, open, busy, busyCount, bookings, personal, projects, saving, focusedId, onEdit, onOpen, onOpenPersonal }: {
+  date: string; open: Map<string, Avail>; busy: Map<string, Booking>; busyCount: Map<string, number>; bookings: Booking[]; personal: PersonalEvent[]; projects: Project[]; saving: boolean; focusedId?: string;
+  onEdit: (changes: SlotEdit[]) => void; onOpen: (booking: Booking) => void; onOpenPersonal: (id: string) => void;
 }) {
-  const rows = SLOT_HOURS.flatMap((hour) => {
+  const slotRows = SLOT_HOURS.flatMap((hour) => {
     const key = availabilityKey(date, hour);
     const slot = open.get(key);
     const booking = busy.get(key);
@@ -860,10 +860,38 @@ function DayOverview({ date, open, busy, busyCount, bookings, projects, saving, 
     }
     return slot || booking ? [{ hour, slot, booking, rowKey: String(hour) }] : [];
   });
+  // 개인 일정도 같은 시간표에 시간순으로 끼워 넣는다 (하루 종일 일정은 맨 위)
+  const minuteOf = (hm: string) => (hm ? Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5)) : -1);
+  const rows = [
+    ...slotRows.map((x) => ({ ...x, at: x.hour * 60 + (x.booking?.minute ?? 0), event: undefined as PersonalEvent | undefined })),
+    ...personal.map((e) => ({ hour: -1, slot: undefined, booking: undefined, rowKey: `p-${e.id}`, at: minuteOf(e.start_time), event: e })),
+  ].sort((a, b) => a.at - b.at || (a.event ? -1 : 0) - (b.event ? -1 : 0));
   if (!rows.length) return <p className="px-4 py-5 text-sm text-mute sm:px-5">이 날은 열린 시간이 없습니다. 시간을 열려면 위에서 프로젝트 시트를 고르세요.</p>;
   return (
     <ul className="divide-y divide-ink/10 bg-white/55">
-      {rows.map(({ hour, slot, booking, rowKey }) => {
+      {rows.map(({ hour, slot, booking, rowKey, event }) => {
+        if (event) {
+          return (
+            <li key={rowKey}>
+              <button type="button" onClick={() => onOpenPersonal(event.id)} aria-current={event.id === focusedId ? "true" : undefined} style={toneRow(PERSONAL_TONE)} className={`flex w-full items-start gap-3 px-4 py-2.5 text-left transition hover:brightness-95 sm:px-5 ${event.id === focusedId ? "ring-2 ring-inset ring-[#283247]/40" : ""}`}>
+                <span className="w-12 shrink-0 pt-0.5 font-mono text-xs font-bold tabular-nums">{event.start_time || "종일"}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${PERSONAL_TONE.soft} ${PERSONAL_TONE.text}`}>
+                      <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${PERSONAL_TONE.solid}`} />
+                      개인 일정
+                    </span>
+                    {kindsOf(event).map(personalKindOf).map((k) => <span key={k.kind} className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${k.tone}`}>{k.label}</span>)}
+                    <span className="text-[11px] font-semibold tabular-nums text-mute">{personalTimeLabel(event)}</span>
+                  </span>
+                  <span className="mt-1 block truncate text-sm font-bold">{event.title}</span>
+                  {event.place && <span className="block truncate text-xs text-mute">{event.place}</span>}
+                </span>
+                <span className="shrink-0 self-center rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-bold text-planet-ink">보기 ›</span>
+              </button>
+            </li>
+          );
+        }
         const look = lookOf(projects, booking?.project ?? slot?.project);
         const unassigned = !look.id;
         const content = (
@@ -877,12 +905,12 @@ function DayOverview({ date, open, busy, busyCount, bookings, projects, saving, 
                 </span>
                 <span className="text-[11px] font-semibold text-mute">{booking?.meeting_mode && slotSeats(slot) === 1 ? (booking.meeting_mode === "remote" ? "비대면" : "대면") : modeName(slot)}</span>
                 {slotSeats(slot) > 1 && (
-                  <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${slotSplit(slot?.split ?? 1) > 1 ? "bg-[#eaf4ff] text-[#1f4f86]" : "bg-[#fff6df] text-[#7a5410]"}`}>
+                  <span className={`rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] font-bold ${look.tone.text}`}>
                     {slotFormatLabel({ capacity: slotCapacity(slot?.capacity ?? 1), split: slotSplit(slot?.split ?? 1) })} · {busyCount.get(availabilityKey(date, hour)) ?? 0}/{slotSeats(slot)}명
                   </span>
                 )}
                 {slotPlace(slot) && (
-                  <span className="max-w-full truncate rounded-full bg-[#e5efff] px-1.5 py-0.5 text-[10px] font-bold text-[#204b83]">대면 · {slotPlace(slot)}</span>
+                  <span className={`max-w-full truncate rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] font-bold ${look.tone.text}`}>대면 · {slotPlace(slot)}</span>
                 )}
               </span>
               {booking ? (
@@ -900,12 +928,12 @@ function DayOverview({ date, open, busy, busyCount, bookings, projects, saving, 
         return (
           <li key={rowKey}>
             {booking ? (
-              <button type="button" onClick={() => onOpen(booking)} aria-current={booking.id === focusedId ? "true" : undefined} className={`flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-sky-0 sm:px-5 ${booking.id === focusedId ? "bg-sky-1" : ""}`}>
+              <button type="button" onClick={() => onOpen(booking)} aria-current={booking.id === focusedId ? "true" : undefined} style={toneRow(look.tone)} className={`flex w-full items-start gap-3 px-4 py-2.5 text-left transition hover:brightness-95 sm:px-5 ${booking.id === focusedId ? "ring-2 ring-inset ring-planet-ink/40" : ""}`}>
                 {content}
                 <span className="shrink-0 self-center rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-bold text-planet-ink">{booking.status === "requested" ? "확인" : !booking.final_notified_at ? "안내" : "관리"} ›</span>
               </button>
             ) : (
-              <div className="flex items-start gap-3 px-4 py-2.5 sm:px-5">
+              <div style={toneRow(look.tone)} className="flex items-start gap-3 px-4 py-2.5 sm:px-5">
                 {content}
                 {unassigned && (
                   <button type="button" disabled={saving} onClick={() => onEdit([{ hour, after: null }])} className="shrink-0 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-bold text-mute hover:border-planet-ink hover:text-planet-ink disabled:opacity-50">닫기</button>
