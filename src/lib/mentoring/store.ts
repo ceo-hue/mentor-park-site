@@ -1,4 +1,4 @@
-import { meetingModesFor, slotCapacity, slotSplit, SLOT_HOURS, todayKST, type Slot, type SlotState } from "./config";
+import { meetingModesFor, slotCapacity, slotPlace, slotSplit, SLOT_HOURS, todayKST, type Slot, type SlotState } from "./config";
 import { type Store, active } from "./stores/shared";
 import { supabaseStore } from "./stores/supabase";
 import { fileStore } from "./stores/file";
@@ -61,6 +61,6 @@ export async function publicSlots(store: Store, mentor: string, project: string 
       const count = t?.count ?? 0;
       // 자리가 남아 있으면 계속 신청 가능
       const state: SlotState = count < capacity ? "open" : t?.waiting && capacity === 1 ? "pending" : "booked";
-      return { date: a.date, hour: a.hour, state, modes: state === "open" ? meetingModesFor(a) : [], capacity, taken: count, split, parts: split > 1 ? (t?.parts ?? []) : [] };
+      return { date: a.date, hour: a.hour, state, modes: state === "open" ? meetingModesFor(a) : [], capacity, taken: count, split, parts: split > 1 ? (t?.parts ?? []) : [], place: slotPlace(a) || null };
     });
 }

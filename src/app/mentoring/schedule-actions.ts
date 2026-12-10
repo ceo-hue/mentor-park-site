@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { pushToMentor } from "@/lib/mentoring/push";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
-import { allowsMeetingMode, dateLabel, slotSplit, splitStarts, isMeetingMode, pickMeetingPlace, sessionModes, sessionPlaces, type MeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, MAX_PROPOSAL_OPTIONS, teamKey, type ProposalOption } from "@/lib/mentoring/config";
+import { allowsMeetingMode, dateLabel, slotPlace, slotSplit, splitStarts, isMeetingMode, pickMeetingPlace, sessionModes, sessionPlaces, type MeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, MAX_PROPOSAL_OPTIONS, teamKey, type ProposalOption } from "@/lib/mentoring/config";
 import { mailDecision, mailNewProposal, mailNewRequest, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
 import { accessKey, checkSchedulePassword, hasScheduleAccess, setScheduleAccessCookie } from "@/lib/mentoring/access";
 import { findMentor } from "@/content/mentors";
@@ -82,7 +82,8 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
     booking = await store.createBooking({
       mentor: mentor.slug, date, hour, ...part, name, org, email, phone, message, meeting_mode: meetingMode,
       project: project?.id ?? null, session_no: sessionNo,
-      meeting_place: meetingMode === "in_person" ? pickMeetingPlace(defaults.place, form.get("meeting_place")) : "",
+      // 멘토가 이 시간에 정한 장소가 있으면 그 장소, 아니면 참가자가 고른 장소
+      meeting_place: meetingMode === "in_person" ? slotPlace(slot) || pickMeetingPlace(defaults.place, form.get("meeting_place")) : "",
       meeting_link: meetingMode === "remote" ? defaults.link : "",
     });
   } catch (e) {
@@ -222,6 +223,7 @@ export async function rosterBook(_prev: RosterState, form: FormData): Promise<Ro
   const mine = bookings.filter((b) => b.project === project.id && teamKey(b.email) === teamKey(person.email) && (b.status === "requested" || b.status === "confirmed"));
   const today = todayKST();
   const parts = new Map<number, { minute?: number; minutes?: number }>();
+  const slotPlaces = new Map<number, string>();
   for (const { plan, date, hour, minute, mode } of picks) {
     if (mine.some((b) => b.session_no === plan.no)) return { error: `${plan.no}회차는 이미 신청되어 있습니다.` };
     if (mine.some((b) => b.date === date && b.hour === hour)) return { error: `${plan.no}회차로 고른 시간은 이미 다른 회차로 신청한 시간입니다.` };
@@ -231,6 +233,7 @@ export async function rosterBook(_prev: RosterState, form: FormData): Promise<Ro
     const part = splitPart(slot, minute);
     if (!part) return { error: `${plan.no}회차 시작 시간을 골라 주세요.` };
     parts.set(plan.no, part);
+    slotPlaces.set(plan.no, slotPlace(slot));
   }
 
   const booked: NonNullable<RosterState["booked"]> = [];
@@ -241,8 +244,8 @@ export async function rosterBook(_prev: RosterState, form: FormData): Promise<Ro
         name: person.name, org: person.company || person.item || project.name, email: person.email, phone: person.phone,
         message: `${project.name} ${plan.no}회차 · ${plan.title}`,
         project: project.id, session_no: plan.no,
-        // 멘토가 이 회차 장소를 정했으면 그 장소, 아니면 참가자가 고른 장소
-        meeting_place: mode === "in_person" ? pickMeetingPlace(defaults.place, sessionPlaces(defaults.place, plan).length === 1 ? sessionPlaces(defaults.place, plan)[0] : form.get(`place_${plan.no}`)) : "",
+        // 멘토가 이 시간에 정한 장소 → 이 회차에 정한 장소 → 참가자가 고른 장소
+        meeting_place: mode === "in_person" ? slotPlaces.get(plan.no) || pickMeetingPlace(defaults.place, sessionPlaces(defaults.place, plan).length === 1 ? sessionPlaces(defaults.place, plan)[0] : form.get(`place_${plan.no}`)) : "",
         meeting_link: mode === "remote" ? defaults.link : "",
       });
       const done = project.instant

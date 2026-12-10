@@ -62,7 +62,13 @@ export function RosterBooking({
   const [modePick, setModePick] = useState<Record<number, MeetingMode>>({});
   // 대면 장소가 여러 곳이면 회차마다 고른 장소
   // 멘토가 회차 장소를 정했으면 그 한 곳만
-  const placesOf = (p: SessionPlan) => sessionPlaces(place, p);
+  const placesOf = (p: SessionPlan) => {
+    // 고른 시간에 멘토가 정한 장소가 있으면 그 장소만
+    const raw = picks[p.no];
+    const picked = raw ? parsePick(raw, slots) : null;
+    const fixed = picked ? slots.find((s) => s.date === picked.date && s.hour === picked.hour)?.place : null;
+    return fixed ? [fixed] : sessionPlaces(place, p);
+  };
   const [placePick, setPlacePick] = useState<Record<number, string>>({});
   const chosenPlace = (p: SessionPlan) => (placePick[p.no] && placesOf(p).includes(placePick[p.no]) ? placePick[p.no] : placesOf(p)[0] ?? "");
   const [day, setDay] = useState<Record<number, string>>({});
@@ -234,6 +240,7 @@ export function RosterBooking({
                                 <span className="block font-mono text-xs font-semibold">{label}</span>
                                 <span className="text-[11px] font-bold">{on ? "선택됨" : can ? "신청 가능" : "마감"}</span>
                                 {seatsLeft(s) && <span className={`ml-1 text-[10px] font-bold ${on ? "text-planet-soft" : "text-planet-ink"}`}>· {seatsLeft(s)}</span>}
+                                {s.place && sessionModes(p).includes("in_person") && <span className={`block truncate text-[10px] font-semibold ${on ? "text-white/80" : "text-[#204b83]"}`}>대면 · {s.place}</span>}
                               </button>
                             );
                           })}

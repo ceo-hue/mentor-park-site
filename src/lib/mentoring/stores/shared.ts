@@ -51,7 +51,8 @@ export const groupProblem = (text: string): GroupSignupProblem | null => {
 
 /** capacity: 동시 신청 인원 (없거나 1이면 1:1) */
 /** split: 1:1 나누기 칸 수 (2~4, 없거나 1이면 나누지 않음). 나누면 capacity는 1 */
-export type Avail = { mentor: string; date: string; hour: number; project?: string | null; capacity?: number | null; split?: number | null } & Partial<Record<MeetingMode, boolean>>;
+/** place: 멘토가 이 시간에 정한 대면 장소 (없으면 회차·참가자 선택을 따른다) */
+export type Avail = { mentor: string; date: string; hour: number; project?: string | null; capacity?: number | null; split?: number | null; place?: string | null } & Partial<Record<MeetingMode, boolean>>;
 
 export type Store = {
   allowMentorLoginAttempt(mentor: string, valid: boolean): Promise<boolean>;

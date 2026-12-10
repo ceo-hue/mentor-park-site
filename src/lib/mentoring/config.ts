@@ -313,7 +313,10 @@ export type Proposal = {
 export type SlotState = "open" | "pending" | "booked";
 /** capacity: 한 시간에 함께 신청할 수 있는 사람 수 (1이면 1:1), taken: 이미 신청한 사람 수 */
 /** capacity: 받을 수 있는 사람 수 (그룹이면 동시 인원, 나누기면 나눈 칸 수). split: 1:1 나누기 칸 수 (1이면 나누지 않음). parts: 이미 잡힌 시작 분 */
-export type Slot = { date: string; hour: number; state: SlotState; modes: MeetingMode[]; capacity: number; taken: number; split: number; parts: number[] };
+export type Slot = { date: string; hour: number; state: SlotState; modes: MeetingMode[]; capacity: number; taken: number; split: number; parts: number[]; place?: string | null };
+
+/** 멘토가 이 시간에 정한 대면 장소 (대면이 열린 칸만). 없으면 빈 문자열 */
+export const slotPlace = (slot?: { in_person?: boolean | null; place?: string | null } | null) => (slot?.in_person && slot.place?.trim() ? slot.place.trim() : "");
 
 /** 1:1 시간 나누기: 한 시간을 2·3·4칸으로 (30분·20분·15분씩) */
 export const SPLIT_CHOICES = [2, 3, 4] as const;

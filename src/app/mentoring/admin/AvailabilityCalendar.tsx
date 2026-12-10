@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import type { FollowUp } from "@/lib/mentoring/contacts";
-import { SLOT_HOURS, dateLabel, hasOneOnOne, meetingModesFor, sessionModeLabel, sessionModes, slotCapacity, slotLabel, slotSplit, bookingStartLabel, type Booking, type MeetingDefaults, type Project, type Proposal, type SessionPlan } from "@/lib/mentoring/config";
+import { SLOT_HOURS, meetingPlaces, slotPlace, dateLabel, hasOneOnOne, meetingModesFor, sessionModeLabel, sessionModes, slotCapacity, slotLabel, slotSplit, bookingStartLabel, type Booking, type MeetingDefaults, type Project, type Proposal, type SessionPlan } from "@/lib/mentoring/config";
 import { availabilityKey, availabilitySettings, slotSeats, sameAvailability, type AvailabilityChange, type AvailabilitySettings } from "@/lib/mentoring/availability";
 import { SCHEDULE_TONE, projectTone, type SheetTone } from "@/lib/mentoring/palette";
 import type { Avail } from "@/lib/mentoring/store";
 import { saveAvailability } from "../booking-actions";
 import { InvitePanel } from "./InvitePanel";
 import type { FormState } from "@/lib/mentoring/form";
-import { MeetingModeCheckboxes, SlotFormatField, slotFormatLabel } from "./MeetingModeCheckboxes";
+import { MeetingModeCheckboxes, SlotFormatField, SlotPlaceField, slotFormatLabel } from "./MeetingModeCheckboxes";
 import { BookingCard, ProposalCard } from "./BookingActions";
 import { byPersonalTime, personalTimeLabel, type PersonalEvent } from "@/lib/mentoring/personal";
 import type { ProfileRecord } from "@/lib/mentoring/profileData";
@@ -551,7 +551,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
             ) : selected ? (
               <>
               <PersonalStrip events={personalByDate.get(selected) ?? []} />
-              <DaySchedule date={selected} open={open} saved={saved} busy={busy} busyCount={busyCount} active={active} projects={projects} saving={saving} onEdit={(changes) => edit(selected, changes)} onOpen={openBooking} />
+              <DaySchedule date={selected} open={open} saved={saved} busy={busy} busyCount={busyCount} active={active} places={meetingPlaces(defaults.place)} projects={projects} saving={saving} onEdit={(changes) => edit(selected, changes)} onOpen={openBooking} />
               </>
             ) : (
               <p className="px-4 py-5 text-sm text-mute sm:px-5">달력에서 날짜를 선택하면 이곳에서 시간을 열고 진행 방식을 지정할 수 있습니다.</p>
@@ -729,9 +729,9 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   );
 }
 
-function DaySchedule({ date, open, saved, busy, busyCount, active, projects, saving, onEdit, onOpen }: {
+function DaySchedule({ date, open, saved, busy, busyCount, active, places, projects, saving, onEdit, onOpen }: {
   date: string; open: Map<string, Avail>; saved: Map<string, Avail>; busy: Map<string, Booking>; busyCount: Map<string, number>;
-  active: SheetLook; projects: Project[]; saving: boolean; onEdit: (changes: SlotEdit[]) => void; onOpen: (booking: Booking) => void;
+  active: SheetLook; places: string[]; projects: Project[]; saving: boolean; onEdit: (changes: SlotEdit[]) => void; onOpen: (booking: Booking) => void;
 }) {
   const keyFor = (hour: number) => availabilityKey(date, hour);
   const editableHours = SLOT_HOURS.filter((hour) => !busy.has(keyFor(hour)));
@@ -789,7 +789,20 @@ function DaySchedule({ date, open, saved, busy, busyCount, active, projects, sav
                     <span className="block text-xs font-bold tabular-nums">{time}</span>
                     <span className="block truncate text-xs font-semibold">{availability ? look.name : "닫힘"}</span>
                   </button>
-                  {availability && <MeetingModeCheckboxes hour={hour} modes={meetingModesFor(availability)} disabled={saving} onChange={(mode, enabled) => onEdit([{ hour, after: { ...availability, [mode]: enabled } }])} />}
+                  {availability && <MeetingModeCheckboxes hour={hour} modes={meetingModesFor(availability)} disabled={saving} onChange={(mode, enabled) => onEdit([{ hour, after: availabilitySettings({ ...availability, [mode]: enabled }) }])} />}
+                  {availability?.in_person && places.length > 0 && (
+                    <SlotPlaceField
+                      hour={hour}
+                      place={availability.place ?? ""}
+                      places={places}
+                      disabled={saving}
+                      onChange={(x) => {
+                        const { place: _p, ...rest } = availability;
+                        void _p;
+                        onEdit([{ hour, after: x ? { ...rest, place: x } : rest }]);
+                      }}
+                    />
+                  )}
                   {availability && (
                     <SlotFormatField
                       hour={hour}
@@ -867,6 +880,9 @@ function DayOverview({ date, open, busy, busyCount, bookings, projects, saving, 
                   <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${slotSplit(slot?.split ?? 1) > 1 ? "bg-[#eaf4ff] text-[#1f4f86]" : "bg-[#fff6df] text-[#7a5410]"}`}>
                     {slotFormatLabel({ capacity: slotCapacity(slot?.capacity ?? 1), split: slotSplit(slot?.split ?? 1) })} · {busyCount.get(availabilityKey(date, hour)) ?? 0}/{slotSeats(slot)}명
                   </span>
+                )}
+                {slotPlace(slot) && (
+                  <span className="max-w-full truncate rounded-full bg-[#e5efff] px-1.5 py-0.5 text-[10px] font-bold text-[#204b83]">대면 · {slotPlace(slot)}</span>
                 )}
               </span>
               {booking ? (

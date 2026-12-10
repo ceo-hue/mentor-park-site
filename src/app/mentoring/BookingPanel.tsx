@@ -254,7 +254,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                   </fieldset>
                 )}
                 <BookingModeField key={`${activeDate}-${activeSlot.hour}-${activeSlot.modes.join("-")}`} modes={activeSlot.modes} />
-                <MeetingInfo modes={activeSlot.modes} place={place} />
+                <MeetingInfo modes={activeSlot.modes} place={activeSlot.place || place} />
                 {sessionNote && <p className="rounded-xl border border-ink/10 bg-white px-3.5 py-2.5 text-sm font-semibold">{sessionNote}</p>}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field name="name" label="이름" required autoComplete="name" maxLength={40} />

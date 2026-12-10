@@ -57,11 +57,14 @@ export function supabaseStore(url: string, key: string): Store {
     },
     async listAvailability(mentor) {
       const list = (cols: string) => req(`/availability?select=mentor,date,hour,in_person,remote,project${cols}${m(mentor)}&order=date.asc,hour.asc`);
-      const missing = (e: unknown) => e instanceof Error && /42703|capacity|split/.test(e.message);
-      try {
-        return await list(",capacity,split");
-      } catch (e) {
-        if (!missing(e)) throw e;
+      const missing = (e: unknown) => e instanceof Error && /42703|capacity|split|place/.test(e.message);
+      for (const cols of [",capacity,split,place", ",capacity,split"]) {
+        try {
+          return await list(cols);
+        } catch (e) {
+          // mentor_slot_place.sql을 실행하기 전: 장소 열이 없으면 시간별 장소 없이 본다
+          if (!missing(e)) throw e;
+        }
       }
       // mentor_slot_split.sql을 실행하기 전: 나누기 열이 없으면 나누지 않은 칸으로 본다
       try {
