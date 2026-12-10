@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import type { FollowUp } from "@/lib/mentoring/contacts";
 import { SLOT_HOURS, dateLabel, hasOneOnOne, meetingModesFor, sessionModeLabel, sessionModes, slotCapacity, slotLabel, type Booking, type MeetingDefaults, type Project, type Proposal, type SessionPlan } from "@/lib/mentoring/config";
 import { availabilityKey, availabilitySettings, sameAvailability, type AvailabilityChange, type AvailabilitySettings } from "@/lib/mentoring/availability";
@@ -485,23 +485,8 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
 
         </div>
 
-        {/* 오른쪽: 위는 고른 프로젝트 요약 (보기 전용), 아래는 탭 카드 */}
+        {/* 오른쪽: 위는 탭 카드, 아래는 고른 프로젝트 요약 (보기 전용, 접었다 폈다) */}
         <div className="grid min-w-0 content-start gap-3">
-        {activeProjectData && (
-          <ProjectSummary
-            project={activeProjectData}
-            plans={plans}
-            look={active}
-            mentor={mentor}
-            bookings={bookings}
-            openSlots={[...open.values()].filter((slot) => slot.project === activeProjectData.id && slot.date >= today && hasRoom(availabilityKey(slot.date, slot.hour))).length}
-            bandNo={band ? band.no : null}
-            onBand={(no) => setBandPick({ sheet, no: no === bandNo ? null : no })}
-            kit={inviteKits[activeProjectData.id]}
-            mentorEmail={mentorEmail}
-            mailReady={mailReady}
-          />
-        )}
         {/* 탭으로 한 번에 하나만 (세로 자리를 아끼고 달력을 넓게) */}
         <section
           ref={panel}
@@ -723,6 +708,21 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
             )}
           </div>}
         </section>
+        {activeProjectData && (
+          <ProjectSummary
+            project={activeProjectData}
+            plans={plans}
+            look={active}
+            mentor={mentor}
+            bookings={bookings}
+            openSlots={[...open.values()].filter((slot) => slot.project === activeProjectData.id && slot.date >= today && hasRoom(availabilityKey(slot.date, slot.hour))).length}
+            bandNo={band ? band.no : null}
+            onBand={(no) => setBandPick({ sheet, no: no === bandNo ? null : no })}
+            kit={inviteKits[activeProjectData.id]}
+            mentorEmail={mentorEmail}
+            mailReady={mailReady}
+          />
+        )}
         </div>
       </div>
     </section>
@@ -982,13 +982,27 @@ function plansOf(project: Project): SessionPlan[] {
 }
 const shortDate = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8))}`;
 
-/** 일정 탭 오른쪽 위: 고른 프로젝트 요약. 보기 전용이고, 고치는 곳은 프로젝트 탭 하나뿐이다 */
+const SUMMARY_FOLD_KEY = "mentoring:project-summary-folded";
+const noSubscribe = () => () => {};
+
+/** 일정 탭 오른쪽 아래: 고른 프로젝트 요약. 보기 전용이고, 고치는 곳은 프로젝트 탭 하나뿐이다 */
 function ProjectSummary({ project, plans, look, mentor, bookings, openSlots, bandNo, onBand, kit, mentorEmail, mailReady }: {
   project: Project; plans: SessionPlan[]; look: SheetLook; mentor: string; bookings: Booking[]; openSlots: number; bandNo: number | null; onBand: (no: number) => void;
   kit?: InviteKit; mentorEmail: string; mailReady: boolean;
 }) {
   // 안내 메일을 펼친 회차 (1회차는 처음 안내)
   const [mailNo, setMailNo] = useState<number | null>(null);
+  // 접기·펴기: 이 기기에 기억해 둔다
+  const storedFold = useSyncExternalStore(noSubscribe, () => localStorage.getItem(SUMMARY_FOLD_KEY) === "1", () => false);
+  const [foldPick, setFoldPick] = useState<boolean | null>(null);
+  const folded = foldPick ?? storedFold;
+  const toggleFold = () => {
+    const next = !folded;
+    setFoldPick(next);
+    try {
+      localStorage.setItem(SUMMARY_FOLD_KEY, next ? "1" : "0");
+    } catch {}
+  };
   const teams = project.roster?.length ?? 0;
   const live = bookings.filter((b) => b.project === project.id && (b.status === "requested" || b.status === "confirmed"));
   // 명단이 있으면 명단에 있는 팀만 센다 (분모와 같은 기준)
@@ -998,23 +1012,25 @@ function ProjectSummary({ project, plans, look, mentor, bookings, openSlots, ban
   const sheet = `/mentoring/mentors/${mentor}?sheet=p-${project.id}`;
   return (
     <section aria-labelledby="project-summary-heading" className={`min-w-0 overflow-hidden rounded-3xl border border-ink/10 border-t-4 bg-white ${look.tone.line}`}>
-      <div className="flex flex-wrap items-start justify-between gap-2 px-4 pt-3.5 sm:px-5">
-        <div className="min-w-0">
+      <div className={`flex flex-wrap items-start justify-between gap-2 px-4 pt-3.5 sm:px-5 ${folded ? "pb-3.5" : ""}`}>
+        <button type="button" onClick={toggleFold} aria-expanded={!folded} aria-controls="project-summary-body" className="min-w-0 flex-1 text-left">
           <h3 id="project-summary-heading" className="flex items-center gap-1.5 text-base font-black">
             <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${look.tone.solid}`} />
             <span className="truncate">{project.name}</span>
+            <span aria-hidden="true" className={`ml-0.5 shrink-0 text-sm text-mute transition-transform ${folded ? "" : "rotate-90"}`}>›</span>
+            <span className="sr-only">{folded ? "펼치기" : "접기"}</span>
           </h3>
-          <p className="mt-0.5 text-xs font-semibold text-mute">
+          <span className="mt-0.5 block text-xs font-semibold text-mute">
             {[plans.length && `팀당 ${plans.length}회차`, teams ? `참가 ${teams}팀` : "참가자 없음", `열린 시간 ${openSlots}개`].filter(Boolean).join(" · ")}
-          </p>
-        </div>
+          </span>
+        </button>
         <div className="flex shrink-0 gap-1.5">
           <a href={sheet} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-3 text-xs font-bold text-ink hover:border-planet-ink">시트 ↗</a>
           <Link href={settings} className="inline-flex min-h-9 items-center rounded-full bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110">설정 ›</Link>
         </div>
       </div>
-      {plans.length > 0 ? (
-        <>
+      {folded ? null : plans.length > 0 ? (
+        <div id="project-summary-body">
           <ul className="mt-3 divide-y divide-ink/10 border-t border-ink/10" aria-label="회차별 진행">
             {plans.map((x) => {
               const done = bookedIn(x.no);
@@ -1077,9 +1093,9 @@ function ProjectSummary({ project, plans, look, mentor, bookings, openSlots, ban
             </div>
           )}
           <p className="border-t border-ink/10 px-4 py-2 text-[11px] font-semibold text-mute sm:px-5">회차를 누르면 달력에 그 기간이 칠해집니다 · 숫자는 신청·확정한 팀{kit ? " · ✉ 메일로 그 회차 안내를 보냅니다" : ""}</p>
-        </>
+        </div>
       ) : (
-        <p className="mt-2 px-4 pb-3.5 text-xs font-semibold text-mute sm:px-5">그룹 멘토링 프로젝트입니다. 그룹 편성은 프로젝트 탭에서 합니다.</p>
+        <p id="project-summary-body" className="mt-2 px-4 pb-3.5 text-xs font-semibold text-mute sm:px-5">그룹 멘토링 프로젝트입니다. 그룹 편성은 프로젝트 탭에서 합니다.</p>
       )}
     </section>
   );
