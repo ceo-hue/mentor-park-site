@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { FollowUp } from "@/lib/mentoring/contacts";
-import { SLOT_HOURS, dateLabel, meetingModesFor, sessionModes, slotCapacity, slotLabel, type Booking, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
+import { SLOT_HOURS, dateLabel, hasOneOnOne, meetingModesFor, sessionModeLabel, sessionModes, slotCapacity, slotLabel, type Booking, type MeetingDefaults, type Project, type Proposal, type SessionPlan } from "@/lib/mentoring/config";
 import { availabilityKey, availabilitySettings, sameAvailability, type AvailabilityChange, type AvailabilitySettings } from "@/lib/mentoring/availability";
 import { SCHEDULE_TONE, projectTone, type SheetTone } from "@/lib/mentoring/palette";
 import type { Avail } from "@/lib/mentoring/store";
@@ -91,6 +91,8 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   const [pastOpen, setPastOpen] = useState(false);
   // 처음에는 전체 보기. 주소에 프로젝트가 있으면 그 시트로 편성한다
   const [sheet, setSheet] = useState(() => (activeProject && (activeProject === PERSONAL_ID || editable.some((x) => x.id === activeProject)) ? activeProject : ""));
+  // 달력에 기간을 칠할 회차 (프로젝트를 바꾸면 그 프로젝트의 기본 회차로 돌아간다)
+  const [bandPick, setBandPick] = useState<{ sheet: string; no: number | null } | null>(null);
   const [draft, setDraft] = useState(() => new Map<string, AvailabilityChange>());
   const [result, setResult] = useState<FormState>({});
   const [saving, startSaving] = useTransition();
@@ -101,6 +103,14 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   const overview = !sheet;
   const personalSheet = sheet === PERSONAL_ID;
   const active = overview ? OVERVIEW : personalSheet ? PERSONAL : lookOf(editable, sheet);
+  const activeProjectData = !overview && !personalSheet ? editable.find((x) => x.id === sheet) : undefined;
+  const plans = activeProjectData ? plansOf(activeProjectData) : [];
+  // 기본: 오늘이 든 회차, 없으면 다음에 올 회차
+  const defaultBand = plans.find((x) => x.from && x.until && x.from <= today && today <= x.until)?.no
+    ?? plans.filter((x) => x.from && x.from > today).sort((a, b) => a.from!.localeCompare(b.from!))[0]?.no ?? null;
+  const bandNo = bandPick?.sheet === sheet ? bandPick.no : defaultBand;
+  const band = plans.find((x) => x.no === bandNo && x.from && x.until);
+  const inBand = (date: string) => Boolean(band && band.from! <= date && date <= band.until!);
   // 날짜별 개인 일정 (시간순)
   const personalByDate = new Map<string, PersonalEvent[]>();
   for (const e of [...(personal ?? [])].sort(byPersonalTime)) personalByDate.set(e.date, [...(personalByDate.get(e.date) ?? []), e]);
@@ -424,6 +434,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                 ? "holo relative isolate overflow-hidden border-ink/10 text-ink"
                 : isSelected ? "border-planet-ink bg-sky-1 text-planet-ink"
                   : isPast ? "border-transparent bg-sky-0/55 text-mute hover:border-ink/20 hover:bg-sky-0"
+                    : inBand(date) ? `${active.tone.ring} ${active.tone.soft} text-ink hover:brightness-95`
                     : "border-ink/10 bg-white text-ink hover:border-planet-ink hover:bg-sky-0";
               return (
                 <button
@@ -434,7 +445,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                   aria-current={isToday ? "date" : undefined}
                   aria-expanded={isSelected}
                   aria-controls="availability-times"
-                  aria-label={`${dateLabel(date)}${isToday ? " 오늘" : ""} ${label}, ${edited ? `편성 ${count}개, 저장 전` : `예약 가능 ${count}개`}${booked ? `, 예약 ${booked}건` : ""}${mine.length ? `, 개인 일정 ${mine.length}개` : ""}`}
+                  aria-label={`${dateLabel(date)}${isToday ? " 오늘" : ""}${inBand(date) ? ` ${band!.no}회차 기간` : ""} ${label}, ${edited ? `편성 ${count}개, 저장 전` : `예약 가능 ${count}개`}${booked ? `, 예약 ${booked}건` : ""}${mine.length ? `, 개인 일정 ${mine.length}개` : ""}`}
                   className={`flex min-h-12 min-w-0 flex-col justify-between rounded-lg border p-1 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-planet-ink sm:min-h-16 sm:rounded-xl sm:p-2 ${appearance} ${isToday && isSelected ? "ring-2 ring-planet-ink ring-offset-2" : ""}`}
                 >
                   {isToday && <span aria-hidden="true" className="dots pointer-events-none absolute inset-0 -z-10 opacity-40" />}
@@ -467,7 +478,21 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
 
         </div>
 
-        {/* 오른쪽 카드: 탭으로 한 번에 하나만 (세로 자리를 아끼고 달력을 넓게) */}
+        {/* 오른쪽: 위는 고른 프로젝트 요약 (보기 전용), 아래는 탭 카드 */}
+        <div className="grid min-w-0 content-start gap-3">
+        {activeProjectData && (
+          <ProjectSummary
+            project={activeProjectData}
+            plans={plans}
+            look={active}
+            mentor={mentor}
+            bookings={bookings}
+            openSlots={[...open.values()].filter((slot) => slot.project === activeProjectData.id && slot.date >= today && hasRoom(availabilityKey(slot.date, slot.hour))).length}
+            bandNo={band ? band.no : null}
+            onBand={(no) => setBandPick({ sheet, no: no === bandNo ? null : no })}
+          />
+        )}
+        {/* 탭으로 한 번에 하나만 (세로 자리를 아끼고 달력을 넓게) */}
         <section
           ref={panel}
           aria-label="일정 내용"
@@ -688,6 +713,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
             )}
           </div>}
         </section>
+        </div>
       </div>
     </section>
   );
@@ -935,6 +961,82 @@ function TodoRow({ on, when, org, name, tone, badge, badgeClass, onClick }: { on
         <span aria-hidden="true" className="shrink-0 text-mute">›</span>
       </button>
     </li>
+  );
+}
+
+/** 회차 계획: 저장된 계획이 없거나 모자라면 회차 번호만 채운다 */
+function plansOf(project: Project): SessionPlan[] {
+  if (!hasOneOnOne(project)) return [];
+  const saved = new Map((project.plan ?? []).map((x) => [x.no, x]));
+  return Array.from({ length: Math.max(project.sessions, 0) }, (_, i) => saved.get(i + 1) ?? { no: i + 1, title: "", mode: "in_person" as const });
+}
+const shortDate = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8))}`;
+
+/** 일정 탭 오른쪽 위: 고른 프로젝트 요약. 보기 전용이고, 고치는 곳은 프로젝트 탭 하나뿐이다 */
+function ProjectSummary({ project, plans, look, mentor, bookings, openSlots, bandNo, onBand }: {
+  project: Project; plans: SessionPlan[]; look: SheetLook; mentor: string; bookings: Booking[]; openSlots: number; bandNo: number | null; onBand: (no: number) => void;
+}) {
+  const teams = project.roster?.length ?? 0;
+  const live = bookings.filter((b) => b.project === project.id && (b.status === "requested" || b.status === "confirmed"));
+  // 명단이 있으면 명단에 있는 팀만 센다 (분모와 같은 기준)
+  const members = new Set((project.roster ?? []).map((m) => m.email.toLowerCase()));
+  const bookedIn = (no: number) => new Set(live.filter((b) => b.session_no === no && (!members.size || members.has(b.email.toLowerCase()))).map((b) => b.email.toLowerCase())).size;
+  const settings = `/mentoring/admin?mentor=${encodeURIComponent(mentor)}&tab=projects&proj=${encodeURIComponent(project.id)}#project-${project.id}`;
+  const sheet = `/mentoring/mentors/${mentor}?sheet=p-${project.id}`;
+  return (
+    <section aria-labelledby="project-summary-heading" className={`min-w-0 overflow-hidden rounded-3xl border border-ink/10 border-t-4 bg-white ${look.tone.line}`}>
+      <div className="flex flex-wrap items-start justify-between gap-2 px-4 pt-3.5 sm:px-5">
+        <div className="min-w-0">
+          <h3 id="project-summary-heading" className="flex items-center gap-1.5 text-base font-black">
+            <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${look.tone.solid}`} />
+            <span className="truncate">{project.name}</span>
+          </h3>
+          <p className="mt-0.5 text-xs font-semibold text-mute">
+            {[plans.length && `팀당 ${plans.length}회차`, teams ? `참가 ${teams}팀` : "참가자 없음", `열린 시간 ${openSlots}개`].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+        <div className="flex shrink-0 gap-1.5">
+          <a href={sheet} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-3 text-xs font-bold text-ink hover:border-planet-ink">시트 ↗</a>
+          <Link href={settings} className="inline-flex min-h-9 items-center rounded-full bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110">설정 ›</Link>
+        </div>
+      </div>
+      {plans.length > 0 ? (
+        <>
+          <ul className="mt-3 divide-y divide-ink/10 border-t border-ink/10" aria-label="회차별 진행">
+            {plans.map((x) => {
+              const done = bookedIn(x.no);
+              const on = x.no === bandNo;
+              const dated = Boolean(x.from && x.until);
+              const percent = teams ? Math.min(100, Math.round((done / teams) * 100)) : 0;
+              return (
+                <li key={x.no}>
+                  <button
+                    type="button"
+                    disabled={!dated}
+                    onClick={() => onBand(x.no)}
+                    aria-pressed={dated ? on : undefined}
+                    className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 px-4 py-2 text-left sm:px-5 ${on ? look.tone.soft : dated ? "hover:bg-sky-0" : ""}`}
+                  >
+                    <span className={`grid size-7 place-items-center rounded-full text-xs font-black ${on ? `${look.tone.solid} text-white` : "bg-sky-0 text-ink"}`}>{x.no}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-bold">{x.title || `${x.no}회차`}</span>
+                      <span className="block text-xs font-semibold text-mute">{sessionModeLabel(x)}{dated ? ` · ${shortDate(x.from!)}–${shortDate(x.until!)}` : " · 기간 미정"}</span>
+                    </span>
+                    <span className="w-16 text-right">
+                      <span className="block text-xs font-black tabular-nums">{teams ? `${done}/${teams}` : `${done}팀`}</span>
+                      {teams > 0 && <span aria-hidden="true" className="mt-1 block h-1 overflow-hidden rounded-full bg-sky-1"><span className={`block h-full ${look.tone.solid}`} style={{ width: `${percent}%` }} /></span>}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="border-t border-ink/10 px-4 py-2 text-[11px] font-semibold text-mute sm:px-5">회차를 누르면 달력에 그 기간이 칠해집니다 · 숫자는 신청·확정한 팀</p>
+        </>
+      ) : (
+        <p className="mt-2 px-4 pb-3.5 text-xs font-semibold text-mute sm:px-5">그룹 멘토링 프로젝트입니다. 그룹 편성은 프로젝트 탭에서 합니다.</p>
+      )}
+    </section>
   );
 }
 

@@ -22,9 +22,9 @@ import { RecordButton } from "./RecordButton";
 type Records = { mentoring: ProfileRecord[]; lecture: ProfileRecord[] };
 
 /** 프로젝트별 팀 진행 현황: 팀마다 회차를 칸으로 보여 주고, 멘토가 진행 완료를 체크한다 */
-export function ProjectsPanel({ mentor, mentorName, projects, bookings, groupSignups, records }: { mentor: string; mentorName: string; projects: Project[]; bookings: Booking[]; groupSignups: GroupSignup[]; records: Records }) {
+export function ProjectsPanel({ mentor, mentorName, projects, bookings, groupSignups, records, openProject }: { mentor: string; mentorName: string; projects: Project[]; bookings: Booking[]; groupSignups: GroupSignup[]; records: Records; /** 일정 탭 '설정 ›'에서 온 프로젝트: 펼친 채로 연다 */ openProject?: string }) {
   const card = (x: Project) => (
-    <ProjectCard key={x.id} project={x} mentorName={mentorName} records={records} bookings={bookings.filter((b) => b.project === x.id)} signups={groupSignups.filter((s) => s.project === x.id && s.status === "confirmed")} />
+    <ProjectCard key={x.id} open={x.id === openProject} project={x} mentorName={mentorName} records={records} bookings={bookings.filter((b) => b.project === x.id)} signups={groupSignups.filter((s) => s.project === x.id && s.status === "confirmed")} />
   );
   // 진행 중은 만든 순서대로 위에, 종료된 프로젝트는 최근에 끝난 것부터 아래에 따로
   const active = projects.filter((x) => x.status !== "completed");
@@ -53,7 +53,7 @@ export function ProjectsPanel({ mentor, mentorName, projects, bookings, groupSig
   );
 }
 
-function ProjectCard({ project, mentorName, records, bookings, signups }: { project: Project; mentorName: string; records: Records; bookings: Booking[]; signups: GroupSignup[] }) {
+function ProjectCard({ open, project, mentorName, records, bookings, signups }: { open?: boolean; project: Project; mentorName: string; records: Records; bookings: Booking[]; signups: GroupSignup[] }) {
   const tone = projectTone(project.color);
   const done = project.status === "completed";
   const participants = projectParticipants(project, bookings);
@@ -96,7 +96,7 @@ function ProjectCard({ project, mentorName, records, bookings, signups }: { proj
   const recordDraft = { date: recordMonth(startedOn), org: managers.find((m) => m.org)?.org ?? "", program: project.name, role: "멘토" };
 
   return (
-    <details className={`motion-surface group/project overflow-hidden border-t-4 ${tone.line}`}>
+    <details id={`project-${project.id}`} open={open} className={`motion-surface group/project scroll-mt-24 overflow-hidden border-t-4 ${tone.line}`}>
       <summary className="flex list-none cursor-pointer flex-wrap items-center justify-between gap-3 p-4 hover:bg-sky-0 sm:px-5 [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           <span className={`max-w-full rounded-full ${tone.solid} px-3 py-1 text-sm font-black wrap-anywhere text-white`}>{project.name}</span>
