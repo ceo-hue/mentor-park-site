@@ -155,7 +155,14 @@ export const events: MentorEvent[] = [
       { start: "10:00", end: "10:10", title: "인사말 · 주의사항 전달", stage: "오프닝" },
       { start: "10:10", end: "11:30", title: "2027년 트렌드와 창업상권", stage: "특강", speaker: "park-gitaek" },
       { start: "11:30", end: "12:00", title: "창업유공자 시상", detail: "센터장 시상", stage: "시상" },
-      { start: "12:00", end: "13:00", title: "점심 · 네트워킹", detail: "다 같이", stage: "네트워킹" },
+      {
+        start: "12:00",
+        end: "13:00",
+        title: "점심 · 네트워킹",
+        detail: "다 같이",
+        stage: "네트워킹",
+        place: { name: "라스텔라", kind: "아일랜드캐슬 2F", directions: "루비B에서 이동" },
+      },
       { start: "13:00", end: "13:30", title: "이동 · 해산", detail: "개별 이동", stage: "마무리", wrap: true },
     ],
     wrapUp: {
