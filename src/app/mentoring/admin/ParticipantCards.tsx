@@ -24,11 +24,21 @@ const outline = "inline-flex min-h-10 items-center justify-center rounded-xl bor
 const primary = "inline-flex min-h-10 items-center justify-center rounded-xl bg-planet-ink px-3.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60";
 const field = "mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-base font-normal outline-none focus:border-planet-ink";
 
+/**
+ * 회차 상태 칸. 색만이 아니라 모양으로도 단계가 읽힌다:
+ * 미신청 = 흰 바탕 파란 테두리(빈 자리) → 대기 = 주황 점선 → 확정 = 초록 채움 → 완료 = 홀로그램 바탕 + ✓
+ */
 function sessionStatus(booking?: Participant["rounds"][number]) {
-  if (!booking) return { label: "미신청", tone: "bg-sky-0 text-mute" };
-  if (booking.session_done) return { label: "완료", tone: "bg-[#e7f6ee] text-[#1d6a45]" };
-  if (booking.status === "confirmed") return { label: "확정", tone: "bg-sky-1 text-planet-ink" };
-  return { label: "대기", tone: "bg-[#fff3de] text-[#855919]" };
+  if (!booking) return { label: "미신청", tone: "border-planet/45 bg-white text-planet-ink", group: "text-[#5b3fb5]" };
+  if (booking.session_done) return { label: "✓ 완료", tone: "holo border-white text-planet-ink shadow-sm", group: "text-[#5b3fb5]" };
+  if (booking.status === "confirmed") return { label: "확정", tone: "border-[#1f8a5b] bg-[#1f8a5b] text-white", group: "text-white/85" };
+  return { label: "대기", tone: "border-dashed border-[#d99a2b] bg-[#fff6e5] text-[#8a5a12]", group: "text-[#5b3fb5]" };
+}
+
+/** 다음 일정까지 남은 날: D-DAY, D-3 */
+function dday(date: string, today: string) {
+  const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+  return days <= 0 ? "D-DAY" : `D-${days}`;
 }
 
 /**
@@ -77,10 +87,14 @@ export function ParticipantCards({ project, participants, today, mailReady, show
               const number = i + start;
               const round = rounds.get(number);
               const status = sessionStatus(round);
-              return <span key={number} className={`flex min-w-0 flex-col items-center rounded-md px-0.5 py-1 text-[10px] font-bold leading-tight ${status.tone}`}><span>{number}회</span>{round?.group && <span className="max-w-full truncate text-[#5b3fb5]" title={round.group}>{round.group}</span>}<span>{status.label}</span></span>;
+              return <span key={number} className={`flex min-w-0 flex-col items-center rounded-lg border-[1.5px] px-0.5 py-1 text-[10px] font-bold leading-tight ${status.tone}`}><span className="font-black">{number}회</span>{round?.group && <span className={`max-w-full truncate ${status.group}`} title={round.group}>{round.group}</span>}<span>{status.label}</span></span>;
             })}
           </span>}
-          {showRounds && next && <span className="mt-auto text-[11px] text-mute">다음 {dateLabel(next.date)} {slotLabel(next.hour).slice(0, 5)}</span>}
+          {showRounds && next && <span className={`mt-auto flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-bold ${next.date === today ? "bg-planet-ink text-white" : "bg-sky-1 text-planet-ink"}`}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M16 3v4M8 3v4M4 11h16" /></svg>
+            <span className="min-w-0 flex-1 truncate" title={`${next.session_no}회 · ${dateLabel(next.date)} ${slotLabel(next.hour).slice(0, 5)}`}>{dateLabel(next.date).replace(/(\d+)월 (\d+)일 \((.)\)/, "$1/$2($3)")} {slotLabel(next.hour).slice(0, 5)} · {next.session_no}회</span>
+            <span className={`shrink-0 rounded-full px-1.5 text-[10px] font-black tabular-nums ${next.date === today ? "bg-white text-planet-ink" : "bg-planet-ink text-white"}`}>{dday(next.date, today)}</span>
+          </span>}
         </button>
       </li>;
   };
@@ -345,7 +359,7 @@ function SessionRow({ no, booking, kind }: { no: number; booking?: Participant["
     <div className="min-w-0"><strong className="text-sm">{no}회차</strong>{booking?.group ? <p className="text-xs text-mute">그룹 {booking.group}{booking.date ? ` · ${dateLabel(booking.date)}${booking.hour >= 0 ? ` ${slotLabel(booking.hour).slice(0, 5)}` : "까지"}` : ""}</p> : booking && <p className="text-xs text-mute">{dateLabel(booking.date)} · {bookingTimeLabel(booking)}</p>}</div>
     <div className="flex flex-wrap items-center gap-2">
       {kind && <span className="rounded-md bg-[#efe9ff] px-2 py-1 text-xs font-bold text-[#5b3fb5]">그룹 · {kind}</span>}
-      <span className={`min-w-14 rounded-md px-2 py-1 text-center text-xs font-bold ${status.tone}`}>{booking?.status === "requested" ? "확인 대기" : status.label}</span>
+      <span className={`min-w-16 rounded-lg border-[1.5px] px-2 py-1 text-center text-xs font-bold ${status.tone}`}>{booking?.status === "requested" ? "확인 대기" : status.label}</span>
       {/* 그룹 회차는 날짜가 지나면 완료로 센다 (따로 체크하지 않는다) */}
       {booking?.status === "confirmed" && !booking.group && <PendingButton
         action={async (form) => { setDone(!done); await markSession(form); }}
