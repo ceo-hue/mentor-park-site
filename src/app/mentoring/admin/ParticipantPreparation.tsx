@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { canPreviewMaterial, MAX_PARTICIPANT_FILE_BYTES, MAX_PARTICIPANT_FILES_AT_ONCE, PARTICIPANT_FILE_ACCEPT, type ParticipantMaterial } from "@/lib/mentoring/participants";
-import { saveParticipantNote, updateParticipantVisibility } from "./participant-actions";
+import { saveParticipantNote, removeParticipantMaterial, updateParticipantVisibility } from "./participant-actions";
 import { CameraButton } from "./CameraButton";
 import { DOCUMENT_KINDS, fileSize, kindOf, MAX_INVITE_DOCUMENTS, type MentorDocument } from "@/lib/mentoring/documents";
 
@@ -111,6 +111,20 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
     });
   }
 
+  function removeFile(file: ParticipantMaterial) {
+    if (!window.confirm(`'${file.name}' 자료를 지울까요?\n멘티 자료 화면과 담당자 보고에서도 사라지며, 되돌릴 수 없습니다.`)) return;
+    setFileNotice({});
+    startFile(async () => {
+      try {
+        const result = await removeParticipantMaterial(project, email, file.id);
+        if (!result.ok) return setFileNotice({ error: result.error });
+        setFiles((current) => current.filter((entry) => entry.id !== file.id));
+        setPreview((current) => (current?.id === file.id ? null : current));
+        setFileNotice({ text: `'${file.name}' 자료를 지웠습니다.` });
+      } catch { setFileNotice({ error: "자료를 지우지 못했습니다." }); }
+    });
+  }
+
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(new URL(sharePath, window.location.origin).href);
@@ -169,6 +183,7 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
               <select aria-label={`${file.name} 공유 범위`} value={file.shared ? "shared" : "private"} disabled={fileBusy} onChange={(event) => changeVisibility(file, event.target.value === "shared")} className="min-h-9 rounded-lg border border-ink/15 bg-sky-0 px-1.5 text-xs font-semibold text-planet-ink"><option value="private">멘토만 보기</option><option value="shared">해당 멘티와 공유</option></select>
               {canPreviewMaterial(file.mime) && <button type="button" className={secondary} onClick={() => setPreview(file)}>미리 보기</button>}
               <a className={secondary} href={`${path}/${file.id}?download=1`}>다운로드</a>
+              <button type="button" disabled={fileBusy} onClick={() => removeFile(file)} className="ml-auto inline-flex min-h-9 items-center rounded-lg px-2.5 text-xs font-bold text-[#9a3030] hover:bg-[#fdecec] disabled:opacity-60">지우기</button>
             </div>
           </li>)}
         </ul> : <p className="mt-2 text-sm text-mute">첨부한 자료가 없습니다.</p>}

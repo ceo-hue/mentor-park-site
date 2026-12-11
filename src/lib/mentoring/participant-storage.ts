@@ -117,6 +117,18 @@ export async function setMaterialVisibility(project: string, email: string, id: 
   return true;
 }
 
+/** 참가자 자료 하나를 지운다 (파일과 기록 모두, 되돌릴 수 없음). 그 참가자의 자료일 때만 */
+export async function deleteParticipantMaterial(project: string, email: string, id: string) {
+  const req = supabase();
+  if (req) return Boolean((await req(`mentor_participant_materials?${materialFilter(project, id)}&participant_key=eq.${hash(email)}&select=id`, { method: "DELETE", headers: { Prefer: "return=representation" } }))?.length);
+  const folder = materialsFolder(project);
+  const record = await localMaterial(folder, id);
+  if (!record || record.participant_key !== hash(email)) return false;
+  await fs.rm(materialMeta(folder, id), { force: true });
+  await fs.rm(materialBytes(folder, id), { force: true });
+  return true;
+}
+
 /** 참가자를 가리키는 키 (이메일의 해시) */
 export const participantKey = (email: string) => hash(email.trim().toLowerCase());
 

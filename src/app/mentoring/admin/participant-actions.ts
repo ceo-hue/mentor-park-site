@@ -2,7 +2,7 @@
 
 import { siteUrl } from "@/lib/mentoring/site";
 import { managedParticipant, isMaterialId, participantSharePath } from "@/lib/mentoring/participant-access";
-import { listParticipantMaterials, readParticipantNote, setMaterialVisibility, writeParticipantNote } from "@/lib/mentoring/participant-storage";
+import { deleteParticipantMaterial, listParticipantMaterials, readParticipantNote, setMaterialVisibility, writeParticipantNote } from "@/lib/mentoring/participant-storage";
 import { mailEnabled, mailParticipant, maybeSchedule } from "@/lib/mentoring/mail";
 import { parseSendAt, whenLabel } from "@/lib/mentoring/mailQueue";
 import { revalidatePath } from "next/cache";
@@ -41,6 +41,17 @@ export async function updateParticipantVisibility(project: string, email: string
     const updated = await setMaterialVisibility(project, context.participant.email, file, shared);
     return updated ? { ok: true } : { error: "자료를 찾을 수 없습니다." };
   } catch { return { error: "공유 범위를 변경하지 못했습니다." }; }
+}
+
+/** 참가자 자료 지우기: 파일과 기록을 함께 지운다 (멘티 자료 화면·담당자 보고에서도 사라짐) */
+export async function removeParticipantMaterial(project: string, email: string, file: string): Promise<Result> {
+  if (!isMaterialId(file)) return { error: "자료를 다시 확인해 주세요." };
+  try {
+    const context = await managedParticipant(project, email);
+    if (!context) return { error: accessError };
+    const removed = await deleteParticipantMaterial(project, context.participant.email, file);
+    return removed ? { ok: true } : { error: "자료를 찾을 수 없습니다. 이미 지워졌을 수 있습니다." };
+  } catch { return { error: "자료를 지우지 못했습니다. 잠시 후 다시 시도해 주세요." }; }
 }
 
 export async function sendParticipantNotice(id: string, email: string, subject: string, message: string, includeMaterials: boolean, sendAt?: string): Promise<Result> {
