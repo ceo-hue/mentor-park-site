@@ -6,8 +6,8 @@ import { saveParticipantNote, removeParticipantMaterial, updateParticipantVisibi
 import { CameraButton } from "./CameraButton";
 import { DOCUMENT_KINDS, fileSize, kindOf, MAX_INVITE_DOCUMENTS, type MentorDocument } from "@/lib/mentoring/documents";
 
-const secondary = "inline-flex min-h-9 items-center rounded-lg border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink disabled:opacity-60";
-const primary = "inline-flex min-h-9 items-center rounded-lg bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60";
+const secondary = "inline-flex min-h-10 items-center justify-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink disabled:opacity-60";
+const primary = "inline-flex min-h-10 items-center justify-center rounded-xl bg-planet-ink px-3.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60";
 const input = "mt-1 w-full min-w-0 rounded-xl border border-ink/15 bg-white px-3 py-2 text-base font-normal outline-none focus:border-planet-ink";
 type Notice = { error?: string; text?: string };
 
@@ -133,17 +133,17 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
   }
 
   return (
-    <div className="grid items-start gap-3 sm:grid-cols-2">
-      <section aria-label="멘토 메모" className="min-w-0 rounded-2xl border border-ink/10 p-3 sm:p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-black">멘토 메모</h4><span className="rounded-md bg-sky-0 px-2 py-1 text-xs font-bold text-mute">멘토만 보기</span></div>
-        <form onSubmit={saveNote} className="mt-3">
-          <label className="block text-xs font-bold">멘토링 준비 사항<textarea className={input} value={value} onChange={(event) => { setValue(event.target.value); setNoteNotice({}); }} placeholder="다음 회차에서 확인할 내용을 적어 두세요." rows={6} maxLength={2000} /></label>
-          <div className="mt-2 flex flex-wrap items-center gap-2"><button className={primary} type="submit" disabled={noteBusy || value.trim() === saved}>{noteBusy ? "저장 중…" : "메모 저장"}</button><Feedback notice={noteNotice} /></div>
+    <div className="space-y-4">
+      <section aria-label="멘토 메모" className={panel}>
+        <div className={head}><h4 className="text-sm font-black">멘토 메모</h4><span className="rounded-md bg-sky-0 px-2 py-1 text-xs font-bold text-mute">멘토만 보기</span></div>
+        <form onSubmit={saveNote}>
+          <label className="block text-xs font-bold text-mute">멘토링 준비 사항<textarea className={input} value={value} onChange={(event) => { setValue(event.target.value); setNoteNotice({}); }} placeholder="다음 회차에서 확인할 내용을 적어 두세요." rows={5} maxLength={2000} /></label>
+          <div className={foot}><span className="mr-auto"><Feedback notice={noteNotice} /></span><button className={primary} type="submit" disabled={noteBusy || value.trim() === saved}>{noteBusy ? "저장 중…" : "메모 저장"}</button></div>
         </form>
       </section>
 
-      <section aria-label="첨부 자료" className="min-w-0 rounded-2xl border border-ink/10 p-3 sm:p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-black">첨부 자료</h4><span className="flex flex-wrap gap-1.5">{library !== null && <button type="button" className={secondary} aria-expanded={libraryOpen} onClick={() => { setLibraryOpen(!libraryOpen); setUploadOpen(false); }} disabled={fileBusy}>{libraryOpen ? "자료함 닫기" : "자료함에서 가져오기"}</button>}<button type="button" className={secondary} aria-expanded={uploadOpen} onClick={() => { setUploadOpen(!uploadOpen); setLibraryOpen(false); }} disabled={fileBusy}>{uploadOpen ? "자료 추가 닫기" : "자료 추가"}</button></span></div>
+      <section aria-label="첨부 자료" className={panel}>
+        <div className={head}><h4 className="text-sm font-black">첨부 자료 <span className="font-bold text-mute">{files.length}</span></h4><span className="flex flex-wrap gap-1.5">{library !== null && <button type="button" className={secondary} aria-expanded={libraryOpen} onClick={() => { setLibraryOpen(!libraryOpen); setUploadOpen(false); }} disabled={fileBusy}>{libraryOpen ? "자료함 닫기" : "자료함에서 가져오기"}</button>}<button type="button" className={secondary} aria-expanded={uploadOpen} onClick={() => { setUploadOpen(!uploadOpen); setLibraryOpen(false); }} disabled={fileBusy}>{uploadOpen ? "자료 추가 닫기" : "자료 추가"}</button></span></div>
         {libraryOpen && library !== null && <div className="mt-3 space-y-2.5 rounded-xl bg-sky-0 p-3">
           {library.length === 0 ? <p className="text-xs text-mute">자료함이 비어 있습니다. <a href={`/mentoring/admin?mentor=${mentor}&tab=settings&sub=meeting`} className="font-bold text-planet-ink underline underline-offset-2">설정 → 자료함</a>에 먼저 올려 두세요.</p> : <>
             {DOCUMENT_KINDS.map((k) => ({ ...k, docs: library.filter((d) => kindOf(d) === k.kind) })).filter((g) => g.docs.length).reverse().map((g) => <div key={g.kind}>
@@ -175,19 +175,19 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
           <label className="block text-xs font-bold">공유 범위<select name="visibility" className={input}><option value="private">멘토만 보기</option><option value="shared">해당 멘티와 공유</option></select></label>
           <button className={primary} type="submit" disabled={fileBusy}>{fileBusy ? "저장 중…" : "자료 올리기"}</button>
         </form>}
-        <div className="mt-2"><Feedback notice={fileNotice} /></div>
-        {files.length ? <ul className="mt-2 divide-y divide-ink/10">
-          {files.map((file) => <li key={file.id} className="space-y-1.5 py-2.5">
-            <p className="wrap-anywhere text-sm font-bold">{file.name} <small className="font-normal text-mute">{Math.ceil(file.size / 1024)}KB</small></p>
+        <Feedback notice={fileNotice} />
+        {files.length ? <ul className={`divide-y divide-ink/10 ${libraryOpen || uploadOpen || fileNotice.text || fileNotice.error ? "mt-3" : ""}`}>
+          {files.map((file) => <li key={file.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0">
+            <p className="min-w-0 flex-1 basis-48 wrap-anywhere text-sm font-bold">{file.name} <small className="font-normal text-mute">{Math.ceil(file.size / 1024)}KB</small></p>
             <div className="flex flex-wrap items-center gap-1.5">
               <select aria-label={`${file.name} 공유 범위`} value={file.shared ? "shared" : "private"} disabled={fileBusy} onChange={(event) => changeVisibility(file, event.target.value === "shared")} className="min-h-9 rounded-lg border border-ink/15 bg-sky-0 px-1.5 text-xs font-semibold text-planet-ink"><option value="private">멘토만 보기</option><option value="shared">해당 멘티와 공유</option></select>
               {canPreviewMaterial(file.mime) && <button type="button" className={secondary} onClick={() => setPreview(file)}>미리 보기</button>}
               <a className={secondary} href={`${path}/${file.id}?download=1`}>다운로드</a>
-              <button type="button" disabled={fileBusy} onClick={() => removeFile(file)} className="ml-auto inline-flex min-h-9 items-center rounded-lg px-2.5 text-xs font-bold text-[#9a3030] hover:bg-[#fdecec] disabled:opacity-60">지우기</button>
+              <button type="button" disabled={fileBusy} onClick={() => removeFile(file)} className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-xs font-bold text-[#9a3030] hover:bg-[#fdecec] disabled:opacity-60">지우기</button>
             </div>
           </li>)}
-        </ul> : <p className="mt-2 text-sm text-mute">첨부한 자료가 없습니다.</p>}
-        {sharePath && files.some((file) => file.shared) && <div className="mt-3 flex flex-wrap gap-1.5 border-t border-ink/10 pt-3"><button type="button" className={secondary} onClick={copyLink}>멘티용 자료 링크 복사</button><a className={secondary} href={sharePath} target="_blank" rel="noreferrer">자료 화면 열기</a></div>}
+        </ul> : <p className="text-sm text-mute">첨부한 자료가 없습니다. 위 버튼으로 올리거나 자료함에서 가져오세요.</p>}
+        {sharePath && files.some((file) => file.shared) && <div className={foot}><button type="button" className={secondary} onClick={copyLink}>멘티용 자료 링크 복사</button><a className={secondary} href={sharePath} target="_blank" rel="noreferrer">자료 화면 열기</a></div>}
         {preview && <div className="mt-3 rounded-xl border border-ink/10 bg-sky-0 p-2.5">
           <p className="wrap-anywhere text-xs font-bold">{preview.name}</p>
           <div className="my-2 flex flex-wrap gap-1.5"><a href={`${path}/${preview.id}`} target="_blank" rel="noreferrer" className={secondary}>새 탭에서 열기</a><button className={secondary} type="button" onClick={() => setPreview(null)}>미리 보기 닫기</button></div>
@@ -197,6 +197,11 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
     </div>
   );
 }
+
+/** 참가자 정보 탭과 같은 틀: 테두리 칸 · 제목 줄 · 오른쪽 정렬 아래 줄 */
+const panel = "min-w-0 rounded-2xl border border-ink/10 bg-white p-4 sm:p-5";
+const head = "mb-3 flex flex-wrap items-center justify-between gap-2";
+const foot = "mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-ink/10 pt-4";
 
 function Feedback({ notice }: { notice: Notice }) {
   if (notice.error) return <p role="alert" className="text-xs font-semibold text-[#9a3030]">{notice.error}</p>;
