@@ -173,8 +173,15 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
   return (
     <dialog ref={dialog} onClose={onClose} aria-label={`${person.name} 참가자 상세`} className="m-auto max-h-[calc(100dvh-2rem)] w-[min(46rem,calc(100%-1.5rem))] max-w-none overflow-y-auto rounded-3xl border border-ink/10 bg-white p-0 text-ink shadow-xl backdrop:bg-ink/45">
       <header className="holo holo-dots flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-4 sm:px-6">
-        <div><p className="text-xs font-bold text-planet-ink">{project.name}</p><h3 className="mt-1 text-xl font-black">{person.name}</h3></div>
-        <button type="button" onClick={() => dialog.current?.close()} className={outline}>닫기</button>
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-planet-ink">{project.name}</p>
+          <h3 className="mt-1 text-xl font-black">{person.name}</h3>
+          {(person.item || person.company) && <p className="mt-0.5 truncate text-xs font-semibold text-mute">{[person.item, person.company].filter(Boolean).join(" · ")}</p>}
+        </div>
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          {view !== "mail" && <button className={primary} type="button" onClick={() => openView("mail")}>✉ 메일 보내기</button>}
+          <button type="button" onClick={() => dialog.current?.close()} className={outline}>닫기</button>
+        </div>
       </header>
       <div className="p-4 sm:p-6">
         {view !== "mail" && <nav aria-label="참가자 상세 메뉴" className="mb-4 flex flex-wrap gap-2 border-b border-ink/10 pb-2">
@@ -184,16 +191,15 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
         </nav>}
         {view === "info" && <>
           <ParticipantInfoForm projectId={project.id} person={person} onGone={() => dialog.current?.close()} />
-          <button className={`${primary} mt-3`} type="button" onClick={() => openView("mail")}>✉ 메일 보내기</button>
-          {showRounds && <>
-          <h4 className="mt-5 text-sm font-black">회차 진행</h4>
-          <ul className="mt-2 divide-y divide-ink/10 border-y border-ink/10">
+          {showRounds && <section className={`${panel} mt-4`}>
+          <h4 className={heading}>회차 진행</h4>
+          <ul className="divide-y divide-ink/10">
             {Array.from({ length: project.sessions }, (_, i) => {
               const plan = project.plan?.find((p) => p.no === i + 1);
               return <SessionRow key={i} no={i + 1} booking={person.rounds.find((round) => round.session_no === i + 1)} kind={isGroupRound(plan) ? (plan!.group_type === "slot" ? "시간대 그룹" : "팀") : undefined} />;
             })}
           </ul>
-          </>}
+          </section>}
         </>}
         {view === "prep" && !workspace?.ok && <div className="flex flex-wrap items-center gap-2 text-sm text-mute">
           <p role={workspace?.error ? "alert" : "status"}>{loading || !workspace ? "메모와 자료를 불러오는 중입니다." : workspace.error}</p>
@@ -211,6 +217,9 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
   );
 }
 
+/** 참가자 상세의 칸: 정보와 회차 진행이 같은 틀·같은 제목을 쓴다 */
+const panel = "rounded-2xl border border-ink/10 bg-white p-4 sm:p-5";
+const heading = "mb-3 text-sm font-black text-ink";
 const cell = "mt-1 w-full min-w-0 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm font-normal outline-none focus:border-planet-ink read-only:bg-sky-0 read-only:text-mute";
 
 /** 참가자 정보 고치기 (명단에 저장). 신청한 사람은 이메일을 바꾸거나 명단에서 뺄 수 없다 */
@@ -220,10 +229,15 @@ function ParticipantInfoForm({ projectId, person, onGone }: { projectId: string;
   const [pending, start] = useTransition();
   const booked = person.rounds.length > 0;
   const set = (k: keyof ParticipantInput) => (e: { target: { value: string } }) => { setV((x) => ({ ...x, [k]: e.target.value })); setState({}); };
-  const fields: [keyof ParticipantInput, string, string][] = [["name", "이름 *", "이름"], ["email", "이메일 *", "이메일"], ["company", "회사명", "회사명"], ["item", "아이템명", "아이템명"], ["phone", "연락처", "010-0000-0000"]];
+  const field = (k: keyof ParticipantInput, label: string, ph: string) => (
+    <label className="block min-w-0 text-xs font-bold text-mute">
+      {label}
+      <input value={v[k] ?? ""} onChange={set(k)} placeholder={ph} readOnly={k === "email" && booked} type={k === "email" ? "email" : "text"} maxLength={k === "name" ? 40 : k === "phone" ? 30 : 120} className={cell} />
+    </label>
+  );
   return (
     <form
-      className="rounded-2xl bg-sky-0 p-4"
+      className={panel}
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
@@ -233,18 +247,26 @@ function ParticipantInfoForm({ projectId, person, onGone }: { projectId: string;
         });
       }}
     >
+      <h4 className={heading}>사업 정보</h4>
       <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
-        {fields.map(([k, label, ph]) => (
-          <label key={k} className="block min-w-0 text-xs font-bold text-mute">
-            {label}
-            <input value={v[k] ?? ""} onChange={set(k)} placeholder={ph} readOnly={k === "email" && booked} type={k === "email" ? "email" : "text"} maxLength={k === "name" ? 40 : k === "phone" ? 30 : 120} className={cell} />
-          </label>
-        ))}
+        {field("item", "아이템명", "아이템명")}
+        {field("company", "회사명", "회사명")}
       </div>
-      {person.phone && <PhoneLinks phone={person.phone} name={person.name} className="mt-2" />}
-      {booked && <p className="mt-2 text-[11px] text-mute">신청한 참가자라 이메일은 바꿀 수 없고 명단에서 뺄 수도 없습니다 (회차 기록이 이메일로 이어집니다).</p>}
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button type="submit" disabled={pending} className={primary}>{pending ? "저장 중…" : "정보 저장"}</button>
+      <h4 className={`${heading} mt-5 border-t border-ink/10 pt-4`}>참가자</h4>
+      <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
+        {field("name", "이름 *", "이름")}
+        <div className="min-w-0">
+          {field("phone", "연락처", "010-0000-0000")}
+          {person.phone && <PhoneLinks phone={person.phone} name={person.name} className="mt-2" />}
+        </div>
+        <div className="min-w-0 min-[380px]:col-span-2 sm:col-span-1">
+          {field("email", "이메일 *", "이메일")}
+          {booked && <p className="mt-1.5 text-[11px] leading-snug text-mute">신청한 참가자라 이메일은 바꿀 수 없고 명단에서 뺄 수도 없습니다.</p>}
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-ink/10 pt-4">
+        {state.error && <span role="alert" className="mr-auto text-xs font-semibold text-[#9a3030]">{state.error}</span>}
+        {state.ok && <span role="status" className="mr-auto text-xs font-semibold text-[#1d6a45]">저장했습니다.</span>}
         {!booked && (
           <button
             type="button"
@@ -262,8 +284,7 @@ function ParticipantInfoForm({ projectId, person, onGone }: { projectId: string;
             명단에서 빼기
           </button>
         )}
-        {state.error && <span role="alert" className="text-xs font-semibold text-[#9a3030]">{state.error}</span>}
-        {state.ok && <span role="status" className="text-xs font-semibold text-[#1d6a45]">저장했습니다.</span>}
+        <button type="submit" disabled={pending} className={primary}>{pending ? "저장 중…" : "정보 저장"}</button>
       </div>
     </form>
   );
@@ -324,16 +345,18 @@ function AddParticipantsDialog({ projectId, onClose }: { projectId: string; onCl
 function SessionRow({ no, booking, kind }: { no: number; booking?: Participant["rounds"][number]; /** 그룹 회차면 "팀" 또는 "시간대 그룹" */ kind?: string }) {
   const [done, setDone] = useOptimistic(booking?.session_done ?? false);
   const status = sessionStatus(booking && { ...booking, session_done: done });
-  return <li className="flex flex-wrap items-center justify-between gap-3 py-2.5">
-    <div><strong className="text-sm">{no}회차</strong>{booking?.group ? <p className="text-xs text-mute">그룹 {booking.group}{booking.date ? ` · ${dateLabel(booking.date)}${booking.hour >= 0 ? ` ${slotLabel(booking.hour).slice(0, 5)}` : "까지"}` : ""}</p> : booking && <p className="text-xs text-mute">{dateLabel(booking.date)} · {bookingTimeLabel(booking)}</p>}</div>
+  return <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0">
+    <div className="min-w-0"><strong className="text-sm">{no}회차</strong>{booking?.group ? <p className="text-xs text-mute">그룹 {booking.group}{booking.date ? ` · ${dateLabel(booking.date)}${booking.hour >= 0 ? ` ${slotLabel(booking.hour).slice(0, 5)}` : "까지"}` : ""}</p> : booking && <p className="text-xs text-mute">{dateLabel(booking.date)} · {bookingTimeLabel(booking)}</p>}</div>
     <div className="flex flex-wrap items-center gap-2">
       {kind && <span className="rounded-md bg-[#efe9ff] px-2 py-1 text-xs font-bold text-[#5b3fb5]">그룹 · {kind}</span>}
-      <span className={`rounded-md px-2 py-1 text-xs font-bold ${status.tone}`}>{booking?.status === "requested" ? "확인 대기" : status.label}</span>
+      <span className={`min-w-14 rounded-md px-2 py-1 text-center text-xs font-bold ${status.tone}`}>{booking?.status === "requested" ? "확인 대기" : status.label}</span>
       {/* 그룹 회차는 날짜가 지나면 완료로 센다 (따로 체크하지 않는다) */}
       {booking?.status === "confirmed" && !booking.group && <PendingButton
         action={async (form) => { setDone(!done); await markSession(form); }}
         fields={{ id: booking.id, done: done ? "0" : "1" }}
-        className={outline} pendingText="저장 중…">{done ? "완료 해제" : "완료 표시"}</PendingButton>}
+        className={`${outline} w-24`} pendingText="저장 중…">{done ? "완료 해제" : "완료 표시"}</PendingButton>}
+      {/* 완료 버튼이 없는 줄도 같은 자리를 비워 두어 표시가 한 줄로 맞는다 */}
+      {!(booking?.status === "confirmed" && !booking.group) && <span aria-hidden="true" className="hidden w-24 sm:block" />}
     </div>
   </li>;
 }
