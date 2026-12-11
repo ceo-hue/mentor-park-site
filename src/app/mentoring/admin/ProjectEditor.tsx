@@ -65,7 +65,6 @@ export function ProjectEditor(props: Props) {
           {(
             [
               ["info", "프로젝트 정보"],
-              ["crew", `멘토진 (${props.crew.length})`],
               ["mail", "메일 문구"],
               ...(props.extraTabs ?? []).map((t) => [t.id, t.label] as const),
             ] as const
@@ -90,8 +89,6 @@ export function ProjectEditor(props: Props) {
         <div className="mt-4">{extra.node}</div>
       ) : tab === "info" ? (
         <SettingsForm {...props} />
-      ) : tab === "crew" ? (
-        <CrewForm id={props.id} crew={props.crew} />
       ) : (
         <MailForm {...props} />
       )}
@@ -160,7 +157,7 @@ function SettingsForm(props: Props) {
   const [instant, setInstant] = useState(savedInstant);
   const [teamOpen, setTeamOpen] = useState(false);
   const [slotOpen, setSlotOpen] = useState(0);
-  const [view, setView] = useState<"basic" | "ops">("basic");
+  const [view, setView] = useState<"basic" | "ops" | "crew">("basic");
   const [dirty, setDirty] = useState(false);
   const [state, setState] = useState<FormState>({});
   const [pending, start] = useTransition();
@@ -207,15 +204,10 @@ function SettingsForm(props: Props) {
   );
   const footer = <div className="flex flex-wrap items-center gap-2">{saveButton("저장하고 닫기")}{status}</div>;
   let no = 0;
-  const tabs = [["basic", "기본 정보"], ["ops", "운영 방식"]] as const;
+  const tabs = [["basic", "1. 기본 정보"], ["ops", "2. 운영 방식"], ["crew", `3. 멘토진 (${crew.length})`]] as const;
 
   return (
-    // 닫힌 창 안의 칸도 함께 저장되므로 브라우저 검사 대신 서버가 알려 준다
-    <form noValidate onSubmit={save} onChange={touch} className="mt-4 space-y-3">
-      <input type="hidden" name="id" value={id} />
-      {instant && <input type="hidden" name="instant" value="on" />}
-      {keepLegacy && <input type="hidden" name="keep_groups" value="1" />}
-
+    <div className="mt-4">
       <div role="tablist" aria-label="프로젝트 정보" className="flex gap-1 border-b border-ink/10">
         {tabs.map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)} className={`-mb-px border-b-2 px-4 py-2 text-sm font-black ${view === k ? "border-planet-ink text-planet-ink" : "border-transparent text-mute hover:text-ink"}`}>
@@ -223,6 +215,14 @@ function SettingsForm(props: Props) {
           </button>
         ))}
       </div>
+
+    {/* 멘토진은 따로 저장한다 (자기 폼). 기본 정보·운영 방식은 한 폼이라 숨긴 탭도 함께 저장된다 */}
+    {view === "crew" && <CrewForm id={id} crew={crew} />}
+    {/* 닫힌 창 안의 칸도 함께 저장되므로 브라우저 검사 대신 서버가 알려 준다 */}
+    <form hidden={view === "crew"} noValidate onSubmit={save} onChange={touch} className="mt-3 space-y-3">
+      <input type="hidden" name="id" value={id} />
+      {instant && <input type="hidden" name="instant" value="on" />}
+      {keepLegacy && <input type="hidden" name="keep_groups" value="1" />}
 
       {/* 두 탭의 칸은 늘 폼 안에 있다 (숨긴 탭도 함께 저장된다) */}
       <div role="tabpanel" hidden={view !== "basic"}>
@@ -321,6 +321,7 @@ function SettingsForm(props: Props) {
         {status}
       </div>
     </form>
+    </div>
   );
 }
 

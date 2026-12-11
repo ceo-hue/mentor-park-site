@@ -33,7 +33,7 @@ export function CrewForm({ id, crew }: { id: string; crew: ProjectMentor[] }) {
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-3">
       <input type="hidden" name="id" value={id} />
-      <p className="text-xs text-mute">이 프로젝트에 참여하는 멘토 명단입니다. 그룹 탭에서 그룹마다 담당 멘토를 배정하면, 신청 페이지와 확정 메일에 이름·소속이 보입니다 (연락처는 보이지 않습니다).</p>
+      <p className="text-xs text-mute">이 프로젝트에 참여하는 멘토 명단입니다. 운영 방식의 팀·시간대 그룹 설정에서 그룹마다 담당 멘토를 배정하면, 신청 페이지와 확정 메일에 이름·소속이 보입니다 (연락처는 보이지 않습니다).</p>
       <div className="grid gap-1.5">
         <div className="hidden grid-cols-[2rem_1fr_1.2fr_1.4fr_1fr_2.25rem] gap-1.5 px-1 text-[11px] font-bold text-mute md:grid">
           <span>#</span>
