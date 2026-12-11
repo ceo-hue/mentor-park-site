@@ -132,6 +132,41 @@ function filesBlock(files: InviteArgs["files"], until?: string) {
   return `${sectionLabel("함께 보내는 자료")}${rows}${hint(`다운로드 버튼을 누르면 바로 내려받습니다${until ? ` (${esc(dateLabel(until))}까지)` : ""}.`)}`;
 }
 
+/** 자료만 보내는 메일: 참가자에게 자료함 자료를 다운로드 버튼으로 */
+export type FilesMailArgs = {
+  mentor: string;
+  name: string;
+  projectName: string;
+  /** 비우면 기본 제목·본문 */
+  subject?: string;
+  message?: string;
+  files: { name: string; size: number; url: string }[];
+  filesUntil?: string;
+};
+
+export const filesMailDefaults = (projectName: string) => ({
+  subject: `[온에어플래닛 멘토링] ${projectName} 자료 안내`,
+  message: `${projectName} 진행에 참고하실 자료를 보내 드립니다.\n아래 다운로드 버튼을 눌러 받아 주세요.`,
+});
+
+export function buildFilesMail(args: FilesMailArgs) {
+  const m = mentorOf(args);
+  const base = filesMailDefaults(args.projectName);
+  const body = `
+    ${lead(`${args.name} 대표님, 안녕하세요.`, args.message?.trim() || base.message)}
+    ${filesBlock(args.files, args.filesUntil)}`;
+  return {
+    subject: args.subject?.trim() || base.subject,
+    html: wrap(args, body, { word: "MATERIALS", title: "자료를 보내 드립니다", sub: `${args.projectName} · ${m.name} 멘토` }),
+    replyTo: m.email,
+  };
+}
+
+export function mailFiles(args: FilesMailArgs & { to: string }) {
+  const mail = buildFilesMail(args);
+  return send(args.to, mail.subject, mail.html, [], mail.replyTo);
+}
+
 /** 프로젝트 초대 → 참가자에게 (QR은 본문에 넣고 파일로도 첨부) */
 export function mailInvite(args: InviteArgs) {
   const mail = buildInvite(args);

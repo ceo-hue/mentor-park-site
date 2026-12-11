@@ -310,8 +310,8 @@ export function InvitePanel({
 }
 
 /** 자료함에서 함께 보낼 자료 고르기 (멘토 콘텐츠 먼저). 메일에 다운로드 버튼으로 들어간다 */
-function DocChoice({ mentor, documents, ids, onChange }: { mentor: string; documents: MentorDocument[] | null; ids: string[]; onChange: (ids: string[]) => void }) {
-  const [open, setOpen] = useState(false);
+export function DocChoice({ mentor, documents, ids, onChange, startOpen = false, title = "함께 보낼 자료", gmailNote = true }: { mentor: string; documents: MentorDocument[] | null; ids: string[]; onChange: (ids: string[]) => void; startOpen?: boolean; title?: string; gmailNote?: boolean }) {
+  const [open, setOpen] = useState(startOpen);
   if (documents === null) return null;
   const settings = `/mentoring/admin?mentor=${mentor}&tab=settings&sub=meeting`;
   const groups = [...DOCUMENT_KINDS].reverse().map((k) => ({ ...k, list: documents.filter((d) => kindOf(d) === k.kind) })).filter((g) => g.list.length);
@@ -321,7 +321,7 @@ function DocChoice({ mentor, documents, ids, onChange }: { mentor: string; docum
     <div className="mt-3 rounded-xl border border-ink/10 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-black">
-          함께 보낼 자료 <span className="font-semibold text-mute">· 자료함에서 고르기 ({ids.length}/{MAX_INVITE_DOCUMENTS})</span>
+          {title} <span className="font-semibold text-mute">· 자료함에서 고르기 ({ids.length}/{MAX_INVITE_DOCUMENTS})</span>
         </p>
         <span className="flex gap-3 text-xs font-bold">
           {documents.length > 0 && (
@@ -360,7 +360,7 @@ function DocChoice({ mentor, documents, ids, onChange }: { mentor: string; docum
           ))}
         </div>
       )}
-      {ids.length > 0 && <p className="mt-1.5 text-[11px] text-mute">메일에 자료마다 &lsquo;다운로드&rsquo; 버튼이 들어갑니다 (보낸 날부터 90일). 자동 발송·예약에만 들어가고, &lsquo;Gmail로 쓰기&rsquo;에는 들어가지 않습니다.</p>}
+      {ids.length > 0 && <p className="mt-1.5 text-[11px] text-mute">메일에 자료마다 &lsquo;다운로드&rsquo; 버튼이 들어갑니다 (보낸 날부터 90일).{gmailNote && <> 자동 발송·예약에만 들어가고, &lsquo;Gmail로 쓰기&rsquo;에는 들어가지 않습니다.</>}</p>}
     </div>
   );
 }

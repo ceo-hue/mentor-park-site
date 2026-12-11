@@ -1,0 +1,146 @@
+"use client";
+
+import { useActionState, useState, useTransition } from "react";
+import { previewProjectFiles, sendProjectFiles, type InviteState } from "../invite-actions";
+import { ScheduleFields, ScheduleToggle, sendButtonLabel, scheduleLabel } from "./SendTiming";
+import { DocChoice } from "./InvitePanel";
+import type { MentorDocument } from "@/lib/mentoring/documents";
+
+const pill = "rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink disabled:opacity-50";
+
+/** 프로젝트: 명단에서 체크한 참가자(전체 선택 가능)에게 자료함 자료를 메일로 보낸다 (다운로드 버튼) */
+export function FilesMailPanel({ mentor, projectId, projectName, people, documents, mailReady }: { mentor: string; projectId: string; projectName: string; people: { name: string; email: string; org?: string }[]; documents: MentorDocument[] | null; mailReady: boolean }) {
+  const [picked, setPicked] = useState<number[]>(() => people.map((_, i) => i));
+  const [docIds, setDocIds] = useState<string[]>([]);
+  const [subject, setSubject] = useState("");
+  const [message, setMessage] = useState("");
+  const [sendAt, setSendAt] = useState("");
+  const [state, action, pending] = useActionState<InviteState, FormData>(sendProjectFiles, {});
+  const [preview, previewAction, previewing] = useActionState<{ html?: string; subject?: string; error?: string }, FormData>(previewProjectFiles, {});
+  const [showPreview, setShowPreview] = useState(false);
+  const [, start] = useTransition();
+  const all = picked.length === people.length;
+  const some = picked.length > 0 && !all;
+
+  const form = (extra?: (d: FormData) => void) => {
+    const data = new FormData();
+    data.set("project", projectId);
+    data.set("subject", subject);
+    data.set("message", message);
+    picked.forEach((i) => data.append("to", String(i)));
+    docIds.forEach((id) => data.append("doc", id));
+    extra?.(data);
+    return data;
+  };
+  const changed = <T,>(set: (v: T) => void) => (v: T) => {
+    set(v);
+    setShowPreview(false);
+  };
+
+  return (
+    <div>
+      <DocChoice mentor={mentor} documents={documents} ids={docIds} onChange={changed(setDocIds)} startOpen title="보낼 자료" gmailNote={false} />
+
+      <div className="mt-3 rounded-xl border border-ink/10 p-3">
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-black">
+          <input
+            type="checkbox"
+            checked={all}
+            ref={(el) => {
+              if (el) el.indeterminate = some;
+            }}
+            onChange={() => setPicked(all ? [] : people.map((_, i) => i))}
+            className="size-4 accent-planet-ink"
+          />
+          전체 선택 <span className="text-xs font-semibold text-mute">받는 사람 {picked.length}/{people.length}</span>
+        </label>
+        <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
+          {people.map((p, i) => (
+            <li key={p.email}>
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-ink/10 px-3 py-2 text-sm has-[:checked]:border-planet-ink has-[:checked]:bg-sky-0">
+                <input
+                  type="checkbox"
+                  checked={picked.includes(i)}
+                  onChange={(e) => setPicked((x) => (e.target.checked ? [...x, i].sort((a, b) => a - b) : x.filter((y) => y !== i)))}
+                  className="size-4 accent-planet-ink"
+                />
+                <b>{p.name}</b>
+                <span className="min-w-0 truncate text-xs text-mute">{p.org || p.email}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="mt-3 rounded-xl border border-ink/10 bg-sky-0 p-3">
+        <label className="block text-xs font-bold text-mute">
+          메일 제목 <span className="font-semibold">(비우면 &lsquo;[온에어플래닛 멘토링] {projectName} 자료 안내&rsquo;)</span>
+          <input value={subject} maxLength={150} onChange={(e) => changed(setSubject)(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-sm font-normal text-ink" />
+        </label>
+        <label className="mt-2 block text-xs font-bold text-mute">
+          본문 <span className="font-semibold">(&lsquo;○○ 대표님, 안녕하세요.&rsquo; 다음에 들어갑니다. 비우면 기본 문구)</span>
+          <textarea value={message} rows={4} maxLength={2000} onChange={(e) => changed(setMessage)(e.target.value)} placeholder={`${projectName} 진행에 참고하실 자료를 보내 드립니다.`} className="mt-1 w-full rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-sm font-normal leading-relaxed text-ink" />
+        </label>
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={previewing || !docIds.length}
+          onClick={() => {
+            setShowPreview(true);
+            start(() => previewAction(form()));
+          }}
+          className={pill}
+        >
+          {previewing ? "불러오는 중…" : "미리보기"}
+        </button>
+        <button type="button" disabled={!mailReady || pending || !picked.length || !docIds.length} onClick={() => start(() => action(form((d) => d.set("test", "1"))))} className={pill}>
+          나에게 테스트 보내기
+        </button>
+        <button
+          type="button"
+          disabled={!mailReady || pending || !picked.length || !docIds.length}
+          onClick={() => {
+            const what = `자료 ${docIds.length}개를 ${picked.length}명에게`;
+            if (window.confirm(sendAt ? `${what} ${scheduleLabel(sendAt)}에 보내도록 예약할까요?` : `${what} 보냅니다. 보낼까요?`)) start(() => action(form((d) => sendAt && d.set("send_at", sendAt))));
+          }}
+          className="rounded-full bg-planet-ink px-4 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50"
+        >
+          {pending ? (sendAt ? "예약하는 중…" : "보내는 중…") : sendButtonLabel(sendAt, `선택한 ${picked.length}명에게 자료 보내기`)}
+        </button>
+        {mailReady && <ScheduleToggle value={sendAt} onChange={setSendAt} disabled={pending} shape="rounded-full px-4 py-2 text-xs font-bold" />}
+      </div>
+      {mailReady && (
+        <div className="mt-2">
+          <ScheduleFields value={sendAt} onChange={setSendAt} disabled={pending} />
+        </div>
+      )}
+      {!mailReady && <p className="mt-2 text-xs text-mute">메일 발송 설정(Gmail 앱 비밀번호)이 있어야 보낼 수 있습니다.</p>}
+
+      {showPreview && (preview.html || preview.error) && (
+        <div className="mt-3 overflow-hidden rounded-2xl border border-ink/10">
+          <div className="flex items-center justify-between gap-2 bg-sky-0 px-3 py-2">
+            <p className="min-w-0 truncate text-xs font-bold">{preview.subject ?? "미리보기"}</p>
+            <button type="button" onClick={() => setShowPreview(false)} className="shrink-0 text-xs font-bold text-mute hover:text-ink">
+              닫기
+            </button>
+          </div>
+          {preview.error ? <p className="p-3 text-xs font-semibold text-[#b33d3d]">{preview.error}</p> : <iframe title="자료 메일 미리보기" srcDoc={preview.html} sandbox="" className="h-[720px] w-full bg-[#eef3ff]" />}
+        </div>
+      )}
+      {state.error && (
+        <p role="alert" className="mt-2 rounded-xl bg-[#fdecec] px-3 py-2 text-xs font-semibold text-[#b33d3d]">
+          {state.error}
+        </p>
+      )}
+      {state.sent && (
+        <p role="status" className="mt-2 rounded-xl bg-[#edf8f1] px-3 py-2 text-xs font-semibold text-[#1d6a45]">
+          {state.test ? "테스트 메일을 보냈습니다: " : state.scheduled ? `${state.sent.length}명에게 ${state.scheduled}에 보내도록 예약했습니다: ` : `${state.sent.length}명에게 보냈습니다: `}
+          {state.sent.join(", ")}
+          {state.failed?.length ? ` · 실패: ${state.failed.join(", ")}` : ""}
+        </p>
+      )}
+    </div>
+  );
+}

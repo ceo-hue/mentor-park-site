@@ -12,6 +12,7 @@ import { CreateProjectForm, ProjectPasswordForm } from "./ProjectForms";
 import { ShareKit } from "./ShareKit";
 import { PendingButton } from "./PendingButton";
 import { InvitePanel } from "./InvitePanel";
+import { FilesMailPanel } from "./FilesMailPanel";
 import { ProjectEditor } from "./ProjectEditor";
 import { mailEnabled } from "@/lib/mentoring/mail";
 import { findMentor } from "@/content/mentors";
@@ -190,6 +191,15 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
                   />
                 ),
               },
+              ...(project.roster?.length
+                ? [{
+                    id: "files",
+                    label: "자료 보내기",
+                    icon: "📎",
+                    hint: `자료함의 자료를 명단에서 체크한 참가자(전체 선택 가능)에게 메일로 보냅니다.`,
+                    node: <FilesMailPanel mentor={project.mentor} projectId={project.id} projectName={project.name} people={project.roster.map((r) => ({ name: r.name, email: r.email, org: r.item }))} documents={documents} mailReady={ready} />,
+                  }]
+                : []),
               ...(!done && project.roster?.length
                 ? [{
                     id: "invite",

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getStore } from "@/lib/mentoring/store";
-import { buildInvite, mailEnabled, mailInvite, maybeSchedule } from "@/lib/mentoring/mail";
+import { buildFilesMail, buildInvite, mailEnabled, mailFiles, mailInvite, maybeSchedule } from "@/lib/mentoring/mail";
 import { parseSendAt, whenLabel } from "@/lib/mentoring/mailQueue";
 import { randomUUID } from "node:crypto";
 import QRCode from "qrcode";
@@ -158,4 +158,59 @@ export async function previewInvite(_prev: { html?: string; error?: string }, fo
     filesUntil: docs.until,
   });
   return { subject: mail.subject, html: mail.html.replace("cid:signup-qr", `data:image/png;base64,${qr.toString("base64")}`) };
+}
+
+/** 자료 보내기: 제목·본문 (비우면 기본 문구) */
+const filesText = (form: FormData) => ({
+  subject: String(form.get("subject") ?? "").replace(/\s+/g, " ").trim().slice(0, 150),
+  message: String(form.get("message") ?? "").replace(/\r\n/g, "\n").trim().slice(0, 2000),
+});
+
+/** 멘토 관리: 명단에서 체크한 참가자에게 자료함 자료만 보낸다 (다운로드 버튼). test면 멘토 본인에게 한 통 */
+export async function sendProjectFiles(_prev: InviteState, form: FormData): Promise<InviteState> {
+  const access = await managementAccess();
+  const store = getStore();
+  if (!access || !store) return { error: "권한이 없습니다. 다시 로그인해 주세요." };
+  if (!mailEnabled()) return { error: "메일 발송이 아직 설정되지 않았습니다." };
+  const scope = access.role === "mentor" ? access.mentor.slug : undefined;
+  const project = (await store.listProjects(scope)).find((x) => x.id === str(form, "project", 40));
+  const mentor = project && findMentor(project.mentor);
+  if (!project?.roster?.length || !mentor) return { error: "프로젝트를 찾지 못했습니다." };
+  const picked = [...new Set(form.getAll("to").map(Number))].filter((i) => project.roster![i]);
+  if (!picked.length) return { error: "받을 사람을 한 명 이상 골라 주세요." };
+  if (!form.getAll("doc").length) return { error: "보낼 자료를 하나 이상 골라 주세요." };
+  const test = form.get("test") === "1";
+  const when = test ? { at: null } : parseSendAt(form.get("send_at"));
+  if (when.error) return { error: when.error };
+  const docs = await inviteFiles(mentor.slug, form, await siteUrl(), when.at ? new Date(when.at) : new Date());
+  if (docs.error || !docs.files) return { error: docs.error ?? "보낼 자료를 하나 이상 골라 주세요." };
+  const text = filesText(form);
+  const batch = randomUUID();
+  const targets = test ? [{ ...project.roster[picked[0]], email: mentor.email }] : picked.map((i) => project.roster![i]);
+  const sent: string[] = [];
+  const failed: string[] = [];
+  for (const r of targets) {
+    const hold = when.at ? { mentor: mentor.slug, source: "invite" as const, label: `${r.name} · ${project.name} 자료`, sendAt: when.at, batch } : null;
+    const ok = await maybeSchedule(hold, () => mailFiles({ mentor: mentor.slug, to: r.email, name: r.name, projectName: project.name, ...text, files: docs.files!, filesUntil: docs.until }));
+    (ok ? sent : failed).push(test ? `${r.name}(테스트 → ${mentor.email})` : r.name);
+  }
+  if (when.at) revalidatePath("/mentoring/admin");
+  return { sent, failed, test, ...(when.at ? { scheduled: whenLabel(when.at) } : {}) };
+}
+
+/** 자료 보내기 미리보기 (보내지 않음) */
+export async function previewProjectFiles(_prev: { html?: string; error?: string }, form: FormData): Promise<{ html?: string; subject?: string; error?: string }> {
+  const access = await managementAccess();
+  const store = getStore();
+  if (!access || !store) return { error: "권한이 없습니다. 다시 로그인해 주세요." };
+  const scope = access.role === "mentor" ? access.mentor.slug : undefined;
+  const project = (await store.listProjects(scope)).find((x) => x.id === str(form, "project", 40));
+  const mentor = project && findMentor(project.mentor);
+  if (!project?.roster?.length || !mentor) return { error: "프로젝트를 찾지 못했습니다." };
+  if (!form.getAll("doc").length) return { error: "보낼 자료를 하나 이상 골라 주세요." };
+  const person = project.roster[Number(form.getAll("to")[0] ?? 0)] ?? project.roster[0];
+  const docs = await inviteFiles(mentor.slug, form, await siteUrl(), new Date());
+  if (docs.error || !docs.files) return { error: docs.error ?? "보낼 자료를 하나 이상 골라 주세요." };
+  const mail = buildFilesMail({ mentor: mentor.slug, name: person.name, projectName: project.name, ...filesText(form), files: docs.files, filesUntil: docs.until });
+  return { subject: mail.subject, html: mail.html };
 }
