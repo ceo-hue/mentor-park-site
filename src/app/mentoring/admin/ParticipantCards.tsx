@@ -5,7 +5,7 @@ import { MailComposer, type InviteKit } from "./ProjectMailPanel";
 import { CenterDialog } from "./CenterDialog";
 import type { MentorDocument } from "@/lib/mentoring/documents";
 import { useEffect, useOptimistic, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
-import { bookingTimeLabel, dateLabel, slotLabel, type Project } from "@/lib/mentoring/config";
+import { bookingTimeLabel, dateLabel, isGroupRound, slotLabel, type Project } from "@/lib/mentoring/config";
 import type { Participant, ParticipantMaterial } from "@/lib/mentoring/participants";
 import { addParticipants, markSession, removeParticipant, saveParticipant, type ParticipantInput } from "../project-actions";
 import { loadParticipantWorkspace, sendParticipantNotice } from "./participant-actions";
@@ -19,7 +19,7 @@ type BulkKit = { files: FilesMailProps; invite?: InviteKit };
 /** 보드 위 줄의 프로젝트 도구 (프로젝트 설정 · 담당자 공유): 누르면 화면 가운데 창으로 열린다 */
 export type ProjectTool = { id: string; label: string; icon: string; hint: string; badge?: string; node: ReactNode };
 /** library: 설정 → 자료함 (참가자 자료에 가져오기), mentor: 자료함 주인 */
-type CardProject = Pick<Project, "id" | "name" | "sessions" | "status"> & { mentor?: string; library?: MentorDocument[] | null };
+type CardProject = Pick<Project, "id" | "name" | "sessions" | "status"> & { plan?: Project["plan"]; mentor?: string; library?: MentorDocument[] | null };
 const outline = "inline-flex min-h-10 items-center justify-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink disabled:opacity-60";
 const primary = "inline-flex min-h-10 items-center justify-center rounded-xl bg-planet-ink px-3.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60";
 const field = "mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-base font-normal outline-none focus:border-planet-ink";
@@ -80,7 +80,7 @@ export function ParticipantCards({ project, participants, today, mailReady, show
         {participants.map((entry) => {
           const rounds = new Map(entry.rounds.map((round) => [round.session_no, round]));
           const finished = entry.rounds.filter((round) => round.session_done).length;
-          const next = entry.rounds.find((round) => !round.session_done && round.status === "confirmed" && round.date >= today);
+          const next = entry.rounds.filter((round) => !round.session_done && round.status === "confirmed" && round.date >= today && round.hour >= 0).sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour)[0];
           const firstOpen = Array.from({ length: project.sessions }, (_, i) => i + 1).find((n) => !rounds.get(n)?.session_done) ?? project.sessions;
           const start = Math.min(firstOpen, Math.max(1, project.sessions - 2));
           return <li key={entry.email} className="relative min-w-0">
@@ -175,7 +175,10 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
           {showRounds && <>
           <h4 className="mt-5 text-sm font-black">회차 진행</h4>
           <ul className="mt-2 divide-y divide-ink/10 border-y border-ink/10">
-            {Array.from({ length: project.sessions }, (_, i) => <SessionRow key={i} no={i + 1} booking={person.rounds.find((round) => round.session_no === i + 1)} />)}
+            {Array.from({ length: project.sessions }, (_, i) => {
+              const plan = project.plan?.find((p) => p.no === i + 1);
+              return <SessionRow key={i} no={i + 1} booking={person.rounds.find((round) => round.session_no === i + 1)} kind={isGroupRound(plan) ? (plan!.group_type === "slot" ? "시간대 그룹" : "팀") : undefined} />;
+            })}
           </ul>
           </>}
         </>}
@@ -305,14 +308,16 @@ function AddParticipantsDialog({ projectId, onClose }: { projectId: string; onCl
 }
 
 /** 회차 한 줄. 완료 표시는 누르는 순간 화면에 먼저 바뀌고, 저장은 뒤에서 (실패하면 원래대로) */
-function SessionRow({ no, booking }: { no: number; booking?: Participant["rounds"][number] }) {
+function SessionRow({ no, booking, kind }: { no: number; booking?: Participant["rounds"][number]; /** 그룹 회차면 "팀" 또는 "시간대 그룹" */ kind?: string }) {
   const [done, setDone] = useOptimistic(booking?.session_done ?? false);
   const status = sessionStatus(booking && { ...booking, session_done: done });
   return <li className="flex flex-wrap items-center justify-between gap-3 py-2.5">
-    <div><strong className="text-sm">{no}회차</strong>{booking && <p className="text-xs text-mute">{dateLabel(booking.date)} · {bookingTimeLabel(booking)}</p>}</div>
+    <div><strong className="text-sm">{no}회차</strong>{booking?.group ? <p className="text-xs text-mute">그룹 {booking.group}{booking.date ? ` · ${dateLabel(booking.date)}${booking.hour >= 0 ? ` ${slotLabel(booking.hour).slice(0, 5)}` : "까지"}` : ""}</p> : booking && <p className="text-xs text-mute">{dateLabel(booking.date)} · {bookingTimeLabel(booking)}</p>}</div>
     <div className="flex flex-wrap items-center gap-2">
+      {kind && <span className="rounded-md bg-[#efe9ff] px-2 py-1 text-xs font-bold text-[#5b3fb5]">그룹 · {kind}</span>}
       <span className={`rounded-md px-2 py-1 text-xs font-bold ${status.tone}`}>{booking?.status === "requested" ? "확인 대기" : status.label}</span>
-      {booking?.status === "confirmed" && <PendingButton
+      {/* 그룹 회차는 날짜가 지나면 완료로 센다 (따로 체크하지 않는다) */}
+      {booking?.status === "confirmed" && !booking.group && <PendingButton
         action={async (form) => { setDone(!done); await markSession(form); }}
         fields={{ id: booking.id, done: done ? "0" : "1" }}
         className={outline} pendingText="저장 중…">{done ? "완료 해제" : "완료 표시"}</PendingButton>}

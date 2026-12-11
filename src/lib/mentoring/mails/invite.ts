@@ -18,7 +18,7 @@ export type InviteArgs = {
   projectName: string;
   intro: string;
   mail?: MailTexts | null;
-  sessions: { no: number; mode: "remote" | "in_person"; modes?: ("remote" | "in_person")[] | null; title: string; period: string; place?: string | null; note?: string | null }[];
+  sessions: { no: number; mode: "remote" | "in_person"; modes?: ("remote" | "in_person")[] | null; title: string; period: string; place?: string | null; note?: string | null; /** 그룹 회차 안내 (예: "신청 화면에서 팀을 고릅니다") */ group?: string | null }[];
   url: string;
   password: string;
   qr: Buffer;
@@ -65,7 +65,7 @@ export function buildInvite(args: InviteArgs) {
           <td width="60" style="vertical-align:middle;padding:${SPACE.xs}px 0">${display(String(x.no).padStart(2, "0"), DSIZE.number)}<div style="margin-top:2px;${TYPE.caption};color:${C.muted}">회차</div></td>
           <td style="vertical-align:middle;padding:${SPACE.xs}px 0">
             <p style="margin:0;${TYPE.heading};color:${C.ink}">${esc(x.title)}</p>
-            <p style="margin:${SPACE.s}px 0 0;line-height:1.8">${sessionModes(x).map((m) => chip(m === "remote" ? "비대면" : "대면", m)).join(" ")}${x.period ? ` <span style="${TYPE.small};color:${C.text}">&nbsp;${esc(x.period)}</span>` : ""}</p>${x.place && sessionModes(x).includes("in_person") ? `<p style="margin:${SPACE.xs}px 0 0;${TYPE.small};color:${C.text}">대면 장소: ${esc(x.place)}</p>` : ""}${x.note ? `<p style="margin:${SPACE.s}px 0 0;padding:${SPACE.s}px ${SPACE.m}px;border-radius:10px;background:#fff6df;${TYPE.small};color:#6b4a0c;white-space:pre-line">📌 ${esc(x.note)}</p>` : ""}
+            <p style="margin:${SPACE.s}px 0 0;line-height:1.8">${x.group ? chip("그룹", "remote") : sessionModes(x).map((m) => chip(m === "remote" ? "비대면" : "대면", m)).join(" ")}${x.period ? ` <span style="${TYPE.small};color:${C.text}">&nbsp;${esc(x.period)}</span>` : ""}</p>${x.group ? `<p style="margin:${SPACE.xs}px 0 0;${TYPE.small};color:${C.text}">${esc(x.group)}</p>` : ""}${x.place && !x.group && sessionModes(x).includes("in_person") ? `<p style="margin:${SPACE.xs}px 0 0;${TYPE.small};color:${C.text}">대면 장소: ${esc(x.place)}</p>` : ""}${x.note ? `<p style="margin:${SPACE.s}px 0 0;padding:${SPACE.s}px ${SPACE.m}px;border-radius:10px;background:#fff6df;${TYPE.small};color:#6b4a0c;white-space:pre-line">📌 ${esc(x.note)}</p>` : ""}
           </td>
         </tr></table>`,
         { gap: i ? SPACE.s : 0, tone: "white" }

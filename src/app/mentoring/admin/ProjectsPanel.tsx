@@ -1,4 +1,4 @@
-import { GROUP_MODE_LABEL, groupWhen, hasGroups, hasOneOnOne, joinModeOf, teamKey, todayKST, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
+import { GROUP_MODE_LABEL, groupWhen, hasGroups, hasOneOnOne, joinModeOf, teamKey, todayKST, usesRoundKinds, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
 import { GroupBoard, type BoardGroup } from "./GroupBoard";
 import { DialogButton } from "./CenterDialog";
 import { projectTone } from "@/lib/mentoring/palette";
@@ -54,8 +54,8 @@ export function ProjectsPanel({ mentor, mentorName, projects, bookings, groupSig
 function ProjectCard({ open, places, project, mentorName, records, bookings, signups, documents }: { open?: boolean; places: string[]; project: Project; mentorName: string; records: Records; bookings: Booking[]; signups: GroupSignup[]; documents: MentorDocument[] | null }) {
   const tone = projectTone(project.color);
   const done = project.status === "completed";
-  const participants = projectParticipants(project, bookings);
-  const roundsByEmail = new Map(participants.map((person) => [person.email, person.rounds.map((round) => round.session_no ?? 0).filter(Boolean)]));
+  const participants = projectParticipants(project, bookings, signups);
+  const roundsByEmail = new Map(participants.map((person) => [person.email, person.rounds.filter((round) => !round.group).map((round) => round.session_no ?? 0).filter(Boolean)]));
   const total = participants.length * project.sessions;
   const finished = participants.reduce((count, person) => count + person.rounds.filter((round) => round.session_done).length, 0);
   const ready = mailEnabled();
@@ -72,13 +72,16 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
   const managers = (project.managers ?? []).map((m) => ({ name: m.name, title: m.title ?? "", org: m.org ?? "", email: m.email, path: reportPath(project, m) }));
   // 그룹 멘토링
   const oneOnOne = hasOneOnOne(project);
+  // 회차별 형태를 정한 프로젝트는 그룹 회차도 회차 칸으로 센다
+  const showRounds = oneOnOne || usesRoundKinds(project);
   const grouped = hasGroups(project);
   const crew = new Map((project.crew ?? []).map((c) => [c.id, c]));
   const board: BoardGroup[] = (project.groups ?? []).map((g) => ({
     id: g.id,
-    name: g.name,
+    // 회차 시간대 그룹은 회차 번호를 앞에 붙인다
+    name: g.round ? `${g.round}회차 · ${g.name}` : g.name,
     capacity: g.capacity,
-    when: project.group_mode === "session" ? groupWhen(g) : g.mode ? (g.mode === "remote" ? "비대면" : "대면") : "",
+    when: project.group_mode === "session" || g.round ? groupWhen(g) : g.mode ? (g.mode === "remote" ? "비대면" : "대면") : "",
     place: g.place ?? "",
     note: g.note ?? "",
     mentors: g.mentors.map((id) => crew.get(id)?.name).filter((n): n is string => Boolean(n)),
@@ -90,9 +93,9 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
   const groupTaken = Object.fromEntries(board.map((g) => [g.id, g.members.length]));
   const joinedKeys = new Set(signups.map((s) => teamKey(s.email)));
   const waiting = (project.roster ?? []).filter((r) => !joinedKeys.has(teamKey(r.email))).map((r) => r.name);
-  const barLabel = oneOnOne ? "회차 진행" : "그룹 신청";
-  const barDone = oneOnOne ? finished : signups.length;
-  const barTotal = oneOnOne ? total : groupCap;
+  const barLabel = showRounds ? "회차 진행" : "그룹 신청";
+  const barDone = showRounds ? finished : signups.length;
+  const barTotal = showRounds ? total : groupCap;
   const barPercent = barTotal ? Math.round((barDone / barTotal) * 100) : 0;
   // 프로필 '기관 멘토링 이력'에 올릴 때 미리 채울 값: 시작한 달 · 담당자 기관 · 프로젝트 이름
   const startedOn = [...(project.plan ?? []).map((p) => p.from ?? ""), ...bookings.map((b) => b.date)].filter(Boolean).sort()[0] ?? project.created_at.slice(0, 10);
@@ -161,9 +164,9 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
 
       <div className="border-t border-ink/10 bg-white/60 p-4 sm:px-5">
         {/* 마무리: 1:1 프로젝트는 회차가 모두 끝나야(100%) 나타난다. 완료한 프로젝트는 이력·다시 진행 */}
-        {(done || !oneOnOne || (barTotal > 0 && barDone >= barTotal)) && (
+        {(done || !showRounds || (barTotal > 0 && barDone >= barTotal)) && (
           <div className={`mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 ${done ? "border border-ink/10 bg-white" : "border border-[#bfe3cd] bg-[#eef9f2]"}`}>
-            <p className="text-sm font-black">{done ? "완료한 프로젝트입니다" : oneOnOne ? "🎉 모든 회차가 끝났습니다" : "프로젝트 마무리"} {!done && <span className="text-xs font-semibold text-mute">· 이력에 올리고 프로젝트를 완료하세요</span>}</p>
+            <p className="text-sm font-black">{done ? "완료한 프로젝트입니다" : showRounds ? "🎉 모든 회차가 끝났습니다" : "프로젝트 마무리"} {!done && <span className="text-xs font-semibold text-mute">· 이력에 올리고 프로젝트를 완료하세요</span>}</p>
             <span className="flex flex-wrap items-center justify-end gap-2">
               <RecordButton mentor={project.mentor} kinds={["mentoring"]} draft={recordDraft} records={records} />
               <PendingButton action={setProjectStatus} fields={{ id: project.id, status: done ? "active" : "completed" }} pendingText="저장 중…" className={`rounded-full px-4 py-2 text-xs font-bold disabled:opacity-60 ${done ? "border border-ink/15 bg-white text-mute hover:text-ink" : "bg-planet-ink text-white hover:brightness-110"}`}>
@@ -174,7 +177,7 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
         )}
         {/* 참가자 명단: 카드를 눌러 정보(아이템명 등)를 고치고, 끝의 '+ 참가자 추가'로 사람을 더한다 */}
         {participants.length === 0 && <p className="mb-2 text-sm text-mute">아직 등록된 참가자가 없습니다. &lsquo;+ 참가자 추가&rsquo;로 명단을 채워 주세요.</p>}
-        <ParticipantCards project={{ id: project.id, name: project.name, sessions: project.sessions, status: project.status, mentor: project.mentor, library: documents }} participants={participants} today={todayKST()} mailReady={ready} showRounds={oneOnOne} bulk={filesKit ? { files: filesKit, invite: inviteKit } : undefined}
+        <ParticipantCards project={{ id: project.id, name: project.name, sessions: project.sessions, plan: project.plan, status: project.status, mentor: project.mentor, library: documents }} participants={participants} today={todayKST()} mailReady={ready} showRounds={showRounds} bulk={filesKit ? { files: filesKit, invite: inviteKit } : undefined}
           tools={[
               {
                 id: "report",
@@ -188,7 +191,7 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
         />
         {grouped && (
           <div className="mt-4 border-t border-ink/10 pt-3">
-            <GroupBoard projectId={project.id} modeLabel={GROUP_MODE_LABEL[project.group_mode!]} groups={board} roster={(project.roster ?? []).map((r) => r.name)} waiting={waiting} mailReady={ready} done={done} title={oneOnOne} />
+            <GroupBoard projectId={project.id} modeLabel={usesRoundKinds(project) ? "회차별 그룹" : GROUP_MODE_LABEL[project.group_mode!]} groups={board} roster={(project.roster ?? []).map((r) => r.name)} waiting={waiting} mailReady={ready} done={done} title={oneOnOne} />
           </div>
         )}
         {!oneOnOne && !grouped && <p className="mt-3 text-sm text-mute">프로젝트 설정 → 프로젝트 정보의 운영 방식·그룹에서 그룹을 만들어 주세요.</p>}

@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { findMentor, mentors } from "@/content/mentors";
-import { hasOneOnOne, teamKey, type Booking, type MeetingMode, type Project } from "./config";
+import { hasOneOnOne, oneOnOneRoundNos, teamKey, type Booking, type MeetingMode, type Project } from "./config";
 import { emptyCompany, type CompanyProfile } from "./company";
 import { listParticipantMaterials } from "./participant-storage";
 import type { ParticipantMaterial } from "./participants";
@@ -141,9 +141,11 @@ export async function companyOverview(store: Store, rawEmail: string): Promise<{
     const m = findMentor(p.mentor);
     const plan = p.plan ?? [];
     const numbered = Array.from({ length: Math.max(p.sessions, ...pb.map((b) => b.session_no ?? 0)) }, (_, i) => i + 1);
+    // 그룹 회차는 아래 그룹 목록에 나온다 (1:1 회차 칸에서 뺀다)
+    const oneOnOne = new Set(oneOnOneRoundNos(p));
     const rounds: CompanyRound[] = !hasOneOnOne(p)
       ? []
-      : numbered.map((no) => {
+      : numbered.filter((no) => oneOnOne.has(no) || pb.some((b) => b.session_no === no)).map((no) => {
           const s = plan.find((x) => x.no === no);
           const b = pb.find((x) => x.session_no === no);
           return { no, title: s?.title ?? "", planMode: s?.mode ?? null, period: period(s?.from, s?.until), booking: b ? roundOf(b) : null };
@@ -152,7 +154,7 @@ export async function companyOverview(store: Store, rawEmail: string): Promise<{
     const groups = pg
       .map((g) => (p.groups ?? []).find((x) => x.id === g.group_id))
       .filter((g): g is NonNullable<typeof g> => Boolean(g))
-      .map((g) => ({ name: g.name, date: g.date ?? "", start: g.start ?? "", end: g.end ?? "", mode: g.mode ?? null, place: g.place ?? "", note: g.note ?? "" }));
+      .map((g) => ({ name: g.round ? `${g.round}회차 · ${g.name}` : g.name, date: g.date ?? "", start: g.start ?? "", end: g.end ?? "", mode: g.mode ?? null, place: g.place ?? "", note: g.note ?? "" }));
     const files = await listParticipantMaterials(p.id, email, true).catch(() => []);
     out.push({
       id: p.id,

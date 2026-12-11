@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { findMentor } from "@/content/mentors";
-import { dateLabel, GROUP_MODE_LABEL, sessionModeLabel, groupWhen, hasGroups, hasOneOnOne, managerCall, slotLabel } from "@/lib/mentoring/config";
+import { dateLabel, GROUP_MODE_LABEL, sessionModeLabel, groupWhen, hasGroups, hasOneOnOne, isGroupRound, managerCall, slotLabel, usesRoundKinds } from "@/lib/mentoring/config";
 import { getStore } from "@/lib/mentoring/store";
 import { buildReport, percent, reportAccess, SESSION_STATE_LABEL, type ReportSession } from "@/lib/mentoring/report";
 import { PrintButton } from "./PrintButton";
@@ -24,18 +24,20 @@ export default async function ProjectReportPage({ params }: { params: Promise<{ 
   const { project: id, token } = await params;
   const access = await reportAccess(id, token);
   if (!access) notFound();
-  const report = buildReport(access.project, access.bookings);
+  const report = buildReport(access.project, access.bookings, access.signups);
   const mentor = findMentor(report.mentor);
   const { totals } = report;
   // 그룹 멘토링: 그룹별 정원·신청자·담당 멘토 (연락처는 넣지 않는다)
   const p = access.project;
-  const oneOnOne = hasOneOnOne(p);
+  // 회차별 형태를 정한 프로젝트는 그룹 회차도 회차 표에 나온다
+  const oneOnOne = hasOneOnOne(p) || usesRoundKinds(p);
   const signups = hasGroups(p) ? ((await getStore()?.listGroupSignups(p.mentor)) ?? []).filter((s) => s.project === p.id && s.status === "confirmed") : [];
   const crew = new Map((p.crew ?? []).map((c) => [c.id, c]));
   const groups = hasGroups(p)
     ? p.groups!.map((g) => ({
         ...g,
-        when: p.group_mode === "session" ? groupWhen(g) : "",
+        name: g.round ? `${g.round}회차 · ${g.name}` : g.name,
+        when: p.group_mode === "session" || g.round ? groupWhen(g) : "",
         mentorNames: g.mentors.map((id) => crew.get(id)).filter(Boolean).map((c) => `${c!.name}${c!.org ? ` (${c!.org})` : ""}`),
         members: signups.filter((s) => s.group_id === g.id),
       }))
@@ -104,7 +106,7 @@ export default async function ProjectReportPage({ params }: { params: Promise<{ 
                 const booked = cells.filter((c) => c.state !== "none").length;
                 return (
                   <li key={p.no} className="rounded-2xl bg-sky-0 px-4 py-3 text-sm">
-                    <b>{p.no}회차</b> <span className="text-mute">· {sessionModeLabel(p)}{period(p) ? ` · ${period(p)}` : ""}</span>
+                    <b>{p.no}회차</b> <span className="text-mute">· {isGroupRound(p) ? `그룹 · ${p.group_type === "slot" ? "시간대" : "팀"}` : sessionModeLabel(p)}{period(p) ? ` · ${period(p)}` : ""}</span>
                     <p className="mt-0.5 font-semibold">{p.title}</p>
                     <p className="mt-1 text-xs font-semibold tabular-nums text-mute">신청 {booked}/{cells.length}팀 · 완료 {done}/{cells.length}팀</p>
                   </li>
@@ -196,7 +198,8 @@ export default async function ProjectReportPage({ params }: { params: Promise<{ 
                     {r.sessions.map((s) => (
                       <td key={s.no} className="px-3 py-2.5">
                         <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-bold ${STATE_TONE[s.state]}`}>{SESSION_STATE_LABEL[s.state]}</span>
-                        {s.date && s.hour !== undefined && <span className="mt-0.5 block text-[11px] tabular-nums text-mute">{dateLabel(s.date)} {slotLabel(s.hour).slice(0, 5)}</span>}
+                        {s.group && <span className="mt-0.5 block text-[11px] font-semibold text-[#5b3fb5]">{s.group}</span>}
+                        {s.date && <span className="mt-0.5 block text-[11px] tabular-nums text-mute">{dateLabel(s.date)}{s.hour !== undefined ? ` ${slotLabel(s.hour).slice(0, 5)}` : s.group ? "까지" : ""}</span>}
                       </td>
                     ))}
                   </tr>

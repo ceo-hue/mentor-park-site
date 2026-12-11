@@ -114,7 +114,7 @@ export async function sendReport(id: string, email: string, note: string, test: 
     return { ok: true, scheduled: whenLabel(when.at) };
   }
   const bookings = await store.listBookings(project.mentor);
-  const report = buildReport(project, bookings);
+  const report = buildReport(project, bookings, await store.listGroupSignups(project.mentor));
   const site = await siteUrl();
   // 자료 링크는 테스트 메일에서도 그 담당자용으로 만든다 (멘토가 받아 눌러 보면 담당자가 볼 화면 그대로)
   const fileGroups = fileIds.length ? await reportFiles(project, bookings, { ids: fileIds, manager, site }) : [];

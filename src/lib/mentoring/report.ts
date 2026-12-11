@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { managementAccess } from "./auth";
-import type { Booking, Project, ProjectManager, SessionPlan } from "./config";
+import type { Booking, GroupSignup, Project, ProjectManager, SessionPlan } from "./config";
 import { projectParticipants } from "./participants";
 import { listProjectMaterials, participantKey } from "./participant-storage";
 import { getStore } from "./store";
@@ -66,7 +66,7 @@ export async function reportFiles(project: Project, bookings: Booking[], opts: {
 }
 
 /** 보고서 링크 확인. 멘토·관리자는 token "preview"로 미리 볼 수 있다 */
-export async function reportAccess(id: string, token: string): Promise<{ project: Project; bookings: Booking[]; manager: ProjectManager | null } | null> {
+export async function reportAccess(id: string, token: string): Promise<{ project: Project; bookings: Booking[]; signups: GroupSignup[]; manager: ProjectManager | null } | null> {
   if (!validProject(id)) return null;
   const store = getStore();
   const project = await store?.getProject(id);
@@ -79,10 +79,12 @@ export async function reportAccess(id: string, token: string): Promise<{ project
     manager = (project.managers ?? []).find((m) => m.key && sameToken(token, reportToken(project, m))) ?? null;
     if (!manager) return null;
   }
-  return { project, bookings: await store.listBookings(project.mentor), manager };
+  const [bookings, signups] = await Promise.all([store.listBookings(project.mentor), store.listGroupSignups(project.mentor)]);
+  return { project, bookings, signups, manager };
 }
 
-export type ReportSession = { no: number; state: "none" | "requested" | "confirmed" | "done"; date?: string; hour?: number };
+/** group: 그룹 회차에서 신청한 팀·그룹 이름 (그룹 회차는 날짜가 지나면 완료) */
+export type ReportSession = { no: number; state: "none" | "requested" | "confirmed" | "done"; date?: string; hour?: number; group?: string };
 export type ReportRow = { name: string; company: string; item: string; sessions: ReportSession[] };
 export type ProjectReport = {
   name: string;
@@ -94,8 +96,8 @@ export type ProjectReport = {
   totals: { teams: number; slots: number; booked: number; confirmed: number; done: number; started: number };
 };
 
-export function buildReport(project: Project, bookings: Booking[]): ProjectReport {
-  const rows: ReportRow[] = projectParticipants(project, bookings).map((person) => ({
+export function buildReport(project: Project, bookings: Booking[], signups: GroupSignup[] = []): ProjectReport {
+  const rows: ReportRow[] = projectParticipants(project, bookings, signups).map((person) => ({
     name: person.name,
     company: person.company,
     item: person.item,
@@ -103,6 +105,7 @@ export function buildReport(project: Project, bookings: Booking[]): ProjectRepor
       const round = person.rounds.find((r) => r.session_no === i + 1);
       if (!round) return { no: i + 1, state: "none" };
       const state = round.session_done ? "done" : round.status === "confirmed" ? "confirmed" : "requested";
+      if (round.group) return { no: i + 1, state, group: round.group, ...(round.date ? { date: round.date } : {}), ...(round.hour >= 0 ? { hour: round.hour } : {}) };
       return { no: i + 1, state, date: round.date, hour: round.hour };
     }),
   }));

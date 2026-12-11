@@ -174,7 +174,7 @@ async function compose(store: AnyStore, q: QueuedMail, site: string): Promise<Ou
   if (!project || !manager) return { cancel: "담당자나 프로젝트가 없어져 보내지 않았습니다." };
   const to = q.to_email;
   const bookings = await store.listBookings(project.mentor);
-  const report = buildReport(project, bookings);
+  const report = buildReport(project, bookings, await store.listGroupSignups(project.mentor));
   const files = job.files?.length ? await reportFiles(project, bookings, { ids: job.files, manager, site }) : [];
   const asOf = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
   const ok = await mailReport({ mentor: project.mentor, to, managerCall: managerCall(manager), asOf, note: job.note, url: `${site}${reportPath(project, manager)}`, report, files });

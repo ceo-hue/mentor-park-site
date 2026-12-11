@@ -12,7 +12,7 @@ import { findMentor } from "@/content/mentors";
 import { str } from "@/lib/mentoring/form";
 import { siteUrl } from "@/lib/mentoring/site";
 import { mailPasswordOf } from "./action-helpers";
-import type { Project } from "@/lib/mentoring/config";
+import { isGroupRound, type Project } from "@/lib/mentoring/config";
 import { ROUND_BODY_MAX, ROUND_SUBJECT_MAX, type RoundText } from "@/lib/mentoring/roundNotice";
 import { readDocuments } from "@/lib/mentoring/document-storage";
 import { documentLinkToken, documentLinkUntil, INVITE_DOCUMENT_LINK_DAYS } from "@/lib/mentoring/document-links";
@@ -58,6 +58,7 @@ function sessionCards(project: Project) {
         title: p.title,
         place: p.place ?? null,
         note: p.note ?? null,
+        group: isGroupRound(p) ? (p.group_type === "slot" ? "신청 화면에서 이 회차의 시간대 그룹 하나를 고릅니다." : "신청 화면에서 고른 팀으로 함께 진행합니다.") : null,
         period: p.from && p.until ? (p.from === p.until ? md(p.from) : `${md(p.from)} ~ ${md(p.until)}`) : p.until ? `${md(p.until)}까지` : p.from ? `${md(p.from)}부터` : "",
       }))
     : Array.from({ length: project.sessions }, (_, i) => ({ no: i + 1, mode: "in_person" as const, title: "1:1 멘토링", period: "" }));

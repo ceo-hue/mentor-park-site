@@ -41,3 +41,41 @@ describe("회차별 1:1 | 그룹", () => {
     expect(oneOnOneRoundNos(p)).toEqual([1, 2]);
   });
 });
+
+describe("참가자 회차 칸에 그룹 회차", () => {
+  it("팀은 팀 회차마다, 시간대 그룹은 그 회차에 들어가고 날짜가 지나면 완료", async () => {
+    const { projectParticipants } = await import("./participants");
+    const project = {
+      id: "p1", mentor: "m", name: "P", sessions: 3, status: "active", created_at: "2026-12-01",
+      roster: [{ name: "김", email: "kim@example.com", phone: "" }],
+      groups,
+      plan: [
+        { no: 1, title: "검토", mode: "in_person", kind: "one_on_one" },
+        { no: 2, title: "팀", mode: "in_person", kind: "group", group_type: "team", until: "2026-12-20" },
+        { no: 3, title: "리허설", mode: "in_person", kind: "group", group_type: "slot" },
+      ],
+    } as unknown as Project;
+    const signup = (id: string, group_id: string) => ({ id, token: "", mentor: "m", project: "p1", group_id, name: "김", email: "KIM@example.com", phone: "", company: "", item: "", status: "confirmed" as const, created_at: "" });
+    const g = groups.map((x) => (x.id === "s1" ? { ...x, date: "2026-12-10", start: "14:00" } : x));
+    const [kim] = projectParticipants({ ...project, groups: g }, [], [signup("a", "t2"), signup("b", "s1")], "2026-12-12");
+    expect(kim.rounds.map((r) => [r.session_no, r.group, r.session_done, r.hour])).toEqual([
+      [2, "팀 B", false, -1],
+      [3, "화 14시", true, 14],
+    ]);
+  });
+});
+
+describe("안내 메일 회차 카드", () => {
+  it("그룹 회차는 방식·장소 대신 그룹 안내를 보인다", async () => {
+    const { buildInvite } = await import("./mails/invite");
+    const { html } = buildInvite({
+      mentor: "park-yonggeun", to: "", name: "김", projectName: "P", intro: "", url: "https://example.com", password: "", qr: Buffer.from(""),
+      sessions: [
+        { no: 1, mode: "in_person", title: "검토", period: "", place: "센터" },
+        { no: 2, mode: "in_person", title: "리허설", period: "", place: "센터", group: "신청 화면에서 이 회차의 시간대 그룹 하나를 고릅니다." },
+      ],
+    });
+    expect(html).toContain("신청 화면에서 이 회차의 시간대 그룹 하나를 고릅니다.");
+    expect(html.match(/대면 장소: 센터/g)?.length).toBe(1);
+  });
+});
