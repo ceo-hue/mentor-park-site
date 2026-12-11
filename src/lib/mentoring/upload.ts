@@ -18,6 +18,18 @@ export async function uploadForm(request: Request, maxBytes: number) {
 }
 
 const zipExtensions = new Set(["hwpx", "docx", "xlsx", "pptx"]);
+const textExtensions = new Set(["md", "markdown"]);
+
+/** 글자 파일인지: NUL 바이트가 없고 UTF-8로 읽힌다 */
+function isUtf8Text(data: Buffer) {
+  if (data.includes(0)) return false;
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(data);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** 확장자와 파일 머리가 맞으면 내려받을 때 쓸 형식, 아니면 null */
 export function verifiedMime(name: string, data: Buffer) {
@@ -27,6 +39,8 @@ export function verifiedMime(name: string, data: Buffer) {
   if ((ext === "jpg" || ext === "jpeg") && data.subarray(0, 3).toString("hex") === "ffd8ff") return "image/jpeg";
   if (ext === "hwp" && data.subarray(0, 8).toString("hex") === "d0cf11e0a1b11ae1") return "application/octet-stream";
   if (zipExtensions.has(ext) && data.subarray(0, 4).toString("hex") === "504b0304") return "application/octet-stream";
+  // 마크다운: 내려받기로만 준다 (브라우저가 열지 않게)
+  if (textExtensions.has(ext) && isUtf8Text(data)) return "application/octet-stream";
   return null;
 }
 

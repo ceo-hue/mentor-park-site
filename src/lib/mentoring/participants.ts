@@ -1,7 +1,9 @@
 import { teamKey, type Booking, type Project } from "./config";
 
 export const MAX_PARTICIPANT_FILE_BYTES = 4 * 1024 * 1024;
-export const PARTICIPANT_FILE_ACCEPT = ".pdf,.hwp,.hwpx,.docx,.pptx,.xlsx,.png,.jpg,.jpeg";
+export const PARTICIPANT_FILE_ACCEPT = ".pdf,.hwp,.hwpx,.docx,.pptx,.xlsx,.md,.markdown,.png,.jpg,.jpeg";
+/** 한 번에 고를 수 있는 파일 수 (한 개씩 차례로 올린다) */
+export const MAX_PARTICIPANT_FILES_AT_ONCE = 10;
 
 export type Participant = {
   email: string;

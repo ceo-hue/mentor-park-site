@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition, type FormEvent } from "react";
-import { canPreviewMaterial, MAX_PARTICIPANT_FILE_BYTES, PARTICIPANT_FILE_ACCEPT, type ParticipantMaterial } from "@/lib/mentoring/participants";
+import { canPreviewMaterial, MAX_PARTICIPANT_FILE_BYTES, MAX_PARTICIPANT_FILES_AT_ONCE, PARTICIPANT_FILE_ACCEPT, type ParticipantMaterial } from "@/lib/mentoring/participants";
 import { saveParticipantNote, updateParticipantVisibility } from "./participant-actions";
 import { CameraButton } from "./CameraButton";
 
@@ -44,20 +44,34 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
     event.preventDefault();
     setFileNotice({});
     const data = new FormData(event.currentTarget);
-    const file = data.get("document");
-    if (!(file instanceof File) || !file.size) return setFileNotice({ error: "파일을 선택해 주세요." });
-    if (file.size > MAX_PARTICIPANT_FILE_BYTES) return setFileNotice({ error: "파일 한 개는 4MB까지 올릴 수 있습니다." });
-    data.set("participant", email);
+    const picked = data.getAll("document").filter((x): x is File => x instanceof File && x.size > 0);
+    if (!picked.length) return setFileNotice({ error: "파일을 선택해 주세요." });
+    if (picked.length > MAX_PARTICIPANT_FILES_AT_ONCE) return setFileNotice({ error: `한 번에 ${MAX_PARTICIPANT_FILES_AT_ONCE}개까지 올릴 수 있습니다.` });
+    const big = picked.find((x) => x.size > MAX_PARTICIPANT_FILE_BYTES);
+    if (big) return setFileNotice({ error: `${big.name}: 파일 한 개는 4MB까지 올릴 수 있습니다.` });
+    const visibility = String(data.get("visibility") ?? "private");
+    // 파일마다 한 번씩 차례로 올린다 (요청 하나에 4MB 한도)
     startFile(async () => {
-      try {
-        const response = await fetch(path, { method: "POST", body: data });
-        const result: { error?: string; material?: ParticipantMaterial } = await response.json();
-        if (!response.ok || !result.material) return setFileNotice({ error: result.error ?? "자료를 올리지 못했습니다." });
-        const uploaded = result.material;
-        setFiles((current) => [uploaded, ...current]);
-        setFileNotice({ text: "자료를 올렸습니다." });
+      const done: ParticipantMaterial[] = [];
+      const failed: string[] = [];
+      for (const file of picked) {
+        try {
+          const one = new FormData();
+          one.set("document", file);
+          one.set("visibility", visibility);
+          one.set("participant", email);
+          const response = await fetch(path, { method: "POST", body: one });
+          const result: { error?: string; material?: ParticipantMaterial } = await response.json();
+          if (!response.ok || !result.material) failed.push(`${file.name} (${result.error ?? "올리지 못함"})`);
+          else done.push(result.material);
+        } catch { failed.push(`${file.name} (올리지 못함)`); }
+      }
+      if (done.length) setFiles((current) => [...done.reverse(), ...current]);
+      if (failed.length) setFileNotice({ error: `${done.length ? `${done.length}개는 올렸고, ` : ""}${failed.length}개를 올리지 못했습니다: ${failed.join(", ")}` });
+      else {
+        setFileNotice({ text: picked.length > 1 ? `자료 ${done.length}개를 올렸습니다.` : "자료를 올렸습니다." });
         setUploadOpen(false);
-      } catch { setFileNotice({ error: "자료를 올리지 못했습니다. 다시 시도해 주세요." }); }
+      }
     });
   }
 
@@ -93,7 +107,7 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
       <section aria-label="첨부 자료" className="min-w-0 rounded-2xl border border-ink/10 p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-black">첨부 자료</h4><button type="button" className={secondary} aria-expanded={uploadOpen} onClick={() => setUploadOpen(!uploadOpen)} disabled={fileBusy}>{uploadOpen ? "자료 추가 닫기" : "자료 추가"}</button></div>
         {uploadOpen && <form onSubmit={uploadFile} className="mt-3 space-y-2.5 rounded-xl bg-sky-0 p-3">
-          <label className="block text-xs font-bold">파일 선택<input ref={fileInput} className={`${input} text-sm`} type="file" name="document" accept={PARTICIPANT_FILE_ACCEPT} required /></label>
+          <label className="block text-xs font-bold">파일 선택<input ref={fileInput} className={`${input} text-sm`} type="file" name="document" accept={PARTICIPANT_FILE_ACCEPT} multiple required /></label>
           <CameraButton
             label="찍어서 넣기"
             disabled={fileBusy}
@@ -106,7 +120,7 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
               setFileNotice({});
             }}
           />
-          <p className="text-xs text-mute">PDF, 한글, 워드, 파워포인트, 엑셀, PNG, JPG · 파일당 4MB</p>
+          <p className="text-xs text-mute">PDF, 한글, 워드, 파워포인트, 엑셀, 마크다운(.md), PNG, JPG · 파일당 4MB · 한 번에 {MAX_PARTICIPANT_FILES_AT_ONCE}개까지 (Ctrl 또는 Shift를 누른 채 여러 개 선택)</p>
           <label className="block text-xs font-bold">공유 범위<select name="visibility" className={input}><option value="private">멘토만 보기</option><option value="shared">해당 멘티와 공유</option></select></label>
           <button className={primary} type="submit" disabled={fileBusy}>{fileBusy ? "저장 중…" : "자료 올리기"}</button>
         </form>}

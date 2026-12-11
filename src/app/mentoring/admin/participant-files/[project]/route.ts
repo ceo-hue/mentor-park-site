@@ -6,7 +6,7 @@ import { MAX_PARTICIPANT_FILE_BYTES, type ParticipantMaterial } from "@/lib/ment
 import { materialHeaders } from "@/lib/mentoring/material-response";
 import { cleanFileName, sameOrigin, uploadForm, UploadSizeError, verifiedMime } from "@/lib/mentoring/upload";
 
-const invalidFile = "PDF, 한글, 워드, 파워포인트, 엑셀, PNG 또는 JPG 파일을 확인해 주세요.";
+const invalidFile = "PDF, 한글, 워드, 파워포인트, 엑셀, 마크다운(.md), PNG 또는 JPG 파일을 확인해 주세요.";
 const tooLarge = "파일 한 개는 4MB까지 올릴 수 있습니다.";
 const reply = (error: string, status: number) => Response.json({ error }, { status, headers: materialHeaders });
 const maxRequestBytes = MAX_PARTICIPANT_FILE_BYTES + 32 * 1024;
