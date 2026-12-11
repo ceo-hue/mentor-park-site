@@ -180,6 +180,8 @@ export type ProjectGroup = {
   place?: string;
   /** 참가자에게 보일 안내 (주제·준비물 등) */
   note?: string;
+  /** 시간대 그룹이 속한 회차 번호. 없으면 프로젝트 내내 함께하는 팀 */
+  round?: number | null;
 };
 export type GroupSignupStatus = "confirmed" | "cancelled";
 export type GroupSignup = {
@@ -237,7 +239,16 @@ export type SessionPlan = {
   place?: string | null;
   /** 회차 안내·변경사항 (멘토가 직접 적는다). 신청 시트와 안내 메일의 회차 카드에 그대로 보인다 */
   note?: string | null;
+  /** 진행 형태. 없으면 1:1 (예전 계획) */
+  kind?: RoundKind | null;
+  /** 그룹 회차의 그룹 방식: team = 프로젝트 팀이 함께, slot = 이 회차에서 시간대 그룹을 고른다 */
+  group_type?: RoundGroupType | null;
 };
+export type RoundKind = "one_on_one" | "group";
+export type RoundGroupType = "team" | "slot";
+export const ROUND_KIND_LABEL: Record<RoundKind, string> = { one_on_one: "1:1", group: "그룹" };
+export const ROUND_GROUP_TYPE_LABEL: Record<RoundGroupType, string> = { team: "팀으로", slot: "이 회차 시간대 그룹" };
+export const isGroupRound = (s: Pick<SessionPlan, "kind"> | null | undefined) => s?.kind === "group";
 /** 회차 안내 글자 수 한도 */
 export const SESSION_NOTE_MAX = 300;
 /** 회차에서 고를 수 있는 방식 (기본 방식이 먼저) */

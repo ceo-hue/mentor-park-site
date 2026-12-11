@@ -9,9 +9,6 @@ import { managementAccess } from "@/lib/mentoring/auth";
 import {
   groupWhen,
   hasGroups,
-  isGroupMode,
-  isMeetingMode,
-  MAX_GROUP_CAPACITY,
   MAX_GROUPS,
   teamKey,
   type GroupSignup,
@@ -26,13 +23,12 @@ import { str, type FormState } from "@/lib/mentoring/form";
 import { revalidateMentoring } from "@/lib/mentoring/site";
 import { managedProject } from "./action-helpers";
 import { joinIfOpen } from "@/lib/mentoring/roster-join";
+import { readGroups, readPlan } from "@/lib/mentoring/settings-form";
 
 /** 그룹 멘토링: 멘토진·그룹 설정 (멘토 관리)과 그룹 신청 (멘티) */
 
 const all = (f: FormData, k: string, max = 200) => f.getAll(k).map((v) => String(v).trim().slice(0, max));
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const ID = /^[a-z0-9]{3,16}$/;
 const newId = (prefix: string) => `${prefix}${randomBytes(4).toString("hex")}`;
 
@@ -79,71 +75,63 @@ export async function saveCrew(_prev: FormState, form: FormData): Promise<FormSt
 
 /* ---------- 멘토 관리: 그룹 설정 ---------- */
 
-/** 운영 방식(1:1·그룹)과 그룹 목록 저장. 신청자가 있는 그룹은 지우거나 정원을 신청자 수보다 줄일 수 없다 */
-export async function saveGroups(_prev: FormState, form: FormData): Promise<FormState> {
+/**
+ * 프로젝트 설정 저장 (프로젝트 정보 탭 하나로): 이름·소개 · 회차 계획(회차마다 1:1 | 그룹, 그룹이면 팀으로 | 시간대 그룹) · 팀·시간대 그룹 · 신청 방법.
+ * 1:1을 받는지(one_on_one)와 그룹 방식(group_mode)은 회차 계획에서 정해진다.
+ * keep_groups=1: 예전 방식(1:1 + 그룹)으로 만든 프로젝트를 아직 회차별로 나누지 않았을 때, 그룹 설정을 그대로 둔다
+ */
+export async function saveProjectSettings(_prev: FormState, form: FormData): Promise<FormState> {
   const found = await managedProject(str(form, "id", 40));
   if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
   const { store, project, scope } = found;
-  const rawMode = str(form, "group_mode", 10);
-  const groupMode = isGroupMode(rawMode) ? rawMode : null;
-  const oneOnOne = form.get("one_on_one") === "on";
-  if (!groupMode && !oneOnOne) return { error: "1:1 회차 예약과 그룹 멘토링 중 하나는 켜 주세요." };
+  const name = str(form, "name", 60);
+  if (!name) return { error: "프로젝트 이름을 입력해 주세요." };
+  const intro = String(form.get("intro") ?? "").trim().slice(0, 2000);
 
-  const crew = new Set((project.crew ?? []).map((c) => c.id));
-  const ids = all(form, "gid", 20);
-  const names = all(form, "gname", 30);
-  const caps = all(form, "gcap", 5);
-  const dates = all(form, "gdate", 10);
-  const starts = all(form, "gstart", 5);
-  const ends = all(form, "gend", 5);
-  const modes = all(form, "gmode", 10);
-  const places = all(form, "gplace", 300);
-  const notes = form.getAll("gnote").map((v) => String(v).replace(/\r\n/g, "\n").trim().slice(0, 500));
-  const groups: ProjectGroup[] = [];
-  for (let i = 0; i < ids.length; i++) {
-    const label = names[i] || `${i + 1}번째 그룹`;
-    if (!names[i]) return { error: `${i + 1}번째 그룹의 이름을 입력해 주세요.` };
-    const capacity = Number(caps[i]);
-    if (!Number.isInteger(capacity) || capacity < 1 || capacity > MAX_GROUP_CAPACITY) return { error: `${label} 정원을 1~${MAX_GROUP_CAPACITY}명으로 정해 주세요.` };
-    if (dates[i] && !DATE.test(dates[i])) return { error: `${label} 날짜를 다시 확인해 주세요.` };
-    if ((starts[i] && !TIME.test(starts[i])) || (ends[i] && !TIME.test(ends[i]))) return { error: `${label} 시간을 다시 확인해 주세요.` };
-    if (starts[i] && ends[i] && starts[i] >= ends[i]) return { error: `${label} 끝나는 시간이 시작 시간보다 빠릅니다.` };
-    const id = ID.test(ids[i]) && !groups.some((g) => g.id === ids[i]) ? ids[i] : newId("g");
-    const mentors = all(form, `gmentors_${ids[i]}`, 20).filter((m, k, list) => crew.has(m) && list.indexOf(m) === k);
-    const session = groupMode === "session";
-    const mode = modes[i];
-    groups.push({
-      id,
-      name: names[i],
-      capacity,
-      mentors,
-      ...(session && dates[i] ? { date: dates[i] } : {}),
-      ...(session && starts[i] ? { start: starts[i] } : {}),
-      ...(session && ends[i] ? { end: ends[i] } : {}),
-      ...(isMeetingMode(mode) ? { mode } : {}),
-      ...(places[i] ? { place: places[i] } : {}),
-      ...(notes[i] ? { note: notes[i] } : {}),
-    });
-  }
+  const read = readPlan(form, project.sessions);
+  if (read.error !== undefined) return { error: read.error };
+  const plan = read.plan;
+  const readG = readGroups(form, { sessions: project.sessions, crew: new Set((project.crew ?? []).map((c) => c.id)), newId: () => newId("g") });
+  if (readG.error !== undefined) return { error: readG.error };
+  const groups = readG.groups;
   if (groups.length > MAX_GROUPS) return { error: `그룹은 ${MAX_GROUPS}개까지 만들 수 있습니다.` };
-  if (groupMode && !groups.length) return { error: "그룹을 하나 이상 만들어 주세요." };
+
+  const groupRounds = plan.filter((p) => p.kind === "group");
+  const teamRounds = groupRounds.filter((p) => p.group_type !== "slot");
+  const slotRounds = groupRounds.filter((p) => p.group_type === "slot");
+  const keep = form.get("keep_groups") === "1" && !groupRounds.length;
+  const oneOnOne = keep ? project.one_on_one !== false : groupRounds.length < project.sessions;
+  const groupMode = keep ? (project.group_mode ?? null) : teamRounds.length ? "team" : slotRounds.length ? "session" : null;
+  if (!keep) {
+    if (teamRounds.length && !groups.some((g) => !g.round)) return { error: `${teamRounds.map((p) => p.no).join("·")}회차를 팀으로 진행합니다. 팀을 하나 이상 만들어 주세요.` };
+    for (const r of slotRounds) if (!groups.some((g) => g.round === r.no)) return { error: `${r.no}회차 시간대 그룹을 하나 이상 만들어 주세요.` };
+  }
   const pick = Number(form.get("group_pick") ?? 1);
-  if (!Number.isInteger(pick) || pick < 1 || pick > 20) return { error: "1인당 신청 그룹 수를 1~20으로 정해 주세요." };
+  if (!Number.isInteger(pick) || pick < 1 || pick > 20) return { error: "1인당 신청 팀 수를 1~20으로 정해 주세요." };
 
   const signups = (await store.listGroupSignups(project.mentor)).filter((s) => s.project === project.id && live(s));
   for (const old of project.groups ?? []) {
     const taken = signups.filter((s) => s.group_id === old.id).length;
     if (!taken) continue;
     const next = groups.find((g) => g.id === old.id);
-    if (!next || !groupMode) return { error: `${old.name}에 신청한 ${taken}명이 있어 지울 수 없습니다. 먼저 신청을 취소하거나 다른 그룹으로 옮겨 주세요.` };
+    if (!next || !groupMode) return { error: `${old.name}에 신청한 ${taken}명이 있어 지우거나 그룹 회차를 없앨 수 없습니다. 먼저 신청을 취소하거나 다른 그룹으로 옮겨 주세요.` };
     if (next.capacity < taken) return { error: `${next.name}에 이미 ${taken}명이 신청해 정원을 ${taken}명보다 줄일 수 없습니다.` };
   }
 
   try {
-    await store.updateProject(project.id, { one_on_one: oneOnOne, group_mode: groupMode, groups: groups.length ? groups : null, group_pick: pick }, scope);
+    await store.updateProject(project.id, {
+      name,
+      intro,
+      plan: plan.length ? plan : null,
+      instant: form.get("instant") === "on",
+      one_on_one: oneOnOne,
+      group_mode: groupMode,
+      groups: groups.length ? groups : null,
+      group_pick: pick,
+    }, scope);
   } catch (e) {
     console.error(e);
-    return { error: "저장하지 못했습니다. Supabase에서 mentor_group_mentoring.sql을 먼저 실행해 주세요." };
+    return { error: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
   revalidateMentoring();
   return { ok: true };

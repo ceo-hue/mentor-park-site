@@ -1,13 +1,13 @@
 "use client";
 
 import { useActionState, useRef, useState, useTransition, type ReactNode } from "react";
-import { GROUP_MODE_HINT, GROUP_MODE_LABEL, SESSION_NOTE_MAX, sessionModes, type GroupMode, type JoinMode, type ProjectGroup, ProjectMentor, RosterEntry, SessionPlan } from "@/lib/mentoring/config";
+import { ROUND_GROUP_TYPE_LABEL, ROUND_KIND_LABEL, SESSION_NOTE_MAX, sessionModes, type GroupMode, type JoinMode, type ProjectGroup, type RoundGroupType, type RoundKind, ProjectMentor, RosterEntry, SessionPlan } from "@/lib/mentoring/config";
 import { DEFAULT_MAIL, MAIL_KINDS, MAIL_VARS, mailTextFor, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
-import { previewMailText, saveMailText, saveProjectInfo, setJoinMode } from "../project-actions";
+import { previewMailText, saveMailText, setJoinMode } from "../project-actions";
 import type { FormState } from "@/lib/mentoring/form";
-import { CrewForm, GroupRowsEditor, type GroupRow } from "./GroupEditor";
+import { CrewForm, GroupRowsEditor, roundOf, type GroupRow } from "./GroupEditor";
 import { KeptDialog } from "./CenterDialog";
-import { saveGroups } from "../group-actions";
+import { saveProjectSettings } from "../group-actions";
 
 type Props = {
   id: string;
@@ -130,21 +130,50 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** 프로젝트 정보 탭: 기본 정보 · 운영 방식(신청 방법, 1:1 | 그룹)을 한 폼에 담고, 맨 아래 저장 하나로 함께 저장한다.
- *  칸 이름이 겹치지 않아 같은 폼 데이터를 saveGroups(운영 방식·그룹) → saveProjectInfo(정보·회차 계획) 순서로 넘긴다 */
-function SettingsForm({ id, name, sessions, intro, plan, places, instant: savedInstant, oneOnOne: savedOneOnOne, joinMode: savedJoin, groupMode, groups, groupPick, crew, groupTaken }: Props) {
+/** 회차마다 [1:1 | 그룹], 그룹이면 [팀으로 | 시간대 그룹] */
+type RoundSetup = { kind: RoundKind; type: RoundGroupType };
+
+/** 처음 고를 값. 회차별 형태를 저장한 적 없는 예전 프로젝트는 예전 설정(1:1 받기, 그룹 방식)에서 옮겨 온다 */
+function initialSetup({ sessions, plan, oneOnOne, groupMode, groups }: Pick<Props, "sessions" | "plan" | "oneOnOne" | "groupMode" | "groups">) {
+  const modern = plan.some((p) => p.kind);
+  // 예전 그룹 전용 프로젝트: 모든 회차가 그룹 (세션형 그룹은 1회차의 시간대 그룹으로)
+  const allGroup = !modern && Boolean(groupMode) && !oneOnOne;
+  const legacyType: RoundGroupType = groupMode === "session" ? "slot" : "team";
+  const rounds: RoundSetup[] = Array.from({ length: sessions }, (_, i) => {
+    const p = plan.find((x) => x.no === i + 1);
+    return { kind: p?.kind ?? (allGroup ? "group" : "one_on_one"), type: p?.group_type ?? legacyType };
+  });
+  const rows = groups.map((g) => (allGroup && groupMode === "session" && !g.round ? { ...g, round: 1 } : g));
+  // 예전 1:1 + 그룹 프로젝트: 그룹 회차를 정하기 전까지 그룹 설정을 그대로 둔다
+  const keepLegacy = !modern && Boolean(groupMode) && oneOnOne;
+  return { rounds, rows, keepLegacy };
+}
+
+/** 프로젝트 정보 탭: 기본 정보 · 회차 계획(회차마다 1:1 | 그룹) · 팀 · 신청 방법을 한 폼에 담아 맨 아래 저장 하나로 저장한다 (saveProjectSettings) */
+function SettingsForm(props: Props) {
+  const { id, name, sessions, intro, plan, places, instant: savedInstant, joinMode: savedJoin, groupPick, crew, groupTaken } = props;
+  const [init] = useState(() => initialSetup(props));
+  const [rounds, setRounds] = useState<RoundSetup[]>(init.rounds);
+  const [rows, setRowsState] = useState<GroupRow[]>(init.rows);
   const [join, setJoin] = useState<JoinMode>(savedJoin);
   const [joinSaved, setJoinSaved] = useState<JoinMode>(savedJoin);
   const [instant, setInstant] = useState(savedInstant);
-  const [oneOnOne, setOneOnOne] = useState(savedOneOnOne);
-  const [mode, setMode] = useState<GroupMode | "">(groupMode ?? "");
-  const [rows, setRows] = useState<GroupRow[]>(groups);
-  const [groupsOpen, setGroupsOpen] = useState(false);
+  const [teamOpen, setTeamOpen] = useState(false);
+  const [slotOpen, setSlotOpen] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [state, setState] = useState<FormState>({});
   const [pending, start] = useTransition();
   const touch = () => { setDirty(true); setState({}); };
-  const totalCap = rows.reduce((n, r) => n + (Number(r.capacity) || 0), 0);
+  const setRows = (next: GroupRow[]) => { setRowsState(next); touch(); };
+  const setRound = (no: number, patch: Partial<RoundSetup>) => { setRounds((x) => x.map((r, i) => (i === no - 1 ? { ...r, ...patch } : r))); touch(); };
+
+  const groupRounds = rounds.map((r, i) => ({ ...r, no: i + 1 })).filter((r) => r.kind === "group");
+  const teamRounds = groupRounds.filter((r) => r.type === "team");
+  const hasOneOnOne = groupRounds.length < sessions;
+  const keepLegacy = init.keepLegacy && !groupRounds.length;
+  const showTeams = teamRounds.length > 0 || keepLegacy;
+  const teams = rows.filter((r) => roundOf(r) === 0);
+  const teamCap = teams.reduce((n, r) => n + (Number(r.capacity) || 0), 0);
 
   const save = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -156,13 +185,12 @@ function SettingsForm({ id, name, sessions, intro, plan, places, instant: savedI
           if (r.error) return setState(r);
           setJoinSaved(join);
         }
-        const g = await saveGroups({}, data);
-        if (g.error) return setState(g);
-        const i = await saveProjectInfo({}, data);
-        if (i.error) return setState(i);
+        const r = await saveProjectSettings({}, data);
+        if (r.error) return setState(r);
         setState({ ok: true });
         setDirty(false);
-        setGroupsOpen(false);
+        setTeamOpen(false);
+        setSlotOpen(0);
       } catch {
         setState({ error: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요." });
       }
@@ -176,18 +204,20 @@ function SettingsForm({ id, name, sessions, intro, plan, places, instant: savedI
       {pending ? "저장 중…" : text}
     </button>
   );
+  const footer = <div className="flex flex-wrap items-center gap-2">{saveButton("저장하고 닫기")}{status}</div>;
+  let no = 0;
 
   return (
-    <form onSubmit={save} onChange={touch} className="mt-4 space-y-3">
+    // 닫힌 창 안의 칸도 함께 저장되므로 브라우저 검사 대신 서버가 알려 준다
+    <form noValidate onSubmit={save} onChange={touch} className="mt-4 space-y-3">
       <input type="hidden" name="id" value={id} />
-      {oneOnOne && <input type="hidden" name="one_on_one" value="on" />}
-      <input type="hidden" name="group_mode" value={mode} />
       {instant && <input type="hidden" name="instant" value="on" />}
+      {keepLegacy && <input type="hidden" name="keep_groups" value="1" />}
 
-      <Card no={1} title="기본 정보">
+      <Card no={++no} title="기본 정보">
         <label className="block text-xs font-bold">
           프로젝트 이름
-          <input name="name" defaultValue={name} maxLength={60} required className={INPUT} />
+          <input name="name" defaultValue={name} maxLength={60} className={INPUT} />
         </label>
         <label className="mt-3 block text-xs font-bold">
           소개 문구
@@ -196,87 +226,79 @@ function SettingsForm({ id, name, sessions, intro, plan, places, instant: savedI
         <p className="mt-1 text-[11px] text-mute">여기 적은 글이 신청 페이지 맨 위와 메일의 {"{프로젝트}"}·{"{소개}"}에 그대로 들어갑니다.</p>
       </Card>
 
-      <Card no={2} title="운영 방식">
-        <div className="mb-3 rounded-2xl border border-ink/10 p-3">
-          <p className="mb-2 text-sm font-black">신청 방법</p>
-          <Row label="누가 신청하나요">
-            <Seg label="참가 방식" value={join} options={[["roster", "명단에 있는 사람만"], ["open", "누구나 (공개 참가)"]] as const} onPick={(v) => { setJoin(v); touch(); }} />
-            <p className="mt-1.5 text-[11px] text-mute">{JOIN_MODE_HINT[join]}</p>
-          </Row>
-          {oneOnOne && (
-            <Row label="1:1 신청하면">
-              <Seg label="확정 방식" value={instant ? "now" : "check"} options={[["check", "멘토가 확인 후 확정"], ["now", "바로 확정"]] as const} onPick={(v) => { setInstant(v === "now"); touch(); }} />
-            </Row>
-          )}
-          {mode ? (
-            <Row label="1인당 신청">
-              <span className="flex items-center gap-2 text-xs font-bold text-mute">
-                <input name="group_pick" type="number" min={1} max={20} defaultValue={groupPick} aria-label="1인당 신청 그룹 수" className="w-20 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink outline-none focus:border-planet-ink" />
-                그룹까지
-              </span>
-            </Row>
-          ) : <input type="hidden" name="group_pick" value={groupPick} />}
+      <Card no={++no} title={`회차 계획 (팀당 ${sessions}회차)`}>
+        <p className="mb-2 text-[11px] text-mute">회차마다 1:1과 그룹 중 하나를 고릅니다. 줄을 누르면 그 회차를 고칩니다.</p>
+        {keepLegacy && <p className="mb-2 rounded-xl bg-[#fff5e4] px-3 py-2 text-[11px] font-semibold text-[#865510]">이 프로젝트는 예전 방식(1:1 + {props.groupMode === "session" ? "세션형" : "팀형"} 그룹)으로 만들었습니다. 그룹으로 진행할 회차를 &lsquo;그룹&rsquo;으로 바꿔 주세요. 바꾸기 전까지 그룹 설정은 그대로 유지됩니다.</p>}
+        <div className="grid gap-1.5">
+          {rounds.map((r, i) => (
+            <RoundPlanRow
+              key={i}
+              no={i + 1}
+              plan={plan.find((x) => x.no === i + 1)}
+              places={places}
+              setup={r}
+              onSetup={(patch) => setRound(i + 1, patch)}
+              slots={rows.filter((g) => roundOf(g) === i + 1)}
+              taken={groupTaken}
+              onSlots={() => setSlotOpen(i + 1)}
+            />
+          ))}
         </div>
-        <div className="grid items-start gap-3 @3xl:grid-cols-2">
-          <div className={`min-w-0 rounded-2xl border p-3 ${oneOnOne ? "border-planet-ink/30 bg-sky-0/60" : "border-ink/10"}`}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-black">1:1 회차 예약</p>
-              <Seg label="1:1 회차 예약" value={oneOnOne ? "on" : "off"} options={[["on", "받기"], ["off", "안 받기"]] as const} onPick={(v) => { setOneOnOne(v === "on"); touch(); }} />
-            </div>
-            <div hidden={!oneOnOne} className="mt-3">
-              <p className="text-xs font-bold">회차 계획 (팀당 {sessions}회차) <span className="font-semibold text-mute">· 줄을 누르면 고칩니다</span></p>
-              <div className="mt-1.5 grid gap-1.5">
-                {Array.from({ length: sessions }, (_, i) => (
-                  <RoundPlanRow key={i} no={i + 1} plan={plan.find((x) => x.no === i + 1)} places={places} />
-                ))}
-              </div>
-              <details className="mt-1.5 text-[11px] text-mute">
-                <summary className="cursor-pointer font-bold text-planet-ink">ⓘ 회차 계획 도움말</summary>
-                <p className="mt-1">회차 내용을 비우면 그 회차는 계획 없이 신청을 받습니다. 기간은 비워 두어도 됩니다. &lsquo;대면 (비대면도 가능)&rsquo;을 고르면 참가자가 신청할 때 대면·비대면 중 하나를 고릅니다 (일정 탭에서 그 시간에 두 방식을 모두 체크해 두세요). 대면 장소를 정하면 참가자는 고르지 않고 그 장소로 안내됩니다. 장소 목록은 설정 → 기본 진행 정보에서 바꿉니다. 회차 안내에 적은 글은 신청 페이지와 안내 메일의 그 회차 카드에 바로 보입니다. 일정이나 방식이 바뀌면 여기만 고쳐 저장하세요.</p>
-              </details>
-            </div>
-            {!oneOnOne && <p className="mt-2 text-xs text-mute">1:1 회차 예약을 받지 않습니다. 저장된 회차 계획은 그대로 남습니다.</p>}
-          </div>
-
-          <div className={`min-w-0 rounded-2xl border p-3 ${mode ? "border-planet-ink/30 bg-sky-0/60" : "border-ink/10"}`}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-black">그룹 멘토링</p>
-              <Seg label="그룹 멘토링" value={mode || "none"} options={[["none", "안 함"], ["session", GROUP_MODE_LABEL.session], ["team", GROUP_MODE_LABEL.team]] as const} onPick={(v) => { setMode(v === "none" ? "" : v); touch(); }} />
-            </div>
-            {mode ? (
-              <div className="mt-3 space-y-2">
-                <p className="text-[11px] text-mute">{GROUP_MODE_HINT[mode]}</p>
-                <p className="text-xs font-bold tabular-nums">그룹 {rows.length}개 · 총 정원 {totalCap}명</p>
-                {rows.length > 0 && (
-                  <ul className="flex flex-wrap gap-1.5">
-                    {rows.map((r) => (
-                      <li key={r.id} className="rounded-full border border-ink/10 bg-white px-2.5 py-1 text-[11px] font-bold">
-                        {r.name || "이름 없음"} <span className="font-semibold tabular-nums text-mute">{groupTaken[r.id] ?? 0}/{r.capacity}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <button type="button" onClick={() => setGroupsOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-planet-ink px-4 text-xs font-bold text-white hover:brightness-110">
-                  ✎ 그룹 설정
-                </button>
-              </div>
-            ) : <p className="mt-2 text-xs text-mute">그룹 없이 진행합니다.</p>}
-          </div>
-        </div>
-        {mode && (
-          <KeptDialog
-            open={groupsOpen}
-            onClose={() => setGroupsOpen(false)}
-            wide
-            label="그룹 설정"
-            title={<>✎ 그룹 설정 <span className="text-sm font-bold text-ink/60">· {GROUP_MODE_LABEL[mode]}</span></>}
-            hint="그룹 이름·정원·방식·담당 멘토를 정합니다"
-            footer={<div className="flex flex-wrap items-center gap-2">{saveButton("저장하고 닫기")}{status}</div>}
-          >
-            <GroupRowsEditor mode={mode} rows={rows} setRows={(u) => { setRows(u); touch(); }} crew={crew} taken={groupTaken} />
-          </KeptDialog>
-        )}
+        <details className="mt-1.5 text-[11px] text-mute">
+          <summary className="cursor-pointer font-bold text-planet-ink">ⓘ 회차 계획 도움말</summary>
+          <p className="mt-1">1:1 회차: 참가자가 기간 안에서 시간 칸을 골라 예약합니다. 회차 내용을 비우면 그 회차는 계획 없이 신청을 받습니다. 기간은 비워 두어도 됩니다. &lsquo;대면 (비대면도 가능)&rsquo;을 고르면 참가자가 신청할 때 대면·비대면 중 하나를 고릅니다 (일정 탭에서 그 시간에 두 방식을 모두 체크해 두세요). 대면 장소를 정하면 참가자는 고르지 않고 그 장소로 안내됩니다. 장소 목록은 설정 → 기본 진행 정보에서 바꿉니다. 회차 안내에 적은 글은 신청 페이지와 안내 메일의 그 회차 카드에 바로 보입니다. 일정이나 방식이 바뀌면 여기만 고쳐 저장하세요.</p>
+          <p className="mt-1">그룹 회차: &lsquo;팀으로&rsquo;는 아래 팀이 그 회차를 함께 진행하고, &lsquo;이 회차 시간대 그룹&rsquo;은 그 회차 안에서 날짜·시간이 다른 그룹을 만들어 참가자가 하나를 고릅니다.</p>
+        </details>
       </Card>
+
+      {showTeams && (
+        <Card no={++no} title="팀">
+          <p className="text-[11px] text-mute">{teamRounds.length ? `${teamRounds.map((r) => r.no).join("·")}회차를 이 팀으로 진행합니다. 참가자는 처음에 팀을 고릅니다.` : "예전 방식의 그룹입니다."}</p>
+          <p className="mt-2 text-xs font-bold tabular-nums">팀 {teams.length}개 · 총 정원 {teamCap}명</p>
+          {teams.length > 0 && (
+            <ul className="mt-2 flex flex-wrap gap-1.5">
+              {teams.map((r) => (
+                <li key={r.id} className="rounded-full border border-ink/10 bg-white px-2.5 py-1 text-[11px] font-bold">
+                  {r.name || "이름 없음"} <span className="font-semibold tabular-nums text-mute">{groupTaken[r.id] ?? 0}/{r.capacity}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button type="button" onClick={() => setTeamOpen(true)} className="mt-2.5 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-planet-ink px-4 text-xs font-bold text-white hover:brightness-110">
+            ✎ 팀 설정
+          </button>
+        </Card>
+      )}
+
+      <Card no={++no} title="신청 방법">
+        <Row label="누가 신청하나요">
+          <Seg label="참가 방식" value={join} options={[["roster", "명단에 있는 사람만"], ["open", "누구나 (공개 참가)"]] as const} onPick={(v) => { setJoin(v); touch(); }} />
+          <p className="mt-1.5 text-[11px] text-mute">{JOIN_MODE_HINT[join]}</p>
+        </Row>
+        {hasOneOnOne && (
+          <Row label="1:1 신청하면">
+            <Seg label="확정 방식" value={instant ? "now" : "check"} options={[["check", "멘토가 확인 후 확정"], ["now", "바로 확정"]] as const} onPick={(v) => { setInstant(v === "now"); touch(); }} />
+          </Row>
+        )}
+        {showTeams ? (
+          <Row label="1인당 신청">
+            <span className="flex items-center gap-2 text-xs font-bold text-mute">
+              <input name="group_pick" type="number" defaultValue={groupPick} aria-label="1인당 신청 팀 수" className="w-20 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink outline-none focus:border-planet-ink" />
+              팀까지
+            </span>
+          </Row>
+        ) : <input type="hidden" name="group_pick" value={groupPick} />}
+      </Card>
+
+      {/* 팀·시간대 그룹 창: 늘 붙어 있어 닫혀 있어도 칸이 폼에 남는다 (지우지 않는 한 저장된 그룹이 사라지지 않는다) */}
+      <KeptDialog open={teamOpen} onClose={() => setTeamOpen(false)} wide label="팀 설정" title="✎ 팀 설정" hint="팀 이름·정원·방식·담당 멘토를 정합니다" footer={footer}>
+        <GroupRowsEditor rows={rows} setRows={setRows} crew={crew} taken={groupTaken} />
+      </KeptDialog>
+      {rounds.map((_, i) => (
+        <KeptDialog key={i} open={slotOpen === i + 1} onClose={() => setSlotOpen(0)} wide label={`${i + 1}회차 시간대 그룹`} title={`✎ ${i + 1}회차 시간대 그룹`} hint="이 회차에서 참가자가 고를 그룹(날짜·시간·장소)을 만듭니다" footer={footer}>
+          <GroupRowsEditor round={i + 1} rows={rows} setRows={setRows} crew={crew} taken={groupTaken} />
+        </KeptDialog>
+      ))}
 
       <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-2 border-t border-ink/10 bg-white px-1 py-3">
         {saveButton("저장")}
@@ -426,8 +448,18 @@ const JOIN_MODE_HINT: Record<JoinMode, string> = {
 const MODE_SHORT: Record<string, string> = { remote: "비대면", in_person: "대면", both_in_person: "대면·비대면", both_remote: "비대면·대면" };
 const shortDate = (d: string) => (d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : "");
 
-/** 회차 계획 한 줄: 평소엔 요약(내용 · 방식 · 기간)만, 누르면 그 회차만 펼쳐 고친다. 접혀 있어도 칸은 폼에 남아 함께 저장된다 */
-function RoundPlanRow({ no, plan: p, places }: { no: number; plan?: SessionPlan; places: string[] }) {
+/** 회차 계획 한 줄: 평소엔 요약(형태 · 내용 · 방식 · 기간)만, 누르면 그 회차만 펼쳐 고친다. 접혀 있어도 칸은 폼에 남아 함께 저장된다 */
+function RoundPlanRow({ no, plan: p, places, setup, onSetup, slots, taken, onSlots }: {
+  no: number;
+  plan?: SessionPlan;
+  places: string[];
+  setup: RoundSetup;
+  onSetup: (patch: Partial<RoundSetup>) => void;
+  /** 이 회차의 시간대 그룹 */
+  slots: GroupRow[];
+  taken: Record<string, number>;
+  onSlots: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(p?.title ?? "");
   const [mode, setMode] = useState(p ? (sessionModes(p).length > 1 ? `both_${p.mode}` : p.mode) : "in_person");
@@ -436,29 +468,48 @@ function RoundPlanRow({ no, plan: p, places }: { no: number; plan?: SessionPlan;
   const [note, setNote] = useState(p?.note ?? "");
   const [noteOpen, setNoteOpen] = useState(Boolean(p?.note));
   const [place, setPlace] = useState(p?.place && places.includes(p.place) ? p.place : "");
+  const group = setup.kind === "group";
+  const slot = group && setup.type === "slot";
   const dates = from || until ? `${shortDate(from) || "?"} ~ ${shortDate(until) || "?"}` : "기간 없음";
+  const badge = !group ? "1:1" : slot ? `그룹 · 시간대 ${slots.length}개` : "그룹 · 팀";
   return (
     <div className={`rounded-xl border ${open ? "border-planet-ink/40 bg-sky-0" : "border-ink/10 bg-white"}`}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left text-sm hover:bg-sky-0">
+      <input type="hidden" name={`kind_${no}`} value={setup.kind} />
+      <input type="hidden" name={`gtype_${no}`} value={setup.type} />
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full min-w-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-sky-0">
         <span className="shrink-0 font-mono text-xs font-bold text-planet-ink">{no}회차</span>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${group ? "bg-[#efe9ff] text-[#5b3fb5]" : "bg-sky-0 text-planet-ink"}`}>{badge}</span>
         <span className={`min-w-0 flex-1 truncate ${title ? "font-bold" : "text-mute"}`}>{title || "내용 미정"}</span>
-        <span className="hidden shrink-0 text-xs text-mute sm:inline">{MODE_SHORT[mode] ?? ""}</span>
+        {!group && <span className="hidden shrink-0 text-xs text-mute sm:inline">{MODE_SHORT[mode] ?? ""}</span>}
         <span className={`shrink-0 text-xs tabular-nums ${from || until ? "text-ink" : "text-mute"}`}>{dates}</span>
         {note && <span aria-label="회차 안내 있음" className="shrink-0 text-xs">📝</span>}
         <span aria-hidden="true" className="shrink-0 text-xs text-mute">{open ? "접기" : "✎"}</span>
       </button>
-      <div hidden={!open} className="grid grid-cols-2 gap-2 border-t border-ink/10 p-2.5">
-        <input name={`title_${no}`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="회차 내용 (예: 사업계획서 검토)" maxLength={120} aria-label={`${no}회차 내용`} className="col-span-2 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm" />
-        <select name={`mode_${no}`} value={mode} onChange={(e) => setMode(e.target.value)} aria-label={`${no}회차 방식`} className="col-span-2 rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm">
-          <option value="remote">비대면</option>
-          <option value="in_person">대면</option>
-          <option value="both_in_person">대면 (비대면도 가능)</option>
-          <option value="both_remote">비대면 (대면도 가능)</option>
-        </select>
-        <input type="date" name={`from_${no}`} value={from} onChange={(e) => setFrom(e.target.value)} aria-label={`${no}회차 시작일`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
-        <input type="date" name={`until_${no}`} value={until} onChange={(e) => setUntil(e.target.value)} aria-label={`${no}회차 마지막 날`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
+      <div hidden={!open} className="space-y-2 border-t border-ink/10 p-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-bold text-mute">진행 형태</span>
+          <Seg label={`${no}회차 진행 형태`} value={setup.kind} options={[["one_on_one", ROUND_KIND_LABEL.one_on_one], ["group", ROUND_KIND_LABEL.group]] as const} onPick={(v) => onSetup({ kind: v })} />
+          {group && (
+            <>
+              <span className="text-[11px] font-bold text-mute">그룹 방식</span>
+              <Seg label={`${no}회차 그룹 방식`} value={setup.type} options={[["team", ROUND_GROUP_TYPE_LABEL.team], ["slot", ROUND_GROUP_TYPE_LABEL.slot]] as const} onPick={(v) => onSetup({ type: v })} />
+            </>
+          )}
+        </div>
+        <input name={`title_${no}`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={group ? "회차 내용 (예: IR 피칭 리허설)" : "회차 내용 (예: 사업계획서 검토)"} maxLength={120} aria-label={`${no}회차 내용`} className="w-full rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm" />
+        <div className="grid grid-cols-2 gap-2">
+          {/* 그룹 회차는 방식·장소를 그룹마다 정한다 (칸은 숨겨 두고 값만 함께 보낸다) */}
+          <select hidden={group} name={`mode_${no}`} value={mode} onChange={(e) => setMode(e.target.value)} aria-label={`${no}회차 방식`} className="col-span-2 rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm">
+            <option value="remote">비대면</option>
+            <option value="in_person">대면</option>
+            <option value="both_in_person">대면 (비대면도 가능)</option>
+            <option value="both_remote">비대면 (대면도 가능)</option>
+          </select>
+          <input type="date" name={`from_${no}`} value={from} onChange={(e) => setFrom(e.target.value)} aria-label={`${no}회차 시작일`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
+          <input type="date" name={`until_${no}`} value={until} onChange={(e) => setUntil(e.target.value)} aria-label={`${no}회차 마지막 날`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
+        </div>
         {places.length > 0 && (
-          <label className="col-span-2 flex flex-wrap items-center gap-2 text-xs font-bold text-mute">
+          <label hidden={group} className="flex flex-wrap items-center gap-2 text-xs font-bold text-mute">
             대면 장소
             <select name={`place_${no}`} value={place} onChange={(e) => setPlace(e.target.value)} aria-label={`${no}회차 대면 장소`} className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm font-normal text-ink">
               <option value="">{places.length > 1 ? `참가자가 고름 (${places.length}곳 중)` : places[0]}</option>
@@ -466,15 +517,32 @@ function RoundPlanRow({ no, plan: p, places }: { no: number; plan?: SessionPlan;
             </select>
           </label>
         )}
+        {group && !slot && <p className="rounded-lg bg-white px-2.5 py-2 text-[11px] font-semibold text-mute">아래 &lsquo;팀&rsquo;에서 정한 팀이 이 회차를 함께 진행합니다.</p>}
+        {slot && (
+          <div className="rounded-lg bg-white px-2.5 py-2">
+            {slots.length ? (
+              <ul className="mb-2 flex flex-wrap gap-1.5">
+                {slots.map((g) => (
+                  <li key={g.id} className="rounded-full border border-ink/10 px-2.5 py-1 text-[11px] font-bold">
+                    {g.name || "이름 없음"}{g.date ? ` · ${shortDate(g.date)}${g.start ? ` ${g.start}` : ""}` : ""} <span className="font-semibold tabular-nums text-mute">{taken[g.id] ?? 0}/{g.capacity}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mb-2 text-[11px] font-semibold text-[#865510]">아직 시간대 그룹이 없습니다.</p>}
+            <button type="button" onClick={onSlots} className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-planet-ink px-3.5 text-xs font-bold text-white hover:brightness-110">
+              ✎ 시간대 그룹 설정
+            </button>
+          </div>
+        )}
         {noteOpen ? (
-          <label className="col-span-2 flex flex-wrap items-start gap-2 text-xs font-bold text-mute">
+          <label className="flex flex-wrap items-start gap-2 text-xs font-bold text-mute">
             회차 안내
             <textarea name={`note_${no}`} value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={SESSION_NOTE_MAX} aria-label={`${no}회차 안내·변경사항`} placeholder="변경사항·안내 (예: 11~13일은 비대면, 14·15일은 대면입니다)" className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm font-normal text-ink" />
           </label>
         ) : (
           <>
             <input type="hidden" name={`note_${no}`} value="" />
-            <button type="button" onClick={() => setNoteOpen(true)} className="col-span-2 justify-self-start text-xs font-bold text-planet-ink hover:underline">+ 회차 안내 쓰기</button>
+            <button type="button" onClick={() => setNoteOpen(true)} className="text-xs font-bold text-planet-ink hover:underline">+ 회차 안내 쓰기</button>
           </>
         )}
       </div>

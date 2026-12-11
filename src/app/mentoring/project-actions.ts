@@ -1,7 +1,7 @@
 "use server";
 
 import { getStore } from "@/lib/mentoring/store";
-import { isMeetingMode, MEETING_MODES, SESSION_NOTE_MAX, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, MAX_PROJECT_SESSIONS, teamKey, type GroupMode, type JoinMode, type RosterEntry } from "@/lib/mentoring/config";
+import { SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, MAX_PROJECT_SESSIONS, teamKey, type GroupMode, type JoinMode, type RosterEntry } from "@/lib/mentoring/config";
 import { previewMail } from "@/lib/mentoring/mail";
 import QRCode from "qrcode";
 import { DEFAULT_MAIL, MAIL_KINDS, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
@@ -105,38 +105,6 @@ export async function markSession(form: FormData) {
   if (!access || !store) return;
   await store.updateBooking(str(form, "id", 60), { session_done: form.get("done") === "1" }, access.role === "mentor" ? access.mentor.slug : undefined);
   revalidateMentoring();
-}
-
-export async function saveProjectInfo(_prev: FormState, form: FormData): Promise<FormState> {
-  const found = await managedProject(str(form, "id", 40));
-  if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
-  const { store, project, scope } = found;
-  const name = str(form, "name", 60);
-  if (!name) return { error: "프로젝트 이름을 입력해 주세요." };
-  const intro = String(form.get("intro") ?? "").trim().slice(0, 2000);
-  const plan = [];
-  for (let no = 1; no <= project.sessions; no++) {
-    const title = str(form, `title_${no}`, 120);
-    // "대면" · "비대면" 또는 "both_대면"(대면 기본, 비대면도 가능) 같은 두 방식
-    const raw = String(form.get(`mode_${no}`) ?? "");
-    const both = raw.startsWith("both_");
-    const mode = both ? raw.slice(5) : raw;
-    const from = str(form, `from_${no}`, 10);
-    const until = str(form, `until_${no}`, 10);
-    const place = str(form, `place_${no}`, 120);
-    const note = String(form.get(`note_${no}`) ?? "").replace(/\r\n/g, "\n").trim().slice(0, SESSION_NOTE_MAX);
-    if (!title) continue;
-    if (!isMeetingMode(mode)) return { error: `${no}회차 방식을 골라 주세요.` };
-    if ((from && !/^\d{4}-\d{2}-\d{2}$/.test(from)) || (until && !/^\d{4}-\d{2}-\d{2}$/.test(until))) return { error: `${no}회차 기간을 다시 확인해 주세요.` };
-    if (from && until && from > until) return { error: `${no}회차 시작일이 끝나는 날보다 늦습니다.` };
-    const inPerson = both || mode === "in_person";
-    plan.push({ no, title, mode, ...(both ? { modes: [...MEETING_MODES] } : {}), ...(from ? { from } : {}), ...(until ? { until } : {}), ...(place && inPerson ? { place } : {}), ...(note ? { note } : {}) });
-  }
-  // 그룹 멘토링만 하는 프로젝트는 회차 계획 칸이 없다: 저장된 계획은 그대로 둔다
-  const oneOnOne = project.one_on_one !== false;
-  await store.updateProject(project.id, oneOnOne ? { name, intro, plan: plan.length ? plan : null, instant: form.get("instant") === "on" } : { name, intro }, scope);
-  revalidateMentoring();
-  return { ok: true };
 }
 
 const MAIL_FIELDS: (keyof MailText)[] = ["subject", "title", "sub", "greeting", "body"];
