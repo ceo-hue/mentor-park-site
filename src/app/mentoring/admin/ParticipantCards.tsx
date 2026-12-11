@@ -61,17 +61,13 @@ export function ParticipantCards({ project, participants, today, mailReady, show
     : [{ key: "all", label: "", people: participants }];
   const card = (entry: Participant) => {
       const rounds = new Map(entry.rounds.map((round) => [round.session_no, round]));
-      const finished = entry.rounds.filter((round) => round.session_done).length;
       const next = entry.rounds.filter((round) => !round.session_done && round.status === "confirmed" && round.date >= today && round.hour >= 0).sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour)[0];
       const firstOpen = Array.from({ length: project.sessions }, (_, i) => i + 1).find((n) => !rounds.get(n)?.session_done) ?? project.sessions;
       const start = Math.min(firstOpen, Math.max(1, project.sessions - 2));
       return <li key={entry.email} className="relative min-w-0">
         <MailToggle label={`${entry.name}에게 메일 보내기`} checked={checked.includes(entry.email)} onChange={() => toggle(entry.email)} className="absolute right-1.5 top-1.5 z-1" />
         <button type="button" onClick={() => setSelected(entry.email)} aria-haspopup="dialog" aria-label={`${entry.name} 참가자 상세`} className={`flex min-h-33 w-full min-w-0 flex-col gap-1.5 rounded-xl border bg-white p-2.5 text-left transition-colors hover:border-planet-ink focus-visible:outline-2 focus-visible:outline-planet-ink sm:p-3 ${checked.includes(entry.email) ? "border-planet-ink/50" : "border-ink/10"}`}>
-          <span className="flex w-full flex-wrap items-baseline justify-between gap-x-1.5">
-            <span className="min-w-0 wrap-anywhere text-sm font-black">{entry.name}</span>
-            {showRounds && <span className="mr-9 shrink-0 text-[11px] font-bold tabular-nums text-planet-ink">{finished}/{project.sessions}회 완료</span>}
-          </span>
+          <span className="mr-9 min-w-0 wrap-anywhere text-sm font-black">{entry.name}</span>
           <span className="block w-full min-w-0 space-y-0.5 text-[11px] leading-snug">
             <span className="block truncate font-semibold text-ink">{entry.company || "회사명 미등록"}</span>
             <span className="block truncate text-mute">{entry.item || "아이템명 미등록"}</span>
