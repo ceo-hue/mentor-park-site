@@ -17,6 +17,8 @@ import { ROUND_BODY_MAX, ROUND_SUBJECT_MAX, type RoundText } from "@/lib/mentori
 import { readDocuments } from "@/lib/mentoring/document-storage";
 import { documentLinkToken, documentLinkUntil, INVITE_DOCUMENT_LINK_DAYS } from "@/lib/mentoring/document-links";
 import { MAX_INVITE_DOCUMENTS } from "@/lib/mentoring/documents";
+import { listParticipantMaterials } from "@/lib/mentoring/participant-storage";
+import { participantSharePath } from "@/lib/mentoring/participant-access";
 
 /** 자료함에서 고른 자료 → 메일의 다운로드 버튼 (첨부하지 않아 메일이 가볍다). 기한은 보내는 날부터 90일 */
 async function inviteFiles(mentor: string, form: FormData, site: string, from: Date): Promise<{ files?: { name: string; size: number; url: string }[]; until?: string; error?: string }> {
@@ -166,7 +168,14 @@ const filesText = (form: FormData) => ({
   message: String(form.get("message") ?? "").replace(/\r\n/g, "\n").trim().slice(0, 2000),
 });
 
-/** 멘토 관리: 명단에서 체크한 참가자에게 자료함 자료만 보낸다 (다운로드 버튼). test면 멘토 본인에게 한 통 */
+/** 일반 안내의 링크 버튼: 일정 페이지(진행 중일 때) · 그 사람에게 공유된 자료 화면(공유 자료가 있을 때만) */
+async function noticeLinks(project: Project, email: string, form: FormData, site: string) {
+  const scheduleUrl = form.get("schedule") === "1" && project.status === "active" ? `${site}${mentorSheetPath(project.mentor, `p-${project.id}`)}` : undefined;
+  const shared = form.get("share") === "1" ? await listParticipantMaterials(project.id, email, true).catch(() => []) : [];
+  return { scheduleUrl, materialsUrl: shared.length ? `${site}${participantSharePath(project, email)}` : undefined };
+}
+
+/** 멘토 관리: 일반 안내 — 체크한 참가자에게 문구 · 자료함 자료(다운로드 버튼) · 링크 버튼. test면 멘토 본인에게 한 통 */
 export async function sendProjectFiles(_prev: InviteState, form: FormData): Promise<InviteState> {
   const access = await managementAccess();
   const store = getStore();
@@ -178,20 +187,23 @@ export async function sendProjectFiles(_prev: InviteState, form: FormData): Prom
   if (!project?.roster?.length || !mentor) return { error: "프로젝트를 찾지 못했습니다." };
   const picked = [...new Set(form.getAll("to").map(Number))].filter((i) => project.roster![i]);
   if (!picked.length) return { error: "받을 사람을 한 명 이상 골라 주세요." };
-  if (!form.getAll("doc").length) return { error: "보낼 자료를 하나 이상 골라 주세요." };
+  const text = filesText(form);
+  if (!form.getAll("doc").length && !text.message) return { error: "안내 내용을 쓰거나 자료를 하나 이상 골라 주세요." };
   const test = form.get("test") === "1";
   const when = test ? { at: null } : parseSendAt(form.get("send_at"));
   if (when.error) return { error: when.error };
-  const docs = await inviteFiles(mentor.slug, form, await siteUrl(), when.at ? new Date(when.at) : new Date());
-  if (docs.error || !docs.files) return { error: docs.error ?? "보낼 자료를 하나 이상 골라 주세요." };
-  const text = filesText(form);
+  const site = await siteUrl();
+  const docs = await inviteFiles(mentor.slug, form, site, when.at ? new Date(when.at) : new Date());
+  if (docs.error) return { error: docs.error };
   const batch = randomUUID();
-  const targets = test ? [{ ...project.roster[picked[0]], email: mentor.email }] : picked.map((i) => project.roster![i]);
+  // 테스트는 첫 사람의 내용(공유 자료 링크 포함)을 멘토에게
+  const targets = test ? [{ ...project.roster[picked[0]], email: mentor.email, of: project.roster[picked[0]].email }] : picked.map((i) => ({ ...project.roster![i], of: project.roster![i].email }));
   const sent: string[] = [];
   const failed: string[] = [];
   for (const r of targets) {
-    const hold = when.at ? { mentor: mentor.slug, source: "invite" as const, label: `${r.name} · ${project.name} 자료`, sendAt: when.at, batch } : null;
-    const ok = await maybeSchedule(hold, () => mailFiles({ mentor: mentor.slug, to: r.email, name: r.name, projectName: project.name, ...text, files: docs.files!, filesUntil: docs.until }));
+    const hold = when.at ? { mentor: mentor.slug, source: "invite" as const, label: `${r.name} · ${project.name} 안내`, sendAt: when.at, batch } : null;
+    const links = await noticeLinks(project, r.of, form, site);
+    const ok = await maybeSchedule(hold, () => mailFiles({ mentor: mentor.slug, to: r.email, name: r.name, projectName: project.name, ...text, files: docs.files ?? [], filesUntil: docs.until, ...links }));
     (ok ? sent : failed).push(test ? `${r.name}(테스트 → ${mentor.email})` : r.name);
   }
   if (when.at) revalidatePath("/mentoring/admin");
@@ -207,10 +219,10 @@ export async function previewProjectFiles(_prev: { html?: string; error?: string
   const project = (await store.listProjects(scope)).find((x) => x.id === str(form, "project", 40));
   const mentor = project && findMentor(project.mentor);
   if (!project?.roster?.length || !mentor) return { error: "프로젝트를 찾지 못했습니다." };
-  if (!form.getAll("doc").length) return { error: "보낼 자료를 하나 이상 골라 주세요." };
   const person = project.roster[Number(form.getAll("to")[0] ?? 0)] ?? project.roster[0];
-  const docs = await inviteFiles(mentor.slug, form, await siteUrl(), new Date());
-  if (docs.error || !docs.files) return { error: docs.error ?? "보낼 자료를 하나 이상 골라 주세요." };
-  const mail = buildFilesMail({ mentor: mentor.slug, name: person.name, projectName: project.name, ...filesText(form), files: docs.files, filesUntil: docs.until });
+  const site = await siteUrl();
+  const docs = await inviteFiles(mentor.slug, form, site, new Date());
+  if (docs.error) return { error: docs.error };
+  const mail = buildFilesMail({ mentor: mentor.slug, name: person.name, projectName: project.name, ...filesText(form), files: docs.files ?? [], filesUntil: docs.until, ...(await noticeLinks(project, person.email, form, site)) });
   return { subject: mail.subject, html: mail.html };
 }

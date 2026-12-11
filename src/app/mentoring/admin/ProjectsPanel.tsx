@@ -11,8 +11,6 @@ import { readSheetPassword } from "@/lib/mentoring/sheetPassword";
 import { CreateProjectForm, ProjectPasswordForm } from "./ProjectForms";
 import { ShareKit } from "./ShareKit";
 import { PendingButton } from "./PendingButton";
-import { InvitePanel } from "./InvitePanel";
-import { FilesMailPanel } from "./FilesMailPanel";
 import { ProjectEditor } from "./ProjectEditor";
 import { mailEnabled } from "@/lib/mentoring/mail";
 import { findMentor } from "@/content/mentors";
@@ -69,7 +67,7 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
   const sheetPassword = readSheetPassword(project);
   const mailPassword = sheetPassword.inMail ? (sheetPassword.password ?? "") : "";
   // 자료 보내기 · 참가자 안내 메일: 프로젝트 탭 칸과 참가자 보드(체크한 사람)가 같은 값을 쓴다
-  const filesKit = project.roster?.length ? { mentor: project.mentor, projectId: project.id, projectName: project.name, people: project.roster.map((r) => ({ name: r.name, email: r.email, org: r.item })), documents, mailReady: ready } : null;
+  const filesKit = project.roster?.length ? { mentor: project.mentor, projectId: project.id, projectName: project.name, people: project.roster.map((r) => ({ name: r.name, email: r.email, org: r.item })), documents, mailReady: ready, active: project.status === "active" } : null;
   const inviteKit = !done && project.roster?.length
     ? { mailPassword, projectId: project.id, projectName: project.name, sessions: project.sessions, path: sheet, people: project.roster.map((r) => ({ name: r.name, email: r.email, rounds: roundsByEmail.get(teamKey(r.email)) ?? [] })), mentorEmail, mailReady: ready, documents, mentor: project.mentor }
     : undefined;
@@ -196,26 +194,6 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
                   />
                 ),
               },
-              ...(project.roster?.length
-                ? [{
-                    id: "files",
-                    label: "자료 보내기",
-                    icon: "📎",
-                    hint: `자료함의 자료를 명단에서 체크한 참가자(전체 선택 가능)에게 메일로 보냅니다.`,
-                    node: filesKit && <FilesMailPanel {...filesKit} />,
-                  }]
-                : []),
-              ...(!done && project.roster?.length
-                ? [{
-                    id: "invite",
-                    label: "참가자 안내 메일",
-                    icon: "✉",
-                    hint: `명단 ${project.roster.length}명에게 신청 링크·QR·비밀번호를 메일로 보냅니다.`,
-                    node: (
-                      inviteKit && <InvitePanel embedded {...inviteKit} />
-                    ),
-                  }]
-                : []),
               {
                 id: "report",
                 label: "담당자 공유",

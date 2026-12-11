@@ -1,8 +1,8 @@
 "use client";
 
-import { FilesMailPanel, type FilesMailProps } from "./FilesMailPanel";
-import { InvitePanel } from "./InvitePanel";
-import type { ComponentProps } from "react";
+import type { FilesMailProps } from "./FilesMailPanel";
+import { ProjectMailPanel, type InviteKit } from "./ProjectMailPanel";
+import { BulkMaterials } from "./BulkMaterials";
 import type { MentorDocument } from "@/lib/mentoring/documents";
 import { useEffect, useOptimistic, useRef, useState, useTransition, type FormEvent } from "react";
 import { bookingTimeLabel, dateLabel, slotLabel, type Project } from "@/lib/mentoring/config";
@@ -14,8 +14,8 @@ import { PendingButton } from "./PendingButton";
 import { ScheduleFields, ScheduleToggle, sendButtonLabel } from "./SendTiming";
 import { PhoneLinks } from "./PhoneLinks";
 
-/** 참가자 보드에서 체크한 사람에게 보낼 때 쓰는 재료 (프로젝트 탭의 두 칸과 같은 값). invite가 없으면 안내 메일 버튼을 숨긴다 */
-type BulkKit = { files: FilesMailProps; invite?: Omit<ComponentProps<typeof InvitePanel>, "embedded" | "initialEmails"> };
+/** 참가자 보드에서 체크한 사람에게 메일 보내기의 재료. invite가 없으면(완료한 프로젝트) 신청·회차 안내 없이 일반 안내만 */
+type BulkKit = { files: FilesMailProps; invite?: InviteKit };
 /** library: 설정 → 자료함 (참가자 자료에 가져오기), mentor: 자료함 주인 */
 type CardProject = Pick<Project, "id" | "name" | "sessions" | "status"> & { mentor?: string; library?: MentorDocument[] | null };
 const outline = "inline-flex min-h-10 items-center justify-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink disabled:opacity-60";
@@ -33,20 +33,20 @@ function sessionStatus(booking?: Participant["rounds"][number]) {
  * 참가자 카드 목록. 카드를 누르면 정보 수정·메모·자료·안내 메일, 끝의 '+ 참가자 추가'로 명단에 사람을 더한다.
  * showRounds=false(그룹 멘토링만 하는 프로젝트)면 회차 진행 칸을 감춘다.
  */
-export function ParticipantCards({ project, participants, today, mailReady, showRounds = true, bulk }: { project: CardProject; participants: Participant[]; today: string; mailReady: boolean; showRounds?: boolean; /** 카드를 체크해 자료 보내기·안내 메일 (명단이 있을 때) */ bulk?: BulkKit }) {
+export function ParticipantCards({ project, participants, today, mailReady, showRounds = true, bulk }: { project: CardProject; participants: Participant[]; today: string; mailReady: boolean; showRounds?: boolean; /** 카드를 체크해 메일 보내기 (명단이 있을 때) */ bulk?: BulkKit }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const person = participants.find((entry) => entry.email === selected);
   // 체크한 참가자 (이메일) · 열린 보내기 칸
   const [checked, setChecked] = useState<string[]>([]);
-  const [sending, setSending] = useState<{ kind: "files" | "invite"; emails: string[]; at: number } | null>(null);
+  const [sending, setSending] = useState<{ kind: "mail" | "materials"; emails: string[]; at: number } | null>(null);
   const allChecked = participants.length > 0 && checked.length === participants.length;
   const toggle = (email: string) => setChecked((x) => (x.includes(email) ? x.filter((y) => y !== email) : [...x, email]));
-  const open = (kind: "files" | "invite") => setSending({ kind, emails: checked, at: Date.now() });
+  const open = (kind: "mail" | "materials") => setSending({ kind, emails: checked, at: Date.now() });
 
   return (
     <div className="@container">
-      {bulk && participants.length > 0 && (
+      {participants.length > 0 && (
         <div className="mb-2.5 flex flex-wrap items-center gap-2 rounded-xl border border-ink/10 bg-white px-3 py-2">
           <label className="flex cursor-pointer items-center gap-2 text-xs font-black">
             <input
@@ -61,8 +61,8 @@ export function ParticipantCards({ project, participants, today, mailReady, show
             전체 선택 <span className="font-semibold text-mute">{checked.length}/{participants.length}명</span>
           </label>
           <span className="ml-auto flex flex-wrap gap-1.5">
-            <button type="button" disabled={!checked.length} onClick={() => open("files")} className={outline}>📎 자료 보내기</button>
-            {bulk.invite && <button type="button" disabled={!checked.length} onClick={() => open("invite")} className={outline}>✉ 안내 메일</button>}
+            {bulk && <button type="button" disabled={!checked.length} onClick={() => open("mail")} className={outline}>✉ 메일 보내기</button>}
+            {project.library !== undefined && <button type="button" disabled={!checked.length} onClick={() => open("materials")} className={outline}>📎 자료 넣기</button>}
           </span>
         </div>
       )}
@@ -74,11 +74,11 @@ export function ParticipantCards({ project, participants, today, mailReady, show
           const firstOpen = Array.from({ length: project.sessions }, (_, i) => i + 1).find((n) => !rounds.get(n)?.session_done) ?? project.sessions;
           const start = Math.min(firstOpen, Math.max(1, project.sessions - 2));
           return <li key={entry.email} className="relative min-w-0">
-            {bulk && <input type="checkbox" aria-label={`${entry.name} 선택`} checked={checked.includes(entry.email)} onChange={() => toggle(entry.email)} className="absolute right-2 top-2 z-1 size-4.5 cursor-pointer accent-planet-ink" />}
+            {<input type="checkbox" aria-label={`${entry.name} 선택`} checked={checked.includes(entry.email)} onChange={() => toggle(entry.email)} className="absolute right-2 top-2 z-1 size-4.5 cursor-pointer accent-planet-ink" />}
             <button type="button" onClick={() => setSelected(entry.email)} aria-haspopup="dialog" aria-label={`${entry.name} 참가자 상세`} className="flex min-h-33 w-full min-w-0 flex-col gap-1.5 rounded-xl border border-ink/10 bg-white p-2.5 text-left transition-colors hover:border-planet-ink focus-visible:outline-2 focus-visible:outline-planet-ink sm:p-3">
               <span className="flex w-full flex-wrap items-baseline justify-between gap-x-1.5">
                 <span className="min-w-0 wrap-anywhere text-sm font-black">{entry.name}</span>
-                {showRounds && <span className={`shrink-0 text-[11px] font-bold tabular-nums text-planet-ink ${bulk ? "mr-6" : ""}`}>{finished}/{project.sessions}회 완료</span>}
+                {showRounds && <span className="mr-6 shrink-0 text-[11px] font-bold tabular-nums text-planet-ink">{finished}/{project.sessions}회 완료</span>}
               </span>
               <span className="block w-full min-w-0 space-y-0.5 text-[11px] leading-snug">
                 <span className="block truncate font-semibold text-ink">{entry.company || "회사명 미등록"}</span>
@@ -102,31 +102,31 @@ export function ParticipantCards({ project, participants, today, mailReady, show
           </button>
         </li>
       </ul>
-      {bulk && sending && (
+      {sending && (sending.kind === "materials" || bulk) && (
         <div className="mt-3 rounded-2xl border border-planet-ink/30 bg-sky-0/60 p-3.5 sm:p-4">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="text-sm font-black">{sending.kind === "files" ? "📎 자료 보내기" : "✉ 참가자 안내 메일"} <span className="text-xs font-semibold text-mute">· 체크한 {sending.emails.length}명</span></p>
+            <p className="text-sm font-black">{sending.kind === "mail" ? "✉ 메일 보내기" : "📎 자료 넣기"} <span className="text-xs font-semibold text-mute">· 체크한 {sending.emails.length}명</span></p>
             <button type="button" onClick={() => setSending(null)} className="text-xs font-bold text-mute hover:text-ink">닫기</button>
           </div>
-          {(() => {
+          {sending.kind === "mail" && bulk && (() => {
             const onRoster = new Set(bulk.files.people.map((p) => p.email.trim().toLowerCase()));
             const off = participants.filter((p) => sending.emails.includes(p.email) && !onRoster.has(p.email));
             return off.length > 0 && <p className="mb-2 rounded-lg bg-[#fff5e4] px-2.5 py-1.5 text-xs font-semibold text-[#865510]">프로젝트 명단에 없는 {off.map((p) => p.name).join(", ")}은(는) 받는 사람에서 빠집니다. &lsquo;+ 참가자 추가&rsquo;로 명단에 넣으면 함께 보낼 수 있습니다.</p>;
           })()}
-          {sending.kind === "files" ? (
-            <FilesMailPanel key={sending.at} {...bulk.files} initialEmails={sending.emails} />
+          {sending.kind === "mail" && bulk ? (
+            <ProjectMailPanel key={sending.at} files={bulk.files} invite={bulk.invite} initialEmails={sending.emails} initialKind="general" />
           ) : (
-            bulk.invite && <InvitePanel key={sending.at} embedded {...bulk.invite} initialEmails={sending.emails} />
+            <BulkMaterials key={sending.at} projectId={project.id} mentor={project.mentor ?? ""} library={project.library ?? null} people={participants.filter((p) => sending.emails.includes(p.email))} />
           )}
         </div>
       )}
-      {person && <ParticipantDialog key={person.email} project={project} person={person} mailReady={mailReady} showRounds={showRounds} onClose={() => setSelected(null)} />}
+      {person && <ParticipantDialog key={person.email} project={project} person={person} mailReady={mailReady} showRounds={showRounds} bulk={bulk} onClose={() => setSelected(null)} />}
       {adding && <AddParticipantsDialog projectId={project.id} onClose={() => setAdding(false)} />}
     </div>
   );
 }
 
-function ParticipantDialog({ project, person, mailReady, showRounds, onClose }: { project: CardProject; person: Participant; mailReady: boolean; showRounds: boolean; onClose: () => void }) {
+function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClose }: { project: CardProject; person: Participant; mailReady: boolean; showRounds: boolean; bulk?: BulkKit; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [view, setView] = useState<"info" | "prep" | "mail">("info");
   const [workspace, setWorkspace] = useState<Awaited<ReturnType<typeof loadParticipantWorkspace>> | null>(null);
@@ -171,7 +171,12 @@ function ParticipantDialog({ project, person, mailReady, showRounds, onClose }: 
           {workspace?.error && <button type="button" className={outline} onClick={() => openView("prep")}>다시 시도</button>}
         </div>}
         {workspace?.ok && <div hidden={view !== "prep"}><ParticipantPreparation project={project.id} email={person.email} note={workspace.note ?? ""} files={workspace.materials ?? []} sharePath={workspace.sharePath ?? ""} setFiles={setFiles} library={project.library ?? null} mentor={project.mentor ?? ""} /></div>}
-        {view === "mail" && <ParticipantMail project={project} person={person} mailReady={mailReady} canShare={Boolean(workspace?.materials?.some((file) => file.shared))} loadingFiles={loading} onBack={() => setView("info")} />}
+        {/* 명단에 있는 사람은 프로젝트 메일 보내기(이 사람만 체크)와 같은 화면, 명단 밖이면 개인 안내 메일 */}
+        {view === "mail" && (bulk && bulk.files.people.some((p) => p.email.trim().toLowerCase() === person.email)
+          ? loading
+            ? <p className="text-sm text-mute">공유 자료를 확인하는 중입니다.</p>
+            : <div><h4 className="mb-2 text-base font-black">{person.name}에게 메일 보내기</h4><ProjectMailPanel files={bulk.files} invite={bulk.invite} initialEmails={[person.email]} initialKind="general" initialShare={Boolean(workspace?.materials?.some((file) => file.shared))} /><button className={`${outline} mt-3`} type="button" onClick={() => setView("info")}>참가자 정보</button></div>
+          : <ParticipantMail project={project} person={person} mailReady={mailReady} canShare={Boolean(workspace?.materials?.some((file) => file.shared))} loadingFiles={loading} onBack={() => setView("info")} />)}
       </div>
     </dialog>
   );

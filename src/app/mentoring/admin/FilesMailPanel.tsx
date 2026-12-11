@@ -9,9 +9,13 @@ import type { MentorDocument } from "@/lib/mentoring/documents";
 const pill = "rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink disabled:opacity-50";
 
 /** 프로젝트: 명단에서 체크한 참가자(전체 선택 가능)에게 자료함 자료를 메일로 보낸다 (다운로드 버튼) */
-export type FilesMailProps = { mentor: string; projectId: string; projectName: string; people: { name: string; email: string; org?: string }[]; documents: MentorDocument[] | null; mailReady: boolean };
+/** active: 진행 중 (일정 페이지 버튼을 넣을 수 있다) */
+export type FilesMailProps = { mentor: string; projectId: string; projectName: string; people: { name: string; email: string; org?: string }[]; documents: MentorDocument[] | null; mailReady: boolean; active?: boolean };
 
-export function FilesMailPanel({ mentor, projectId, projectName, people, documents, mailReady, initialEmails }: FilesMailProps & { /** 참가자 보드에서 체크한 사람만 처음에 골라 둔다 (없으면 전원) */ initialEmails?: string[] }) {
+/** 일반 안내: 문구 · 자료함 자료(선택) · 일정 페이지 · 각자 공유 자료 화면 버튼 */
+export function FilesMailPanel({ mentor, projectId, projectName, people, documents, mailReady, active = false, initialEmails, initialShare = false }: FilesMailProps & { /** 참가자 보드에서 체크한 사람만 처음에 골라 둔다 (없으면 전원) */ initialEmails?: string[]; /** 공유 자료 링크를 처음부터 켠다 */ initialShare?: boolean }) {
+  const [withSchedule, setWithSchedule] = useState(active);
+  const [withShare, setWithShare] = useState(initialShare);
   const [picked, setPicked] = useState<number[]>(() => people.flatMap((p, i) => (!initialEmails || initialEmails.includes(p.email.trim().toLowerCase()) ? [i] : [])));
   const [docIds, setDocIds] = useState<string[]>([]);
   const [subject, setSubject] = useState("");
@@ -22,6 +26,8 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
   const [showPreview, setShowPreview] = useState(false);
   const [, start] = useTransition();
   const all = picked.length === people.length;
+  // 문구를 쓰거나 자료를 골라야 보낸다
+  const ready = docIds.length > 0 || message.trim().length > 0;
   const some = picked.length > 0 && !all;
 
   const form = (extra?: (d: FormData) => void) => {
@@ -29,6 +35,8 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
     data.set("project", projectId);
     data.set("subject", subject);
     data.set("message", message);
+    if (withSchedule) data.set("schedule", "1");
+    if (withShare) data.set("share", "1");
     picked.forEach((i) => data.append("to", String(i)));
     docIds.forEach((id) => data.append("doc", id));
     extra?.(data);
@@ -41,7 +49,7 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
 
   return (
     <div>
-      <DocChoice mentor={mentor} documents={documents} ids={docIds} onChange={changed(setDocIds)} startOpen title="보낼 자료" gmailNote={false} />
+      <DocChoice mentor={mentor} documents={documents} ids={docIds} onChange={changed(setDocIds)} title="함께 보낼 자료 (선택)" gmailNote={false} />
 
       <div className="mt-3 rounded-xl border border-ink/10 p-3">
         <label className="flex cursor-pointer items-center gap-2 text-sm font-black">
@@ -76,19 +84,32 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
 
       <div className="mt-3 rounded-xl border border-ink/10 bg-sky-0 p-3">
         <label className="block text-xs font-bold text-mute">
-          메일 제목 <span className="font-semibold">(비우면 &lsquo;[온에어플래닛 멘토링] {projectName} 자료 안내&rsquo;)</span>
+          메일 제목 <span className="font-semibold">(비우면 &lsquo;[온에어플래닛 멘토링] {projectName} {docIds.length ? "자료 안내" : "안내"}&rsquo;)</span>
           <input value={subject} maxLength={150} onChange={(e) => changed(setSubject)(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-sm font-normal text-ink" />
         </label>
         <label className="mt-2 block text-xs font-bold text-mute">
           본문 <span className="font-semibold">(&lsquo;○○ 대표님, 안녕하세요.&rsquo; 다음에 들어갑니다. 비우면 기본 문구)</span>
-          <textarea value={message} rows={4} maxLength={2000} onChange={(e) => changed(setMessage)(e.target.value)} placeholder={`${projectName} 진행에 참고하실 자료를 보내 드립니다.`} className="mt-1 w-full rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-sm font-normal leading-relaxed text-ink" />
+          <textarea value={message} rows={4} maxLength={2000} onChange={(e) => changed(setMessage)(e.target.value)} placeholder={docIds.length ? `${projectName} 진행에 참고하실 자료를 보내 드립니다.` : `${projectName} 멘토링 안내드립니다.`} className="mt-1 w-full rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-sm font-normal leading-relaxed text-ink" />
+        </label>
+      </div>
+
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-bold">
+        {active && (
+          <label className="flex cursor-pointer items-center gap-1.5">
+            <input type="checkbox" checked={withSchedule} onChange={(e) => changed(setWithSchedule)(e.target.checked)} className="size-4 accent-planet-ink" />
+            &lsquo;멘토링 일정 보기&rsquo; 버튼 넣기
+          </label>
+        )}
+        <label className="flex cursor-pointer items-center gap-1.5">
+          <input type="checkbox" checked={withShare} onChange={(e) => changed(setWithShare)(e.target.checked)} className="size-4 accent-planet-ink" />
+          각자에게 공유된 자료 화면 버튼 넣기 <span className="font-semibold text-mute">(공유한 자료가 있는 사람에게만)</span>
         </label>
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
-          disabled={previewing || !docIds.length}
+          disabled={previewing || !ready}
           onClick={() => {
             setShowPreview(true);
             start(() => previewAction(form()));
@@ -97,19 +118,19 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
         >
           {previewing ? "불러오는 중…" : "미리보기"}
         </button>
-        <button type="button" disabled={!mailReady || pending || !picked.length || !docIds.length} onClick={() => start(() => action(form((d) => d.set("test", "1"))))} className={pill}>
+        <button type="button" disabled={!mailReady || pending || !picked.length || !ready} onClick={() => start(() => action(form((d) => d.set("test", "1"))))} className={pill}>
           나에게 테스트 보내기
         </button>
         <button
           type="button"
-          disabled={!mailReady || pending || !picked.length || !docIds.length}
+          disabled={!mailReady || pending || !picked.length || !ready}
           onClick={() => {
-            const what = `자료 ${docIds.length}개를 ${picked.length}명에게`;
+            const what = `${docIds.length ? `자료 ${docIds.length}개와 ` : ""}안내를 ${picked.length}명에게`;
             if (window.confirm(sendAt ? `${what} ${scheduleLabel(sendAt)}에 보내도록 예약할까요?` : `${what} 보냅니다. 보낼까요?`)) start(() => action(form((d) => sendAt && d.set("send_at", sendAt))));
           }}
           className="rounded-full bg-planet-ink px-4 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50"
         >
-          {pending ? (sendAt ? "예약하는 중…" : "보내는 중…") : sendButtonLabel(sendAt, `선택한 ${picked.length}명에게 자료 보내기`)}
+          {pending ? (sendAt ? "예약하는 중…" : "보내는 중…") : sendButtonLabel(sendAt, `선택한 ${picked.length}명에게 보내기`)}
         </button>
         {mailReady && <ScheduleToggle value={sendAt} onChange={setSendAt} disabled={pending} shape="rounded-full px-4 py-2 text-xs font-bold" />}
       </div>

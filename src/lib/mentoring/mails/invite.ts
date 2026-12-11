@@ -132,7 +132,7 @@ function filesBlock(files: InviteArgs["files"], until?: string) {
   return `${sectionLabel("함께 보내는 자료")}${rows}${hint(`다운로드 버튼을 누르면 바로 내려받습니다${until ? ` (${esc(dateLabel(until))}까지)` : ""}.`)}`;
 }
 
-/** 자료만 보내는 메일: 참가자에게 자료함 자료를 다운로드 버튼으로 */
+/** 일반 안내 메일: 멘토가 쓴 문구 + 자료함 자료(다운로드 버튼) + 일정 페이지 · 그 사람에게 공유된 자료 화면 버튼 */
 export type FilesMailArgs = {
   mentor: string;
   name: string;
@@ -142,22 +142,28 @@ export type FilesMailArgs = {
   message?: string;
   files: { name: string; size: number; url: string }[];
   filesUntil?: string;
+  /** 신청·일정 페이지 */
+  scheduleUrl?: string;
+  /** 이 참가자에게 공유된 자료 화면 */
+  materialsUrl?: string;
 };
 
-export const filesMailDefaults = (projectName: string) => ({
-  subject: `[온에어플래닛 멘토링] ${projectName} 자료 안내`,
-  message: `${projectName} 진행에 참고하실 자료를 보내 드립니다.\n아래 다운로드 버튼을 눌러 받아 주세요.`,
-});
+export const filesMailDefaults = (projectName: string, withFiles = true) =>
+  withFiles
+    ? { subject: `[온에어플래닛 멘토링] ${projectName} 자료 안내`, message: `${projectName} 진행에 참고하실 자료를 보내 드립니다.\n아래 다운로드 버튼을 눌러 받아 주세요.` }
+    : { subject: `[온에어플래닛 멘토링] ${projectName} 안내`, message: `${projectName} 멘토링 안내드립니다.` };
 
 export function buildFilesMail(args: FilesMailArgs) {
   const m = mentorOf(args);
-  const base = filesMailDefaults(args.projectName);
+  const base = filesMailDefaults(args.projectName, args.files.length > 0);
+  const links = (args.scheduleUrl ? button(args.scheduleUrl, "멘토링 일정 보기") : "") + (args.materialsUrl ? button(args.materialsUrl, "나에게 공유된 자료 보기") : "");
   const body = `
     ${lead(`${args.name} 대표님, 안녕하세요.`, args.message?.trim() || base.message)}
-    ${filesBlock(args.files, args.filesUntil)}`;
+    ${filesBlock(args.files, args.filesUntil)}
+    ${links}`;
   return {
     subject: args.subject?.trim() || base.subject,
-    html: wrap(args, body, { word: "MATERIALS", title: "자료를 보내 드립니다", sub: `${args.projectName} · ${m.name} 멘토` }),
+    html: wrap(args, body, args.files.length ? { word: "MATERIALS", title: "자료를 보내 드립니다", sub: `${args.projectName} · ${m.name} 멘토` } : { word: "NOTICE", title: "안내드립니다", sub: `${args.projectName} · ${m.name} 멘토` }),
     replyTo: m.email,
   };
 }

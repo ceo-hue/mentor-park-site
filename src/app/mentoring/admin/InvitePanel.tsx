@@ -24,7 +24,10 @@ export function InvitePanel({
   documents = null,
   mentor = "",
   initialEmails,
+  hideRoundChoice = false,
 }: {
+  /** 메일 보내기 칸이 위에서 종류(처음 안내·회차 안내)를 고를 때는 숨긴다 */
+  hideRoundChoice?: boolean;
   /** 참가자 보드에서 체크한 사람만 처음에 골라 둔다 (없으면 전원) */
   initialEmails?: string[];
   /** 설정 → 자료함 (null이면 표가 없거나 불러오지 않음) */
@@ -138,7 +141,7 @@ export function InvitePanel({
         </button>
       </div>
 
-      {roundChoices.length > 0 && (
+      {!hideRoundChoice && roundChoices.length > 0 && (
         <div className="mt-3">
           <p className="text-xs font-bold text-mute">보낼 안내</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
