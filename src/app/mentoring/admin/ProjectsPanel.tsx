@@ -138,7 +138,7 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
         </div>
         {/* 참가자 명단: 카드를 눌러 정보(아이템명 등)를 고치고, 끝의 '+ 참가자 추가'로 사람을 더한다 */}
         {participants.length === 0 && <p className="mb-2 text-sm text-mute">아직 등록된 참가자가 없습니다. &lsquo;+ 참가자 추가&rsquo;로 명단을 채워 주세요.</p>}
-        <ParticipantCards project={{ id: project.id, name: project.name, sessions: project.sessions, status: project.status }} participants={participants} today={todayKST()} mailReady={ready} showRounds={oneOnOne} />
+        <ParticipantCards project={{ id: project.id, name: project.name, sessions: project.sessions, status: project.status, mentor: project.mentor, library: documents }} participants={participants} today={todayKST()} mailReady={ready} showRounds={oneOnOne} />
         {grouped && (
           <div className="mt-4 border-t border-ink/10 pt-3">
             <GroupBoard projectId={project.id} modeLabel={GROUP_MODE_LABEL[project.group_mode!]} groups={board} roster={(project.roster ?? []).map((r) => r.name)} waiting={waiting} mailReady={ready} done={done} title={oneOnOne} />

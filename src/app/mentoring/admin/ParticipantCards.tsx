@@ -1,5 +1,6 @@
 "use client";
 
+import type { MentorDocument } from "@/lib/mentoring/documents";
 import { useEffect, useOptimistic, useRef, useState, useTransition, type FormEvent } from "react";
 import { bookingTimeLabel, dateLabel, slotLabel, type Project } from "@/lib/mentoring/config";
 import type { Participant, ParticipantMaterial } from "@/lib/mentoring/participants";
@@ -10,7 +11,8 @@ import { PendingButton } from "./PendingButton";
 import { ScheduleFields, ScheduleToggle, sendButtonLabel } from "./SendTiming";
 import { PhoneLinks } from "./PhoneLinks";
 
-type CardProject = Pick<Project, "id" | "name" | "sessions" | "status">;
+/** library: 설정 → 자료함 (참가자 자료에 가져오기), mentor: 자료함 주인 */
+type CardProject = Pick<Project, "id" | "name" | "sessions" | "status"> & { mentor?: string; library?: MentorDocument[] | null };
 const outline = "inline-flex min-h-10 items-center justify-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink disabled:opacity-60";
 const primary = "inline-flex min-h-10 items-center justify-center rounded-xl bg-planet-ink px-3.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60";
 const field = "mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-base font-normal outline-none focus:border-planet-ink";
@@ -118,7 +120,7 @@ function ParticipantDialog({ project, person, mailReady, showRounds, onClose }: 
           <p role={workspace?.error ? "alert" : "status"}>{loading || !workspace ? "메모와 자료를 불러오는 중입니다." : workspace.error}</p>
           {workspace?.error && <button type="button" className={outline} onClick={() => openView("prep")}>다시 시도</button>}
         </div>}
-        {workspace?.ok && <div hidden={view !== "prep"}><ParticipantPreparation project={project.id} email={person.email} note={workspace.note ?? ""} files={workspace.materials ?? []} sharePath={workspace.sharePath ?? ""} setFiles={setFiles} /></div>}
+        {workspace?.ok && <div hidden={view !== "prep"}><ParticipantPreparation project={project.id} email={person.email} note={workspace.note ?? ""} files={workspace.materials ?? []} sharePath={workspace.sharePath ?? ""} setFiles={setFiles} library={project.library ?? null} mentor={project.mentor ?? ""} /></div>}
         {view === "mail" && <ParticipantMail project={project} person={person} mailReady={mailReady} canShare={Boolean(workspace?.materials?.some((file) => file.shared))} loadingFiles={loading} onBack={() => setView("info")} />}
       </div>
     </dialog>

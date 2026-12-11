@@ -4,14 +4,17 @@ import { useRef, useState, useTransition, type FormEvent } from "react";
 import { canPreviewMaterial, MAX_PARTICIPANT_FILE_BYTES, MAX_PARTICIPANT_FILES_AT_ONCE, PARTICIPANT_FILE_ACCEPT, type ParticipantMaterial } from "@/lib/mentoring/participants";
 import { saveParticipantNote, updateParticipantVisibility } from "./participant-actions";
 import { CameraButton } from "./CameraButton";
+import { DOCUMENT_KINDS, fileSize, kindOf, MAX_INVITE_DOCUMENTS, type MentorDocument } from "@/lib/mentoring/documents";
 
 const secondary = "inline-flex min-h-9 items-center rounded-lg border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink disabled:opacity-60";
 const primary = "inline-flex min-h-9 items-center rounded-lg bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60";
 const input = "mt-1 w-full min-w-0 rounded-xl border border-ink/15 bg-white px-3 py-2 text-base font-normal outline-none focus:border-planet-ink";
 type Notice = { error?: string; text?: string };
 
-export function ParticipantPreparation({ project, email, note, files, sharePath, setFiles }: {
+export function ParticipantPreparation({ project, email, note, files, sharePath, setFiles, library = null, mentor = "" }: {
   project: string; email: string; note: string; files: ParticipantMaterial[]; sharePath: string;
+  /** 설정 → 자료함 (가져오기 목록). null이면 숨긴다 */
+  library?: MentorDocument[] | null; mentor?: string;
   setFiles: (update: (current: ParticipantMaterial[]) => ParticipantMaterial[]) => void;
 }) {
   const [value, setValue] = useState(note);
@@ -20,6 +23,9 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
   const [fileNotice, setFileNotice] = useState<Notice>({});
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryIds, setLibraryIds] = useState<string[]>([]);
+  const [libraryShared, setLibraryShared] = useState(true);
   const [preview, setPreview] = useState<ParticipantMaterial | null>(null);
   const [noteBusy, startNote] = useTransition();
   const [fileBusy, startFile] = useTransition();
@@ -37,6 +43,24 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
           setNoteNotice({ text: "메모를 저장했습니다." });
         } else setNoteNotice({ error: result.error });
       } catch { setNoteNotice({ error: "메모를 저장하지 못했습니다." }); }
+    });
+  }
+
+  /** 자료함에서 고른 자료를 이 참가자 자료로 복사 */
+  function importLibrary() {
+    if (!libraryIds.length) return setFileNotice({ error: "가져올 자료를 골라 주세요." });
+    setFileNotice({});
+    startFile(async () => {
+      try {
+        const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ participant: email, ids: libraryIds, visibility: libraryShared ? "shared" : "private" }) });
+        const result: { error?: string; materials?: ParticipantMaterial[] } = await response.json();
+        if (!response.ok || !result.materials?.length) return setFileNotice({ error: result.error ?? "자료를 가져오지 못했습니다." });
+        const added = result.materials;
+        setFiles((current) => [...[...added].reverse(), ...current]);
+        setFileNotice({ text: `자료함에서 ${added.length}개를 가져왔습니다${libraryShared ? " (해당 멘티와 공유)" : ""}.` });
+        setLibraryIds([]);
+        setLibraryOpen(false);
+      } catch { setFileNotice({ error: "자료를 가져오지 못했습니다. 다시 시도해 주세요." }); }
     });
   }
 
@@ -105,7 +129,20 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
       </section>
 
       <section aria-label="첨부 자료" className="min-w-0 rounded-2xl border border-ink/10 p-3 sm:p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-black">첨부 자료</h4><button type="button" className={secondary} aria-expanded={uploadOpen} onClick={() => setUploadOpen(!uploadOpen)} disabled={fileBusy}>{uploadOpen ? "자료 추가 닫기" : "자료 추가"}</button></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-black">첨부 자료</h4><span className="flex flex-wrap gap-1.5">{library !== null && <button type="button" className={secondary} aria-expanded={libraryOpen} onClick={() => { setLibraryOpen(!libraryOpen); setUploadOpen(false); }} disabled={fileBusy}>{libraryOpen ? "자료함 닫기" : "자료함에서 가져오기"}</button>}<button type="button" className={secondary} aria-expanded={uploadOpen} onClick={() => { setUploadOpen(!uploadOpen); setLibraryOpen(false); }} disabled={fileBusy}>{uploadOpen ? "자료 추가 닫기" : "자료 추가"}</button></span></div>
+        {libraryOpen && library !== null && <div className="mt-3 space-y-2.5 rounded-xl bg-sky-0 p-3">
+          {library.length === 0 ? <p className="text-xs text-mute">자료함이 비어 있습니다. <a href={`/mentoring/admin?mentor=${mentor}&tab=settings&sub=meeting`} className="font-bold text-planet-ink underline underline-offset-2">설정 → 자료함</a>에 먼저 올려 두세요.</p> : <>
+            {DOCUMENT_KINDS.map((k) => ({ ...k, docs: library.filter((d) => kindOf(d) === k.kind) })).filter((g) => g.docs.length).reverse().map((g) => <div key={g.kind}>
+              <p className="text-[11px] font-bold text-mute">{g.label}</p>
+              <ul className="mt-1 space-y-1">{g.docs.map((d) => <li key={d.id}><label className="flex cursor-pointer items-center gap-2 rounded-lg bg-white px-2 py-1.5 text-sm">
+                <input type="checkbox" checked={libraryIds.includes(d.id)} disabled={!libraryIds.includes(d.id) && libraryIds.length >= MAX_INVITE_DOCUMENTS} onChange={() => setLibraryIds((x) => (x.includes(d.id) ? x.filter((y) => y !== d.id) : [...x, d.id]))} className="size-4 accent-planet-ink" />
+                <b className="min-w-0 flex-1 truncate">{d.name}</b><span className="shrink-0 text-xs text-mute">{fileSize(d.size)}</span>
+              </label></li>)}</ul>
+            </div>)}
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold"><input type="checkbox" checked={libraryShared} onChange={(e) => setLibraryShared(e.target.checked)} className="size-4 accent-planet-ink" />해당 멘티와 공유 <span className="font-semibold text-mute">(끄면 멘토만 보기)</span></label>
+            <button type="button" className={primary} disabled={fileBusy || !libraryIds.length} onClick={importLibrary}>{fileBusy ? "가져오는 중…" : `선택한 ${libraryIds.length}개 가져오기`}</button>
+          </>}
+        </div>}
         {uploadOpen && <form onSubmit={uploadFile} className="mt-3 space-y-2.5 rounded-xl bg-sky-0 p-3">
           <label className="block text-xs font-bold">파일 선택<input ref={fileInput} className={`${input} text-sm`} type="file" name="document" accept={PARTICIPANT_FILE_ACCEPT} multiple required /></label>
           <CameraButton
