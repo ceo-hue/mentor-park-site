@@ -3,7 +3,7 @@
 import type { FilesMailProps } from "./FilesMailPanel";
 import { MailComposer, type InviteKit } from "./ProjectMailPanel";
 import type { MentorDocument } from "@/lib/mentoring/documents";
-import { useEffect, useOptimistic, useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { bookingTimeLabel, dateLabel, slotLabel, type Project } from "@/lib/mentoring/config";
 import type { Participant, ParticipantMaterial } from "@/lib/mentoring/participants";
 import { addParticipants, markSession, removeParticipant, saveParticipant, type ParticipantInput } from "../project-actions";
@@ -15,6 +15,8 @@ import { PhoneLinks } from "./PhoneLinks";
 
 /** 참가자 보드에서 체크한 사람에게 메일 보내기의 재료. invite가 없으면(완료한 프로젝트) 신청·회차 안내 없이 일반 안내만 */
 type BulkKit = { files: FilesMailProps; invite?: InviteKit };
+/** 보드 위 줄의 프로젝트 도구 (프로젝트 설정 · 담당자 공유): 누르면 화면 가운데 창으로 열린다 */
+export type ProjectTool = { id: string; label: string; icon: string; hint: string; badge?: string; node: ReactNode };
 /** library: 설정 → 자료함 (참가자 자료에 가져오기), mentor: 자료함 주인 */
 type CardProject = Pick<Project, "id" | "name" | "sessions" | "status"> & { mentor?: string; library?: MentorDocument[] | null };
 const outline = "inline-flex min-h-10 items-center justify-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink disabled:opacity-60";
@@ -32,7 +34,9 @@ function sessionStatus(booking?: Participant["rounds"][number]) {
  * 참가자 카드 목록. 카드를 누르면 정보 수정·메모·자료·안내 메일, 끝의 '+ 참가자 추가'로 명단에 사람을 더한다.
  * showRounds=false(그룹 멘토링만 하는 프로젝트)면 회차 진행 칸을 감춘다.
  */
-export function ParticipantCards({ project, participants, today, mailReady, showRounds = true, bulk }: { project: CardProject; participants: Participant[]; today: string; mailReady: boolean; showRounds?: boolean; /** 카드를 체크해 메일 보내기 (명단이 있을 때) */ bulk?: BulkKit }) {
+export function ParticipantCards({ project, participants, today, mailReady, showRounds = true, bulk, tools = [] }: { project: CardProject; participants: Participant[]; today: string; mailReady: boolean; showRounds?: boolean; /** 카드를 체크해 메일 보내기 (명단이 있을 때) */ bulk?: BulkKit; tools?: ProjectTool[] }) {
+  const [tool, setTool] = useState<string | null>(null);
+  const openTool = tools.find((t) => t.id === tool);
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const person = participants.find((entry) => entry.email === selected);
@@ -45,9 +49,9 @@ export function ParticipantCards({ project, participants, today, mailReady, show
 
   return (
     <div className="@container">
-      {participants.length > 0 && (
+      {(participants.length > 0 || tools.length > 0) && (
         <div className="mb-2.5 flex flex-wrap items-center gap-2 rounded-xl border border-ink/10 bg-white px-3 py-2">
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-black">
+          {participants.length > 0 && <label className="flex cursor-pointer items-center gap-2 text-xs font-black">
             <input
               type="checkbox"
               checked={allChecked}
@@ -58,8 +62,15 @@ export function ParticipantCards({ project, participants, today, mailReady, show
               className="size-4 accent-planet-ink"
             />
             전체 선택 <span className="font-semibold text-mute">{checked.length}/{participants.length}명</span>
-          </label>
-          <span className="ml-auto flex flex-wrap gap-1.5">
+          </label>}
+          <span className="ml-auto flex flex-wrap justify-end gap-1.5">
+            {tools.map((t) => (
+              <button key={t.id} type="button" onClick={() => setTool(t.id)} className={`${outline} gap-1.5`}>
+                <span aria-hidden="true">{t.icon}</span>
+                {t.label}
+                {t.badge && <span className="rounded-full bg-sky-0 px-1.5 text-[10px] tabular-nums text-mute">{t.badge}</span>}
+              </button>
+            ))}
             {bulk && <button type="button" disabled={!checked.length} onClick={() => setSending(checked)} className={primary}>✉ 메일 보내기{checked.length ? ` (${checked.length}명)` : ""}</button>}
           </span>
         </div>
@@ -101,7 +112,7 @@ export function ParticipantCards({ project, participants, today, mailReady, show
         </li>
       </ul>
       {sending && bulk && (
-        <SendDialog count={sending.length} onClose={() => setSending(null)}>
+        <CenterDialog title={<>✉ 메일 보내기 <span className="text-sm font-semibold text-mute">· 체크한 {sending.length}명</span></>} label="메일 보내기" onClose={() => setSending(null)}>
           {(() => {
             const onRoster = new Set(bulk.files.people.map((p) => p.email.trim().toLowerCase()));
             const off = participants.filter((p) => sending.includes(p.email) && !onRoster.has(p.email));
@@ -112,7 +123,12 @@ export function ParticipantCards({ project, participants, today, mailReady, show
             invite={bulk.invite}
             emails={sending}
           />
-        </SendDialog>
+        </CenterDialog>
+      )}
+      {openTool && (
+        <CenterDialog key={openTool.id} wide label={openTool.label} title={<><span aria-hidden="true">{openTool.icon}</span> {openTool.label}</>} hint={openTool.hint} onClose={() => setTool(null)}>
+          <div className="@container">{openTool.node}</div>
+        </CenterDialog>
       )}
       {person && <ParticipantDialog key={person.email} project={project} person={person} mailReady={mailReady} showRounds={showRounds} bulk={bulk} onClose={() => setSelected(null)} />}
       {adding && <AddParticipantsDialog projectId={project.id} onClose={() => setAdding(false)} />}
@@ -120,14 +136,17 @@ export function ParticipantCards({ project, participants, today, mailReady, show
   );
 }
 
-/** 메일 보내기 창: 화면 가운데에 뜬다 */
-function SendDialog({ count, onClose, children }: { count: number; onClose: () => void; children: React.ReactNode }) {
+/** 메일 보내기 · 프로젝트 도구 창: 화면 가운데에 뜬다 */
+function CenterDialog({ title, label, hint, wide = false, onClose, children }: { title: ReactNode; label: string; hint?: string; wide?: boolean; onClose: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
   return (
-    <dialog ref={dialog} onClose={onClose} aria-label="메일 보내기" className="m-auto max-h-[calc(100dvh-2rem)] w-[min(46rem,calc(100%-1.5rem))] max-w-none overflow-y-auto rounded-3xl border border-ink/10 bg-white p-0 text-ink shadow-xl backdrop:bg-ink/45">
-      <header className="holo holo-dots sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-ink/10 px-4 py-3.5 sm:px-6">
-        <h3 className="text-lg font-black">✉ 메일 보내기 <span className="text-sm font-semibold text-mute">· 체크한 {count}명</span></h3>
+    <dialog ref={dialog} onClose={onClose} aria-label={label} className={`m-auto max-h-[calc(100dvh-2rem)] ${wide ? "w-[min(60rem,calc(100%-1.5rem))]" : "w-[min(46rem,calc(100%-1.5rem))]"} max-w-none overflow-y-auto rounded-3xl border border-ink/10 bg-white p-0 text-ink shadow-xl backdrop:bg-ink/45`}>
+      <header className="holo holo-dots sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-ink/10 px-4 py-3.5 sm:px-6">
+        <div className="min-w-0">
+          <h3 className="text-lg font-black">{title}</h3>
+          {hint && <p className="mt-0.5 text-xs text-ink/70">{hint}</p>}
+        </div>
         <button type="button" onClick={() => dialog.current?.close()} className={outline}>닫기</button>
       </header>
       <div className="p-4 sm:p-6">{children}</div>
