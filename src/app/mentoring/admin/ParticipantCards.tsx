@@ -66,11 +66,11 @@ export function ParticipantCards({ project, participants, today, mailReady, show
       const firstOpen = Array.from({ length: project.sessions }, (_, i) => i + 1).find((n) => !rounds.get(n)?.session_done) ?? project.sessions;
       const start = Math.min(firstOpen, Math.max(1, project.sessions - 2));
       return <li key={entry.email} className="relative min-w-0">
-        {<input type="checkbox" aria-label={`${entry.name} 선택`} checked={checked.includes(entry.email)} onChange={() => toggle(entry.email)} className="absolute right-2 top-2 z-1 size-4.5 cursor-pointer accent-planet-ink" />}
-        <button type="button" onClick={() => setSelected(entry.email)} aria-haspopup="dialog" aria-label={`${entry.name} 참가자 상세`} className="flex min-h-33 w-full min-w-0 flex-col gap-1.5 rounded-xl border border-ink/10 bg-white p-2.5 text-left transition-colors hover:border-planet-ink focus-visible:outline-2 focus-visible:outline-planet-ink sm:p-3">
+        <MailToggle label={`${entry.name}에게 메일 보내기`} checked={checked.includes(entry.email)} onChange={() => toggle(entry.email)} className="absolute right-1.5 top-1.5 z-1" />
+        <button type="button" onClick={() => setSelected(entry.email)} aria-haspopup="dialog" aria-label={`${entry.name} 참가자 상세`} className={`flex min-h-33 w-full min-w-0 flex-col gap-1.5 rounded-xl border bg-white p-2.5 text-left transition-colors hover:border-planet-ink focus-visible:outline-2 focus-visible:outline-planet-ink sm:p-3 ${checked.includes(entry.email) ? "border-planet-ink/50" : "border-ink/10"}`}>
           <span className="flex w-full flex-wrap items-baseline justify-between gap-x-1.5">
             <span className="min-w-0 wrap-anywhere text-sm font-black">{entry.name}</span>
-            {showRounds && <span className="mr-6 shrink-0 text-[11px] font-bold tabular-nums text-planet-ink">{finished}/{project.sessions}회 완료</span>}
+            {showRounds && <span className="mr-9 shrink-0 text-[11px] font-bold tabular-nums text-planet-ink">{finished}/{project.sessions}회 완료</span>}
           </span>
           <span className="block w-full min-w-0 space-y-0.5 text-[11px] leading-snug">
             <span className="block truncate font-semibold text-ink">{entry.company || "회사명 미등록"}</span>
@@ -93,18 +93,10 @@ export function ParticipantCards({ project, participants, today, mailReady, show
     <div className="@container">
       {(participants.length > 0 || tools.length > 0) && (
         <div className="mb-2.5 flex flex-wrap items-center gap-2 rounded-xl border border-ink/10 bg-white px-3 py-2">
-          {participants.length > 0 && <label className="flex cursor-pointer items-center gap-2 text-xs font-black">
-            <input
-              type="checkbox"
-              checked={allChecked}
-              ref={(el) => {
-                if (el) el.indeterminate = checked.length > 0 && !allChecked;
-              }}
-              onChange={() => setChecked(allChecked ? [] : participants.map((p) => p.email))}
-              className="size-4 accent-planet-ink"
-            />
+          {participants.length > 0 && <span className="flex items-center gap-2 text-xs font-black">
+            <MailToggle all label="전체에게 메일 보내기" checked={allChecked} mixed={checked.length > 0 && !allChecked} onChange={() => setChecked(allChecked ? [] : participants.map((p) => p.email))} />
             전체 선택 <span className="font-semibold text-mute">{checked.length}/{participants.length}명</span>
-          </label>}
+          </span>}
           <span className="ml-auto flex flex-wrap justify-end gap-1.5">
             {tools.map((t) => (
               <button key={t.id} type="button" onClick={() => setTool(t.id)} className={`${outline} gap-1.5`}>
@@ -374,5 +366,51 @@ function ParticipantMail({ project, person, mailReady, canShare, loadingFiles, o
       <div className="flex flex-wrap justify-end gap-2"><button className={outline} type="button" onClick={onBack} disabled={pending}>참가자 정보</button><button className={primary} type="submit" disabled={!mailReady || loadingFiles || pending || result.ok}>{pending ? "발송 중…" : sendButtonLabel(sendAt, "안내 메일 보내기")}</button>{mailReady && !result.ok && <ScheduleToggle value={sendAt} onChange={setSendAt} disabled={pending} shape="inline-flex min-h-10 items-center justify-center rounded-xl px-3 text-xs font-bold" />}</div>
       {mailReady && !result.ok && <ScheduleFields value={sendAt} onChange={setSendAt} disabled={pending} />}
     </form>
+  );
+}
+
+/** 메일 받을 사람 고르기: 속은 체크박스, 겉은 봉투. 고르면 프로젝트 머리처럼 홀로그램 바탕이 돈다. */
+function MailToggle({ label, checked, onChange, mixed, all, className = "" }: { label: string; checked: boolean; onChange: () => void; mixed?: boolean; all?: boolean; className?: string }) {
+  const on = checked || mixed;
+  return (
+    <label title={checked ? `${label} (선택됨)` : label} className={`group grid size-9 shrink-0 cursor-pointer place-items-center ${className || "relative"}`}>
+      <input
+        type="checkbox"
+        aria-label={label}
+        checked={checked}
+        ref={(el) => {
+          if (el) el.indeterminate = !!mixed;
+        }}
+        onChange={onChange}
+        className="peer sr-only"
+      />
+      <span
+        aria-hidden="true"
+        className={`grid size-9 place-items-center rounded-xl border transition-[transform,background-color,border-color,color] duration-150 active:scale-90 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-planet-ink ${
+          checked ? "holo border-white text-planet-ink shadow-sm" : mixed ? "border-planet-ink/30 bg-sky-0 text-planet-ink" : "border-ink/15 bg-white text-ink/35 group-hover:border-planet-ink group-hover:text-planet-ink"
+        }`}
+      >
+        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={on ? 2.1 : 1.8} strokeLinecap="round" strokeLinejoin="round">
+          {all ? (
+            <>
+              <path d="M4 15V7a2 2 0 0 1 2-2h11" />
+              <rect x="7.5" y="8" width="13.5" height="11" rx="2" />
+              <path d="M7.5 10l6.75 4.5L21 10" />
+            </>
+          ) : checked ? (
+            <>
+              <path d="M11 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6" />
+              <path d="M3 7l9 6 9-6" />
+              <path d="M15 19l2 2 4-4" />
+            </>
+          ) : (
+            <>
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="M3 7l9 6 9-6" />
+            </>
+          )}
+        </svg>
+      </span>
+    </label>
   );
 }
