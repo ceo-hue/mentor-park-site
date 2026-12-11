@@ -60,8 +60,8 @@ export function ProjectEditor(props: Props) {
   }
   return (
     <div className={props.embedded ? "" : "rounded-2xl border border-ink/10 bg-white p-4"}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="flex items-end justify-between gap-2 border-b border-ink/10">
+        <div role="tablist" aria-label="프로젝트 설정" className="flex flex-wrap gap-x-5">
           {(
             [
               ["info", "프로젝트 정보"],
@@ -72,15 +72,17 @@ export function ProjectEditor(props: Props) {
             <button
               key={k}
               type="button"
+              role="tab"
+              aria-selected={tab === k}
               onClick={() => setTab(k)}
-              className={`rounded-full px-4 py-1.5 text-xs font-black ${tab === k ? "bg-planet-ink text-white" : "bg-sky-0 text-mute hover:text-ink"}`}
+              className={`-mb-px border-b-2 pb-2.5 pt-1 text-sm font-black transition-colors ${tab === k ? "border-planet-ink text-planet-ink" : "border-transparent text-mute hover:text-ink"}`}
             >
               {label}
             </button>
           ))}
         </div>
         {!props.embedded && (
-          <button type="button" onClick={() => setOpen(false)} className="text-xs font-bold text-mute hover:text-ink">
+          <button type="button" onClick={() => setOpen(false)} className="pb-2.5 text-xs font-bold text-mute hover:text-ink">
             닫기
           </button>
         )}
@@ -204,22 +206,27 @@ function SettingsForm(props: Props) {
   );
   const footer = <div className="flex flex-wrap items-center gap-2">{saveButton("저장하고 닫기")}{status}</div>;
   let no = 0;
-  const tabs = [["basic", "1. 기본 정보"], ["ops", "2. 운영 방식"], ["crew", `3. 멘토진 (${crew.length})`]] as const;
+  const tabs = [["basic", "기본 정보", ""], ["ops", "운영 방식", ""], ["crew", "멘토진", String(crew.length)]] as const;
 
   return (
-    <div className="mt-4">
-      <div role="tablist" aria-label="프로젝트 정보" className="flex gap-1 border-b border-ink/10">
-        {tabs.map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)} className={`-mb-px border-b-2 px-4 py-2 text-sm font-black ${view === k ? "border-planet-ink text-planet-ink" : "border-transparent text-mute hover:text-ink"}`}>
-            {label}
+    <div className="mt-4 sm:grid sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-5">
+      {/* 하위 메뉴: 넓은 화면은 왼쪽 세로 메뉴, 좁은 화면은 위에 가로로 */}
+      <div role="tablist" aria-orientation="vertical" aria-label="프로젝트 정보" className="mb-3 flex gap-1 overflow-x-auto sm:sticky sm:top-0 sm:mb-0 sm:flex-col sm:self-start sm:overflow-visible sm:border-r sm:border-ink/10 sm:pr-3">
+        {tabs.map(([k, label, count], i) => (
+          <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold transition-colors ${view === k ? "bg-sky-0 text-planet-ink" : "text-mute hover:bg-ink/[0.03] hover:text-ink"}`}>
+            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-black ${view === k ? "bg-planet-ink text-white" : "bg-ink/[0.06] text-mute"}`}>{i + 1}</span>
+            <span className="flex-1">{label}</span>
+            {count !== "" && <span className="text-xs font-bold text-mute">{count}</span>}
           </button>
         ))}
       </div>
 
+      <div className="min-w-0">
+
     {/* 멘토진은 따로 저장한다 (자기 폼). 기본 정보·운영 방식은 한 폼이라 숨긴 탭도 함께 저장된다 */}
     {view === "crew" && <CrewForm id={id} crew={crew} />}
     {/* 닫힌 창 안의 칸도 함께 저장되므로 브라우저 검사 대신 서버가 알려 준다 */}
-    <form hidden={view === "crew"} noValidate onSubmit={save} onChange={touch} className="mt-3 space-y-3">
+    <form hidden={view === "crew"} noValidate onSubmit={save} onChange={touch} className="space-y-3">
       <input type="hidden" name="id" value={id} />
       {instant && <input type="hidden" name="instant" value="on" />}
       {keepLegacy && <input type="hidden" name="keep_groups" value="1" />}
@@ -321,6 +328,7 @@ function SettingsForm(props: Props) {
         {status}
       </div>
     </form>
+      </div>
     </div>
   );
 }
