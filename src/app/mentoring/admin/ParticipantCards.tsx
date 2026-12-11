@@ -48,6 +48,47 @@ export function ParticipantCards({ project, participants, today, mailReady, show
   const allChecked = participants.length > 0 && checked.length === participants.length;
   const toggle = (email: string) => setChecked((x) => (x.includes(email) ? x.filter((y) => y !== email) : [...x, email]));
 
+  // 그룹 회차가 있으면 칸에 그룹 이름을 넣고, 같은 팀(팀 회차가 없으면 첫 시간대 그룹)끼리 묶어 보인다
+  const groupRound = (project.plan ?? []).filter(isGroupRound).sort((a, b) => Number(a.group_type === "slot") - Number(b.group_type === "slot") || a.no - b.no)[0];
+  const bucketOf = (entry: Participant) => (groupRound ? entry.rounds.find((r) => r.session_no === groupRound.no && r.group)?.group ?? "" : "");
+  const names = groupRound && showRounds ? [...new Set(participants.map(bucketOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko")) : [];
+  const word = groupRound?.group_type === "slot" ? "그룹" : "팀";
+  const buckets = names.length
+    ? [
+        ...names.map((n) => ({ key: n, label: `${groupRound!.group_type === "slot" ? `${groupRound!.no}회차 ` : ""}${n}`, people: participants.filter((p) => bucketOf(p) === n) })),
+        { key: "", label: `아직 ${word} 없음`, people: participants.filter((p) => !bucketOf(p)) },
+      ]
+    : [{ key: "all", label: "", people: participants }];
+  const card = (entry: Participant) => {
+      const rounds = new Map(entry.rounds.map((round) => [round.session_no, round]));
+      const finished = entry.rounds.filter((round) => round.session_done).length;
+      const next = entry.rounds.filter((round) => !round.session_done && round.status === "confirmed" && round.date >= today && round.hour >= 0).sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour)[0];
+      const firstOpen = Array.from({ length: project.sessions }, (_, i) => i + 1).find((n) => !rounds.get(n)?.session_done) ?? project.sessions;
+      const start = Math.min(firstOpen, Math.max(1, project.sessions - 2));
+      return <li key={entry.email} className="relative min-w-0">
+        {<input type="checkbox" aria-label={`${entry.name} 선택`} checked={checked.includes(entry.email)} onChange={() => toggle(entry.email)} className="absolute right-2 top-2 z-1 size-4.5 cursor-pointer accent-planet-ink" />}
+        <button type="button" onClick={() => setSelected(entry.email)} aria-haspopup="dialog" aria-label={`${entry.name} 참가자 상세`} className="flex min-h-33 w-full min-w-0 flex-col gap-1.5 rounded-xl border border-ink/10 bg-white p-2.5 text-left transition-colors hover:border-planet-ink focus-visible:outline-2 focus-visible:outline-planet-ink sm:p-3">
+          <span className="flex w-full flex-wrap items-baseline justify-between gap-x-1.5">
+            <span className="min-w-0 wrap-anywhere text-sm font-black">{entry.name}</span>
+            {showRounds && <span className="mr-6 shrink-0 text-[11px] font-bold tabular-nums text-planet-ink">{finished}/{project.sessions}회 완료</span>}
+          </span>
+          <span className="block w-full min-w-0 space-y-0.5 text-[11px] leading-snug">
+            <span className="block truncate font-semibold text-ink">{entry.company || "회사명 미등록"}</span>
+            <span className="block truncate text-mute">{entry.item || "아이템명 미등록"}</span>
+          </span>
+          {showRounds && <span className="grid w-full grid-cols-3 gap-1">
+            {Array.from({ length: Math.min(3, project.sessions) }, (_, i) => {
+              const number = i + start;
+              const round = rounds.get(number);
+              const status = sessionStatus(round);
+              return <span key={number} className={`flex min-w-0 flex-col items-center rounded-md px-0.5 py-1 text-[10px] font-bold leading-tight ${status.tone}`}><span>{number}회</span>{round?.group && <span className="max-w-full truncate text-[#5b3fb5]" title={round.group}>{round.group}</span>}<span>{status.label}</span></span>;
+            })}
+          </span>}
+          {showRounds && next && <span className="mt-auto text-[11px] text-mute">다음 {dateLabel(next.date)} {slotLabel(next.hour).slice(0, 5)}</span>}
+        </button>
+      </li>;
+  };
+
   return (
     <div className="@container">
       {(participants.length > 0 || tools.length > 0) && (
@@ -76,42 +117,22 @@ export function ParticipantCards({ project, participants, today, mailReady, show
           </span>
         </div>
       )}
-      <ul className="grid grid-cols-1 gap-2.5 min-[460px]:grid-cols-2 @min-[36rem]:grid-cols-3 @min-[49rem]:grid-cols-5">
-        {participants.map((entry) => {
-          const rounds = new Map(entry.rounds.map((round) => [round.session_no, round]));
-          const finished = entry.rounds.filter((round) => round.session_done).length;
-          const next = entry.rounds.filter((round) => !round.session_done && round.status === "confirmed" && round.date >= today && round.hour >= 0).sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour)[0];
-          const firstOpen = Array.from({ length: project.sessions }, (_, i) => i + 1).find((n) => !rounds.get(n)?.session_done) ?? project.sessions;
-          const start = Math.min(firstOpen, Math.max(1, project.sessions - 2));
-          return <li key={entry.email} className="relative min-w-0">
-            {<input type="checkbox" aria-label={`${entry.name} 선택`} checked={checked.includes(entry.email)} onChange={() => toggle(entry.email)} className="absolute right-2 top-2 z-1 size-4.5 cursor-pointer accent-planet-ink" />}
-            <button type="button" onClick={() => setSelected(entry.email)} aria-haspopup="dialog" aria-label={`${entry.name} 참가자 상세`} className="flex min-h-33 w-full min-w-0 flex-col gap-1.5 rounded-xl border border-ink/10 bg-white p-2.5 text-left transition-colors hover:border-planet-ink focus-visible:outline-2 focus-visible:outline-planet-ink sm:p-3">
-              <span className="flex w-full flex-wrap items-baseline justify-between gap-x-1.5">
-                <span className="min-w-0 wrap-anywhere text-sm font-black">{entry.name}</span>
-                {showRounds && <span className="mr-6 shrink-0 text-[11px] font-bold tabular-nums text-planet-ink">{finished}/{project.sessions}회 완료</span>}
-              </span>
-              <span className="block w-full min-w-0 space-y-0.5 text-[11px] leading-snug">
-                <span className="block truncate font-semibold text-ink">{entry.company || "회사명 미등록"}</span>
-                <span className="block truncate text-mute">{entry.item || "아이템명 미등록"}</span>
-              </span>
-              {showRounds && <span className="grid w-full grid-cols-3 gap-1">
-                {Array.from({ length: Math.min(3, project.sessions) }, (_, i) => {
-                  const number = i + start;
-                  const status = sessionStatus(rounds.get(number));
-                  return <span key={number} className={`flex min-w-0 flex-col items-center rounded-md px-0.5 py-1 text-[10px] font-bold leading-tight ${status.tone}`}><span>{number}회</span><span>{status.label}</span></span>;
-                })}
-              </span>}
-              {showRounds && next && <span className="mt-auto text-[11px] text-mute">다음 {dateLabel(next.date)} {slotLabel(next.hour).slice(0, 5)}</span>}
-            </button>
-          </li>;
-        })}
-        <li className="min-w-0">
-          <button type="button" onClick={() => setAdding(true)} aria-haspopup="dialog" className={`flex w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-planet-ink/35 bg-sky-0/60 p-3 text-center text-planet-ink transition-colors hover:border-planet-ink hover:bg-sky-1 ${showRounds ? "min-h-33" : "min-h-20"}`}>
-            <span aria-hidden="true" className="text-xl leading-none">+</span>
-            <span className="text-xs font-black">참가자 추가</span>
-          </button>
-        </li>
-      </ul>
+      {buckets.map((bucket, k) => (
+        <div key={bucket.key} className={k ? "mt-4" : ""}>
+          {bucket.label && <p className="mb-1.5 flex items-baseline gap-2 text-sm font-black">{bucket.label}<span className="text-xs font-semibold text-mute">{bucket.people.length}명</span></p>}
+          <ul className="grid grid-cols-1 gap-2.5 min-[460px]:grid-cols-2 @min-[36rem]:grid-cols-3 @min-[49rem]:grid-cols-5">
+            {bucket.people.map(card)}
+            {k === buckets.length - 1 && (
+            <li className="min-w-0">
+              <button type="button" onClick={() => setAdding(true)} aria-haspopup="dialog" className={`flex w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-planet-ink/35 bg-sky-0/60 p-3 text-center text-planet-ink transition-colors hover:border-planet-ink hover:bg-sky-1 ${showRounds ? "min-h-33" : "min-h-20"}`}>
+                <span aria-hidden="true" className="text-xl leading-none">+</span>
+                <span className="text-xs font-black">참가자 추가</span>
+              </button>
+            </li>
+            )}
+          </ul>
+        </div>
+      ))}
       {sending && bulk && (
         <CenterDialog title={<>✉ 메일 보내기 <span className="text-sm font-semibold text-mute">· 체크한 {sending.length}명</span></>} label="메일 보내기" onClose={() => setSending(null)}>
           {(() => {
