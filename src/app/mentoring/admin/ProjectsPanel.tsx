@@ -44,7 +44,7 @@ export function ProjectsPanel({ mentor, mentorName, projects, bookings, groupSig
       {ended.length > 0 && (
         <div className="mt-8">
           <h3 className="flex items-center gap-2 text-sm font-black text-mute">
-            종료된 프로젝트 <span className="rounded-full bg-sky-1 px-2 py-0.5 text-xs text-planet-ink">{ended.length}</span>
+            완료 프로젝트 <span className="rounded-full bg-sky-1 px-2 py-0.5 text-xs text-planet-ink">{ended.length}</span>
           </h3>
           <div className="mt-3 grid gap-3">{ended.map(card)}</div>
         </div>
@@ -102,16 +102,10 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
 
   return (
     <details id={`project-${project.id}`} open={open} className={`motion-surface group/project scroll-mt-24 overflow-hidden border-t-4 ${tone.line}`}>
-      <summary className="flex list-none cursor-pointer flex-wrap items-center justify-between gap-3 p-4 hover:bg-sky-0 sm:px-5 [&::-webkit-details-marker]:hidden">
+      {/* 진행 중인 프로젝트는 제목 줄에 '내 명함 QR'과 같은 홀로 배경, 완료한 프로젝트는 배경 없이 아래 '완료 프로젝트'로 */}
+      <summary className={`flex list-none cursor-pointer flex-wrap items-center justify-between gap-3 p-4 sm:px-5 [&::-webkit-details-marker]:hidden ${done ? "hover:bg-sky-0" : "holo hover:brightness-105"}`}>
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           <span className={`max-w-full rounded-full ${tone.solid} px-3 py-1 text-sm font-black wrap-anywhere text-white`}>{project.name}</span>
-          {oneOnOne && <span className="rounded-full border border-ink/10 bg-white px-2.5 py-0.5 text-xs font-bold">팀당 {project.sessions}회차</span>}
-          {grouped && (
-            <span className="rounded-full border border-planet/30 bg-sky-0 px-2.5 py-0.5 text-xs font-bold text-planet-ink">
-              그룹 {board.length}개 · {GROUP_MODE_LABEL[project.group_mode!]}
-            </span>
-          )}
-          <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${done ? "bg-[#e7f6ee] text-[#1d7a4a]" : "bg-sky-1 text-planet-ink"}`}>{done ? "완료" : "진행 중"}</span>
           <DialogButton label="설정" heading="프로젝트 설정" icon="✎" hint="프로젝트 정보·참가 방식·운영 방식, 멘토진, 메일 문구, 링크·QR, 시트 비밀번호를 정합니다. 참가자는 보드의 참가자 카드에서 고치고 더합니다." className="inline-flex min-h-8 items-center gap-1 rounded-full border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">
 
                   <ProjectEditor
