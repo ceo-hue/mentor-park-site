@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { findMentor } from "@/content/mentors";
 import { canManageMentor } from "@/lib/mentoring/auth";
 import { addDocument, listDocuments } from "@/lib/mentoring/document-storage";
-import { MAX_DOCUMENT_BYTES, MAX_DOCUMENTS, type MentorDocument } from "@/lib/mentoring/documents";
+import { DOCUMENT_KINDS, isDocumentKind, kindOf, MAX_DOCUMENT_BYTES, MAX_DOCUMENTS, type MentorDocument } from "@/lib/mentoring/documents";
 import { materialHeaders } from "@/lib/mentoring/material-response";
 import { missingTable } from "@/lib/mentoring/store";
 import { cleanFileName, sameOrigin, uploadForm, UploadSizeError, verifiedMime } from "@/lib/mentoring/upload";
@@ -19,8 +19,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ men
     if (Number(request.headers.get("content-length")) > maxRequestBytes) return reply(tooLarge, 413);
     const mentor = findMentor((await params).mentor);
     if (!mentor || !(await canManageMentor(mentor.slug))) return reply("로그인한 뒤 서류를 올려 주세요.", 403);
-    if ((await listDocuments(mentor.slug)).length >= MAX_DOCUMENTS) return reply(`서류는 ${MAX_DOCUMENTS}개까지 올려 둘 수 있습니다. 쓰지 않는 서류를 지워 주세요.`, 400);
     const form = await uploadForm(request, maxRequestBytes);
+    const rawKind = form.get("kind");
+    const kind = isDocumentKind(rawKind) ? rawKind : "personal";
+    const label = DOCUMENT_KINDS.find((k) => k.kind === kind)!.label;
+    if ((await listDocuments(mentor.slug)).filter((d) => kindOf(d) === kind).length >= MAX_DOCUMENTS) return reply(`${label}는 ${MAX_DOCUMENTS}개까지 올려 둘 수 있습니다. 쓰지 않는 자료를 지워 주세요.`, 400);
     const file = form.get("document");
     if (!(file instanceof File) || !file.size) return reply("파일을 선택해 주세요.", 400);
     if (file.size > MAX_DOCUMENT_BYTES) return reply(tooLarge, 413);
@@ -28,8 +31,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ men
     if (!name || name.length > 180) return reply("파일 이름을 180자 이내로 줄여 주세요.", 400);
     const bytes = Buffer.from(await file.arrayBuffer());
     const mime = verifiedMime(name, bytes);
-    if (!mime) return reply("PDF, 한글, 워드, 파워포인트, 엑셀, PNG 또는 JPG 파일을 확인해 주세요.", 400);
-    const document: MentorDocument = { id: randomUUID(), name, mime, size: bytes.length, created_at: new Date().toISOString() };
+    if (!mime) return reply("PDF, 한글, 워드, 파워포인트, 엑셀, 마크다운(.md), PNG 또는 JPG 파일을 확인해 주세요.", 400);
+    const document: MentorDocument = { id: randomUUID(), name, mime, size: bytes.length, created_at: new Date().toISOString(), kind };
     await addDocument(mentor.slug, document, bytes);
     return Response.json({ document }, { status: 201, headers: materialHeaders });
   } catch (error) {

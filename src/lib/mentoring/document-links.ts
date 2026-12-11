@@ -5,6 +5,8 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
  * 링크를 아는 사람만, 기한(보낸 날 + 30일)까지 그 서류 하나를 내려받을 수 있다.
  */
 export const DOCUMENT_LINK_DAYS = 30;
+/** 멘티 안내 메일의 자료 링크는 프로젝트 기간을 넉넉히 덮도록 90일 */
+export const INVITE_DOCUMENT_LINK_DAYS = 90;
 
 const local = globalThis as typeof globalThis & { onairDocumentLinkKey?: Buffer };
 type Payload = { mentor: string; id: string; contact: string; until: string };
@@ -17,8 +19,8 @@ function sign(p: Payload) {
 }
 
 /** 기한: 보내는 날(예약이면 예약한 날, 한국 날짜) + 30일 → YYYY-MM-DD */
-export function documentLinkUntil(from: Date = new Date()) {
-  return new Date(from.getTime() + 9 * 3_600_000 + DOCUMENT_LINK_DAYS * 86_400_000).toISOString().slice(0, 10);
+export function documentLinkUntil(from: Date = new Date(), days = DOCUMENT_LINK_DAYS) {
+  return new Date(from.getTime() + 9 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10);
 }
 
 /** contact는 고객 기록 id (테스트·미리보기는 빈 값 → 내려받아도 기록하지 않는다) */

@@ -30,6 +30,7 @@
    - 멘토링 관리의 **프로필** 탭에서 멘토 프로필(이름·사진·경력·활동 이력)을 고치려면 `supabase/mentor_profiles.sql`을 실행합니다. 실행 전에는 사이트 코드에 적힌 프로필이 그대로 보입니다.
    - 기업 화면(/mentoring/company)에서 기업이 기업 정보를 직접 고치려면 `supabase/mentor_companies.sql`을 실행합니다. 로그인 링크 발송 간격은 `mentor_pmf_network.sql`의 표를 함께 씁니다.
    - 설정 탭에 보낼 서류를 올려 두고 고객 탭에서 서류 메일로 보내려면 `supabase/mentor_documents.sql`을 실행합니다.
+   - 자료함을 개인자료·멘토 콘텐츠로 나누려면 그다음에 `supabase/mentor_documents_kind.sql`을 실행합니다.
    - 프로젝트마다 참가 방식(명단 전용·공개 참가)을 정하려면 `supabase/mentor_project_join.sql`을 실행합니다. 공개 참가 프로젝트는 신청한 사람을 참가자 명단에 자동으로 넣습니다.
    - 고객 탭에서 고객 이메일을 바꾸려면 `supabase/mentor_contacts_old_emails.sql`을 실행합니다. 예전 주소로 모인 명단·예약·문의 기록도 같은 고객으로 이어집니다.
    - 일정 탭 달력에 강의·중요한 일정을 적어 두는 '개인 일정' 시트를 쓰려면 `supabase/mentor_personal_events.sql`을 실행합니다. 멘토만 보고, 고객 예약 화면에는 보이지 않습니다.

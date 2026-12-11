@@ -8,7 +8,7 @@ import { previewCampaign, sendCampaign } from "./campaign-actions";
 import { ScheduleFields, ScheduleToggle, scheduleLabel, sendButtonLabel } from "./SendTiming";
 import { OfferStudio } from "./OfferStudio";
 import type { Offer } from "@/lib/mentoring/offer";
-import { fileSize, MAX_DOCUMENT_RECIPIENTS, MAX_MAIL_DOCUMENT_BYTES, type MentorDocument } from "@/lib/mentoring/documents";
+import { DOCUMENT_KINDS, fileSize, kindOf, MAX_DOCUMENT_RECIPIENTS, MAX_MAIL_DOCUMENT_BYTES, type MentorDocument } from "@/lib/mentoring/documents";
 
 const input = "mt-1 w-full min-w-0 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
 const btn = "inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-3.5 text-xs font-bold hover:border-planet-ink disabled:opacity-50";
@@ -270,7 +270,7 @@ function DocPicker({ mentor, documents, ids, onChange }: { mentor: string; docum
       <p className="rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">서류를 저장할 표가 아직 없습니다. Supabase에서 mentor_documents.sql을 먼저 실행해 주세요.</p>
     ) : (
       <p className="rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">
-        올려 둔 서류가 없습니다. <a href={settings} className="underline underline-offset-2">설정 탭 → 보낼 서류</a>에서 먼저 올려 주세요.
+        올려 둔 자료가 없습니다. <a href={settings} className="underline underline-offset-2">설정 탭 → 자료함</a>에서 먼저 올려 주세요.
       </p>
     );
   }
@@ -278,19 +278,26 @@ function DocPicker({ mentor, documents, ids, onChange }: { mentor: string; docum
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-xs font-bold">첨부할 서류</p>
-        <a href={settings} className="text-[11px] font-bold text-planet-ink">서류 관리 →</a>
+        <a href={settings} className="text-[11px] font-bold text-planet-ink">자료함 관리 →</a>
       </div>
-      <ul className="space-y-1 rounded-xl border border-ink/10 p-1.5">
-        {list.map((d) => (
-          <li key={d.id}>
-            <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-sky-0">
-              <input type="checkbox" checked={ids.includes(d.id)} onChange={() => toggle(d.id)} className="size-4 accent-planet-ink" />
-              <b className="min-w-0 flex-1 truncate">{d.name}</b>
-              <span className="shrink-0 text-xs text-mute">{fileSize(d.size)}</span>
-            </label>
-          </li>
+      <div className="space-y-1 rounded-xl border border-ink/10 p-1.5">
+        {DOCUMENT_KINDS.map((k) => ({ ...k, docs: list.filter((d) => kindOf(d) === k.kind) })).filter((g) => g.docs.length).map((g) => (
+          <div key={g.kind}>
+            <p className="px-2 pt-1 text-[11px] font-bold text-mute">{g.label}</p>
+            <ul className="space-y-1">
+              {g.docs.map((d) => (
+                <li key={d.id}>
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-sky-0">
+                    <input type="checkbox" checked={ids.includes(d.id)} onChange={() => toggle(d.id)} className="size-4 accent-planet-ink" />
+                    <b className="min-w-0 flex-1 truncate">{d.name}</b>
+                    <span className="shrink-0 text-xs text-mute">{fileSize(d.size)}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
-      </ul>
+      </div>
       <p className={`text-[11px] ${total > MAX_MAIL_DOCUMENT_BYTES ? "font-bold text-[#9a3030]" : "text-mute"}`}>
         {ids.length}개 · 합계 {fileSize(total)} (한 통에 {fileSize(MAX_MAIL_DOCUMENT_BYTES)}까지) · 메일에 멘토 사진·소개와 &lsquo;멘토 프로필 보기&rsquo; 버튼이 함께 들어갑니다.
       </p>

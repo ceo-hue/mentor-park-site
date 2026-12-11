@@ -14,6 +14,23 @@ import { siteUrl } from "@/lib/mentoring/site";
 import { mailPasswordOf } from "./action-helpers";
 import type { Project } from "@/lib/mentoring/config";
 import { ROUND_BODY_MAX, ROUND_SUBJECT_MAX, type RoundText } from "@/lib/mentoring/roundNotice";
+import { readDocuments } from "@/lib/mentoring/document-storage";
+import { documentLinkToken, documentLinkUntil, INVITE_DOCUMENT_LINK_DAYS } from "@/lib/mentoring/document-links";
+import { MAX_INVITE_DOCUMENTS } from "@/lib/mentoring/documents";
+
+/** 자료함에서 고른 자료 → 메일의 다운로드 버튼 (첨부하지 않아 메일이 가볍다). 기한은 보내는 날부터 90일 */
+async function inviteFiles(mentor: string, form: FormData, site: string, from: Date): Promise<{ files?: { name: string; size: number; url: string }[]; until?: string; error?: string }> {
+  const ids = [...new Set(form.getAll("doc").map(String))].slice(0, MAX_INVITE_DOCUMENTS);
+  if (!ids.length) return {};
+  const found = await readDocuments(mentor, ids).catch((e) => {
+    console.error("[invite docs read]", e);
+    return null;
+  });
+  if (!found) return { error: "자료함의 자료를 불러오지 못했습니다. 잠시 후 다시 해 주세요." };
+  if (!found.length) return { error: "고른 자료를 찾지 못했습니다. 설정 → 자료함에서 확인해 주세요." };
+  const until = documentLinkUntil(from, INVITE_DOCUMENT_LINK_DAYS);
+  return { until, files: found.map(({ doc }) => ({ name: doc.name, size: doc.size, url: `${site}/mentoring/documents/${documentLinkToken({ mentor, id: doc.id, contact: "", until })}` })) };
+}
 
 /** 회차 시작 안내에서 멘토가 고친 제목·본문 */
 function roundTextOf(form: FormData): RoundText {
@@ -73,7 +90,10 @@ export async function sendInvites(_prev: InviteState, form: FormData): Promise<I
   const batch = randomUUID();
   const round = roundOf(form, project.sessions);
 
-  const url = `${await siteUrl()}${mentorSheetPath(mentor.slug, `p-${project.id}`)}`;
+  const site = await siteUrl();
+  const url = `${site}${mentorSheetPath(mentor.slug, `p-${project.id}`)}`;
+  const docs = await inviteFiles(mentor.slug, form, site, when.at ? new Date(when.at) : new Date());
+  if (docs.error) return { error: docs.error };
   const qr = await QRCode.toBuffer(url, { width: 480, margin: 2, color: { dark: "#0a0f1c", light: "#ffffff" } });
   const sessions = sessionCards(project);
 
@@ -97,6 +117,8 @@ export async function sendInvites(_prev: InviteState, form: FormData): Promise<I
       instant: project.instant !== false,
       round,
       roundText: round ? roundTextOf(form) : null,
+      files: docs.files,
+      filesUntil: docs.until,
     }));
     (ok ? sent : failed).push(test ? `${r.name}(테스트 → ${mentor.email})` : r.name);
   }
@@ -114,7 +136,10 @@ export async function previewInvite(_prev: { html?: string; error?: string }, fo
   const mentor = project && findMentor(project.mentor);
   if (!project?.roster?.length || !mentor) return { error: "프로젝트를 찾지 못했습니다." };
   const person = project.roster[Number(form.getAll("to")[0] ?? 0)] ?? project.roster[0];
-  const url = `${await siteUrl()}${mentorSheetPath(mentor.slug, `p-${project.id}`)}`;
+  const site = await siteUrl();
+  const url = `${site}${mentorSheetPath(mentor.slug, `p-${project.id}`)}`;
+  const docs = await inviteFiles(mentor.slug, form, site, new Date());
+  if (docs.error) return { error: docs.error };
   const qr = await QRCode.toBuffer(url, { width: 480, margin: 2, color: { dark: "#0a0f1c", light: "#ffffff" } });
   const mail = buildInvite({
     mentor: mentor.slug,
@@ -129,6 +154,8 @@ export async function previewInvite(_prev: { html?: string; error?: string }, fo
     instant: project.instant !== false,
     round: roundOf(form, project.sessions),
     roundText: roundTextOf(form),
+    files: docs.files,
+    filesUntil: docs.until,
   });
   return { subject: mail.subject, html: mail.html.replace("cid:signup-qr", `data:image/png;base64,${qr.toString("base64")}`) };
 }

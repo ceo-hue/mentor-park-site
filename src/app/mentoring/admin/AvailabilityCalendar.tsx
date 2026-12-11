@@ -1,5 +1,6 @@
 "use client";
 
+import type { MentorDocument } from "@/lib/mentoring/documents";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import type { FollowUp } from "@/lib/mentoring/contacts";
@@ -47,7 +48,7 @@ type AvailabilityCalendarProps = {
   mentorEmail?: string;
   mailReady?: boolean;
 };
-type InviteKit = { password: string; people: { name: string; email: string; rounds: number[] }[] };
+type InviteKit = { password: string; people: { name: string; email: string; rounds: number[] }[]; documents?: MentorDocument[] | null };
 const NO_KITS: Record<string, InviteKit> = {};
 
 /** 예약 탭에서 상세로 열어 둔 예약·역제안·개인 일정 (없으면 목록) */
@@ -1141,6 +1142,8 @@ function ProjectSummary({ project, plans, look, mentor, bookings, openSlots, ban
                 sessions={project.sessions}
                 path={`/mentoring/mentors/${project.mentor}?sheet=p-${project.id}`}
                 people={kit.people}
+                documents={kit.documents ?? null}
+                mentor={project.mentor}
                 mentorEmail={mentorEmail}
                 mailReady={mailReady}
               />

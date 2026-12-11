@@ -1,6 +1,6 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import type { MentorDocument } from "./documents";
+import type { DocumentKind, MentorDocument } from "./documents";
 import { writePrivateFile } from "./store";
 
 /**
@@ -10,7 +10,20 @@ import { writePrivateFile } from "./store";
 
 const root = path.join(process.cwd(), ".data", "mentor-documents");
 const folder = (mentor: string) => path.join(root, mentor.replace(/[^a-z0-9-]/gi, ""));
-const COLUMNS = "id,name,mime,size,created_at";
+const BASE_COLUMNS = "id,name,mime,size,created_at";
+/** kind 칸이 아직 없으면(mentor_documents_kind.sql 전) 빼고 읽는다 */
+let hasKind = true;
+const columns = () => (hasKind ? `${BASE_COLUMNS},kind` : BASE_COLUMNS);
+const missingKind = (e: unknown) => e instanceof Error && /42703|kind/.test(e.message);
+async function withKind<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (e) {
+    if (!hasKind || !missingKind(e)) throw e;
+    hasKind = false;
+    return run();
+  }
+}
 
 function supabase() {
   const url = process.env.SUPABASE_URL;
@@ -47,7 +60,7 @@ const idOk = (id: string) => /^[0-9a-f-]{36}$/.test(id);
 
 export async function listDocuments(mentor: string): Promise<MentorDocument[]> {
   const req = supabase();
-  if (req) return req(`mentor_documents?select=${COLUMNS}&${m(mentor)}&order=created_at.asc`);
+  if (req) return withKind(() => req(`mentor_documents?select=${columns()}&${m(mentor)}&order=created_at.asc`));
   const names = await fs.readdir(folder(mentor)).catch((e) => (e.code === "ENOENT" ? [] : Promise.reject(e)));
   const docs = await Promise.all(names.filter((n: string) => n.endsWith(".json")).map(async (n: string) => JSON.parse((await readLocal(path.join(folder(mentor), n)))!.toString("utf8")) as MentorDocument));
   return docs.sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -56,7 +69,10 @@ export async function listDocuments(mentor: string): Promise<MentorDocument[]> {
 export async function addDocument(mentor: string, doc: MentorDocument, bytes: Buffer) {
   const req = supabase();
   if (req) {
-    await req("mentor_documents", { method: "POST", body: JSON.stringify({ mentor, ...doc, content: bytes.toString("base64") }) });
+    await withKind(() => {
+      const { kind, ...rest } = doc;
+      return req("mentor_documents", { method: "POST", body: JSON.stringify({ mentor, ...rest, ...(hasKind && kind ? { kind } : {}), content: bytes.toString("base64") }) });
+    });
     return;
   }
   await writePrivateFile(bytesFile(mentor, doc.id), bytes);
@@ -69,7 +85,7 @@ export async function readDocuments(mentor: string, ids: string[]): Promise<{ do
   if (!wanted.length) return [];
   const req = supabase();
   if (req) {
-    const rows: (MentorDocument & { content: string })[] = await req(`mentor_documents?select=${COLUMNS},content&${m(mentor)}&id=in.(${wanted.join(",")})`);
+    const rows: (MentorDocument & { content: string })[] = await withKind(() => req(`mentor_documents?select=${columns()},content&${m(mentor)}&id=in.(${wanted.join(",")})`));
     return wanted
       .map((id) => rows.find((r) => r.id === id))
       .filter((r): r is MentorDocument & { content: string } => Boolean(r))
@@ -81,6 +97,25 @@ export async function readDocuments(mentor: string, ids: string[]): Promise<{ do
     if (meta && bytes) out.push({ doc: JSON.parse(meta.toString("utf8")), bytes });
   }
   return out;
+}
+
+/** 자료 구분 바꾸기 (개인자료 ↔ 멘토 콘텐츠). kind 칸이 없으면 false */
+export async function setDocumentKind(mentor: string, id: string, kind: DocumentKind): Promise<boolean> {
+  if (!idOk(id)) return false;
+  const req = supabase();
+  if (req) {
+    try {
+      await req(`mentor_documents?${m(mentor)}&id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ kind }) });
+      return true;
+    } catch (e) {
+      if (missingKind(e)) return false;
+      throw e;
+    }
+  }
+  const meta = await readLocal(metaFile(mentor, id));
+  if (!meta) return false;
+  await writePrivateFile(metaFile(mentor, id), JSON.stringify({ ...JSON.parse(meta.toString("utf8")), kind }));
+  return true;
 }
 
 export async function deleteDocument(mentor: string, id: string) {

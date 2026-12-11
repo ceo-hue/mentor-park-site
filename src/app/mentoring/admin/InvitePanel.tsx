@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { previewInvite, sendInvites, type InviteState } from "../invite-actions";
 import { ScheduleFields, ScheduleToggle, sendButtonLabel, scheduleLabel } from "./SendTiming";
 import { ROUND_BODY_MAX, ROUND_SUBJECT_MAX, roundNotice } from "@/lib/mentoring/roundNotice";
+import { DOCUMENT_KINDS, fileSize, kindOf, MAX_INVITE_DOCUMENTS, type MentorDocument } from "@/lib/mentoring/documents";
 
 /** rounds: 신청(확정·확인 대기)한 회차 번호 */
 type Person = { name: string; email: string; rounds: number[] };
@@ -20,7 +21,13 @@ export function InvitePanel({
   mentorEmail,
   mailReady,
   initialRound = 0,
+  documents = null,
+  mentor = "",
 }: {
+  /** 설정 → 자료함 (null이면 표가 없거나 불러오지 않음) */
+  documents?: MentorDocument[] | null;
+  /** 자료함 링크를 만들 멘토 */
+  mentor?: string;
   /** 처음 고를 안내 (일정 탭 회차 카드에서 열 때 그 회차). 0이면 처음 안내 */
   initialRound?: number;
   /** 안내 메일에 넣을 시트 비밀번호 (프로젝트 설정 → 시트 비밀번호에서 정한 값, 없으면 빈칸) */
@@ -42,6 +49,7 @@ export function InvitePanel({
   const [preview, previewAction, previewing] = useActionState<{ html?: string; subject?: string; error?: string }, FormData>(previewInvite, {});
   const [showPreview, setShowPreview] = useState(false);
   const [sendAt, setSendAt] = useState("");
+  const [docIds, setDocIds] = useState<string[]>([]);
   // 0: 처음 안내(전체 회차) / 2 이상: 그 회차 시작 안내
   const [round, setRound] = useState(initialRound >= 2 && initialRound <= sessions ? initialRound : 0);
   // 회차 시작 안내 문구: 기본 문구에서 시작해 고쳐 보낼 수 있다 (회차를 바꾸면 그 회차 기본 문구로)
@@ -62,6 +70,7 @@ export function InvitePanel({
       data.set("body", text.body);
     }
     picked.forEach((i) => data.append("to", String(i)));
+    docIds.forEach((id) => data.append("doc", id));
     setShowPreview(true);
     start(() => previewAction(data));
   };
@@ -77,6 +86,7 @@ export function InvitePanel({
     if (test) data.set("test", "1");
     else if (sendAt) data.set("send_at", sendAt);
     picked.forEach((i) => data.append("to", String(i)));
+    docIds.forEach((id) => data.append("doc", id));
     start(() => action(data));
   };
 
@@ -205,6 +215,16 @@ export function InvitePanel({
         ))}
       </ul>
 
+      <DocChoice
+        mentor={mentor}
+        documents={documents}
+        ids={docIds}
+        onChange={(ids) => {
+          setDocIds(ids);
+          setShowPreview(false);
+        }}
+      />
+
       <p className={`mt-3 rounded-xl px-3 py-2 text-xs font-semibold ${password ? "bg-[#edf8f1] text-[#1d6a45]" : "bg-[#fff5e4] text-[#865510]"}`}>
         {password ? <>2단계에 들어갈 시트 비밀번호: <b className="font-mono tracking-wider">{password}</b></> : "2단계에 비밀번호가 들어가지 않고 '따로 안내드린 비밀번호를 입력해 주세요'로 나갑니다. '프로젝트 설정 → 시트 비밀번호'에서 비밀번호를 저장하고 '안내 메일에 넣기'를 체크하세요."}
       </p>
@@ -285,6 +305,62 @@ export function InvitePanel({
           {state.failed?.length ? ` · 실패: ${state.failed.join(", ")}` : ""}
         </p>
       )}
+    </div>
+  );
+}
+
+/** 자료함에서 함께 보낼 자료 고르기 (멘토 콘텐츠 먼저). 메일에 다운로드 버튼으로 들어간다 */
+function DocChoice({ mentor, documents, ids, onChange }: { mentor: string; documents: MentorDocument[] | null; ids: string[]; onChange: (ids: string[]) => void }) {
+  const [open, setOpen] = useState(false);
+  if (documents === null) return null;
+  const settings = `/mentoring/admin?mentor=${mentor}&tab=settings&sub=meeting`;
+  const groups = [...DOCUMENT_KINDS].reverse().map((k) => ({ ...k, list: documents.filter((d) => kindOf(d) === k.kind) })).filter((g) => g.list.length);
+  const chosen = documents.filter((d) => ids.includes(d.id));
+  const toggle = (id: string) => onChange(ids.includes(id) ? ids.filter((x) => x !== id) : ids.length >= MAX_INVITE_DOCUMENTS ? ids : [...ids, id]);
+  return (
+    <div className="mt-3 rounded-xl border border-ink/10 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-black">
+          함께 보낼 자료 <span className="font-semibold text-mute">· 자료함에서 고르기 ({ids.length}/{MAX_INVITE_DOCUMENTS})</span>
+        </p>
+        <span className="flex gap-3 text-xs font-bold">
+          {documents.length > 0 && (
+            <button type="button" onClick={() => setOpen((x) => !x)} className="text-planet-ink">
+              {open ? "접기" : ids.length ? "바꾸기" : "고르기"}
+            </button>
+          )}
+          <a href={settings} className="text-mute hover:text-ink">자료함 관리 →</a>
+        </span>
+      </div>
+      {documents.length === 0 ? (
+        <p className="mt-1.5 text-xs text-mute">자료함이 비어 있습니다. 설정 → 자료함에 개인자료·멘토 콘텐츠를 올려 두면 여기서 골라 보낼 수 있습니다.</p>
+      ) : !open ? (
+        chosen.length ? (
+          <p className="mt-1.5 text-xs text-ink">{chosen.map((d) => `📎 ${d.name}`).join("  ")}</p>
+        ) : (
+          <p className="mt-1.5 text-xs text-mute">고르지 않으면 자료 없이 보냅니다.</p>
+        )
+      ) : (
+        <div className="mt-2 space-y-2">
+          {groups.map((g) => (
+            <div key={g.kind}>
+              <p className="text-[11px] font-bold text-mute">{g.label}</p>
+              <ul className="mt-1 space-y-1">
+                {g.list.map((d) => (
+                  <li key={d.id}>
+                    <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-sky-0 has-[:checked]:bg-sky-0">
+                      <input type="checkbox" checked={ids.includes(d.id)} disabled={!ids.includes(d.id) && ids.length >= MAX_INVITE_DOCUMENTS} onChange={() => toggle(d.id)} className="size-4 accent-planet-ink" />
+                      <b className="min-w-0 flex-1 truncate">{d.name}</b>
+                      <span className="shrink-0 text-xs text-mute">{fileSize(d.size)}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+      {ids.length > 0 && <p className="mt-1.5 text-[11px] text-mute">메일에 자료마다 &lsquo;다운로드&rsquo; 버튼이 들어갑니다 (보낸 날부터 90일). 자동 발송·예약에만 들어가고, &lsquo;Gmail로 쓰기&rsquo;에는 들어가지 않습니다.</p>}
     </div>
   );
 }

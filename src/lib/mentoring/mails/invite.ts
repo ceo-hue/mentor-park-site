@@ -1,9 +1,10 @@
-import { sessionModes } from "../config";
+import { dateLabel, sessionModes } from "../config";
+import { fileSize } from "../documents";
 import type { Booking, Proposal } from "../config";
 import type { MailKind, MailTexts } from "../mailText";
 import { send } from "./send";
 import { roundNotice, type RoundText } from "../roundNotice";
-import { C, DSIZE, GRADIENT, SPACE, TYPE, button, card, chip, display, esc, kicker, mentorOf, mono, noteBox, qrBlock, sectionLabel, site, steps, wrap } from "./layout";
+import { C, DSIZE, GRADIENT, SPACE, TYPE, button, card, chip, display, esc, hint, kicker, mentorOf, mono, noteBox, qrBlock, sectionLabel, site, smallButton, steps, wrap } from "./layout";
 import { bookingCard, bookingVars, composed, lead } from "./compose";
 import { optionList, proposalVars } from "./booking";
 
@@ -27,6 +28,9 @@ export type InviteArgs = {
   round?: number;
   /** 회차 시작 안내에서 멘토가 고친 제목·본문 (비우면 기본 문구) */
   roundText?: RoundText | null;
+  /** 자료함에서 고른 자료: 다운로드 버튼 (첨부하지 않는다). filesUntil은 링크 기한 */
+  files?: { name: string; size: number; url: string }[];
+  filesUntil?: string;
 };
 
 export { roundNotice } from "../roundNotice";
@@ -102,12 +106,30 @@ export function buildInvite(args: InviteArgs) {
       { title: "이름 체크", desc: "명단에서 본인 이름을 고릅니다." },
       { title: "시간 선택", desc: round ? `${round}회차에서 원하는 시간을 고릅니다.` : "회차별로 원하는 시간을 고릅니다." },
       args.instant === false ? { title: "신청 접수", desc: "멘토가 확인한 뒤 확정 메일을 드립니다." } : { title: "신청 완료", desc: "신청하면 바로 확정됩니다." },
-    ])}`;
+    ])}
+    ${filesBlock(args.files, args.filesUntil)}`;
   return {
     subject: c.subject,
     html: wrap(args, body, { word: "INVITATION", title: c.title, sub: c.sub }),
     replyTo: m.email,
   };
+}
+
+/** 함께 보내는 자료: 이름·크기와 다운로드 버튼 */
+function filesBlock(files: InviteArgs["files"], until?: string) {
+  if (!files?.length) return "";
+  const rows = files
+    .map((f, i) =>
+      `<div style="margin-top:${i ? SPACE.s : 0}px">${card(
+        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+          <td style="vertical-align:middle;${TYPE.body};color:${C.ink};word-break:break-all"><b>${esc(f.name)}</b><br/><span style="${TYPE.small};color:${C.muted}">${fileSize(f.size)}</span></td>
+          <td width="1" style="vertical-align:middle;padding-left:${SPACE.m}px;white-space:nowrap">${smallButton(f.url, "다운로드")}</td>
+        </tr></table>`,
+        { gap: 0, tone: "white" }
+      )}</div>`
+    )
+    .join("");
+  return `${sectionLabel("함께 보내는 자료")}${rows}${hint(`다운로드 버튼을 누르면 바로 내려받습니다${until ? ` (${esc(dateLabel(until))}까지)` : ""}.`)}`;
 }
 
 /** 프로젝트 초대 → 참가자에게 (QR은 본문에 넣고 파일로도 첨부) */

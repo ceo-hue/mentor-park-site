@@ -123,7 +123,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     // 프로필 탭: 저장한 프로필이 있는지 (표가 아직 없으면 null)
     tab(settingsTab === "profile", () => store.listProfiles().catch(ifMissing(null)), null),
     // 설정 탭(올리기)과 고객 탭(서류 보내기): 보낼 서류 (표가 아직 없으면 null)
-    tab<MentorDocument[] | null>(settingsTab === "meeting" || view === "contacts", () => listDocuments(mentor.slug).catch(ifMissing(null)), []),
+    // 프로젝트·일정 탭(참가자 안내 메일에 자료 넣기)도
+    tab<MentorDocument[] | null>(settingsTab === "meeting" || view === "contacts" || view === "projects" || view === "schedule", () => listDocuments(mentor.slug).catch(ifMissing(null)), []),
     // 일정 탭: 개인 일정 (표가 아직 없으면 null)
     tab<PersonalEvent[] | null>(view === "schedule", () => store.listPersonalEvents(mentor.slug).catch(ifMissing(null)), []),
   ]);
@@ -133,7 +134,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     ? Object.fromEntries(projects.filter((p) => p.status === "active" && p.roster?.length).map((p) => {
         const rounds = new Map(projectParticipants(p, bookings).map((person) => [person.email, person.rounds.map((r) => r.session_no ?? 0).filter(Boolean)]));
         const pw = readSheetPassword(p);
-        return [p.id, { password: pw.inMail ? (pw.password ?? "") : "", people: p.roster!.map((r) => ({ name: r.name, email: r.email, rounds: rounds.get(teamKey(r.email)) ?? [] })) }];
+        return [p.id, { documents, password: pw.inMail ? (pw.password ?? "") : "", people: p.roster!.map((r) => ({ name: r.name, email: r.email, rounds: rounds.get(teamKey(r.email)) ?? [] })) }];
       }))
     : {};
   const groupSignups = projects.some(hasGroups) ? allGroupSignups : [];
@@ -215,7 +216,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           mailReady={mailEnabled()}
         />
         {view === "inquiries" && <MentoringInquiries key={`inquiries-${mentor.slug}`} inquiries={inquiries} />}
-        {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} groupSignups={groupSignups} records={profileOf(mentor).records} openProject={sp.proj} places={meetingPlaces(defaults.place)} />}
+        {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} groupSignups={groupSignups} records={profileOf(mentor).records} openProject={sp.proj} places={meetingPlaces(defaults.place)} documents={documents} />}
         {view === "contacts" && <ContactsPanel
             key={`contacts-${mentor.slug}`}
             mentor={mentor.slug}
