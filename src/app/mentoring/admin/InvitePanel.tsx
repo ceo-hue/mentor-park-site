@@ -24,12 +24,15 @@ export function InvitePanel({
   documents = null,
   mentor = "",
   initialEmails,
+  emails,
   hideRoundChoice = false,
 }: {
   /** 메일 보내기 칸이 위에서 종류(처음 안내·회차 안내)를 고를 때는 숨긴다 */
   hideRoundChoice?: boolean;
   /** 참가자 보드에서 체크한 사람만 처음에 골라 둔다 (없으면 전원) */
   initialEmails?: string[];
+  /** 받는 사람을 참가자 보드의 체크로 정한다 (이 칸의 명단 체크는 숨김) */
+  emails?: string[];
   /** 설정 → 자료함 (null이면 표가 없거나 불러오지 않음) */
   documents?: MentorDocument[] | null;
   /** 자료함 링크를 만들 멘토 */
@@ -48,7 +51,8 @@ export function InvitePanel({
   mailReady: boolean;
 }) {
   const [open, setOpen] = useState(embedded);
-  const [picked, setPicked] = useState<number[]>(() => people.flatMap((p, i) => (!initialEmails || initialEmails.includes(p.email.trim().toLowerCase()) ? [i] : [])));
+  const [ownPicked, setPicked] = useState<number[]>(() => people.flatMap((p, i) => (!initialEmails || initialEmails.includes(p.email.trim().toLowerCase()) ? [i] : [])));
+  const picked = emails ? people.flatMap((p, i) => (emails.includes(p.email.trim().toLowerCase()) ? [i] : [])) : ownPicked;
   const password = mailPassword;
   const [state, action, pending] = useActionState<InviteState, FormData>(sendInvites, {});
   const [, start] = useTransition();
@@ -186,6 +190,12 @@ export function InvitePanel({
         </div>
       )}
 
+      {emails ? (
+        <p className="mt-3 rounded-xl border border-ink/10 bg-white px-3 py-2 text-sm">
+          <b>받는 사람 {picked.length}명</b>
+          {picked.length > 0 ? <span className="text-mute"> · {picked.map((i) => people[i].name).join(", ")}</span> : <span className="font-semibold text-[#9a3030]"> · 위 참가자 카드에서 체크해 주세요</span>}
+        </p>
+      ) : (<>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-bold text-mute">받는 사람 ({picked.length}/{people.length})</p>
         <div className="flex gap-3">
@@ -220,6 +230,7 @@ export function InvitePanel({
           </li>
         ))}
       </ul>
+      </>)}
 
       <DocChoice
         mentor={mentor}

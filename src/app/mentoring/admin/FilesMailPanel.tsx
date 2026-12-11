@@ -13,10 +13,11 @@ const pill = "rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-
 export type FilesMailProps = { mentor: string; projectId: string; projectName: string; people: { name: string; email: string; org?: string }[]; documents: MentorDocument[] | null; mailReady: boolean; active?: boolean };
 
 /** 일반 안내: 문구 · 자료함 자료(선택) · 일정 페이지 · 각자 공유 자료 화면 버튼 */
-export function FilesMailPanel({ mentor, projectId, projectName, people, documents, mailReady, active = false, initialEmails, initialShare = false }: FilesMailProps & { /** 참가자 보드에서 체크한 사람만 처음에 골라 둔다 (없으면 전원) */ initialEmails?: string[]; /** 공유 자료 링크를 처음부터 켠다 */ initialShare?: boolean }) {
+export function FilesMailPanel({ mentor, projectId, projectName, people, documents, mailReady, active = false, initialEmails, emails, initialShare = false }: FilesMailProps & { /** 받는 사람을 참가자 보드의 체크로 정한다 (이 칸의 명단 체크는 숨김) */ emails?: string[]; /** 참가자 보드에서 체크한 사람만 처음에 골라 둔다 (없으면 전원) */ initialEmails?: string[]; /** 공유 자료 링크를 처음부터 켠다 */ initialShare?: boolean }) {
   const [withSchedule, setWithSchedule] = useState(active);
   const [withShare, setWithShare] = useState(initialShare);
-  const [picked, setPicked] = useState<number[]>(() => people.flatMap((p, i) => (!initialEmails || initialEmails.includes(p.email.trim().toLowerCase()) ? [i] : [])));
+  const [ownPicked, setPicked] = useState<number[]>(() => people.flatMap((p, i) => (!initialEmails || initialEmails.includes(p.email.trim().toLowerCase()) ? [i] : [])));
+  const picked = emails ? people.flatMap((p, i) => (emails.includes(p.email.trim().toLowerCase()) ? [i] : [])) : ownPicked;
   const [docIds, setDocIds] = useState<string[]>([]);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
@@ -51,6 +52,12 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
     <div>
       <DocChoice mentor={mentor} documents={documents} ids={docIds} onChange={changed(setDocIds)} title="함께 보낼 자료 (선택)" gmailNote={false} />
 
+      {emails ? (
+        <p className="mt-3 rounded-xl border border-ink/10 bg-white px-3 py-2 text-sm">
+          <b>받는 사람 {picked.length}명</b>
+          {picked.length > 0 ? <span className="text-mute"> · {picked.map((i) => people[i].name).join(", ")}</span> : <span className="font-semibold text-[#9a3030]"> · 위 참가자 카드에서 체크해 주세요</span>}
+        </p>
+      ) : (
       <div className="mt-3 rounded-xl border border-ink/10 p-3">
         <label className="flex cursor-pointer items-center gap-2 text-sm font-black">
           <input
@@ -81,6 +88,7 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
           ))}
         </ul>
       </div>
+      )}
 
       <div className="mt-3 rounded-xl border border-ink/10 bg-sky-0 p-3">
         <label className="block text-xs font-bold text-mute">

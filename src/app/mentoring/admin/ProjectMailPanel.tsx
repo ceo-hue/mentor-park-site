@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import { FilesMailPanel, type FilesMailProps } from "./FilesMailPanel";
 import { InvitePanel } from "./InvitePanel";
 
-export type InviteKit = Omit<ComponentProps<typeof InvitePanel>, "embedded" | "initialEmails" | "initialRound" | "hideRoundChoice">;
+export type InviteKit = Omit<ComponentProps<typeof InvitePanel>, "embedded" | "initialEmails" | "emails" | "initialRound" | "hideRoundChoice">;
 /** 0: 처음 신청 안내 · 2 이상: 그 회차 시작 안내 · "general": 일반 안내(문구·자료) */
 export type MailKind = number | "general";
 
@@ -21,7 +21,7 @@ export function mailChoices(invite?: InviteKit): { kind: MailKind; label: string
  * 프로젝트 메일 보내기: 종류는 보드·카드의 버튼에서 이미 골랐고, 받는 사람은 체크한 사람으로 시작한다.
  * 신청·회차 안내는 링크·QR·비밀번호가 들어가는 안내 메일, 일반 안내는 멘토 문구 + 자료함 자료.
  */
-export function ProjectMailPanel({ files, invite, initialEmails, kind: asked, initialShare = false }: { files: FilesMailProps; invite?: InviteKit; initialEmails?: string[]; kind: MailKind; initialShare?: boolean }) {
+export function ProjectMailPanel({ files, invite, emails, kind: asked, initialShare = false }: { files: FilesMailProps; invite?: InviteKit; emails: string[]; kind: MailKind; initialShare?: boolean }) {
   const kind: MailKind = invite ? asked : "general";
   const help =
     kind === "general"
@@ -34,9 +34,9 @@ export function ProjectMailPanel({ files, invite, initialEmails, kind: asked, in
       <p className="text-xs leading-relaxed text-mute">{help}</p>
       <div className="mt-2">
         {kind === "general" || !invite ? (
-          <FilesMailPanel {...files} initialEmails={initialEmails} initialShare={initialShare} />
+          <FilesMailPanel {...files} emails={emails} initialShare={initialShare} />
         ) : (
-          <InvitePanel key={kind} embedded {...invite} initialRound={kind} hideRoundChoice initialEmails={initialEmails} />
+          <InvitePanel key={kind} embedded {...invite} initialRound={kind} hideRoundChoice emails={emails} />
         )}
       </div>
     </div>

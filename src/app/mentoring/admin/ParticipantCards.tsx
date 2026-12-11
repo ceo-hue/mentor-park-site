@@ -107,16 +107,16 @@ export function ParticipantCards({ project, participants, today, mailReady, show
       {sending && (sending.kind === "materials" || bulk) && (
         <div className="mt-3 rounded-2xl border border-planet-ink/30 bg-sky-0/60 p-3.5 sm:p-4">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="text-sm font-black">{sending.kind === "mail" ? `✉ ${choices.find((c) => c.kind === sending.mail)?.label ?? "메일 보내기"}` : "📎 자료 넣기"} <span className="text-xs font-semibold text-mute">· 체크한 {sending.emails.length}명</span></p>
+            <p className="text-sm font-black">{sending.kind === "mail" ? `✉ ${choices.find((c) => c.kind === sending.mail)?.label ?? "메일 보내기"}` : "📎 자료 넣기"} <span className="text-xs font-semibold text-mute">· 체크한 {sending.kind === "mail" ? checked.length : sending.emails.length}명</span></p>
             <button type="button" onClick={() => setSending(null)} className="text-xs font-bold text-mute hover:text-ink">닫기</button>
           </div>
           {sending.kind === "mail" && bulk && (() => {
             const onRoster = new Set(bulk.files.people.map((p) => p.email.trim().toLowerCase()));
-            const off = participants.filter((p) => sending.emails.includes(p.email) && !onRoster.has(p.email));
+            const off = participants.filter((p) => checked.includes(p.email) && !onRoster.has(p.email));
             return off.length > 0 && <p className="mb-2 rounded-lg bg-[#fff5e4] px-2.5 py-1.5 text-xs font-semibold text-[#865510]">프로젝트 명단에 없는 {off.map((p) => p.name).join(", ")}은(는) 받는 사람에서 빠집니다. &lsquo;+ 참가자 추가&rsquo;로 명단에 넣으면 함께 보낼 수 있습니다.</p>;
           })()}
           {sending.kind === "mail" && bulk ? (
-            <ProjectMailPanel key={sending.at} files={bulk.files} invite={bulk.invite} initialEmails={sending.emails} kind={sending.mail ?? "general"} />
+            <ProjectMailPanel key={sending.at} files={bulk.files} invite={bulk.invite} emails={checked} kind={sending.mail ?? "general"} />
           ) : (
             <BulkMaterials key={sending.at} projectId={project.id} mentor={project.mentor ?? ""} library={project.library ?? null} people={participants.filter((p) => sending.emails.includes(p.email))} />
           )}
@@ -182,7 +182,7 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
         {view === "mail" && (bulk && onRoster
           ? loading
             ? <p className="text-sm text-mute">공유 자료를 확인하는 중입니다.</p>
-            : <div><h4 className="mb-2 text-base font-black">{person.name}에게 ✉ {mailChoices(bulk.invite).find((c) => c.kind === mailKind)?.label}</h4><ProjectMailPanel files={bulk.files} invite={bulk.invite} initialEmails={[person.email]} kind={mailKind} initialShare={Boolean(workspace?.materials?.some((file) => file.shared))} /><button className={`${outline} mt-3`} type="button" onClick={() => setView("info")}>참가자 정보</button></div>
+            : <div><h4 className="mb-2 text-base font-black">{person.name}에게 ✉ {mailChoices(bulk.invite).find((c) => c.kind === mailKind)?.label}</h4><ProjectMailPanel files={bulk.files} invite={bulk.invite} emails={[person.email]} kind={mailKind} initialShare={Boolean(workspace?.materials?.some((file) => file.shared))} /><button className={`${outline} mt-3`} type="button" onClick={() => setView("info")}>참가자 정보</button></div>
           : <ParticipantMail project={project} person={person} mailReady={mailReady} canShare={Boolean(workspace?.materials?.some((file) => file.shared))} loadingFiles={loading} onBack={() => setView("info")} />)}
       </div>
     </dialog>
