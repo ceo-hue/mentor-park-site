@@ -133,40 +133,16 @@ function InfoForm({ id, name, sessions, intro, plan, places, instant, oneOnOne }
       {oneOnOne && (
       <>
       <div>
-        <p className="text-xs font-bold">회차 계획 (팀당 {sessions}회차)</p>
+        <p className="text-xs font-bold">회차 계획 (팀당 {sessions}회차) <span className="font-semibold text-mute">· 줄을 누르면 그 회차를 고칩니다</span></p>
         <div className="mt-1 grid gap-2">
-          {Array.from({ length: sessions }, (_, i) => {
-            const p = plan.find((x) => x.no === i + 1);
-            return (
-              <div key={i} className="grid gap-2 rounded-xl bg-sky-0 p-2.5 sm:grid-cols-[3rem_1fr_10.5rem_9rem_9rem] sm:items-center">
-                <span className="font-mono text-xs font-bold text-planet-ink">{i + 1}회차</span>
-                <input name={`title_${i + 1}`} defaultValue={p?.title ?? ""} placeholder="회차 내용 (예: 사업계획서 검토)" maxLength={120} className="rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm" />
-                <select name={`mode_${i + 1}`} defaultValue={p ? (sessionModes(p).length > 1 ? `both_${p.mode}` : p.mode) : "in_person"} aria-label={`${i + 1}회차 방식`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm">
-                  <option value="remote">비대면</option>
-                  <option value="in_person">대면</option>
-                  <option value="both_in_person">대면 (비대면도 가능)</option>
-                  <option value="both_remote">비대면 (대면도 가능)</option>
-                </select>
-                <input type="date" name={`from_${i + 1}`} defaultValue={p?.from ?? ""} aria-label={`${i + 1}회차 시작일`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
-                <input type="date" name={`until_${i + 1}`} defaultValue={p?.until ?? ""} aria-label={`${i + 1}회차 마지막 날`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
-                <label className="flex flex-wrap items-start gap-2 text-xs font-bold text-mute sm:col-span-4 sm:col-start-2">
-                  회차 안내
-                  <textarea name={`note_${i + 1}`} defaultValue={p?.note ?? ""} rows={2} maxLength={SESSION_NOTE_MAX} aria-label={`${i + 1}회차 안내·변경사항`} placeholder="변경사항·안내 (예: 11~13일은 비대면, 14·15일은 대면입니다)" className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm font-normal text-ink" />
-                </label>
-                {places.length > 0 && (
-                  <label className="flex flex-wrap items-center gap-2 text-xs font-bold text-mute sm:col-span-4 sm:col-start-2">
-                    대면 장소
-                    <select name={`place_${i + 1}`} defaultValue={p?.place && places.includes(p.place) ? p.place : ""} aria-label={`${i + 1}회차 대면 장소`} className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm font-normal text-ink">
-                      <option value="">{places.length > 1 ? `참가자가 고름 (${places.length}곳 중)` : places[0]}</option>
-                      {places.length > 1 && places.map((x) => <option key={x} value={x}>{x}</option>)}
-                    </select>
-                  </label>
-                )}
-              </div>
-            );
-          })}
+          {Array.from({ length: sessions }, (_, i) => (
+            <RoundPlanRow key={i} no={i + 1} plan={plan.find((x) => x.no === i + 1)} places={places} />
+          ))}
         </div>
-        <p className="mt-1 text-[11px] text-mute">회차 내용을 비우면 그 회차는 계획 없이 신청을 받습니다. 기간은 비워 두어도 됩니다. &lsquo;대면 (비대면도 가능)&rsquo;을 고르면 참가자가 신청할 때 대면·비대면 중 하나를 고릅니다 (일정 탭에서 그 시간에 두 방식을 모두 체크해 두세요). 대면 장소를 정하면 참가자는 고르지 않고 그 장소로 안내됩니다. 장소 목록은 설정 → 기본 진행 정보에서 바꿉니다. 회차 안내에 적은 글은 신청 페이지와 안내 메일의 그 회차 카드에 바로 보입니다. 일정이나 방식이 바뀌면 여기만 고쳐 저장하세요.</p>
+        <details className="mt-1.5 text-[11px] text-mute">
+          <summary className="cursor-pointer font-bold text-planet-ink">ⓘ 회차 계획 도움말</summary>
+          <p className="mt-1">회차 내용을 비우면 그 회차는 계획 없이 신청을 받습니다. 기간은 비워 두어도 됩니다. &lsquo;대면 (비대면도 가능)&rsquo;을 고르면 참가자가 신청할 때 대면·비대면 중 하나를 고릅니다 (일정 탭에서 그 시간에 두 방식을 모두 체크해 두세요). 대면 장소를 정하면 참가자는 고르지 않고 그 장소로 안내됩니다. 장소 목록은 설정 → 기본 진행 정보에서 바꿉니다. 회차 안내에 적은 글은 신청 페이지와 안내 메일의 그 회차 카드에 바로 보입니다. 일정이나 방식이 바뀌면 여기만 고쳐 저장하세요.</p>
+        </details>
       </div>
       <label className="flex items-center gap-2 text-xs font-bold">
         <input type="checkbox" name="instant" defaultChecked={instant} className="size-4 accent-planet-ink" />
@@ -357,5 +333,64 @@ function JoinModePicker({ id, mode }: { id: string; mode: JoinMode }) {
       </div>
       <p className="mt-2 text-xs text-mute">{JOIN_MODE_HINT[value]}</p>
     </fieldset>
+  );
+}
+
+const MODE_SHORT: Record<string, string> = { remote: "비대면", in_person: "대면", both_in_person: "대면·비대면", both_remote: "비대면·대면" };
+const shortDate = (d: string) => (d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : "");
+
+/** 회차 계획 한 줄: 평소엔 요약(내용 · 방식 · 기간)만, 누르면 그 회차만 펼쳐 고친다. 접혀 있어도 칸은 폼에 남아 함께 저장된다 */
+function RoundPlanRow({ no, plan: p, places }: { no: number; plan?: SessionPlan; places: string[] }) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState(p?.title ?? "");
+  const [mode, setMode] = useState(p ? (sessionModes(p).length > 1 ? `both_${p.mode}` : p.mode) : "in_person");
+  const [from, setFrom] = useState(p?.from ?? "");
+  const [until, setUntil] = useState(p?.until ?? "");
+  const [note, setNote] = useState(p?.note ?? "");
+  const [noteOpen, setNoteOpen] = useState(Boolean(p?.note));
+  const [place, setPlace] = useState(p?.place && places.includes(p.place) ? p.place : "");
+  const dates = from || until ? `${shortDate(from) || "?"} ~ ${shortDate(until) || "?"}` : "기간 없음";
+  return (
+    <div className={`rounded-xl border ${open ? "border-planet-ink/40 bg-sky-0" : "border-ink/10 bg-white"}`}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left text-sm hover:bg-sky-0">
+        <span className="shrink-0 font-mono text-xs font-bold text-planet-ink">{no}회차</span>
+        <span className={`min-w-0 flex-1 truncate ${title ? "font-bold" : "text-mute"}`}>{title || "내용 미정"}</span>
+        <span className="hidden shrink-0 text-xs text-mute sm:inline">{MODE_SHORT[mode] ?? ""}</span>
+        <span className={`shrink-0 text-xs tabular-nums ${from || until ? "text-ink" : "text-mute"}`}>{dates}</span>
+        {note && <span aria-label="회차 안내 있음" className="shrink-0 text-xs">📝</span>}
+        <span aria-hidden="true" className="shrink-0 text-xs text-mute">{open ? "접기" : "✎"}</span>
+      </button>
+      <div hidden={!open} className="grid gap-2 border-t border-ink/10 p-2.5 sm:grid-cols-[1fr_10.5rem_9rem_9rem] sm:items-center">
+        <input name={`title_${no}`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="회차 내용 (예: 사업계획서 검토)" maxLength={120} aria-label={`${no}회차 내용`} className="rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm" />
+        <select name={`mode_${no}`} value={mode} onChange={(e) => setMode(e.target.value)} aria-label={`${no}회차 방식`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm">
+          <option value="remote">비대면</option>
+          <option value="in_person">대면</option>
+          <option value="both_in_person">대면 (비대면도 가능)</option>
+          <option value="both_remote">비대면 (대면도 가능)</option>
+        </select>
+        <input type="date" name={`from_${no}`} value={from} onChange={(e) => setFrom(e.target.value)} aria-label={`${no}회차 시작일`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
+        <input type="date" name={`until_${no}`} value={until} onChange={(e) => setUntil(e.target.value)} aria-label={`${no}회차 마지막 날`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
+        {places.length > 0 && (
+          <label className="flex flex-wrap items-center gap-2 text-xs font-bold text-mute sm:col-span-4">
+            대면 장소
+            <select name={`place_${no}`} value={place} onChange={(e) => setPlace(e.target.value)} aria-label={`${no}회차 대면 장소`} className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm font-normal text-ink">
+              <option value="">{places.length > 1 ? `참가자가 고름 (${places.length}곳 중)` : places[0]}</option>
+              {places.length > 1 && places.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          </label>
+        )}
+        {noteOpen ? (
+          <label className="flex flex-wrap items-start gap-2 text-xs font-bold text-mute sm:col-span-4">
+            회차 안내
+            <textarea name={`note_${no}`} value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={SESSION_NOTE_MAX} aria-label={`${no}회차 안내·변경사항`} placeholder="변경사항·안내 (예: 11~13일은 비대면, 14·15일은 대면입니다)" className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm font-normal text-ink" />
+          </label>
+        ) : (
+          <>
+            <input type="hidden" name={`note_${no}`} value="" />
+            <button type="button" onClick={() => setNoteOpen(true)} className="justify-self-start text-xs font-bold text-planet-ink hover:underline sm:col-span-4">+ 회차 안내 쓰기</button>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
