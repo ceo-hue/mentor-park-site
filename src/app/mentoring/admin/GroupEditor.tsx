@@ -1,11 +1,10 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { GROUP_MODE_HINT, GROUP_MODE_LABEL, MAX_GROUP_CAPACITY, MAX_GROUPS, nextGroupName, type GroupMode, type ProjectGroup, type ProjectMentor } from "@/lib/mentoring/config";
-import { saveCrew, saveGroups } from "../group-actions";
+import { MAX_GROUP_CAPACITY, MAX_GROUPS, nextGroupName, type GroupMode, type ProjectGroup, type ProjectMentor } from "@/lib/mentoring/config";
+import { saveCrew } from "../group-actions";
 import type { FormState } from "@/lib/mentoring/form";
 
-const INPUT = "mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
 const CELL = "min-w-0 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-planet-ink";
 const newKey = (prefix: string) => `${prefix}${Math.random().toString(36).slice(2, 10)}`;
 
@@ -71,31 +70,26 @@ export function CrewForm({ id, crew }: { id: string; crew: ProjectMentor[] }) {
   );
 }
 
-type GroupRow = ProjectGroup;
+export type GroupRow = ProjectGroup;
 
-/** 운영 방식과 그룹 목록: 그룹 이름·정원·담당 멘토 (세션형은 날짜·시간·장소까지) */
-export function GroupsForm({
-  id,
-  oneOnOne,
-  groupMode,
-  groups,
-  groupPick,
+/** 그룹 목록 편집 (설정 창 안의 '그룹 설정' 가운데 창): 이름·정원·담당 멘토, 세션형은 날짜·시간·장소까지.
+ *  칸 이름(gid·gname…)은 그대로 saveGroups가 읽는다: 바깥 설정 폼 안에 있어 함께 저장된다 */
+export function GroupRowsEditor({
+  mode,
+  rows,
+  setRows,
   crew,
   taken,
 }: {
-  id: string;
-  oneOnOne: boolean;
-  groupMode: GroupMode | null;
-  groups: ProjectGroup[];
-  groupPick: number;
+  mode: GroupMode;
+  rows: GroupRow[];
+  setRows: React.Dispatch<React.SetStateAction<GroupRow[]>>;
   crew: ProjectMentor[];
   /** 그룹별 확정 신청 수 */
   taken: Record<string, number>;
 }) {
-  const { state, pending, onSubmit } = useKeepForm(saveGroups);
-  const [mode, setMode] = useState<GroupMode | "">(groupMode ?? "");
-  const [rows, setRows] = useState<GroupRow[]>(groups);
   const [bulk, setBulk] = useState({ count: 4, capacity: 6 });
+  const [bulkOpen, setBulkOpen] = useState(rows.length === 0);
   const set = (key: string, patch: Partial<GroupRow>) => setRows((x) => x.map((r) => (r.id === key ? { ...r, ...patch } : r)));
   const add = (n: number, capacity: number) =>
     setRows((x) => {
@@ -112,145 +106,120 @@ export function GroupsForm({
   const totalCap = rows.reduce((n, r) => n + (Number(r.capacity) || 0), 0);
 
   return (
-    <form onSubmit={onSubmit} className="mt-4 space-y-4">
-      <input type="hidden" name="id" value={id} />
-      <div className="grid gap-3 rounded-2xl bg-sky-0 p-3 md:grid-cols-[1fr_1fr_auto]">
-        <label className="flex items-center gap-2 text-sm font-bold">
-          <input type="checkbox" name="one_on_one" defaultChecked={oneOnOne} className="size-4 accent-planet-ink" />
-          1:1 회차 예약도 받기
-        </label>
-        <label className="block text-xs font-bold">
-          그룹 멘토링
-          <select name="group_mode" value={mode} onChange={(e) => setMode(e.target.value as GroupMode | "")} className={INPUT}>
-            <option value="">사용 안 함</option>
-            <option value="session">{GROUP_MODE_LABEL.session} · 그룹마다 날짜·시간</option>
-            <option value="team">{GROUP_MODE_LABEL.team} · 프로젝트 내내 같은 팀</option>
-          </select>
-        </label>
-        <label className="block text-xs font-bold">
-          1인당 신청 그룹 수
-          <input name="group_pick" type="number" min={1} max={20} defaultValue={groupPick} className={`${INPUT} w-24`} />
-        </label>
-        {mode && <p className="text-xs text-mute md:col-span-3">{GROUP_MODE_HINT[mode]}</p>}
-      </div>
-
-      {mode && (
-        <>
-          <div className="flex flex-wrap items-end gap-2 rounded-2xl border border-dashed border-ink/15 p-3">
-            <p className="w-full text-xs font-bold">그룹 한 번에 만들기</p>
-            <label className="text-xs font-semibold text-mute">
-              그룹 수
-              <input type="number" min={1} max={MAX_GROUPS} value={bulk.count} onChange={(e) => setBulk((b) => ({ ...b, count: Number(e.target.value) }))} className={`${CELL} ml-1.5 w-20`} />
-            </label>
-            <label className="text-xs font-semibold text-mute">
-              그룹당 정원
-              <input type="number" min={1} max={MAX_GROUP_CAPACITY} value={bulk.capacity} onChange={(e) => setBulk((b) => ({ ...b, capacity: Number(e.target.value) }))} className={`${CELL} ml-1.5 w-20`} />
-            </label>
-            <button type="button" onClick={() => add(Math.max(1, Math.min(bulk.count, MAX_GROUPS)), Math.max(1, Math.min(bulk.capacity, MAX_GROUP_CAPACITY)))} className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink">
-              {bulk.count}개 추가
-            </button>
-            <span className="ml-auto text-xs font-bold tabular-nums text-mute">
-              그룹 {rows.length}개 · 총 정원 {totalCap}명
-            </span>
-          </div>
-
-          {crew.length === 0 && <p className="rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">담당 멘토를 배정하려면 먼저 멘토진 탭에서 멘토를 등록해 주세요.</p>}
-
-          <div className="grid gap-2.5">
-            {rows.map((r) => {
-              const count = taken[r.id] ?? 0;
-              const full = count >= r.capacity;
-              return (
-                <div key={r.id} className="rounded-2xl border border-ink/10 bg-white p-3">
-                  <input type="hidden" name="gid" value={r.id} />
-                  <div className="grid gap-2 sm:grid-cols-[1fr_7rem_auto] sm:items-end">
-                    <label className="block text-[11px] font-bold text-mute">
-                      그룹 이름
-                      <input name="gname" value={r.name} onChange={(e) => set(r.id, { name: e.target.value })} maxLength={30} required className={`${CELL} mt-1 w-full font-bold text-ink`} />
-                    </label>
-                    <label className="block text-[11px] font-bold text-mute">
-                      정원
-                      <input name="gcap" type="number" min={Math.max(1, count)} max={MAX_GROUP_CAPACITY} value={r.capacity} onChange={(e) => set(r.id, { capacity: Number(e.target.value) })} required className={`${CELL} mt-1 w-full`} />
-                    </label>
-                    <span className="flex items-center gap-2">
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${full ? "bg-[#fdecec] text-[#b33d3d]" : count ? "bg-[#e7f6ee] text-[#1d6a45]" : "bg-sky-0 text-mute"}`}>
-                        신청 {count}/{r.capacity}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={count > 0}
-                        onClick={() => setRows((x) => x.filter((y) => y.id !== r.id))}
-                        title={count > 0 ? "신청자가 있는 그룹은 지울 수 없습니다" : "그룹 지우기"}
-                        aria-label={`${r.name} 지우기`}
-                        className="grid size-8 place-items-center rounded-lg text-mute hover:bg-sky-0 hover:text-[#b33d3d] disabled:opacity-30"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  </div>
-                  <div className={`mt-2 grid gap-2 ${mode === "session" ? "sm:grid-cols-[9rem_6rem_6rem_7rem_1fr]" : "sm:grid-cols-[7rem_1fr]"}`}>
-                    {mode === "session" && (
-                      <>
-                        <input type="date" name="gdate" value={r.date ?? ""} onChange={(e) => set(r.id, { date: e.target.value })} aria-label={`${r.name} 날짜`} className={CELL} />
-                        <input type="time" name="gstart" value={r.start ?? ""} onChange={(e) => set(r.id, { start: e.target.value })} aria-label={`${r.name} 시작`} className={CELL} />
-                        <input type="time" name="gend" value={r.end ?? ""} onChange={(e) => set(r.id, { end: e.target.value })} aria-label={`${r.name} 끝`} className={CELL} />
-                      </>
-                    )}
-                    {mode !== "session" && (
-                      <>
-                        <input type="hidden" name="gdate" value="" />
-                        <input type="hidden" name="gstart" value="" />
-                        <input type="hidden" name="gend" value="" />
-                      </>
-                    )}
-                    <select name="gmode" value={r.mode ?? ""} onChange={(e) => set(r.id, { mode: (e.target.value || undefined) as GroupRow["mode"] })} aria-label={`${r.name} 방식`} className={CELL}>
-                      <option value="">방식 미정</option>
-                      <option value="in_person">대면</option>
-                      <option value="remote">비대면</option>
-                    </select>
-                    <input name="gplace" value={r.place ?? ""} onChange={(e) => set(r.id, { place: e.target.value })} maxLength={300} placeholder={r.mode === "remote" ? "접속 링크 (https://…)" : "장소 (예: 센터 3층 세미나실)"} aria-label={`${r.name} 장소`} className={CELL} />
-                  </div>
-                  <textarea name="gnote" value={r.note ?? ""} onChange={(e) => set(r.id, { note: e.target.value })} rows={1} maxLength={500} placeholder="참가자에게 보일 안내 (주제·준비물 등, 선택)" aria-label={`${r.name} 안내`} className={`${CELL} mt-2 w-full`} />
-                  {crew.length > 0 && (
-                    <fieldset className="mt-2">
-                      <legend className="text-[11px] font-bold text-mute">담당 멘토</legend>
-                      <div className="mt-1 flex flex-wrap gap-1.5">
-                        {crew.map((c) => {
-                          const on = r.mentors.includes(c.id);
-                          return (
-                            <label key={c.id} className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-bold ${on ? "border-planet-ink bg-planet-ink text-white" : "border-ink/15 bg-white text-mute hover:border-planet-ink hover:text-ink"}`}>
-                              <input
-                                type="checkbox"
-                                name={`gmentors_${r.id}`}
-                                value={c.id}
-                                checked={on}
-                                onChange={() => set(r.id, { mentors: on ? r.mentors.filter((m) => m !== c.id) : [...r.mentors, c.id] })}
-                                className="sr-only"
-                              />
-                              {on ? "✓ " : ""}
-                              {c.name}
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </fieldset>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-bold tabular-nums text-mute">그룹 {rows.length}개 · 총 정원 {totalCap}명</span>
+        <span className="ml-auto flex flex-wrap gap-1.5">
           <button type="button" onClick={() => add(1, rows[rows.length - 1]?.capacity ?? 6)} disabled={rows.length >= MAX_GROUPS} className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink disabled:opacity-50">
-            + 그룹 하나 추가
+            + 그룹 추가
           </button>
-        </>
+          <button type="button" aria-expanded={bulkOpen} onClick={() => setBulkOpen(!bulkOpen)} className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink">
+            여러 개 한 번에
+          </button>
+        </span>
+      </div>
+      {bulkOpen && (
+        <div className="flex flex-wrap items-end gap-2 rounded-2xl border border-dashed border-ink/15 p-3">
+          <label className="text-xs font-semibold text-mute">
+            그룹 수
+            <input type="number" min={1} max={MAX_GROUPS} value={bulk.count} onChange={(e) => setBulk((b) => ({ ...b, count: Number(e.target.value) }))} className={`${CELL} ml-1.5 w-20`} />
+          </label>
+          <label className="text-xs font-semibold text-mute">
+            그룹당 정원
+            <input type="number" min={1} max={MAX_GROUP_CAPACITY} value={bulk.capacity} onChange={(e) => setBulk((b) => ({ ...b, capacity: Number(e.target.value) }))} className={`${CELL} ml-1.5 w-20`} />
+          </label>
+          <button type="button" onClick={() => { add(Math.max(1, Math.min(bulk.count, MAX_GROUPS)), Math.max(1, Math.min(bulk.capacity, MAX_GROUP_CAPACITY))); setBulkOpen(false); }} className="rounded-full bg-planet-ink px-4 py-2 text-xs font-bold text-white hover:brightness-110">
+            {bulk.count}개 추가
+          </button>
+        </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-ink/10 pt-3">
-        <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
-          {pending ? "저장 중…" : "운영 방식·그룹 저장"}
-        </button>
-        <Status state={state} ok="저장했습니다. 신청 페이지에 바로 반영됩니다." />
+      {crew.length === 0 && rows.length > 0 && <p className="text-[11px] font-semibold text-[#865510]">담당 멘토를 배정하려면 먼저 멘토진 탭에서 멘토를 등록해 주세요.</p>}
+
+      {rows.length === 0 && <p className="rounded-xl bg-sky-0 px-3 py-4 text-center text-xs font-semibold text-mute">아직 그룹이 없습니다. &lsquo;+ 그룹 추가&rsquo;나 &lsquo;여러 개 한 번에&rsquo;로 만들어 주세요.</p>}
+      <div className="grid gap-2.5">
+      {rows.map((r) => {
+        const count = taken[r.id] ?? 0;
+        const full = count >= r.capacity;
+        return (
+          <div key={r.id} className="rounded-2xl border border-ink/10 bg-white p-3">
+            <input type="hidden" name="gid" value={r.id} />
+            <div className="grid gap-2 sm:grid-cols-[1fr_7rem_auto] sm:items-end">
+              <label className="block text-[11px] font-bold text-mute">
+                그룹 이름
+                <input name="gname" value={r.name} onChange={(e) => set(r.id, { name: e.target.value })} maxLength={30} required className={`${CELL} mt-1 w-full font-bold text-ink`} />
+              </label>
+              <label className="block text-[11px] font-bold text-mute">
+                정원
+                <input name="gcap" type="number" min={Math.max(1, count)} max={MAX_GROUP_CAPACITY} value={r.capacity} onChange={(e) => set(r.id, { capacity: Number(e.target.value) })} required className={`${CELL} mt-1 w-full`} />
+              </label>
+              <span className="flex items-center gap-2">
+                <span className={`rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${full ? "bg-[#fdecec] text-[#b33d3d]" : count ? "bg-[#e7f6ee] text-[#1d6a45]" : "bg-sky-0 text-mute"}`}>
+                  신청 {count}/{r.capacity}
+                </span>
+                <button
+                  type="button"
+                  disabled={count > 0}
+                  onClick={() => setRows((x) => x.filter((y) => y.id !== r.id))}
+                  title={count > 0 ? "신청자가 있는 그룹은 지울 수 없습니다" : "그룹 지우기"}
+                  aria-label={`${r.name} 지우기`}
+                  className="grid size-8 place-items-center rounded-lg text-mute hover:bg-sky-0 hover:text-[#b33d3d] disabled:opacity-30"
+                >
+                  ×
+                </button>
+              </span>
+            </div>
+            <div className={`mt-2 grid gap-2 ${mode === "session" ? "sm:grid-cols-[9rem_6rem_6rem_7rem_1fr]" : "sm:grid-cols-[7rem_1fr]"}`}>
+              {mode === "session" && (
+                <>
+                  <input type="date" name="gdate" value={r.date ?? ""} onChange={(e) => set(r.id, { date: e.target.value })} aria-label={`${r.name} 날짜`} className={CELL} />
+                  <input type="time" name="gstart" value={r.start ?? ""} onChange={(e) => set(r.id, { start: e.target.value })} aria-label={`${r.name} 시작`} className={CELL} />
+                  <input type="time" name="gend" value={r.end ?? ""} onChange={(e) => set(r.id, { end: e.target.value })} aria-label={`${r.name} 끝`} className={CELL} />
+                </>
+              )}
+              {mode !== "session" && (
+                <>
+                  <input type="hidden" name="gdate" value="" />
+                  <input type="hidden" name="gstart" value="" />
+                  <input type="hidden" name="gend" value="" />
+                </>
+              )}
+              <select name="gmode" value={r.mode ?? ""} onChange={(e) => set(r.id, { mode: (e.target.value || undefined) as GroupRow["mode"] })} aria-label={`${r.name} 방식`} className={CELL}>
+                <option value="">방식 미정</option>
+                <option value="in_person">대면</option>
+                <option value="remote">비대면</option>
+              </select>
+              <input name="gplace" value={r.place ?? ""} onChange={(e) => set(r.id, { place: e.target.value })} maxLength={300} placeholder={r.mode === "remote" ? "접속 링크 (https://…)" : "장소 (예: 센터 3층 세미나실)"} aria-label={`${r.name} 장소`} className={CELL} />
+            </div>
+            <textarea name="gnote" value={r.note ?? ""} onChange={(e) => set(r.id, { note: e.target.value })} rows={1} maxLength={500} placeholder="참가자에게 보일 안내 (주제·준비물 등, 선택)" aria-label={`${r.name} 안내`} className={`${CELL} mt-2 w-full`} />
+            {crew.length > 0 && (
+              <fieldset className="mt-2">
+                <legend className="text-[11px] font-bold text-mute">담당 멘토</legend>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {crew.map((c) => {
+                    const on = r.mentors.includes(c.id);
+                    return (
+                      <label key={c.id} className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-bold ${on ? "border-planet-ink bg-planet-ink text-white" : "border-ink/15 bg-white text-mute hover:border-planet-ink hover:text-ink"}`}>
+                        <input
+                          type="checkbox"
+                          name={`gmentors_${r.id}`}
+                          value={c.id}
+                          checked={on}
+                          onChange={() => set(r.id, { mentors: on ? r.mentors.filter((m) => m !== c.id) : [...r.mentors, c.id] })}
+                          className="sr-only"
+                        />
+                        {on ? "✓ " : ""}
+                        {c.name}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
+          </div>
+        );
+      })}
       </div>
-    </form>
+    </div>
   );
 }

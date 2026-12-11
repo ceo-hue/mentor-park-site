@@ -1,11 +1,13 @@
 "use client";
 
 import { useActionState, useRef, useState, useTransition, type ReactNode } from "react";
-import { JOIN_MODE_LABEL, SESSION_NOTE_MAX, sessionModes, type GroupMode, type JoinMode, type ProjectGroup, ProjectMentor, RosterEntry, SessionPlan } from "@/lib/mentoring/config";
+import { GROUP_MODE_HINT, GROUP_MODE_LABEL, SESSION_NOTE_MAX, sessionModes, type GroupMode, type JoinMode, type ProjectGroup, ProjectMentor, RosterEntry, SessionPlan } from "@/lib/mentoring/config";
 import { DEFAULT_MAIL, MAIL_KINDS, MAIL_VARS, mailTextFor, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
 import { previewMailText, saveMailText, saveProjectInfo, setJoinMode } from "../project-actions";
 import type { FormState } from "@/lib/mentoring/form";
-import { CrewForm, GroupsForm } from "./GroupEditor";
+import { CrewForm, GroupRowsEditor, type GroupRow } from "./GroupEditor";
+import { KeptDialog } from "./CenterDialog";
+import { saveGroups } from "../group-actions";
 
 type Props = {
   id: string;
@@ -87,18 +89,7 @@ export function ProjectEditor(props: Props) {
       {extra ? (
         <div className="mt-4">{extra.node}</div>
       ) : tab === "info" ? (
-        <>
-          <InfoForm {...props} />
-          {/* 참가 방식·운영 방식도 프로젝트 정보에서 함께 정한다 (참가자 명단은 프로젝트 카드 위쪽 참가자 카드에서) */}
-          <section className="mt-6 border-t border-ink/10 pt-4">
-            <h4 className="mb-2 text-xs font-black">참가 방식</h4>
-            <JoinModePicker id={props.id} mode={props.joinMode} />
-          </section>
-          <section className="mt-6 border-t border-ink/10 pt-4">
-            <h4 className="text-xs font-black">운영 방식 · 그룹{props.groupMode ? ` (${props.groups.length})` : ""}</h4>
-            <GroupsForm id={props.id} oneOnOne={props.oneOnOne} groupMode={props.groupMode} groups={props.groups} groupPick={props.groupPick} crew={props.crew} taken={props.groupTaken} />
-          </section>
-        </>
+        <SettingsForm {...props} />
       ) : tab === "crew" ? (
         <CrewForm id={props.id} crew={props.crew} />
       ) : (
@@ -108,54 +99,188 @@ export function ProjectEditor(props: Props) {
   );
 }
 
-function InfoForm({ id, name, sessions, intro, plan, places, instant, oneOnOne }: Props) {
-  const [state, action, pending] = useActionState<FormState, FormData>(saveProjectInfo, {});
-  const [, start] = useTransition();
+/** 한 줄짜리 고르기 버튼 묶음 (참가 방식·확정 방식·1:1·그룹 방식) */
+function Seg<T extends string>({ label, value, options, onPick }: { label: string; value: T; options: readonly (readonly [T, string])[]; onPick: (v: T) => void }) {
   return (
-    <form
-      className="mt-4 space-y-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        start(() => action(data));
-      }}
-    >
-      <p className="text-xs text-mute">여기 적은 글이 신청 페이지 맨 위와 메일의 {"{프로젝트}"}·{"{소개}"}·회차 카드에 그대로 들어갑니다.</p>
-      <input type="hidden" name="id" value={id} />
-      <label className="block text-xs font-bold">
-        프로젝트 이름
-        <input name="name" defaultValue={name} maxLength={60} required className={INPUT} />
-      </label>
-      <label className="block text-xs font-bold">
-        소개 문구
-        <textarea name="intro" defaultValue={intro} rows={6} maxLength={2000} className={INPUT} placeholder="운영 기관 인사, 프로그램 목적, 회차별 일정 등" />
-      </label>
-      {oneOnOne && (
-      <>
-      <div>
-        <p className="text-xs font-bold">회차 계획 (팀당 {sessions}회차) <span className="font-semibold text-mute">· 줄을 누르면 그 회차를 고칩니다</span></p>
-        <div className="mt-1 grid gap-2">
-          {Array.from({ length: sessions }, (_, i) => (
-            <RoundPlanRow key={i} no={i + 1} plan={plan.find((x) => x.no === i + 1)} places={places} />
-          ))}
-        </div>
-        <details className="mt-1.5 text-[11px] text-mute">
-          <summary className="cursor-pointer font-bold text-planet-ink">ⓘ 회차 계획 도움말</summary>
-          <p className="mt-1">회차 내용을 비우면 그 회차는 계획 없이 신청을 받습니다. 기간은 비워 두어도 됩니다. &lsquo;대면 (비대면도 가능)&rsquo;을 고르면 참가자가 신청할 때 대면·비대면 중 하나를 고릅니다 (일정 탭에서 그 시간에 두 방식을 모두 체크해 두세요). 대면 장소를 정하면 참가자는 고르지 않고 그 장소로 안내됩니다. 장소 목록은 설정 → 기본 진행 정보에서 바꿉니다. 회차 안내에 적은 글은 신청 페이지와 안내 메일의 그 회차 카드에 바로 보입니다. 일정이나 방식이 바뀌면 여기만 고쳐 저장하세요.</p>
-        </details>
-      </div>
-      <label className="flex items-center gap-2 text-xs font-bold">
-        <input type="checkbox" name="instant" defaultChecked={instant} className="size-4 accent-planet-ink" />
-        신청하면 바로 확정 (멘토 확인 없이)
-      </label>
-      </>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
-          {pending ? "저장 중…" : "프로젝트 정보 저장"}
+    <span role="group" aria-label={label} className="inline-flex flex-wrap rounded-full border border-ink/15 bg-white p-0.5">
+      {options.map(([v, text]) => (
+        <button key={v} type="button" aria-pressed={value === v} onClick={() => onPick(v)} className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${value === v ? "bg-planet-ink text-white" : "text-mute hover:text-ink"}`}>
+          {text}
         </button>
-        {state.error && <span role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</span>}
-        {state.ok && <span role="status" className="text-xs font-semibold text-planet-ink">저장했습니다.</span>}
+      ))}
+    </span>
+  );
+}
+
+function Card({ no, title, children }: { no: number; title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-ink/10 p-3 sm:p-4">
+      <h4 className="mb-3 flex items-center gap-2 text-sm font-black"><span className="grid size-5 place-items-center rounded-full bg-sky-0 text-[11px] text-planet-ink">{no}</span>{title}</h4>
+      {children}
+    </section>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-1.5 border-t border-ink/10 py-2.5 first:border-t-0 first:pt-0 @xl:grid-cols-[8rem_1fr] @xl:items-center">
+      <span className="text-xs font-bold text-mute">{label}</span>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+/** 프로젝트 정보 탭: 기본 정보 · 신청 받는 방법 · 운영 방식(1:1 | 그룹)을 한 폼에 담고, 맨 아래 저장 하나로 함께 저장한다.
+ *  칸 이름이 겹치지 않아 같은 폼 데이터를 saveGroups(운영 방식·그룹) → saveProjectInfo(정보·회차 계획) 순서로 넘긴다 */
+function SettingsForm({ id, name, sessions, intro, plan, places, instant: savedInstant, oneOnOne: savedOneOnOne, joinMode: savedJoin, groupMode, groups, groupPick, crew, groupTaken }: Props) {
+  const [join, setJoin] = useState<JoinMode>(savedJoin);
+  const [joinSaved, setJoinSaved] = useState<JoinMode>(savedJoin);
+  const [instant, setInstant] = useState(savedInstant);
+  const [oneOnOne, setOneOnOne] = useState(savedOneOnOne);
+  const [mode, setMode] = useState<GroupMode | "">(groupMode ?? "");
+  const [rows, setRows] = useState<GroupRow[]>(groups);
+  const [groupsOpen, setGroupsOpen] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [state, setState] = useState<FormState>({});
+  const [pending, start] = useTransition();
+  const touch = () => { setDirty(true); setState({}); };
+  const totalCap = rows.reduce((n, r) => n + (Number(r.capacity) || 0), 0);
+
+  const save = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    start(async () => {
+      try {
+        if (join !== joinSaved) {
+          const r = await setJoinMode(id, join);
+          if (r.error) return setState(r);
+          setJoinSaved(join);
+        }
+        const g = await saveGroups({}, data);
+        if (g.error) return setState(g);
+        const i = await saveProjectInfo({}, data);
+        if (i.error) return setState(i);
+        setState({ ok: true });
+        setDirty(false);
+        setGroupsOpen(false);
+      } catch {
+        setState({ error: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요." });
+      }
+    });
+  };
+  const status = state.error ? <span role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</span>
+    : state.ok ? <span role="status" className="text-xs font-semibold text-planet-ink">저장했습니다. 신청 페이지에 바로 반영됩니다.</span>
+    : dirty ? <span className="text-xs font-semibold text-mute">바뀐 내용이 있습니다</span> : null;
+  const saveButton = (text: string) => (
+    <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
+      {pending ? "저장 중…" : text}
+    </button>
+  );
+
+  return (
+    <form onSubmit={save} onChange={touch} className="mt-4 space-y-3">
+      <input type="hidden" name="id" value={id} />
+      {oneOnOne && <input type="hidden" name="one_on_one" value="on" />}
+      <input type="hidden" name="group_mode" value={mode} />
+      {instant && <input type="hidden" name="instant" value="on" />}
+
+      <Card no={1} title="기본 정보">
+        <label className="block text-xs font-bold">
+          프로젝트 이름
+          <input name="name" defaultValue={name} maxLength={60} required className={INPUT} />
+        </label>
+        <label className="mt-3 block text-xs font-bold">
+          소개 문구
+          <textarea name="intro" defaultValue={intro} rows={5} maxLength={2000} className={INPUT} placeholder="운영 기관 인사, 프로그램 목적, 회차별 일정 등" />
+        </label>
+        <p className="mt-1 text-[11px] text-mute">여기 적은 글이 신청 페이지 맨 위와 메일의 {"{프로젝트}"}·{"{소개}"}에 그대로 들어갑니다.</p>
+      </Card>
+
+      <Card no={2} title="신청 받는 방법">
+        <Row label="누가 신청하나요">
+          <Seg label="참가 방식" value={join} options={[["roster", "명단에 있는 사람만"], ["open", "누구나 (공개 참가)"]] as const} onPick={(v) => { setJoin(v); touch(); }} />
+          <p className="mt-1.5 text-[11px] text-mute">{JOIN_MODE_HINT[join]}</p>
+        </Row>
+        {oneOnOne && (
+          <Row label="1:1 신청하면">
+            <Seg label="확정 방식" value={instant ? "now" : "check"} options={[["check", "멘토가 확인 후 확정"], ["now", "바로 확정"]] as const} onPick={(v) => { setInstant(v === "now"); touch(); }} />
+          </Row>
+        )}
+        {mode ? (
+          <Row label="1인당 신청">
+            <span className="flex items-center gap-2 text-xs font-bold text-mute">
+              <input name="group_pick" type="number" min={1} max={20} defaultValue={groupPick} aria-label="1인당 신청 그룹 수" className="w-20 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink outline-none focus:border-planet-ink" />
+              그룹까지
+            </span>
+          </Row>
+        ) : <input type="hidden" name="group_pick" value={groupPick} />}
+      </Card>
+
+      <Card no={3} title="운영 방식">
+        <div className="grid items-start gap-3 @3xl:grid-cols-2">
+          <div className={`min-w-0 rounded-2xl border p-3 ${oneOnOne ? "border-planet-ink/30 bg-sky-0/60" : "border-ink/10"}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-black">1:1 회차 예약</p>
+              <Seg label="1:1 회차 예약" value={oneOnOne ? "on" : "off"} options={[["on", "받기"], ["off", "안 받기"]] as const} onPick={(v) => { setOneOnOne(v === "on"); touch(); }} />
+            </div>
+            <div hidden={!oneOnOne} className="mt-3">
+              <p className="text-xs font-bold">회차 계획 (팀당 {sessions}회차) <span className="font-semibold text-mute">· 줄을 누르면 고칩니다</span></p>
+              <div className="mt-1.5 grid gap-1.5">
+                {Array.from({ length: sessions }, (_, i) => (
+                  <RoundPlanRow key={i} no={i + 1} plan={plan.find((x) => x.no === i + 1)} places={places} />
+                ))}
+              </div>
+              <details className="mt-1.5 text-[11px] text-mute">
+                <summary className="cursor-pointer font-bold text-planet-ink">ⓘ 회차 계획 도움말</summary>
+                <p className="mt-1">회차 내용을 비우면 그 회차는 계획 없이 신청을 받습니다. 기간은 비워 두어도 됩니다. &lsquo;대면 (비대면도 가능)&rsquo;을 고르면 참가자가 신청할 때 대면·비대면 중 하나를 고릅니다 (일정 탭에서 그 시간에 두 방식을 모두 체크해 두세요). 대면 장소를 정하면 참가자는 고르지 않고 그 장소로 안내됩니다. 장소 목록은 설정 → 기본 진행 정보에서 바꿉니다. 회차 안내에 적은 글은 신청 페이지와 안내 메일의 그 회차 카드에 바로 보입니다. 일정이나 방식이 바뀌면 여기만 고쳐 저장하세요.</p>
+              </details>
+            </div>
+            {!oneOnOne && <p className="mt-2 text-xs text-mute">1:1 회차 예약을 받지 않습니다. 저장된 회차 계획은 그대로 남습니다.</p>}
+          </div>
+
+          <div className={`min-w-0 rounded-2xl border p-3 ${mode ? "border-planet-ink/30 bg-sky-0/60" : "border-ink/10"}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-black">그룹 멘토링</p>
+              <Seg label="그룹 멘토링" value={mode || "none"} options={[["none", "안 함"], ["session", GROUP_MODE_LABEL.session], ["team", GROUP_MODE_LABEL.team]] as const} onPick={(v) => { setMode(v === "none" ? "" : v); touch(); }} />
+            </div>
+            {mode ? (
+              <div className="mt-3 space-y-2">
+                <p className="text-[11px] text-mute">{GROUP_MODE_HINT[mode]}</p>
+                <p className="text-xs font-bold tabular-nums">그룹 {rows.length}개 · 총 정원 {totalCap}명</p>
+                {rows.length > 0 && (
+                  <ul className="flex flex-wrap gap-1.5">
+                    {rows.map((r) => (
+                      <li key={r.id} className="rounded-full border border-ink/10 bg-white px-2.5 py-1 text-[11px] font-bold">
+                        {r.name || "이름 없음"} <span className="font-semibold tabular-nums text-mute">{groupTaken[r.id] ?? 0}/{r.capacity}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <button type="button" onClick={() => setGroupsOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-planet-ink px-4 text-xs font-bold text-white hover:brightness-110">
+                  ✎ 그룹 설정
+                </button>
+              </div>
+            ) : <p className="mt-2 text-xs text-mute">그룹 없이 진행합니다.</p>}
+          </div>
+        </div>
+        {mode && (
+          <KeptDialog
+            open={groupsOpen}
+            onClose={() => setGroupsOpen(false)}
+            wide
+            label="그룹 설정"
+            title={<>✎ 그룹 설정 <span className="text-sm font-bold text-ink/60">· {GROUP_MODE_LABEL[mode]}</span></>}
+            hint="그룹 이름·정원·방식·담당 멘토를 정합니다"
+            footer={<div className="flex flex-wrap items-center gap-2">{saveButton("저장하고 닫기")}{status}</div>}
+          >
+            <GroupRowsEditor mode={mode} rows={rows} setRows={(u) => { setRows(u); touch(); }} crew={crew} taken={groupTaken} />
+          </KeptDialog>
+        )}
+      </Card>
+
+      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-2 border-t border-ink/10 bg-white px-1 py-3">
+        {saveButton("저장")}
+        {status}
       </div>
     </form>
   );
@@ -297,44 +422,6 @@ const JOIN_MODE_HINT: Record<JoinMode, string> = {
   open: "비밀번호를 아는 누구나 참가 등록할 수 있고, 등록한 사람은 명단에 자동으로 들어옵니다.",
 };
 
-/** 참가 방식: 고르면 바로 저장된다 */
-function JoinModePicker({ id, mode }: { id: string; mode: JoinMode }) {
-  const [value, setValue] = useState(mode);
-  const [state, setState] = useState<FormState>({});
-  const [pending, start] = useTransition();
-  const pick = (next: JoinMode) => {
-    if (next === value || pending) return;
-    const prev = value;
-    setValue(next);
-    start(async () => {
-      const r = await setJoinMode(id, next);
-      if (r.error) setValue(prev);
-      setState(r);
-    });
-  };
-  return (
-    <fieldset className="rounded-2xl border border-ink/10 bg-sky-0 p-3">
-      <legend className="sr-only">참가 방식</legend>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-bold text-mute">참가 방식</span>
-        {(["roster", "open"] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            aria-pressed={value === m}
-            onClick={() => pick(m)}
-            className={`rounded-full px-4 py-1.5 text-xs font-bold ${value === m ? "bg-planet-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`}
-          >
-            {JOIN_MODE_LABEL[m]}
-          </button>
-        ))}
-        {pending && <span className="text-xs text-mute">저장 중…</span>}
-        {state.error && <span role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</span>}
-      </div>
-      <p className="mt-2 text-xs text-mute">{JOIN_MODE_HINT[value]}</p>
-    </fieldset>
-  );
-}
 
 const MODE_SHORT: Record<string, string> = { remote: "비대면", in_person: "대면", both_in_person: "대면·비대면", both_remote: "비대면·대면" };
 const shortDate = (d: string) => (d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : "");
@@ -360,9 +447,9 @@ function RoundPlanRow({ no, plan: p, places }: { no: number; plan?: SessionPlan;
         {note && <span aria-label="회차 안내 있음" className="shrink-0 text-xs">📝</span>}
         <span aria-hidden="true" className="shrink-0 text-xs text-mute">{open ? "접기" : "✎"}</span>
       </button>
-      <div hidden={!open} className="grid gap-2 border-t border-ink/10 p-2.5 sm:grid-cols-[1fr_10.5rem_9rem_9rem] sm:items-center">
-        <input name={`title_${no}`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="회차 내용 (예: 사업계획서 검토)" maxLength={120} aria-label={`${no}회차 내용`} className="rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm" />
-        <select name={`mode_${no}`} value={mode} onChange={(e) => setMode(e.target.value)} aria-label={`${no}회차 방식`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm">
+      <div hidden={!open} className="grid grid-cols-2 gap-2 border-t border-ink/10 p-2.5">
+        <input name={`title_${no}`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="회차 내용 (예: 사업계획서 검토)" maxLength={120} aria-label={`${no}회차 내용`} className="col-span-2 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm" />
+        <select name={`mode_${no}`} value={mode} onChange={(e) => setMode(e.target.value)} aria-label={`${no}회차 방식`} className="col-span-2 rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm">
           <option value="remote">비대면</option>
           <option value="in_person">대면</option>
           <option value="both_in_person">대면 (비대면도 가능)</option>
@@ -371,7 +458,7 @@ function RoundPlanRow({ no, plan: p, places }: { no: number; plan?: SessionPlan;
         <input type="date" name={`from_${no}`} value={from} onChange={(e) => setFrom(e.target.value)} aria-label={`${no}회차 시작일`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
         <input type="date" name={`until_${no}`} value={until} onChange={(e) => setUntil(e.target.value)} aria-label={`${no}회차 마지막 날`} className="rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm" />
         {places.length > 0 && (
-          <label className="flex flex-wrap items-center gap-2 text-xs font-bold text-mute sm:col-span-4">
+          <label className="col-span-2 flex flex-wrap items-center gap-2 text-xs font-bold text-mute">
             대면 장소
             <select name={`place_${no}`} value={place} onChange={(e) => setPlace(e.target.value)} aria-label={`${no}회차 대면 장소`} className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-2 py-1.5 text-sm font-normal text-ink">
               <option value="">{places.length > 1 ? `참가자가 고름 (${places.length}곳 중)` : places[0]}</option>
@@ -380,14 +467,14 @@ function RoundPlanRow({ no, plan: p, places }: { no: number; plan?: SessionPlan;
           </label>
         )}
         {noteOpen ? (
-          <label className="flex flex-wrap items-start gap-2 text-xs font-bold text-mute sm:col-span-4">
+          <label className="col-span-2 flex flex-wrap items-start gap-2 text-xs font-bold text-mute">
             회차 안내
             <textarea name={`note_${no}`} value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={SESSION_NOTE_MAX} aria-label={`${no}회차 안내·변경사항`} placeholder="변경사항·안내 (예: 11~13일은 비대면, 14·15일은 대면입니다)" className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm font-normal text-ink" />
           </label>
         ) : (
           <>
             <input type="hidden" name={`note_${no}`} value="" />
-            <button type="button" onClick={() => setNoteOpen(true)} className="justify-self-start text-xs font-bold text-planet-ink hover:underline sm:col-span-4">+ 회차 안내 쓰기</button>
+            <button type="button" onClick={() => setNoteOpen(true)} className="col-span-2 justify-self-start text-xs font-bold text-planet-ink hover:underline">+ 회차 안내 쓰기</button>
           </>
         )}
       </div>
