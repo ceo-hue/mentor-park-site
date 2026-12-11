@@ -130,15 +130,19 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
       </summary>
 
       <div className="border-t border-ink/10 bg-white/60 p-4 sm:px-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-black">{oneOnOne ? "참가자 · 회차 진행" : "그룹 멘토링"}</h3>
-          <span className="flex flex-wrap items-center justify-end gap-2">
-          <RecordButton mentor={project.mentor} kinds={["mentoring"]} draft={recordDraft} records={records} />
-          <PendingButton action={setProjectStatus} fields={{ id: project.id, status: done ? "active" : "completed" }} pendingText="저장 중…" className={`rounded-full px-4 py-2 text-xs font-bold disabled:opacity-60 ${done ? "border border-ink/15 bg-white text-mute hover:text-ink" : "bg-planet-ink text-white hover:brightness-110"}`}>
-            {done ? "다시 진행" : "프로젝트 완료"}
-          </PendingButton>
-          </span>
-        </div>
+        {/* 마무리: 1:1 프로젝트는 회차가 모두 끝나야(100%) 나타난다. 완료한 프로젝트는 이력·다시 진행 */}
+        {(done || !oneOnOne || (barTotal > 0 && barDone >= barTotal)) && (
+          <div className={`mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 ${done ? "border border-ink/10 bg-white" : "border border-[#bfe3cd] bg-[#eef9f2]"}`}>
+            <p className="text-sm font-black">{done ? "완료한 프로젝트입니다" : oneOnOne ? "🎉 모든 회차가 끝났습니다" : "프로젝트 마무리"} {!done && <span className="text-xs font-semibold text-mute">· 이력에 올리고 프로젝트를 완료하세요</span>}</p>
+            <span className="flex flex-wrap items-center justify-end gap-2">
+              <RecordButton mentor={project.mentor} kinds={["mentoring"]} draft={recordDraft} records={records} />
+              <PendingButton action={setProjectStatus} fields={{ id: project.id, status: done ? "active" : "completed" }} pendingText="저장 중…" className={`rounded-full px-4 py-2 text-xs font-bold disabled:opacity-60 ${done ? "border border-ink/15 bg-white text-mute hover:text-ink" : "bg-planet-ink text-white hover:brightness-110"}`}>
+                {done ? "다시 진행" : "프로젝트 완료"}
+              </PendingButton>
+            </span>
+          </div>
+        )}
+        <h3 className="mb-3 text-sm font-black">{oneOnOne ? "참가자 · 회차 진행" : "그룹 멘토링"}</h3>
         {/* 참가자 명단: 카드를 눌러 정보(아이템명 등)를 고치고, 끝의 '+ 참가자 추가'로 사람을 더한다 */}
         {participants.length === 0 && <p className="mb-2 text-sm text-mute">아직 등록된 참가자가 없습니다. &lsquo;+ 참가자 추가&rsquo;로 명단을 채워 주세요.</p>}
         <ParticipantCards project={{ id: project.id, name: project.name, sessions: project.sessions, status: project.status, mentor: project.mentor, library: documents }} participants={participants} today={todayKST()} mailReady={ready} showRounds={oneOnOne} bulk={filesKit ? { files: filesKit, invite: inviteKit } : undefined} />
