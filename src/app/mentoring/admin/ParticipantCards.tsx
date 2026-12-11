@@ -25,14 +25,15 @@ const primary = "inline-flex min-h-10 items-center justify-center rounded-xl bg-
 const field = "mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-base font-normal outline-none focus:border-planet-ink";
 
 /**
- * 회차 상태 칸. 색만이 아니라 모양으로도 단계가 읽힌다:
- * 미신청 = 흰 바탕 파란 테두리(빈 자리) → 대기 = 주황 점선 → 확정 = 초록 채움 → 완료 = 홀로그램 바탕 + ✓
+ * 회차 상태 칸. 카드의 주인공은 사람이라 상태는 낮은 목소리로, 손볼 것(대기)만 진하게:
+ * 미신청 = 회색 점선 빈칸(—) · 확정 = 연한 초록 · 대기 = 주황 테두리 · 완료 = 홀로그램 바탕 + ✓
+ * short는 카드의 작은 칸, label은 상세 창의 표시
  */
 function sessionStatus(booking?: Participant["rounds"][number]) {
-  if (!booking) return { label: "미신청", tone: "border-planet/45 bg-white text-planet-ink", group: "text-[#5b3fb5]" };
-  if (booking.session_done) return { label: "✓ 완료", tone: "holo border-white text-planet-ink shadow-sm", group: "text-[#5b3fb5]" };
-  if (booking.status === "confirmed") return { label: "확정", tone: "border-[#1f8a5b] bg-[#1f8a5b] text-white", group: "text-white/85" };
-  return { label: "대기", tone: "border-dashed border-[#d99a2b] bg-[#fff6e5] text-[#8a5a12]", group: "text-[#5b3fb5]" };
+  if (!booking) return { label: "미신청", short: "—", tone: "border border-dashed border-ink/20 bg-white text-ink/40" };
+  if (booking.session_done) return { label: "✓ 완료", short: "✓ 완료", tone: "holo border border-white text-planet-ink" };
+  if (booking.status === "confirmed") return { label: "확정", short: "확정", tone: "border border-[#cde9da] bg-[#ecf7f1] text-[#1f7a50]" };
+  return { label: "대기", short: "대기", tone: "border-[1.5px] border-[#f0b350] bg-[#fff4e0] text-[#93590b]" };
 }
 
 /** 다음 일정까지 남은 날: D-DAY, D-3 */
@@ -79,22 +80,22 @@ export function ParticipantCards({ project, participants, today, mailReady, show
         <button type="button" onClick={() => setSelected(entry.email)} aria-haspopup="dialog" aria-label={`${entry.name} 참가자 상세`} className={`flex h-full min-h-24 w-full min-w-0 flex-col gap-1.5 rounded-xl border bg-white p-2.5 text-left transition-colors hover:border-planet-ink focus-visible:outline-2 focus-visible:outline-planet-ink sm:p-3 ${checked.includes(entry.email) ? "border-planet-ink/50" : "border-ink/10"}`}>
           {/* 이름 옆에 회사명, 아래 한 줄에 아이템명. 비어 있으면 '미등록' 대신 자리를 비운다 */}
           <span className="mr-9 flex min-w-0 items-baseline gap-1.5">
-            <span className="shrink-0 text-sm font-black">{entry.name}</span>
+            <span className="shrink-0 text-[15px] font-black text-[#101828]">{entry.name}</span>
             {entry.company && <span className="min-w-0 truncate text-[11px] font-semibold text-mute" title={entry.company}>{entry.company}</span>}
           </span>
-          {entry.item && <span className="block w-full min-w-0 truncate text-[11px] leading-snug text-ink/80" title={entry.item}>{entry.item}</span>}
+          {entry.item && <span className="block w-full min-w-0 truncate text-xs font-semibold leading-snug text-ink/85" title={entry.item}>{entry.item}</span>}
           {showRounds && <span className="grid w-full grid-cols-3 gap-1">
             {Array.from({ length: Math.min(3, project.sessions) }, (_, i) => {
               const number = i + start;
               const round = rounds.get(number);
               const status = sessionStatus(round);
-              return <span key={number} className={`flex min-w-0 flex-col items-center rounded-lg border-[1.5px] px-0.5 py-1 text-[10px] font-bold leading-tight ${status.tone}`}><span className="font-black">{number}회</span>{round?.group && <span className={`max-w-full truncate ${status.group}`} title={round.group}>{round.group}</span>}<span>{status.label}</span></span>;
+              return <span key={number} title={`${number}회 ${status.label}`} className={`flex min-w-0 flex-col items-center rounded-lg px-0.5 py-1 text-[10px] font-bold leading-tight ${status.tone}`}><span className="font-black">{number}회</span>{round?.group && <span className="max-w-full truncate text-[#5b3fb5]" title={round.group}>{round.group}</span>}<span>{status.short}</span></span>;
             })}
           </span>}
-          {showRounds && next && <span className={`mt-auto flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-bold ${next.date === today ? "bg-planet-ink text-white" : "bg-sky-1 text-planet-ink"}`}>
+          {showRounds && next && <span className="mt-auto flex w-full items-center gap-1.5 border-t border-ink/10 pt-2 text-[11px] font-semibold text-ink/70">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M16 3v4M8 3v4M4 11h16" /></svg>
             <span className="min-w-0 flex-1 truncate" title={`${next.session_no}회 · ${dateLabel(next.date)} ${slotLabel(next.hour).slice(0, 5)}`}>{dateLabel(next.date).replace(/(\d+)월 (\d+)일 \((.)\)/, "$1/$2($3)")} {slotLabel(next.hour).slice(0, 5)} · {next.session_no}회</span>
-            <span className={`shrink-0 rounded-full px-1.5 text-[10px] font-black tabular-nums ${next.date === today ? "bg-white text-planet-ink" : "bg-planet-ink text-white"}`}>{dday(next.date, today)}</span>
+            <span className={`shrink-0 text-[11px] font-black tabular-nums ${next.date === today ? "rounded-full bg-planet-ink px-1.5 text-white" : "text-planet-ink"}`}>{dday(next.date, today)}</span>
           </span>}
         </button>
       </li>;
@@ -360,7 +361,7 @@ function SessionRow({ no, booking, kind }: { no: number; booking?: Participant["
     <div className="min-w-0"><strong className="text-sm">{no}회차</strong>{booking?.group ? <p className="text-xs text-mute">그룹 {booking.group}{booking.date ? ` · ${dateLabel(booking.date)}${booking.hour >= 0 ? ` ${slotLabel(booking.hour).slice(0, 5)}` : "까지"}` : ""}</p> : booking && <p className="text-xs text-mute">{dateLabel(booking.date)} · {bookingTimeLabel(booking)}</p>}</div>
     <div className="flex flex-wrap items-center gap-2">
       {kind && <span className="rounded-md bg-[#efe9ff] px-2 py-1 text-xs font-bold text-[#5b3fb5]">그룹 · {kind}</span>}
-      <span className={`min-w-16 rounded-lg border-[1.5px] px-2 py-1 text-center text-xs font-bold ${status.tone}`}>{booking?.status === "requested" ? "확인 대기" : status.label}</span>
+      <span className={`min-w-16 rounded-lg px-2 py-1 text-center text-xs font-bold ${status.tone}`}>{booking?.status === "requested" ? "확인 대기" : status.label}</span>
       {/* 그룹 회차는 날짜가 지나면 완료로 센다 (따로 체크하지 않는다) */}
       {booking?.status === "confirmed" && !booking.group && <PendingButton
         action={async (form) => { setDone(!done); await markSession(form); }}
