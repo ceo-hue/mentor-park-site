@@ -160,6 +160,7 @@ function SettingsForm(props: Props) {
   const [instant, setInstant] = useState(savedInstant);
   const [teamOpen, setTeamOpen] = useState(false);
   const [slotOpen, setSlotOpen] = useState(0);
+  const [view, setView] = useState<"basic" | "ops">("basic");
   const [dirty, setDirty] = useState(false);
   const [state, setState] = useState<FormState>({});
   const [pending, start] = useTransition();
@@ -206,6 +207,7 @@ function SettingsForm(props: Props) {
   );
   const footer = <div className="flex flex-wrap items-center gap-2">{saveButton("저장하고 닫기")}{status}</div>;
   let no = 0;
+  const tabs = [["basic", "기본 정보"], ["ops", "운영 방식"]] as const;
 
   return (
     // 닫힌 창 안의 칸도 함께 저장되므로 브라우저 검사 대신 서버가 알려 준다
@@ -214,7 +216,17 @@ function SettingsForm(props: Props) {
       {instant && <input type="hidden" name="instant" value="on" />}
       {keepLegacy && <input type="hidden" name="keep_groups" value="1" />}
 
-      <Card no={++no} title="기본 정보">
+      <div role="tablist" aria-label="프로젝트 정보" className="flex gap-1 border-b border-ink/10">
+        {tabs.map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)} className={`-mb-px border-b-2 px-4 py-2 text-sm font-black ${view === k ? "border-planet-ink text-planet-ink" : "border-transparent text-mute hover:text-ink"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* 두 탭의 칸은 늘 폼 안에 있다 (숨긴 탭도 함께 저장된다) */}
+      <div role="tabpanel" hidden={view !== "basic"}>
+      <section className="rounded-2xl border border-ink/10 p-3 sm:p-4">
         <label className="block text-xs font-bold">
           프로젝트 이름
           <input name="name" defaultValue={name} maxLength={60} className={INPUT} />
@@ -224,7 +236,10 @@ function SettingsForm(props: Props) {
           <textarea name="intro" defaultValue={intro} rows={5} maxLength={2000} className={INPUT} placeholder="운영 기관 인사, 프로그램 목적, 회차별 일정 등" />
         </label>
         <p className="mt-1 text-[11px] text-mute">여기 적은 글이 신청 페이지 맨 위와 메일의 {"{프로젝트}"}·{"{소개}"}에 그대로 들어갑니다.</p>
-      </Card>
+      </section>
+      </div>
+
+      <div role="tabpanel" hidden={view !== "ops"} className="space-y-3">
 
       <Card no={++no} title={`회차 계획 (팀당 ${sessions}회차)`}>
         <p className="mb-2 text-[11px] text-mute">회차마다 1:1과 그룹 중 하나를 고릅니다. 줄을 누르면 그 회차를 고칩니다.</p>
@@ -289,6 +304,7 @@ function SettingsForm(props: Props) {
           </Row>
         ) : <input type="hidden" name="group_pick" value={groupPick} />}
       </Card>
+      </div>
 
       {/* 팀·시간대 그룹 창: 늘 붙어 있어 닫혀 있어도 칸이 폼에 남는다 (지우지 않는 한 저장된 그룹이 사라지지 않는다) */}
       <KeptDialog open={teamOpen} onClose={() => setTeamOpen(false)} wide label="팀 설정" title="✎ 팀 설정" hint="팀 이름·정원·방식·담당 멘토를 정합니다" footer={footer}>
