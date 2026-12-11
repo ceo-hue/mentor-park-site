@@ -42,7 +42,6 @@ export function ParticipantCards({ project, participants, today, mailReady, show
   const [sending, setSending] = useState<string[] | null>(null);
   const allChecked = participants.length > 0 && checked.length === participants.length;
   const toggle = (email: string) => setChecked((x) => (x.includes(email) ? x.filter((y) => y !== email) : [...x, email]));
-  const canSend = Boolean(bulk) || project.library !== undefined;
 
   return (
     <div className="@container">
@@ -61,7 +60,7 @@ export function ParticipantCards({ project, participants, today, mailReady, show
             전체 선택 <span className="font-semibold text-mute">{checked.length}/{participants.length}명</span>
           </label>
           <span className="ml-auto flex flex-wrap gap-1.5">
-            {canSend && <button type="button" disabled={!checked.length} onClick={() => setSending(checked)} className={primary}>✉ 메일 보내기{checked.length ? ` (${checked.length}명)` : ""}</button>}
+            {bulk && <button type="button" disabled={!checked.length} onClick={() => setSending(checked)} className={primary}>✉ 메일 보내기{checked.length ? ` (${checked.length}명)` : ""}</button>}
           </span>
         </div>
       )}
@@ -101,18 +100,17 @@ export function ParticipantCards({ project, participants, today, mailReady, show
           </button>
         </li>
       </ul>
-      {sending && (
+      {sending && bulk && (
         <SendDialog count={sending.length} onClose={() => setSending(null)}>
-          {bulk && (() => {
+          {(() => {
             const onRoster = new Set(bulk.files.people.map((p) => p.email.trim().toLowerCase()));
             const off = participants.filter((p) => sending.includes(p.email) && !onRoster.has(p.email));
             return off.length > 0 && <p className="mb-3 rounded-lg bg-[#fff5e4] px-2.5 py-1.5 text-xs font-semibold text-[#865510]">프로젝트 명단에 없는 {off.map((p) => p.name).join(", ")}은(는) 메일 받는 사람에서 빠집니다. &lsquo;+ 참가자 추가&rsquo;로 명단에 넣으면 함께 보낼 수 있습니다.</p>;
           })()}
           <MailComposer
-            files={bulk?.files}
-            invite={bulk?.invite}
+            files={bulk.files}
+            invite={bulk.invite}
             emails={sending}
-            materials={project.library !== undefined ? { projectId: project.id, mentor: project.mentor ?? "", library: project.library ?? null, people: participants.filter((p) => sending.includes(p.email)) } : undefined}
           />
         </SendDialog>
       )}

@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, type ComponentProps } from "react";
-import type { MentorDocument } from "@/lib/mentoring/documents";
-import { BulkMaterials } from "./BulkMaterials";
 import { FilesMailPanel, type FilesMailProps } from "./FilesMailPanel";
 import { InvitePanel } from "./InvitePanel";
 
@@ -45,52 +43,29 @@ export function ProjectMailPanel({ files, invite, emails, kind: asked, initialSh
   );
 }
 
-type Pick = MailKind | "materials";
-
-/**
- * 메일 보내기 (한 곳): 보낼 것을 하나 고르면 그 화면이 아래에 열린다.
- * 신청 안내 · N회차 안내 · 일반 안내·자료(메일), 자료만 넣기(메일 없이 참가자 메모·자료에).
- */
-export function MailComposer({ files, invite, emails, initialShare = false, materials }: {
-  /** 명단이 있을 때만 메일 종류가 나온다 */
-  files?: FilesMailProps;
-  invite?: InviteKit;
-  emails: string[];
-  initialShare?: boolean;
-  /** 자료만 넣기 (자료함 → 체크한 사람들의 메모·자료) */
-  materials?: { projectId: string; mentor: string; library: MentorDocument[] | null; people: { name: string; email: string }[] };
-}) {
-  const options: { kind: Pick; label: string; note: string }[] = [
-    ...(files
-      ? mailChoices(invite).map((c) => ({
-          kind: c.kind as Pick,
-          label: c.label,
-          note: c.kind === "general" ? "직접 쓴 문구 · 자료함 자료 · 일정·공유 자료 버튼" : c.kind === 0 ? "전체 회차 일정 · 신청 링크·QR·비밀번호" : `${c.kind}회차 일정 · 신청 링크·QR·비밀번호`,
-        }))
-      : []),
-    ...(materials ? [{ kind: "materials" as Pick, label: "자료만 넣기", note: "메일 없이 자료함 자료를 각자의 메모·자료에" }] : []),
-  ];
-  const [pick, setPick] = useState<Pick>(options.some((o) => o.kind === "general") ? "general" : (options[0]?.kind ?? "general"));
+/** 메일 보내기 (한 곳): 신청 안내 · N회차 안내 · 일반 안내·자료 중 하나를 고르면 그 화면이 아래에 열린다 */
+export function MailComposer({ files, invite, emails, initialShare = false }: { files: FilesMailProps; invite?: InviteKit; emails: string[]; initialShare?: boolean }) {
+  const options = mailChoices(invite).map((c) => ({
+    ...c,
+    note: c.kind === "general" ? "직접 쓴 문구 · 자료함 자료 · 일정·공유 자료 버튼" : c.kind === 0 ? "전체 회차 일정 · 신청 링크·QR·비밀번호" : `${c.kind}회차 일정 · 신청 링크·QR·비밀번호`,
+  }));
+  const [pick, setPick] = useState<MailKind>("general");
   return (
     <div>
-      <p className="text-xs font-bold text-mute">보낼 것 고르기</p>
+      <p className="text-xs font-bold text-mute">보낼 메일 고르기</p>
       <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
         {options.map((o) => (
           <label key={String(o.kind)} className="flex cursor-pointer items-start gap-2 rounded-xl border border-ink/10 bg-white px-3 py-2 has-[:checked]:border-planet-ink has-[:checked]:bg-sky-0">
             <input type="radio" name="mail-pick" checked={pick === o.kind} onChange={() => setPick(o.kind)} className="mt-0.5 size-4 accent-planet-ink" />
             <span className="min-w-0">
-              <b className="block text-sm">{o.kind === "materials" ? "📎" : "✉"} {o.label}</b>
+              <b className="block text-sm">✉ {o.label}</b>
               <span className="block text-xs text-mute">{o.note}</span>
             </span>
           </label>
         ))}
       </div>
       <div className="mt-3 border-t border-ink/10 pt-3">
-        {pick === "materials" && materials ? (
-          <BulkMaterials projectId={materials.projectId} mentor={materials.mentor} library={materials.library} people={materials.people} />
-        ) : files ? (
-          <ProjectMailPanel key={String(pick)} files={files} invite={invite} emails={emails} kind={pick as MailKind} initialShare={initialShare} />
-        ) : null}
+        <ProjectMailPanel key={String(pick)} files={files} invite={invite} emails={emails} kind={pick} initialShare={initialShare} />
       </div>
     </div>
   );
