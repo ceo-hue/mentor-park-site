@@ -9,8 +9,10 @@ import type { MentorDocument } from "@/lib/mentoring/documents";
 const pill = "rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink disabled:opacity-50";
 
 /** 프로젝트: 명단에서 체크한 참가자(전체 선택 가능)에게 자료함 자료를 메일로 보낸다 (다운로드 버튼) */
-export function FilesMailPanel({ mentor, projectId, projectName, people, documents, mailReady }: { mentor: string; projectId: string; projectName: string; people: { name: string; email: string; org?: string }[]; documents: MentorDocument[] | null; mailReady: boolean }) {
-  const [picked, setPicked] = useState<number[]>(() => people.map((_, i) => i));
+export type FilesMailProps = { mentor: string; projectId: string; projectName: string; people: { name: string; email: string; org?: string }[]; documents: MentorDocument[] | null; mailReady: boolean };
+
+export function FilesMailPanel({ mentor, projectId, projectName, people, documents, mailReady, initialEmails }: FilesMailProps & { /** 참가자 보드에서 체크한 사람만 처음에 골라 둔다 (없으면 전원) */ initialEmails?: string[] }) {
+  const [picked, setPicked] = useState<number[]>(() => people.flatMap((p, i) => (!initialEmails || initialEmails.includes(p.email.trim().toLowerCase()) ? [i] : [])));
   const [docIds, setDocIds] = useState<string[]>([]);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");

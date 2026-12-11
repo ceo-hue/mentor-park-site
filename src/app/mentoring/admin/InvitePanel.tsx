@@ -23,7 +23,10 @@ export function InvitePanel({
   initialRound = 0,
   documents = null,
   mentor = "",
+  initialEmails,
 }: {
+  /** 참가자 보드에서 체크한 사람만 처음에 골라 둔다 (없으면 전원) */
+  initialEmails?: string[];
   /** 설정 → 자료함 (null이면 표가 없거나 불러오지 않음) */
   documents?: MentorDocument[] | null;
   /** 자료함 링크를 만들 멘토 */
@@ -42,7 +45,7 @@ export function InvitePanel({
   mailReady: boolean;
 }) {
   const [open, setOpen] = useState(embedded);
-  const [picked, setPicked] = useState<number[]>(() => people.map((_, i) => i));
+  const [picked, setPicked] = useState<number[]>(() => people.flatMap((p, i) => (!initialEmails || initialEmails.includes(p.email.trim().toLowerCase()) ? [i] : [])));
   const password = mailPassword;
   const [state, action, pending] = useActionState<InviteState, FormData>(sendInvites, {});
   const [, start] = useTransition();

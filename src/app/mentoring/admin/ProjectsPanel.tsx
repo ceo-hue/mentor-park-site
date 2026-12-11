@@ -68,6 +68,11 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
   // 비밀번호를 바꿀 때마다 함께 저장하므로 지금 비밀번호와 같다 (메일을 보낼 때 서버가 한 번 더 확인)
   const sheetPassword = readSheetPassword(project);
   const mailPassword = sheetPassword.inMail ? (sheetPassword.password ?? "") : "";
+  // 자료 보내기 · 참가자 안내 메일: 프로젝트 탭 칸과 참가자 보드(체크한 사람)가 같은 값을 쓴다
+  const filesKit = project.roster?.length ? { mentor: project.mentor, projectId: project.id, projectName: project.name, people: project.roster.map((r) => ({ name: r.name, email: r.email, org: r.item })), documents, mailReady: ready } : null;
+  const inviteKit = !done && project.roster?.length
+    ? { mailPassword, projectId: project.id, projectName: project.name, sessions: project.sessions, path: sheet, people: project.roster.map((r) => ({ name: r.name, email: r.email, rounds: roundsByEmail.get(teamKey(r.email)) ?? [] })), mentorEmail, mailReady: ready, documents, mentor: project.mentor }
+    : undefined;
   const managers = (project.managers ?? []).map((m) => ({ name: m.name, title: m.title ?? "", org: m.org ?? "", email: m.email, path: reportPath(project, m) }));
   // 그룹 멘토링
   const oneOnOne = hasOneOnOne(project);
@@ -138,7 +143,7 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
         </div>
         {/* 참가자 명단: 카드를 눌러 정보(아이템명 등)를 고치고, 끝의 '+ 참가자 추가'로 사람을 더한다 */}
         {participants.length === 0 && <p className="mb-2 text-sm text-mute">아직 등록된 참가자가 없습니다. &lsquo;+ 참가자 추가&rsquo;로 명단을 채워 주세요.</p>}
-        <ParticipantCards project={{ id: project.id, name: project.name, sessions: project.sessions, status: project.status, mentor: project.mentor, library: documents }} participants={participants} today={todayKST()} mailReady={ready} showRounds={oneOnOne} />
+        <ParticipantCards project={{ id: project.id, name: project.name, sessions: project.sessions, status: project.status, mentor: project.mentor, library: documents }} participants={participants} today={todayKST()} mailReady={ready} showRounds={oneOnOne} bulk={filesKit ? { files: filesKit, invite: inviteKit } : undefined} />
         {grouped && (
           <div className="mt-4 border-t border-ink/10 pt-3">
             <GroupBoard projectId={project.id} modeLabel={GROUP_MODE_LABEL[project.group_mode!]} groups={board} roster={(project.roster ?? []).map((r) => r.name)} waiting={waiting} mailReady={ready} done={done} title={oneOnOne} />
@@ -197,7 +202,7 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
                     label: "자료 보내기",
                     icon: "📎",
                     hint: `자료함의 자료를 명단에서 체크한 참가자(전체 선택 가능)에게 메일로 보냅니다.`,
-                    node: <FilesMailPanel mentor={project.mentor} projectId={project.id} projectName={project.name} people={project.roster.map((r) => ({ name: r.name, email: r.email, org: r.item }))} documents={documents} mailReady={ready} />,
+                    node: filesKit && <FilesMailPanel {...filesKit} />,
                   }]
                 : []),
               ...(!done && project.roster?.length
@@ -207,19 +212,7 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
                     icon: "✉",
                     hint: `명단 ${project.roster.length}명에게 신청 링크·QR·비밀번호를 메일로 보냅니다.`,
                     node: (
-                      <InvitePanel
-                        embedded
-                        mailPassword={mailPassword}
-                        projectId={project.id}
-                        projectName={project.name}
-                        sessions={project.sessions}
-                        path={sheet}
-                        people={project.roster.map((r) => ({ name: r.name, email: r.email, rounds: roundsByEmail.get(teamKey(r.email)) ?? [] }))}
-                        mentorEmail={mentorEmail}
-                        mailReady={ready}
-                        documents={documents}
-                        mentor={project.mentor}
-                      />
+                      inviteKit && <InvitePanel embedded {...inviteKit} />
                     ),
                   }]
                 : []),
