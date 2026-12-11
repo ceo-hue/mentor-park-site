@@ -76,12 +76,13 @@ export function ParticipantCards({ project, participants, today, mailReady, show
       const start = Math.min(firstOpen, Math.max(1, project.sessions - 2));
       return <li key={entry.email} className="relative min-w-0">
         <MailToggle label={`${entry.name}에게 메일 보내기`} checked={checked.includes(entry.email)} onChange={() => toggle(entry.email)} className="absolute right-1.5 top-1.5 z-1" />
-        <button type="button" onClick={() => setSelected(entry.email)} aria-haspopup="dialog" aria-label={`${entry.name} 참가자 상세`} className={`flex min-h-33 w-full min-w-0 flex-col gap-1.5 rounded-xl border bg-white p-2.5 text-left transition-colors hover:border-planet-ink focus-visible:outline-2 focus-visible:outline-planet-ink sm:p-3 ${checked.includes(entry.email) ? "border-planet-ink/50" : "border-ink/10"}`}>
-          <span className="mr-9 min-w-0 wrap-anywhere text-sm font-black">{entry.name}</span>
-          <span className="block w-full min-w-0 space-y-0.5 text-[11px] leading-snug">
-            <span className="block truncate font-semibold text-ink">{entry.company || "회사명 미등록"}</span>
-            <span className="block truncate text-mute">{entry.item || "아이템명 미등록"}</span>
+        <button type="button" onClick={() => setSelected(entry.email)} aria-haspopup="dialog" aria-label={`${entry.name} 참가자 상세`} className={`flex h-full min-h-24 w-full min-w-0 flex-col gap-1.5 rounded-xl border bg-white p-2.5 text-left transition-colors hover:border-planet-ink focus-visible:outline-2 focus-visible:outline-planet-ink sm:p-3 ${checked.includes(entry.email) ? "border-planet-ink/50" : "border-ink/10"}`}>
+          {/* 이름 옆에 회사명, 아래 한 줄에 아이템명. 비어 있으면 '미등록' 대신 자리를 비운다 */}
+          <span className="mr-9 flex min-w-0 items-baseline gap-1.5">
+            <span className="shrink-0 text-sm font-black">{entry.name}</span>
+            {entry.company && <span className="min-w-0 truncate text-[11px] font-semibold text-mute" title={entry.company}>{entry.company}</span>}
           </span>
+          {entry.item && <span className="block w-full min-w-0 truncate text-[11px] leading-snug text-ink/80" title={entry.item}>{entry.item}</span>}
           {showRounds && <span className="grid w-full grid-cols-3 gap-1">
             {Array.from({ length: Math.min(3, project.sessions) }, (_, i) => {
               const number = i + start;
@@ -126,7 +127,7 @@ export function ParticipantCards({ project, participants, today, mailReady, show
             {bucket.people.map(card)}
             {k === buckets.length - 1 && (
             <li className="min-w-0">
-              <button type="button" onClick={() => setAdding(true)} aria-haspopup="dialog" className={`flex w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-planet-ink/35 bg-sky-0/60 p-3 text-center text-planet-ink transition-colors hover:border-planet-ink hover:bg-sky-1 ${showRounds ? "min-h-33" : "min-h-20"}`}>
+              <button type="button" onClick={() => setAdding(true)} aria-haspopup="dialog" className={`flex w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-planet-ink/35 bg-sky-0/60 p-3 text-center text-planet-ink transition-colors hover:border-planet-ink hover:bg-sky-1 h-full ${showRounds ? "min-h-24" : "min-h-20"}`}>
                 <span aria-hidden="true" className="text-xl leading-none">+</span>
                 <span className="text-xs font-black">참가자 추가</span>
               </button>
