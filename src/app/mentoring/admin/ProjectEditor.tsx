@@ -209,17 +209,8 @@ function SettingsForm(props: Props) {
   const tabs = [["basic", "기본 정보", ""], ["ops", "운영 방식", ""], ["crew", "멘토진", String(crew.length)]] as const;
 
   return (
-    <div className="mt-4 sm:grid sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-5">
-      {/* 하위 메뉴: 넓은 화면은 왼쪽 세로 메뉴, 좁은 화면은 위에 가로로 */}
-      <div role="tablist" aria-orientation="vertical" aria-label="프로젝트 정보" className="mb-3 flex gap-1 overflow-x-auto sm:sticky sm:top-0 sm:mb-0 sm:flex-col sm:self-start sm:overflow-visible sm:border-r sm:border-ink/10 sm:pr-3">
-        {tabs.map(([k, label, count], i) => (
-          <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold transition-colors ${view === k ? "bg-sky-0 text-planet-ink" : "text-mute hover:bg-ink/[0.03] hover:text-ink"}`}>
-            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-black ${view === k ? "bg-planet-ink text-white" : "bg-ink/[0.06] text-mute"}`}>{i + 1}</span>
-            <span className="flex-1">{label}</span>
-            {count !== "" && <span className="text-xs font-bold text-mute">{count}</span>}
-          </button>
-        ))}
-      </div>
+    <div className={SIDE_GRID}>
+      <SideMenu label="프로젝트 정보" numbered value={view} onPick={setView} items={tabs.map(([k, label, count]) => ({ key: k, label, note: count }))} />
 
       <div className="min-w-0">
 
@@ -333,6 +324,26 @@ function SettingsForm(props: Props) {
   );
 }
 
+/** 설정 창의 하위 메뉴: 넓은 화면은 왼쪽 세로 메뉴, 좁은 화면은 위에 가로로 놓인다. 바깥은 SIDE_GRID 격자. */
+const SIDE_GRID = "mt-4 sm:grid sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-5";
+function SideMenu<K extends string>({ label, items, value, onPick, numbered }: { label: string; items: { key: K; label: string; note?: string; dot?: boolean }[]; value: K; onPick: (k: K) => void; numbered?: boolean }) {
+  return (
+    <div role="tablist" aria-orientation="vertical" aria-label={label} className="mb-3 flex gap-1 overflow-x-auto sm:sticky sm:top-0 sm:mb-0 sm:flex-col sm:self-start sm:overflow-visible sm:border-r sm:border-ink/10 sm:pr-3">
+      {items.map((it, i) => {
+        const on = value === it.key;
+        return (
+          <button key={it.key} type="button" role="tab" aria-selected={on} onClick={() => onPick(it.key)} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold transition-colors ${on ? "bg-sky-0 text-planet-ink" : "text-mute hover:bg-ink/[0.03] hover:text-ink"}`}>
+            {numbered && <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-black ${on ? "bg-planet-ink text-white" : "bg-ink/[0.06] text-mute"}`}>{i + 1}</span>}
+            <span className="flex-1">{it.label}</span>
+            {it.note && <span className="text-xs font-bold text-mute">{it.note}</span>}
+            {it.dot && <span title="문구를 바꿈" aria-label="문구를 바꿈" className="h-1.5 w-1.5 shrink-0 rounded-full bg-planet" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function MailForm({ id, mail }: Props) {
   const [kind, setKind] = useState<MailKind>("invite");
   const [texts, setTexts] = useState<Record<MailKind, MailText>>(() => Object.fromEntries(MAIL_KINDS.map((k) => [k.kind, mailTextFor(k.kind, mail)])) as Record<MailKind, MailText>);
@@ -372,22 +383,17 @@ function MailForm({ id, mail }: Props) {
   };
 
   return (
-    <div className="mt-4 space-y-3">
-      <div className="flex flex-wrap gap-1.5">
-        {MAIL_KINDS.map((k) => (
-          <button
-            key={k.kind}
-            type="button"
-            onClick={() => {
-              setKind(k.kind);
-              setShowPreview(false);
-            }}
-            className={`rounded-full border px-3 py-1 text-xs font-bold ${kind === k.kind ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/10 bg-white text-mute hover:text-ink"}`}
-          >
-            {k.label}
-          </button>
-        ))}
-      </div>
+    <div className={SIDE_GRID}>
+      <SideMenu
+        label="메일 종류"
+        value={kind}
+        onPick={(k) => {
+          setKind(k);
+          setShowPreview(false);
+        }}
+        items={MAIL_KINDS.map((k) => ({ key: k.kind, label: k.label, dot: (Object.keys(texts[k.kind]) as (keyof MailText)[]).some((f) => texts[k.kind][f] !== DEFAULT_MAIL[k.kind][f]) }))}
+      />
+      <div className="min-w-0 space-y-3">
       <p className="rounded-xl bg-sky-0 px-3 py-2 text-xs leading-relaxed text-mute">
         <b className="text-ink">보내는 때</b> {info.when}
         <br />
@@ -460,6 +466,7 @@ function MailForm({ id, mail }: Props) {
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }
