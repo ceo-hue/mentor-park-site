@@ -90,19 +90,26 @@ export function GroupRowsEditor({
 }) {
   const [bulk, setBulk] = useState({ count: 4, capacity: 6 });
   const [bulkOpen, setBulkOpen] = useState(rows.length === 0);
+  // 펼친 그룹 (평소엔 한 줄 요약, 누르면 그 그룹만 고친다. 새로 만든 그룹은 펼쳐서 보여 준다)
+  const [opened, setOpened] = useState<Set<string>>(() => new Set());
+  const toggle = (key: string) => setOpened((x) => { const n = new Set(x); if (n.has(key)) n.delete(key); else n.add(key); return n; });
   const set = (key: string, patch: Partial<GroupRow>) => setRows((x) => x.map((r) => (r.id === key ? { ...r, ...patch } : r)));
-  const add = (n: number, capacity: number) =>
-    setRows((x) => {
-      const next = [...x];
-      for (let k = 0; k < n && next.length < MAX_GROUPS; k++) {
-        const base = next[next.length - 1];
-        // 이미 있는 이름은 건너뛴다 (그룹 A·B가 있으면 그룹 C부터)
-        let n = next.length;
-        while (next.some((r) => r.name === nextGroupName(n))) n++;
-        next.push({ id: newKey("g"), name: nextGroupName(n), capacity, mentors: [], ...(base?.mode ? { mode: base.mode } : {}), ...(base?.date ? { date: base.date } : {}), ...(base?.place ? { place: base.place } : {}) });
-      }
-      return next;
-    });
+  const add = (n: number, capacity: number) => {
+    const next = [...rows];
+    const made: string[] = [];
+    for (let k = 0; k < n && next.length < MAX_GROUPS; k++) {
+      const base = next[next.length - 1];
+      // 이미 있는 이름은 건너뛴다 (그룹 A·B가 있으면 그룹 C부터)
+      let n = next.length;
+      while (next.some((r) => r.name === nextGroupName(n))) n++;
+      const key = newKey("g");
+      made.push(key);
+      next.push({ id: key, name: nextGroupName(n), capacity, mentors: [], ...(base?.mode ? { mode: base.mode } : {}), ...(base?.date ? { date: base.date } : {}), ...(base?.place ? { place: base.place } : {}) });
+    }
+    setRows(next);
+    // 하나만 만들면 펼쳐서 바로 고치게 한다 (여러 개는 한 줄씩 접힌 채)
+    if (made.length === 1) setOpened((o) => new Set(o).add(made[0]));
+  };
   const totalCap = rows.reduce((n, r) => n + (Number(r.capacity) || 0), 0);
 
   return (
@@ -137,39 +144,48 @@ export function GroupRowsEditor({
       {crew.length === 0 && rows.length > 0 && <p className="text-[11px] font-semibold text-[#865510]">담당 멘토를 배정하려면 먼저 멘토진 탭에서 멘토를 등록해 주세요.</p>}
 
       {rows.length === 0 && <p className="rounded-xl bg-sky-0 px-3 py-4 text-center text-xs font-semibold text-mute">아직 그룹이 없습니다. &lsquo;+ 그룹 추가&rsquo;나 &lsquo;여러 개 한 번에&rsquo;로 만들어 주세요.</p>}
-      <div className="grid gap-2.5">
+      <div className="grid gap-1.5">
       {rows.map((r) => {
         const count = taken[r.id] ?? 0;
         const full = count >= r.capacity;
+        const open = opened.has(r.id);
+        const when = mode === "session" && r.date ? `${Number(r.date.slice(5, 7))}/${Number(r.date.slice(8, 10))}${r.start ? ` ${r.start}` : ""}${r.end ? `~${r.end}` : ""}` : "";
+        const who = crew.filter((c) => r.mentors.includes(c.id)).map((c) => c.name).join("·");
+        const summary = [when, r.mode === "remote" ? "비대면" : r.mode === "in_person" ? "대면" : "방식 미정", r.place, who ? `담당 ${who}` : ""].filter(Boolean).join(" · ");
         return (
-          <div key={r.id} className="rounded-2xl border border-ink/10 bg-white p-3">
+          <div key={r.id} className={`rounded-xl border ${open ? "border-planet-ink/40 bg-sky-0" : "border-ink/10 bg-white"}`}>
             <input type="hidden" name="gid" value={r.id} />
-            <div className="grid gap-2 sm:grid-cols-[1fr_7rem_auto] sm:items-end">
-              <label className="block text-[11px] font-bold text-mute">
-                그룹 이름
-                <input name="gname" value={r.name} onChange={(e) => set(r.id, { name: e.target.value })} maxLength={30} required className={`${CELL} mt-1 w-full font-bold text-ink`} />
-              </label>
-              <label className="block text-[11px] font-bold text-mute">
-                정원
-                <input name="gcap" type="number" min={Math.max(1, count)} max={MAX_GROUP_CAPACITY} value={r.capacity} onChange={(e) => set(r.id, { capacity: Number(e.target.value) })} required className={`${CELL} mt-1 w-full`} />
-              </label>
-              <span className="flex items-center gap-2">
-                <span className={`rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${full ? "bg-[#fdecec] text-[#b33d3d]" : count ? "bg-[#e7f6ee] text-[#1d6a45]" : "bg-sky-0 text-mute"}`}>
-                  신청 {count}/{r.capacity}
-                </span>
-                <button
-                  type="button"
-                  disabled={count > 0}
-                  onClick={() => setRows((x) => x.filter((y) => y.id !== r.id))}
-                  title={count > 0 ? "신청자가 있는 그룹은 지울 수 없습니다" : "그룹 지우기"}
-                  aria-label={`${r.name} 지우기`}
-                  className="grid size-8 place-items-center rounded-lg text-mute hover:bg-sky-0 hover:text-[#b33d3d] disabled:opacity-30"
-                >
-                  ×
-                </button>
-              </span>
+            <div className="flex items-center gap-1 pr-1.5">
+              <button type="button" aria-expanded={open} onClick={() => toggle(r.id)} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-sky-0">
+                <span className="max-w-[40%] shrink-0 truncate font-bold">{r.name || "이름 없음"}</span>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${full ? "bg-[#fdecec] text-[#b33d3d]" : count ? "bg-[#e7f6ee] text-[#1d6a45]" : "bg-sky-0 text-mute"}`}>신청 {count}/{r.capacity}</span>
+                <span className="min-w-0 flex-1 truncate text-xs text-mute">{summary}</span>
+                {r.note && <span aria-label="안내 있음" className="shrink-0 text-xs">📝</span>}
+                <span aria-hidden="true" className="shrink-0 text-xs text-mute">{open ? "접기" : "✎"}</span>
+              </button>
+              <button
+                type="button"
+                disabled={count > 0}
+                onClick={() => setRows((x) => x.filter((y) => y.id !== r.id))}
+                title={count > 0 ? "신청자가 있는 그룹은 지울 수 없습니다" : "그룹 지우기"}
+                aria-label={`${r.name} 지우기`}
+                className="grid size-8 shrink-0 place-items-center rounded-lg text-mute hover:bg-white hover:text-[#b33d3d] disabled:opacity-30"
+              >
+                ×
+              </button>
             </div>
-            <div className={`mt-2 grid gap-2 ${mode === "session" ? "sm:grid-cols-[9rem_6rem_6rem_7rem_1fr]" : "sm:grid-cols-[7rem_1fr]"}`}>
+            <div hidden={!open} className="border-t border-ink/10 p-3">
+              <div className="grid gap-2 sm:grid-cols-[1fr_7rem]">
+                <label className="block text-[11px] font-bold text-mute">
+                  그룹 이름
+                  <input name="gname" value={r.name} onChange={(e) => set(r.id, { name: e.target.value })} maxLength={30} required className={`${CELL} mt-1 w-full font-bold text-ink`} />
+                </label>
+                <label className="block text-[11px] font-bold text-mute">
+                  정원
+                  <input name="gcap" type="number" min={Math.max(1, count)} max={MAX_GROUP_CAPACITY} value={r.capacity} onChange={(e) => set(r.id, { capacity: Number(e.target.value) })} required className={`${CELL} mt-1 w-full`} />
+                </label>
+              </div>
+              <div className={`mt-2 grid gap-2 ${mode === "session" ? "sm:grid-cols-[9rem_6rem_6rem_7rem_1fr]" : "sm:grid-cols-[7rem_1fr]"}`}>
               {mode === "session" && (
                 <>
                   <input type="date" name="gdate" value={r.date ?? ""} onChange={(e) => set(r.id, { date: e.target.value })} aria-label={`${r.name} 날짜`} className={CELL} />
@@ -192,7 +208,7 @@ export function GroupRowsEditor({
               <input name="gplace" value={r.place ?? ""} onChange={(e) => set(r.id, { place: e.target.value })} maxLength={300} placeholder={r.mode === "remote" ? "접속 링크 (https://…)" : "장소 (예: 센터 3층 세미나실)"} aria-label={`${r.name} 장소`} className={CELL} />
             </div>
             <textarea name="gnote" value={r.note ?? ""} onChange={(e) => set(r.id, { note: e.target.value })} rows={1} maxLength={500} placeholder="참가자에게 보일 안내 (주제·준비물 등, 선택)" aria-label={`${r.name} 안내`} className={`${CELL} mt-2 w-full`} />
-            {crew.length > 0 && (
+              {crew.length > 0 && (
               <fieldset className="mt-2">
                 <legend className="text-[11px] font-bold text-mute">담당 멘토</legend>
                 <div className="mt-1 flex flex-wrap gap-1.5">
@@ -215,7 +231,8 @@ export function GroupRowsEditor({
                   })}
                 </div>
               </fieldset>
-            )}
+                  )}
+            </div>
           </div>
         );
       })}
