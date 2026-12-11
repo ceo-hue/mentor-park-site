@@ -27,8 +27,16 @@ export function CreateProjectForm({ mentor }: { mentor: string }) {
   const [groupMode, setGroupMode] = useState<GroupMode>("session");
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="rounded-full bg-planet-ink px-5 py-2.5 text-sm font-bold text-white hover:brightness-110">
-        + 새 프로젝트
+      // 프로젝트 줄과 같은 모양의 빈 칸: 점선 테두리, 가운데 + 상자
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="group/add flex min-h-[4.125rem] w-full items-center justify-center gap-3 rounded-[1.75rem] border-2 border-dashed border-planet-ink/30 bg-white/50 px-4 py-2 text-planet-ink transition-colors hover:border-planet-ink hover:bg-sky-0"
+      >
+        <span aria-hidden="true" className="grid size-8 place-items-center rounded-lg border-2 border-dashed border-planet-ink/40 bg-white text-xl font-black leading-none transition-colors group-hover/add:border-solid group-hover/add:border-planet-ink group-hover/add:bg-planet-ink group-hover/add:text-white">
+          +
+        </span>
+        <span className="text-sm font-black">프로젝트 추가</span>
       </button>
     );
   }

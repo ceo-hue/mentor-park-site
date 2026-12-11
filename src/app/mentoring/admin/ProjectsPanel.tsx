@@ -31,15 +31,13 @@ export function ProjectsPanel({ mentor, mentorName, projects, bookings, groupSig
   const ended = projects.filter((x) => x.status === "completed").sort((a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? ""));
   return (
     <section id="projects" aria-labelledby="projects-heading" className="scroll-mt-24">
-      {/* 제목은 화면 읽기용으로만 (탭 이름이 이미 알려 준다). 새 프로젝트 버튼은 목록 바로 위 왼쪽, 카드 사이와 같은 간격 */}
+      {/* 제목은 화면 읽기용으로만 (탭 이름이 이미 알려 준다). 프로젝트 추가 칸은 진행 중인 목록 맨 아래 */}
       <h2 id="projects-heading" className="sr-only">{mentorName} 멘토 프로젝트</h2>
-      <CreateProjectForm mentor={mentor} />
-
-      {active.length === 0 ? (
-        <p className="mt-3 rounded-2xl bg-white px-4 py-6 text-center text-sm text-mute">{ended.length ? "진행 중인 프로젝트가 없습니다." : "아직 프로젝트가 없습니다."}</p>
-      ) : (
-        <div className="mt-3 grid gap-3">{active.map(card)}</div>
-      )}
+      {/* 진행 중인 프로젝트 아래에 같은 모양의 '프로젝트 추가' 칸 */}
+      <div className="grid gap-3">
+        {active.map(card)}
+        <CreateProjectForm mentor={mentor} />
+      </div>
 
       {ended.length > 0 && (
         <div className="mt-8">
