@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { MEETING_MODE_LABEL, type GroupMode, type MeetingMode } from "@/lib/mentoring/config";
+import { MEETING_MODE_LABEL, type MeetingMode } from "@/lib/mentoring/config";
 import { joinGroups, type GroupSignupState } from "./group-actions";
 
 export type SheetGroup = {
@@ -15,6 +15,9 @@ export type SheetGroup = {
   note: string;
   mentors: string[];
 };
+
+/** 참가자가 그룹을 고르는 묶음: 팀, 또는 한 회차의 시간대 그룹 */
+export type SheetSection = { key: string; title: string; word: string; pick: number; round: number | null; groups: SheetGroup[] };
 
 const MODE_TONE = {
   remote: "bg-[#f0e8ff] text-[#59368f] border-[#c9b8ec]",
@@ -31,24 +34,20 @@ export function GroupSignup({
   mentor,
   projectId,
   projectName,
-  groupMode,
-  pick,
+  sections,
   names,
   joined,
-  groups,
   initialPerson = null,
 }: {
   mentor: string;
   projectId: string;
   projectName: string;
-  groupMode: GroupMode;
-  /** 1인당 신청할 수 있는 그룹 수 */
-  pick: number;
+  /** 팀 · 회차별 시간대 그룹 (예전 방식이면 하나) */
+  sections: SheetSection[];
   /** 참가자 명단의 이름 (없으면 null: 직접 입력) */
   names: string[] | null;
   /** 명단 사람마다 이미 들어간 그룹 id */
   joined: string[][];
-  groups: SheetGroup[];
   /** 참가 등록·로그인으로 이미 알게 된 본인 (명단 순번) */
   initialPerson?: number | null;
 }) {
@@ -59,9 +58,12 @@ export function GroupSignup({
   const [, start] = useTransition();
   const roster = names !== null;
   const mine = roster && person !== null ? joined[person] ?? [] : [];
-  const left = Math.max(0, pick - mine.length);
+  const groups = sections.flatMap((x) => x.groups);
+  const leftOf = (sec: SheetSection) => Math.max(0, sec.pick - sec.groups.filter((g) => mine.includes(g.id)).length);
+  const left = sections.reduce((n, sec) => n + leftOf(sec), 0);
+  const total = sections.reduce((n, sec) => n + sec.pick, 0);
   const step = (n: number) => `STEP ${String(n).padStart(2, "0")}`;
-  const word = groupMode === "team" ? "팀" : "그룹";
+  const word = sections.length === 1 ? sections[0].word : "그룹";
 
   if (state.joined?.length && !state.error) {
     const done = groups.filter((g) => state.joined!.includes(g.name));
@@ -87,8 +89,16 @@ export function GroupSignup({
 
   const canPickGroups = roster ? person !== null : true;
   const ready = canPickGroups && chosen.length > 0 && consent;
-  const toggle = (id: string) =>
-    setChosen((x) => (x.includes(id) ? x.filter((y) => y !== id) : left === 1 ? [id] : x.length < left ? [...x, id] : x));
+  // 묶음마다 고를 수 있는 만큼만 (하나만 고르는 묶음이면 바꿔 고른다)
+  const toggle = (sec: SheetSection, id: string) =>
+    setChosen((x) => {
+      if (x.includes(id)) return x.filter((y) => y !== id);
+      const ids = sec.groups.map((g) => g.id);
+      const here = x.filter((y) => ids.includes(y));
+      const room = leftOf(sec);
+      if (room === 1) return [...x.filter((y) => !ids.includes(y)), id];
+      return here.length < room ? [...x, id] : x;
+    });
 
   return (
     <form
@@ -130,7 +140,7 @@ export function GroupSignup({
                   <span className="min-w-0">
                     <b className="block truncate">{n}</b>
                     <span className={`text-[11px] font-semibold ${on ? "text-planet-soft" : "text-mute"}`}>
-                      {count >= pick ? "신청 완료" : count ? `${count}/${pick}개 신청함` : "미신청"}
+                      {count >= total ? "신청 완료" : count ? `${count}/${total}개 신청함` : "미신청"}
                     </span>
                   </span>
                 </label>
@@ -171,46 +181,56 @@ export function GroupSignup({
             {roster && person !== null ? `${names![person]} 대표님, ` : ""}참여할 {word}을 골라 주세요
           </h2>
           <p className="mt-1 text-sm text-mute">
-            {pick > 1 ? `1인당 ${pick}개 ${word}까지 신청할 수 있습니다.` : `한 ${word}만 신청할 수 있습니다.`} 정원이 차면 마감됩니다.
+            {sections.length > 1 ? "팀과 회차별 그룹을 각각 골라 주세요." : sections[0]?.pick > 1 ? `1인당 ${sections[0].pick}개 ${word}까지 신청할 수 있습니다.` : `한 ${word}만 신청할 수 있습니다.`} 정원이 차면 마감됩니다.
             {mine.length > 0 && <b className="ml-1 text-[#1d6a45]">이미 {mine.length}개 신청함</b>}
           </p>
-          <div className="mt-4 grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-            {groups.map((g) => {
-              const isMine = mine.includes(g.id);
-              const full = g.taken >= g.capacity;
-              const on = chosen.includes(g.id);
-              const can = !isMine && !full && left > 0;
-              const seats = Math.max(0, g.capacity - g.taken);
-              return (
-                <label
-                  key={g.id}
-                  className={`flex flex-col rounded-2xl border p-4 transition-colors ${
-                    on ? "border-ink bg-ink text-white" : isMine ? "border-[#cae5d8] bg-[#edf8f1]" : can ? "cursor-pointer border-ink/10 bg-white hover:border-planet-ink" : "cursor-not-allowed border-ink/5 bg-sky-0 text-mute"
-                  }`}
-                >
-                  <input type="checkbox" name="group" value={g.id} checked={on} disabled={!can && !on} onChange={() => toggle(g.id)} className="sr-only" />
-                  <span className="flex items-center justify-between gap-2">
-                    <b className="text-lg">{g.name}</b>
-                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-black tabular-nums ${isMine ? "bg-[#1d6a45] text-white" : full ? "bg-[#fdecec] text-[#b33d3d]" : on ? "bg-white text-ink" : "bg-sky-1 text-planet-ink"}`}>
-                      {isMine ? "신청 완료" : full ? "마감" : `남은 자리 ${seats}`}
-                    </span>
-                  </span>
-                  <span className={`mt-1 text-xs font-semibold tabular-nums ${on ? "text-planet-soft" : "text-mute"}`}>
-                    정원 {g.capacity}명 · 신청 {g.taken}명
-                  </span>
-                  {(g.when || g.mode) && (
-                    <span className="mt-2 flex flex-wrap items-center gap-1.5 text-sm font-bold">
-                      {g.mode && <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${MODE_TONE[g.mode]}`}>{MEETING_MODE_LABEL[g.mode]}</span>}
-                      {g.when && <span>{g.when.replace(/ · (대면|비대면)$/, "")}</span>}
-                    </span>
-                  )}
-                  {g.place && <span className={`mt-1 text-xs ${on ? "text-planet-soft" : "text-mute"}`}>{isLink(g.place) ? "접속 링크는 확정 메일로 안내합니다" : `장소 ${g.place}`}</span>}
-                  {g.mentors.length > 0 && <span className={`mt-1 text-xs font-semibold ${on ? "text-white" : "text-planet-ink"}`}>담당 멘토 {g.mentors.join(", ")}</span>}
-                  {g.note && <span className={`mt-2 whitespace-pre-wrap text-xs leading-relaxed ${on ? "text-planet-soft" : "text-mute"}`}>{g.note}</span>}
-                </label>
-              );
-            })}
-          </div>
+          {sections.map((sec) => (
+            <div key={sec.key} className={sections.length > 1 ? "mt-5 first-of-type:mt-4" : ""}>
+              {sections.length > 1 && (
+                <p className="flex flex-wrap items-baseline gap-2">
+                  <b className="text-base">{sec.title}</b>
+                  <span className="text-xs font-semibold text-mute">{sec.round ? "그룹 하나를 골라 주세요" : sec.pick > 1 ? `${sec.pick}개 팀까지` : "팀 하나를 골라 주세요"}</span>
+                </p>
+              )}
+              <div className="mt-4 grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+                {sec.groups.map((g) => {
+                  const isMine = mine.includes(g.id);
+                  const full = g.taken >= g.capacity;
+                  const on = chosen.includes(g.id);
+                  const can = !isMine && !full && leftOf(sec) > 0;
+                  const seats = Math.max(0, g.capacity - g.taken);
+                  return (
+                    <label
+                      key={g.id}
+                      className={`flex flex-col rounded-2xl border p-4 transition-colors ${
+                        on ? "border-ink bg-ink text-white" : isMine ? "border-[#cae5d8] bg-[#edf8f1]" : can ? "cursor-pointer border-ink/10 bg-white hover:border-planet-ink" : "cursor-not-allowed border-ink/5 bg-sky-0 text-mute"
+                      }`}
+                    >
+                      <input type="checkbox" name="group" value={g.id} checked={on} disabled={!can && !on} onChange={() => toggle(sec, g.id)} className="sr-only" />
+                      <span className="flex items-center justify-between gap-2">
+                        <b className="text-lg">{g.name}</b>
+                        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-black tabular-nums ${isMine ? "bg-[#1d6a45] text-white" : full ? "bg-[#fdecec] text-[#b33d3d]" : on ? "bg-white text-ink" : "bg-sky-1 text-planet-ink"}`}>
+                          {isMine ? "신청 완료" : full ? "마감" : `남은 자리 ${seats}`}
+                        </span>
+                      </span>
+                      <span className={`mt-1 text-xs font-semibold tabular-nums ${on ? "text-planet-soft" : "text-mute"}`}>
+                        정원 {g.capacity}명 · 신청 {g.taken}명
+                      </span>
+                      {(g.when || g.mode) && (
+                        <span className="mt-2 flex flex-wrap items-center gap-1.5 text-sm font-bold">
+                          {g.mode && <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${MODE_TONE[g.mode]}`}>{MEETING_MODE_LABEL[g.mode]}</span>}
+                          {g.when && <span>{g.when.replace(/ · (대면|비대면)$/, "")}</span>}
+                        </span>
+                      )}
+                      {g.place && <span className={`mt-1 text-xs ${on ? "text-planet-soft" : "text-mute"}`}>{isLink(g.place) ? "접속 링크는 확정 메일로 안내합니다" : `장소 ${g.place}`}</span>}
+                      {g.mentors.length > 0 && <span className={`mt-1 text-xs font-semibold ${on ? "text-white" : "text-planet-ink"}`}>담당 멘토 {g.mentors.join(", ")}</span>}
+                      {g.note && <span className={`mt-2 whitespace-pre-wrap text-xs leading-relaxed ${on ? "text-planet-soft" : "text-mute"}`}>{g.note}</span>}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
           {left === 0 && <p className="mt-3 text-sm font-semibold text-[#1d6a45]">신청할 수 있는 {word}을 모두 신청했습니다.</p>}
         </section>
       )}

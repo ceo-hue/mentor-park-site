@@ -564,7 +564,7 @@ export function fileStore(): Store {
   };
 }
 
-/** 임시 저장소용: Supabase 트리거(mentor_group_signup_check)와 같은 확인 */
+/** 임시 저장소용: Supabase 트리거(mentor_group_signup_check, mentor_group_round_limit.sql)와 같은 확인 */
 function checkGroupSeat(d: FileData, x: GroupSignup) {
   const project = (d.projects ?? []).find((p) => p.id === x.project);
   const group = project?.groups?.find((g) => g.id === x.group_id);
@@ -573,5 +573,8 @@ function checkGroupSeat(d: FileData, x: GroupSignup) {
   const same = (y: GroupSignup) => y.email.trim().toLowerCase() === x.email.trim().toLowerCase();
   if (live.some((y) => y.group_id === x.group_id && same(y))) throw new GroupSignupError("dup");
   if (live.filter((y) => y.group_id === x.group_id).length >= group.capacity) throw new GroupSignupError("full");
-  if (live.filter(same).length >= (project.group_pick ?? 1)) throw new GroupSignupError("limit");
+  // 한도는 묶음마다: 팀(round 없음)은 group_pick개, 회차 시간대 그룹은 그 회차에서 하나 (mentor_group_round_limit.sql)
+  const roundOf = (id: string) => project.groups?.find((g) => g.id === id)?.round ?? 0;
+  const r = group.round ?? 0;
+  if (live.filter((y) => same(y) && roundOf(y.group_id) === r).length >= (r ? 1 : project.group_pick ?? 1)) throw new GroupSignupError("limit");
 }

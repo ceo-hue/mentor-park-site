@@ -1,5 +1,5 @@
 import { getStore, type AnyStore } from "@/lib/mentoring/store";
-import { teamKey, type Booking, type MailLogEntry, type Project } from "@/lib/mentoring/config";
+import { oneOnOneRoundNos, teamKey, usesRoundKinds, type Booking, type MailLogEntry, type Project } from "@/lib/mentoring/config";
 import { managementAccess } from "@/lib/mentoring/auth";
 import { checkSchedulePassword, mentorSheetPath } from "@/lib/mentoring/access";
 import { readSheetPassword } from "@/lib/mentoring/sheetPassword";
@@ -44,10 +44,13 @@ export async function sheetOf(store: AnyStore, mentor: string, projectId: string
 
 /** 이 팀(이메일)의 다음 회차. 이미 다 채웠으면 null */
 export async function nextSession(store: AnyStore, project: Project, email: string) {
-  const used = (await store.listBookings(project.mentor)).filter(
+  const mine = (await store.listBookings(project.mentor)).filter(
     (b) => b.project === project.id && teamKey(b.email) === teamKey(email) && (b.status === "requested" || b.status === "confirmed")
-  ).length;
-  return used < project.sessions ? used + 1 : null;
+  );
+  // 1:1 회차 중 아직 신청하지 않은 가장 앞 회차 (그룹 회차는 건너뛴다)
+  const rounds = oneOnOneRoundNos(project);
+  if (!usesRoundKinds(project)) return mine.length < rounds.length ? mine.length + 1 : null;
+  return rounds.find((no) => !mine.some((b) => b.session_no === no)) ?? null;
 }
 
 /** 메일 문구를 가져올 프로젝트 (없으면 null) */

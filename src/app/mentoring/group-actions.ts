@@ -7,6 +7,8 @@ import { findMentor } from "@/content/mentors";
 import { accessKey, hasScheduleAccess } from "@/lib/mentoring/access";
 import { managementAccess } from "@/lib/mentoring/auth";
 import {
+  groupSections,
+  usesRoundKinds,
   groupWhen,
   hasGroups,
   MAX_GROUPS,
@@ -235,10 +237,16 @@ export async function joinGroups(_prev: GroupSignupState, form: FormData): Promi
 
   const wanted = [...new Set(all(form, "group", 20))].map((id) => project.groups!.find((g) => g.id === id)).filter((g): g is ProjectGroup => Boolean(g));
   if (!wanted.length) return { error: "신청할 그룹을 골라 주세요." };
-  const pick = project.group_pick ?? 1;
   const mine = (await store.listGroupSignups(mentor.slug)).filter((s) => s.project === project.id && live(s) && teamKey(s.email) === teamKey(input.email));
-  if (mine.length + wanted.length > pick) {
-    return { error: mine.length ? `이미 ${mine.length}개 그룹에 신청되어 있습니다. 1인당 ${pick}개 그룹까지 신청할 수 있습니다.` : `1인당 ${pick}개 그룹까지 신청할 수 있습니다.` };
+  // 묶음마다 한도: 팀은 1인당 group_pick개, 회차 시간대 그룹은 회차마다 하나
+  const sections = groupSections(project);
+  for (const g of wanted) if (!sections.some((x) => x.groupIds.includes(g.id))) return { error: "신청 페이지를 다시 열어 주세요." };
+  for (const sec of sections) {
+    const had = mine.filter((s) => sec.groupIds.includes(s.group_id)).length;
+    const add = wanted.filter((g) => sec.groupIds.includes(g.id)).length;
+    if (!add || had + add <= sec.pick) continue;
+    const where = sec.round ? `${sec.round}회차는 그룹 하나만` : `1인당 ${sec.pick}개 ${sec.word}까지`;
+    return { error: had ? `이미 ${had}개 ${sec.word}에 신청되어 있습니다. ${where} 신청할 수 있습니다.` : `${where} 신청할 수 있습니다.` };
   }
 
   const joined: GroupSignup[] = [];
@@ -274,12 +282,10 @@ export async function joinGroups(_prev: GroupSignupState, form: FormData): Promi
 /** 확정 메일 한 통 (신청한 그룹을 모두 담는다) + 신청마다 메일 기록 */
 async function sendJoinedMail(store: AnyStore, project: Project, name: string, email: string, signups: GroupSignup[]) {
   const crew = new Map((project.crew ?? []).map((c) => [c.id, c]));
-  const groups = signups
-    .map((s) => project.groups?.find((g) => g.id === s.group_id))
-    .filter((g): g is ProjectGroup => Boolean(g))
-    .map((g) => ({
+  const picked = signups.map((s) => project.groups?.find((g) => g.id === s.group_id)).filter((g): g is ProjectGroup => Boolean(g));
+  const groups = picked.map((g) => ({
       name: g.name,
-      when: project.group_mode === "session" ? groupWhen(g) : "",
+      when: project.group_mode === "session" || g.round ? groupWhen(g) : "",
       mode: g.mode,
       place: g.place,
       note: g.note,
@@ -287,7 +293,7 @@ async function sendJoinedMail(store: AnyStore, project: Project, name: string, e
     }));
   let subject: string | false = false;
   try {
-    subject = await mailGroupJoined({ mentor: project.mentor, to: email, name, projectName: project.name, groupMode: project.group_mode ?? "team", groups });
+    subject = await mailGroupJoined({ mentor: project.mentor, to: email, name, projectName: project.name, groupMode: usesRoundKinds(project) ? (picked.every((g) => g.round) ? "session" : "team") : project.group_mode ?? "team", groups });
   } catch (e) {
     console.error("[mentoring group mail]", e);
   }

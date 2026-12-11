@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { pushToMentor } from "@/lib/mentoring/push";
 import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
-import { allowsMeetingMode, dateLabel, slotPlace, slotSplit, splitStarts, isMeetingMode, pickMeetingPlace, sessionModes, sessionPlaces, type MeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, MAX_PROPOSAL_OPTIONS, teamKey, type ProposalOption } from "@/lib/mentoring/config";
+import { allowsMeetingMode, dateLabel, isGroupRound, slotPlace, slotSplit, splitStarts, isMeetingMode, pickMeetingPlace, sessionModes, sessionPlaces, type MeetingMode, SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, SLOT_HOURS, todayKST, MAX_PROPOSAL_OPTIONS, teamKey, type ProposalOption } from "@/lib/mentoring/config";
 import { mailDecision, mailNewProposal, mailNewRequest, mailProposalReceived, mailReceived } from "@/lib/mentoring/mail";
 import { accessKey, checkSchedulePassword, hasScheduleAccess, setScheduleAccessCookie } from "@/lib/mentoring/access";
 import { findMentor } from "@/content/mentors";
@@ -68,7 +68,7 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
   const part = splitPart(slot, form.get("minute"));
   if (!part) return { error: "시작 시간을 골라 주세요." };
   const sessionNo = project ? await nextSession(store, project, email) : null;
-  if (project && !sessionNo) return { error: `이 프로젝트의 ${project.sessions}회차를 이미 모두 신청했습니다.` };
+  if (project && !sessionNo) return { error: `이 프로젝트의 1:1 회차를 이미 모두 신청했습니다.` };
   const selectedMode = form.get("meeting_mode");
   const meetingMode = isMeetingMode(selectedMode) ? selectedMode : null;
   if ((selectedMode && !meetingMode) || !allowsMeetingMode(slot, meetingMode)) {
@@ -202,7 +202,9 @@ export async function rosterBook(_prev: RosterState, form: FormData): Promise<Ro
   if (!person) return { error: "본인 이름을 선택해 주세요." };
   if (form.get("consent") !== "on") return { error: "개인정보 이용에 동의해 주세요." };
 
+  // 그룹 회차는 시간 칸으로 예약하지 않는다
   const picks = project.plan
+    .filter((plan) => !isGroupRound(plan))
     .map((plan) => ({ plan, raw: str(form, `slot_${plan.no}`, 20) }))
     .filter((x) => x.raw)
     .map(({ plan, raw }) => {

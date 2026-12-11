@@ -2,10 +2,10 @@ import Link from "next/link";
 import type { Mentor } from "@/content/mentors";
 import { getStore, publicSlots } from "@/lib/mentoring/store";
 import { accessKey, hasScheduleAccess } from "@/lib/mentoring/access";
-import { groupWhen, hasGroups, hasOneOnOne, joinModeOf, teamKey, todayKST, type Project } from "@/lib/mentoring/config";
+import { groupSections, groupWhen, hasGroups, hasOneOnOne, isGroupRound, joinModeOf, ROUND_KIND_LABEL, teamKey, todayKST, usesRoundKinds, type Project } from "@/lib/mentoring/config";
 import { companyProfile, companySession } from "@/lib/mentoring/company-access";
 import { JoinProjectForm, type JoinPrefill } from "./JoinProjectForm";
-import { GroupSignup, type SheetGroup } from "./GroupSignup";
+import { GroupSignup, type SheetGroup, type SheetSection } from "./GroupSignup";
 import { BookingPanel } from "./BookingPanel";
 import { RosterBooking } from "./RosterBooking";
 import { AccessForm } from "./schedule/AccessForm";
@@ -24,6 +24,34 @@ function PmfInvite() {
       </span>
       <span className={`${T.strong} text-planet-ink group-hover:underline`}>참여하기 ›</span>
     </Link>
+  );
+}
+
+/** 회차마다 1:1인지 그룹인지 한눈에 (회차별 형태를 정한 프로젝트만) */
+function RoundOverview({ project }: { project: Project }) {
+  if (!usesRoundKinds(project)) return null;
+  const short = (d?: string) => (d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : "");
+  return (
+    <section className="rounded-3xl border border-ink/10 bg-white px-5 py-4 sm:px-6">
+      <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-planet-ink">ROUNDS · 회차 안내</p>
+      <ol className="mt-2 grid gap-1.5">
+        {Array.from({ length: project.sessions }, (_, i) => {
+          const p = project.plan?.find((x) => x.no === i + 1);
+          const group = isGroupRound(p);
+          const how = !group ? "시간을 골라 예약" : p?.group_type === "slot" ? "그룹 하나를 골라 신청" : "고른 팀으로 진행";
+          const dates = p?.from || p?.until ? `${short(p.from) || "?"} ~ ${short(p.until) || "?"}` : "";
+          return (
+            <li key={i} className="flex flex-wrap items-center gap-2 text-sm">
+              <b className="font-mono text-xs text-planet-ink">{i + 1}회차</b>
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${group ? "bg-[#efe9ff] text-[#5b3fb5]" : "bg-sky-0 text-planet-ink"}`}>{group ? `${ROUND_KIND_LABEL.group}${p?.group_type === "slot" ? " · 시간대" : " · 팀"}` : ROUND_KIND_LABEL.one_on_one}</span>
+              <span className="min-w-0 flex-1 truncate font-bold">{p?.title || "내용 미정"}</span>
+              {dates && <span className="text-xs tabular-nums text-mute">{dates}</span>}
+              <span className="text-xs text-mute">{how}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 
@@ -73,32 +101,33 @@ export async function ScheduleSheet({ mentor, project, me }: { mentor: Mentor; p
         name: g.name,
         capacity: g.capacity,
         taken: signups.filter((s) => s.group_id === g.id).length,
-        when: project.group_mode === "session" ? groupWhen(g) : "",
+        when: project.group_mode === "session" || g.round ? groupWhen(g) : "",
         mode: g.mode,
         place: g.place ?? "",
         note: g.note ?? "",
         mentors: g.mentors.map((id) => crew.get(id)).filter(Boolean).map((c) => `${c!.name}${c!.org ? ` (${c!.org})` : ""}`),
       }));
+      const byId = new Map(groups.map((g) => [g.id, g]));
+      const sections: SheetSection[] = groupSections(project).map((sec) => ({ ...sec, groups: sec.groupIds.map((id) => byId.get(id)!).filter(Boolean) }));
       const names = groupNames ? roster : null;
-      groupPart = (
+      groupPart = sections.length ? (
         <GroupSignup
           key={`group-${project.id}-${self ?? ""}`}
           mentor={mentor.slug}
           projectId={project.id}
           projectName={project.name}
-          groupMode={project.group_mode!}
-          pick={project.group_pick ?? 1}
+          sections={sections}
           names={names ? names.map((r) => r.name) : null}
           joined={names ? names.map((r) => signups.filter((s) => teamKey(s.email) === teamKey(r.email)).map((s) => s.group_id)) : []}
-          groups={groups}
           initialPerson={self}
         />
-      );
+      ) : null;
     }
     if (!hasOneOnOne(project)) {
       return (
         <div className="space-y-4">
           {project.intro && <p className={`whitespace-pre-wrap rounded-3xl border border-ink/10 bg-white px-5 py-4 ${T.body} text-mute sm:px-6`}>{project.intro}</p>}
+          <RoundOverview project={project} />
           {joinPart}
           {groupPart ?? (
             <section className="rounded-3xl border border-ink/10 bg-white px-5 py-6 sm:p-8">
@@ -135,6 +164,7 @@ export async function ScheduleSheet({ mentor, project, me }: { mentor: Mentor; p
       return (
         <div className="space-y-4">
           {project.intro && <p className={`whitespace-pre-wrap rounded-3xl border border-ink/10 bg-white px-5 py-4 ${T.body} text-mute sm:px-6`}>{project.intro}</p>}
+          <RoundOverview project={project} />
           {joinPart}
           {groupHeading}
           {groupPart}
@@ -147,7 +177,7 @@ export async function ScheduleSheet({ mentor, project, me }: { mentor: Mentor; p
             names={roster.map((r) => r.name)}
             booked={booked}
             initialPerson={self}
-            plan={[...project.plan].sort((a, b) => a.no - b.no)}
+            plan={[...project.plan].filter((p) => !isGroupRound(p)).sort((a, b) => a.no - b.no)}
             slots={slots}
             place={place}
           />

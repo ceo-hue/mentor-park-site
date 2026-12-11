@@ -249,6 +249,32 @@ export type RoundGroupType = "team" | "slot";
 export const ROUND_KIND_LABEL: Record<RoundKind, string> = { one_on_one: "1:1", group: "그룹" };
 export const ROUND_GROUP_TYPE_LABEL: Record<RoundGroupType, string> = { team: "팀으로", slot: "이 회차 시간대 그룹" };
 export const isGroupRound = (s: Pick<SessionPlan, "kind"> | null | undefined) => s?.kind === "group";
+/** 회차마다 1:1 | 그룹을 정한 프로젝트인지 (아니면 예전 방식: 1:1 받기 + 그룹 방식) */
+export const usesRoundKinds = (p: Pick<Project, "plan">) => Boolean(p.plan?.some((x) => x.kind));
+/** 1:1로 예약하는 회차 번호. 예전 방식이면 모든 회차 */
+export function oneOnOneRoundNos(p: Pick<Project, "plan" | "sessions">) {
+  const all = Array.from({ length: p.sessions }, (_, i) => i + 1);
+  return usesRoundKinds(p) ? all.filter((no) => !isGroupRound(p.plan!.find((x) => x.no === no))) : all;
+}
+/** 참가자가 그룹을 고르는 묶음: 팀(프로젝트 내내) + 시간대 그룹을 받는 회차마다 하나.
+ *  예전 방식이면 모든 그룹이 한 묶음 (1인당 group_pick개) */
+export type GroupSection = { key: string; round: number | null; title: string; word: string; pick: number; groupIds: string[] };
+export function groupSections(p: Pick<Project, "plan" | "groups" | "group_mode" | "group_pick">): GroupSection[] {
+  const groups = p.groups ?? [];
+  if (!usesRoundKinds(p)) {
+    return groups.length && p.group_mode ? [{ key: "all", round: null, title: "", word: p.group_mode === "team" ? "팀" : "그룹", pick: p.group_pick ?? 1, groupIds: groups.map((g) => g.id) }] : [];
+  }
+  const rounds = (p.plan ?? []).filter(isGroupRound).sort((a, b) => a.no - b.no);
+  const out: GroupSection[] = [];
+  const teamRounds = rounds.filter((r) => r.group_type !== "slot");
+  const teams = groups.filter((g) => !g.round);
+  if (teamRounds.length && teams.length) out.push({ key: "team", round: null, title: `${teamRounds.map((r) => r.no).join("·")}회차를 함께할 팀`, word: "팀", pick: p.group_pick ?? 1, groupIds: teams.map((g) => g.id) });
+  for (const r of rounds.filter((x) => x.group_type === "slot")) {
+    const mine = groups.filter((g) => g.round === r.no);
+    if (mine.length) out.push({ key: `r${r.no}`, round: r.no, title: `${r.no}회차${r.title ? ` · ${r.title}` : ""}`, word: "그룹", pick: 1, groupIds: mine.map((g) => g.id) });
+  }
+  return out;
+}
 /** 회차 안내 글자 수 한도 */
 export const SESSION_NOTE_MAX = 300;
 /** 회차에서 고를 수 있는 방식 (기본 방식이 먼저) */
