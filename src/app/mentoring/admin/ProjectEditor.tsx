@@ -130,7 +130,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** 프로젝트 정보 탭: 기본 정보 · 신청 받는 방법 · 운영 방식(1:1 | 그룹)을 한 폼에 담고, 맨 아래 저장 하나로 함께 저장한다.
+/** 프로젝트 정보 탭: 기본 정보 · 운영 방식(신청 방법, 1:1 | 그룹)을 한 폼에 담고, 맨 아래 저장 하나로 함께 저장한다.
  *  칸 이름이 겹치지 않아 같은 폼 데이터를 saveGroups(운영 방식·그룹) → saveProjectInfo(정보·회차 계획) 순서로 넘긴다 */
 function SettingsForm({ id, name, sessions, intro, plan, places, instant: savedInstant, oneOnOne: savedOneOnOne, joinMode: savedJoin, groupMode, groups, groupPick, crew, groupTaken }: Props) {
   const [join, setJoin] = useState<JoinMode>(savedJoin);
@@ -196,27 +196,27 @@ function SettingsForm({ id, name, sessions, intro, plan, places, instant: savedI
         <p className="mt-1 text-[11px] text-mute">여기 적은 글이 신청 페이지 맨 위와 메일의 {"{프로젝트}"}·{"{소개}"}에 그대로 들어갑니다.</p>
       </Card>
 
-      <Card no={2} title="신청 받는 방법">
-        <Row label="누가 신청하나요">
-          <Seg label="참가 방식" value={join} options={[["roster", "명단에 있는 사람만"], ["open", "누구나 (공개 참가)"]] as const} onPick={(v) => { setJoin(v); touch(); }} />
-          <p className="mt-1.5 text-[11px] text-mute">{JOIN_MODE_HINT[join]}</p>
-        </Row>
-        {oneOnOne && (
-          <Row label="1:1 신청하면">
-            <Seg label="확정 방식" value={instant ? "now" : "check"} options={[["check", "멘토가 확인 후 확정"], ["now", "바로 확정"]] as const} onPick={(v) => { setInstant(v === "now"); touch(); }} />
+      <Card no={2} title="운영 방식">
+        <div className="mb-3 rounded-2xl border border-ink/10 p-3">
+          <p className="mb-2 text-sm font-black">신청 방법</p>
+          <Row label="누가 신청하나요">
+            <Seg label="참가 방식" value={join} options={[["roster", "명단에 있는 사람만"], ["open", "누구나 (공개 참가)"]] as const} onPick={(v) => { setJoin(v); touch(); }} />
+            <p className="mt-1.5 text-[11px] text-mute">{JOIN_MODE_HINT[join]}</p>
           </Row>
-        )}
-        {mode ? (
-          <Row label="1인당 신청">
-            <span className="flex items-center gap-2 text-xs font-bold text-mute">
-              <input name="group_pick" type="number" min={1} max={20} defaultValue={groupPick} aria-label="1인당 신청 그룹 수" className="w-20 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink outline-none focus:border-planet-ink" />
-              그룹까지
-            </span>
-          </Row>
-        ) : <input type="hidden" name="group_pick" value={groupPick} />}
-      </Card>
-
-      <Card no={3} title="운영 방식">
+          {oneOnOne && (
+            <Row label="1:1 신청하면">
+              <Seg label="확정 방식" value={instant ? "now" : "check"} options={[["check", "멘토가 확인 후 확정"], ["now", "바로 확정"]] as const} onPick={(v) => { setInstant(v === "now"); touch(); }} />
+            </Row>
+          )}
+          {mode ? (
+            <Row label="1인당 신청">
+              <span className="flex items-center gap-2 text-xs font-bold text-mute">
+                <input name="group_pick" type="number" min={1} max={20} defaultValue={groupPick} aria-label="1인당 신청 그룹 수" className="w-20 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink outline-none focus:border-planet-ink" />
+                그룹까지
+              </span>
+            </Row>
+          ) : <input type="hidden" name="group_pick" value={groupPick} />}
+        </div>
         <div className="grid items-start gap-3 @3xl:grid-cols-2">
           <div className={`min-w-0 rounded-2xl border p-3 ${oneOnOne ? "border-planet-ink/30 bg-sky-0/60" : "border-ink/10"}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
