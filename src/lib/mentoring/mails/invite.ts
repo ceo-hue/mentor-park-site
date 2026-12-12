@@ -148,10 +148,8 @@ export type FilesMailArgs = {
   materialsUrl?: string;
 };
 
-export const filesMailDefaults = (projectName: string, withFiles = true) =>
-  withFiles
-    ? { subject: `[온에어플래닛 멘토링] ${projectName} 자료 안내`, message: `${projectName} 진행에 참고하실 자료를 보내 드립니다.\n아래 다운로드 버튼을 눌러 받아 주세요.` }
-    : { subject: `[온에어플래닛 멘토링] ${projectName} 안내`, message: `${projectName} 멘토링 안내드립니다.` };
+export { filesMailDefaults } from "../filesMailText";
+import { filesMailDefaults } from "../filesMailText";
 
 export function buildFilesMail(args: FilesMailArgs) {
   const m = mentorOf(args);

@@ -1,7 +1,7 @@
 "use client";
 
 import { EnvelopeIcon } from "./MailToggle";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useState, useTransition, type ReactNode } from "react";
 import { previewInvite, sendInvites, type InviteState } from "../invite-actions";
 import { ScheduleFields, ScheduleToggle, sendButtonLabel, scheduleLabel } from "./SendTiming";
 import { ROUND_BODY_MAX, ROUND_SUBJECT_MAX, roundNotice } from "@/lib/mentoring/roundNotice";
@@ -184,10 +184,10 @@ export function InvitePanel({
             <input value={text.subject} maxLength={ROUND_SUBJECT_MAX} onChange={(e) => { setText((t) => ({ ...t, subject: e.target.value })); setShowPreview(false); }} className="mt-1 w-full rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-sm font-normal text-ink" />
           </label>
           <label className="mt-2 block text-xs font-bold text-mute">
-            본문 <span className="font-semibold">(&lsquo;○○ 대표님, 안녕하세요.&rsquo; 다음에 들어갑니다. 빈 줄로 문단을 나눕니다)</span>
+            본문 <span className="font-semibold">· &lsquo;○○ 대표님, 안녕하세요.&rsquo; 다음에 이어집니다</span>
             <textarea value={text.body} rows={6} maxLength={ROUND_BODY_MAX} onChange={(e) => { setText((t) => ({ ...t, body: e.target.value })); setShowPreview(false); }} className="mt-1 w-full rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-sm font-normal leading-relaxed text-ink" />
           </label>
-          <p className="mt-1 text-[11px] text-mute">본문 아래에는 {round}회차 일정 카드, 신청 링크·QR·비밀번호, 신청 방법이 그대로 붙습니다. 비우면 기본 문구로 나갑니다.</p>
+          <p className="mt-1 text-[11px] text-mute">본문 아래에 {round}회차 일정, 신청 링크·QR·비밀번호가 붙습니다.</p>
         </div>
       )}
 
@@ -327,7 +327,7 @@ export function InvitePanel({
 }
 
 /** 자료함에서 함께 보낼 자료 고르기 (멘토 콘텐츠 먼저). 메일에 다운로드 버튼으로 들어간다 */
-export function DocChoice({ mentor, documents, ids, onChange, startOpen = false, title = "함께 보낼 자료", gmailNote = true }: { mentor: string; documents: MentorDocument[] | null; ids: string[]; onChange: (ids: string[]) => void; startOpen?: boolean; title?: string; gmailNote?: boolean }) {
+export function DocChoice({ mentor, documents, ids, onChange, startOpen = false, title = "자료 선택", gmailNote = true, extra }: { mentor: string; documents: MentorDocument[] | null; ids: string[]; onChange: (ids: string[]) => void; startOpen?: boolean; title?: string; gmailNote?: boolean; /** 제목 옆에 두는 것 (예: 공유한 자료 링크 넣기) */ extra?: ReactNode }) {
   const [open, setOpen] = useState(startOpen);
   if (documents === null) return null;
   const settings = `/mentoring/admin?mentor=${mentor}&tab=settings&sub=meeting`;
@@ -337,13 +337,14 @@ export function DocChoice({ mentor, documents, ids, onChange, startOpen = false,
   return (
     <div className="mt-3 rounded-xl border border-ink/10 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-black">
-          {title} <span className="font-semibold text-mute">· 자료함에서 고르기 ({ids.length}/{MAX_INVITE_DOCUMENTS})</span>
-        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <p className="text-xs font-black">{title}</p>
+          {extra}
+        </div>
         <span className="flex gap-3 text-xs font-bold">
           {documents.length > 0 && (
             <button type="button" onClick={() => setOpen((x) => !x)} className="text-planet-ink">
-              {open ? "접기" : ids.length ? "바꾸기" : "고르기"}
+              {open ? "접기" : `자료 선택 (${ids.length}/${MAX_INVITE_DOCUMENTS})`}
             </button>
           )}
           <a href={settings} className="text-mute hover:text-ink">자료함 관리 →</a>
@@ -355,7 +356,7 @@ export function DocChoice({ mentor, documents, ids, onChange, startOpen = false,
         chosen.length ? (
           <p className="mt-1.5 text-xs text-ink">{chosen.map((d) => `📎 ${d.name}`).join("  ")}</p>
         ) : (
-          <p className="mt-1.5 text-xs text-mute">고르지 않으면 자료 없이 보냅니다.</p>
+          <p className="mt-1.5 text-xs text-mute">자료 없음</p>
         )
       ) : (
         <div className="mt-2 space-y-2">

@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition, type ReactNode } from "react";
 import { previewProjectFiles, sendProjectFiles, type InviteState } from "../invite-actions";
 import { ScheduleFields, ScheduleToggle, sendButtonLabel, scheduleLabel } from "./SendTiming";
 import { DocChoice } from "./InvitePanel";
+import { filesMailDefaults } from "@/lib/mentoring/filesMailText";
 import type { MentorDocument } from "@/lib/mentoring/documents";
 
 const pill = "rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink disabled:opacity-50";
@@ -25,8 +26,12 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
   const [ownPicked, setPicked] = useState<number[]>(() => people.flatMap((p, i) => (!initialEmails || initialEmails.includes(p.email.trim().toLowerCase()) ? [i] : [])));
   const picked = emails ? people.flatMap((p, i) => (emails.includes(p.email.trim().toLowerCase()) ? [i] : [])) : ownPicked;
   const [docIds, setDocIds] = useState<string[]>([]);
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
+  // 제목·본문 칸에 기본 문구를 채워 둔다. 직접 고치기 전에는 자료를 고르면 '자료 안내' 문구로 바뀐다
+  const [subjectEdit, setSubject] = useState<string | null>(null);
+  const [messageEdit, setMessage] = useState<string | null>(null);
+  const defaults = filesMailDefaults(projectName, docIds.length > 0);
+  const subject = subjectEdit ?? defaults.subject;
+  const message = messageEdit ?? defaults.message;
   const [sendAt, setSendAt] = useState("");
   const [state, action, pending] = useActionState<InviteState, FormData>(sendProjectFiles, {});
   const [preview, previewAction, previewing] = useActionState<{ html?: string; subject?: string; error?: string }, FormData>(previewProjectFiles, {});
@@ -95,34 +100,40 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
 
       <div className={`${emails ? "" : "mt-3 "}rounded-xl border border-ink/10 bg-sky-0 p-3`}>
         <label className="block text-xs font-bold text-mute">
-          메일 제목 <span className="font-semibold">(비우면 &lsquo;[온에어플래닛 멘토링] {projectName} {docIds.length ? "자료 안내" : "안내"}&rsquo;)</span>
+          메일 제목
           <input value={subject} maxLength={150} onChange={(e) => changed(setSubject)(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-sm font-normal text-ink" />
         </label>
-        <label className="mt-2 block text-xs font-bold text-mute">
-          본문 <span className="font-semibold">(&lsquo;○○ 대표님, 안녕하세요.&rsquo; 다음에 들어갑니다. 비우면 기본 문구)</span>
-          <textarea value={message} rows={4} maxLength={2000} onChange={(e) => changed(setMessage)(e.target.value)} placeholder={docIds.length ? `${projectName} 진행에 참고하실 자료를 보내 드립니다.` : `${projectName} 멘토링 안내드립니다.`} className="mt-1 w-full rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-sm font-normal leading-relaxed text-ink" />
-        </label>
-      </div>
-
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-bold">
-        {active && (
-          <label className="flex cursor-pointer items-center gap-1.5">
-            <input type="checkbox" checked={withSchedule} onChange={(e) => changed(setWithSchedule)(e.target.checked)} className="size-4 accent-planet-ink" />
-            멘토링 일정 링크 넣기
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <label htmlFor={`${projectId}-files-body`} className="text-xs font-bold text-mute">
+            본문 <span className="font-semibold">· &lsquo;○○ 대표님, 안녕하세요.&rsquo; 다음에 이어집니다</span>
           </label>
-        )}
-        <label className="flex cursor-pointer items-center gap-1.5">
-          <input type="checkbox" checked={withShare} onChange={(e) => changed(setWithShare)(e.target.checked)} className="size-4 accent-planet-ink" />
-          {sharedCount === undefined
-            ? <>공유한 자료 링크 넣기 <span className="font-semibold text-mute">(자료를 공유한 사람만)</span></>
-            : <>공유한 자료 링크 넣기 <span className="font-semibold text-mute">{sharedCount > 0 ? `(${sharedCount}개)` : "(아래에서 자료를 공유하면 들어갑니다)"}</span></>}
-        </label>
+          {active && (
+            <label className="flex cursor-pointer items-center gap-1.5 text-xs font-bold">
+              <input type="checkbox" checked={withSchedule} onChange={(e) => changed(setWithSchedule)(e.target.checked)} className="size-4 accent-planet-ink" />
+              멘토링 일정 링크 넣기
+            </label>
+          )}
+        </div>
+        <textarea id={`${projectId}-files-body`} value={message} rows={4} maxLength={2000} onChange={(e) => changed(setMessage)(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-sm font-normal leading-relaxed text-ink" />
       </div>
 
       {/* 자료는 맨 아래: 이 참가자 자료 → 자료함 자료 */}
       <div className="mt-4 border-t border-ink/10">
         {ownFiles}
-        <DocChoice mentor={mentor} documents={documents} ids={docIds} onChange={changed(setDocIds)} title={ownFiles ? "자료함 자료도 함께 보내기 (선택)" : "함께 보낼 자료 (선택)"} gmailNote={false} />
+        <DocChoice
+          mentor={mentor}
+          documents={documents}
+          ids={docIds}
+          onChange={changed(setDocIds)}
+          gmailNote={false}
+          extra={
+            <label className="flex cursor-pointer items-center gap-1.5 text-xs font-bold">
+              <input type="checkbox" checked={withShare} onChange={(e) => changed(setWithShare)(e.target.checked)} className="size-4 accent-planet-ink" />
+              공유한 자료 링크 넣기
+              <span className="font-semibold text-mute">{sharedCount === undefined ? "(자료를 공유한 사람만)" : sharedCount > 0 ? `(${sharedCount}개)` : "(위에서 자료를 공유하면 들어갑니다)"}</span>
+            </label>
+          }
+        />
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2">
