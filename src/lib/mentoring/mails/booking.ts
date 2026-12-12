@@ -60,13 +60,19 @@ function dayWord(date: string) {
 
 /** 멘토링 전날 알림 → 멘티에게 (일정 카드 + 신청 상태 링크) */
 export function mailReminder(b: Booking, url: string, project?: ProjectText): Promise<string | false> {
+  const mail = buildReminder(b, url, project);
+  return send(b.email, mail.subject, mail.html, [], mail.replyTo).then(sentSubject(mail.subject));
+}
+
+/** 전날 알림 메일을 만든다 (보내기·예약메일 미리보기가 함께 쓴다) */
+export function buildReminder(b: Booking, url: string, project?: ProjectText) {
   const m = mentorOf(b);
   const day = dayWord(b.date);
   const subject = brandSubject(`${day} ${bookingTimeLabel(b)} ${project?.name || "멘토링"}${b.session_no ? ` ${b.session_no}회차` : ""} 안내`);
   const body = `${lead(`${b.name} 대표님, 안녕하세요.`, `${day} ${m.name} 멘토와의 멘토링이 있습니다. 아래 일정과 ${b.meeting_mode === "remote" ? "접속 링크" : "장소"}를 확인해 주세요.`)}
     ${bookingCard(b)}${noteBox(b.mentor_note)}${button(url, "신청 상태 확인하기")}
     ${hint("일정이 어려워졌다면 이 메일에 회신해 주세요.")}`;
-  return send(b.email, subject, wrap(b, body, { title: `${day} 멘토링이 있습니다`, sub: `${m.name} 멘토 · ${dateLabel(b.date)} ${bookingTimeLabel(b)}` }), [], m.email).then(sentSubject(subject));
+  return { subject, html: wrap(b, body, { title: `${day} 멘토링이 있습니다`, sub: `${m.name} 멘토 · ${dateLabel(b.date)} ${bookingTimeLabel(b)}` }), replyTo: m.email };
 }
 
 type GroupInfo = { name: string; when: string; mode?: "in_person" | "remote"; place?: string; note?: string; mentors: string[] };
@@ -86,13 +92,19 @@ function groupCard(g: GroupInfo, gap = 0) {
 
 /** 그룹 멘토링 전날 알림 → 신청자에게 */
 export function mailGroupReminder(args: { mentor: string; to: string; name: string; projectName: string; date: string; group: GroupInfo }): Promise<string | false> {
+  const mail = buildGroupReminder(args);
+  return send(args.to, mail.subject, mail.html, [], mail.replyTo).then(sentSubject(mail.subject));
+}
+
+/** 그룹 멘토링 전날 알림 메일을 만든다 (보내기·예약메일 미리보기가 함께 쓴다) */
+export function buildGroupReminder(args: { mentor: string; to: string; name: string; projectName: string; date: string; group: GroupInfo }) {
   const g = args.group;
   const day = dayWord(args.date);
   const subject = brandSubject(`${day} ${args.projectName} ${g.name} 그룹 멘토링 안내`);
   const body = `${lead(`${args.name} 대표님, 안녕하세요.`, `${day} ${args.projectName} 그룹 멘토링이 있습니다. 아래 일정에 맞춰 참석해 주세요.`)}
     ${sectionLabel("참석할 그룹")}${groupCard(g)}
     ${hint("참석이 어려워졌다면 이 메일에 회신해 주세요.")}`;
-  return send(args.to, subject, wrap(args, body, { title: `${day} 그룹 멘토링이 있습니다`, sub: args.projectName }), [], mentorOf(args).email).then(sentSubject(subject));
+  return { subject, html: wrap(args, body, { title: `${day} 그룹 멘토링이 있습니다`, sub: args.projectName }), replyTo: mentorOf(args).email };
 }
 
 /** 그룹 내용 변경 → 그 그룹 신청자에게. 무엇이 바뀌었는지 그대로 말한다 ("장소가 바뀌었습니다").

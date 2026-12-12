@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { findMentor, mentors } from "@/content/mentors";
-import { groupWhen, managerCall, teamKey, todayKST, type MailLogEntry } from "./config";
-import { mailEnabled, mailGroupReminder, mailReminder, mailReport, sendMail } from "./mail";
+import { groupWhen, managerCall, teamKey, todayKST, type Booking, type GroupSignup, type MailLogEntry, type Project } from "./config";
+import { buildGroupReminder, buildReminder, mailEnabled, mailGroupReminder, mailReminder, mailReport, sendMail } from "./mail";
 import { addDate, isPromo, kstAt, MAX_TRIES, nightKST, type QueuedMail } from "./mailQueue";
 import { buildReport, reportFiles, reportPath } from "./report";
 import { followUpPatch, sameContact } from "./contacts";
@@ -105,6 +105,57 @@ async function deliver(store: AnyStore, q: QueuedMail, site: string): Promise<"s
   return "retry";
 }
 
+type ReminderPlan =
+  | { cancel: string }
+  | { kind: "booking"; booking: Booking; url: string; project: Project | null; sms: boolean }
+  | { kind: "group"; args: Parameters<typeof mailGroupReminder>[0]; signup: GroupSignup; sms: boolean };
+
+/** 전날 알림: 지금 상태로 보낼 수 있는지 보고 메일 재료를 모은다 (보내기와 미리보기가 같이 쓴다) */
+async function planReminder(store: AnyStore, q: QueuedMail, job: Extract<QueuedMail["job"], { t: "reminder-booking" | "reminder-group" }>, site: string): Promise<ReminderPlan> {
+  // 설정을 못 읽으면 보내지 않고 다시 해 본다 (알림을 꺼 둔 멘토에게 보내면 안 되므로)
+  const settings = await store.getMailSettings(q.mentor);
+  if (!settings.reminder) return { cancel: "전날 알림을 꺼 두어 보내지 않았습니다." };
+  if (job.t === "reminder-booking") {
+    const b = (await store.listBookings(q.mentor)).find((x) => x.id === job.id);
+    if (!b || b.status !== "confirmed") return { cancel: "예약이 취소되어 보내지 않았습니다." };
+    if (b.date !== job.date || b.hour !== job.hour) return { cancel: "일정이 바뀌어 보내지 않았습니다. 바뀐 일정으로 새 알림이 나갑니다." };
+    const project = b.project ? await store.getProject(b.project) : null;
+    return { kind: "booking", booking: b, url: `${site}/mentoring/request/${b.token}`, project, sms: settings.sms };
+  }
+  const [project, signups] = await Promise.all([store.getProject(job.project), store.listGroupSignups(q.mentor)]);
+  const s = signups.find((x) => x.id === job.signup);
+  const g = project?.groups?.find((x) => x.id === (s?.group_id ?? job.group));
+  if (!project || !s || s.status !== "confirmed" || !g || s.group_id !== job.group) return { cancel: "그룹 신청이 취소되거나 바뀌어 보내지 않았습니다." };
+  if (g.date !== job.date || (g.start ?? "") !== job.start) return { cancel: "그룹 일정이 바뀌어 보내지 않았습니다. 바뀐 일정으로 새 알림이 나갑니다." };
+  const crew = new Map((project.crew ?? []).map((c) => [c.id, c]));
+  const args = {
+    mentor: project.mentor,
+    to: s.email,
+    name: s.name,
+    projectName: project.name,
+    date: g.date,
+    group: {
+      name: g.name,
+      when: groupWhen(g),
+      mode: g.mode,
+      place: g.place,
+      note: g.note,
+      mentors: g.mentors.map((id) => crew.get(id)).filter(Boolean).map((c) => `${c!.name}${c!.org ? ` (${c!.org})` : ""}`),
+    },
+  };
+  return { kind: "group", args, signup: s, sms: settings.sms };
+}
+
+/** 예약메일 미리보기: 보내는 순간에 만들 메일을 지금 상태로 만들어 본다 (보내지 않는다) */
+export async function previewJob(store: AnyStore, q: QueuedMail, site: string): Promise<{ html?: string; note?: string }> {
+  const job = q.job;
+  if (!job || job.t === "report") return { note: "진행 현황 보고는 보내는 순간의 최신 현황으로 만들어 보냅니다." };
+  const plan = await planReminder(store, q, job, site);
+  if ("cancel" in plan) return { note: `지금 상태라면 ${plan.cancel.replace("보내지 않았습니다", "보내지 않습니다")}` };
+  const mail = plan.kind === "booking" ? buildReminder(plan.booking, plan.url, plan.project ?? undefined) : buildGroupReminder(plan.args);
+  return { html: mail.html };
+}
+
 /** 보낼 메일을 만들어 보낸다. 보내면 안 되는 사정이 생겼으면 cancel */
 async function compose(store: AnyStore, q: QueuedMail, site: string): Promise<Outcome> {
   // 확정 예약에 딸린 메일: 그사이 예약이 취소됐으면 보내지 않는다
@@ -118,53 +169,26 @@ async function compose(store: AnyStore, q: QueuedMail, site: string): Promise<Ou
     const ok = await sendMail(q.to_email, q.subject, q.html, q.attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content, "base64"), cid: a.cid })), q.reply_to || undefined);
     return { subject: ok ? q.subject : false };
   }
-  // 설정을 못 읽으면 보내지 않고 다시 해 본다 (알림을 꺼 둔 멘토에게 보내면 안 되므로)
-  if (job.t === "reminder-booking") {
-    const settings = await store.getMailSettings(q.mentor);
-    if (!settings.reminder) return { cancel: "전날 알림을 꺼 두어 보내지 않았습니다." };
-    const b = (await store.listBookings(q.mentor)).find((x) => x.id === job.id);
-    if (!b || b.status !== "confirmed") return { cancel: "예약이 취소되어 보내지 않았습니다." };
-    if (b.date !== job.date || b.hour !== job.hour) return { cancel: "일정이 바뀌어 보내지 않았습니다. 바뀐 일정으로 새 알림이 나갑니다." };
-    const project = b.project ? await store.getProject(b.project) : null;
-    const url = `${site}/mentoring/request/${b.token}`;
-    const subject = await mailReminder(b, url, project);
-    if (subject) {
-      // 메일이 나간 뒤에만 문자도 (메일을 다시 시도할 때 문자가 겹치지 않게)
-      const sms = settings.sms && (await sendText(b.phone, reminderText(b, url)));
-      const entry: MailLogEntry = { at: new Date().toISOString(), kind: "reminder", subject, ...(sms ? { sms } : {}) };
-      await store.updateBooking(b.id, { mail_log: [...(b.mail_log ?? []), entry] }).catch((e) => console.error(e));
+  if (job.t === "reminder-booking" || job.t === "reminder-group") {
+    const plan = await planReminder(store, q, job, site);
+    if ("cancel" in plan) return plan;
+    if (plan.kind === "booking") {
+      const b = plan.booking;
+      const subject = await mailReminder(b, plan.url, plan.project ?? undefined);
+      if (subject) {
+        // 메일이 나간 뒤에만 문자도 (메일을 다시 시도할 때 문자가 겹치지 않게)
+        const sms = plan.sms && (await sendText(b.phone, reminderText(b, plan.url)));
+        const entry: MailLogEntry = { at: new Date().toISOString(), kind: "reminder", subject, ...(sms ? { sms } : {}) };
+        await store.updateBooking(b.id, { mail_log: [...(b.mail_log ?? []), entry] }).catch((e) => console.error(e));
+      }
+      return { subject };
     }
-    return { subject };
-  }
-  if (job.t === "reminder-group") {
-    const settings = await store.getMailSettings(q.mentor);
-    if (!settings.reminder) return { cancel: "전날 알림을 꺼 두어 보내지 않았습니다." };
-    const [project, signups] = await Promise.all([store.getProject(job.project), store.listGroupSignups(q.mentor)]);
-    const s = signups.find((x) => x.id === job.signup);
-    const g = project?.groups?.find((x) => x.id === (s?.group_id ?? job.group));
-    if (!project || !s || s.status !== "confirmed" || !g || s.group_id !== job.group) return { cancel: "그룹 신청이 취소되거나 바뀌어 보내지 않았습니다." };
-    if (g.date !== job.date || (g.start ?? "") !== job.start) return { cancel: "그룹 일정이 바뀌어 보내지 않았습니다. 바뀐 일정으로 새 알림이 나갑니다." };
-    const crew = new Map((project.crew ?? []).map((c) => [c.id, c]));
-    const args = {
-      mentor: project.mentor,
-      to: s.email,
-      name: s.name,
-      projectName: project.name,
-      date: g.date,
-      group: {
-        name: g.name,
-        when: groupWhen(g),
-        mode: g.mode,
-        place: g.place,
-        note: g.note,
-        mentors: g.mentors.map((id) => crew.get(id)).filter(Boolean).map((c) => `${c!.name}${c!.org ? ` (${c!.org})` : ""}`),
-      },
-    };
-    const subject = await mailGroupReminder(args);
+    const s = plan.signup;
+    const subject = await mailGroupReminder(plan.args);
     if (subject) {
-      const sms = settings.sms && (await sendText(s.phone, groupReminderText(args)));
+      const sms = plan.sms && (await sendText(s.phone, groupReminderText(plan.args)));
       const entry: MailLogEntry = { at: new Date().toISOString(), kind: "reminder", subject, ...(sms ? { sms } : {}) };
-      await store.updateGroupSignup(s.id, { mail_log: [...(s.mail_log ?? []), entry] }, project.mentor).catch((e) => console.error(e));
+      await store.updateGroupSignup(s.id, { mail_log: [...(s.mail_log ?? []), entry] }, plan.args.mentor).catch((e) => console.error(e));
     }
     return { subject };
   }

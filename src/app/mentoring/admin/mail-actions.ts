@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { findMentor } from "@/content/mentors";
 import { canManageMentor } from "@/lib/mentoring/auth";
 import { addDate, isPromo, kstAt, NIGHT_PROMO_ERROR, nightKST, parseSendAt, whenLabel } from "@/lib/mentoring/mailQueue";
-import { deliverNow, makeReminders } from "@/lib/mentoring/mailWorker";
+import { deliverNow, makeReminders, previewJob } from "@/lib/mentoring/mailWorker";
 import { getStore } from "@/lib/mentoring/store";
 import { deliverText, mobileNumber } from "@/lib/mentoring/sms";
 
@@ -92,7 +92,17 @@ export async function previewQueuedMail(mentor: string, id: string): Promise<{ h
     return TRY_AGAIN;
   }
   if (!q) return { error: "메일을 찾지 못했습니다." };
-  if (q.job) return { note: q.job.t === "report" ? "진행 현황 보고는 보내는 순간의 최신 현황으로 만들어 보냅니다." : "전날 알림은 보내는 순간의 일정·장소·접속 링크로 만들어 보냅니다. 그사이 예약이 취소되거나 바뀌면 보내지 않습니다." };
+  // 전날 알림은 보낼 때 만드는 메일이라, 지금 일정으로 만들어 보여 준다
+  if (q.job) {
+    const store = getStore();
+    if (!store) return TRY_AGAIN;
+    try {
+      return await previewJob(store, q, await siteUrl());
+    } catch (e) {
+      console.error("[mentoring mail queue preview]", e);
+      return TRY_AGAIN;
+    }
+  }
   // 첨부 이미지(QR)는 미리보기에서 바로 보이게
   let html = q.html;
   for (const a of q.attachments) if (a.cid) html = html.replaceAll(`cid:${a.cid}`, `data:image/png;base64,${a.content}`);

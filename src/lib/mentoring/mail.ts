@@ -5,7 +5,7 @@
 export { mailEnabled, mailSender, scheduleMails, maybeSchedule, withEffects, send } from "./mails/send";
 export type { MailAttachment, MailHold } from "./mails/send";
 export { mailParticipant, mailReport } from "./mails/notice";
-export { mailNewRequest, mailReceived, mailDecision, mailExtra, mailReminder, mailGroupReminder, mailGroupJoined, mailGroupChanged, mailNewProposal, mailProposalReceived, mailProposalDeclined } from "./mails/booking";
+export { mailNewRequest, mailReceived, mailDecision, mailExtra, mailReminder, mailGroupReminder, buildReminder, buildGroupReminder, mailGroupJoined, mailGroupChanged, mailNewProposal, mailProposalReceived, mailProposalDeclined } from "./mails/booking";
 export { buildInvite, mailInvite, previewMail, buildFilesMail, mailFiles, filesMailDefaults } from "./mails/invite";
 export type { InviteArgs } from "./mails/invite";
 export { mailNewInquiry, mailInquiryReceived } from "./mails/inquiry";
