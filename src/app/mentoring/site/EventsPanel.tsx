@@ -126,7 +126,7 @@ function EventCard({ row, settingsReady, trafficReady }: { row: EventRow; settin
 
         <EventSettings row={row} settingsReady={settingsReady} />
       </div>
-      <EventSurvey slug={row.slug} eventName={row.name} survey={row.survey} settingsReady={settingsReady} />
+      <EventSurvey row={row} settingsReady={settingsReady} />
     </article>
   );
 }
@@ -164,13 +164,14 @@ function People({ label, people }: { label: string; people: EventPerson[] }) {
 function EventSettings({ row, settingsReady }: { row: EventRow; settingsReady: boolean }) {
   const [open, setOpen] = useState(!row.hidden);
   const [date, setDate] = useState(row.featuredUntil);
+  const [mode, setMode] = useState(row.surveyMode);
   const [result, setResult] = useState<SiteActionResult | null>(null);
   const [pending, startTransition] = useTransition();
   const dateId = useId();
   const helpId = useId();
   const warnId = useId();
 
-  const changed = open !== !row.hidden || date !== row.featuredUntil;
+  const changed = open !== !row.hidden || date !== row.featuredUntil || mode !== row.surveyMode;
   const canSave = settingsReady && !pending && changed && Boolean(date);
 
   function save(e: FormEvent<HTMLFormElement>) {
@@ -181,7 +182,7 @@ function EventSettings({ row, settingsReady }: { row: EventRow; settingsReady: b
     setResult(null);
     startTransition(async () => {
       try {
-        setResult(await setEventSettings(row.slug, { hidden, featuredUntil }));
+        setResult(await setEventSettings(row.slug, { hidden, featuredUntil, surveyMode: mode }));
       } catch {
         setResult({ error: "저장하지 못했습니다. 잠시 뒤 다시 해 주세요." });
       }
@@ -261,6 +262,44 @@ function EventSettings({ row, settingsReady }: { row: EventRow; settingsReady: b
           </p>
           {!date && <p className={`mt-1 ${T.caption} text-[#b33d3d]`}>안내 마지막 날을 골라 주세요.</p>}
         </div>
+
+        <fieldset className="mt-4 min-w-0">
+          <legend className="text-[13px] font-bold leading-relaxed">설문 방식</legend>
+          <div className="mt-1 grid gap-1.5">
+            {(
+              [
+                ["site", "사이트 설문", "행사 페이지에서 바로 답하고, 결과가 아래에 바로 쌓입니다"],
+                ["link", "구글 · 네이버 폼", row.surveyLink ? "코드에 적힌 설문 링크로 보냅니다. 결과는 파일로 올려 봅니다" : "이 행사에는 설문 링크가 없습니다"],
+              ] as const
+            ).map(([value, label, help]) => (
+              <label
+                key={value}
+                className={`flex min-h-10 cursor-pointer items-start gap-2.5 rounded-xl border bg-white px-3 py-2 has-[:checked]:border-planet-ink has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 ${mode === value ? "border-planet-ink" : "border-ink/15"}`}
+              >
+                <input
+                  type="radio"
+                  name={`survey-mode-${row.slug}`}
+                  value={value}
+                  aria-label={label}
+                  checked={mode === value}
+                  disabled={value === "link" && !row.surveyLink}
+                  onChange={() => {
+                    setMode(value);
+                    setResult(null);
+                  }}
+                  className="mt-1 size-4 shrink-0 accent-[var(--color-planet-ink)]"
+                />
+                <span className="min-w-0">
+                  <span className={`block ${T.strong}`}>
+                    {label}
+                    {value === row.surveyModeDefault && <span className={`ml-1 ${T.caption} font-normal text-mute`}>(기본)</span>}
+                  </span>
+                  <span className={`block ${T.caption} text-mute`}>{help}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
       </fieldset>
 
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">

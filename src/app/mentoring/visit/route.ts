@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { visitorWho } from "@/lib/mentoring/auth";
 import { companySession } from "@/lib/mentoring/company-access";
 import { getStore, missingTable } from "@/lib/mentoring/store";
+import { clientIp, rateLimiter, validVisitor, VISITOR_COOKIE } from "@/lib/site/rate-limit";
 import { cleanPath, deviceOf, isBot, refHost, VISIT_LIMITS } from "@/lib/site/visits";
 
 /**
@@ -13,7 +14,7 @@ import { cleanPath, deviceOf, isBot, refHost, VISIT_LIMITS } from "@/lib/site/vi
  */
 export const dynamic = "force-dynamic";
 
-const VID = "op_vid";
+const VID = VISITOR_COOKIE;
 const done = () => new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
 
 /**
@@ -22,28 +23,14 @@ const done = () => new Response(null, { status: 204, headers: { "Cache-Control":
  * - 같은 주소(IP)는 600번: 행사장 와이파이처럼 여러 사람이 한 주소를 같이 써도 걸리지 않을 만큼 넉넉하게
  * 주소(IP)는 이 메모리에서만 잠깐 쓰고 어디에도 남기지 않는다.
  */
-const WINDOW_MS = 60_000;
 const MAX_PER_VISITOR = 30;
 const MAX_PER_IP = 600;
-const recent = new Map<string, { at: number; count: number }>();
-function over(key: string, max: number, now: number) {
-  const hit = recent.get(key);
-  if (!hit || now - hit.at > WINDOW_MS) {
-    recent.set(key, { at: now, count: 1 });
-    return false;
-  }
-  hit.count++;
-  return hit.count > max;
-}
+const over = rateLimiter(60_000);
 function tooMany(request: Request, visitor: string | null) {
-  const ip = (request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip") ?? "").split(",")[0].trim() || "unknown";
-  const now = Date.now();
-  if (recent.size > 20_000) for (const [k, v] of recent) if (now - v.at > WINDOW_MS) recent.delete(k);
-  const byIp = over(`ip:${ip}`, MAX_PER_IP, now);
-  const byVisitor = visitor ? over(`v:${visitor}`, MAX_PER_VISITOR, now) : false;
+  const byIp = over(`ip:${clientIp(request.headers)}`, MAX_PER_IP);
+  const byVisitor = visitor ? over(`v:${visitor}`, MAX_PER_VISITOR) : false;
   return byIp || byVisitor;
 }
-const validVisitor = (v: string | undefined) => (v && /^[A-Za-z0-9_-]{16,40}$/.test(v) ? v : null);
 
 export async function POST(request: Request) {
   const ua = request.headers.get("user-agent");

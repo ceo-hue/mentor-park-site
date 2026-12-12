@@ -5,9 +5,62 @@ import { T, Tag } from "@/app/mentoring/ui";
 import { readSurveyBytes, summarizeSurvey, type SurveyQuestion, type SurveySummary } from "@/lib/site/survey";
 import { saveEventSurvey, type SiteActionResult } from "./actions";
 import { kstDot, num } from "./format";
+import type { EventRow } from "./types";
 
 /**
- * 행사 카드 아래 '설문 응답'.
+ * 행사 카드 아래 '설문 응답': 사이트 설문 답(바로 쌓인다) + 구글 · 네이버 폼 응답 파일 요약.
+ */
+export function EventSurvey({ row, settingsReady }: { row: EventRow; settingsReady: boolean }) {
+  const headingId = useId();
+  const live = row.live;
+  return (
+    <section aria-labelledby={headingId} className="min-w-0 border-t border-ink/10 p-4 sm:p-5">
+      <h4 id={headingId} className="flex flex-wrap items-baseline gap-x-2">
+        <Tag>SURVEY</Tag>
+        <span className={T.heading}>설문 응답</span>
+        <span className={`${T.small} text-mute`}>행사 페이지 설문: {row.surveyMode === "site" ? "사이트 설문" : "구글 · 네이버 폼"}</span>
+      </h4>
+
+      <div className="mt-3 rounded-2xl border border-ink/10 p-3 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className={T.strong}>사이트 설문</span>
+            {live && <span className={`${T.small} text-mute`}>응답 {num(live.responses)}개{live.uploadedAt ? ` · 마지막 ${kstDot(live.uploadedAt)}` : ""}</span>}
+          </p>
+          {row.surveyMode === "site" && (
+            <a href={row.surveyPath} target="_blank" rel="noopener" className={`inline-flex min-h-10 items-center gap-1 rounded-full border border-ink/15 bg-white px-4 ${T.strong} text-ink hover:border-planet-ink hover:text-planet-ink`}>
+              설문 페이지 <span aria-hidden="true">↗</span>
+              <span className="sr-only">(새 창)</span>
+            </a>
+          )}
+        </div>
+        {row.surveyMode !== "site" && <p className={`${T.small} mt-1 text-mute`}>지금은 구글 · 네이버 폼을 쓰고 있어 사이트 설문은 닫혀 있습니다. 공개 설정의 &lsquo;설문 방식&rsquo;에서 바꿀 수 있습니다.</p>}
+        {!live ? (
+          <p className={`${T.small} mt-2 text-mute`}>설문 답을 둘 표를 만든 뒤에 쓸 수 있습니다.</p>
+        ) : live.responses === 0 ? (
+          <p className={`${T.small} mt-2 text-mute`}>아직 응답이 없습니다. 행사 페이지의 설문 버튼과 QR이 이 설문으로 이어집니다.</p>
+        ) : (
+          <SurveyResults summary={live} />
+        )}
+      </div>
+
+      <FileSurvey slug={row.slug} eventName={row.name} survey={row.survey} settingsReady={settingsReady} />
+    </section>
+  );
+}
+
+function SurveyResults({ summary }: { summary: SurveySummary }) {
+  return (
+    <ol className="mt-4 grid gap-3 lg:grid-cols-2">
+      {summary.questions.map((q, i) => (
+        <Question key={`${i}-${q.title}`} q={q} n={i + 1} />
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * 파일로 올린 응답.
  * 구글 폼 · 네이버 폼에서 내려받은 파일을 고르면 이 브라우저에서 읽어 요약을 보여 주고, 저장을 누르면 요약만 서버에 보낸다.
  * 이름 · 연락처 · 이메일 칸은 읽을 때 빼고, 주관식 답 안의 전화번호 · 이메일도 지운다.
  */
@@ -15,7 +68,7 @@ import { kstDot, num } from "./format";
 const MAX_FILE = 10 * 1024 * 1024;
 const pct = (n: number, of: number) => (of > 0 ? Math.round((n / of) * 100) : 0);
 
-export function EventSurvey({ slug, eventName, survey, settingsReady }: { slug: string; eventName: string; survey: SurveySummary | null; settingsReady: boolean }) {
+function FileSurvey({ slug, eventName, survey, settingsReady }: { slug: string; eventName: string; survey: SurveySummary | null; settingsReady: boolean }) {
   const [draft, setDraft] = useState<SurveySummary | null>(null);
   const [msg, setMsg] = useState<SiteActionResult | null>(null);
   const [reading, setReading] = useState(false);
@@ -63,17 +116,12 @@ export function EventSurvey({ slug, eventName, survey, settingsReady }: { slug: 
   const busy = pending || reading;
 
   return (
-    <section aria-labelledby={headingId} className="min-w-0 border-t border-ink/10 p-4 sm:p-5">
+    <section aria-labelledby={headingId} className="mt-3 min-w-0 rounded-2xl border border-ink/10 p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h4 id={headingId} className="flex flex-wrap items-baseline gap-x-2">
-          <Tag>SURVEY</Tag>
-          <span className={T.heading}>설문 응답</span>
-          {shown && (
-            <span className={`${T.small} text-mute`}>
-              응답 {num(shown.responses)}개 · 질문 {num(shown.questions.length)}개
-            </span>
-          )}
-        </h4>
+        <h5 id={headingId} className="flex flex-wrap items-baseline gap-x-2">
+          <span className={T.strong}>파일로 올린 응답</span>
+          <span className={`${T.small} text-mute`}>{shown ? `응답 ${num(shown.responses)}개 · 질문 ${num(shown.questions.length)}개` : "구글 · 네이버 폼"}</span>
+        </h5>
         <div className="flex flex-wrap gap-2">
           <input ref={inputRef} id={inputId} type="file" accept=".csv,.xlsx,.zip,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/zip" className="sr-only" onChange={pick} disabled={busy || !settingsReady} />
           {!draft && (
@@ -158,11 +206,7 @@ export function EventSurvey({ slug, eventName, survey, settingsReady }: { slug: 
               {survey.dropped.length > 0 && ` · 개인정보 칸 ${survey.dropped.length}개는 빼고 저장함`}
             </p>
           )}
-          <ol className="mt-4 grid gap-3 lg:grid-cols-2">
-            {shown.questions.map((q, i) => (
-              <Question key={`${i}-${q.title}`} q={q} n={i + 1} />
-            ))}
-          </ol>
+          <SurveyResults summary={shown} />
         </>
       )}
     </section>

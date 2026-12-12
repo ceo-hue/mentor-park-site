@@ -7,7 +7,7 @@ import { siteAdminAccess } from "@/lib/mentoring/auth";
 import { COMPANY_LIMITS, type CompanyProfile } from "@/lib/mentoring/company";
 import { teamKey } from "@/lib/mentoring/config";
 import { getStore, missingTable } from "@/lib/mentoring/store";
-import { companyWroteLast, isDate, surveyKey, type SiteOverrideData } from "@/lib/site/overrides";
+import { companyWroteLast, defaultSurveyMode, isDate, surveyKey, type SiteOverrideData, type SurveyMode } from "@/lib/site/overrides";
 import { sanitizeSurvey } from "@/lib/site/survey";
 import { siteSettings } from "@/lib/site/settings";
 
@@ -60,7 +60,7 @@ export async function setMentorHidden(slug: string, hidden: boolean): Promise<Si
  * 행사 공개 설정: hidden이면 행사 페이지를 닫고 안내에서 뺀다.
  * featuredUntil은 멘토 목록 위 안내 마지막 날 (null이면 코드에 적힌 날로)
  */
-export async function setEventSettings(slug: string, input: { hidden: boolean; featuredUntil: string | null }): Promise<SiteActionResult> {
+export async function setEventSettings(slug: string, input: { hidden: boolean; featuredUntil: string | null; surveyMode?: SurveyMode }): Promise<SiteActionResult> {
   const r = await ready();
   if ("denied" in r) return r.denied;
   const e = events.find((x) => x.slug === slug);
@@ -69,7 +69,9 @@ export async function setEventSettings(slug: string, input: { hidden: boolean; f
   const data: SiteOverrideData = {};
   if (input.hidden) data.hidden = true;
   if (input.featuredUntil && input.featuredUntil !== e.featuredUntil) data.featured_until = input.featuredUntil;
-  const empty = !data.hidden && !data.featured_until;
+  if (input.surveyMode === "link" && !(e.wrapUp?.survey && e.wrapUp.surveyQr)) return { error: "이 행사에는 구글 · 네이버 설문 링크가 없습니다." };
+  if ((input.surveyMode === "site" || input.surveyMode === "link") && input.surveyMode !== defaultSurveyMode(e)) data.survey_mode = input.surveyMode;
+  const empty = !data.hidden && !data.featured_until && !data.survey_mode;
   return saving(() => r.store.saveSiteOverride("event", e.slug, empty ? null : data), input.hidden ? "행사를 닫았습니다. 행사 페이지와 안내가 보이지 않습니다." : "행사 설정을 저장했습니다.");
 }
 

@@ -12,6 +12,7 @@ import type { ProfileData } from "../profileData";
 import type { CompanyProfile } from "../company";
 import type { SiteVisit } from "../../site/visits";
 import type { SiteOverride, SiteOverrideKind, SiteOverrideData } from "../../site/overrides";
+import type { FormAnswers, SurveyResponse } from "../../site/survey-form";
 
 /** 저장된 멘토 프로필: data 가 null 이면 코드 기본값, photo_at 이 있으면 올린 사진이 있다 */
 export type StoredProfile = { mentor: string; data: ProfileData | null; photo_at: string | null; updated_at: string };
@@ -154,6 +155,10 @@ export type Store = {
   listSiteOverrides(): Promise<SiteOverride[]>;
   /** 사이트 관리: 행사 설문 요약 (key "survey:<행사>") */
   listSurveys(): Promise<SiteOverride[]>;
+  /** 사이트 설문 답: 행사 · 브라우저마다 하나 (다시 보내면 고친다) (표가 아직 없으면 오류 → ifMissing) */
+  saveSurveyResponse(event: string, visitor: string, answers: FormAnswers): Promise<void>;
+  /** 사이트 설문 답 (누가 보냈는지는 돌려주지 않는다) */
+  listSurveyResponses(): Promise<SurveyResponse[]>;
   /** null이면 지운다 (코드에 적힌 기본값으로) */
   saveSiteOverride(kind: SiteOverrideKind, key: string, data: SiteOverrideData | null): Promise<void>;
   getProposalByToken(token: string): Promise<Proposal | null>;

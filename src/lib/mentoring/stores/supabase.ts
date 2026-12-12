@@ -281,6 +281,19 @@ export function supabaseStore(url: string, key: string): Store {
     async listSurveys() {
       return (await req(`/site_overrides?select=kind,key,data,updated_at&kind=eq.event&key=like.${encodeURIComponent("survey:*")}`)) ?? [];
     },
+    async saveSurveyResponse(event, visitor, answers) {
+      const now = new Date().toISOString();
+      await req(`/event_survey_responses?on_conflict=event,visitor`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ event, visitor, answers, updated_at: now }) });
+    },
+    async listSurveyResponses() {
+      const out = [];
+      for (let offset = 0; offset < 10000; offset += 1000) {
+        const rows = await req(`/event_survey_responses?select=event,answers,updated_at&order=updated_at.desc,visitor.asc&limit=1000&offset=${offset}`);
+        out.push(...(rows ?? []));
+        if (!rows || rows.length < 1000) break;
+      }
+      return out;
+    },
     async saveSiteOverride(kind, key, data) {
       if (data === null) {
         await req(`/site_overrides?kind=eq.${encodeURIComponent(kind)}&key=eq.${encodeURIComponent(key)}`, { method: "DELETE" });

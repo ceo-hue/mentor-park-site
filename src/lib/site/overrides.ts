@@ -9,7 +9,10 @@ import type { SurveySummary } from "./survey";
 import { events, type MentorEvent } from "@/content/events";
 
 export type SiteOverrideKind = "mentor" | "event" | "company";
-export type SiteOverrideData = { hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null; survey?: SurveySummary };
+export type SiteOverrideData = { hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null; survey?: SurveySummary; survey_mode?: SurveyMode };
+
+/** 행사 설문 방식: 사이트에서 직접 받기(site) 또는 코드에 적은 구글 · 네이버 폼 링크(link) */
+export type SurveyMode = "site" | "link";
 
 /** 행사 설문 요약은 행사 설정과 같은 표에 key "survey:<행사>"로 둔다 (공개 화면 설정을 읽을 때는 빼고 읽는다) */
 export const SURVEY_KEY = "survey:";
@@ -43,6 +46,15 @@ export const featuredUntilOf = (e: MentorEvent, s: SiteSettings) => {
   const v = s.events.get(e.slug)?.featured_until;
   return isDate(v) ? v : e.featuredUntil;
 };
+/** 바깥 설문 링크가 코드에 있으면 그것이 기본, 없으면 사이트 설문 */
+export const defaultSurveyMode = (e: MentorEvent): SurveyMode => (e.wrapUp?.survey && e.wrapUp.surveyQr ? "link" : "site");
+export const surveyModeOf = (e: MentorEvent, s: SiteSettings): SurveyMode => {
+  const v = s.events.get(e.slug)?.survey_mode;
+  if (v === "link" && e.wrapUp?.survey && e.wrapUp.surveyQr) return "link";
+  return v === "site" ? "site" : defaultSurveyMode(e);
+};
+export const siteSurveyPath = (slug: string) => `/events/${encodeURIComponent(slug)}/survey`;
+
 export const eventHidden = (slug: string, s: SiteSettings) => Boolean(s.events.get(slug)?.hidden);
 export const mentorHidden = (slug: string, s: SiteSettings) => Boolean(s.mentors.get(slug)?.hidden);
 

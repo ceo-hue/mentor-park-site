@@ -1,3 +1,4 @@
+import type { SurveyMode } from "@/lib/site/overrides";
 import type { SurveySummary } from "@/lib/site/survey";
 /**
  * 사이트 관리(/mentoring/site) 화면에 넘기는 값 (서버 data.ts가 만들고, 탭 화면들이 그린다).
@@ -127,6 +128,15 @@ export type EventRow = {
   views: Count;
   /** 올린 설문 응답 요약 (없으면 null) */
   survey: SurveySummary | null;
+  /** 지금 쓰는 설문 방식과 그 기본값 */
+  surveyMode: SurveyMode;
+  surveyModeDefault: SurveyMode;
+  /** 코드에 구글 · 네이버 폼 링크가 있는지 */
+  surveyLink: string | null;
+  /** 사이트 설문 주소 */
+  surveyPath: string;
+  /** 사이트 설문 답 요약 (답을 둘 표가 아직 없으면 null) */
+  live: SurveySummary | null;
 };
 export type EventsData = { rows: EventRow[]; today: string; settingsReady: boolean; trafficReady: boolean };
 

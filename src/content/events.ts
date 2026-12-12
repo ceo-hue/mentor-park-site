@@ -1,3 +1,4 @@
+import type { FormQuestion } from "@/lib/site/survey-form";
 /**
  * 행사 페이지(/events/[slug], 온에어플래닛 머리글 없이 포스터 디자인으로 보인다) 내용.
  * 연사·멘토는 멘토 목록(src/content/mentors.ts)의 slug로 불러와 멘토 카드를 그대로 보여 준다.
@@ -50,12 +51,15 @@ export type MentorEvent = {
   venue?: { name: string; room?: string; address: string; transit: string; checkin: string; parking?: string; parkingLink?: { href: string; label: string }; map?: string; mapLabel?: string; badge?: string };
   /** 멘토단 제목 옆 한 줄 */
   mentorsNote?: string;
+  /** 사이트 설문에 기본 질문 말고 더 물을 것 (사이트 관리 → 행사에서 '사이트 설문'을 고르면 쓰인다) */
+  surveyQuestions?: FormQuestion[];
   /** 마무리: 사업계획서 제출 메일 · 만족도 조사 */
   wrapUp?: {
     /** 사업계획서 제출 메일 (없으면 설문만 보인다) */
     email?: string;
-    survey: string;
-    surveyQr: string;
+    /** 구글 · 네이버 폼 같은 바깥 설문 주소와 그 QR (없으면 사이트 설문만 쓴다) */
+    survey?: string;
+    surveyQr?: string;
     minutes?: number;
     /** 내려받는 사업계획서 양식 (원본 공고 링크와 함께) */
     form?: { href: string; name: string; meta: string; note: string; source: string; sourceLabel: string };

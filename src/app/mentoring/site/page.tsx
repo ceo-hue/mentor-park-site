@@ -84,10 +84,11 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
 
   const tab: SiteTab = isSiteTab(sp.tab) ? sp.tab : "overview";
   const period: Period = PERIODS.find((p) => String(p) === sp.period) ?? 7;
-  const [base, profiles, surveys] = await Promise.all([
+  const [base, profiles, surveys, responses] = await Promise.all([
     loadBase(store, { groups: tab === "companies" || tab === "overview" }),
     tab === "mentors" ? store.listProfiles().catch(ifMissing(null)) : Promise.resolve(null),
     tab === "events" ? store.listSurveys().catch(ifMissing([])) : Promise.resolve([]),
+    tab === "events" ? store.listSurveyResponses().catch(ifMissing(null)) : Promise.resolve(null),
   ]);
   const who = access.self ? `${access.self.name} 멘토 · 사이트 관리자` : "관리자";
 
@@ -124,7 +125,7 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
         {tab === "overview" && <OverviewPanel data={overviewData(base)} />}
         {tab === "traffic" && <TrafficPanel data={trafficData(base, period, sp.user ?? null)} />}
         {tab === "mentors" && <MentorsPanel data={mentorsData(base, profiles)} />}
-        {tab === "events" && <EventsPanel data={eventsData(base, surveys)} />}
+        {tab === "events" && <EventsPanel data={eventsData(base, surveys, responses)} />}
         {tab === "companies" && <CompaniesPanel data={companiesData(base)} query={(sp.q ?? "").slice(0, 120)} />}
       </div>
     </Shell>

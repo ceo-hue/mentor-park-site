@@ -4,7 +4,8 @@ import { mentorLoginEnabled, siteAdminMentors } from "@/lib/mentoring/auth";
 import { teamKey, todayKST, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
 import type { CompanyProfile } from "@/lib/mentoring/company";
 import { ifMissing, type AnyStore } from "@/lib/mentoring/store";
-import { companyWroteLast, eventHidden, featuredUntilOf, mentorHidden, settingsOf, surveyKey, EMPTY_SETTINGS, type SiteOverride, type SiteSettings } from "@/lib/site/overrides";
+import { companyWroteLast, defaultSurveyMode, eventHidden, featuredUntilOf, mentorHidden, settingsOf, siteSurveyPath, surveyKey, surveyModeOf, EMPTY_SETTINGS, type SiteOverride, type SiteSettings } from "@/lib/site/overrides";
+import { summarizeResponses, surveyQuestions, type SurveyResponse } from "@/lib/site/survey-form";
 import { kindOfKey, kstDate, lastSeen, pathCount, periodStart, summarize, userDaily, userVisits } from "@/lib/site/traffic";
 import type { SiteVisit } from "@/lib/site/visits";
 import { eventStatus } from "../events/format";
@@ -186,7 +187,7 @@ export function mentorsData(base: SiteBase, profiles: { mentor: string; data: un
   };
 }
 
-export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []): EventsData {
+export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = [], responses: readonly SurveyResponse[] | null = null): EventsData {
   const { today, visits, settings } = base;
   const person = (slug: string): EventPerson | null => {
     const m = findMentor(slug);
@@ -220,6 +221,11 @@ export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []
           sessions: e.sessions.length,
           views: pathCount(visits ?? [], `/events/${e.slug}`),
           survey: surveys.find((s) => s.key === surveyKey(e.slug))?.data?.survey ?? null,
+          surveyMode: surveyModeOf(e, settings),
+          surveyModeDefault: defaultSurveyMode(e),
+          surveyLink: e.wrapUp?.survey && e.wrapUp.surveyQr ? e.wrapUp.survey : null,
+          surveyPath: siteSurveyPath(e.slug),
+          live: responses ? summarizeResponses(surveyQuestions(e), responses.filter((r) => r.event === e.slug)) : null,
         };
       }),
   };

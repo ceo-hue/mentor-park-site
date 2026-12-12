@@ -5,7 +5,9 @@ import { eventName, findEvent, type EventSession, type MentorEvent } from "@/con
 import { findMentor, type Mentor } from "@/content/mentors";
 import { mentorsReady } from "@/lib/mentoring/store";
 import { siteSettings } from "@/lib/site/settings";
-import { eventHidden } from "@/lib/site/overrides";
+import QRCode from "qrcode";
+import { site } from "@/lib/mentoring/mails/layout";
+import { eventHidden, siteSurveyPath, surveyModeOf } from "@/lib/site/overrides";
 import { eventDate, eventStatus, liveSession } from "../../mentoring/events/format";
 import { EventTicker, LiveStatus } from "../EventTicker";
 import { CopyButton } from "../CopyButton";
@@ -37,13 +39,19 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const people = (slugs: string[]) => slugs.map((s) => findMentor(s)).filter((m): m is Mentor => Boolean(m));
   const speakers = people(e.speakers);
   const crew = people(e.mentors);
+  // 설문: 사이트 관리에서 고른 방식 (사이트 설문이면 QR도 여기서 만든다)
+  const wrap = e.wrapUp ?? {};
+  const survey: SurveyLink =
+    surveyModeOf(e, settings) === "link" && wrap.survey && wrap.surveyQr
+      ? { href: wrap.survey, qr: wrap.surveyQr, external: true }
+      : { href: siteSurveyPath(e.slug), qr: await QRCode.toDataURL(`${site()}${siteSurveyPath(e.slug)}`, { width: 600, margin: 1 }), external: false };
 
   const jumps = [
     { href: "#timetable", label: "시간표" },
     speakers.length > 0 && { href: "#speakers", label: "연사" },
     crew.length > 0 && { href: "#mentors", label: "멘토단" },
     e.venue && { href: "#venue", label: "오시는 길" },
-    e.wrapUp && { href: "#submit", label: e.wrapUp.email ? "제출·설문" : "설문" },
+    { href: "#submit", label: wrap.email ? "제출·설문" : "설문" },
   ].filter((x): x is { href: string; label: string } => Boolean(x));
 
   return (
@@ -168,11 +176,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           </Section>
         )}
 
-        {e.wrapUp && (
-          <Section id="submit" en={e.wrapUp.email ? "SUBMIT" : "SURVEY"} ko={e.wrapUp.email ? "사업계획서 제출 & 만족도 조사" : "만족도 조사"}>
-            <WrapUp w={e.wrapUp} />
-          </Section>
-        )}
+        <Section id="submit" en={wrap.email ? "SUBMIT" : "SURVEY"} ko={wrap.email ? "사업계획서 제출 & 만족도 조사" : "만족도 조사"}>
+          <WrapUp w={wrap} survey={survey} />
+        </Section>
 
         <footer className="mt-16 flex flex-col items-center gap-3 text-center">
           <Chevrons small />
@@ -435,8 +441,10 @@ function Venue({ v }: { v: NonNullable<MentorEvent["venue"]> }) {
 
 type FormFile = NonNullable<NonNullable<MentorEvent["wrapUp"]>["form"]>;
 
+type SurveyLink = { href: string; qr: string; external: boolean };
+
 /** 행사 마무리: ① 사업계획서 제출 메일(있을 때) ② 만족도 조사 QR (발표 화면과 같은 구성) */
-function WrapUp({ w }: { w: NonNullable<MentorEvent["wrapUp"]> }) {
+function WrapUp({ w, survey }: { w: NonNullable<MentorEvent["wrapUp"]>; survey: SurveyLink }) {
   const step = (n: number) => (
     <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#3fc8f4] text-base font-black text-[#16134d] shadow-[0_0_16px_rgba(63,200,244,0.55)]">
       {n}
@@ -494,8 +502,12 @@ function WrapUp({ w }: { w: NonNullable<MentorEvent["wrapUp"]> }) {
             <span className="md:hidden">아래 버튼을 눌러 응답해 주세요</span>
             {w.minutes && <span className={CYAN}> (약 {w.minutes}분)</span>}
           </p>
-          <a href={w.survey} target="_blank" rel="noopener" className={`${chip} mt-4 bg-[#3fc8f4] text-[#16134d] hover:brightness-110`}>
-            설문 응답하기 <span aria-hidden="true">↗</span>
+          <a
+            href={survey.href}
+            {...(survey.external ? { target: "_blank", rel: "noopener" } : {})}
+            className={`${chip} mt-4 bg-[#3fc8f4] text-[#16134d] hover:brightness-110`}
+          >
+            설문 응답하기 <span aria-hidden="true">{survey.external ? "↗" : "→"}</span>
           </a>
         </div>
       </div>
@@ -503,7 +515,7 @@ function WrapUp({ w }: { w: NonNullable<MentorEvent["wrapUp"]> }) {
       <figure className="mx-auto flex w-full max-w-[17rem] flex-col items-center">
         <div className="w-full rounded-3xl bg-white p-4 ring-[6px] ring-[#3fc8f4] shadow-[0_0_36px_rgba(63,200,244,0.6)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={w.surveyQr} alt="만족도 조사 QR코드" width={600} height={600} className="aspect-square w-full" />
+          <img src={survey.qr} alt="만족도 조사 QR코드" width={600} height={600} className="aspect-square w-full" />
         </div>
         <figcaption className={`mt-4 text-sm font-black ${CYAN}`}>{w.email ? "② " : ""}만족도 조사 QR</figcaption>
       </figure>
