@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ComponentProps } from "react";
-import { FilesMailPanel, type FilesMailProps } from "./FilesMailPanel";
+import { FilesMailPanel, type FilesMailProps, type ParticipantFilesSlot } from "./FilesMailPanel";
 import { InvitePanel } from "./InvitePanel";
 
 export type InviteKit = Omit<ComponentProps<typeof InvitePanel>, "embedded" | "initialEmails" | "emails" | "initialRound" | "hideRoundChoice">;
@@ -21,7 +21,7 @@ export function mailChoices(invite?: InviteKit): { kind: MailKind; label: string
  * 프로젝트 메일 보내기: 종류는 보드·카드의 버튼에서 이미 골랐고, 받는 사람은 체크한 사람으로 시작한다.
  * 신청·회차 안내는 링크·QR·비밀번호가 들어가는 안내 메일, 일반 안내는 멘토 문구 + 자료함 자료.
  */
-export function ProjectMailPanel({ files, invite, emails, kind: asked, initialShare = false }: { files: FilesMailProps; invite?: InviteKit; emails: string[]; kind: MailKind; initialShare?: boolean }) {
+export function ProjectMailPanel({ files, invite, emails, kind: asked, initialShare = false, own }: { files: FilesMailProps; invite?: InviteKit; emails: string[]; kind: MailKind; initialShare?: boolean; own?: ParticipantFilesSlot }) {
   const kind: MailKind = invite ? asked : "general";
   const help =
     kind === "general"
@@ -34,7 +34,7 @@ export function ProjectMailPanel({ files, invite, emails, kind: asked, initialSh
       <p className="text-xs leading-relaxed text-mute">{help}</p>
       <div className="mt-2">
         {kind === "general" || !invite ? (
-          <FilesMailPanel {...files} emails={emails} initialShare={initialShare} />
+          <FilesMailPanel {...files} emails={emails} initialShare={initialShare} {...own} />
         ) : (
           <InvitePanel key={kind} embedded {...invite} initialRound={kind} hideRoundChoice emails={emails} />
         )}
@@ -44,7 +44,7 @@ export function ProjectMailPanel({ files, invite, emails, kind: asked, initialSh
 }
 
 /** 메일 보내기 (한 곳): 신청 안내 · N회차 안내 · 일반 안내·자료 중 하나를 고르면 그 화면이 아래에 열린다 */
-export function MailComposer({ files, invite, emails, initialShare = false }: { files: FilesMailProps; invite?: InviteKit; emails: string[]; initialShare?: boolean }) {
+export function MailComposer({ files, invite, emails, initialShare = false, own }: { files: FilesMailProps; invite?: InviteKit; emails: string[]; initialShare?: boolean; /** 한 참가자: 그 사람 자료 칸 */ own?: ParticipantFilesSlot }) {
   const options = mailChoices(invite).map((c) => ({
     ...c,
     note: c.kind === "general" ? "직접 쓴 문구 · 자료함 자료 · 일정·공유 자료 버튼" : c.kind === 0 ? "전체 회차 일정 · 신청 링크·QR·비밀번호" : `${c.kind}회차 일정 · 신청 링크·QR·비밀번호`,
@@ -65,7 +65,7 @@ export function MailComposer({ files, invite, emails, initialShare = false }: { 
         ))}
       </div>
       <div className="mt-3 border-t border-ink/10 pt-3">
-        <ProjectMailPanel key={String(pick)} files={files} invite={invite} emails={emails} kind={pick} initialShare={initialShare} />
+        <ProjectMailPanel key={String(pick)} files={files} invite={invite} emails={emails} kind={pick} initialShare={initialShare} own={own} />
       </div>
     </div>
   );

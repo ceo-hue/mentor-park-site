@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useState, useTransition, type ReactNode } from "react";
 import { previewProjectFiles, sendProjectFiles, type InviteState } from "../invite-actions";
 import { ScheduleFields, ScheduleToggle, sendButtonLabel, scheduleLabel } from "./SendTiming";
 import { DocChoice } from "./InvitePanel";
@@ -12,10 +12,16 @@ const pill = "rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-
 /** active: 진행 중 (일정 페이지 버튼을 넣을 수 있다) */
 export type FilesMailProps = { mentor: string; projectId: string; projectName: string; people: { name: string; email: string; org?: string }[]; documents: MentorDocument[] | null; mailReady: boolean; active?: boolean };
 
+/** 한 참가자에게 보낼 때: 메모·자료에 올린 그 사람 자료 칸과 공유된 자료 수 */
+export type ParticipantFilesSlot = { ownFiles?: ReactNode; sharedCount?: number };
+
 /** 일반 안내: 문구 · 자료함 자료(선택) · 일정 페이지 · 각자 공유 자료 화면 버튼 */
-export function FilesMailPanel({ mentor, projectId, projectName, people, documents, mailReady, active = false, initialEmails, emails, initialShare = false }: FilesMailProps & { /** 받는 사람을 참가자 보드의 체크로 정한다 (이 칸의 명단 체크는 숨김) */ emails?: string[]; /** 참가자 보드에서 체크한 사람만 처음에 골라 둔다 (없으면 전원) */ initialEmails?: string[]; /** 공유 자료 링크를 처음부터 켠다 */ initialShare?: boolean }) {
+export function FilesMailPanel({ mentor, projectId, projectName, people, documents, mailReady, active = false, initialEmails, emails, initialShare = false, ownFiles, sharedCount }: FilesMailProps & { /** 받는 사람을 참가자 보드의 체크로 정한다 (이 칸의 명단 체크는 숨김) */ emails?: string[]; /** 참가자 보드에서 체크한 사람만 처음에 골라 둔다 (없으면 전원) */ initialEmails?: string[]; /** 공유 자료 링크를 처음부터 켠다 */ initialShare?: boolean } & ParticipantFilesSlot) {
   const [withSchedule, setWithSchedule] = useState(active);
-  const [withShare, setWithShare] = useState(initialShare);
+  // 한 사람에게 보낼 때(sharedCount가 있을 때): 직접 끄지 않았다면 공유된 자료가 생기는 대로 버튼을 넣는다
+  const [shareChoice, setWithShare] = useState<boolean | null>(sharedCount === undefined ? initialShare : null);
+  const withShare = shareChoice ?? (sharedCount ?? 0) > 0;
+  const shareReady = withShare && (sharedCount === undefined || sharedCount > 0);
   const [ownPicked, setPicked] = useState<number[]>(() => people.flatMap((p, i) => (!initialEmails || initialEmails.includes(p.email.trim().toLowerCase()) ? [i] : [])));
   const picked = emails ? people.flatMap((p, i) => (emails.includes(p.email.trim().toLowerCase()) ? [i] : [])) : ownPicked;
   const [docIds, setDocIds] = useState<string[]>([]);
@@ -28,7 +34,7 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
   const [, start] = useTransition();
   const all = picked.length === people.length;
   // 문구를 쓰거나 자료를 골라야 보낸다
-  const ready = docIds.length > 0 || message.trim().length > 0;
+  const ready = docIds.length > 0 || message.trim().length > 0 || (sharedCount !== undefined && shareReady);
   const some = picked.length > 0 && !all;
 
   const form = (extra?: (d: FormData) => void) => {
@@ -37,7 +43,7 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
     data.set("subject", subject);
     data.set("message", message);
     if (withSchedule) data.set("schedule", "1");
-    if (withShare) data.set("share", "1");
+    if (shareReady) data.set("share", "1");
     picked.forEach((i) => data.append("to", String(i)));
     docIds.forEach((id) => data.append("doc", id));
     extra?.(data);
@@ -50,7 +56,8 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
 
   return (
     <div>
-      <DocChoice mentor={mentor} documents={documents} ids={docIds} onChange={changed(setDocIds)} title="함께 보낼 자료 (선택)" gmailNote={false} />
+      {ownFiles}
+      <DocChoice mentor={mentor} documents={documents} ids={docIds} onChange={changed(setDocIds)} title={ownFiles ? "자료함 자료도 함께 보내기 (선택)" : "함께 보낼 자료 (선택)"} gmailNote={false} />
 
       {emails ? (
         <p className="mt-3 rounded-xl border border-ink/10 bg-white px-3 py-2 text-sm">
@@ -110,7 +117,9 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
         )}
         <label className="flex cursor-pointer items-center gap-1.5">
           <input type="checkbox" checked={withShare} onChange={(e) => changed(setWithShare)(e.target.checked)} className="size-4 accent-planet-ink" />
-          각자에게 공유된 자료 화면 버튼 넣기 <span className="font-semibold text-mute">(공유한 자료가 있는 사람에게만)</span>
+          {sharedCount === undefined
+            ? <>각자에게 공유된 자료 화면 버튼 넣기 <span className="font-semibold text-mute">(공유한 자료가 있는 사람에게만)</span></>
+            : <>&lsquo;공유 자료 보기&rsquo; 버튼 넣기 <span className="font-semibold text-mute">{sharedCount > 0 ? `(이 참가자에게 공유된 자료 ${sharedCount}개)` : "(위에서 자료를 공유하면 들어갑니다)"}</span></>}
         </label>
       </div>
 

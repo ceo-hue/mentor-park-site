@@ -189,7 +189,7 @@ export async function sendProjectFiles(_prev: InviteState, form: FormData): Prom
   const picked = [...new Set(form.getAll("to").map(Number))].filter((i) => project.roster![i]);
   if (!picked.length) return { error: "받을 사람을 한 명 이상 골라 주세요." };
   const text = filesText(form);
-  if (!form.getAll("doc").length && !text.message) return { error: "안내 내용을 쓰거나 자료를 하나 이상 골라 주세요." };
+  if (!form.getAll("doc").length && !text.message && form.get("share") !== "1") return { error: "안내 내용을 쓰거나 자료를 하나 이상 골라 주세요." };
   const test = form.get("test") === "1";
   const when = test ? { at: null } : parseSendAt(form.get("send_at"));
   if (when.error) return { error: when.error };
