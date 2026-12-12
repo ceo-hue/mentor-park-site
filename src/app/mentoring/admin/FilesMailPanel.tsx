@@ -14,10 +14,11 @@ const pill = "rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-
 export type FilesMailProps = { mentor: string; projectId: string; projectName: string; people: { name: string; email: string; org?: string }[]; documents: MentorDocument[] | null; mailReady: boolean; active?: boolean };
 
 /** 한 참가자에게 보낼 때: 메모·자료에 올린 그 사람 자료 칸과 공유된 자료 수 */
-export type ParticipantFilesSlot = { ownFiles?: ReactNode; sharedCount?: number };
+/** 한 참가자에게 보낼 때: 멘티 자료 칸, 자료함에서 가져온 멘토 자료 줄, 공유한 자료 수 */
+export type ParticipantFilesSlot = { ownFiles?: ReactNode; mentorFiles?: ReactNode; sharedCount?: number };
 
 /** 일반 안내: 문구 · 자료함 자료(선택) · 일정 페이지 · 각자 공유 자료 화면 버튼 */
-export function FilesMailPanel({ mentor, projectId, projectName, people, documents, mailReady, active = false, initialEmails, emails, initialShare = false, ownFiles, sharedCount }: FilesMailProps & { /** 받는 사람을 참가자 보드의 체크로 정한다 (이 칸의 명단 체크는 숨김) */ emails?: string[]; /** 참가자 보드에서 체크한 사람만 처음에 골라 둔다 (없으면 전원) */ initialEmails?: string[]; /** 공유 자료 링크를 처음부터 켠다 */ initialShare?: boolean } & ParticipantFilesSlot) {
+export function FilesMailPanel({ mentor, projectId, projectName, people, documents, mailReady, active = false, initialEmails, emails, initialShare = false, ownFiles, mentorFiles, sharedCount }: FilesMailProps & { /** 받는 사람을 참가자 보드의 체크로 정한다 (이 칸의 명단 체크는 숨김) */ emails?: string[]; /** 참가자 보드에서 체크한 사람만 처음에 골라 둔다 (없으면 전원) */ initialEmails?: string[]; /** 공유 자료 링크를 처음부터 켠다 */ initialShare?: boolean } & ParticipantFilesSlot) {
   const [withSchedule, setWithSchedule] = useState(active);
   // 한 사람에게 보낼 때(sharedCount가 있을 때): 직접 끄지 않았다면 공유된 자료가 생기는 대로 버튼을 넣는다
   const [shareChoice, setWithShare] = useState<boolean | null>(sharedCount === undefined ? initialShare : null);
@@ -120,7 +121,7 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
         </div>
       </div>
 
-      {/* 자료는 맨 아래: 이 참가자 자료 → 자료함 자료 */}
+      {/* 자료는 맨 아래: 멘티 자료 → 멘토 자료(자료함에서 가져온 것 + 자료함에서 고르기) */}
       <div className="mt-4 border-t border-ink/10">
         {ownFiles}
         <DocChoice
@@ -129,6 +130,8 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
           ids={docIds}
           onChange={changed(setDocIds)}
           gmailNote={false}
+          title={ownFiles ? "멘토 자료" : "자료 선택"}
+          before={mentorFiles}
           extra={
             <label className="flex cursor-pointer items-center gap-1.5 text-xs font-bold">
               <input type="checkbox" checked={withShare} onChange={(e) => changed(setWithShare)(e.target.checked)} className="size-4 accent-planet-ink" />

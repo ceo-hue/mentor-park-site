@@ -332,7 +332,7 @@ export function InvitePanel({
 }
 
 /** 자료함에서 함께 보낼 자료 고르기 (멘토 콘텐츠 먼저). 메일에 다운로드 버튼으로 들어간다 */
-export function DocChoice({ mentor, documents, ids, onChange, startOpen = false, title = "자료 선택", gmailNote = true, extra }: { mentor: string; documents: MentorDocument[] | null; ids: string[]; onChange: (ids: string[]) => void; startOpen?: boolean; title?: string; gmailNote?: boolean; /** 제목 옆에 두는 것 (예: 공유한 자료 링크 넣기) */ extra?: ReactNode }) {
+export function DocChoice({ mentor, documents, ids, onChange, startOpen = false, title = "자료 선택", gmailNote = true, extra, before }: { mentor: string; documents: MentorDocument[] | null; ids: string[]; onChange: (ids: string[]) => void; startOpen?: boolean; title?: string; gmailNote?: boolean; /** 제목 옆에 두는 것 (예: 공유한 자료 링크 넣기) */ extra?: ReactNode; /** 제목 아래, 고르기 전에 보이는 것 (예: 참가자에게 이미 가져온 멘토 자료) */ before?: ReactNode }) {
   const [open, setOpen] = useState(startOpen);
   if (documents === null) return null;
   const settings = `/mentoring/admin?mentor=${mentor}&tab=settings&sub=meeting`;
@@ -355,13 +355,14 @@ export function DocChoice({ mentor, documents, ids, onChange, startOpen = false,
           <a href={settings} className="text-mute hover:text-ink">자료함 관리 →</a>
         </span>
       </div>
+      {before}
       {documents.length === 0 ? (
-        <p className="mt-1.5 text-xs text-mute">자료함이 비어 있습니다. 설정 → 자료함에 개인자료·멘토 콘텐츠를 올려 두면 여기서 골라 보낼 수 있습니다.</p>
+        !before && <p className="mt-1.5 text-xs text-mute">자료함이 비어 있습니다. 설정 → 자료함에 개인자료·멘토 콘텐츠를 올려 두면 여기서 골라 보낼 수 있습니다.</p>
       ) : !open ? (
         chosen.length ? (
           <p className="mt-1.5 text-xs text-ink">{chosen.map((d) => `📎 ${d.name}`).join("  ")}</p>
         ) : (
-          <p className="mt-1.5 text-xs text-mute">자료 없음</p>
+          !before && <p className="mt-1.5 text-xs text-mute">자료 없음</p>
         )
       ) : (
         <div className="mt-2 space-y-2">

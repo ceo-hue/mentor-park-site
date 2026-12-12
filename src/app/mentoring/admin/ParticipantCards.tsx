@@ -174,8 +174,14 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
   const setFiles = (update: (files: ParticipantMaterial[]) => ParticipantMaterial[]) => setWorkspace((current) => current ? { ...current, materials: update(current.materials ?? []) } : current);
   const materials = workspace?.ok ? workspace.materials ?? [] : [];
   const sharedCount = materials.filter((file) => file.shared).length;
-  // 메일 화면에도 메모·자료에 올린 자료를 보여 주고, 멘토만 보는 자료는 그 자리에서 공유할 수 있게 한다
-  const ownFiles = <ParticipantFilesBox projectId={project.id} email={person.email} files={materials} setFiles={setFiles} onOpenPrep={() => openView("prep")} />;
+  // 메일 화면에도 메모·자료에 올린 자료를 보여 주고, 멘토만 보는 자료는 그 자리에서 공유할 수 있게 한다.
+  // 자료함(설정)에서 가져온 자료는 '멘토 자료', 직접 올린 자료는 '멘티 자료'로 나눈다 (이름·크기가 자료함 자료와 같으면 멘토 자료)
+  const library = project.library ?? bulk?.files.documents ?? null;
+  const fromLibrary = (f: ParticipantMaterial) => Boolean(library?.some((d) => d.name === f.name && d.size === f.size));
+  const menteeFiles = materials.filter((f) => !fromLibrary(f));
+  const mentorFiles = materials.filter(fromLibrary);
+  const ownFiles = <ParticipantFilesBox projectId={project.id} email={person.email} files={menteeFiles} setFiles={setFiles} onOpenPrep={() => openView("prep")} />;
+  const mentorFileList = mentorFiles.length > 0 ? <FileRows projectId={project.id} email={person.email} files={mentorFiles} setFiles={setFiles} /> : null;
 
   useEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
 
@@ -229,8 +235,8 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
         {view === "mail" && (bulk && onRoster
           ? loading
             ? <p className="text-sm text-mute">공유 자료를 확인하는 중입니다.</p>
-            : <div><MailComposer files={bulk.files} invite={bulk.invite} emails={[person.email]} own={{ ownFiles, sharedCount }} /></div>
-          : <ParticipantMail project={project} person={person} mailReady={mailReady} sharedCount={sharedCount} ownFiles={ownFiles} loadingFiles={loading} />)}
+            : <div><MailComposer files={bulk.files} invite={bulk.invite} emails={[person.email]} own={{ ownFiles, mentorFiles: mentorFileList, sharedCount }} /></div>
+          : <ParticipantMail project={project} person={person} mailReady={mailReady} sharedCount={sharedCount} ownFiles={ownFiles} mentorFiles={mentorFileList} loadingFiles={loading} />)}
       </div>
     </dialog>
   );
@@ -243,7 +249,8 @@ function recipientLabel(names: string[]) {
 }
 
 /** 메일 화면의 '이 참가자 자료' 칸: 메모·자료에 올린 자료. 메일에는 공유된 자료만 '공유 자료 보기' 버튼으로 들어간다 */
-function ParticipantFilesBox({ projectId, email, files, setFiles, onOpenPrep }: { projectId: string; email: string; files: ParticipantMaterial[]; setFiles: (update: (files: ParticipantMaterial[]) => ParticipantMaterial[]) => void; onOpenPrep: () => void }) {
+/** 자료 줄: 공유됨이면 '메일에 들어감', 멘토만 보는 자료는 그 자리에서 공유 */
+function FileRows({ projectId, email, files, setFiles }: { projectId: string; email: string; files: ParticipantMaterial[]; setFiles: (update: (files: ParticipantMaterial[]) => ParticipantMaterial[]) => void }) {
   const [busy, start] = useTransition();
   const [error, setError] = useState("");
   const share = (file: ParticipantMaterial) => {
@@ -257,31 +264,36 @@ function ParticipantFilesBox({ projectId, email, files, setFiles, onOpenPrep }: 
     });
   };
   return (
-    <section aria-label="이 참가자 자료" className="mt-3 rounded-xl border border-ink/10 bg-white p-3">
+    <>
+      <ul className="mt-2 divide-y divide-ink/10">
+        {files.map((f) => (
+          <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
+            <span className="min-w-0 flex-1 basis-40 wrap-anywhere text-sm font-bold">{f.name}</span>
+            {f.shared ? (
+              <span className="rounded-md bg-[#e8f6ee] px-2 py-1 text-xs font-bold text-[#1d6a45]">공유됨 · 메일에 들어감</span>
+            ) : (
+              <span className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-mute">멘토만 보기</span>
+                <button type="button" disabled={busy} onClick={() => share(f)} className="rounded-lg border border-planet-ink/40 bg-white px-2.5 py-1 text-xs font-bold text-planet-ink hover:border-planet-ink disabled:opacity-60">멘티와 공유하고 메일에 넣기</button>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {error && <p role="alert" className="mt-1 text-xs font-semibold text-[#9a3030]">{error}</p>}
+    </>
+  );
+}
+
+/** 메일 화면의 '멘티 자료' 칸: 메모·자료에 직접 올린 이 참가자 자료 */
+function ParticipantFilesBox({ projectId, email, files, setFiles, onOpenPrep }: { projectId: string; email: string; files: ParticipantMaterial[]; setFiles: (update: (files: ParticipantMaterial[]) => ParticipantMaterial[]) => void; onOpenPrep: () => void }) {
+  return (
+    <section aria-label="멘티 자료" className="mt-3 rounded-xl border border-ink/10 bg-white p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-black">이 참가자 자료 <span className="font-bold text-mute">{files.length}</span></p>
+        <p className="text-xs font-black">멘티 자료 <span className="font-bold text-mute">{files.length}</span></p>
         <button type="button" onClick={onOpenPrep} className="text-xs font-bold text-planet-ink underline underline-offset-2">메모·자료에서 올리기 →</button>
       </div>
-      {files.length === 0 ? (
-        <p className="mt-1 text-xs text-mute">메모·자료에 올린 자료가 없습니다.</p>
-      ) : (
-        <ul className="mt-2 divide-y divide-ink/10">
-          {files.map((f) => (
-            <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
-              <span className="min-w-0 flex-1 basis-40 wrap-anywhere text-sm font-bold">{f.name}</span>
-              {f.shared ? (
-                <span className="rounded-md bg-[#e8f6ee] px-2 py-1 text-xs font-bold text-[#1d6a45]">공유됨 · 메일에 들어감</span>
-              ) : (
-                <span className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-mute">멘토만 보기</span>
-                  <button type="button" disabled={busy} onClick={() => share(f)} className="rounded-lg border border-planet-ink/40 bg-white px-2.5 py-1 text-xs font-bold text-planet-ink hover:border-planet-ink disabled:opacity-60">멘티와 공유하고 메일에 넣기</button>
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {error && <p role="alert" className="mt-1 text-xs font-semibold text-[#9a3030]">{error}</p>}
+      {files.length === 0 ? <p className="mt-1.5 text-xs text-mute">자료 없음</p> : <FileRows projectId={projectId} email={email} files={files} setFiles={setFiles} />}
     </section>
   );
 }
@@ -430,7 +442,7 @@ function SessionRow({ no, booking, kind }: { no: number; booking?: Participant["
   </li>;
 }
 
-function ParticipantMail({ project, person, mailReady, sharedCount, ownFiles, loadingFiles }: { project: CardProject; person: Participant; mailReady: boolean; sharedCount: number; ownFiles: ReactNode; loadingFiles: boolean }) {
+function ParticipantMail({ project, person, mailReady, sharedCount, ownFiles, mentorFiles, loadingFiles }: { project: CardProject; person: Participant; mailReady: boolean; sharedCount: number; ownFiles: ReactNode; mentorFiles: ReactNode; loadingFiles: boolean }) {
   // 직접 끄지 않았다면 공유된 자료가 생기는 대로 링크를 넣는다
   const [shareChoice, setShareChoice] = useState<boolean | null>(null);
   const withShare = sharedCount > 0 && (shareChoice ?? true);
@@ -454,7 +466,7 @@ function ParticipantMail({ project, person, mailReady, sharedCount, ownFiles, lo
       <label className="block text-sm font-bold">안내 내용<textarea name="message" required maxLength={6000} rows={5} defaultValue={`${person.name} 대표님, 안녕하세요.\n${project.name} 멘토링 안내드립니다.\n${project.status === "active" ? "메일 아래 일정 링크에서 멘토링 일정을 확인해 주세요.\n" : ""}감사합니다.`} className={field} /></label>
       {sharedCount > 0 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={withShare} onChange={(e) => setShareChoice(e.target.checked)} className="size-4 accent-planet-ink" /> 공유한 자료 링크 넣기 <span className="text-xs text-mute">({sharedCount}개)</span></label>}
       {/* 자료는 맨 아래 */}
-      {loadingFiles ? <p className="text-xs text-mute">자료를 확인하는 중입니다.</p> : <div className="border-t border-ink/10">{ownFiles}</div>}
+      {loadingFiles ? <p className="text-xs text-mute">자료를 확인하는 중입니다.</p> : <div className="border-t border-ink/10">{ownFiles}{mentorFiles && <section aria-label="멘토 자료" className="mt-3 rounded-xl border border-ink/10 bg-white p-3"><p className="text-xs font-black">멘토 자료</p>{mentorFiles}</section>}</div>}
       {!mailReady && <p className="text-sm text-mute">서버에 메일 발송 설정이 필요합니다.</p>}
       {result.error && <p role="alert" className="text-sm font-semibold text-[#9a3030]">{result.error}</p>}
       {result.ok && <p role="status" className="text-sm font-semibold text-[#1d6a45]">{result.scheduled ? `${person.name} 대표님께 ${result.scheduled}에 보내도록 예약했습니다.` : `${person.name} 대표님께 메일을 보냈습니다.`}</p>}
