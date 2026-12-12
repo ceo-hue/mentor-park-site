@@ -5,6 +5,7 @@ import { previewProjectFiles, sendProjectFiles, type InviteState } from "../invi
 import { ScheduleFields, ScheduleToggle, sendButtonLabel, scheduleLabel } from "./SendTiming";
 import { DocChoice } from "./InvitePanel";
 import { filesMailDefaults } from "@/lib/mentoring/filesMailText";
+import { withGreeting } from "@/lib/mentoring/greeting";
 import type { MentorDocument } from "@/lib/mentoring/documents";
 
 const pill = "rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink disabled:opacity-50";
@@ -31,7 +32,7 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
   const [messageEdit, setMessage] = useState<string | null>(null);
   const defaults = filesMailDefaults(projectName, docIds.length > 0);
   const subject = subjectEdit ?? defaults.subject;
-  const message = messageEdit ?? defaults.message;
+  const message = messageEdit ?? withGreeting(defaults.message);
   const [sendAt, setSendAt] = useState("");
   const [state, action, pending] = useActionState<InviteState, FormData>(sendProjectFiles, {});
   const [preview, previewAction, previewing] = useActionState<{ html?: string; subject?: string; error?: string }, FormData>(previewProjectFiles, {});
@@ -105,7 +106,7 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
         </label>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <label htmlFor={`${projectId}-files-body`} className="text-xs font-bold text-mute">
-            본문 <span className="font-semibold">· &lsquo;○○ 대표님, 안녕하세요.&rsquo; 다음에 이어집니다</span>
+            본문 <span className="font-semibold">· &#123;이름&#125;은 받는 분 이름으로 바뀝니다</span>
           </label>
           {active && (
             <label className="flex cursor-pointer items-center gap-1.5 text-xs font-bold">
