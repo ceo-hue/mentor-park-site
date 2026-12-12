@@ -3,6 +3,7 @@
 import { useState, type ComponentProps } from "react";
 import { FilesMailPanel, type FilesMailProps, type ParticipantFilesSlot } from "./FilesMailPanel";
 import { InvitePanel } from "./InvitePanel";
+import { EnvelopeIcon } from "./MailToggle";
 
 export type InviteKit = Omit<ComponentProps<typeof InvitePanel>, "embedded" | "initialEmails" | "emails" | "initialRound" | "hideRoundChoice">;
 /** 0: 처음 신청 안내 · 2 이상: 그 회차 시작 안내 · "general": 일반 안내(문구·자료) */
@@ -60,9 +61,9 @@ export function MailComposer({ files, invite, emails, initialShare = false, own 
               type="button"
               aria-pressed={on}
               onClick={() => setPick(o.kind)}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-bold transition-colors ${on ? "border-planet-ink bg-planet-ink text-white shadow-sm" : "border-ink/15 bg-white text-ink hover:border-planet-ink"}`}
+              className={`inline-flex min-h-12 items-center gap-2.5 rounded-xl border px-4 text-sm font-bold transition-colors ${on ? "border-planet-ink bg-planet-ink text-white shadow-sm" : "border-ink/15 bg-white text-ink hover:border-planet-ink hover:text-planet-ink"}`}
             >
-              <span aria-hidden="true" className="text-base leading-none">✉</span>
+              <EnvelopeIcon className="size-6 shrink-0" />
               {o.label}
             </button>
           );

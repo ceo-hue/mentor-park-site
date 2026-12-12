@@ -43,13 +43,29 @@ export function MailToggle({ label, checked, onChange, mixed, all, disabled, cla
               <path d="M15 19l2 2 4-4" />
             </>
           ) : (
-            <>
-              <rect x="3" y="5" width="18" height="14" rx="2" />
-              <path d="M3 7l9 6 9-6" />
-            </>
+            <EnvelopeLines />
           )}
         </svg>
       </span>
     </label>
+  );
+}
+
+/** 참가자 카드와 같은 봉투 그림 */
+function EnvelopeLines() {
+  return (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3 7l9 6 9-6" />
+    </>
+  );
+}
+
+/** 봉투 아이콘 (메일 종류 버튼 등). 크기는 className으로 */
+export function EnvelopeIcon({ className = "size-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <EnvelopeLines />
+    </svg>
   );
 }
