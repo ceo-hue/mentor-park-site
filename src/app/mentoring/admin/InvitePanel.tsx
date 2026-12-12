@@ -192,10 +192,8 @@ export function InvitePanel({
       )}
 
       {emails ? (
-        <p className="mt-3 rounded-xl border border-ink/10 bg-white px-3 py-2 text-sm">
-          <b>받는 사람 {picked.length}명</b>
-          {picked.length > 0 ? <span className="text-mute"> · {picked.map((i) => people[i].name).join(", ")}</span> : <span className="font-semibold text-[#9a3030]"> · 위 참가자 카드에서 체크해 주세요</span>}
-        </p>
+        /* 받는 사람은 창 제목에 이름으로 나온다. 아무도 없을 때만 알린다 */
+        picked.length === 0 && <p className="mt-3 rounded-xl bg-[#fdecec] px-3 py-2 text-sm font-semibold text-[#9a3030]">받는 사람이 없습니다. 참가자 카드에서 체크해 주세요.</p>
       ) : (<>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-bold text-mute">받는 사람 ({picked.length}/{people.length})</p>
@@ -233,6 +231,11 @@ export function InvitePanel({
       </ul>
       </>)}
 
+      <p className={`mt-3 rounded-xl px-3 py-2 text-xs font-semibold ${password ? "bg-[#edf8f1] text-[#1d6a45]" : "bg-[#fff5e4] text-[#865510]"}`}>
+        {password ? <>2단계에 들어갈 시트 비밀번호: <b className="font-mono tracking-wider">{password}</b></> : "2단계에 비밀번호가 들어가지 않고 '따로 안내드린 비밀번호를 입력해 주세요'로 나갑니다. '프로젝트 설정 → 시트 비밀번호'에서 비밀번호를 저장하고 '안내 메일에 넣기'를 체크하세요."}
+      </p>
+
+      {/* 자료는 맨 아래 */}
       <DocChoice
         mentor={mentor}
         documents={documents}
@@ -242,10 +245,6 @@ export function InvitePanel({
           setShowPreview(false);
         }}
       />
-
-      <p className={`mt-3 rounded-xl px-3 py-2 text-xs font-semibold ${password ? "bg-[#edf8f1] text-[#1d6a45]" : "bg-[#fff5e4] text-[#865510]"}`}>
-        {password ? <>2단계에 들어갈 시트 비밀번호: <b className="font-mono tracking-wider">{password}</b></> : "2단계에 비밀번호가 들어가지 않고 '따로 안내드린 비밀번호를 입력해 주세요'로 나갑니다. '프로젝트 설정 → 시트 비밀번호'에서 비밀번호를 저장하고 '안내 메일에 넣기'를 체크하세요."}
-      </p>
 
       <div className="mt-3 flex flex-wrap gap-2">
         <button

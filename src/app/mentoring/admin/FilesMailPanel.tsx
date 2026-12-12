@@ -56,14 +56,10 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
 
   return (
     <div>
-      {ownFiles}
-      <DocChoice mentor={mentor} documents={documents} ids={docIds} onChange={changed(setDocIds)} title={ownFiles ? "자료함 자료도 함께 보내기 (선택)" : "함께 보낼 자료 (선택)"} gmailNote={false} />
 
       {emails ? (
-        <p className="mt-3 rounded-xl border border-ink/10 bg-white px-3 py-2 text-sm">
-          <b>받는 사람 {picked.length}명</b>
-          {picked.length > 0 ? <span className="text-mute"> · {picked.map((i) => people[i].name).join(", ")}</span> : <span className="font-semibold text-[#9a3030]"> · 위 참가자 카드에서 체크해 주세요</span>}
-        </p>
+        /* 받는 사람은 창 제목에 이름으로 나온다. 아무도 없을 때만 알린다 */
+        picked.length === 0 && <p className="mb-3 rounded-xl bg-[#fdecec] px-3 py-2 text-sm font-semibold text-[#9a3030]">받는 사람이 없습니다. 참가자 카드에서 체크해 주세요.</p>
       ) : (
       <div className="mt-3 rounded-xl border border-ink/10 p-3">
         <label className="flex cursor-pointer items-center gap-2 text-sm font-black">
@@ -97,7 +93,7 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
       </div>
       )}
 
-      <div className="mt-3 rounded-xl border border-ink/10 bg-sky-0 p-3">
+      <div className={`${emails ? "" : "mt-3 "}rounded-xl border border-ink/10 bg-sky-0 p-3`}>
         <label className="block text-xs font-bold text-mute">
           메일 제목 <span className="font-semibold">(비우면 &lsquo;[온에어플래닛 멘토링] {projectName} {docIds.length ? "자료 안내" : "안내"}&rsquo;)</span>
           <input value={subject} maxLength={150} onChange={(e) => changed(setSubject)(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-sm font-normal text-ink" />
@@ -119,8 +115,14 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
           <input type="checkbox" checked={withShare} onChange={(e) => changed(setWithShare)(e.target.checked)} className="size-4 accent-planet-ink" />
           {sharedCount === undefined
             ? <>공유한 자료 링크 넣기 <span className="font-semibold text-mute">(자료를 공유한 사람만)</span></>
-            : <>공유한 자료 링크 넣기 <span className="font-semibold text-mute">{sharedCount > 0 ? `(${sharedCount}개)` : "(위에서 자료를 공유하면 들어갑니다)"}</span></>}
+            : <>공유한 자료 링크 넣기 <span className="font-semibold text-mute">{sharedCount > 0 ? `(${sharedCount}개)` : "(아래에서 자료를 공유하면 들어갑니다)"}</span></>}
         </label>
+      </div>
+
+      {/* 자료는 맨 아래: 이 참가자 자료 → 자료함 자료 */}
+      <div className="mt-4 border-t border-ink/10">
+        {ownFiles}
+        <DocChoice mentor={mentor} documents={documents} ids={docIds} onChange={changed(setDocIds)} title={ownFiles ? "자료함 자료도 함께 보내기 (선택)" : "함께 보낼 자료 (선택)"} gmailNote={false} />
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2">
