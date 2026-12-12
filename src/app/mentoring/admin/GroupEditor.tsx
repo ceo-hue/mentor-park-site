@@ -71,6 +71,12 @@ function crewChanges(saved: ProjectMentor[], rows: ProjectMentor[], busy: Record
   return lines;
 }
 
+/** 저장 뒤 알림 글: 안내 메일을 보냈는지까지 */
+export const savedText = (state: SaveState, plain: string) =>
+  state.mailFailed ? "저장했습니다. 다만 변경 안내 메일은 보내지 못했습니다. 신청자에게 따로 알려 주세요."
+    : state.notified ? `저장했고, 신청자 ${state.notified}명에게 변경 안내 메일을 보냅니다.`
+    : plain;
+
 function Status({ state, ok }: { state: SaveState; ok: string }) {
   if (state.error) return <span role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</span>;
   if (state.ok) return <span role="status" className="text-xs font-semibold text-planet-ink">{ok}</span>;
@@ -162,9 +168,9 @@ export function CrewForm({ id, crew, pool = [], busy = {} }: { id: string; crew:
         <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
           {pending ? "저장 중…" : "멘토진 저장"}
         </button>
-        <Status state={state} ok={state.notified ? `저장했고, 신청자 ${state.notified}명에게 변경 안내 메일을 보냅니다.` : "저장했습니다. 운영 방식의 팀·그룹 설정에서 담당 멘토를 배정할 수 있습니다."} />
+        <Status state={state} ok={savedText(state, "저장했습니다. 운영 방식의 팀·그룹 설정에서 담당 멘토를 배정할 수 있습니다.")} />
       </div>
-      <ChangeConfirm lines={ask?.lines ?? null} onClose={() => setAsk(null)} onSave={(notify) => { if (ask) { if (notify) ask.data.set("notify", "on"); send(ask.data); } setAsk(null); }} />
+      <ChangeConfirm key={ask ? "ask" : "idle"} lines={ask?.lines ?? null} onClose={() => setAsk(null)} onSave={(notify) => { if (ask) { if (notify) ask.data.set("notify", "on"); send(ask.data); } setAsk(null); }} />
     </form>
   );
 }

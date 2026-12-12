@@ -5,7 +5,7 @@ import { ROUND_GROUP_TYPE_LABEL, ROUND_KIND_LABEL, SESSION_NOTE_MAX, sessionMode
 import { DEFAULT_MAIL, MAIL_KINDS, MAIL_VARS, mailTextFor, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
 import { previewMailText, saveMailText, setJoinMode } from "../project-actions";
 import type { FormState } from "@/lib/mentoring/form";
-import { ChangeConfirm, CrewForm, GroupRowsEditor, roundOf, type GroupRow, type PoolMentor } from "./GroupEditor";
+import { ChangeConfirm, CrewForm, GroupRowsEditor, roundOf, savedText, type GroupRow, type PoolMentor } from "./GroupEditor";
 import { KeptDialog } from "./CenterDialog";
 import { saveProjectSettings, type SaveState } from "../group-actions";
 import { changedSubject, groupDiff, groupView } from "@/lib/mentoring/groupChange";
@@ -221,7 +221,7 @@ function SettingsForm(props: Props) {
         }
         const r = await saveProjectSettings({}, data);
         if (r.error) return setState(r);
-        setState({ ok: true, notified: r.notified });
+        setState({ ok: true, notified: r.notified, mailFailed: r.mailFailed });
         setSavedRows(sent);
         setDirty(false);
         setTeamOpen(false);
@@ -232,7 +232,7 @@ function SettingsForm(props: Props) {
     });
   };
   const status = state.error ? <span role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</span>
-    : state.ok ? <span role="status" className="text-xs font-semibold text-planet-ink">{state.notified ? `저장했고, 신청자 ${state.notified}명에게 변경 안내 메일을 보냅니다.` : "저장했습니다. 신청 페이지에 바로 반영됩니다."}</span>
+    : state.ok ? <span role="status" className="text-xs font-semibold text-planet-ink">{savedText(state, "저장했습니다. 신청 페이지에 바로 반영됩니다.")}</span>
     : dirty ? <span className="text-xs font-semibold text-mute">바뀐 내용이 있습니다</span> : null;
   const saveButton = (text: string) => (
     <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
@@ -353,7 +353,7 @@ function SettingsForm(props: Props) {
         {saveButton("저장")}
         {status}
       </div>
-      <ChangeConfirm lines={ask?.lines ?? null} onClose={() => setAsk(null)} onSave={(notify) => { if (ask) { if (notify) ask.data.set("notify", "on"); send(ask.data); } setAsk(null); }} />
+      <ChangeConfirm key={ask ? "ask" : "idle"} lines={ask?.lines ?? null} onClose={() => setAsk(null)} onSave={(notify) => { if (ask) { if (notify) ask.data.set("notify", "on"); send(ask.data); } setAsk(null); }} />
     </form>
       </div>
     </div>

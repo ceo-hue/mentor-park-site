@@ -293,9 +293,9 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
         <aside aria-label="고객관리 메뉴" className="mb-3 min-w-0 sm:sticky sm:top-24 sm:mb-0 sm:rounded-2xl sm:border sm:border-ink/10 sm:bg-white sm:p-2">
           <div className="flex gap-1.5 sm:flex-col">
             <button type="button" onClick={() => setOpen(open === "new" ? null : "new")} aria-expanded={open === "new"} className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-planet-ink px-3 text-sm font-bold text-white hover:brightness-110">+&nbsp;<span className="hidden sm:inline">직접&nbsp;</span>추가</button>
-            <div role="tablist" aria-label="고객관리 보기" className="grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-xl bg-ink/[0.05] p-1">
+            <div role="group" aria-label="고객관리 보기" className="grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-xl bg-ink/[0.05] p-1">
               {([["contacts", "고객", contacts.length, "all"], ["deals", "영업", liveDeals, "board"]] as const).map(([k, label, n, first]) => (
-                <button key={k} type="button" role="tab" aria-selected={screen === k} onClick={() => { if (screen !== k) pickSegment(first); }} className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-bold transition-colors ${screen === k ? "bg-white text-planet-ink shadow-sm" : "text-ink/60 hover:text-ink"}`}>
+                <button key={k} type="button" aria-pressed={screen === k} onClick={() => { if (screen !== k) pickSegment(first); }} className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-bold transition-colors ${screen === k ? "bg-white text-planet-ink shadow-sm" : "text-ink/60 hover:text-ink"}`}>
                   {label}
                   <span className={`text-[11px] tabular-nums ${screen === k ? "text-planet-ink/70" : "text-mute"}`}>{n}</span>
                 </button>

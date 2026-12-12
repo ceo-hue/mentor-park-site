@@ -43,8 +43,19 @@ const PROBLEM: Record<GroupSignupProblem, (group: string) => string> = {
   missing: (g) => `${g}을(를) 찾지 못했습니다. 페이지를 새로 고쳐 주세요.`,
 };
 
-/** 저장 결과: 변경 안내 메일을 보낼 사람 수 */
-export type SaveState = FormState & { notified?: number };
+/** 저장 결과: 변경 안내 메일을 보낼 사람 수. mailFailed: 저장은 됐지만 안내 메일을 준비하지 못했다 */
+export type SaveState = FormState & { notified?: number; mailFailed?: boolean };
+
+/** 저장한 뒤 안내 메일: 메일 준비가 실패해도 저장은 이미 끝났으므로 '저장 실패'로 알리지 않는다 */
+async function notifyAfterSave(form: FormData, run: () => Promise<number>): Promise<SaveState> {
+  if (form.get("notify") !== "on") return { ok: true };
+  try {
+    return { ok: true, notified: await run() };
+  } catch (e) {
+    console.error("[mentoring group change mail]", e);
+    return { ok: true, mailFailed: true };
+  }
+}
 
 /* ---------- 변경 안내 메일 ---------- */
 
@@ -120,8 +131,7 @@ export async function saveCrew(_prev: SaveState, form: FormData): Promise<SaveSt
     return { error: "저장하지 못했습니다. Supabase에서 mentor_group_mentoring.sql을 먼저 실행해 주세요." };
   }
   revalidateMentoring();
-  const notified = form.get("notify") === "on" ? await notifyGroupChanges(store, project, { ...project, crew, groups: groups ?? project.groups }) : 0;
-  return { ok: true, notified };
+  return notifyAfterSave(form, () => notifyGroupChanges(store, project, { ...project, crew, groups: groups ?? project.groups }));
 }
 
 /* ---------- 멘토 관리: 그룹 설정 ---------- */
@@ -185,8 +195,7 @@ export async function saveProjectSettings(_prev: SaveState, form: FormData): Pro
     return { error: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
   revalidateMentoring();
-  const notified = form.get("notify") === "on" ? await notifyGroupChanges(store, project, { name, group_mode: groupMode, crew: project.crew, groups: groups.length ? groups : null }) : 0;
-  return { ok: true, notified };
+  return notifyAfterSave(form, () => notifyGroupChanges(store, project, { name, group_mode: groupMode, crew: project.crew, groups: groups.length ? groups : null }));
 }
 
 /* ---------- 멘토 관리: 신청자 취소·옮기기·직접 추가 ---------- */
