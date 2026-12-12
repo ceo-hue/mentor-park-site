@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState, useTransition, type ReactNode } from "react";
-import { PopMenu, menuItem } from "./PopMenu";
+import { useState, useTransition } from "react";
+import { useOnChange } from "../useOnChange";
 import { CAMPAIGN_KINDS, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, MAX_REQUEST_ITEMS, QUICK_LINKS, REQUEST_PRESETS, emptyCampaign, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
 import type { Contact } from "@/lib/mentoring/contacts";
 import { previewCampaign, sendCampaign } from "./campaign-actions";
@@ -14,39 +14,47 @@ const input = "mt-1 w-full min-w-0 rounded-xl border border-ink/15 bg-white px-3
 const btn = "inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-3.5 text-xs font-bold hover:border-planet-ink disabled:opacity-50";
 const dark = "inline-flex min-h-9 items-center rounded-full bg-planet-ink px-3.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50";
 
-/** 고객 탭 도구 모음: 웹진 · 프로필 · 제안서 · 링크·QR을 디자인된 메일로 만들어 고른 고객에게 보낸다 */
-export function CampaignTools({ mentor, contacts, mailReady, offers, documents, mentorOptions, after, actions }: { mentor: string; contacts: Contact[]; mailReady: boolean; offers: Offer[]; documents: MentorDocument[] | null; mentorOptions: { slug: string; name: string }[]; /** '고객에게 보내기' 바로 옆 (고객리스트 메뉴) */ after?: ReactNode; /** 도구 줄 오른쪽 끝 버튼 (CSV 내려받기 · 직접 추가) */ actions?: ReactNode }) {
-  const [active, setActive] = useState<CampaignKind | null>(null);
+/**
+ * 고객에게 보내는 메일 작성 칸: 웹진 · 프로필 · 제안서 · 링크·QR · 서류 · 자료 요청.
+ * 받는 사람은 고객 목록에서 봉투로 고른다 (이 칸에는 요약만 보인다).
+ * 닫아도 쓰던 내용이 남도록 늘 그려 두고, 고른 종류가 없으면 아무것도 보이지 않는다.
+ */
+export function CampaignTools({ mentor, chosen, active, onClose, onEditRecipients, mailReady, offers, documents, mentorOptions }: {
+  mentor: string;
+  /** 목록에서 고른 받는 사람 (수신거부는 고를 수 없다) */
+  chosen: Contact[];
+  active: CampaignKind | null;
+  onClose: () => void;
+  /** '목록에서 바꾸기': 목록으로 눈을 돌린다 */
+  onEditRecipients: () => void;
+  mailReady: boolean;
+  offers: Offer[];
+  documents: MentorDocument[] | null;
+  mentorOptions: { slug: string; name: string }[];
+}) {
   const [drafts, setDrafts] = useState<Record<CampaignKind, CampaignInput>>(() => ({
     webzine: emptyCampaign("webzine"), profile: emptyCampaign("profile"), proposal: emptyCampaign("proposal"), qr: emptyCampaign("qr"), docs: emptyCampaign("docs"), request: emptyCampaign("request"),
   }));
-  const [picked, setPicked] = useState<Set<string>>(new Set());
   const [result, setResult] = useState<{ error?: string; text?: string }>({});
   const [sendAt, setSendAt] = useState("");
   const [preview, setPreview] = useState<{ html?: string; subject?: string } | null>(null);
   const [busy, start] = useTransition();
+  // 다른 종류를 고르면 지난 미리보기·결과는 지운다
+  useOnChange(active, () => { setPreview(null); setResult({}); });
   const current = active ? drafts[active] : null;
   const meta = CAMPAIGN_KINDS.find((k) => k.kind === active);
   const set = (patch: Partial<CampaignInput>) => active && setDrafts((d) => ({ ...d, [active]: { ...d[active], ...patch } }));
-  const pickable = useMemo(() => contacts.filter((c) => !c.unsubscribed), [contacts]);
-  const chosen = contacts.filter((c) => picked.has(c.email));
+  const max = active === "docs" ? MAX_DOCUMENT_RECIPIENTS : MAX_CAMPAIGN_RECIPIENTS;
+  const over = chosen.length > max;
 
-  function toggle(email: string) {
-    setPicked((p) => {
-      const n = new Set(p);
-      if (n.has(email)) n.delete(email);
-      else n.add(email);
-      return n;
-    });
-  }
   function run(kind: "preview" | "test" | "send") {
     if (!current) return;
     setResult({});
     if (current.kind === "proposal" && !current.proposal.offerId) return setResult({ error: "보낼 제안서를 고르거나 새로 만들어 주세요." });
     if (current.kind === "docs" && !current.docs.ids.length) return setResult({ error: "보낼 서류를 하나 이상 골라 주세요." });
     if (current.kind === "request" && !current.request.items.some((x) => x.trim())) return setResult({ error: "요청할 자료를 하나 이상 적어 주세요." });
-    if (current.kind === "docs" && kind === "send" && chosen.length > MAX_DOCUMENT_RECIPIENTS) return setResult({ error: `서류 메일은 한 번에 ${MAX_DOCUMENT_RECIPIENTS}명까지 보낼 수 있습니다.` });
-    if (kind !== "preview" && !chosen.length) return setResult({ error: "받을 사람을 한 명 이상 골라 주세요." });
+    if (kind !== "preview" && !chosen.length) return setResult({ error: "받을 사람을 목록에서 한 명 이상 골라 주세요." });
+    if (kind === "send" && over) return setResult({ error: `${meta?.label ?? ""} 메일은 한 번에 ${max}명까지 보낼 수 있습니다. 목록에서 ${chosen.length - max}명을 빼 주세요.` });
     if (kind === "send" && !window.confirm(`${chosen.length}명에게 '${current.subject}' 메일을 ${sendAt ? `${scheduleLabel(sendAt)}에 보내도록 예약할까요?` : "보낼까요?"}${current.promo ? "\n광고성 메일로 (광고) 표시와 수신거부 링크가 붙습니다." : ""}`)) return;
     start(async () => {
       try {
@@ -71,54 +79,29 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, documents, 
     });
   }
 
+  if (!current || !meta) return null;
+  const shown = chosen.slice(0, 6).map((c) => c.person || c.org);
   return (
-    <div className="rounded-2xl border border-ink/10 bg-white">
-      {/* 한 줄: 왼쪽 '고객에게 보내기' · '고객리스트' 메뉴 버튼 (누르면 열린다), 오른쪽 CSV·직접 추가 */}
-      <div className="relative flex flex-wrap items-center gap-1.5 p-2">
-        <PopMenu
-          active={Boolean(meta)}
-          menuLabel="고객에게 보낼 메일 종류"
-          label={
-            <>
-              <span aria-hidden="true" className="hidden sm:inline">{meta ? meta.icon : "✉️"}</span>
-              {/* 휴대폰에서는 짧게 써서 한 줄에 둔다 */}
-              <span className="sm:hidden">{meta ? meta.label : "보내기"}</span>
-              <span className="hidden sm:inline">{meta ? `${meta.label} 메일` : "고객에게 보내기"}</span>
-            </>
-          }
-        >
-          {(close) => CAMPAIGN_KINDS.map((k) => (
-            <button
-              key={k.kind}
-              type="button"
-              role="menuitem"
-              aria-current={k.kind === active ? "true" : undefined}
-              onClick={() => { setActive(k.kind); close(); setPreview(null); setResult({}); }}
-              className={`${menuItem(k.kind === active)} items-start`}
-            >
-              <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-0 text-base">{k.icon}</span>
-              <span className="min-w-0">
-                <span className="block text-sm font-bold">{k.label}</span>
-                <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-mute">{k.hint}</span>
-              </span>
-            </button>
-          ))}
-        </PopMenu>
-        {after}
-        {actions && <div className="ml-auto flex gap-1.5">{actions}</div>}
+    <section role="region" aria-label={`${meta.label} 메일 쓰기`} className="min-w-0 rounded-2xl border border-ink/10 bg-white">
+      <div className="holo holo-dots flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-sm font-black"><span aria-hidden="true">{meta.icon}</span> {meta.label} 메일</p>
+          <p className="mt-0.5 text-xs text-ink/70">{meta.hint}</p>
+        </div>
+        <button type="button" onClick={onClose} className="inline-flex min-h-9 shrink-0 items-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">닫기</button>
       </div>
-      {current && meta && (
-        <div role="region" aria-label={`${meta.label} 메일`} className="border-t border-ink/10">
-          <div className="holo holo-dots flex flex-wrap items-start justify-between gap-3 border-b border-ink/10 px-3 py-3 sm:px-4">
-            <div className="min-w-0">
-              <p className="text-sm font-black"><span aria-hidden="true">{meta.icon}</span> {meta.label} 메일</p>
-              <p className="mt-0.5 text-xs text-ink/70">{meta.hint}</p>
-            </div>
-            <button type="button" onClick={() => { setActive(null); setPreview(null); setResult({}); }} className="inline-flex min-h-9 items-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">닫기</button>
+      <div className="space-y-4 p-4">
+        {/* ① 받는 사람: 목록에서 고른 사람의 요약 */}
+        <div className={`rounded-xl px-3 py-2.5 text-xs ${over ? "bg-[#fdecec]" : "bg-sky-0"}`}>
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-black">받는 사람 <span className="tabular-nums">{chosen.length}명</span><span className="font-semibold text-mute"> · 한 번에 {max}명까지</span></p>
+            <button type="button" onClick={onEditRecipients} className="shrink-0 font-bold text-planet-ink hover:underline">목록에서 바꾸기</button>
           </div>
-          <div className="grid gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-            <div className="min-w-0 space-y-2.5">
-              <p className="text-xs text-mute">디자인(머리 띠·매칭 멘토·회사 푸터)은 다른 메일과 같고, 받는 사람마다 &lsquo;이름 + 직책 + 님&rsquo;으로 인사합니다.</p>
+          <p className="mt-1 text-ink/75">{chosen.length ? `${shown.join(", ")}${chosen.length > shown.length ? ` 외 ${chosen.length - shown.length}명` : ""}` : "목록의 봉투를 눌러 받을 사람을 고르세요."}</p>
+          {over && <p className="mt-1 font-bold text-[#9a3030]">{chosen.length - max}명이 넘습니다. 목록에서 빼 주세요.</p>}
+        </div>
+        <div className="min-w-0 space-y-2.5">
+          <p className="text-xs text-mute">디자인(머리 띠·매칭 멘토·회사 푸터)은 다른 메일과 같고, 받는 사람마다 &lsquo;이름 + 직책 + 님&rsquo;으로 인사합니다.</p>
               <label className="block text-xs font-bold">메일 제목<input value={current.subject} onChange={(e) => set({ subject: e.target.value })} maxLength={150} className={input} /></label>
               <label className="block text-xs font-bold">인사 다음 첫 문단 (선택)<textarea value={current.message} onChange={(e) => set({ message: e.target.value })} rows={3} maxLength={3000} className={input} /></label>
               {active === "webzine" && (
@@ -164,29 +147,10 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, documents, 
                 <input type="checkbox" checked={current.promo} onChange={(e) => set({ promo: e.target.checked })} className="mt-0.5 size-4 accent-planet-ink" />
                 <span>광고성 메일 (새 프로그램 홍보·소식 등) · 제목에 &lsquo;(광고)&rsquo;와 수신거부 링크가 붙습니다. 진행 중인 멘토링 안내라면 체크를 풀어도 됩니다. 밤 9시~아침 8시에는 보내지 마세요.</span>
               </label>}
-            </div>
-
-            <div className="min-w-0 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-black text-mute">받는 사람 ({chosen.length}명 · 지금 목록 기준, 한 번에 {active === "docs" ? MAX_DOCUMENT_RECIPIENTS : MAX_CAMPAIGN_RECIPIENTS}명까지)</p>
-                <div className="flex gap-2 text-[11px] font-bold text-planet-ink">
-                  <button type="button" onClick={() => setPicked(new Set(pickable.map((c) => c.email)))}>모두 선택</button>
-                  <button type="button" onClick={() => setPicked(new Set())}>모두 해제</button>
-                </div>
-              </div>
-              <ul className="max-h-72 space-y-1 overflow-y-auto rounded-xl border border-ink/10 p-1.5">
-                {contacts.map((c) => (
-                  <li key={c.key}>
-                    <label className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${c.unsubscribed ? "opacity-50" : "cursor-pointer hover:bg-sky-0"}`}>
-                      <input type="checkbox" disabled={c.unsubscribed} checked={picked.has(c.email)} onChange={() => toggle(c.email)} className="size-4 accent-planet-ink" />
-                      <b className="truncate">{c.org || c.person}</b>
-                      <span className="min-w-0 truncate text-xs text-mute">{c.org ? `${c.person}${c.title ? ` ${c.title}` : ""}` : c.email}</span>
-                      {c.unsubscribed && <span className="ml-auto shrink-0 text-[10px] font-bold text-[#9a3030]">수신거부</span>}
-                    </label>
-                  </li>
-                ))}
-              </ul>
-              <p className="text-[11px] text-mute">위쪽 검색·필터로 목록을 좁힌 뒤 &lsquo;모두 선택&rsquo;하면 편합니다. 보낸 뒤에는 고객마다 기록이 남습니다.</p>
+        </div>
+        {/* ② 확인 → ③ 보내기 */}
+        <div className="space-y-2 border-t border-ink/10 pt-4">
+          <p className="text-[11px] text-mute">보낸 뒤에는 고객마다 기록이 남습니다.</p>
               {!mailReady && <p className="text-xs font-semibold text-[#9a3030]">이 서버에 메일 발송 설정이 필요합니다.</p>}
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" disabled={busy} onClick={() => run("preview")} className={btn}>미리보기</button>
@@ -197,21 +161,18 @@ export function CampaignTools({ mentor, contacts, mailReady, offers, documents, 
               {mailReady && <ScheduleFields value={sendAt} onChange={setSendAt} disabled={busy} />}
               {result.error && <p role="alert" className="text-xs font-semibold text-[#9a3030]">{result.error}</p>}
               {result.text && <p role="status" className="text-xs font-semibold text-[#1d6a45]">✓ {result.text}</p>}
-            </div>
-
-            {preview?.html && (
-              <div className="overflow-hidden rounded-2xl border border-ink/10 lg:col-span-2">
-                <div className="flex items-center justify-between gap-2 bg-sky-0 px-3 py-2">
-                  <p className="min-w-0 truncate text-xs font-bold">{preview.subject}</p>
-                  <button type="button" onClick={() => setPreview(null)} className="shrink-0 text-xs font-bold text-mute hover:text-ink">미리보기 닫기</button>
-                </div>
-                <iframe title="메일 미리보기" srcDoc={preview.html} sandbox="" className="h-[70dvh] w-full bg-[#eef3ff]" />
-              </div>
-            )}
-          </div>
         </div>
-      )}
-    </div>
+        {preview?.html && (
+          <div className="overflow-hidden rounded-2xl border border-ink/10">
+            <div className="flex items-center justify-between gap-2 bg-sky-0 px-3 py-2">
+              <p className="min-w-0 truncate text-xs font-bold">{preview.subject}</p>
+              <button type="button" onClick={() => setPreview(null)} className="shrink-0 text-xs font-bold text-mute hover:text-ink">미리보기 닫기</button>
+            </div>
+            <iframe title="메일 미리보기" srcDoc={preview.html} sandbox="" className="h-[70dvh] w-full bg-[#eef3ff]" />
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 

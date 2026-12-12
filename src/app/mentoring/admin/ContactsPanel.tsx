@@ -6,6 +6,8 @@ import { CONTACT_KIND_LABEL, CONTACT_KIND_SHORT, CONTACT_SOURCE_LABEL, contactOr
 import { DEAL_STAGES, DEAL_STAGE_LABEL, won, type Deal, type DealStage } from "@/lib/mentoring/deals";
 import { addContactLog, deleteContact, deleteContactLog, saveContact } from "./contact-actions";
 import { CampaignTools } from "./CampaignTools";
+import { MailToggle } from "./MailToggle";
+import { CAMPAIGN_KINDS, MAX_CAMPAIGN_RECIPIENTS, type CampaignKind } from "@/lib/mentoring/campaign";
 import { PopMenu, menuItem } from "./PopMenu";
 import { PendingButton } from "./PendingButton";
 import { ContactHidden as Hidden, FollowUpBox, followTone } from "./ContactBits";
@@ -14,8 +16,8 @@ import type { Offer } from "@/lib/mentoring/offer";
 import type { MentorDocument } from "@/lib/mentoring/documents";
 import { PhoneLinks } from "./PhoneLinks";
 
-/** 고객 카드를 한 번에 그리는 수 */
-const PAGE = 60;
+/** 목록을 한 번에 그리는 수 */
+const PAGE = 50;
 
 const field = "min-w-0 rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink";
 const input = `mt-1 w-full ${field}`;
@@ -26,7 +28,35 @@ const STAGE_TONE = Object.fromEntries(DEAL_STAGES.map((s) => [s.stage, s.tone]))
 const projectLine = (p: ContactProject) =>
   p.role === "manager" ? "담당" : p.oneOnOne ? `${p.done}/${p.sessions}회 완료${p.groups.length ? ` · ${p.groups.join(", ")}` : ""}` : p.groups.join(", ") || "그룹 신청 취소";
 
-/** 멘토 관리 · 고객: 기관(운영사) 담당자와 멘토링 받은 기업. 만난 곳·함께한 프로젝트·주요 특징·기록으로 대상을 이해한다 */
+/** 왼쪽 묶음 메뉴: 할 일 · 관계 · 구분 · 전체 */
+type Segment = "picked" | "due" | "follow" | "active" | "managers" | "past" | "deals" | "inquiry" | ContactKind | "all";
+type Sort = "recent" | "name" | "next";
+const isLiveDeal = (d: { stage: DealStage }) => d.stage !== "done" && d.stage !== "lost";
+const activeIn = (c: Contact) => c.projects.some((p) => p.role === "participant" && p.status === "active");
+const SEGMENTS: { section: string; items: { key: Segment; label: string; test: (c: Contact, today: string) => boolean }[] }[] = [
+  { section: "할 일", items: [
+    { key: "due", label: "오늘 연락", test: (c, today) => !!c.nextAt && c.nextAt <= today },
+    { key: "follow", label: "연락 예정", test: (c) => !!c.nextAt },
+  ] },
+  { section: "관계", items: [
+    { key: "active", label: "진행 중 참가자", test: activeIn },
+    { key: "managers", label: "기관 담당자", test: (c) => c.projects.some((p) => p.role === "manager") },
+    { key: "past", label: "지난 참가자", test: (c) => !activeIn(c) && c.projects.some((p) => p.role === "participant") },
+    { key: "deals", label: "영업 중", test: (c) => c.deals.some(isLiveDeal) },
+    { key: "inquiry", label: "문의한 고객", test: (c) => c.inquiries > 0 },
+  ] },
+  { section: "구분", items: (["org", "company", "pre"] as const).map((k) => ({ key: k, label: CONTACT_KIND_LABEL[k], test: (c: Contact) => c.kind === k })) },
+  { section: "전체", items: [{ key: "all", label: "모든 고객", test: () => true }] },
+];
+const SEGMENT_LABEL = Object.fromEntries(SEGMENTS.flatMap((g) => g.items.map((i) => [i.key, i.label]))) as Record<Segment, string>;
+SEGMENT_LABEL.picked = "고른 고객";
+/** 연·월·일: 올해면 월.일만 */
+const dayLabel = (iso: string, today: string) => {
+  const d = shortDate(iso);
+  return d.startsWith(today.slice(0, 4)) ? d.slice(5) : d.slice(2);
+};
+
+/** 멘토 관리 · 고객: 왼쪽 묶음 → 한 줄 목록 → 봉투로 고르기 → 아래 선택 막대에서 메일 쓰기 */
 export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, mentorOptions, deals, projects, today, initialContact, initialView }: {
   mentor: string;
   contacts: Contact[];
@@ -44,59 +74,107 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
 }) {
   const [screen, setScreen] = useState<"contacts" | "deals">(initialView);
   const [dealEdit, setDealEdit] = useState<DealDraft | null>(null);
-  const [follow, setFollow] = useState(false);
-  const [kind, setKind] = useState<"all" | ContactKind>("all");
+  const [segment, setSegment] = useState<Segment>("all");
+  const [sort, setSort] = useState<Sort>("recent");
   const [tag, setTag] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState<string | null>(() => (initialContact ? contacts.find((c) => c.email.toLowerCase() === initialContact.toLowerCase())?.key ?? null : null)); // 펼친 고객 key, 또는 "new"
-  const [tagsOpen, setTagsOpen] = useState(false);
-  const [allTags, setAllTags] = useState(false);
-  // 고른 구분(기관/기업)의 태그만, 많이 쓴 순서로
+  const [open, setOpen] = useState<string | null>(() => (initialContact ? contacts.find((c) => c.email.toLowerCase() === initialContact.toLowerCase())?.key ?? null : null)); // 상세를 연 고객 key, 또는 "new"
+  // 메일 받을 사람 (이메일). 묶음을 옮겨도 남는다
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [composing, setComposing] = useState<CampaignKind | null>(null);
+  const listTop = useRef<HTMLDivElement>(null);
+
+  // 고른 고객 묶음은 한 명이라도 있을 때만
+  const seg: Segment = segment === "picked" && picked.size === 0 ? "all" : segment;
+  const counts = useMemo(() => {
+    const n: Partial<Record<Segment, number>> = {};
+    for (const g of SEGMENTS) for (const it of g.items) n[it.key] = contacts.filter((c) => it.test(c, today)).length;
+    return n;
+  }, [contacts, today]);
+  const inSegment = useMemo(() => {
+    if (seg === "picked") return contacts.filter((c) => picked.has(c.email));
+    const test = SEGMENTS.flatMap((g) => g.items).find((i) => i.key === seg)!.test;
+    return contacts.filter((c) => test(c, today));
+  }, [contacts, seg, picked, today]);
+  // 이 묶음의 태그, 많이 쓴 순서로
   const tags = useMemo(() => {
-    if (kind === "all") return [] as [string, number][];
     const n = new Map<string, number>();
-    for (const c of contacts) if (c.kind === kind) for (const t of c.tags) n.set(t, (n.get(t) ?? 0) + 1);
+    for (const c of inSegment) for (const t of c.tags) n.set(t, (n.get(t) ?? 0) + 1);
     return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko"));
-  }, [contacts, kind]);
-  const TAG_LIMIT = 24;
-  function pickKind(k: "all" | ContactKind) {
-    if (k === kind && k !== "all") return setTagsOpen((o) => !o); // 같은 구분을 다시 누르면 태그만 접고 펼친다
-    setKind(k);
-    setTag(null);
-    setAllTags(false);
-    setTagsOpen(k !== "all");
-  }
+  }, [inSegment]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = contacts.filter(
+    const list = inSegment.filter(
       (c) =>
-        (!follow || c.nextAt) &&
-        (kind === "all" || c.kind === kind) &&
         (!tag || c.tags.includes(tag)) &&
         (!q || [c.org, c.person, c.title, c.email, c.item, c.phone, c.met, c.traits, c.relation, c.address, c.expertise, c.nextText, ...c.tags, ...c.projects.map((p) => p.name), ...c.deals.map((d) => d.title)].some((v) => v.toLowerCase().includes(q)))
     );
-    // '다음 연락'을 고르면 가까운 날짜부터
-    return follow ? list.sort((a, b) => (a.nextAt ?? "").localeCompare(b.nextAt ?? "")) : list;
-  }, [contacts, kind, tag, query, follow]);
-  // 카드는 처음에 PAGE명만 그린다 (수백 명을 한 번에 그리면 화면이 무거워진다). 검색·필터·CSV·메일은 전체 대상
+    if (sort === "name") return list.sort((a, b) => (a.person || a.org).localeCompare(b.person || b.org, "ko"));
+    // 다음 연락: 가까운 날짜부터, 날짜 없는 고객은 뒤로
+    if (sort === "next") return list.sort((a, b) => (a.nextAt ?? "9999").localeCompare(b.nextAt ?? "9999"));
+    return list; // 이미 최근 활동 순
+  }, [inSegment, tag, query, sort]);
+  // 목록은 처음에 PAGE명만 그린다. 검색·고르기·CSV는 전체 대상
   const [limit, setLimit] = useState(PAGE);
-  // 검색·필터를 바꿀 때만 처음으로 (저장해서 목록이 새로 와도 펼친 만큼 그대로)
-  useOnChange(`${kind}|${tag}|${query}|${follow}`, () => setLimit(PAGE));
-  const followCount = contacts.filter((c) => c.nextAt).length;
-  const dueCount = contacts.filter((c) => c.nextAt && c.nextAt <= today).length;
+  useOnChange(`${seg}|${tag}|${query}|${sort}`, () => setLimit(PAGE));
+
+  function pickSegment(k: Segment) {
+    setSegment(k);
+    setTag(null);
+    // 할 일 묶음은 날짜 순서가 자연스럽다
+    setSort(k === "due" || k === "follow" ? "next" : "recent");
+  }
   function openDeal(draft: DealDraft) {
     setOpen(null);
     setScreen("deals");
     setDealEdit(draft);
   }
-  const count = (k: "all" | ContactKind) => contacts.filter((c) => k === "all" || c.kind === k).length;
   const selected = open && open !== "new" ? contacts.find((c) => c.key === open) ?? null : null;
 
-  function exportCsv() {
+  // ── 봉투로 고르기 ──
+  const pickable = shown.filter((c) => !c.unsubscribed);
+  const pickedHere = pickable.filter((c) => picked.has(c.email)).length;
+  const allHere = pickable.length > 0 && (pickedHere === pickable.length || picked.size >= MAX_CAMPAIGN_RECIPIENTS && pickedHere > 0);
+  function toggle(email: string) {
+    setPicked((p) => {
+      const n = new Set(p);
+      if (n.has(email)) n.delete(email);
+      else n.add(email);
+      return n;
+    });
+  }
+  function toggleAll() {
+    if (allHere) return setPicked((p) => new Set([...p].filter((e) => !pickable.some((c) => c.email === e))));
+    // 한 번에 보낼 수 있는 만큼만 (목록 순서대로)
+    setPicked((p) => {
+      const n = new Set(p);
+      for (const c of pickable) {
+        if (n.size >= MAX_CAMPAIGN_RECIPIENTS) break;
+        n.add(c.email);
+      }
+      return n;
+    });
+  }
+  // 다음 묶음: 지금 고른 사람 다음부터 다시 최대 수만큼
+  const lastPicked = pickable.reduce((at, c, i) => (picked.has(c.email) ? i : at), -1);
+  const rest = lastPicked >= 0 ? pickable.length - lastPicked - 1 : 0;
+  const capped = picked.size >= MAX_CAMPAIGN_RECIPIENTS && rest > 0;
+  function nextBatch() {
+    setPicked(new Set(pickable.slice(lastPicked + 1, lastPicked + 1 + MAX_CAMPAIGN_RECIPIENTS).map((c) => c.email)));
+  }
+  const chosen = useMemo(() => contacts.filter((c) => picked.has(c.email)), [contacts, picked]);
+  function showPicked() {
+    setSegment("picked");
+    setTag(null);
+    setQuery("");
+    listTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function exportCsv(list: Contact[]) {
     const head = ["구분", "관계", "기관·회사", "이름", "직책", "이메일", "연락처", "내선번호", "주소", "아이템", "전문분야", "수신거부", "만난 곳", "주요 특징", "함께한 프로젝트", "문의", "영업", "다음 연락", "태그", "최근 기록"];
     const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-    const rows = shown.map((c) => [
+    const rows = list.map((c) => [
       CONTACT_KIND_LABEL[c.kind], c.relation, c.org, c.person, c.title, c.email, c.phone, c.extension, c.address, c.item, c.expertise, c.unsubscribed ? "예" : "", c.met, c.traits,
       c.projects.map((p) => `${p.name}(${p.role === "manager" ? "담당" : p.oneOnOne ? `${p.booked}/${p.sessions}회` : p.groups.join(" ") || "그룹"}, ${period(p.from, p.until)})`).join(" / "),
       c.inquiries,
@@ -114,6 +192,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
 
   // 영업 보드에 걸린 건수 (놓친 건 빼고)
   const liveDeals = deals.filter((d) => d.stage !== "lost").length;
+  const meta = CAMPAIGN_KINDS.find((k) => k.kind === composing);
 
   return (
     <section aria-labelledby="contacts-heading" className="grid gap-3">
@@ -130,115 +209,17 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
       )}
 
       {screen === "contacts" && (<>
-      {dueCount > 0 && (
-        <div>
-          <button type="button" onClick={() => setFollow(true)} className="rounded-full bg-[#fdf0e6] px-3 py-1.5 text-xs font-bold text-[#9a4b14] hover:bg-[#fbe3cf]">
-            오늘 연락할 고객 {dueCount}명 · 지난 날짜 포함 ›
-          </button>
-        </div>
-      )}
-
-      {/* 검색 (구분·다음 연락은 아래 '고객리스트' 메뉴, 영업 보드는 그 옆 버튼) */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {tag && (
-          <button type="button" onClick={() => setTag(null)} className="inline-flex min-h-9 w-fit items-center gap-1 rounded-full bg-planet-ink px-3 text-xs font-bold text-white" aria-label={`태그 ${tag} 해제`}>
-            #{tag} <span aria-hidden="true">×</span>
-          </button>
-        )}
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·기관·특징·태그 검색" aria-label="고객 검색" className="min-h-10 min-w-0 flex-1 rounded-full border border-ink/15 bg-white px-3.5 text-sm outline-none focus:border-planet-ink" />
+      {/* 위 줄: 검색 · 영업 보드 · 직접 추가 */}
+      <div className="relative flex flex-wrap items-center gap-1.5">
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·기관·특징·태그 검색" aria-label="고객 검색" className="min-h-10 min-w-0 flex-1 basis-48 rounded-full border border-ink/15 bg-white px-3.5 text-sm outline-none focus:border-planet-ink" />
+        <button type="button" onClick={() => setScreen("deals")} className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl bg-sky-0 px-3 text-sm font-bold text-ink hover:bg-sky-1 sm:px-3.5">
+          <span aria-hidden="true" className="hidden sm:inline">📊</span>
+          <span className="sm:hidden">영업</span>
+          <span className="hidden sm:inline">영업 보드</span>
+          <span className="rounded-full bg-white/70 px-1.5 py-0.5 text-[11px] leading-none tabular-nums">{liveDeals}</span>
+        </button>
+        <button type="button" onClick={() => setOpen(open === "new" ? null : "new")} aria-expanded={open === "new"} className="inline-flex min-h-10 items-center rounded-xl bg-planet-ink px-3 text-sm font-bold text-white hover:brightness-110 sm:px-3.5">+&nbsp;<span className="hidden sm:inline">직접&nbsp;</span>추가</button>
       </div>
-      {kind !== "all" && tagsOpen && (
-        <div className="rounded-2xl border border-ink/10 bg-white p-3">
-          <p className="mb-2 text-xs font-bold text-mute">
-            {CONTACT_KIND_LABEL[kind]} 태그 {tags.length}개 · 많이 쓴 순서 · 누르면 그 태그만 봅니다
-          </p>
-          {tags.length === 0 ? (
-            <p className="text-xs text-mute">이 구분에는 아직 태그가 없습니다.</p>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {(allTags ? tags : tags.slice(0, TAG_LIMIT)).map(([t, n]) => (
-                <button key={t} type="button" onClick={() => setTag(tag === t ? null : t)} aria-pressed={tag === t} className={`inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-xs font-bold ${tag === t ? "bg-planet-ink text-white" : "bg-sky-0 text-ink hover:bg-sky-1"}`}>
-                  #{t} <span className="tabular-nums opacity-60">{n}</span>
-                </button>
-              ))}
-              {tags.length > TAG_LIMIT && (
-                <button type="button" onClick={() => setAllTags((v) => !v)} className="inline-flex min-h-8 items-center rounded-full border border-ink/15 px-3 text-xs font-bold text-planet-ink">
-                  {allTags ? "접기" : `+ ${tags.length - TAG_LIMIT}개 더 보기`}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      <CampaignTools
-        mentor={mentor}
-        contacts={shown}
-        mailReady={mailReady}
-        offers={offers}
-        documents={documents}
-        mentorOptions={mentorOptions}
-        after={
-          <>
-          <PopMenu
-            active={kind !== "all" || follow}
-            menuLabel="고객리스트 고르기"
-            width="sm:w-64"
-            label={
-              <>
-                <span aria-hidden="true" className="hidden sm:inline">👥</span>
-                {kind === "all" && !follow ? (
-                  <>
-                    {/* 휴대폰에서는 짧게 */}
-                    <span className="sm:hidden">고객</span>
-                    <span className="hidden sm:inline">고객리스트</span>
-                  </>
-                ) : (
-                  <span>{kind === "all" ? "다음 연락" : CONTACT_KIND_LABEL[kind]}</span>
-                )}
-                {kind !== "all" && follow && <span className="hidden sm:inline">· 다음 연락</span>}
-                <span className="rounded-full bg-white/70 px-1.5 py-0.5 text-[11px] leading-none tabular-nums">{shown.length}</span>
-              </>
-            }
-          >
-            {(close) => (
-              <>
-                {(["all", "pre", "company", "org"] as const).map((k) => (
-                  <button key={k} type="button" role="menuitemradio" aria-checked={kind === k} onClick={() => { pickKind(k); close(); }} className={menuItem(kind === k)}>
-                    <span className="flex-1 text-sm font-bold">{k === "all" ? "전체" : CONTACT_KIND_LABEL[k]}</span>
-                    <span className="text-xs tabular-nums text-mute">{count(k)}명</span>
-                  </button>
-                ))}
-                <div role="separator" className="my-1 h-px bg-ink/10" />
-                <button type="button" role="menuitemcheckbox" aria-checked={follow} onClick={() => { setFollow((v) => !v); close(); }} className={menuItem(follow)}>
-                  <span aria-hidden="true" className={`grid size-4 shrink-0 place-items-center rounded border text-[10px] ${follow ? "border-planet-ink bg-planet-ink text-white" : "border-ink/25"}`}>{follow ? "✓" : ""}</span>
-                  <span className="flex-1 text-sm font-bold">다음 연락이 잡힌 고객만</span>
-                  <span className="text-xs tabular-nums text-mute">{followCount}명</span>
-                </button>
-                <div role="separator" className="my-1 h-px bg-ink/10" />
-                {/* 지금 보이는 목록(구분·검색 반영)을 엑셀용 파일로 */}
-                <button type="button" role="menuitem" disabled={!shown.length} onClick={() => { exportCsv(); close(); }} className={`${menuItem(false)} disabled:opacity-50`}>
-                  <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center text-xs">⬇</span>
-                  <span className="flex-1 text-sm font-bold">이 목록 CSV 내려받기</span>
-                  <span className="text-xs tabular-nums text-mute">{shown.length}명</span>
-                </button>
-              </>
-            )}
-          </PopMenu>
-          <button type="button" onClick={() => setScreen("deals")} className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl bg-sky-0 px-3 text-sm font-bold text-ink hover:bg-sky-1 sm:px-3.5">
-            <span aria-hidden="true" className="hidden sm:inline">📊</span>
-            <span className="sm:hidden">영업</span>
-            <span className="hidden sm:inline">영업 보드</span>
-            <span className="rounded-full bg-white/70 px-1.5 py-0.5 text-[11px] leading-none tabular-nums">{liveDeals}</span>
-          </button>
-          </>
-        }
-        actions={
-          <>
-            <button type="button" onClick={() => setOpen(open === "new" ? null : "new")} aria-expanded={open === "new"} className="inline-flex min-h-10 items-center rounded-xl bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110 sm:px-3.5">+&nbsp;<span className="hidden sm:inline">직접&nbsp;</span>추가</button>
-          </>
-        }
-      />
 
       {open === "new" && (
         <div className="rounded-2xl border border-ink/10 bg-white p-4">
@@ -247,26 +228,110 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
         </div>
       )}
 
-      {shown.length === 0 ? (
-        <p className="rounded-2xl bg-white px-4 py-6 text-center text-sm text-mute">{contacts.length ? "조건에 맞는 고객이 없습니다." : "아직 모인 고객이 없습니다. 프로젝트 명단이나 담당자를 등록하면 자동으로 들어옵니다."}</p>
-      ) : (
-        <div className="@container">
-          <ul className="grid grid-cols-1 gap-2.5 min-[460px]:grid-cols-2 @min-[36rem]:grid-cols-3 @min-[49rem]:grid-cols-5">
-            {shown.slice(0, limit).map((c) => (
-              <li key={c.key} className="min-w-0">
-                <ContactCard c={c} today={today} onOpen={() => setOpen(c.key)} />
-              </li>
-            ))}
-          </ul>
-          {shown.length > limit && (
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-              <span className="text-xs text-mute tabular-nums">{shown.length}명 중 {limit}명</span>
-              <button type="button" onClick={() => setLimit((n) => n + PAGE)} className="inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-4 text-xs font-bold hover:border-planet-ink">{Math.min(PAGE, shown.length - limit)}명 더 보기</button>
-              <button type="button" onClick={() => setLimit(shown.length)} className="inline-flex min-h-9 items-center rounded-full px-3 text-xs font-bold text-planet-ink hover:underline">모두 보기</button>
+      <div className="min-w-0 sm:grid sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-5">
+        <SegmentMenu value={seg} counts={counts} picked={picked.size} onPick={pickSegment} />
+
+        <div className={`min-w-0 ${meta ? "grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] xl:items-start" : ""}`}>
+          <div ref={listTop} className="@container min-w-0 scroll-mt-24">
+            <div className="rounded-2xl border border-ink/10 bg-white">
+              {/* 목록 머리: 모두 고르기 · 이 묶음 · 태그 · 정렬 · CSV */}
+              <div className="relative flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-ink/10 px-2 py-2 sm:px-3">
+                <MailToggle all label={allHere ? "이 목록 고르기 풀기" : `이 목록 모두 고르기 (한 번에 ${MAX_CAMPAIGN_RECIPIENTS}명까지)`} checked={allHere} mixed={!allHere && pickedHere > 0} onChange={toggleAll} className={pickable.length ? "relative" : "pointer-events-none relative opacity-40"} />
+                <p className="min-w-0 text-sm font-black">
+                  {SEGMENT_LABEL[seg]} <span className="tabular-nums text-mute">{shown.length}명</span>
+                  {pickedHere > 0 && <span className="text-xs font-bold text-planet-ink"> · {pickedHere}명 고름</span>}
+                </p>
+                {tag && (
+                  <button type="button" onClick={() => setTag(null)} className="inline-flex min-h-8 items-center gap-1 rounded-full bg-planet-ink px-2.5 text-xs font-bold text-white" aria-label={`태그 ${tag} 해제`}>
+                    #{tag} <span aria-hidden="true">×</span>
+                  </button>
+                )}
+                <div className="ml-auto flex items-center gap-1.5">
+                  {tags.length > 0 && (
+                    <PopMenu active={Boolean(tag)} menuLabel="태그로 좁히기" width="sm:w-72" align="right" label={<span className="text-xs"># 태그</span>}>
+                      {(close) => (
+                        <div className="max-h-80 overflow-y-auto">
+                          <p className="px-3 pb-1 pt-1.5 text-[11px] font-bold text-mute">이 묶음의 태그 · 많이 쓴 순서</p>
+                          {tags.map(([t, n]) => (
+                            <button key={t} type="button" role="menuitemradio" aria-checked={tag === t} onClick={() => { setTag(tag === t ? null : t); close(); }} className={menuItem(tag === t)}>
+                              <span className="flex-1 text-sm font-bold">#{t}</span>
+                              <span className="text-xs tabular-nums text-mute">{n}명</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </PopMenu>
+                  )}
+                  <label className="sr-only" htmlFor="contact-sort">정렬</label>
+                  <select id="contact-sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="min-h-10 rounded-xl border border-ink/15 bg-white px-2 text-xs font-bold outline-none focus:border-planet-ink">
+                    <option value="recent">최근 활동순</option>
+                    <option value="name">이름순</option>
+                    <option value="next">다음 연락순</option>
+                  </select>
+                  <button type="button" disabled={!shown.length} onClick={() => exportCsv(shown)} title="이 목록을 엑셀용 CSV로 내려받기" className="inline-flex min-h-10 items-center rounded-xl px-2.5 text-xs font-bold text-planet-ink hover:bg-sky-0 disabled:opacity-40">CSV</button>
+                </div>
+              </div>
+              {capped && (
+                <p className="flex flex-wrap items-center gap-x-2 border-b border-ink/10 bg-sky-0 px-3 py-2 text-xs font-semibold text-ink/80">
+                  한 번에 {MAX_CAMPAIGN_RECIPIENTS}명까지 보낼 수 있어 앞에서부터 골랐습니다. 남은 {rest}명은 보낸 뒤에
+                  <button type="button" onClick={nextBatch} className="font-black text-planet-ink hover:underline">다음 {Math.min(rest, MAX_CAMPAIGN_RECIPIENTS)}명 고르기 ›</button>
+                </p>
+              )}
+              {/* 칸 이름: 넓을 때만 */}
+              {shown.length > 0 && (
+                <div aria-hidden="true" className="hidden border-b border-ink/10 py-1.5 pl-[3.25rem] pr-3 text-[11px] font-bold text-mute @[36rem]:grid @[36rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_3.5rem_4.5rem] @[36rem]:gap-x-3 sm:pl-[3.75rem]">
+                  <span>이름 · 소속</span><span>함께한 프로젝트</span><span>최근</span><span className="text-right">다음 연락</span>
+                </div>
+              )}
+              {shown.length === 0 ? (
+                <p className="px-4 py-8 text-center text-sm text-mute">{contacts.length ? "이 묶음에 맞는 고객이 없습니다." : "아직 모인 고객이 없습니다. 프로젝트 명단이나 담당자를 등록하면 자동으로 들어옵니다."}</p>
+              ) : (
+                <ul>
+                  {shown.slice(0, limit).map((c) => (
+                    <ContactRow key={c.key} c={c} today={today} picked={picked.has(c.email)} onPick={() => toggle(c.email)} onOpen={() => setOpen(c.key)} />
+                  ))}
+                </ul>
+              )}
+              {shown.length > limit && (
+                <div className="flex flex-wrap items-center justify-center gap-2 border-t border-ink/10 px-3 py-3">
+                  <span className="text-xs tabular-nums text-mute">{shown.length}명 중 {limit}명</span>
+                  <button type="button" onClick={() => setLimit((n) => n + PAGE)} className="inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-4 text-xs font-bold hover:border-planet-ink">{Math.min(PAGE, shown.length - limit)}명 더 보기</button>
+                  <button type="button" onClick={() => setLimit(shown.length)} className="inline-flex min-h-9 items-center rounded-full px-3 text-xs font-bold text-planet-ink hover:underline">모두 보기</button>
+                </div>
+              )}
             </div>
-          )}
+
+            {/* 고른 사람이 있으면 아래에 떠 있는 막대: 무엇을 할지 고른다 */}
+            {picked.size > 0 && (
+              <div role="region" aria-label="고른 고객" className="sticky bottom-3 z-20 mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-planet-ink px-3 py-2 text-white shadow-[0_18px_40px_-18px_rgba(10,15,28,0.6)]">
+                <button type="button" onClick={showPicked} className="rounded-lg px-1 text-sm font-black hover:underline" title="고른 고객만 보기">
+                  <span className="tabular-nums">{picked.size}</span>명 고름
+                </button>
+                <PopMenu active={Boolean(meta)} menuLabel="보낼 메일 종류" direction="up" label={<><span aria-hidden="true">✉</span> {meta ? `${meta.label} 메일` : "메일 쓰기"}</>}>
+                  {(close) => CAMPAIGN_KINDS.map((k) => (
+                    <button key={k.kind} type="button" role="menuitem" aria-current={k.kind === composing ? "true" : undefined} onClick={() => { setComposing(k.kind); close(); }} className={`${menuItem(k.kind === composing)} items-start text-ink`}>
+                      <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-0 text-base">{k.icon}</span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-bold">{k.label}</span>
+                        <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-mute">{k.hint}</span>
+                      </span>
+                    </button>
+                  ))}
+                </PopMenu>
+                <button type="button" onClick={() => exportCsv(chosen)} className="inline-flex min-h-10 items-center rounded-xl border border-white/40 px-3 text-xs font-bold hover:bg-white/10">CSV</button>
+                <button type="button" onClick={() => setPicked(new Set())} aria-label="고르기 풀기" className="ml-auto inline-flex min-h-10 items-center gap-1 rounded-xl px-2.5 text-xs font-bold text-white/85 hover:bg-white/10">
+                  <span className="hidden sm:inline">고르기 풀기</span> <span aria-hidden="true">✕</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* 메일 쓰기: 넓은 화면은 목록 오른쪽, 좁은 화면은 목록 위 */}
+          <div className={meta ? "order-first min-w-0 xl:sticky xl:top-24 xl:order-last xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto xl:rounded-2xl" : "contents"}>
+            <CampaignTools mentor={mentor} chosen={chosen} active={composing} onClose={() => setComposing(null)} onEditRecipients={showPicked} mailReady={mailReady} offers={offers} documents={documents} mentorOptions={mentorOptions} />
+          </div>
         </div>
-      )}
+      </div>
       </>)}
       {selected && (
         <ContactDialog
@@ -283,53 +348,76 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
   );
 }
 
-/** 프로젝트 참가자 카드와 같은 모양: 이름 · 구분 / 소속·아이템 / 함께한 프로젝트 칸 / 최근 기록 */
-function ContactCard({ c, today, onOpen }: { c: Contact; today: string; onOpen: () => void }) {
+/** 왼쪽 묶음 메뉴: 넓은 화면은 세로(제목으로 나눔), 좁은 화면은 위에 가로로 한 줄 */
+function SegmentMenu({ value, counts, picked, onPick }: { value: Segment; counts: Partial<Record<Segment, number>>; picked: number; onPick: (k: Segment) => void }) {
+  const item = (key: Segment, label: string, n: number, warn = false) => {
+    const on = value === key;
+    return (
+      <button key={key} type="button" aria-pressed={on} onClick={() => onPick(key)} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold transition-colors ${on ? "bg-sky-0 text-planet-ink" : n ? "text-ink/75 hover:bg-ink/[0.03] hover:text-ink" : "text-ink/35 hover:bg-ink/[0.03]"}`}>
+        <span className="flex-1 whitespace-nowrap">{label}</span>
+        <span className={`text-xs tabular-nums ${warn && n ? "rounded-full bg-[#fdf0e6] px-1.5 font-black text-[#9a4b14]" : "font-bold text-mute"}`}>{n}</span>
+      </button>
+    );
+  };
+  return (
+    <nav aria-label="고객 묶음" className="mb-3 flex gap-1 overflow-x-auto sm:sticky sm:top-24 sm:mb-0 sm:flex-col sm:self-start sm:overflow-visible sm:border-r sm:border-ink/10 sm:pr-3">
+      {picked > 0 && (
+        <button type="button" aria-pressed={value === "picked"} onClick={() => onPick("picked")} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold sm:mb-2 ${value === "picked" ? "holo text-planet-ink" : "bg-sky-0 text-planet-ink hover:bg-sky-1"}`}>
+          <span aria-hidden="true">✉</span>
+          <span className="flex-1 whitespace-nowrap">고른 고객</span>
+          <span className="text-xs font-black tabular-nums">{picked}</span>
+        </button>
+      )}
+      {SEGMENTS.map((g) => (
+        <div key={g.section} className="contents sm:block">
+          <p className="hidden px-3 pb-1 pt-3 text-[11px] font-black text-mute first:pt-0 sm:block">{g.section}</p>
+          {g.items.map((it) => item(it.key, it.label, counts[it.key] ?? 0, it.key === "due"))}
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+/** 고객 한 줄: 봉투 · 이름(소속) · 함께한 프로젝트 · 최근 · 다음 연락. 누르면 상세 */
+function ContactRow({ c, today, picked, onPick, onOpen }: { c: Contact; today: string; picked: boolean; onPick: () => void; onOpen: () => void }) {
   const org = contactOrg(c);
-  const title = org || c.person;
+  const name = c.person || org || c.email;
+  const side = c.person ? org : "";
+  const sub = [c.title, c.item || c.expertise].filter(Boolean).join(" · ");
   const follow = c.nextAt ? followTone(c.nextAt, today) : null;
-  const liveDeal = c.deals.find((d) => d.stage !== "done" && d.stage !== "lost");
-  const sub = org ? [c.person, c.title].filter(Boolean).join(" ") : c.title;
+  const project = c.projects[0];
+  const liveDeal = c.deals.find(isLiveDeal);
   const latest = c.events[0];
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-haspopup="dialog"
-      aria-label={`${title} 고객 상세`}
-      className="flex min-h-33 w-full min-w-0 flex-col gap-1.5 rounded-xl border border-ink/10 bg-white p-2.5 text-left transition-colors hover:border-planet-ink focus-visible:outline-2 focus-visible:outline-planet-ink sm:p-3"
-    >
-      <span className="flex w-full flex-wrap items-baseline justify-between gap-x-1.5">
-        <span className="min-w-0 wrap-anywhere text-sm font-black">{title}</span>
-        <span className={`shrink-0 text-[11px] font-bold ${c.kind === "org" ? "text-[#4f30b8]" : "text-planet-ink"}`}>{CONTACT_KIND_SHORT[c.kind]}</span>
-      </span>
-      <span className="block w-full min-w-0 space-y-0.5 text-[11px] leading-snug">
-        <span className="block truncate font-semibold text-ink">{sub || (org ? "" : c.kind === "org" ? "기관명 미등록" : "회사명 미등록")}</span>
-        <span className="block truncate text-mute">{c.item || c.expertise || c.met || CONTACT_SOURCE_LABEL[c.sources[0]]}</span>
-      </span>
-      <span className="grid w-full grid-cols-2 gap-1">
-        {c.projects.slice(0, 2).map((p) => (
-          <span key={`${p.id}-${p.role}`} className={`flex min-w-0 flex-col items-center rounded-md bg-sky-1 px-1 py-1 text-[10px] font-bold leading-tight text-planet-ink ${c.projects.length === 1 ? "col-span-2" : ""}`}>
-            <span className="w-full truncate text-center">{p.name}</span>
-            <span className="w-full truncate text-center">{projectLine(p)}</span>
+    <li className={`flex items-center gap-2 border-b border-ink/[0.07] px-2 last:rounded-b-2xl last:border-b-0 sm:px-3 ${picked ? "bg-sky-0/70" : ""}`}>
+      <MailToggle label={c.unsubscribed ? `${name}: 수신거부 (메일을 보낼 수 없음)` : `${name}에게 메일 보내기`} checked={picked} onChange={onPick} disabled={c.unsubscribed} />
+      <button type="button" onClick={onOpen} aria-haspopup="dialog" aria-label={`${name} 고객 상세`} className="grid min-h-14 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-planet-ink @[36rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_3.5rem_4.5rem] [&:hover_.nm]:text-planet-ink">
+        <span className="min-w-0">
+          <span className="flex min-w-0 items-baseline gap-1.5">
+            <span className="nm shrink-0 truncate text-sm font-black text-[#101828]">{name}</span>
+            {side && <span className="min-w-0 truncate text-xs font-semibold text-mute">{side}</span>}
+            <span className={`shrink-0 text-[10px] font-bold ${c.kind === "org" ? "text-[#4f30b8]" : "text-planet-ink/70"}`}>{CONTACT_KIND_SHORT[c.kind]}</span>
           </span>
-        ))}
-        {c.projects.length === 0 && (
-          <span className="col-span-2 flex flex-col items-center rounded-md bg-sky-0 px-1 py-1 text-[10px] font-bold leading-tight text-mute">
-            <span>{c.inquiries ? `문의 ${c.inquiries}건` : "함께한 프로젝트"}</span>
-            <span>{c.inquiries ? "프로젝트 전" : "없음"}</span>
-          </span>
-        )}
-      </span>
-      {c.tags.length > 0 && <span className="block truncate text-[11px] font-bold text-planet-ink">{c.tags.map((t) => `#${t}`).join(" ")}</span>}
-      {(follow || liveDeal) && (
-        <span className="flex w-full min-w-0 flex-wrap gap-1">
-          {follow && <span className={`truncate rounded-full px-1.5 py-0.5 text-[10px] font-bold ${follow.tone}`}>연락 {follow.label}</span>}
-          {liveDeal && <span className={`max-w-full truncate rounded-full px-1.5 py-0.5 text-[10px] font-bold ${STAGE_TONE[liveDeal.stage]}`}>영업 {DEAL_STAGE_LABEL[liveDeal.stage]}</span>}
+          {sub && <span className="block truncate text-[11px] text-ink/60">{sub}</span>}
         </span>
-      )}
-      <span className="mt-auto block truncate text-[11px] text-mute">{latest ? `${shortDate(latest.at).slice(5)} ${latest.text}` : `처음 ${shortDate(c.firstSeen)}`}</span>
-    </button>
+        <span className="hidden min-w-0 @[36rem]:block">
+          {project ? (
+            <span className="block truncate text-xs font-semibold text-ink/80" title={`${project.name} · ${projectLine(project)}`}>
+              {project.name} <span className="text-mute">· {projectLine(project)}</span>
+              {c.projects.length > 1 && <span className="text-mute"> 외 {c.projects.length - 1}</span>}
+            </span>
+          ) : liveDeal ? (
+            <span className={`inline-block max-w-full truncate rounded-full px-1.5 py-0.5 text-[10px] font-bold ${STAGE_TONE[liveDeal.stage]}`}>영업 {DEAL_STAGE_LABEL[liveDeal.stage]}</span>
+          ) : (
+            <span className="text-xs text-ink/30">{c.inquiries ? `문의 ${c.inquiries}건` : "—"}</span>
+          )}
+        </span>
+        <span className="hidden text-[11px] tabular-nums text-mute @[36rem]:block" title={latest ? `${shortDate(latest.at)} ${latest.text}` : `처음 ${shortDate(c.firstSeen)}`}>{dayLabel(c.lastActivity, today)}</span>
+        <span className="text-right">
+          {follow ? <span className={`inline-block whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-bold ${follow.tone}`} title={c.nextText || undefined}>{follow.label}</span> : <span className="text-xs text-ink/25">—</span>}
+        </span>
+      </button>
+    </li>
   );
 }
 

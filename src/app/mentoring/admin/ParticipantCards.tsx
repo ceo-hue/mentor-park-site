@@ -13,6 +13,7 @@ import { ParticipantPreparation } from "./ParticipantPreparation";
 import { PendingButton } from "./PendingButton";
 import { ScheduleFields, ScheduleToggle, sendButtonLabel } from "./SendTiming";
 import { PhoneLinks } from "./PhoneLinks";
+import { MailToggle } from "./MailToggle";
 
 /** 참가자 보드에서 체크한 사람에게 메일 보내기의 재료. invite가 없으면(완료한 프로젝트) 신청·회차 안내 없이 일반 안내만 */
 type BulkKit = { files: FilesMailProps; invite?: InviteKit };
@@ -401,51 +402,5 @@ function ParticipantMail({ project, person, mailReady, canShare, loadingFiles, o
       <div className="flex flex-wrap justify-end gap-2"><button className={outline} type="button" onClick={onBack} disabled={pending}>참가자 정보</button><button className={primary} type="submit" disabled={!mailReady || loadingFiles || pending || result.ok}>{pending ? "발송 중…" : sendButtonLabel(sendAt, "안내 메일 보내기")}</button>{mailReady && !result.ok && <ScheduleToggle value={sendAt} onChange={setSendAt} disabled={pending} shape="inline-flex min-h-10 items-center justify-center rounded-xl px-3 text-xs font-bold" />}</div>
       {mailReady && !result.ok && <ScheduleFields value={sendAt} onChange={setSendAt} disabled={pending} />}
     </form>
-  );
-}
-
-/** 메일 받을 사람 고르기: 속은 체크박스, 겉은 봉투. 고르면 프로젝트 머리처럼 홀로그램 바탕이 돈다. */
-function MailToggle({ label, checked, onChange, mixed, all, className = "" }: { label: string; checked: boolean; onChange: () => void; mixed?: boolean; all?: boolean; className?: string }) {
-  const on = checked || mixed;
-  return (
-    <label title={checked ? `${label} (선택됨)` : label} className={`group grid size-9 shrink-0 cursor-pointer place-items-center ${className || "relative"}`}>
-      <input
-        type="checkbox"
-        aria-label={label}
-        checked={checked}
-        ref={(el) => {
-          if (el) el.indeterminate = !!mixed;
-        }}
-        onChange={onChange}
-        className="peer sr-only"
-      />
-      <span
-        aria-hidden="true"
-        className={`grid size-9 place-items-center rounded-xl border transition-[transform,background-color,border-color,color] duration-150 active:scale-90 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-planet-ink ${
-          checked ? "holo border-white text-planet-ink shadow-sm" : mixed ? "border-planet-ink/30 bg-sky-0 text-planet-ink" : "border-ink/15 bg-white text-ink/35 group-hover:border-planet-ink group-hover:text-planet-ink"
-        }`}
-      >
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={on ? 2.1 : 1.8} strokeLinecap="round" strokeLinejoin="round">
-          {all ? (
-            <>
-              <path d="M4 15V7a2 2 0 0 1 2-2h11" />
-              <rect x="7.5" y="8" width="13.5" height="11" rx="2" />
-              <path d="M7.5 10l6.75 4.5L21 10" />
-            </>
-          ) : checked ? (
-            <>
-              <path d="M11 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6" />
-              <path d="M3 7l9 6 9-6" />
-              <path d="M15 19l2 2 4-4" />
-            </>
-          ) : (
-            <>
-              <rect x="3" y="5" width="18" height="14" rx="2" />
-              <path d="M3 7l9 6 9-6" />
-            </>
-          )}
-        </svg>
-      </span>
-    </label>
   );
 }
