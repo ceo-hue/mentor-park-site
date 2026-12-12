@@ -5,7 +5,7 @@ import { ROUND_GROUP_TYPE_LABEL, ROUND_KIND_LABEL, SESSION_NOTE_MAX, sessionMode
 import { DEFAULT_MAIL, MAIL_KINDS, MAIL_VARS, mailTextFor, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
 import { previewMailText, saveMailText, setJoinMode } from "../project-actions";
 import type { FormState } from "@/lib/mentoring/form";
-import { CrewForm, GroupRowsEditor, roundOf, type GroupRow, type PoolMentor } from "./GroupEditor";
+import { ChangeConfirm, CrewForm, GroupRowsEditor, roundOf, type GroupRow, type PoolMentor } from "./GroupEditor";
 import { KeptDialog } from "./CenterDialog";
 import { saveProjectSettings } from "../group-actions";
 
@@ -150,12 +150,44 @@ function initialSetup({ sessions, plan, oneOnOne, groupMode, groups }: Pick<Prop
   return { rounds, rows, keepLegacy };
 }
 
+/** 신청자가 있는 그룹에서 바뀌는 칸 (저장 전 확인창에 보인다). 지운 그룹은 서버가 막는다 */
+const GROUP_FIELDS: [label: string, read: (g: ProjectGroup) => string][] = [
+  ["이름", (g) => g.name.trim()],
+  ["일정", (g) => [g.date, g.start, g.end].map((x) => x ?? "").join(" ")],
+  ["방식", (g) => g.mode ?? ""],
+  ["장소", (g) => (g.place ?? "").trim()],
+  ["안내", (g) => (g.note ?? "").trim()],
+  ["담당 멘토", (g) => [...g.mentors].sort().join(",")],
+];
+function groupChanges(saved: GroupRow[], rows: GroupRow[], taken: Record<string, number>) {
+  return saved.flatMap((old) => {
+    const count = taken[old.id] ?? 0;
+    const now = rows.find((g) => g.id === old.id);
+    if (!count || !now) return [];
+    const changed = GROUP_FIELDS.filter(([, read]) => read(old) !== read(now)).map(([label]) => label);
+    return changed.length ? [`${old.name || "이름 없는 그룹"} (신청 ${count}명): ${changed.join(", ")} 바뀜`] : [];
+  });
+}
+
+/** 멘토진 id → 그 멘토가 맡은, 신청자가 있는 그룹 ("그룹 A (신청 2명)") */
+function busyMentors(groups: ProjectGroup[], taken: Record<string, number>) {
+  const out: Record<string, string[]> = {};
+  for (const g of groups) {
+    const count = taken[g.id] ?? 0;
+    if (!count) continue;
+    for (const m of g.mentors) (out[m] ??= []).push(`${g.name} (신청 ${count}명)`);
+  }
+  return out;
+}
+
 /** 프로젝트 정보 탭: 기본 정보 · 회차 계획(회차마다 1:1 | 그룹) · 팀 · 신청 방법을 한 폼에 담아 맨 아래 저장 하나로 저장한다 (saveProjectSettings) */
 function SettingsForm(props: Props) {
   const { id, name, sessions, intro, plan, places, instant: savedInstant, joinMode: savedJoin, groupPick, crew, groupTaken, mentorPool = [] } = props;
   const [init] = useState(() => initialSetup(props));
   const [rounds, setRounds] = useState<RoundSetup[]>(init.rounds);
   const [rows, setRowsState] = useState<GroupRow[]>(init.rows);
+  const [savedRows, setSavedRows] = useState<GroupRow[]>(init.rows);
+  const [ask, setAsk] = useState<{ data: FormData; lines: string[] } | null>(null);
   const [join, setJoin] = useState<JoinMode>(savedJoin);
   const [joinSaved, setJoinSaved] = useState<JoinMode>(savedJoin);
   const [instant, setInstant] = useState(savedInstant);
@@ -180,6 +212,13 @@ function SettingsForm(props: Props) {
   const save = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
+    // 신청자가 있는 그룹의 일정·장소·담당 멘토 등이 바뀌면 먼저 묻는다
+    const lines = groupChanges(savedRows, rows, groupTaken);
+    if (lines.length) setAsk({ data, lines });
+    else send(data);
+  };
+  const send = (data: FormData) => {
+    const sent = rows;
     start(async () => {
       try {
         if (join !== joinSaved) {
@@ -190,6 +229,7 @@ function SettingsForm(props: Props) {
         const r = await saveProjectSettings({}, data);
         if (r.error) return setState(r);
         setState({ ok: true });
+        setSavedRows(sent);
         setDirty(false);
         setTeamOpen(false);
         setSlotOpen(0);
@@ -217,7 +257,7 @@ function SettingsForm(props: Props) {
       <div className="min-w-0">
 
     {/* 멘토진은 따로 저장한다 (자기 폼). 기본 정보·운영 방식은 한 폼이라 숨긴 탭도 함께 저장된다 */}
-    {view === "crew" && <CrewForm id={id} crew={crew} pool={mentorPool} />}
+    {view === "crew" && <CrewForm id={id} crew={crew} pool={mentorPool} busy={busyMentors(props.groups, groupTaken)} />}
     {/* 닫힌 창 안의 칸도 함께 저장되므로 브라우저 검사 대신 서버가 알려 준다 */}
     <form hidden={view === "crew"} noValidate onSubmit={save} onChange={touch} className="space-y-3">
       <input type="hidden" name="id" value={id} />
@@ -320,6 +360,7 @@ function SettingsForm(props: Props) {
         {saveButton("저장")}
         {status}
       </div>
+      <ChangeConfirm lines={ask?.lines ?? null} onClose={() => setAsk(null)} onSave={() => { if (ask) send(ask.data); setAsk(null); }} />
     </form>
       </div>
     </div>

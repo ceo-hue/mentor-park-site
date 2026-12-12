@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { MAX_GROUP_CAPACITY, MAX_GROUPS, nextGroupName, type ProjectGroup, type ProjectMentor } from "@/lib/mentoring/config";
 import { saveCrew } from "../group-actions";
 import type { FormState } from "@/lib/mentoring/form";
+import { KeptDialog } from "./CenterDialog";
 
 const CELL = "min-w-0 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-planet-ink";
 const newKey = (prefix: string) => `${prefix}${Math.random().toString(36).slice(2, 10)}`;
@@ -16,7 +17,49 @@ function useKeepForm(fn: (prev: FormState, form: FormData) => Promise<FormState>
     const data = new FormData(e.currentTarget);
     start(() => action(data));
   };
-  return { state, pending, onSubmit };
+  const send = (data: FormData) => start(() => action(data));
+  return { state, pending, onSubmit, send };
+}
+
+/** 신청자가 있는 그룹에 영향이 가는 저장 전에 묻는 창: 무엇이 바뀌는지 보여 주고, 저장하거나 돌아간다 */
+export function ChangeConfirm({ lines, onSave, onClose }: { lines: string[] | null; onSave: () => void; onClose: () => void }) {
+  return (
+    <KeptDialog
+      open={Boolean(lines)}
+      onClose={onClose}
+      label="저장 전 확인"
+      title="신청자가 있는 그룹이 바뀝니다"
+      hint="저장하면 신청 페이지와 앞으로 나갈 알림 메일에 바로 반영됩니다"
+      footer={
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={onSave} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110">그래도 저장</button>
+          <button type="button" onClick={onClose} className="rounded-full border border-ink/15 bg-white px-5 py-2 text-xs font-bold hover:border-planet-ink">취소하고 돌아가기</button>
+        </div>
+      }
+    >
+      <ul className="space-y-1.5">
+        {(lines ?? []).map((l) => (
+          <li key={l} className="rounded-xl border border-ink/10 bg-white px-3 py-2 text-sm font-semibold">{l}</li>
+        ))}
+      </ul>
+      <p className="mt-3 rounded-xl bg-[#fffaf4] px-3 py-2 text-xs font-semibold leading-relaxed text-[#9a4b14]">
+        바뀐 내용은 신청자에게 메일로 자동 안내되지 않습니다. 이미 받은 신청 확인 메일에는 예전 내용이 남아 있으니, 필요하면 신청자에게 따로 알려 주세요. 다음 일정 알림 메일부터는 새 내용으로 나갑니다.
+      </p>
+    </KeptDialog>
+  );
+}
+
+/** 저장된 멘토진과 비교해 신청자가 있는 그룹의 담당 멘토에게 생기는 변화 */
+function crewChanges(saved: ProjectMentor[], rows: ProjectMentor[], busy: Record<string, string[]>) {
+  const lines: string[] = [];
+  for (const c of saved) {
+    const groups = busy[c.id];
+    if (!groups?.length) continue;
+    const now = rows.find((r) => r.id === c.id);
+    if (!now || !now.name.trim()) lines.push(`${c.name} 멘토가 빠집니다 → ${groups.join(", ")} 담당에서도 빠집니다`);
+    else if (now.name.trim() !== c.name || (now.org ?? "").trim() !== (c.org ?? "")) lines.push(`${c.name} 멘토의 이름·소속이 바뀝니다 → ${groups.join(", ")} 신청 페이지에 새 이름·소속이 보입니다`);
+  }
+  return lines;
 }
 
 function Status({ state, ok }: { state: FormState; ok: string }) {
@@ -31,12 +74,20 @@ export type PoolMentor = { slug: string; name: string; org: string; email: strin
 const samePerson = (r: ProjectMentor, m: PoolMentor) => r.name.trim() === m.name;
 
 /** 프로젝트 멘토진: 등록한 멘토단에서 누르거나 직접 적는다. 그룹마다 이 명단에서 담당 멘토를 고른다 */
-export function CrewForm({ id, crew, pool = [] }: { id: string; crew: ProjectMentor[]; pool?: PoolMentor[] }) {
-  const { state, pending, onSubmit } = useKeepForm(saveCrew);
+export function CrewForm({ id, crew, pool = [], busy = {} }: { id: string; crew: ProjectMentor[]; pool?: PoolMentor[]; busy?: Record<string, string[]> }) {
+  const { state, pending, send } = useKeepForm(saveCrew);
+  const [ask, setAsk] = useState<{ data: FormData; lines: string[] } | null>(null);
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const lines = crewChanges(crew, rows, busy);
+    if (lines.length) setAsk({ data, lines });
+    else send(data);
+  };
   // 등록 멘토단이 있으면 빈 줄 없이 시작한다 (아래에서 누르면 들어온다)
   const [rows, setRows] = useState<ProjectMentor[]>(() => (crew.length || pool.length ? crew : [{ id: "", name: "" }]).map((c) => ({ ...c, id: c.id || newKey("m") })));
   const set = (key: string, field: keyof ProjectMentor, value: string) => setRows((x) => x.map((r) => (r.id === key ? { ...r, [field]: value } : r)));
-  const pick = (m: PoolMentor) => setRows((x) => (x.some((r) => samePerson(r, m)) ? x.filter((r) => !samePerson(r, m)) : [...x.filter((r) => r.name.trim() || r.email || r.org), { id: newKey("m"), name: m.name, org: m.org, email: m.email, ...(m.phone ? { phone: m.phone } : {}) }]));
+  const pick = (m: PoolMentor) => setRows((x) => (x.some((r) => samePerson(r, m)) ? x.filter((r) => !samePerson(r, m)) : [...x.filter((r) => r.name.trim() || r.email || r.org), crew.find((c) => samePerson(c, m)) ?? { id: newKey("m"), name: m.name, org: m.org, email: m.email, ...(m.phone ? { phone: m.phone } : {}) }]));
   const inCrew = pool.filter((m) => rows.some((r) => samePerson(r, m))).length;
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-3">
@@ -102,8 +153,9 @@ export function CrewForm({ id, crew, pool = [] }: { id: string; crew: ProjectMen
         <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
           {pending ? "저장 중…" : "멘토진 저장"}
         </button>
-        <Status state={state} ok="저장했습니다. 그룹 탭에서 담당 멘토를 배정할 수 있습니다." />
+        <Status state={state} ok="저장했습니다. 운영 방식의 팀·그룹 설정에서 담당 멘토를 배정할 수 있습니다." />
       </div>
+      <ChangeConfirm lines={ask?.lines ?? null} onClose={() => setAsk(null)} onSave={() => { if (ask) send(ask.data); setAsk(null); }} />
     </form>
   );
 }
