@@ -18,12 +18,11 @@ export type FilesMailProps = { mentor: string; projectId: string; projectName: s
 export type ParticipantFilesSlot = { ownFiles?: ReactNode; mentorFiles?: ReactNode; sharedCount?: number };
 
 /** 일반 안내: 문구 · 자료함 자료(선택) · 일정 페이지 · 각자 공유 자료 화면 버튼 */
-export function FilesMailPanel({ mentor, projectId, projectName, people, documents, mailReady, active = false, initialEmails, emails, initialShare = false, ownFiles, mentorFiles, sharedCount }: FilesMailProps & { /** 받는 사람을 참가자 보드의 체크로 정한다 (이 칸의 명단 체크는 숨김) */ emails?: string[]; /** 참가자 보드에서 체크한 사람만 처음에 골라 둔다 (없으면 전원) */ initialEmails?: string[]; /** 공유 자료 링크를 처음부터 켠다 */ initialShare?: boolean } & ParticipantFilesSlot) {
+export function FilesMailPanel({ mentor, projectId, projectName, people, documents, mailReady, active = false, initialEmails, emails, ownFiles, mentorFiles, sharedCount }: FilesMailProps & { /** 받는 사람을 참가자 보드의 체크로 정한다 (이 칸의 명단 체크는 숨김) */ emails?: string[]; /** 참가자 보드에서 체크한 사람만 처음에 골라 둔다 (없으면 전원) */ initialEmails?: string[]; } & ParticipantFilesSlot) {
   const [withSchedule, setWithSchedule] = useState(active);
   // 한 사람에게 보낼 때(sharedCount가 있을 때): 직접 끄지 않았다면 공유된 자료가 생기는 대로 버튼을 넣는다
-  const [shareChoice, setWithShare] = useState<boolean | null>(sharedCount === undefined ? initialShare : null);
-  const withShare = shareChoice ?? (sharedCount ?? 0) > 0;
-  const shareReady = withShare && (sharedCount === undefined || sharedCount > 0);
+  // 멘티와 공유한 자료가 있으면 그 자료 화면 링크가 늘 함께 간다 (여럿이면 서버가 사람마다 공유 자료가 있는지 본다)
+  const shareReady = sharedCount === undefined || sharedCount > 0;
   const [ownPicked, setPicked] = useState<number[]>(() => people.flatMap((p, i) => (!initialEmails || initialEmails.includes(p.email.trim().toLowerCase()) ? [i] : [])));
   const picked = emails ? people.flatMap((p, i) => (emails.includes(p.email.trim().toLowerCase()) ? [i] : [])) : ownPicked;
   const [docIds, setDocIds] = useState<string[]>([]);
@@ -132,13 +131,6 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
           gmailNote={false}
           title={ownFiles ? "멘토 자료" : "자료 선택"}
           before={mentorFiles}
-          extra={
-            <label className="flex cursor-pointer items-center gap-1.5 text-xs font-bold">
-              <input type="checkbox" checked={withShare} onChange={(e) => changed(setWithShare)(e.target.checked)} className="size-4 accent-planet-ink" />
-              공유한 자료 링크 넣기
-              <span className="font-semibold text-mute">{sharedCount === undefined ? "(자료를 공유한 사람만)" : sharedCount > 0 ? `(${sharedCount}개)` : "(위에서 자료를 공유하면 들어갑니다)"}</span>
-            </label>
-          }
         />
       </div>
 

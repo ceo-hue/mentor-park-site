@@ -444,8 +444,8 @@ function SessionRow({ no, booking, kind }: { no: number; booking?: Participant["
 
 function ParticipantMail({ project, person, mailReady, sharedCount, ownFiles, mentorFiles, loadingFiles }: { project: CardProject; person: Participant; mailReady: boolean; sharedCount: number; ownFiles: ReactNode; mentorFiles: ReactNode; loadingFiles: boolean }) {
   // 직접 끄지 않았다면 공유된 자료가 생기는 대로 링크를 넣는다
-  const [shareChoice, setShareChoice] = useState<boolean | null>(null);
-  const withShare = sharedCount > 0 && (shareChoice ?? true);
+  // 멘티와 공유한 자료가 있으면 자료 화면 링크가 늘 함께 간다
+  const withShare = sharedCount > 0;
   const [result, setResult] = useState<{ error?: string; ok?: boolean; scheduled?: string }>({});
   const [sendAt, setSendAt] = useState("");
   const [pending, start] = useTransition();
@@ -464,7 +464,6 @@ function ParticipantMail({ project, person, mailReady, sharedCount, ownFiles, me
       <p className="wrap-anywhere text-xs text-mute">받는 사람 · {person.email}</p>
       <label className="block text-sm font-bold">제목<input name="subject" required maxLength={200} defaultValue={`[온에어플래닛] ${project.name} 멘토링 안내`} className={field} /></label>
       <label className="block text-sm font-bold">안내 내용<textarea name="message" required maxLength={6000} rows={5} defaultValue={`${person.name} 대표님, 안녕하세요.\n${project.name} 멘토링 안내드립니다.\n${project.status === "active" ? "메일 아래 일정 링크에서 멘토링 일정을 확인해 주세요.\n" : ""}감사합니다.`} className={field} /></label>
-      {sharedCount > 0 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={withShare} onChange={(e) => setShareChoice(e.target.checked)} className="size-4 accent-planet-ink" /> 공유한 자료 링크 넣기 <span className="text-xs text-mute">({sharedCount}개)</span></label>}
       {/* 자료는 맨 아래 */}
       {loadingFiles ? <p className="text-xs text-mute">자료를 확인하는 중입니다.</p> : <div className="border-t border-ink/10">{ownFiles}{mentorFiles && <section aria-label="멘토 자료" className="mt-3 rounded-xl border border-ink/10 bg-white p-3"><p className="text-xs font-black">멘토 자료</p>{mentorFiles}</section>}</div>}
       {!mailReady && <p className="text-sm text-mute">서버에 메일 발송 설정이 필요합니다.</p>}

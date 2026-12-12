@@ -22,7 +22,7 @@ export function mailChoices(invite?: InviteKit): { kind: MailKind; label: string
  * 프로젝트 메일 보내기: 종류는 보드·카드의 버튼에서 이미 골랐고, 받는 사람은 체크한 사람으로 시작한다.
  * 신청·회차 안내는 링크·QR·비밀번호가 들어가는 안내 메일, 일반 안내는 멘토 문구 + 자료함 자료.
  */
-export function ProjectMailPanel({ files, invite, emails, kind: asked, initialShare = false, own }: { files: FilesMailProps; invite?: InviteKit; emails: string[]; kind: MailKind; initialShare?: boolean; own?: ParticipantFilesSlot }) {
+export function ProjectMailPanel({ files, invite, emails, kind: asked, own }: { files: FilesMailProps; invite?: InviteKit; emails: string[]; kind: MailKind; own?: ParticipantFilesSlot }) {
   const kind: MailKind = invite ? asked : "general";
   // 신청 안내만 고칠 칸이 없어 문구를 어디서 고치는지 알린다
   return (
@@ -30,7 +30,7 @@ export function ProjectMailPanel({ files, invite, emails, kind: asked, initialSh
       {kind === 0 && invite && <p className="text-xs leading-relaxed text-mute">문구는 &lsquo;프로젝트 설정 → 메일 문구 → 신청 안내&rsquo;에서 고칩니다.</p>}
       <div className={kind === 0 && invite ? "mt-2" : ""}>
         {kind === "general" || !invite ? (
-          <FilesMailPanel {...files} emails={emails} initialShare={initialShare} {...own} />
+          <FilesMailPanel {...files} emails={emails} {...own} />
         ) : (
           <InvitePanel key={kind} embedded {...invite} initialRound={kind} hideRoundChoice emails={emails} />
         )}
@@ -40,7 +40,7 @@ export function ProjectMailPanel({ files, invite, emails, kind: asked, initialSh
 }
 
 /** 메일 보내기 (한 곳): 신청 안내 · N회차 안내 · 일반 안내·자료 중 하나를 고르면 그 화면이 아래에 열린다 */
-export function MailComposer({ files, invite, emails, initialShare = false, own }: { files: FilesMailProps; invite?: InviteKit; emails: string[]; initialShare?: boolean; /** 한 참가자: 그 사람 자료 칸 */ own?: ParticipantFilesSlot }) {
+export function MailComposer({ files, invite, emails, own }: { files: FilesMailProps; invite?: InviteKit; emails: string[]; /** 한 참가자: 그 사람 자료 칸 */ own?: ParticipantFilesSlot }) {
   const options = mailChoices(invite);
   const [pick, setPick] = useState<MailKind>("general");
   return (
@@ -64,7 +64,7 @@ export function MailComposer({ files, invite, emails, initialShare = false, own 
         })}
       </div>
       <div className="mt-3 border-t border-ink/10 pt-3">
-        <ProjectMailPanel key={String(pick)} files={files} invite={invite} emails={emails} kind={pick} initialShare={initialShare} own={own} />
+        <ProjectMailPanel key={String(pick)} files={files} invite={invite} emails={emails} kind={pick} own={own} />
       </div>
     </div>
   );
