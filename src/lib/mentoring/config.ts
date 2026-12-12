@@ -89,7 +89,7 @@ export type Booking = {
 };
 
 /** 멘티에게 보낸 메일 한 통의 기록 */
-export type MailLogKind = "received" | "confirmed" | "declined" | "cancelled" | "updated" | "extra" | "group" | "reminder";
+export type MailLogKind = "received" | "confirmed" | "declined" | "cancelled" | "updated" | "extra" | "group" | "group_changed" | "reminder";
 /** sms: 같은 안내를 문자로도 보냈으면 true */
 export type MailLogEntry = { at: string; kind: MailLogKind; subject: string; note?: string; sms?: boolean };
 export const MAIL_LOG_LABEL: Record<MailLogKind, string> = {
@@ -100,6 +100,7 @@ export const MAIL_LOG_LABEL: Record<MailLogKind, string> = {
   updated: "일정 최종 확인 안내",
   extra: "추가 안내",
   group: "그룹 신청 확정 안내",
+  group_changed: "그룹 변경 안내",
   reminder: "전날 알림",
 };
 

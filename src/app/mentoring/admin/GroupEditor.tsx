@@ -2,15 +2,14 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { MAX_GROUP_CAPACITY, MAX_GROUPS, nextGroupName, type ProjectGroup, type ProjectMentor } from "@/lib/mentoring/config";
-import { saveCrew } from "../group-actions";
-import type { FormState } from "@/lib/mentoring/form";
+import { saveCrew, type SaveState } from "../group-actions";
 import { KeptDialog } from "./CenterDialog";
 
 const CELL = "min-w-0 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-planet-ink";
 const newKey = (prefix: string) => `${prefix}${Math.random().toString(36).slice(2, 10)}`;
 
-function useKeepForm(fn: (prev: FormState, form: FormData) => Promise<FormState>) {
-  const [state, action, pending] = useActionState<FormState, FormData>(fn, {});
+function useKeepForm(fn: (prev: SaveState, form: FormData) => Promise<SaveState>) {
+  const [state, action, pending] = useActionState<SaveState, FormData>(fn, {});
   const [, start] = useTransition();
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -22,17 +21,18 @@ function useKeepForm(fn: (prev: FormState, form: FormData) => Promise<FormState>
 }
 
 /** 신청자가 있는 그룹에 영향이 가는 저장 전에 묻는 창: 무엇이 바뀌는지 보여 주고, 저장하거나 돌아간다 */
-export function ChangeConfirm({ lines, onSave, onClose }: { lines: string[] | null; onSave: () => void; onClose: () => void }) {
+export function ChangeConfirm({ lines, onSave, onClose }: { lines: string[] | null; onSave: (notify: boolean) => void; onClose: () => void }) {
+  const [notify, setNotify] = useState(true);
   return (
     <KeptDialog
       open={Boolean(lines)}
       onClose={onClose}
       label="저장 전 확인"
       title="신청자가 있는 그룹이 바뀝니다"
-      hint="저장하면 신청 페이지와 앞으로 나갈 알림 메일에 바로 반영됩니다"
+      hint="저장하면 신청 페이지와 앞으로 나갈 일정 알림 메일에 바로 반영됩니다"
       footer={
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={onSave} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110">그래도 저장</button>
+          <button type="button" onClick={() => onSave(notify)} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110">{notify ? "저장하고 안내 메일 보내기" : "메일 없이 저장"}</button>
           <button type="button" onClick={onClose} className="rounded-full border border-ink/15 bg-white px-5 py-2 text-xs font-bold hover:border-planet-ink">취소하고 돌아가기</button>
         </div>
       }
@@ -42,9 +42,18 @@ export function ChangeConfirm({ lines, onSave, onClose }: { lines: string[] | nu
           <li key={l} className="rounded-xl border border-ink/10 bg-white px-3 py-2 text-sm font-semibold">{l}</li>
         ))}
       </ul>
-      <p className="mt-3 rounded-xl bg-[#fffaf4] px-3 py-2 text-xs font-semibold leading-relaxed text-[#9a4b14]">
-        바뀐 내용은 신청자에게 메일로 자동 안내되지 않습니다. 이미 받은 신청 확인 메일에는 예전 내용이 남아 있으니, 필요하면 신청자에게 따로 알려 주세요. 다음 일정 알림 메일부터는 새 내용으로 나갑니다.
-      </p>
+      <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl border border-ink/10 bg-sky-0 px-3 py-2.5">
+        <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-planet-ink" />
+        <span className="text-sm">
+          <span className="block font-bold">이 그룹 신청자에게 변경 안내 메일 보내기</span>
+          <span className="mt-0.5 block text-xs text-mute">바뀐 칸과 새 그룹 정보(일정·장소·담당 멘토)를 한 사람에게 한 통씩 보냅니다. 보낸 기록은 신청자 메일 기록에 남습니다.</span>
+        </span>
+      </label>
+      {!notify && (
+        <p className="mt-2 rounded-xl bg-[#fffaf4] px-3 py-2 text-xs font-semibold leading-relaxed text-[#9a4b14]">
+          메일을 보내지 않으면, 이미 받은 신청 확인 메일에는 예전 내용이 남아 있습니다. 다음 일정 알림 메일부터는 새 내용으로 나갑니다.
+        </p>
+      )}
     </KeptDialog>
   );
 }
@@ -62,7 +71,7 @@ function crewChanges(saved: ProjectMentor[], rows: ProjectMentor[], busy: Record
   return lines;
 }
 
-function Status({ state, ok }: { state: FormState; ok: string }) {
+function Status({ state, ok }: { state: SaveState; ok: string }) {
   if (state.error) return <span role="alert" className="text-xs font-semibold text-[#b33d3d]">{state.error}</span>;
   if (state.ok) return <span role="status" className="text-xs font-semibold text-planet-ink">{ok}</span>;
   return null;
@@ -153,9 +162,9 @@ export function CrewForm({ id, crew, pool = [], busy = {} }: { id: string; crew:
         <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
           {pending ? "저장 중…" : "멘토진 저장"}
         </button>
-        <Status state={state} ok="저장했습니다. 운영 방식의 팀·그룹 설정에서 담당 멘토를 배정할 수 있습니다." />
+        <Status state={state} ok={state.notified ? `저장했고, 신청자 ${state.notified}명에게 변경 안내 메일을 보냅니다.` : "저장했습니다. 운영 방식의 팀·그룹 설정에서 담당 멘토를 배정할 수 있습니다."} />
       </div>
-      <ChangeConfirm lines={ask?.lines ?? null} onClose={() => setAsk(null)} onSave={() => { if (ask) send(ask.data); setAsk(null); }} />
+      <ChangeConfirm lines={ask?.lines ?? null} onClose={() => setAsk(null)} onSave={(notify) => { if (ask) { if (notify) ask.data.set("notify", "on"); send(ask.data); } setAsk(null); }} />
     </form>
   );
 }

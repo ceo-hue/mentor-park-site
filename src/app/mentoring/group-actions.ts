@@ -19,7 +19,7 @@ import {
   type ProjectGroup,
   type ProjectMentor,
 } from "@/lib/mentoring/config";
-import { mailGroupJoined } from "@/lib/mentoring/mail";
+import { mailGroupChanged, mailGroupJoined } from "@/lib/mentoring/mail";
 import { getStore, GroupSignupError, type AnyStore, type GroupSignupProblem } from "@/lib/mentoring/store";
 import { str, type FormState } from "@/lib/mentoring/form";
 import { revalidateMentoring } from "@/lib/mentoring/site";
@@ -42,10 +42,68 @@ const PROBLEM: Record<GroupSignupProblem, (group: string) => string> = {
   missing: (g) => `${g}을(를) 찾지 못했습니다. 페이지를 새로 고쳐 주세요.`,
 };
 
+/** 저장 결과: 변경 안내 메일을 보낼 사람 수 */
+export type SaveState = FormState & { notified?: number };
+
+/* ---------- 변경 안내 메일 ---------- */
+
+/** 메일·신청 페이지에 보이는 그룹 정보 (확정 메일과 같은 모양) */
+function groupInfo(project: Pick<Project, "group_mode" | "crew">, g: ProjectGroup) {
+  const crew = new Map((project.crew ?? []).map((c) => [c.id, c]));
+  return {
+    name: g.name,
+    when: project.group_mode === "session" || g.round ? groupWhen(g) : "",
+    mode: g.mode,
+    place: g.place,
+    note: g.note,
+    mentors: g.mentors.map((id) => crew.get(id)).filter(Boolean).map((c) => `${c!.name}${c!.org ? ` (${c!.org})` : ""}`),
+  };
+}
+type GroupInfoView = ReturnType<typeof groupInfo>;
+const CHANGE_FIELDS: [label: string, read: (g: GroupInfoView) => string][] = [
+  ["그룹 이름", (g) => g.name.trim()],
+  ["일정", (g) => g.when],
+  ["방식", (g) => g.mode ?? ""],
+  ["장소", (g) => (g.place ?? "").trim()],
+  ["안내", (g) => (g.note ?? "").trim()],
+  ["담당 멘토", (g) => g.mentors.join(", ")],
+];
+
+/** 저장 전·후를 비교해 신청자가 있는 그룹에서 바뀐 것을 찾고, 사람마다 한 통씩 보낸다 (저장 응답 뒤에 보낸다). 보낼 사람 수를 돌려준다 */
+async function notifyGroupChanges(store: AnyStore, before: Project, next: Pick<Project, "name" | "group_mode" | "crew" | "groups">) {
+  const changed = new Map<string, { group: GroupInfoView; changed: string[] }>();
+  for (const old of before.groups ?? []) {
+    const now = next.groups?.find((g) => g.id === old.id);
+    if (!now) continue;
+    const a = groupInfo(before, old);
+    const b = groupInfo(next, now);
+    const labels = CHANGE_FIELDS.filter(([, read]) => read(a) !== read(b)).map(([label]) => label);
+    if (labels.length) changed.set(old.id, { group: b, changed: labels });
+  }
+  if (!changed.size) return 0;
+  const signups = (await store.listGroupSignups(before.mentor)).filter((s) => s.project === before.id && live(s) && changed.has(s.group_id));
+  const people = new Map<string, GroupSignup[]>();
+  for (const s of signups) people.set(s.email.trim().toLowerCase(), [...(people.get(s.email.trim().toLowerCase()) ?? []), s]);
+  after(async () => {
+    for (const list of people.values()) {
+      const first = list[0];
+      try {
+        const subject = await mailGroupChanged({ mentor: before.mentor, to: first.email, name: first.name, projectName: next.name, groups: list.map((s) => changed.get(s.group_id)!) });
+        if (!subject) continue;
+        const entry: MailLogEntry = { at: new Date().toISOString(), kind: "group_changed", subject, note: [...new Set(list.flatMap((s) => changed.get(s.group_id)!.changed))].join(", ") };
+        for (const s of list) await store.updateGroupSignup(s.id, { mail_log: [...(s.mail_log ?? []), entry] }, before.mentor);
+      } catch (e) {
+        console.error("[mentoring group change mail]", e);
+      }
+    }
+  });
+  return people.size;
+}
+
 /* ---------- 멘토 관리: 프로젝트 멘토진 ---------- */
 
 /** 프로젝트 멘토진 저장. 뺀 멘토는 그룹 배정에서도 빠진다 */
-export async function saveCrew(_prev: FormState, form: FormData): Promise<FormState> {
+export async function saveCrew(_prev: SaveState, form: FormData): Promise<SaveState> {
   const found = await managedProject(str(form, "id", 40));
   if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
   const { store, project, scope } = found;
@@ -72,7 +130,8 @@ export async function saveCrew(_prev: FormState, form: FormData): Promise<FormSt
     return { error: "저장하지 못했습니다. Supabase에서 mentor_group_mentoring.sql을 먼저 실행해 주세요." };
   }
   revalidateMentoring();
-  return { ok: true };
+  const notified = form.get("notify") === "on" ? await notifyGroupChanges(store, project, { ...project, crew, groups: groups ?? project.groups }) : 0;
+  return { ok: true, notified };
 }
 
 /* ---------- 멘토 관리: 그룹 설정 ---------- */
@@ -82,7 +141,7 @@ export async function saveCrew(_prev: FormState, form: FormData): Promise<FormSt
  * 1:1을 받는지(one_on_one)와 그룹 방식(group_mode)은 회차 계획에서 정해진다.
  * keep_groups=1: 예전 방식(1:1 + 그룹)으로 만든 프로젝트를 아직 회차별로 나누지 않았을 때, 그룹 설정을 그대로 둔다
  */
-export async function saveProjectSettings(_prev: FormState, form: FormData): Promise<FormState> {
+export async function saveProjectSettings(_prev: SaveState, form: FormData): Promise<SaveState> {
   const found = await managedProject(str(form, "id", 40));
   if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
   const { store, project, scope } = found;
@@ -136,7 +195,8 @@ export async function saveProjectSettings(_prev: FormState, form: FormData): Pro
     return { error: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
   revalidateMentoring();
-  return { ok: true };
+  const notified = form.get("notify") === "on" ? await notifyGroupChanges(store, project, { name, group_mode: groupMode, crew: project.crew, groups: groups.length ? groups : null }) : 0;
+  return { ok: true, notified };
 }
 
 /* ---------- 멘토 관리: 신청자 취소·옮기기·직접 추가 ---------- */

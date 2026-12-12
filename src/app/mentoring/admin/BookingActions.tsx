@@ -196,6 +196,7 @@ const MAIL_TONE: Record<MailLogEntry["kind"], string> = {
   declined: "bg-[#fff5e4] text-[#865510]",
   cancelled: "bg-[#fdecec] text-[#b33d3d]",
   group: "bg-[#edf8f1] text-[#1d6a45]",
+  group_changed: "bg-[#fff5e4] text-[#865510]",
   reminder: "bg-sky-1 text-planet-ink",
 };
 
