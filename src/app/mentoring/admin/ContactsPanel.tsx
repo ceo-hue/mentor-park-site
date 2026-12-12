@@ -940,9 +940,11 @@ function ProfileForm({ mentor, contact, onDone }: { mentor: string; contact?: Co
   useEffect(() => {
     if (state.ok) onDone();
   }, [state, onDone]);
+  // 넓은 칸(고객 직접 추가)에서는 12칸 격자로 촘촘하게, 좁은 칸(고객 상세)에서는 두 줄
   return (
+    <div className="@container">
     <form
-      className="mt-2 grid gap-2.5 sm:grid-cols-2"
+      className="mt-2 grid gap-x-2.5 gap-y-2 @min-[24rem]:grid-cols-2 @min-[44rem]:grid-cols-12"
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
@@ -950,16 +952,16 @@ function ProfileForm({ mentor, contact, onDone }: { mentor: string; contact?: Co
       }}
     >
       <input type="hidden" name="mentor" value={mentor} />
-      <label className="text-xs font-bold">이름<input name="person" defaultValue={contact?.person} maxLength={60} className={input} /></label>
-      <label className="text-xs font-bold">직책<input name="title" defaultValue={contact?.title} maxLength={30} placeholder="예: 팀장, 대표" className={input} /></label>
-      <label className="text-xs font-bold">
+      <label className="text-xs font-bold @min-[44rem]:col-span-3">이름<input name="person" defaultValue={contact?.person} maxLength={60} className={input} /></label>
+      <label className="text-xs font-bold @min-[44rem]:col-span-2">직책<input name="title" defaultValue={contact?.title} maxLength={30} placeholder="예: 팀장, 대표" className={input} /></label>
+      <label className="text-xs font-bold @min-[44rem]:col-span-4">
         이메일 *<input name="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} className={input} />
         {contact && <input type="hidden" name="original_email" value={contact.email} />}
         {moving && <span className="mt-1 block text-[11px] font-normal leading-relaxed text-[#865510]">예전 주소({contact!.email})로 모인 명단·예약·문의 기록도 이 고객으로 이어집니다. 고객 메일은 새 주소로 갑니다. 프로젝트 명단·예약에 적힌 주소(일정 안내 메일)는 그대로라, 필요하면 그쪽도 고쳐 주세요.</span>}
       </label>
-      <label className="text-xs font-bold">연락처<input name="phone" defaultValue={contact?.phone} maxLength={30} className={input} /></label>
+      <label className="text-xs font-bold @min-[44rem]:col-span-3">연락처<input name="phone" defaultValue={contact?.phone} maxLength={30} className={input} /></label>
       {/* 구분과 회사명을 한 줄에: 예비창업은 '회사명 없음'을 고르면 '예비창업'으로 보인다 */}
-      <div className="sm:col-span-2">
+      <div className="@min-[24rem]:col-span-2 @min-[44rem]:col-span-5">
         <p className="text-xs font-bold">구분 · 기관·회사명</p>
         <div className="mt-1 flex flex-wrap gap-1.5 sm:flex-nowrap">
           <select name="kind" value={kind} onChange={(e) => setKind(e.target.value as ContactKind)} aria-label="구분" className={`${field} shrink-0`}>
@@ -985,19 +987,19 @@ function ProfileForm({ mentor, contact, onDone }: { mentor: string; contact?: Co
           </label>
         )}
       </div>
-      <label className="text-xs font-bold">아이템·사업 분야<input name="item" defaultValue={contact?.item} maxLength={120} className={input} /></label>
-      <label className="text-xs font-bold">내선번호<input name="extension" defaultValue={contact?.extension} maxLength={20} placeholder="예: 02-000-0000 (내선 123)" className={input} /></label>
-      <label className="text-xs font-bold sm:col-span-2">주소<input name="address" defaultValue={contact?.address} maxLength={200} placeholder="명함에 있는 회사·기관 주소" className={input} /></label>
-      <label className="text-xs font-bold sm:col-span-2">전문분야·전문성<input name="expertise" defaultValue={contact?.expertise} maxLength={300} placeholder="예: 창업 지원사업 운영, 투자 심사, 콘텐츠 산업" className={input} /></label>
-      <label className="text-xs font-bold">태그 (쉼표로 구분)<input name="tags" defaultValue={contact?.tags.join(", ")} placeholder="예: IR, 예비창업, 관악" className={input} /></label>
-      <label className="text-xs font-bold sm:col-span-2">관계 메모<input name="relation" defaultValue={contact?.relation} maxLength={100} placeholder="예: 멘티, 선배기업, 투자사, 협력사, 강연 연사" className={input} /></label>
-      <label className="text-xs font-bold sm:col-span-2">만난 곳<input name="met" defaultValue={contact?.met} maxLength={200} placeholder="예: 관악중소벤처진흥원 IR 컨설팅 프로그램, ○○ 데모데이 소개" className={input} /></label>
-      <label className="flex items-center gap-2 text-xs font-bold sm:col-span-2">
+      <label className="text-xs font-bold @min-[44rem]:col-span-4">아이템·사업 분야<input name="item" defaultValue={contact?.item} maxLength={120} className={input} /></label>
+      <label className="text-xs font-bold @min-[44rem]:col-span-3">내선번호<input name="extension" defaultValue={contact?.extension} maxLength={20} placeholder="예: 02-000-0000 (내선 123)" className={input} /></label>
+      <label className="text-xs font-bold @min-[24rem]:col-span-2 @min-[44rem]:col-span-6">주소<input name="address" defaultValue={contact?.address} maxLength={200} placeholder="명함에 있는 회사·기관 주소" className={input} /></label>
+      <label className="text-xs font-bold @min-[24rem]:col-span-2 @min-[44rem]:col-span-6">전문분야·전문성<input name="expertise" defaultValue={contact?.expertise} maxLength={300} placeholder="예: 창업 지원사업 운영, 투자 심사, 콘텐츠 산업" className={input} /></label>
+      <label className="text-xs font-bold @min-[44rem]:col-span-3">태그 (쉼표로 구분)<input name="tags" defaultValue={contact?.tags.join(", ")} placeholder="예: IR, 예비창업, 관악" className={input} /></label>
+      <label className="text-xs font-bold @min-[44rem]:col-span-4">관계 메모<input name="relation" defaultValue={contact?.relation} maxLength={100} placeholder="예: 멘티, 선배기업, 투자사, 협력사, 강연 연사" className={input} /></label>
+      <label className="text-xs font-bold @min-[24rem]:col-span-2 @min-[44rem]:col-span-5">만난 곳<input name="met" defaultValue={contact?.met} maxLength={200} placeholder="예: 관악중소벤처진흥원 IR 컨설팅 프로그램, ○○ 데모데이 소개" className={input} /></label>
+      <label className="flex items-center gap-2 text-xs font-bold @min-[24rem]:col-span-2 @min-[44rem]:col-span-12">
         <input type="checkbox" name="unsubscribed" defaultChecked={contact?.unsubscribed} className="size-4 accent-planet-ink" />
         안내·홍보 메일 수신거부 (체크하면 웹진·제안서 등 고객 메일에서 빠집니다)
       </label>
-      <label className="text-xs font-bold sm:col-span-2">주요 특징 (사람·기관)<textarea name="traits" defaultValue={contact?.traits} maxLength={2000} rows={3} placeholder="예: 숫자 근거를 중시함, 의사결정은 팀장 → 원장 순, 연말 예산 집행 시기에 사업 공고" className={input} /></label>
-      <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+      <label className="text-xs font-bold @min-[24rem]:col-span-2 @min-[44rem]:col-span-12">주요 특징 (사람·기관)<textarea name="traits" defaultValue={contact?.traits} maxLength={2000} rows={2} placeholder="예: 숫자 근거를 중시함, 의사결정은 팀장 → 원장 순, 연말 예산 집행 시기에 사업 공고" className={input} /></label>
+      <div className="flex flex-wrap items-center gap-2 @min-[24rem]:col-span-2 @min-[44rem]:col-span-12">
         <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-4 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">{pending ? "저장 중…" : "저장"}</button>
         <button type="button" onClick={onDone} className="rounded-full px-3 py-2 text-xs font-bold text-mute hover:text-ink">취소</button>
         {state.error && <span role="alert" className="text-xs font-semibold text-[#9a3030]">{state.error}</span>}
@@ -1018,5 +1020,6 @@ function ProfileForm({ mentor, contact, onDone }: { mentor: string; contact?: Co
         )}
       </div>
     </form>
+    </div>
   );
 }
