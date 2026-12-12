@@ -33,6 +33,7 @@ import { readSheetPassword } from "@/lib/mentoring/sheetPassword";
 import { teamKey } from "@/lib/mentoring/config";
 import { maskedSender, smsEnabled, smsLive } from "@/lib/mentoring/sms";
 import { defaultMentor, findMentor, mentorLoginOptions, mentors } from "@/content/mentors";
+import type { PoolMentor } from "./GroupEditor";
 import { ProfileEditor } from "./ProfileEditor";
 import { profileOf } from "@/lib/mentoring/profileData";
 import { defaultProfile } from "@/lib/mentoring/profiles";
@@ -216,7 +217,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           mailReady={mailEnabled()}
         />
         {view === "inquiries" && <MentoringInquiries key={`inquiries-${mentor.slug}`} inquiries={inquiries} />}
-        {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} projects={projects} bookings={bookings} groupSignups={groupSignups} records={profileOf(mentor).records} openProject={sp.proj} places={meetingPlaces(defaults.place)} documents={documents} />}
+        {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} mentorPool={mentorPool(mentor.slug)} projects={projects} bookings={bookings} groupSignups={groupSignups} records={profileOf(mentor).records} openProject={sp.proj} places={meetingPlaces(defaults.place)} documents={documents} />}
         {view === "contacts" && <ContactsPanel
             key={`contacts-${mentor.slug}`}
             mentor={mentor.slug}
@@ -299,4 +300,15 @@ function MeetingSettings({ mentor, defaults, documents }: { mentor: string; defa
       <DocumentLibrary mentor={mentor} documents={documents} />
     </div>
   );
+}
+
+/** 프로젝트 멘토진에 고를 수 있는 멘토단: 사이트에 등록한 멘토 전체 (지금 보는 멘토가 맨 앞) */
+function mentorPool(self: string): PoolMentor[] {
+  // 운영 메일처럼 여러 멘토가 함께 쓰는 이메일·전화는 그 사람 것이 아니므로 처음 쓴 멘토에게만 남긴다
+  const owner = (pick: (m: (typeof mentors)[number]) => string | undefined, m: (typeof mentors)[number]) => {
+    const v = pick(m) ?? "";
+    return v && mentors.find((x) => pick(x) === v) === m ? v : "";
+  };
+  const list = mentors.map((m) => ({ slug: m.slug, name: m.name, org: m.title, email: owner((x) => x.email, m), phone: owner((x) => x.phone, m), photo: m.photo }));
+  return [...list.filter((m) => m.slug === self), ...list.filter((m) => m.slug !== self)];
 }

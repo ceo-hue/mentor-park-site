@@ -12,6 +12,7 @@ import { CreateProjectForm, ProjectPasswordForm } from "./ProjectForms";
 import { ShareKit } from "./ShareKit";
 import { PendingButton } from "./PendingButton";
 import { ProjectEditor } from "./ProjectEditor";
+import type { PoolMentor } from "./GroupEditor";
 import { mailEnabled } from "@/lib/mentoring/mail";
 import { findMentor } from "@/content/mentors";
 import type { ProfileRecord } from "@/lib/mentoring/profileData";
@@ -22,9 +23,9 @@ import type { MentorDocument } from "@/lib/mentoring/documents";
 type Records = { mentoring: ProfileRecord[]; lecture: ProfileRecord[] };
 
 /** 프로젝트별 팀 진행 현황: 팀마다 회차를 칸으로 보여 주고, 멘토가 진행 완료를 체크한다 */
-export function ProjectsPanel({ mentor, mentorName, projects, bookings, groupSignups, records, openProject, places = [], documents = null }: { mentor: string; mentorName: string; projects: Project[]; bookings: Booking[]; groupSignups: GroupSignup[]; records: Records; /** 일정 탭 '설정 ›'에서 온 프로젝트: 펼친 채로 연다 */ openProject?: string; /** 멘토의 대면 장소 목록 */ places?: string[]; /** 설정 → 자료함 (참가자 안내 메일에 함께 보낼 자료) */ documents?: MentorDocument[] | null }) {
+export function ProjectsPanel({ mentor, mentorName, mentorPool = [], projects, bookings, groupSignups, records, openProject, places = [], documents = null }: { mentor: string; mentorName: string; /** 멘토진에 고를 수 있는 등록 멘토 */ mentorPool?: PoolMentor[]; projects: Project[]; bookings: Booking[]; groupSignups: GroupSignup[]; records: Records; /** 일정 탭 '설정 ›'에서 온 프로젝트: 펼친 채로 연다 */ openProject?: string; /** 멘토의 대면 장소 목록 */ places?: string[]; /** 설정 → 자료함 (참가자 안내 메일에 함께 보낼 자료) */ documents?: MentorDocument[] | null }) {
   const card = (x: Project) => (
-    <ProjectCard key={x.id} open={x.id === openProject} places={places} project={x} mentorName={mentorName} records={records} bookings={bookings.filter((b) => b.project === x.id)} signups={groupSignups.filter((s) => s.project === x.id && s.status === "confirmed")} documents={documents} />
+    <ProjectCard key={x.id} open={x.id === openProject} mentorPool={mentorPool} places={places} project={x} mentorName={mentorName} records={records} bookings={bookings.filter((b) => b.project === x.id)} signups={groupSignups.filter((s) => s.project === x.id && s.status === "confirmed")} documents={documents} />
   );
   // 진행 중은 만든 순서대로 위에, 종료된 프로젝트는 최근에 끝난 것부터 아래에 따로
   const active = projects.filter((x) => x.status !== "completed");
@@ -51,7 +52,7 @@ export function ProjectsPanel({ mentor, mentorName, projects, bookings, groupSig
   );
 }
 
-function ProjectCard({ open, places, project, mentorName, records, bookings, signups, documents }: { open?: boolean; places: string[]; project: Project; mentorName: string; records: Records; bookings: Booking[]; signups: GroupSignup[]; documents: MentorDocument[] | null }) {
+function ProjectCard({ open, mentorPool, places, project, mentorName, records, bookings, signups, documents }: { open?: boolean; mentorPool: PoolMentor[]; places: string[]; project: Project; mentorName: string; records: Records; bookings: Booking[]; signups: GroupSignup[]; documents: MentorDocument[] | null }) {
   const tone = projectTone(project.color);
   const done = project.status === "completed";
   const participants = projectParticipants(project, bookings, signups);
@@ -127,6 +128,7 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
                     groups={project.groups ?? []}
                     groupPick={project.group_pick ?? 1}
                     crew={project.crew ?? []}
+                    mentorPool={mentorPool}
                     groupTaken={groupTaken}
                     extraTabs={[
                       ...(!done

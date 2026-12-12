@@ -25,15 +25,48 @@ function Status({ state, ok }: { state: FormState; ok: string }) {
   return null;
 }
 
-/** 프로젝트 멘토진: 그룹마다 이 명단에서 담당 멘토를 고른다 */
-export function CrewForm({ id, crew }: { id: string; crew: ProjectMentor[] }) {
+/** 사이트에 등록한 멘토 (멘토진에 바로 고를 수 있다) */
+export type PoolMentor = { slug: string; name: string; org: string; email: string; phone: string; photo: string };
+/** 등록 멘토가 이미 멘토진에 있나: 이름으로 본다 (행사 멘토는 운영 메일을 함께 써서 이메일로는 가릴 수 없다) */
+const samePerson = (r: ProjectMentor, m: PoolMentor) => r.name.trim() === m.name;
+
+/** 프로젝트 멘토진: 등록한 멘토단에서 누르거나 직접 적는다. 그룹마다 이 명단에서 담당 멘토를 고른다 */
+export function CrewForm({ id, crew, pool = [] }: { id: string; crew: ProjectMentor[]; pool?: PoolMentor[] }) {
   const { state, pending, onSubmit } = useKeepForm(saveCrew);
-  const [rows, setRows] = useState<ProjectMentor[]>(() => (crew.length ? crew : [{ id: "", name: "" }]).map((c) => ({ ...c, id: c.id || newKey("m") })));
+  // 등록 멘토단이 있으면 빈 줄 없이 시작한다 (아래에서 누르면 들어온다)
+  const [rows, setRows] = useState<ProjectMentor[]>(() => (crew.length || pool.length ? crew : [{ id: "", name: "" }]).map((c) => ({ ...c, id: c.id || newKey("m") })));
   const set = (key: string, field: keyof ProjectMentor, value: string) => setRows((x) => x.map((r) => (r.id === key ? { ...r, [field]: value } : r)));
+  const pick = (m: PoolMentor) => setRows((x) => (x.some((r) => samePerson(r, m)) ? x.filter((r) => !samePerson(r, m)) : [...x.filter((r) => r.name.trim() || r.email || r.org), { id: newKey("m"), name: m.name, org: m.org, email: m.email, ...(m.phone ? { phone: m.phone } : {}) }]));
+  const inCrew = pool.filter((m) => rows.some((r) => samePerson(r, m))).length;
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-3">
       <input type="hidden" name="id" value={id} />
       <p className="text-xs text-mute">이 프로젝트에 참여하는 멘토 명단입니다. 운영 방식의 팀·시간대 그룹 설정에서 그룹마다 담당 멘토를 배정하면, 신청 페이지와 확정 메일에 이름·소속이 보입니다 (연락처는 보이지 않습니다).</p>
+      {pool.length > 0 && (
+        <div className="rounded-2xl border border-ink/10 bg-white p-3">
+          <div className="mb-2 flex flex-wrap items-baseline gap-x-2">
+            <p className="text-sm font-black">멘토단에서 고르기</p>
+            <p className="text-[11px] text-mute">누르면 멘토진에 들어오고, 한 번 더 누르면 빠집니다 · {pool.length}명 중 {inCrew}명</p>
+          </div>
+          <div className="grid grid-cols-1 gap-1.5 min-[420px]:grid-cols-2 md:grid-cols-3">
+            {pool.map((m) => {
+              const on = rows.some((r) => samePerson(r, m));
+              return (
+                <button key={m.slug} type="button" aria-pressed={on} onClick={() => pick(m)} className={`flex min-w-0 items-center gap-2 rounded-xl border p-1.5 pr-2.5 text-left transition-colors ${on ? "border-planet-ink bg-sky-0" : "border-ink/10 hover:border-planet-ink/50"}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={m.photo} alt="" className="size-9 shrink-0 rounded-lg object-cover" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold">{m.name}</span>
+                    <span className="block truncate text-[11px] text-mute">{m.org}</span>
+                  </span>
+                  <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-black ${on ? "bg-planet-ink text-white" : "border border-ink/20 text-transparent"}`}>✓</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {rows.length > 0 && <p className="pt-1 text-xs font-black">이 프로젝트 멘토진 <span className="tabular-nums text-mute">{rows.length}명</span></p>}
       <div className="grid gap-1.5">
         <div className="hidden grid-cols-[2rem_1fr_1.2fr_1.4fr_1fr_2.25rem] gap-1.5 px-1 text-[11px] font-bold text-mute md:grid">
           <span>#</span>
@@ -59,7 +92,7 @@ export function CrewForm({ id, crew }: { id: string; crew: ProjectMentor[] }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setRows((x) => [...x, { id: newKey("m"), name: "" }])} className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink">
-          + 멘토 추가
+          + {pool.length ? "멘토단에 없는 멘토 직접 추가" : "멘토 추가"}
         </button>
         <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
           {pending ? "저장 중…" : "멘토진 저장"}

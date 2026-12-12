@@ -5,7 +5,7 @@ import { ROUND_GROUP_TYPE_LABEL, ROUND_KIND_LABEL, SESSION_NOTE_MAX, sessionMode
 import { DEFAULT_MAIL, MAIL_KINDS, MAIL_VARS, mailTextFor, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
 import { previewMailText, saveMailText, setJoinMode } from "../project-actions";
 import type { FormState } from "@/lib/mentoring/form";
-import { CrewForm, GroupRowsEditor, roundOf, type GroupRow } from "./GroupEditor";
+import { CrewForm, GroupRowsEditor, roundOf, type GroupRow, type PoolMentor } from "./GroupEditor";
 import { KeptDialog } from "./CenterDialog";
 import { saveProjectSettings } from "../group-actions";
 
@@ -31,6 +31,8 @@ type Props = {
   groups: ProjectGroup[];
   groupPick: number;
   crew: ProjectMentor[];
+  /** 멘토진에 고를 수 있는 등록 멘토 */
+  mentorPool?: PoolMentor[];
   /** 그룹별 확정 신청 수 */
   groupTaken: Record<string, number>;
   /** 메일 문구 뒤에 붙는 탭 (링크·QR, 시트 비밀번호 등) */
@@ -150,7 +152,7 @@ function initialSetup({ sessions, plan, oneOnOne, groupMode, groups }: Pick<Prop
 
 /** 프로젝트 정보 탭: 기본 정보 · 회차 계획(회차마다 1:1 | 그룹) · 팀 · 신청 방법을 한 폼에 담아 맨 아래 저장 하나로 저장한다 (saveProjectSettings) */
 function SettingsForm(props: Props) {
-  const { id, name, sessions, intro, plan, places, instant: savedInstant, joinMode: savedJoin, groupPick, crew, groupTaken } = props;
+  const { id, name, sessions, intro, plan, places, instant: savedInstant, joinMode: savedJoin, groupPick, crew, groupTaken, mentorPool = [] } = props;
   const [init] = useState(() => initialSetup(props));
   const [rounds, setRounds] = useState<RoundSetup[]>(init.rounds);
   const [rows, setRowsState] = useState<GroupRow[]>(init.rows);
@@ -215,7 +217,7 @@ function SettingsForm(props: Props) {
       <div className="min-w-0">
 
     {/* 멘토진은 따로 저장한다 (자기 폼). 기본 정보·운영 방식은 한 폼이라 숨긴 탭도 함께 저장된다 */}
-    {view === "crew" && <CrewForm id={id} crew={crew} />}
+    {view === "crew" && <CrewForm id={id} crew={crew} pool={mentorPool} />}
     {/* 닫힌 창 안의 칸도 함께 저장되므로 브라우저 검사 대신 서버가 알려 준다 */}
     <form hidden={view === "crew"} noValidate onSubmit={save} onChange={touch} className="space-y-3">
       <input type="hidden" name="id" value={id} />
