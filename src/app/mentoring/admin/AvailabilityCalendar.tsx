@@ -1,5 +1,6 @@
 "use client";
 
+import { EnvelopeIcon } from "./MailToggle";
 import type { MentorDocument } from "@/lib/mentoring/documents";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
@@ -1119,7 +1120,7 @@ function ProjectSummary({ project, plans, look, mentor, bookings, openSlots, ban
                       aria-label={`${x.no}회차 안내 메일 보내기`}
                       className={`flex shrink-0 items-center gap-1 px-3 text-xs font-bold sm:pr-5 ${mailNo === x.no ? "bg-planet-ink text-white" : `${on ? look.tone.soft : ""} text-planet-ink hover:bg-sky-0`}`}
                     >
-                      <span aria-hidden="true">✉</span>메일
+                      <EnvelopeIcon className="size-4.5 shrink-0" />메일
                     </button>
                   )}
                 </li>

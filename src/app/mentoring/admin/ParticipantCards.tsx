@@ -13,7 +13,7 @@ import { ParticipantPreparation } from "./ParticipantPreparation";
 import { PendingButton } from "./PendingButton";
 import { ScheduleFields, ScheduleToggle, sendButtonLabel } from "./SendTiming";
 import { PhoneLinks } from "./PhoneLinks";
-import { MailToggle } from "./MailToggle";
+import { EnvelopeIcon, MailToggle } from "./MailToggle";
 
 /** 참가자 보드에서 체크한 사람에게 메일 보내기의 재료. invite가 없으면(완료한 프로젝트) 신청·회차 안내 없이 일반 안내만 */
 type BulkKit = { files: FilesMailProps; invite?: InviteKit };
@@ -119,7 +119,7 @@ export function ParticipantCards({ project, participants, today, mailReady, show
                 {t.badge && <span className="rounded-full bg-sky-0 px-1.5 text-[10px] tabular-nums text-mute">{t.badge}</span>}
               </button>
             ))}
-            {bulk && <button type="button" disabled={!checked.length} onClick={() => setSending(checked)} className={primary}>✉ 메일 보내기{checked.length ? ` (${checked.length}명)` : ""}</button>}
+            {bulk && <button type="button" disabled={!checked.length} onClick={() => setSending(checked)} className={`${primary} gap-1.5`}><EnvelopeIcon className="size-5 shrink-0" />메일 보내기{checked.length ? ` (${checked.length}명)` : ""}</button>}
           </span>
         </div>
       )}
@@ -140,7 +140,7 @@ export function ParticipantCards({ project, participants, today, mailReady, show
         </div>
       ))}
       {sending && bulk && (
-        <CenterDialog title={<>✉ 메일 보내기 <span className="text-sm font-semibold text-mute">· 체크한 {sending.length}명</span></>} label="메일 보내기" onClose={() => setSending(null)}>
+        <CenterDialog title={<span className="inline-flex flex-wrap items-center gap-x-2"><EnvelopeIcon className="size-6 shrink-0" />메일 보내기 <span className="text-sm font-semibold text-mute">· 체크한 {sending.length}명</span></span>} label="메일 보내기" onClose={() => setSending(null)}>
           {(() => {
             const onRoster = new Set(bulk.files.people.map((p) => p.email.trim().toLowerCase()));
             const off = participants.filter((p) => sending.includes(p.email) && !onRoster.has(p.email));
@@ -197,7 +197,7 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
           {(person.item || person.company) && <p className="mt-0.5 truncate text-xs font-semibold text-mute">{[person.item, person.company].filter(Boolean).join(" · ")}</p>}
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-2">
-          {view !== "mail" && <button className={primary} type="button" onClick={() => openView("mail")}>✉ 메일 보내기</button>}
+          {view !== "mail" && <button className={`${primary} gap-1.5`} type="button" onClick={() => openView("mail")}><EnvelopeIcon className="size-5 shrink-0" />메일 보내기</button>}
           {/* 메일 화면에서 닫기(또는 Esc)는 참가자 정보로 돌아간다 */}
           <button type="button" onClick={() => (view === "mail" ? setView("info") : dialog.current?.close())} className={outline}>닫기</button>
         </div>
@@ -229,7 +229,7 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
         {view === "mail" && (bulk && onRoster
           ? loading
             ? <p className="text-sm text-mute">공유 자료를 확인하는 중입니다.</p>
-            : <div><h4 className="mb-2 text-base font-black">{person.name}에게 ✉ 메일 보내기</h4><MailComposer files={bulk.files} invite={bulk.invite} emails={[person.email]} own={{ ownFiles, sharedCount }} /></div>
+            : <div><h4 className="mb-2 flex items-center gap-1.5 text-base font-black">{person.name}에게 <EnvelopeIcon className="size-5 shrink-0" />메일 보내기</h4><MailComposer files={bulk.files} invite={bulk.invite} emails={[person.email]} own={{ ownFiles, sharedCount }} /></div>
           : <ParticipantMail project={project} person={person} mailReady={mailReady} sharedCount={sharedCount} ownFiles={ownFiles} loadingFiles={loading} />)}
       </div>
     </dialog>

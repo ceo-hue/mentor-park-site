@@ -1,5 +1,6 @@
 "use client";
 
+import { EnvelopeIcon } from "./MailToggle";
 import { useActionState, useState, useTransition } from "react";
 import { previewInvite, sendInvites, type InviteState } from "../invite-actions";
 import { ScheduleFields, ScheduleToggle, sendButtonLabel, scheduleLabel } from "./SendTiming";
@@ -128,7 +129,7 @@ export function InvitePanel({
     return (
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-planet-ink px-4 text-xs font-bold text-white hover:brightness-110">
-          ✉ 참가자에게 안내 메일
+          <EnvelopeIcon className="size-5 shrink-0" />참가자에게 안내 메일
         </button>
         <span className="text-xs text-mute">명단 {people.length}명에게 신청 링크·QR·비밀번호를 보냅니다.</span>
       </div>

@@ -6,7 +6,7 @@ import { CONTACT_KIND_LABEL, CONTACT_KIND_SHORT, CONTACT_SOURCE_LABEL, contactOr
 import { DEAL_STAGES, DEAL_STAGE_LABEL, won, type Deal, type DealStage } from "@/lib/mentoring/deals";
 import { addContactLog, deleteContact, deleteContactLog, saveContact, tagContacts } from "./contact-actions";
 import { CampaignTools } from "./CampaignTools";
-import { MailToggle } from "./MailToggle";
+import { EnvelopeIcon, MailToggle } from "./MailToggle";
 import { CenterDialog } from "./CenterDialog";
 import { CAMPAIGN_KINDS, MAX_CAMPAIGN_RECIPIENTS, type CampaignKind } from "@/lib/mentoring/campaign";
 import { PopMenu, menuItem } from "./PopMenu";
@@ -432,7 +432,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                 <button type="button" onClick={showPicked} className="rounded-lg px-1 text-sm font-black hover:underline" title="고른 고객만 보기">
                   <span className="tabular-nums">{picked.size}</span>명 고름
                 </button>
-                <PopMenu active={Boolean(meta)} menuLabel="보낼 메일 종류" direction="up" label={<><span aria-hidden="true">✉</span> {meta ? `${meta.label} 메일` : "메일 쓰기"}</>}>
+                <PopMenu active={Boolean(meta)} menuLabel="보낼 메일 종류" direction="up" label={<span className="inline-flex items-center gap-1.5"><EnvelopeIcon className="size-5 shrink-0" />{meta ? `${meta.label} 메일` : "메일 쓰기"}</span>}>
                   {(close) => CAMPAIGN_KINDS.map((k) => (
                     <button key={k.kind} type="button" role="menuitem" aria-current={k.kind === composing ? "true" : undefined} onClick={() => { setComposing(k.kind); close(); }} className={`${menuItem(k.kind === composing)} items-start text-ink`}>
                       <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-0 text-base">{k.icon}</span>
@@ -693,7 +693,7 @@ function SegmentMenu({ tab, value, counts, picked, boardCount, onPick }: { tab: 
       )}
       {picked > 0 && (
         <button type="button" aria-pressed={value === "picked"} onClick={() => onPick("picked")} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold sm:mb-2 ${value === "picked" ? "holo text-planet-ink" : "bg-sky-0 text-planet-ink hover:bg-sky-1"}`}>
-          <span aria-hidden="true">✉</span>
+          <EnvelopeIcon className="size-5 shrink-0" />
           <span className="flex-1 whitespace-nowrap">고른 고객</span>
           <span className="text-xs font-black tabular-nums">{picked}</span>
         </button>
