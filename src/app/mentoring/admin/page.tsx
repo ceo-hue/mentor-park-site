@@ -96,7 +96,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     );
   }
 
-  const mentor = access.role === "mentor" ? access.mentor : (findMentor(sp.mentor) ?? defaultMentor);
+  // 사이트 관리자 멘토는 다른 멘토도 고를 수 있고, 처음에는 자기 화면
+  const mentor = access.role === "mentor" ? access.mentor : (findMentor(sp.mentor) ?? access.self ?? defaultMentor);
   // 예전 '신청 관리' 탭(tab=requests, 이미 보낸 메일 링크)은 일정 탭으로 연다
   // 프로필은 설정 탭 안의 '프로필 관리'로 옮겼다 (예전 tab=profile 링크도 그리로 연다)
   const view: ManagementView = sp.tab === "inquiries" || sp.tab === "projects" || sp.tab === "contacts" || sp.tab === "settings" || sp.tab === "mail" ? sp.tab : sp.tab === "profile" ? "settings" : "schedule";
@@ -163,6 +164,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <span className="title-gradient">관리페이지</span>
         </h1>
         <MyCardButton path={cardPath(mentor.slug)} name={mentor.name} />
+        {access.role === "admin" && (
+          <a href="/mentoring/site" className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-full border border-planet-ink/25 bg-white px-4 text-sm font-black text-planet-ink shadow-sm hover:border-planet-ink">
+            사이트 관리 <span aria-hidden="true">→</span>
+          </a>
+        )}
       </div>
 
       {/* 멘토 선택: 멘토가 둘 이상일 때만 (한 명이면 제목에 이미 이름이 있다) */}

@@ -1,0 +1,278 @@
+"use client";
+
+import Link from "next/link";
+import { useId, useState, useTransition, type FormEvent } from "react";
+import { eventDate } from "@/app/mentoring/events/format";
+import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
+import { setEventSettings, type SiteActionResult } from "./actions";
+import { dotDate, num } from "./format";
+import type { EventPerson, EventRow, EventsData } from "./types";
+
+/**
+ * 사이트 관리 → 행사 탭.
+ * 행사마다 카드 한 장: 포스터 · 날짜 · 장소 · 연사와 멘토 · 방문 수, 그리고 공개 설정(행사 페이지 공개 · 멘토 목록 위 안내 마지막 날).
+ * 공개 설정은 카드마다 따로 고치고 저장한다.
+ */
+export function EventsPanel({ data }: { data: EventsData }) {
+  const { rows, settingsReady, trafficReady } = data;
+  const upcoming = rows.filter((r) => r.status.kind !== "done").length;
+  const hidden = rows.filter((r) => r.hidden).length;
+
+  return (
+    <section aria-labelledby="site-events-heading">
+      <SectionLabel
+        id="site-events-heading"
+        en="EVENTS"
+        ko="행사 공개와 멘토 목록 위 안내 기간을 정합니다"
+        aside={
+          rows.length > 0 ? (
+            <p className={`${T.caption} text-mute`}>
+              전체 {num(rows.length)}개 · 진행 예정 {num(upcoming)}개{hidden > 0 ? ` · 숨김 ${num(hidden)}개` : ""}
+            </p>
+          ) : undefined
+        }
+      />
+
+      {(!settingsReady || !trafficReady) && (
+        <div className="mt-4 rounded-2xl border border-[#f1d9a8] bg-[#fff8ea] px-4 py-3 text-[#865510]">
+          {!settingsReady && <p className={T.small}>공개 설정 저장은 준비가 끝나면 쓸 수 있습니다. 그때까지는 처음 정해 둔 대로 행사가 보입니다.</p>}
+          {!trafficReady && <p className={T.small}>방문 기록은 준비가 끝나면 이때부터 쌓입니다.</p>}
+        </div>
+      )}
+
+      {rows.length === 0 ? (
+        <div className="motion-surface mt-4 px-5 py-10 text-center">
+          <p className={T.strong}>아직 등록된 행사가 없습니다</p>
+          <p className={`mt-1 ${T.small} text-mute`}>행사가 생기면 여기에서 행사 페이지를 열고 닫거나, 멘토 목록 위 안내 기간을 정할 수 있습니다.</p>
+        </div>
+      ) : (
+        <ul className="mt-4 grid gap-4">
+          {rows.map((row) => (
+            <li key={row.slug} className="min-w-0">
+              <EventCard row={row} settingsReady={settingsReady} trafficReady={trafficReady} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+const STATUS_TONE = { soon: "blue", today: "ink", done: "soft" } as const;
+
+function EventCard({ row, settingsReady, trafficReady }: { row: EventRow; settingsReady: boolean; trafficReady: boolean }) {
+  const headingId = useId();
+
+  return (
+    <article aria-labelledby={headingId} className="motion-surface overflow-hidden">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 p-4 sm:p-5">
+          <div className="flex gap-4 sm:gap-5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={row.poster} alt="" width={874} height={1240} className="h-32 w-[5.6rem] shrink-0 rounded-xl object-cover shadow-[0_12px_24px_-14px_rgba(20,30,80,0.7)] sm:h-40 sm:w-28" />
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-center gap-1.5">
+                <Pill tone={STATUS_TONE[row.status.kind]}>{row.status.label}</Pill>
+                {row.hidden && <Pill tone="violet">숨김</Pill>}
+                {row.featuredNow && (
+                  <Pill>
+                    <span aria-hidden="true" className="mr-1.5 inline-block size-1.5 -translate-y-px rounded-full bg-planet align-middle" />
+                    지금 멘토 목록 위에 보임
+                  </Pill>
+                )}
+              </p>
+              <h3 id={headingId} className={`mt-2 ${T.heading} wrap-anywhere`}>
+                {row.name}
+              </h3>
+              {row.subtitle && <p className={`${T.small} wrap-anywhere text-planet-ink`}>{row.subtitle}</p>}
+              <p className={`mt-2 ${T.caption} text-ink`}>
+                {eventDate(row.date)} {row.start}–{row.end}
+              </p>
+              {row.venue && <p className={`mt-0.5 ${T.caption} wrap-anywhere text-mute`}>{row.venue}</p>}
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <Link
+                  href={`/events/${encodeURIComponent(row.slug)}`}
+                  target="_blank"
+                  rel="noopener"
+                  className={`inline-flex min-h-10 items-center gap-1 rounded-full border border-ink/15 bg-white px-4 ${T.strong} text-ink hover:border-planet-ink hover:text-planet-ink`}
+                >
+                  행사 페이지 <span aria-hidden="true">↗</span>
+                  <span className="sr-only">(새 창)</span>
+                </Link>
+                {row.hidden && <span className={`${T.caption} text-mute`}>지금은 닫혀 있어 열면 &lsquo;페이지 없음&rsquo;이 보입니다</span>}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-4 border-t border-ink/10 pt-4 sm:grid-cols-2">
+            <People label="연사" people={row.speakers} />
+            <People label="멘토" people={row.mentors} />
+          </div>
+
+          <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-t border-ink/10 pt-4">
+            <div className="min-w-0">
+              <dt className={`${T.small} text-mute`}>순서</dt>
+              <dd className={T.strong}>{num(row.sessions)}개</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className={`${T.small} text-mute`}>최근 30일 행사 페이지 방문</dt>
+              <dd className={trafficReady ? T.strong : `${T.small} text-mute`}>
+                {trafficReady ? `${num(row.views.visitors)}명 · ${num(row.views.views)}회` : "방문 기록 준비 전"}
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <EventSettings row={row} settingsReady={settingsReady} />
+      </div>
+    </article>
+  );
+}
+
+function People({ label, people }: { label: string; people: EventPerson[] }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[13px] font-bold leading-relaxed text-mute">
+        {label} {people.length > 0 && <span className="tabular-nums">{num(people.length)}명</span>}
+      </p>
+      {people.length > 0 ? (
+        <ul className="mt-1.5 flex flex-wrap gap-1.5">
+          {people.map((p) => (
+            <li key={p.slug} className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-ink/10 bg-sky-0 py-0.5 pl-0.5 pr-3">
+              {p.photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={p.photo} alt="" width={600} height={800} className="size-7 shrink-0 rounded-full object-cover object-top" />
+              ) : (
+                <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-sky-1 text-xs font-bold text-planet-ink">
+                  {p.name.slice(0, 1)}
+                </span>
+              )}
+              <span className={`min-w-0 truncate ${T.small}`}>{p.name}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={`mt-1 ${T.small} text-mute`}>아직 없습니다</p>
+      )}
+    </div>
+  );
+}
+
+/** 카드 오른쪽(휴대폰에서는 아래)의 공개 설정. 저장하면 화면이 새 값으로 다시 그려진다 */
+function EventSettings({ row, settingsReady }: { row: EventRow; settingsReady: boolean }) {
+  const [open, setOpen] = useState(!row.hidden);
+  const [date, setDate] = useState(row.featuredUntil);
+  const [result, setResult] = useState<SiteActionResult | null>(null);
+  const [pending, startTransition] = useTransition();
+  const dateId = useId();
+  const helpId = useId();
+  const warnId = useId();
+
+  const changed = open !== !row.hidden || date !== row.featuredUntil;
+  const canSave = settingsReady && !pending && changed && Boolean(date);
+
+  function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!canSave) return;
+    const hidden = !open;
+    const featuredUntil = date === row.featuredDefault ? null : date;
+    setResult(null);
+    startTransition(async () => {
+      try {
+        setResult(await setEventSettings(row.slug, { hidden, featuredUntil }));
+      } catch {
+        setResult({ error: "저장하지 못했습니다. 잠시 뒤 다시 해 주세요." });
+      }
+    });
+  }
+
+  const statusText = result?.error ?? (result?.ok ? (result.message ?? "저장했습니다.") : "");
+
+  return (
+    <form onSubmit={save} aria-label={`${row.name} 공개 설정`} className="min-w-0 border-t border-ink/10 bg-sky-0 p-4 sm:p-5 lg:border-l lg:border-t-0">
+      <p className="font-display text-[13px] leading-none tracking-[0.06em] text-planet-ink">
+        SETTINGS <span className={`ml-1 font-sans ${T.small} tracking-normal text-mute`}>공개 설정</span>
+      </p>
+
+      <fieldset disabled={!settingsReady || pending} className="mt-3 min-w-0">
+        <legend className="sr-only">{row.name} 공개 설정</legend>
+
+        <label className="relative flex min-h-10 cursor-pointer items-center justify-between gap-3 has-[:disabled]:cursor-not-allowed">
+          <span className="min-w-0">
+            <span className={`block ${T.strong}`}>행사 페이지 공개</span>
+            <span aria-hidden="true" className={`block ${T.caption} ${open ? "text-planet-ink" : "text-mute"}`}>
+              {open ? "누구나 볼 수 있습니다" : "닫혀 있습니다"}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={open}
+            onChange={(e) => {
+              setOpen(e.target.checked);
+              setResult(null);
+            }}
+            aria-describedby={open ? undefined : warnId}
+            className="peer sr-only"
+          />
+          <span
+            aria-hidden="true"
+            className="relative h-7 w-12 shrink-0 rounded-full bg-ink/20 transition-colors after:absolute after:left-1 after:top-1 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-planet-ink peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-planet-ink peer-disabled:opacity-50"
+          />
+        </label>
+        {!open && (
+          <p id={warnId} className={`mt-2 rounded-xl border border-[#f1d9a8] bg-[#fff8ea] px-3 py-2 ${T.small} text-[#865510]`}>
+            닫으면 행사 페이지 주소로 들어와도 &lsquo;페이지 없음&rsquo;이 보이고, 멘토 페이지의 행사 버튼도 사라집니다.
+          </p>
+        )}
+
+        <div className="mt-4">
+          <label htmlFor={dateId} className="block text-[13px] font-bold leading-relaxed">
+            멘토 목록 위 안내 마지막 날
+          </label>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <input
+              id={dateId}
+              type="date"
+              value={date}
+              onChange={(e) => {
+                setDate(e.target.value);
+                setResult(null);
+              }}
+              aria-describedby={helpId}
+              className={`min-h-10 min-w-0 flex-1 basis-40 rounded-xl border border-ink/15 bg-white px-3 ${T.body} outline-none focus:border-planet-ink disabled:opacity-60`}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setDate(row.featuredDefault);
+                setResult(null);
+              }}
+              disabled={date === row.featuredDefault}
+              className={`inline-flex min-h-10 shrink-0 items-center rounded-full border border-ink/15 bg-white px-4 ${T.strong} text-ink hover:border-planet-ink hover:text-planet-ink disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-ink/15 disabled:hover:text-ink`}
+            >
+              원래대로
+            </button>
+          </div>
+          <p id={helpId} className={`mt-1 ${T.caption} text-mute`}>
+            이 날까지 멘토 목록 맨 위에 행사 안내가 보입니다. 원래 날짜 {dotDate(row.featuredDefault)}
+          </p>
+          {!date && <p className={`mt-1 ${T.caption} text-[#b33d3d]`}>안내 마지막 날을 골라 주세요.</p>}
+        </div>
+      </fieldset>
+
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <button
+          type="submit"
+          disabled={!canSave}
+          className={`inline-flex min-h-10 items-center rounded-full bg-planet-ink px-6 ${T.strong} text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:brightness-100`}
+        >
+          {pending ? "저장 중…" : "저장"}
+        </button>
+        <p role="status" className={`min-w-0 flex-1 ${T.small} ${result?.error ? "text-[#b33d3d]" : "text-[#2f7a4a]"}`}>
+          {statusText}
+        </p>
+      </div>
+    </form>
+  );
+}

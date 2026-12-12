@@ -256,6 +256,34 @@ export function supabaseStore(url: string, key: string): Store {
     async saveCompany(company) {
       await req(`/mentor_companies?on_conflict=email`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ ...company, updated_at: new Date().toISOString() }) });
     },
+    async listCompanies() {
+      return (await req(`/mentor_companies?select=*&order=updated_at.desc&limit=2000`)) ?? [];
+    },
+    async recordVisit(visit) {
+      await req(`/site_visits`, { method: "POST", body: JSON.stringify(visit) });
+    },
+    async listVisits(since, max = 20000) {
+      // PostgREST는 한 번에 1000줄까지 주므로 나눠 읽는다.
+      // 읽는 동안 새로 들어온 방문이 줄을 밀어 같은 줄을 두 번 세지 않게, 시작한 때까지로 범위를 고정한다
+      const until = encodeURIComponent(new Date().toISOString());
+      const out = [];
+      for (let offset = 0; offset < max; offset += 1000) {
+        const rows = await req(`/site_visits?select=visitor,who,path,referrer,device,country,created_at&created_at=gte.${encodeURIComponent(since)}&created_at=lt.${until}&order=created_at.desc,id.desc&limit=${Math.min(1000, max - offset)}&offset=${offset}`);
+        out.push(...(rows ?? []));
+        if (!rows || rows.length < 1000) break;
+      }
+      return out;
+    },
+    async listSiteOverrides() {
+      return (await req(`/site_overrides?select=kind,key,data,updated_at`)) ?? [];
+    },
+    async saveSiteOverride(kind, key, data) {
+      if (data === null) {
+        await req(`/site_overrides?kind=eq.${encodeURIComponent(kind)}&key=eq.${encodeURIComponent(key)}`, { method: "DELETE" });
+        return;
+      }
+      await req(`/site_overrides?on_conflict=kind,key`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ kind, key, data, updated_at: new Date().toISOString() }) });
+    },
     async getMailSettings(mentor) {
       // select=* : 문자 열(sms)을 아직 만들지 않은 DB에서도 읽히게 (없으면 켜짐으로 본다)
       const rows = await req(`/mentor_mail_settings?select=*${m(mentor)}&limit=1`);

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Anton, IBM_Plex_Mono } from "next/font/google";
 import { brand, person } from "@/content/site";
 import "./globals.css";
+import { SiteBeacon } from "./SiteBeacon";
 
 // 거대 디스플레이 타이포 (OFL)
 const anton = Anton({ subsets: ["latin"], weight: "400", variable: "--font-anton", display: "swap" });
@@ -40,7 +41,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css"
         />
       </head>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        {children}
+        <SiteBeacon />
+      </body>
     </html>
   );
 }

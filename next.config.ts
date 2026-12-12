@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/mentoring/materials/:path*", headers: privatePage },
       { source: "/mentoring/report/:path*", headers: privatePage },
+      { source: "/mentoring/site", headers: privatePage },
+      { source: "/mentoring/site/:path*", headers: privatePage },
     ];
   },
 };

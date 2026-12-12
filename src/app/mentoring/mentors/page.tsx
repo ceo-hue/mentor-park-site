@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { eventPath, featuredEvents } from "@/content/events";
+import { eventPath, todayKST } from "@/content/events";
 import { mentorLoginOptions, mentors } from "@/content/mentors";
 import { managementAccess } from "@/lib/mentoring/auth";
 import { mentorsReady } from "@/lib/mentoring/store";
 import { EventBanner } from "../events/EventBanner";
+import { siteSettings } from "@/lib/site/settings";
+import { mentorHidden, publicFeaturedEvents } from "@/lib/site/overrides";
 import { MentorCard } from "../MentorCard";
 import { MentorLoginForm } from "../MentorLoginForm";
 
@@ -12,8 +14,10 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "멘토 소개 | 온에어플래닛 멘토링" };
 
 export default async function MentorsPage() {
-  const [access] = await Promise.all([managementAccess(), mentorsReady()]);
-  const featured = featuredEvents();
+  const [access, , settings] = await Promise.all([managementAccess(), mentorsReady(), siteSettings()]);
+  const featured = publicFeaturedEvents(todayKST(), settings);
+  // 사이트 관리에서 숨긴 멘토는 목록에서 뺀다 (관리자와 그 멘토 본인에게는 '숨김'으로 보인다)
+  const shown = mentors.filter((m) => access?.role === "admin" || (access?.role === "mentor" && access.mentor.slug === m.slug) || !mentorHidden(m.slug, settings));
 
   return (
     <main className="mx-auto max-w-6xl px-5 pt-10 md:px-8 md:pt-12">
@@ -34,7 +38,7 @@ export default async function MentorsPage() {
       </div>
 
       <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {mentors.map((m) => (
+        {shown.map((m) => (
           <MentorCard
             key={m.slug}
             m={m}
@@ -45,6 +49,7 @@ export default async function MentorsPage() {
                   href={`/mentoring/admin?mentor=${m.slug}`}
                   className="relative mb-1 inline-flex min-h-8 items-center gap-1 rounded-full bg-white/85 px-3 text-xs font-black text-ink shadow-sm backdrop-blur hover:bg-white hover:text-planet-ink"
                 >
+                  {mentorHidden(m.slug, settings) && <span className="rounded-full bg-[#865510] px-1.5 text-[10px] text-white">숨김</span>}
                   멘토 관리 <span aria-hidden="true">→</span>
                 </Link>
               ) : (
@@ -62,6 +67,16 @@ export default async function MentorsPage() {
           />
         ))}
       </div>
+
+      {/* 목록에서 숨긴 멘토도 들어올 수 있게: 카드와 상관없는 로그인 입구 */}
+      {!access && (
+        <p className="mt-8 text-center text-xs text-mute">
+          멘토이신가요?{" "}
+          <Link href="/mentoring/admin" className="font-bold text-ink underline underline-offset-4 hover:text-planet-ink">
+            멘토 로그인
+          </Link>
+        </p>
+      )}
     </main>
   );
 }

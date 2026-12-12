@@ -115,14 +115,36 @@ async function signedInMentor() {
   return expected && timingSafeEqual(Buffer.from(signature), Buffer.from(expected)) ? mentor : null;
 }
 
-type ManagementAccess = { role: "admin" } | { role: "mentor"; mentor: Mentor };
+/**
+ * 사이트 관리자 멘토: 자기 비밀번호로 로그인해도 관리자(모든 멘토 관리 + 사이트 관리)로 들어간다.
+ * 바꾸려면 환경 변수 SITE_ADMIN_MENTORS에 slug를 쉼표로 적는다 (없으면 박용근 멘토).
+ */
+export function siteAdminMentors() {
+  return (process.env.SITE_ADMIN_MENTORS ?? "park-yonggeun").split(",").map((x) => x.trim()).filter(Boolean);
+}
+
+/** admin: 관리자 비밀번호로 들어왔거나(self 없음) 사이트 관리자 멘토(self = 그 멘토) */
+type ManagementAccess = { role: "admin"; self?: Mentor } | { role: "mentor"; mentor: Mentor };
 
 export async function managementAccess(): Promise<ManagementAccess | null> {
   // 관리 화면과 그 화면의 동작(메일 보내기 등)은 모두 여기를 거친다: 고친 프로필을 먼저 읽어 둔다
   await mentorsReady();
   const mentor = await signedInMentor();
-  if (mentor) return { role: "mentor", mentor };
+  if (mentor) return siteAdminMentors().includes(mentor.slug) ? { role: "admin", self: mentor } : { role: "mentor", mentor };
   return (await isAdmin()) ? { role: "admin" } : null;
+}
+
+/** 사이트 관리 화면(/mentoring/site)에 들어갈 수 있는지: 관리자 비밀번호 또는 사이트 관리자 멘토 */
+export async function siteAdminAccess() {
+  const access = await managementAccess();
+  return access?.role === "admin" ? access : null;
+}
+
+/** 방문 기록용: 지금 로그인한 사람 (프로필을 읽지 않는 가벼운 확인). 모르면 null */
+export async function visitorWho(): Promise<string | null> {
+  const mentor = await signedInMentor();
+  if (mentor) return `mentor:${mentor.slug}`;
+  return (await isAdmin()) ? "admin" : null;
 }
 
 export async function canManageMentor(slug: string) {

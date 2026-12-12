@@ -13,10 +13,12 @@ import { DEFAULT_MAIL_SETTINGS, type MailSettings, type QueuedMail } from "../ma
 import type { ProfileData } from "../profileData";
 import type { CompanyProfile } from "../company";
 import { SlotTakenError, SlotChangedError, GroupSignupError, type Avail, type Store, type PushSubscriptionRow, SEED_MENTOR, newToken, active, newProjectId } from "./shared";
+import type { SiteVisit } from "../../site/visits";
+import type { SiteOverride } from "../../site/overrides";
 
 /** 개발용 임시 저장소: .data/mentoring.json */
 
-type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; personalEvents?: PersonalEvent[]; pushSubscriptions?: PushSubscriptionRow[]; calendarKeys?: Record<string, string>; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }>; companies?: Record<string, CompanyProfile> };
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; personalEvents?: PersonalEvent[]; pushSubscriptions?: PushSubscriptionRow[]; calendarKeys?: Record<string, string>; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }>; companies?: Record<string, CompanyProfile> ; siteVisits?: SiteVisit[]; siteOverrides?: SiteOverride[] };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
@@ -453,6 +455,31 @@ export function fileStore(): Store {
     },
     async getCompany(email) {
       return readFile().companies?.[email] ?? null;
+    },
+    async listCompanies() {
+      return Object.values(readFile().companies ?? {}).sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
+    },
+    recordVisit(visit) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        // 개발용 파일이 끝없이 커지지 않게 최근 5000줄만
+        data.siteVisits = [...(data.siteVisits ?? []), { ...visit, created_at: new Date().toISOString() }].slice(-5000);
+        await writeFile(data);
+      });
+    },
+    async listVisits(since, max = 20000) {
+      return (readFile().siteVisits ?? []).filter((v) => v.created_at >= since).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, max);
+    },
+    async listSiteOverrides() {
+      return readFile().siteOverrides ?? [];
+    },
+    saveSiteOverride(kind, key, value) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const rest = (data.siteOverrides ?? []).filter((x) => !(x.kind === kind && x.key === key));
+        data.siteOverrides = value === null ? rest : [...rest, { kind, key, data: value, updated_at: new Date().toISOString() }];
+        await writeFile(data);
+      });
     },
     saveCompany(company) {
       return withFileWrite(FILE, async () => {

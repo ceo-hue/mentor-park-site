@@ -15,7 +15,7 @@ import { useSignedIn } from "./useSignedIn";
 export function MentoringNav() {
   const path = usePathname();
   const mine = path.startsWith("/mentoring/company");
-  const admin = path.startsWith("/mentoring/admin");
+  const admin = path.startsWith("/mentoring/admin") || path.startsWith("/mentoring/site");
   const signedIn = useSignedIn(path);
   const item = (on: boolean) => (on ? "whitespace-nowrap text-planet-ink underline underline-offset-8" : "whitespace-nowrap text-mute transition-colors hover:text-planet-ink");
   const logout = (

@@ -1,0 +1,150 @@
+/**
+ * 사이트 관리(/mentoring/site) 화면에 넘기는 값 (서버 data.ts가 만들고, 탭 화면들이 그린다).
+ * 이 파일은 서버 전용 모듈을 불러오지 않는다.
+ */
+import type { Count, TrafficSummary, UserKind } from "@/lib/site/traffic";
+
+export const SITE_TABS = [
+  ["overview", "현황판"],
+  ["traffic", "트래픽"],
+  ["mentors", "멘토"],
+  ["events", "행사"],
+  ["companies", "기업"],
+] as const;
+export type SiteTab = (typeof SITE_TABS)[number][0];
+export const isSiteTab = (x: unknown): x is SiteTab => SITE_TABS.some(([id]) => id === x);
+
+/** 트래픽 기간 (오늘 포함 며칠) */
+export const PERIODS = [1, 7, 30] as const;
+export type Period = (typeof PERIODS)[number];
+
+/** 방문 기록의 사람 한 명을 화면에 보일 이름 */
+export type PersonLabel = {
+  key: string;
+  kind: UserKind;
+  /** 멘토 이름 · 기업 이름 · "방문자 ab12cd" */
+  name: string;
+  /** 한 줄 설명: "멘토" · 이메일 · "로그인하지 않음" */
+  sub: string;
+  /** 누르면 갈 곳 (멘토 관리페이지, 기업 탭의 그 기업) */
+  href?: string;
+};
+
+export type DayCount = { date: string } & Count;
+
+export type OverviewEvent = { slug: string; name: string; date: string; status: string; kind: "soon" | "today" | "done"; hidden: boolean };
+
+export type OverviewData = {
+  today: string;
+  /** 방문 기록 표가 있는지 (site_admin.sql 실행 전이면 false) */
+  trafficReady: boolean;
+  traffic: { today: Count; week: Count; month: Count; daily: DayCount[]; pages: ({ path: string } & Count)[]; referrers: { host: string; views: number }[] };
+  mentors: { total: number; shown: number; hidden: number; loginReady: number };
+  projects: { active: number; total: number; participants: number };
+  bookings: { thisMonth: number; pending: number; upcoming: number; done: number };
+  companies: { total: number; withProfile: number };
+  events: {
+    total: number;
+    upcoming: number;
+    /** 가장 가까운 다가오는 행사 (숨긴 행사 빼고) */
+    next: OverviewEvent | null;
+    /** 다가오는 행사(가까운 날부터) 다음 지난 행사(최근부터), 4개까지 */
+    list: OverviewEvent[];
+  };
+  /** 최근에 들어온 로그인 사용자 (멘토·기업·관리자) */
+  recentPeople: { person: PersonLabel; last: string; views: number }[];
+  /** 확인 대기 예약이 있는 멘토 */
+  attention: { slug: string; name: string; pending: number; href: string }[];
+};
+
+export type TrafficData = {
+  period: Period;
+  today: string;
+  trafficReady: boolean;
+  summary: TrafficSummary;
+  /** summary.users의 key → 보일 이름 */
+  people: Record<string, PersonLabel>;
+  /** ?user= 로 고른 사람의 방문 기록 (최근 것부터) */
+  selected: { person: PersonLabel; visits: { at: string; path: string; referrer: string; device: string; country: string }[] } | null;
+  /** 읽은 방문 기록이 많아 앞부분만 셌으면 true */
+  capped: boolean;
+};
+
+export type MentorRow = {
+  slug: string;
+  name: string;
+  title: string;
+  photo: string;
+  /** 멘토 소개 목록에서 숨겼는지 */
+  hidden: boolean;
+  /** 사이트 관리자 멘토인지 */
+  siteAdmin: boolean;
+  /** 개별 로그인 비밀번호가 설정되어 있는지 */
+  loginReady: boolean;
+  /** 관리 화면에서 프로필을 고쳐 저장했는지 */
+  profileEdited: boolean;
+  projects: { active: number; total: number };
+  bookings: { pending: number; confirmed: number; upcoming: number; done: number };
+  /** 이 멘토가 함께하는 행사 수 */
+  events: number;
+  /** 마지막으로 사이트에 들어온 시각 (로그인한 채) */
+  lastSeen: string | null;
+  /** 최근 30일 멘토 소개 페이지 방문 */
+  profileViews: Count;
+};
+export type MentorsData = { rows: MentorRow[]; settingsReady: boolean; trafficReady: boolean };
+
+export type EventPerson = { slug: string; name: string; photo: string };
+export type EventRow = {
+  slug: string;
+  name: string;
+  subtitle: string;
+  date: string;
+  start: string;
+  end: string;
+  poster: string;
+  venue: string;
+  status: { kind: "soon" | "today" | "done"; label: string };
+  hidden: boolean;
+  /** 멘토 목록 위 안내 마지막 날 (지금 적용 중인 값) */
+  featuredUntil: string;
+  /** 코드에 적힌 원래 값 */
+  featuredDefault: string;
+  /** 오늘 멘토 목록 위에 보이는지 */
+  featuredNow: boolean;
+  speakers: EventPerson[];
+  mentors: EventPerson[];
+  sessions: number;
+  /** 최근 30일 행사 페이지 방문 */
+  views: Count;
+};
+export type EventsData = { rows: EventRow[]; today: string; settingsReady: boolean; trafficReady: boolean };
+
+export type CompanyRow = {
+  /** 소문자 이메일 (기업 하나 = 이메일 하나) */
+  email: string;
+  company: string;
+  person: string;
+  title: string;
+  phone: string;
+  item: string;
+  target: string;
+  website: string;
+  intro: string;
+  /** 기업이 직접 기업 정보를 저장했는지 */
+  profileSaved: boolean;
+  /** 기업이 직접 마지막으로 저장한 때 */
+  updatedAt: string;
+  /** 관리자가 마지막으로 고친 때 (그 뒤 기업이 다시 저장했으면 null) */
+  adminEditedAt: string | null;
+  mentors: { slug: string; name: string }[];
+  projects: { id: string; name: string; mentor: string }[];
+  bookings: { confirmed: number; pending: number; upcoming: number; done: number };
+  /** 그룹 멘토링 신청 (취소 제외) */
+  groups: number;
+  /** 마지막 활동 (예약·신청·명단 등록·정보 저장 중 가장 늦은 때) */
+  lastActivity: string;
+  /** 로그인한 채 마지막으로 들어온 시각 */
+  lastSeen: string | null;
+};
+export type CompaniesData = { rows: CompanyRow[]; trafficReady: boolean };

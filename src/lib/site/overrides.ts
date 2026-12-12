@@ -1,0 +1,46 @@
+/**
+ * 사이트 관리에서 바꾸는 공개 설정 (코드에 적힌 멘토·행사 위에 덮어쓴다).
+ * - 멘토: hidden이면 멘토 소개 목록에서 뺀다 (멘토 페이지·예약 링크는 그대로 열린다)
+ * - 행사: hidden이면 행사 페이지를 닫고 목록 위 안내에서 뺀다. featured_until로 안내 기간을 바꾼다
+ * - 기업: 관리자가 기업 정보를 고친 때(admin_at)와, 그 전에 기업이 직접 저장한 때(company_at). 관리자가 고친 것을 '기업이 적음'으로 세지 않으려고 둔다
+ * 이 파일은 서버 전용 모듈을 불러오지 않는다 (화면에서도 쓴다).
+ */
+import { events, type MentorEvent } from "@/content/events";
+
+export type SiteOverrideKind = "mentor" | "event" | "company";
+export type SiteOverrideData = { hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null };
+export type SiteOverride = { kind: SiteOverrideKind; key: string; data: SiteOverrideData; updated_at: string };
+
+export type SiteSettings = { mentors: Map<string, SiteOverrideData>; events: Map<string, SiteOverrideData>; companies: Map<string, SiteOverrideData> };
+export const EMPTY_SETTINGS: SiteSettings = { mentors: new Map(), events: new Map(), companies: new Map() };
+
+export function settingsOf(rows: readonly SiteOverride[]): SiteSettings {
+  const out: SiteSettings = { mentors: new Map(), events: new Map(), companies: new Map() };
+  for (const r of rows) {
+    const to = r.kind === "mentor" ? out.mentors : r.kind === "event" ? out.events : r.kind === "company" ? out.companies : null;
+    to?.set(r.key, r.data ?? {});
+  }
+  return out;
+}
+
+/** 기업 정보를 마지막으로 저장한 것이 기업 자신인지 (관리자가 고친 뒤 기업이 다시 저장했으면 true) */
+export function companyWroteLast(updatedAt: string, o: SiteOverrideData | undefined) {
+  if (!o?.admin_at) return true;
+  const saved = Date.parse(updatedAt);
+  const admin = Date.parse(o.admin_at);
+  return Number.isNaN(saved) || Number.isNaN(admin) ? true : saved > admin;
+}
+
+export const isDate = (x: unknown): x is string => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
+
+/** 목록 위 안내 마지막 날 (바꾼 값이 있으면 그 값) */
+export const featuredUntilOf = (e: MentorEvent, s: SiteSettings) => {
+  const v = s.events.get(e.slug)?.featured_until;
+  return isDate(v) ? v : e.featuredUntil;
+};
+export const eventHidden = (slug: string, s: SiteSettings) => Boolean(s.events.get(slug)?.hidden);
+export const mentorHidden = (slug: string, s: SiteSettings) => Boolean(s.mentors.get(slug)?.hidden);
+
+/** 멘토 목록 위에 띄울 행사: 숨기지 않았고 안내 기간 안, 날짜 가까운 순 */
+export const publicFeaturedEvents = (today: string, s: SiteSettings) =>
+  events.filter((e) => !eventHidden(e.slug, s) && today <= featuredUntilOf(e, s)).sort((a, b) => a.date.localeCompare(b.date));

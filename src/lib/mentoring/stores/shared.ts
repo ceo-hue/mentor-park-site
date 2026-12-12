@@ -10,6 +10,8 @@ import type { PmfMember, PmfRequest } from "../pmf";
 import type { MailSettings, QueuedMail, QueuedMailRow, QueueStatus } from "../mailQueue";
 import type { ProfileData } from "../profileData";
 import type { CompanyProfile } from "../company";
+import type { SiteVisit } from "../../site/visits";
+import type { SiteOverride, SiteOverrideKind, SiteOverrideData } from "../../site/overrides";
 
 /** 저장된 멘토 프로필: data 가 null 이면 코드 기본값, photo_at 이 있으면 올린 사진이 있다 */
 export type StoredProfile = { mentor: string; data: ProfileData | null; photo_at: string | null; updated_at: string };
@@ -142,6 +144,16 @@ export type Store = {
   /** 기업 화면: 기업이 직접 적은 기업 정보 (이메일당 한 줄) */
   getCompany(email: string): Promise<CompanyProfile | null>;
   saveCompany(company: CompanyProfile): Promise<void>;
+  /** 사이트 관리: 기업이 직접 적은 기업 정보 전체 (최근에 고친 것부터) */
+  listCompanies(): Promise<CompanyProfile[]>;
+  /** 사이트 관리 > 트래픽: 페이지 방문 한 줄 (표가 아직 없으면 오류 → ifMissing) */
+  recordVisit(visit: Omit<SiteVisit, "created_at">): Promise<void>;
+  /** since(ISO) 이후 방문, 최근 것부터 max줄까지 (표가 아직 없으면 오류 → ifMissing) */
+  listVisits(since: string, max?: number): Promise<SiteVisit[]>;
+  /** 사이트 관리: 멘토·행사 공개 설정 (표가 아직 없으면 오류 → ifMissing) */
+  listSiteOverrides(): Promise<SiteOverride[]>;
+  /** null이면 지운다 (코드에 적힌 기본값으로) */
+  saveSiteOverride(kind: SiteOverrideKind, key: string, data: SiteOverrideData | null): Promise<void>;
   getProposalByToken(token: string): Promise<Proposal | null>;
   createProposal(input: Omit<Proposal, "id" | "token" | "status" | "mentor_note" | "booking_token" | "created_at" | "decided_at">): Promise<Proposal>;
   updateProposal(id: string, patch: Partial<Pick<Proposal, "status" | "mentor_note" | "booking_token" | "decided_at">>, mentor?: string): Promise<Proposal | null>;

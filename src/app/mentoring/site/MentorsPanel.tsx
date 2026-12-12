@@ -1,0 +1,241 @@
+"use client";
+
+import Link from "next/link";
+import { useId, useOptimistic, useState, useTransition, type ReactNode } from "react";
+import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
+import { setMentorHidden } from "./actions";
+import { ago, num, shortTime } from "./format";
+import type { MentorRow, MentorsData } from "./types";
+
+/**
+ * 사이트 관리 → 멘토 탭.
+ * 멘토마다 카드 하나: 사진·이름·상태 알약, 활동 숫자, '멘토 목록에 보이기' 스위치, 바로 가기 링크.
+ * 스위치는 누르는 즉시 바뀌어 보이고(저장은 뒤에서), 저장하지 못하면 원래대로 돌아간다.
+ */
+
+type Change = { slug: string; hidden: boolean };
+
+export function MentorsPanel({ data }: { data: MentorsData }) {
+  const { rows, settingsReady, trafficReady } = data;
+  // 서버 값 위에 '지금 저장 중인 값'을 얹어 보인다. 저장이 끝나면 서버가 새로 보낸 값으로 돌아온다
+  const [hiddenNow, addChange] = useOptimistic<Record<string, boolean>, Change>(
+    Object.fromEntries(rows.map((r) => [r.slug, r.hidden])),
+    (state, change) => ({ ...state, [change.slug]: change.hidden }),
+  );
+  const hiddenCount = rows.filter((r) => hiddenNow[r.slug] ?? r.hidden).length;
+  const shownCount = rows.length - hiddenCount;
+
+  return (
+    <section aria-labelledby="site-mentors-heading">
+      <SectionLabel
+        en="MENTORS"
+        ko="멘토 공개 설정과 활동"
+        id="site-mentors-heading"
+        aside={
+          <p className={`${T.small} text-mute`}>
+            멘토 {num(rows.length)}명 · 목록에 보임 {num(shownCount)} · 숨김 {num(hiddenCount)}
+          </p>
+        }
+      />
+
+      {(!settingsReady || !trafficReady) && (
+        <div className="mt-4 grid gap-2">
+          {!settingsReady && (
+            <p className={`${T.small} rounded-2xl border border-[#f1d9a8] bg-[#fff4e0] px-4 py-3 text-[#865510]`}>
+              공개 설정 저장은 준비가 끝나면 쓸 수 있습니다. 그때까지는 모든 멘토가 멘토 목록에 보이고, 아래 스위치는 잠겨 있습니다.
+            </p>
+          )}
+          {!trafficReady && (
+            <p className={`${T.small} rounded-2xl border border-ink/10 bg-sky-0 px-4 py-3 text-mute`}>
+              방문 기록은 준비가 끝나면 그때부터 쌓입니다. 그전까지 프로필 방문과 마지막 접속은 비어 있습니다.
+            </p>
+          )}
+        </div>
+      )}
+
+      {rows.length === 0 ? (
+        <div className="motion-surface mt-4 p-8 text-center">
+          <p className={T.heading}>등록된 멘토가 없습니다</p>
+          <p className={`${T.small} mt-1 text-mute`}>멘토가 등록되면 이곳에 카드로 보입니다.</p>
+        </div>
+      ) : (
+        <ul className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {rows.map((row) => (
+            <li key={row.slug} className="min-w-0">
+              <MentorAdminCard row={row} hidden={hiddenNow[row.slug] ?? row.hidden} locked={!settingsReady} trafficReady={trafficReady} onChange={addChange} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+const FAILED = "저장하지 못했습니다. 인터넷 연결을 확인하고 다시 해 주세요.";
+
+function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row: MentorRow; hidden: boolean; locked: boolean; trafficReady: boolean; onChange: (c: Change) => void }) {
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState<{ ok?: string; error?: string }>({});
+  const headingId = useId();
+  const noteId = useId();
+  const shown = !hidden;
+
+  const toggle = () => {
+    if (locked || pending) return;
+    const next = !hidden;
+    setMsg({});
+    start(async () => {
+      onChange({ slug: row.slug, hidden: next });
+      try {
+        const r = await setMentorHidden(row.slug, next);
+        if (r.error) setMsg({ error: r.error });
+        else setMsg({ ok: r.message ?? (next ? "멘토 목록에서 숨겼습니다." : "멘토 목록에 다시 보입니다.") });
+      } catch {
+        setMsg({ error: FAILED });
+      }
+    });
+  };
+
+  const slug = encodeURIComponent(row.slug);
+  const who = <span className="sr-only">{row.name} 멘토 </span>;
+  const link = `inline-flex min-h-10 grow items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 ${T.strong}`;
+  const status = pending ? "저장 중…" : (msg.ok ?? "");
+
+  return (
+    <article aria-labelledby={headingId} className="motion-surface flex h-full min-w-0 flex-col p-4 sm:p-5">
+      {/* 사진 · 이름 · 상태 */}
+      <div className="flex min-w-0 items-start gap-4">
+        {row.photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={row.photo}
+            alt={`${row.name} 멘토 사진`}
+            width={600}
+            height={800}
+            loading="lazy"
+            className={`h-24 w-[4.5rem] shrink-0 rounded-xl object-cover shadow-md transition ${hidden ? "opacity-60 grayscale" : ""}`}
+          />
+        ) : (
+          <span aria-hidden="true" className={`flex h-24 w-[4.5rem] shrink-0 items-center justify-center rounded-xl bg-sky-1 text-planet-ink ${T.heading}`}>
+            {row.name.slice(0, 1)}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <h3 id={headingId} className={`${T.heading} break-all`}>
+            {row.name}
+          </h3>
+          {row.title && <p className={`${T.small} mt-0.5 break-words text-planet-ink`}>{row.title}</p>}
+          <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="상태">
+            {row.siteAdmin && (
+              <li>
+                <Pill tone="violet">사이트 관리자</Pill>
+              </li>
+            )}
+            <li>{hidden ? <Pill tone="ink">숨김</Pill> : <Pill>공개</Pill>}</li>
+            <li>
+              <Pill>{row.loginReady ? "로그인 준비됨" : "비밀번호 없음"}</Pill>
+            </li>
+            {row.profileEdited && (
+              <li>
+                <Pill>프로필 수정함</Pill>
+              </li>
+            )}
+          </ul>
+        </div>
+      </div>
+
+      {/* 활동 숫자 */}
+      <dl className="mt-4 grid grid-cols-2 gap-2">
+        <Stat label="진행 중 프로젝트">
+          <span className={T.strong}>{num(row.projects.active)}</span>
+          <span className={`${T.caption} text-mute`}> / 전체 {num(row.projects.total)}</span>
+        </Stat>
+        <Stat label="확인 대기 예약">{row.bookings.pending > 0 ? <Pill tone="blue">{num(row.bookings.pending)}건</Pill> : <span className={`${T.strong} text-mute`}>0건</span>}</Stat>
+        <Stat label="다가오는 예약">
+          <span className={T.strong}>{num(row.bookings.upcoming)}건</span>
+        </Stat>
+        <Stat label="완료한 회차">
+          <span className={T.strong}>{num(row.bookings.done)}회</span>
+        </Stat>
+        <Stat label="함께하는 행사">
+          <span className={T.strong}>{num(row.events)}개</span>
+        </Stat>
+        <Stat label="최근 30일 프로필 방문">
+          {!trafficReady ? (
+            <span className={`${T.small} text-mute`}>준비 전</span>
+          ) : row.profileViews.views === 0 ? (
+            <span className={`${T.small} text-mute`}>아직 없음</span>
+          ) : (
+            <span className={T.strong}>
+              {num(row.profileViews.visitors)}명 · {num(row.profileViews.views)}회
+            </span>
+          )}
+        </Stat>
+        <Stat label="마지막 접속" wide>
+          {row.lastSeen ? (
+            <time dateTime={row.lastSeen} title={shortTime(row.lastSeen)} className={T.strong} suppressHydrationWarning>
+              {ago(row.lastSeen)}
+            </time>
+          ) : (
+            <span className={`${T.small} text-mute`}>기록 없음</span>
+          )}
+        </Stat>
+      </dl>
+
+      {/* 멘토 목록 공개 스위치 */}
+      <div className="mt-4 rounded-2xl border border-ink/10 bg-sky-0 p-3">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={shown}
+          aria-describedby={noteId}
+          disabled={locked || pending}
+          onClick={toggle}
+          className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-1 text-left disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <span className={T.strong}>멘토 목록에 보이기</span>
+          <span aria-hidden="true" className={`relative inline-flex h-7 w-12 shrink-0 rounded-full transition-colors ${shown ? "bg-planet-ink" : "bg-ink/25"}`}>
+            <span className={`absolute left-0.5 top-0.5 size-6 rounded-full bg-white shadow transition-transform ${shown ? "translate-x-5" : "translate-x-0"}`} />
+          </span>
+        </button>
+        <p id={noteId} className={`${T.caption} mt-1 px-1 text-mute`}>
+          숨겨도 멘토 페이지 주소와 예약 링크는 그대로 열립니다. 숨긴 멘토는 멘토 목록 맨 아래 &lsquo;멘토 로그인&rsquo;으로 들어옵니다.
+        </p>
+        <p role="status" className={status ? `${T.small} mt-2 px-1 text-planet-ink` : ""}>
+          {status}
+        </p>
+        {msg.error && (
+          <p role="alert" className={`${T.small} mt-2 px-1 text-[#b33d3d]`}>
+            {msg.error}
+          </p>
+        )}
+      </div>
+
+      {/* 바로 가기 */}
+      <div className="mt-auto flex flex-wrap gap-2 pt-4">
+        <Link href={`/mentoring/admin?mentor=${slug}`} className={`${link} bg-planet-ink text-white hover:brightness-110`}>
+          {who}관리페이지
+        </Link>
+        <Link href={`/mentoring/mentors/${slug}`} target="_blank" rel="noopener" className={`${link} border border-planet-ink/25 bg-sky-1 text-planet-ink hover:border-planet-ink`}>
+          {who}공개 페이지 <span aria-hidden="true">↗</span>
+          <span className="sr-only">(새 창)</span>
+        </Link>
+        <Link
+          href={`/mentoring/site?tab=traffic&period=30&user=${encodeURIComponent(`mentor:${row.slug}`)}`}
+          className={`${link} border border-ink/15 bg-white text-ink hover:border-planet-ink hover:text-planet-ink`}
+        >
+          {who}방문 기록
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+function Stat({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
+  return (
+    <div className={`min-w-0 rounded-xl bg-sky-0 px-3 py-2.5 ${wide ? "col-span-2" : ""}`}>
+      <dt className={`${T.caption} text-mute`}>{label}</dt>
+      <dd className="mt-1 flex flex-wrap items-baseline gap-x-0.5">{children}</dd>
+    </div>
+  );
+}

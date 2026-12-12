@@ -13,6 +13,8 @@ import { videoImage } from "@/lib/mentoring/profileData";
 import { PROFILE_TONE, projectTone } from "@/lib/mentoring/palette";
 import { hasGroups, hasOneOnOne, type Project } from "@/lib/mentoring/config";
 import { CardLabel, Num, Pill, SectionLabel, T, Tag } from "../../ui";
+import { siteSettings } from "@/lib/site/settings";
+import { eventHidden } from "@/lib/site/overrides";
 
 /** 프로필 정보 줄 이름 → 영문 꼬리표 */
 const INFO_EN: Record<string, string> = { "회사·직책": "COMPANY", 전화: "PHONE", 이메일: "EMAIL", 웹사이트: "WEB" };
@@ -37,7 +39,7 @@ export default async function MentorProfilePage({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ sheet?: string | string[]; me?: string | string[] }>;
 }) {
-  await mentorsReady();
+  const [, settings] = await Promise.all([mentorsReady(), siteSettings()]);
   const m = findMentor((await params).slug);
   if (!m) notFound();
   const p = m.profile;
@@ -101,7 +103,7 @@ export default async function MentorProfilePage({
             </h1>
             <p className={`mt-2 ${T.heading}`}>{m.title}</p>
             {/* 함께하는 행사: 누르면 행사 페이지로 */}
-            {eventsOf(m.slug).map((ev) => (
+            {eventsOf(m.slug).filter((ev) => !eventHidden(ev.slug, settings)).map((ev) => (
               <Link key={ev.slug} href={eventPath(ev.slug)} className="holo mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-[13px] font-bold text-planet-ink hover:brightness-105">
                 <span aria-hidden="true">🎟️</span>
                 {eventName(ev)} {[ev.speakers.includes(m.slug) && "연사", ev.mentors.includes(m.slug) && "멘토"].filter(Boolean).join("·")} <span aria-hidden="true">→</span>
