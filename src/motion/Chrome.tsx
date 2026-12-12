@@ -10,7 +10,7 @@ import { useSignedIn } from "@/app/mentoring/useSignedIn";
 /** 고정 UI: 상단 로고·메뉴와 진행 막대 */
 export function Chrome() {
   const [active, setActive] = useState(0);
-  // 관리 화면에 로그인한 멘토에게는 '프로젝트 문의' 대신 관리페이지 · 로그아웃 (멘토링 화면 머리 메뉴와 같은 규칙)
+  // 관리 화면에 로그인한 멘토에게는 관리페이지 · 로그아웃을 더 보여 준다
   const signedIn = useSignedIn("/");
   const [progress, setProgress] = useState(0);
 
@@ -69,7 +69,7 @@ export function Chrome() {
       <div className="fixed inset-x-0 top-0 z-50 h-[3px] bg-ink/5" aria-hidden="true">
         <div className="h-full origin-left bg-planet" style={{ transform: `scaleX(${progress})` }} />
       </div>
-      <header className={`fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between bg-gradient-to-b px-4 transition-colors sm:px-6 duration-300 md:h-20 md:px-14 lg:px-20 ${dark ? "from-[#03050a] to-[#03050a]/0" : "from-sky-0 to-sky-0/40"}`}>
+      <header className={`fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between gap-3 bg-gradient-to-b px-4 transition-colors sm:px-6 duration-300 md:h-20 md:px-14 lg:px-20 ${dark ? "from-[#03050a] to-[#03050a]/0" : "from-sky-0 to-sky-0/40"}`}>
         <a href="#m-intro" className="shrink-0" aria-label={`${brand.nameKo} 처음으로`}>
           <BrandLogo className="w-24 sm:w-28 md:w-[8.5rem]" />
         </a>
@@ -86,18 +86,22 @@ export function Chrome() {
           >
             멘토 보기
           </a>
-          {signedIn ? (
+          {/* 로그인한 멘토: 관리페이지 · 로그아웃을 더한다 (휴대폰은 자리가 좁아 로그아웃은 관리페이지 안에서) */}
+          {signedIn && (
             <>
-              <a href="/mentoring/admin" className={`whitespace-nowrap transition-colors hover:text-planet-ink ${dark ? "text-white/80" : "text-mute"}`}>관리페이지</a>
-              <form action={managementLogout} className="contents">
-                <button className={`whitespace-nowrap rounded-full px-3.5 py-2 text-sm sm:px-4 font-bold transition-colors ${dark ? "bg-white text-ink hover:bg-planet-soft" : "bg-planet-ink text-white hover:brightness-110"}`}>로그아웃</button>
+              <a href="/mentoring/admin" className={`whitespace-nowrap transition-colors hover:text-planet-ink ${dark ? "text-white/80" : "text-mute"}`}>
+                <span className="sm:hidden">관리</span>
+                <span className="hidden sm:inline">관리페이지</span>
+              </a>
+              <form action={managementLogout} className="hidden sm:contents">
+                <button className={`whitespace-nowrap transition-colors hover:text-planet-ink ${dark ? "text-white/80" : "text-mute"}`}>로그아웃</button>
               </form>
             </>
-          ) : (
-            <a href="#m-contact" className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition-colors ${dark ? "bg-white text-ink hover:bg-planet-soft" : "bg-planet-ink text-white hover:brightness-110"}`}>
-              프로젝트 문의
-            </a>
           )}
+          {/* 프로젝트 문의는 늘 보인다 */}
+          <a href="#m-contact" className={`whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-bold transition-colors sm:px-4 ${dark ? "bg-white text-ink hover:bg-planet-soft" : "bg-planet-ink text-white hover:brightness-110"}`}>
+            프로젝트 문의
+          </a>
         </nav>
       </header>
     </>
