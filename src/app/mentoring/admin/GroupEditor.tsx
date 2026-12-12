@@ -67,6 +67,11 @@ export function CrewForm({ id, crew, pool = [] }: { id: string; crew: ProjectMen
         </div>
       )}
       {rows.length > 0 && <p className="pt-1 text-xs font-black">이 프로젝트 멘토진 <span className="tabular-nums text-mute">{rows.length}명</span></p>}
+      {rows.some((r) => r.name.trim() && !r.email) && (
+        <p className="rounded-xl bg-[#fffaf4] px-3 py-2 text-[11px] font-semibold text-[#9a4b14]">
+          이메일이 빈 멘토가 있습니다. 행사 멘토는 등록 정보에 운영 메일만 있어 개인 이메일이 비어 있습니다. 칸에 적고 저장하면, 다음 프로젝트에서 같은 멘토를 고를 때 자동으로 채워집니다.
+        </p>
+      )}
       <div className="grid gap-1.5">
         <div className="hidden grid-cols-[2rem_1fr_1.2fr_1.4fr_1fr_2.25rem] gap-1.5 px-1 text-[11px] font-bold text-mute md:grid">
           <span>#</span>
@@ -82,7 +87,7 @@ export function CrewForm({ id, crew, pool = [] }: { id: string; crew: ProjectMen
             <input type="hidden" name="cid" value={r.id} />
             <input name="cname" value={r.name} onChange={(e) => set(r.id, "name", e.target.value)} placeholder="이름" maxLength={40} className={CELL} aria-label={`${i + 1}번 멘토 이름`} />
             <input name="corg" value={r.org ?? ""} onChange={(e) => set(r.id, "org", e.target.value)} placeholder="예: 온에어플래닛 대표" maxLength={80} className={CELL} aria-label={`${i + 1}번 멘토 소속`} />
-            <input name="cemail" type="email" value={r.email ?? ""} onChange={(e) => set(r.id, "email", e.target.value)} placeholder="이메일" maxLength={120} className={CELL} aria-label={`${i + 1}번 멘토 이메일`} />
+            <input name="cemail" type="email" value={r.email ?? ""} onChange={(e) => set(r.id, "email", e.target.value)} placeholder="개인 이메일" maxLength={120} className={`${CELL} ${!r.email && r.name.trim() ? "border-[#e0a36a] bg-[#fffaf4]" : ""}`} aria-label={`${i + 1}번 멘토 이메일`} />
             <input name="cphone" value={r.phone ?? ""} onChange={(e) => set(r.id, "phone", e.target.value)} placeholder="010-0000-0000" maxLength={30} className={CELL} aria-label={`${i + 1}번 멘토 연락처`} />
             <button type="button" onClick={() => setRows((x) => x.filter((y) => y.id !== r.id))} aria-label={`${i + 1}번 멘토 빼기`} title="멘토진에서 빼기 (그룹 배정에서도 빠집니다)" className="grid size-9 place-items-center rounded-lg text-mute hover:bg-white hover:text-[#b33d3d]">
               ×

@@ -34,6 +34,7 @@ import { teamKey } from "@/lib/mentoring/config";
 import { maskedSender, smsEnabled, smsLive } from "@/lib/mentoring/sms";
 import { defaultMentor, findMentor, mentorLoginOptions, mentors } from "@/content/mentors";
 import type { PoolMentor } from "./GroupEditor";
+import type { ProjectMentor } from "@/lib/mentoring/config";
 import { ProfileEditor } from "./ProfileEditor";
 import { profileOf } from "@/lib/mentoring/profileData";
 import { defaultProfile } from "@/lib/mentoring/profiles";
@@ -217,7 +218,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           mailReady={mailEnabled()}
         />
         {view === "inquiries" && <MentoringInquiries key={`inquiries-${mentor.slug}`} inquiries={inquiries} />}
-        {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} mentorPool={mentorPool(mentor.slug)} projects={projects} bookings={bookings} groupSignups={groupSignups} records={profileOf(mentor).records} openProject={sp.proj} places={meetingPlaces(defaults.place)} documents={documents} />}
+        {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} mentorPool={mentorPool(mentor.slug, projects)} projects={projects} bookings={bookings} groupSignups={groupSignups} records={profileOf(mentor).records} openProject={sp.proj} places={meetingPlaces(defaults.place)} documents={documents} />}
         {view === "contacts" && <ContactsPanel
             key={`contacts-${mentor.slug}`}
             mentor={mentor.slug}
@@ -303,12 +304,16 @@ function MeetingSettings({ mentor, defaults, documents }: { mentor: string; defa
 }
 
 /** 프로젝트 멘토진에 고를 수 있는 멘토단: 사이트에 등록한 멘토 전체 (지금 보는 멘토가 맨 앞) */
-function mentorPool(self: string): PoolMentor[] {
+function mentorPool(self: string, projects: { crew?: ProjectMentor[] | null; updated_at?: string; created_at: string }[]): PoolMentor[] {
   // 운영 메일처럼 여러 멘토가 함께 쓰는 이메일·전화는 그 사람 것이 아니므로 처음 쓴 멘토에게만 남긴다
   const owner = (pick: (m: (typeof mentors)[number]) => string | undefined, m: (typeof mentors)[number]) => {
     const v = pick(m) ?? "";
     return v && mentors.find((x) => pick(x) === v) === m ? v : "";
   };
-  const list = mentors.map((m) => ({ slug: m.slug, name: m.name, org: m.title, email: owner((x) => x.email, m), phone: owner((x) => x.phone, m), photo: m.photo }));
+  // 등록 정보에 개인 연락처가 없는 멘토(행사 멘토)는 다른 프로젝트 멘토진에 적어 둔 개인 이메일·전화를 이어 쓴다 (최근 프로젝트부터)
+  const shared = new Set(mentors.map((m) => m.email.toLowerCase()).filter((e, i, all) => all.indexOf(e) !== i));
+  const recent = [...projects].sort((a, b) => (b.updated_at ?? b.created_at).localeCompare(a.updated_at ?? a.created_at)).flatMap((p) => p.crew ?? []);
+  const typed = (name: string, field: "email" | "phone") => recent.find((c) => c.name.trim() === name && c[field] && !(field === "email" && shared.has(String(c.email).toLowerCase())))?.[field] ?? "";
+  const list = mentors.map((m) => ({ slug: m.slug, name: m.name, org: m.title, email: owner((x) => x.email, m) || typed(m.name, "email"), phone: owner((x) => x.phone, m) || typed(m.name, "phone"), photo: m.photo }));
   return [...list.filter((m) => m.slug === self), ...list.filter((m) => m.slug !== self)];
 }
