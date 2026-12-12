@@ -61,7 +61,7 @@ export const QUEUE_SOURCE_LABEL: Record<QueueSource, string> = {
   reminder: "전날 알림",
 };
 export const QUEUE_STATUS_LABEL: Record<QueueStatus, string> = {
-  scheduled: "보낼 예정",
+  scheduled: "예약됨",
   sending: "보내는 중",
   sent: "보냄",
   failed: "못 보냄",

@@ -25,7 +25,7 @@ const dark = "rounded-full bg-planet-ink px-3 py-1.5 text-xs font-bold text-whit
 /** ISO → SendTiming 값(한국 시간 YYYY-MM-DDTHH:MM) */
 const toLocal = (iso: string) => new Date(Date.parse(iso) + 9 * 3_600_000).toISOString().slice(0, 16);
 
-/** 메일 탭: 보낼 예정 · 최근 보낸 메일 · 멘토링 전날 알림 설정 */
+/** 예약메일 탭: 예약메일 발송 리스트 · 최근 보낸 메일 · 멘토링 전날 알림 설정 */
 /** 문자 연결 상태: live 솔라피로 나감, dev 개발용 보관함에만 남김, sender 가린 발신번호 */
 export type SmsStatus = { live: boolean; dev: boolean; sender: string };
 
@@ -49,7 +49,7 @@ export function MailQueuePanel({ mentor, rows, settings, mailReady, tableReady, 
         <div className="motion-surface p-4 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-lg font-black">
-              보낼 예정 <span className="tabular-nums text-planet-ink">{upcoming.length}</span>
+              예약메일 발송 리스트 <span className="tabular-nums text-planet-ink">{upcoming.length}</span>
             </h2>
             <p className="text-xs text-mute">정한 시각이 되면 5분 안에 자동으로 보냅니다. 사이트를 열어 두지 않아도 됩니다.</p>
           </div>

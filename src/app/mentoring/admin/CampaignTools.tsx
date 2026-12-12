@@ -68,7 +68,7 @@ export function CampaignTools({ mentor, chosen, active, onClose, onEditRecipient
         if (r.error) return setResult({ error: r.error });
         if (r.scheduled) setSendAt("");
         const parts = [
-          r.sent?.length ? `${r.test ? "테스트: " : r.scheduled ? `${r.scheduled} 예약 ('메일' 탭에서 바꾸거나 취소): ` : "보냄: "}${r.sent.join(", ")}` : "",
+          r.sent?.length ? `${r.test ? "테스트: " : r.scheduled ? `${r.scheduled} 예약 ('예약메일' 탭에서 바꾸거나 취소): ` : "보냄: "}${r.sent.join(", ")}` : "",
           r.failed?.length ? `실패: ${r.failed.join(", ")}` : "",
           r.skipped?.length ? `수신거부로 뺌: ${r.skipped.join(", ")}` : "",
         ].filter(Boolean);
