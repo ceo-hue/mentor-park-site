@@ -249,7 +249,7 @@ function recipientLabel(names: string[]) {
 }
 
 /** 메일 화면의 '이 참가자 자료' 칸: 메모·자료에 올린 자료. 메일에는 공유된 자료만 '공유 자료 보기' 버튼으로 들어간다 */
-/** 자료 줄: 공유됨이면 '메일에 들어감', 멘토만 보는 자료는 그 자리에서 공유 */
+/** 자료 줄: 공유한 자료는 이름만(메일에 링크로 들어간다), 멘토만 보는 자료는 그 자리에서 공유 */
 function FileRows({ projectId, email, files, setFiles }: { projectId: string; email: string; files: ParticipantMaterial[]; setFiles: (update: (files: ParticipantMaterial[]) => ParticipantMaterial[]) => void }) {
   const [busy, start] = useTransition();
   const [error, setError] = useState("");
@@ -269,9 +269,7 @@ function FileRows({ projectId, email, files, setFiles }: { projectId: string; em
         {files.map((f) => (
           <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
             <span className="min-w-0 flex-1 basis-40 wrap-anywhere text-sm font-bold">{f.name}</span>
-            {f.shared ? (
-              <span className="rounded-md bg-[#e8f6ee] px-2 py-1 text-xs font-bold text-[#1d6a45]">공유됨 · 메일에 들어감</span>
-            ) : (
+            {!f.shared && (
               <span className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-mute">멘토만 보기</span>
                 <button type="button" disabled={busy} onClick={() => share(f)} className="rounded-lg border border-planet-ink/40 bg-white px-2.5 py-1 text-xs font-bold text-planet-ink hover:border-planet-ink disabled:opacity-60">멘티와 공유하고 메일에 넣기</button>
@@ -291,7 +289,7 @@ function ParticipantFilesBox({ projectId, email, files, setFiles, onOpenPrep }: 
     <section aria-label="멘티 자료" className="mt-3 rounded-xl border border-ink/10 bg-white p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-xs font-black">멘티 자료 <span className="font-bold text-mute">{files.length}</span></p>
-        <button type="button" onClick={onOpenPrep} className="text-xs font-bold text-planet-ink underline underline-offset-2">메모·자료에서 올리기 →</button>
+        <button type="button" onClick={onOpenPrep} className="text-xs font-bold text-mute hover:text-ink">메모·자료함 →</button>
       </div>
       {files.length === 0 ? <p className="mt-1.5 text-xs text-mute">자료 없음</p> : <FileRows projectId={projectId} email={email} files={files} setFiles={setFiles} />}
     </section>

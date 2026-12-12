@@ -352,7 +352,7 @@ export function DocChoice({ mentor, documents, ids, onChange, startOpen = false,
               {open ? "접기" : `자료 선택 (${ids.length}/${MAX_INVITE_DOCUMENTS})`}
             </button>
           )}
-          <a href={settings} className="text-mute hover:text-ink">자료함 관리 →</a>
+          <a href={settings} className="text-mute hover:text-ink">멘토 자료함 →</a>
         </span>
       </div>
       {before}
