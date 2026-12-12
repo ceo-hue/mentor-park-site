@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, kstDate, lastSeen, pathCount, summarize, userVisits } from "./traffic";
+import { addDays, kstClock, kstDate, lastSeen, pathCount, summarize, userDaily, userVisits } from "./traffic";
 import { cleanPath, deviceOf, isBot, refHost, type SiteVisit } from "./visits";
 
 const v = (patch: Partial<SiteVisit>): SiteVisit => ({ visitor: "a", who: null, path: "/", referrer: "", device: "PC · Chrome", country: "KR", created_at: "2026-12-12T01:00:00.000Z", ...patch });
@@ -89,6 +89,35 @@ describe("트래픽 묶기", () => {
     const s = summarize(visits, "2026-12-12", 7, { pages: 5, referrers: 5, users: 2, keep: "v:old" });
     expect(s.kinds).toEqual({ mentor: 1, admin: 0, company: 0, visitor: 6 });
     expect(s.users.map((u) => u.key).sort()).toEqual(["mentor:park-yonggeun", "v:n3", "v:n4", "v:old"].sort());
+  });
+
+  it("그림용 숫자: 시간대 · 처음 들어온 곳 · 기기 · 다시 온 사람 · 흐름", () => {
+    const visits = [
+      // 12-12 10시(한국) 행사 → 멘토 목록 → 멘토 페이지, 인스타그램에서 옴, 휴대폰
+      v({ visitor: "e", path: "/events/x", referrer: "l.instagram.com", device: "모바일 · Safari", created_at: "2026-12-12T01:00:00.000Z" }),
+      v({ visitor: "e", path: "/mentoring/mentors", device: "모바일 · Safari", created_at: "2026-12-12T01:01:00.000Z" }),
+      v({ visitor: "e", path: "/mentoring/mentors/park-yonggeun", device: "모바일 · Safari", created_at: "2026-12-12T01:02:00.000Z" }),
+      // 이틀에 걸쳐 온 PC 방문자, 직접 들어옴
+      v({ visitor: "p", path: "/", created_at: "2026-12-10T05:00:00.000Z" }),
+      v({ visitor: "p", path: "/mentoring/mentors", created_at: "2026-12-12T05:00:00.000Z" }),
+    ];
+    const s = summarize(visits, "2026-12-12", 7);
+    expect(s.heat.by).toBe("date");
+    expect(s.heat.rows).toHaveLength(7);
+    expect(s.heat.rows.find((r) => r.key === "2026-12-12")!.cells[10]).toBe(3);
+    expect(s.heat.rows.find((r) => r.key === "2026-12-12")!.cells[14]).toBe(1);
+    expect(s.sources).toEqual(expect.arrayContaining([{ host: "", people: 1 }, { host: "l.instagram.com", people: 1 }]));
+    expect(s.sources).toHaveLength(2);
+    expect(s.deviceKinds).toEqual(expect.arrayContaining([{ kind: "PC", people: 1 }, { kind: "모바일", people: 1 }]));
+    expect(s.deviceKinds).toHaveLength(2);
+    expect(s.revisit).toEqual({ once: 1, again: 1 });
+    expect(s.flow.all).toEqual([2, 2, 1]);
+    expect(s.flow.event).toEqual([1, 1, 1]);
+    const month = summarize(visits, "2026-12-12", 30);
+    expect(month.heat.by).toBe("weekday");
+    expect(month.heat.rows.map((r) => r.key)).toEqual(["1", "2", "3", "4", "5", "6", "0"]);
+    expect(kstClock("2026-12-12T15:30:00.000Z")).toEqual({ hour: 0, weekday: 0 });
+    expect(userDaily(visits, "v:p")).toEqual({ "2026-12-10": 1, "2026-12-12": 1 });
   });
 
   it("페이지와 그 아래 주소를 함께 센다", () => {

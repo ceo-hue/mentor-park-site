@@ -5,7 +5,7 @@ import { teamKey, todayKST, type Booking, type GroupSignup, type Project } from 
 import type { CompanyProfile } from "@/lib/mentoring/company";
 import { ifMissing, type AnyStore } from "@/lib/mentoring/store";
 import { companyWroteLast, eventHidden, featuredUntilOf, mentorHidden, settingsOf, EMPTY_SETTINGS, type SiteSettings } from "@/lib/site/overrides";
-import { kindOfKey, lastSeen, pathCount, periodStart, summarize, userVisits } from "@/lib/site/traffic";
+import { kindOfKey, kstDate, lastSeen, pathCount, periodStart, summarize, userDaily, userVisits } from "@/lib/site/traffic";
 import type { SiteVisit } from "@/lib/site/visits";
 import { eventStatus } from "../events/format";
 import type { CompaniesData, CompanyRow, EventPerson, EventsData, MentorsData, OverviewData, Period, PersonLabel, TrafficData } from "./types";
@@ -136,7 +136,18 @@ export function trafficData(base: SiteBase, period: Period, user: string | null)
     summary,
     people,
     // 멘토·기업·관리자는 방문이 없어도 '아직 방문 기록이 없습니다'를 보여 준다
-    selected: key && (rows.length || kindOfKey(key) !== "visitor") ? { person: personLabel(key, base.companies), visits: rows.map((x) => ({ at: x.created_at, path: x.path, referrer: x.referrer, device: x.device, country: x.country })) } : null,
+    selected:
+      key && (rows.length || kindOfKey(key) !== "visitor")
+        ? {
+            person: personLabel(key, base.companies),
+            visits: rows.map((x) => ({ at: x.created_at, path: x.path, referrer: x.referrer, device: x.device, country: x.country })),
+            daily: rows.length ? userDaily(v, key) : {},
+          }
+        : null,
+    bookingsInPeriod: base.bookings.filter((b) => {
+      const d = b.created_at ? kstDate(b.created_at) : "";
+      return d >= summary.from && d <= summary.to;
+    }).length,
     capped: v.length >= VISIT_CAP,
   };
 }

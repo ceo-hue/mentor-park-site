@@ -65,7 +65,14 @@ export type TrafficData = {
   /** summary.users의 key → 보일 이름 */
   people: Record<string, PersonLabel>;
   /** ?user= 로 고른 사람의 방문 기록 (최근 것부터) */
-  selected: { person: PersonLabel; visits: { at: string; path: string; referrer: string; device: string; country: string }[] } | null;
+  selected: {
+    person: PersonLabel;
+    visits: { at: string; path: string; referrer: string; device: string; country: string }[];
+    /** 최근 30일 날짜별 페이지뷰 (방문 기록 달력) */
+    daily: Record<string, number>;
+  } | null;
+  /** 이 기간에 들어온 예약 신청 (사람 흐름 옆에 따로 보인다) */
+  bookingsInPeriod: number;
   /** 읽은 방문 기록이 많아 앞부분만 셌으면 true */
   capped: boolean;
 };

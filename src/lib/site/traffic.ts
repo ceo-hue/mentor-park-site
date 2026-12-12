@@ -55,6 +55,16 @@ export type TrafficSummary = {
   devices: { device: string; views: number }[];
   /** 기간 안 구분별 사람 수 (목록을 줄이기 전에 센다) */
   kinds: Record<UserKind, number>;
+  /** 사람마다 처음 들어온 곳 (host, ""는 직접 들어옴) */
+  sources: { host: string; people: number }[];
+  /** 사람마다 마지막에 쓴 기기 종류 (모바일 · PC · 태블릿) */
+  deviceKinds: { kind: string; people: number }[];
+  /** 하루만 온 사람 · 이틀 이상 온 사람 */
+  revisit: { once: number; again: number };
+  /** 페이지를 따라간 사람 수: [시작, 멘토 소개를 본 사람, 그중 멘토 한 명의 페이지까지 본 사람] */
+  flow: { all: [number, number, number]; event: [number, number, number] };
+  /** 시간대별 페이지뷰 (한국 시간 0~23시). 7일 이하는 날짜별, 30일은 요일별 줄 */
+  heat: { by: "date" | "weekday"; rows: { key: string; cells: number[] }[] };
   /** 로그인한 사람(멘토·기업·관리자)은 모두, 익명 방문자는 최근 것부터 limits.users명까지 */
   users: TrafficUser[];
 };
@@ -97,6 +107,10 @@ export function summarize(visits: readonly SiteVisit[], today: string, days: num
   const devices = new Map<string, number>();
   const users = new Map<string, { views: number; days: Set<string>; first: string; last: string; paths: Map<string, number>; device: string; referrer: string; firstRef: string }>();
   const everyone = new Set<string>();
+  const byDate = days <= 7;
+  const heat = new Map<string, number[]>();
+  if (byDate) for (let d = from; d <= today; d = addDays(d, 1)) heat.set(d, Array(24).fill(0));
+  else for (const w of WEEK_ORDER) heat.set(String(w), Array(24).fill(0));
 
   for (const v of inRange) {
     const d = kstDate(v.created_at);
@@ -125,6 +139,34 @@ export function summarize(visits: readonly SiteVisit[], today: string, days: num
     }
     u.paths.set(v.path, (u.paths.get(v.path) ?? 0) + 1);
     users.set(key, u);
+    const { hour, weekday } = kstClock(v.created_at);
+    const row = heat.get(byDate ? d : String(weekday));
+    if (row) row[hour]++;
+  }
+
+  const sources = new Map<string, number>();
+  const deviceKinds = new Map<string, number>();
+  const revisit = { once: 0, again: 0 };
+  const flowAll: [number, number, number] = [0, 0, 0];
+  const flowEvent: [number, number, number] = [0, 0, 0];
+  for (const u of users.values()) {
+    sources.set(u.referrer, (sources.get(u.referrer) ?? 0) + 1);
+    const kind = (u.device || "").split(" · ")[0] || "모름";
+    deviceKinds.set(kind, (deviceKinds.get(kind) ?? 0) + 1);
+    if (u.days.size >= 2) revisit.again++;
+    else revisit.once++;
+    const paths = [...u.paths.keys()];
+    const sawList = paths.some((p) => p === "/mentoring/mentors" || p.startsWith("/mentoring/mentors/"));
+    const sawProfile = paths.some((p) => p.startsWith("/mentoring/mentors/"));
+    const sawEvent = paths.some((p) => p.startsWith("/events/"));
+    flowAll[0]++;
+    if (sawList) flowAll[1]++;
+    if (sawProfile) flowAll[2]++;
+    if (sawEvent) {
+      flowEvent[0]++;
+      if (sawList) flowEvent[1]++;
+      if (sawProfile) flowEvent[2]++;
+    }
   }
 
   const todayRow = daily.get(today);
@@ -144,6 +186,11 @@ export function summarize(visits: readonly SiteVisit[], today: string, days: num
     referrers: top(refs, (x) => x, limits.referrers).map(([host, views]) => ({ host, views })),
     devices: top(devices, (x) => x, 10).map(([device, views]) => ({ device, views })),
     kinds,
+    sources: [...sources.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([host, people]) => ({ host, people })),
+    deviceKinds: [...deviceKinds.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([kind, people]) => ({ kind, people })),
+    revisit,
+    flow: { all: flowAll, event: flowEvent },
+    heat: { by: byDate ? "date" : "weekday", rows: [...heat.entries()].map(([key, cells]) => ({ key, cells })) },
     users: listed.map(([key, u]) => ({
         key,
         kind: kindOfKey(key),
@@ -156,6 +203,27 @@ export function summarize(visits: readonly SiteVisit[], today: string, days: num
         referrer: u.referrer,
       })),
   };
+}
+
+/** 요일 줄 순서: 월 화 수 목 금 토 일 (Date의 요일 번호) */
+export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
+
+/** 한국 시간의 시(0~23)와 요일(0=일) */
+export function kstClock(iso: string) {
+  const t = new Date(Date.parse(iso) + 9 * 60 * 60 * 1000);
+  return { hour: t.getUTCHours(), weekday: t.getUTCDay() };
+}
+
+/** 한 사람의 날짜별 페이지뷰 (한국 날짜) */
+export function userDaily(visits: readonly SiteVisit[], key: string) {
+  const keyOf = userKeys(visits);
+  const out: Record<string, number> = {};
+  for (const v of visits) {
+    if (keyOf(v) !== key) continue;
+    const d = kstDate(v.created_at);
+    out[d] = (out[d] ?? 0) + 1;
+  }
+  return out;
 }
 
 /** 한 사용자의 방문 기록 (최근 것부터) */

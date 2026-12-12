@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { Num, SectionLabel, T, Tag } from "@/app/mentoring/ui";
 import type { TrafficUser, UserKind } from "@/lib/site/traffic";
 import { ago, dotDate, KIND_LABEL, KIND_TONE, monthDay, num, pageLabel, shortTime, refName } from "./format";
+import { FlowCard, HourHeatmap, RevisitCard, ShareCard, sourceParts, VisitCalendar } from "./TrafficCharts";
 import { PERIODS, type DayCount, type Period, type PersonLabel, type TrafficData } from "./types";
 
 /**
@@ -114,6 +115,35 @@ export function TrafficPanel({ data }: { data: TrafficData }) {
         </ul>
 
         {period !== 1 && <DailyChart daily={summary.daily} today={today} />}
+      </section>
+
+      <section aria-labelledby="traffic-insights" className="min-w-0">
+        <SectionLabel id="traffic-insights" en="INSIGHTS" ko="한눈에 보는 방문 분석" />
+        <div className="mt-3 grid gap-3">
+          <HourHeatmap heat={summary.heat} today={today} />
+          <div className="grid gap-3 lg:grid-cols-2">
+            <FlowCard flow={summary.flow} bookings={data.bookingsInPeriod} />
+            <RevisitCard revisit={summary.revisit} />
+          </div>
+          <div className="grid gap-3 lg:grid-cols-2">
+            <ShareCard
+              en="FIRST VISIT"
+              ko="처음 들어온 곳"
+              parts={sourceParts(summary.sources)}
+              unit="명"
+              empty="이 기간에는 아직 방문이 없습니다."
+              note="사람마다 이 기간에 처음 들어올 때 거쳐 온 곳입니다. 주소를 직접 치거나 카카오톡 앱 안에서 열면 '직접 · 알 수 없음'이 됩니다."
+            />
+            <ShareCard
+              en="DEVICE"
+              ko="쓰는 기기"
+              parts={summary.deviceKinds.map((d) => ({ key: d.kind, label: d.kind, value: d.people }))}
+              unit="명"
+              empty="이 기간에는 아직 방문이 없습니다."
+              note="사람마다 마지막으로 들어온 기기입니다."
+            />
+          </div>
+        </div>
       </section>
 
       <UsersSection data={data} />
@@ -295,7 +325,7 @@ function UsersSection({ data }: { data: TrafficData }) {
         한 사람씩 언제 들어와 어떤 페이지를 봤는지 보여 줍니다. 이름을 누르면 그 사람의 방문 기록이 열립니다. 로그인한 적이 있는 브라우저는 로그인하기 전 방문도 그 사람으로 셉니다.
       </p>
 
-      {selected && <SelectedCard key={selected.person.key} selected={selected} period={period} stats={stats} />}
+      {selected && <SelectedCard key={selected.person.key} selected={selected} period={period} stats={stats} today={data.today} />}
 
       <div className="motion-surface mt-4 min-w-0 overflow-hidden [--surface-radius:1.25rem]">
         {users.length > 0 && (
@@ -517,7 +547,7 @@ function UserRow({ u, label, period, on }: { u: TrafficUser; label: PersonLabel;
 }
 
 /** 고른 사람: 이름 · 바로 가기 · 이 기간 숫자 · 방문 기록(최근 것부터, 날짜별로 묶어서) */
-function SelectedCard({ selected, period, stats }: { selected: NonNullable<TrafficData["selected"]>; period: Period; stats: TrafficUser | undefined }) {
+function SelectedCard({ selected, period, stats, today }: { selected: NonNullable<TrafficData["selected"]>; period: Period; stats: TrafficUser | undefined; today: string }) {
   const { person, visits } = selected;
   const ref = useRef<HTMLElement>(null);
   const [limit, setLimit] = useState(VISIT_PAGE);
@@ -600,6 +630,8 @@ function SelectedCard({ selected, period, stats }: { selected: NonNullable<Traff
         ) : (
           <p className={`${T.small} mt-4 rounded-2xl bg-sky-0 px-4 py-3 text-mute`}>{visits.length ? `${PERIOD_LONG[period]}에는 방문이 없습니다. 아래는 최근 30일 기록입니다.` : "최근 30일 동안 로그인한 채 들어온 기록이 없습니다."}</p>
         )}
+
+        {visits.length > 0 && <VisitCalendar daily={selected.daily} today={today} />}
 
         <div className="mt-5 border-t border-ink/10 pt-4">
           <h4 className={T.strong}>방문 기록</h4>
