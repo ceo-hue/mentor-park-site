@@ -31,6 +31,9 @@ const projectLine = (p: ContactProject) =>
 /** 왼쪽 묶음 메뉴: 할 일 · 관계 · 구분 · 전체 */
 type Segment = "picked" | "due" | "follow" | "active" | "managers" | "past" | "deals" | "inquiry" | ContactKind | "all";
 type Sort = "recent" | "name" | "next";
+/** 목록 묶어 보기: 프로젝트별(첫 프로젝트 기준) · 구분별 */
+type GroupBy = "none" | "project" | "kind";
+type Section = { key: string; label: string; note: string; people: Contact[] };
 const isLiveDeal = (d: { stage: DealStage }) => d.stage !== "done" && d.stage !== "lost";
 const activeIn = (c: Contact) => c.projects.some((p) => p.role === "participant" && p.status === "active");
 const SEGMENTS: { section: string; items: { key: Segment; label: string; test: (c: Contact, today: string) => boolean }[] }[] = [
@@ -133,7 +136,32 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
   }, [inSegment, tag, query, sort]);
   // 목록은 처음에 PAGE명만 그린다. 검색·고르기·CSV는 전체 대상
   const [limit, setLimit] = useState(PAGE);
-  useOnChange(`${seg}|${tag}|${query}|${sort}`, () => setLimit(PAGE));
+  // 묶어 보기: 묶음마다 펼침(직접 고친 것만)과 보여 줄 수
+  const [groupBy, setGroupBy] = useState<GroupBy>("none");
+  const [folds, setFolds] = useState<Record<string, boolean>>({});
+  const [groupLimits, setGroupLimits] = useState<Record<string, number>>({});
+  useOnChange(`${seg}|${tag}|${query}|${sort}|${groupBy}`, () => { setLimit(PAGE); setGroupLimits({}); });
+  const sections = useMemo<Section[] | null>(() => {
+    if (groupBy === "none") return null;
+    const m = new Map<string, Section>();
+    for (const c of shown) {
+      const p = c.projects[0];
+      const key = groupBy === "kind" ? `k:${c.kind}` : p ? `p:${p.id}` : "p:none";
+      let sec = m.get(key);
+      if (!sec) {
+        sec = groupBy === "kind"
+          ? { key, label: CONTACT_KIND_LABEL[c.kind], note: "", people: [] }
+          : { key, label: p ? p.name : "프로젝트 없음", note: p ? (p.status === "active" ? "진행 중" : "완료") : "", people: [] };
+        m.set(key, sec);
+      }
+      sec.people.push(c);
+    }
+    const order = (x: Section) => groupBy === "kind" ? ["k:org", "k:company", "k:pre"].indexOf(x.key) : x.key === "p:none" ? 2 : x.note === "진행 중" ? 0 : 1;
+    // 같은 순서 안에서는 목록 순서(정렬 기준)대로 처음 나온 묶음부터
+    return [...m.values()].map((x, i) => ({ x, i })).sort((a, b) => order(a.x) - order(b.x) || a.i - b.i).map(({ x }) => x);
+  }, [shown, groupBy]);
+  // 큰 묶음(한 번에 그리는 수보다 많은)은 처음에 접어 둔다. 묶음이 하나면 늘 펼친다
+  const isOpen = (sec: Section) => folds[sec.key] ?? (sections?.length === 1 || sec.people.length <= PAGE);
 
   function pickSegment(k: Segment) {
     setSegment(k);
@@ -170,18 +198,26 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
       return n;
     });
   }
-  function toggleAll() {
-    if (allHere) return setPicked((p) => new Set([...p].filter((e) => !pickable.some((c) => c.email === e))));
-    // 한 번에 보낼 수 있는 만큼만 (목록 순서대로)
+  /** 이 사람들을 모두 골랐는지 (한 번에 보낼 수 있는 수를 채웠으면 고른 것으로) */
+  const allIn = (list: Contact[]) => {
+    const ok = list.filter((c) => !c.unsubscribed);
+    const n = ok.filter((c) => picked.has(c.email)).length;
+    return { n, ok: ok.length, all: ok.length > 0 && (n === ok.length || (picked.size >= MAX_CAMPAIGN_RECIPIENTS && n > 0)) };
+  };
+  /** 모두 고르기 / 풀기: 고를 때는 한 번에 보낼 수 있는 만큼만 (목록 순서대로) */
+  function pickAll(list: Contact[]) {
+    const ok = list.filter((c) => !c.unsubscribed);
+    if (allIn(list).all) return setPicked((p) => new Set([...p].filter((e) => !ok.some((c) => c.email === e))));
     setPicked((p) => {
       const n = new Set(p);
-      for (const c of pickable) {
+      for (const c of ok) {
         if (n.size >= MAX_CAMPAIGN_RECIPIENTS) break;
         n.add(c.email);
       }
       return n;
     });
   }
+  const toggleAll = () => pickAll(shown);
   // 다음 묶음: 지금 고른 사람 다음부터 다시 최대 수만큼
   const lastPicked = pickable.reduce((at, c, i) => (picked.has(c.email) ? i : at), -1);
   const rest = lastPicked >= 0 ? pickable.length - lastPicked - 1 : 0;
@@ -273,7 +309,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                     #{tag} <span aria-hidden="true">×</span>
                   </button>
                 )}
-                <div className="ml-auto flex w-full items-center justify-end gap-1.5 sm:w-auto">
+                <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-1.5 sm:w-auto sm:flex-nowrap">
                   {tags.length > 0 && (
                     <PopMenu active={Boolean(tag)} menuLabel="태그로 좁히기" width="sm:w-72" align="right" label={<span className="text-xs"># 태그</span>}>
                       {(close) => (
@@ -295,8 +331,14 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                     <option value="name">이름순</option>
                     <option value="next">다음 연락순</option>
                   </select>
+                  <label className="sr-only" htmlFor="contact-group">묶어 보기</label>
+                  <select id="contact-group" value={groupBy} onChange={(e) => { setGroupBy(e.target.value as GroupBy); setFolds({}); }} className={`min-h-10 rounded-xl border px-2 text-xs font-bold outline-none focus:border-planet-ink ${groupBy === "none" ? "border-ink/15 bg-white" : "border-planet-ink/30 bg-sky-0 text-planet-ink"}`}>
+                    <option value="none">묶지 않기</option>
+                    <option value="project">프로젝트별</option>
+                    <option value="kind">구분별</option>
+                  </select>
                   <button type="button" disabled={!shown.length} onClick={() => exportCsv(shown)} title="이 목록을 엑셀용 CSV로 내려받기" className="inline-flex min-h-10 items-center rounded-xl px-2.5 text-xs font-bold text-planet-ink hover:bg-sky-0 disabled:opacity-40">CSV</button>
-                  <span className="relative min-w-0 flex-1 sm:w-60 sm:flex-none">
+                  <span className="relative min-w-0 basis-full sm:w-60 sm:basis-auto">
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
                     <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·기관·특징·태그 검색" aria-label="고객 검색" className="min-h-10 w-full min-w-0 rounded-full border border-ink/15 bg-white pl-9 pr-3 text-sm outline-none focus:border-planet-ink" />
                   </span>
@@ -316,14 +358,45 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
               )}
               {shown.length === 0 ? (
                 <p className="px-4 py-8 text-center text-sm text-mute">{contacts.length ? "이 묶음에 맞는 고객이 없습니다." : "아직 모인 고객이 없습니다. 프로젝트 명단이나 담당자를 등록하면 자동으로 들어옵니다."}</p>
+              ) : sections ? (
+                sections.map((sec) => {
+                  const on = isOpen(sec);
+                  const pick = allIn(sec.people);
+                  const max = groupLimits[sec.key] ?? PAGE;
+                  return (
+                    <div key={sec.key} className="border-b border-ink/10 last:border-b-0">
+                      {/* 묶음 머리: 봉투(이 묶음 모두 고르기) · 이름 · 인원 · 접기 */}
+                      <div className={`flex items-center gap-2 bg-sky-0/60 px-2 py-1 sm:px-3 ${on ? "border-b border-ink/[0.07]" : "last:rounded-b-2xl"}`}>
+                        <MailToggle all label={pick.all ? `${sec.label} 고르기 풀기` : `${sec.label} 모두 고르기 (한 번에 ${MAX_CAMPAIGN_RECIPIENTS}명까지)`} checked={pick.all} mixed={!pick.all && pick.n > 0} onChange={() => pickAll(sec.people)} className={pick.ok ? "relative" : "pointer-events-none relative opacity-40"} />
+                        <button type="button" aria-expanded={on} onClick={() => setFolds((f) => ({ ...f, [sec.key]: !on }))} className="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left">
+                          <svg aria-hidden="true" viewBox="0 0 24 24" className={`size-4 shrink-0 text-mute transition-transform ${on ? "" : "-rotate-90"}`} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+                          <span className="min-w-0 truncate text-sm font-black">{sec.label}</span>
+                          {sec.note && <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${sec.note === "진행 중" ? "bg-[#ecf7f1] text-[#1f7a50]" : "bg-ink/[0.06] text-mute"}`}>{sec.note}</span>}
+                          <span className="shrink-0 text-xs font-bold tabular-nums text-mute">{sec.people.length}명</span>
+                          {pick.n > 0 && <span className="shrink-0 text-xs font-bold text-planet-ink">· {pick.n}명 고름</span>}
+                        </button>
+                      </div>
+                      {on && (
+                        <>
+                          <ul>{sec.people.slice(0, max).map((c) => (<ContactRow key={c.key} c={c} today={today} picked={picked.has(c.email)} current={inPanel?.key === c.key} onPick={() => toggle(c.email)} onOpen={() => setOpen(inPanel?.key === c.key ? null : c.key)} />))}</ul>
+                          {sec.people.length > max && (
+                            <div className="flex flex-wrap items-center justify-center gap-2 border-t border-ink/[0.07] px-3 py-2">
+                              <span className="text-xs tabular-nums text-mute">{sec.people.length}명 중 {max}명</span>
+                              <button type="button" onClick={() => setGroupLimits((g) => ({ ...g, [sec.key]: max + PAGE }))} className="inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-4 text-xs font-bold hover:border-planet-ink">{Math.min(PAGE, sec.people.length - max)}명 더 보기</button>
+                              <button type="button" onClick={() => setGroupLimits((g) => ({ ...g, [sec.key]: sec.people.length }))} className="inline-flex min-h-9 items-center rounded-full px-3 text-xs font-bold text-planet-ink hover:underline">모두 보기</button>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  );
+                })
               ) : (
                 <ul>
-                  {shown.slice(0, limit).map((c) => (
-                    <ContactRow key={c.key} c={c} today={today} picked={picked.has(c.email)} current={inPanel?.key === c.key} onPick={() => toggle(c.email)} onOpen={() => setOpen(inPanel?.key === c.key ? null : c.key)} />
-                  ))}
+                  {shown.slice(0, limit).map((c) => (<ContactRow key={c.key} c={c} today={today} picked={picked.has(c.email)} current={inPanel?.key === c.key} onPick={() => toggle(c.email)} onOpen={() => setOpen(inPanel?.key === c.key ? null : c.key)} />))}
                 </ul>
               )}
-              {shown.length > limit && (
+              {!sections && shown.length > limit && (
                 <div className="flex flex-wrap items-center justify-center gap-2 border-t border-ink/10 px-3 py-3">
                   <span className="text-xs tabular-nums text-mute">{shown.length}명 중 {limit}명</span>
                   <button type="button" onClick={() => setLimit((n) => n + PAGE)} className="inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-4 text-xs font-bold hover:border-planet-ink">{Math.min(PAGE, shown.length - limit)}명 더 보기</button>
