@@ -29,8 +29,10 @@ const STAGE_TONE = Object.fromEntries(DEAL_STAGES.map((s) => [s.stage, s.tone]))
 const projectLine = (p: ContactProject) =>
   p.role === "manager" ? "담당" : p.oneOnOne ? `${p.done}/${p.sessions}회 완료${p.groups.length ? ` · ${p.groups.join(", ")}` : ""}` : p.groups.join(", ") || "그룹 신청 취소";
 
-/** 왼쪽 묶음 메뉴: 할 일 · 관계 · 구분 · 전체 */
-type Segment = "picked" | "due" | "follow" | "active" | "managers" | "past" | "deals" | "inquiry" | ContactKind | "all";
+/** 왼쪽 묶음 메뉴. 고객 탭: 할 일 · 관계 · 구분 · 전체 / 영업 탭: 영업 보드 · 단계별 고객 · 영업 고객 */
+type Segment = "picked" | "board" | "due" | "follow" | "active" | "managers" | "past" | "deals" | "inquiry" | `deal:${DealStage}` | ContactKind | "all";
+type Tab = "contacts" | "deals";
+type SegmentGroup = { section: string; items: { key: Segment; label: string; test: (c: Contact, today: string) => boolean }[] };
 type Sort = "recent" | "name" | "next";
 /** 목록 묶어 보기: 프로젝트별(첫 프로젝트 기준) · 구분별 */
 type GroupBy = "none" | "project" | "kind";
@@ -40,7 +42,8 @@ type TagMode = "any" | "all";
 const tagMatch = (c: Contact, sel: string[], mode: TagMode) => !sel.length || (mode === "all" ? sel.every((t) => c.tags.includes(t)) : sel.some((t) => c.tags.includes(t)));
 const isLiveDeal = (d: { stage: DealStage }) => d.stage !== "done" && d.stage !== "lost";
 const activeIn = (c: Contact) => c.projects.some((p) => p.role === "participant" && p.status === "active");
-const SEGMENTS: { section: string; items: { key: Segment; label: string; test: (c: Contact, today: string) => boolean }[] }[] = [
+/** 고객 탭 메뉴 */
+const CONTACT_SEGMENTS: SegmentGroup[] = [
   { section: "할 일", items: [
     { key: "due", label: "오늘 연락", test: (c, today) => !!c.nextAt && c.nextAt <= today },
     { key: "follow", label: "연락 예정", test: (c) => !!c.nextAt },
@@ -49,14 +52,23 @@ const SEGMENTS: { section: string; items: { key: Segment; label: string; test: (
     { key: "active", label: "진행 중 참가자", test: activeIn },
     { key: "managers", label: "기관 담당자", test: (c) => c.projects.some((p) => p.role === "manager") },
     { key: "past", label: "지난 참가자", test: (c) => !activeIn(c) && c.projects.some((p) => p.role === "participant") },
-    { key: "deals", label: "영업 중", test: (c) => c.deals.some(isLiveDeal) },
-    { key: "inquiry", label: "문의한 고객", test: (c) => c.inquiries > 0 },
   ] },
   { section: "구분", items: (["org", "company", "pre"] as const).map((k) => ({ key: k, label: CONTACT_KIND_LABEL[k], test: (c: Contact) => c.kind === k })) },
   { section: "전체", items: [{ key: "all", label: "모든 고객", test: () => true }] },
 ];
+/** 영업 탭 메뉴: 영업 보드(맨 위 따로) 아래, 단계마다 그 단계 영업이 있는 고객 */
+const SALES_SEGMENTS: SegmentGroup[] = [
+  { section: "단계별 고객", items: DEAL_STAGES.map((s) => ({ key: `deal:${s.stage}` as const, label: `${s.label} 단계`, test: (c: Contact) => c.deals.some((d) => d.stage === s.stage) })) },
+  { section: "영업 고객", items: [
+    { key: "deals", label: "영업 중 고객", test: (c) => c.deals.some(isLiveDeal) },
+    { key: "inquiry", label: "문의한 고객", test: (c) => c.inquiries > 0 },
+  ] },
+];
+const SEGMENTS = [...CONTACT_SEGMENTS, ...SALES_SEGMENTS];
+const tabOf = (k: Segment): Tab => (k === "board" || SALES_SEGMENTS.some((g) => g.items.some((i) => i.key === k)) ? "deals" : "contacts");
 const SEGMENT_LABEL = Object.fromEntries(SEGMENTS.flatMap((g) => g.items.map((i) => [i.key, i.label]))) as Record<Segment, string>;
 SEGMENT_LABEL.picked = "고른 고객";
+SEGMENT_LABEL.board = "영업 보드";
 /** 연·월·일: 올해면 월.일만 */
 const dayLabel = (iso: string, today: string) => {
   const d = shortDate(iso);
@@ -95,9 +107,9 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
   initialContact?: string;
   initialView: "contacts" | "deals";
 }) {
-  const [screen, setScreen] = useState<"contacts" | "deals">(initialView);
   const [dealEdit, setDealEdit] = useState<DealDraft | null>(null);
-  const [segment, setSegment] = useState<Segment>("all");
+  // 왼쪽 탭(고객 | 영업)은 고른 메뉴에서 정해진다. 영업 보드도 영업 탭의 메뉴 하나
+  const [segment, setSegment] = useState<Segment>(initialView === "deals" ? "board" : "all");
   const [sort, setSort] = useState<Sort>("recent");
   // 태그로 좁히기: 여러 개를 고르고, '하나라도 있음' 또는 '모두 있음'
   const [tagSel, setTagSel] = useState<string[]>([]);
@@ -114,6 +126,9 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
 
   // 고른 고객 묶음은 한 명이라도 있을 때만
   const seg: Segment = segment === "picked" && picked.size === 0 ? "all" : segment;
+  const screen: Tab = tabOf(seg);
+  // 오른쪽: 영업 보드를 골랐으면 보드, 아니면 고객 목록
+  const showBoard = seg === "board";
   const counts = useMemo(() => {
     const n: Partial<Record<Segment, number>> = {};
     for (const g of SEGMENTS) for (const it of g.items) n[it.key] = contacts.filter((c) => it.test(c, today)).length;
@@ -121,6 +136,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
   }, [contacts, today]);
   const inSegment = useMemo(() => {
     if (seg === "picked") return contacts.filter((c) => picked.has(c.email));
+    if (seg === "board") return [];
     const test = SEGMENTS.flatMap((g) => g.items).find((i) => i.key === seg)!.test;
     return contacts.filter((c) => test(c, today));
   }, [contacts, seg, picked, today]);
@@ -180,13 +196,13 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
   }
   function openDeal(draft: DealDraft) {
     setOpen(null);
-    setScreen("deals");
+    pickSegment("board");
     setDealEdit(draft);
   }
   const selected = open && open !== "new" ? contacts.find((c) => c.key === open) ?? null : null;
   // 넓은 화면의 고객 목록에서는 상세가 오른쪽 패널에 열린다 (영업 보드에서 누르면 대화 상자)
   const wide = useWide();
-  const inPanel = wide && screen === "contacts" && selected ? selected : null;
+  const inPanel = wide && !showBoard && selected ? selected : null;
   // Esc로 패널 닫기
   useEffect(() => {
     if (!inPanel) return;
@@ -272,37 +288,34 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
       {/* 제목은 화면 읽기용으로만 (탭 이름 '고객관리'가 이미 알려 준다) */}
       <h2 id="contacts-heading" className="sr-only">고객관리</h2>
 
-      {screen === "deals" && (
-        <>
-          <button type="button" onClick={() => setScreen("contacts")} className="inline-flex min-h-10 w-fit items-center gap-1 rounded-xl bg-sky-0 px-3.5 text-sm font-bold text-planet-ink hover:bg-sky-1">
-            <span aria-hidden="true">‹</span> 고객 목록으로
-          </button>
+      {/* 왼쪽 상자: 직접 추가 · [고객 | 영업] 탭 · 그 탭의 메뉴. 오른쪽은 고른 메뉴에 따라 고객 목록 또는 영업 보드 */}
+      <div className="min-w-0 sm:grid sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-start sm:gap-5">
+        <aside aria-label="고객관리 메뉴" className="mb-3 min-w-0 sm:sticky sm:top-24 sm:mb-0 sm:rounded-2xl sm:border sm:border-ink/10 sm:bg-white sm:p-2">
+          <div className="flex gap-1.5 sm:flex-col">
+            <button type="button" onClick={() => setOpen(open === "new" ? null : "new")} aria-expanded={open === "new"} className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-planet-ink px-3 text-sm font-bold text-white hover:brightness-110">+&nbsp;<span className="hidden sm:inline">직접&nbsp;</span>추가</button>
+            <div role="tablist" aria-label="고객관리 보기" className="grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-xl bg-ink/[0.05] p-1">
+              {([["contacts", "고객", contacts.length, "all"], ["deals", "영업", liveDeals, "board"]] as const).map(([k, label, n, first]) => (
+                <button key={k} type="button" role="tab" aria-selected={screen === k} onClick={() => { if (screen !== k) pickSegment(first); }} className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-bold transition-colors ${screen === k ? "bg-white text-planet-ink shadow-sm" : "text-ink/60 hover:text-ink"}`}>
+                  {label}
+                  <span className={`text-[11px] tabular-nums ${screen === k ? "text-planet-ink/70" : "text-mute"}`}>{n}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <SegmentMenu tab={screen} value={seg} counts={counts} picked={picked.size} boardCount={liveDeals} onPick={pickSegment} />
+        </aside>
+
+        <div className="grid min-w-0 gap-3">
+        {open === "new" && (
+          <div className="rounded-2xl border border-ink/10 bg-white p-4">
+            <p className="text-sm font-black">고객 직접 추가</p>
+            <ProfileForm mentor={mentor} onDone={() => setOpen(null)} />
+          </div>
+        )}
+
+        {showBoard ? (
           <DealBoard mentor={mentor} deals={deals} contacts={contacts} offers={offers} projects={projects} today={today} editing={dealEdit} onEdit={setDealEdit} onOpenContact={(key) => setOpen(key)} />
-        </>
-      )}
-
-      {screen === "contacts" && (<>
-      {/* 위 줄 (왼쪽): 직접 추가 · 영업 보드. 검색은 목록 머리 오른쪽 끝 */}
-      <div className="relative flex flex-wrap items-center gap-1.5">
-        <button type="button" onClick={() => setOpen(open === "new" ? null : "new")} aria-expanded={open === "new"} className="inline-flex min-h-10 items-center rounded-xl bg-planet-ink px-3 text-sm font-bold text-white hover:brightness-110 sm:px-3.5">+&nbsp;<span className="hidden sm:inline">직접&nbsp;</span>추가</button>
-        <button type="button" onClick={() => setScreen("deals")} className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl bg-sky-0 px-3 text-sm font-bold text-ink hover:bg-sky-1 sm:px-3.5">
-          <span aria-hidden="true" className="hidden sm:inline">📊</span>
-          <span className="sm:hidden">영업</span>
-          <span className="hidden sm:inline">영업 보드</span>
-          <span className="rounded-full bg-white/70 px-1.5 py-0.5 text-[11px] leading-none tabular-nums">{liveDeals}</span>
-        </button>
-      </div>
-
-      {open === "new" && (
-        <div className="rounded-2xl border border-ink/10 bg-white p-4">
-          <p className="text-sm font-black">고객 직접 추가</p>
-          <ProfileForm mentor={mentor} onDone={() => setOpen(null)} />
-        </div>
-      )}
-
-      <div className="min-w-0 sm:grid sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-5">
-        <SegmentMenu value={seg} counts={counts} picked={picked.size} onPick={pickSegment} />
-
+        ) : (
         <div className={`min-w-0 ${side ? "grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] xl:items-start" : ""}`}>
           <div ref={listTop} className="@container min-w-0 scroll-mt-24">
             <div className="rounded-2xl border border-ink/10 bg-white">
@@ -325,7 +338,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                 )}
                 <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-1.5 sm:w-auto sm:flex-nowrap">
                   {(
-                    <button type="button" onClick={() => setTagOpen(true)} aria-haspopup="dialog" className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold ${tagSel.length ? "border-planet-ink/30 bg-sky-0 text-planet-ink" : "border-ink/15 bg-white hover:border-planet-ink"}`}>
+                    <button type="button" onClick={() => setTagOpen(true)} aria-haspopup="dialog" className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-bold ${tagSel.length ? "border-planet-ink/30 bg-sky-0 text-planet-ink" : "border-ink/15 bg-white hover:border-planet-ink"}`}>
                       # 태그
                       {tagSel.length > 0 && <span className="rounded-full bg-planet-ink px-1.5 text-[10px] leading-4 text-white tabular-nums">{tagSel.length}</span>}
                     </button>
@@ -451,8 +464,9 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
             <CampaignTools mentor={mentor} chosen={chosen} active={composing} onClose={() => setComposing(null)} onEditRecipients={showPicked} mailReady={mailReady} offers={offers} documents={documents} mentorOptions={mentorOptions} />
           </div>
         </div>
+        )}
+        </div>
       </div>
-      </>)}
       {bulkTag && chosen.length > 0 && <BulkTagDialog mentor={mentor} chosen={chosen} contacts={contacts} onClose={() => setBulkTag(false)} />}
       {tagOpen && (
         <TagDialog
@@ -649,9 +663,10 @@ function BulkTagDialog({ mentor, chosen, contacts, onClose }: { mentor: string; 
 }
 
 /** 왼쪽 묶음 메뉴: 넓은 화면은 세로(제목으로 나눔), 좁은 화면은 위에 가로로 한 줄 */
-function SegmentMenu({ value, counts, picked, onPick }: { value: Segment; counts: Partial<Record<Segment, number>>; picked: number; onPick: (k: Segment) => void }) {
-  // 접은 제목: 처음에는 모두 접어 두고, 지금 고른 묶음만 보인다 (넓은 화면에서만: 휴대폰은 가로 한 줄이라 늘 다 보인다)
-  const [folded, setFolded] = useState<Set<string>>(() => new Set(SEGMENTS.map((g) => g.section)));
+function SegmentMenu({ tab, value, counts, picked, boardCount, onPick }: { tab: Tab; value: Segment; counts: Partial<Record<Segment, number>>; picked: number; boardCount: number; onPick: (k: Segment) => void }) {
+  // 접은 제목: 고객 탭은 처음에 모두 접어 두고 지금 고른 묶음만 보인다. 영업 탭은 펼쳐 둔다 (넓은 화면에서만: 휴대폰은 가로 한 줄이라 늘 다 보인다)
+  const [folded, setFolded] = useState<Set<string>>(() => new Set(CONTACT_SEGMENTS.map((g) => g.section)));
+  const groups = tab === "deals" ? SALES_SEGMENTS : CONTACT_SEGMENTS;
   const fold = (section: string) => setFolded((f) => {
     const n = new Set(f);
     if (n.has(section)) n.delete(section);
@@ -668,7 +683,14 @@ function SegmentMenu({ value, counts, picked, onPick }: { value: Segment; counts
     );
   };
   return (
-    <nav aria-label="고객 묶음" className="mb-3 flex gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] sm:sticky sm:[mask-image:none] sm:top-24 sm:mb-0 sm:flex-col sm:self-start sm:overflow-visible sm:border-r sm:border-ink/10 sm:pr-3">
+    <nav aria-label={tab === "deals" ? "영업 메뉴" : "고객 묶음"} className="mt-2 flex gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] sm:mt-1 sm:flex-col sm:overflow-visible sm:[mask-image:none]">
+      {tab === "deals" && (
+        <button type="button" aria-pressed={value === "board"} onClick={() => onPick("board")} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold transition-colors sm:mt-1 ${value === "board" ? "bg-sky-0 text-planet-ink" : "text-ink/75 hover:bg-ink/[0.03] hover:text-ink"}`}>
+          <span aria-hidden="true">📊</span>
+          <span className="flex-1 whitespace-nowrap">영업 보드</span>
+          <span className="text-xs font-bold tabular-nums text-mute">{boardCount}</span>
+        </button>
+      )}
       {picked > 0 && (
         <button type="button" aria-pressed={value === "picked"} onClick={() => onPick("picked")} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold sm:mb-2 ${value === "picked" ? "holo text-planet-ink" : "bg-sky-0 text-planet-ink hover:bg-sky-1"}`}>
           <span aria-hidden="true">✉</span>
@@ -676,7 +698,7 @@ function SegmentMenu({ value, counts, picked, onPick }: { value: Segment; counts
           <span className="text-xs font-black tabular-nums">{picked}</span>
         </button>
       )}
-      {SEGMENTS.map((g) => (
+      {groups.map((g) => (
         <div key={g.section} className="contents sm:block">
           {(() => {
             const shut = folded.has(g.section);
