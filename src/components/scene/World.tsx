@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Environment, Lightformer, MeshTransmissionMaterial } from "@react-three/drei";
 import * as THREE from "three";
@@ -121,24 +121,35 @@ function Backdrop() {
 /* ------------------------------------------------------------------ */
 /* 떠다니는 유리·크롬 조각 (깊이감)                                     */
 /* ------------------------------------------------------------------ */
+/** 정해진 씨앗으로 0~1 난수를 만든다 (그릴 때마다 같은 배치) */
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 function Fragments({ count = 16 }: { count?: number }) {
   const group = useRef<THREE.Group>(null);
   const { viewport, pointer } = useThree();
-  const items = useMemo(
-    () =>
-      Array.from({ length: count }, (_, i) => ({
-        x: (i % 2 ? 1 : -1) * (0.25 + Math.random() * 0.75),
-        y: Math.random(),
-        z: -2.5 + Math.random() * 4.5,
-        w: 0.14 + Math.random() * 0.3,
-        h: 0.22 + Math.random() * 0.45,
-        rx: Math.random() * Math.PI,
-        ry: Math.random() * Math.PI,
-        sp: 0.1 + Math.random() * 0.35,
-        drift: 0.6 + Math.random() * 0.8,
-      })),
-    [count]
-  );
+  const items = useMemo(() => {
+    const random = seeded(16);
+    return Array.from({ length: count }, (_, i) => ({
+        x: (i % 2 ? 1 : -1) * (0.25 + random() * 0.75),
+        y: random(),
+        z: -2.5 + random() * 4.5,
+        w: 0.14 + random() * 0.3,
+        h: 0.22 + random() * 0.45,
+        rx: random() * Math.PI,
+        ry: random() * Math.PI,
+        sp: 0.1 + random() * 0.35,
+        drift: 0.6 + random() * 0.8,
+      }));
+  }, [count]);
   useFrame((state, delta) => {
     const g = group.current;
     if (!g) return;
@@ -188,6 +199,7 @@ function Fragments({ count = 16 }: { count?: number }) {
 /* ------------------------------------------------------------------ */
 function useShardGeometry() {
   return useMemo(() => {
+    const random = seeded(4);
     const g = new THREE.IcosahedronGeometry(1, 4).toNonIndexed();
     const pos = g.attributes.position as THREE.BufferAttribute;
     const count = pos.count;
@@ -204,12 +216,12 @@ function useShardGeometry() {
       c.fromBufferAttribute(pos, i + 2);
       m.copy(a).add(b).add(c).divideScalar(3);
       const d = m.clone().normalize();
-      d.x += (Math.random() - 0.5) * 0.6;
-      d.y += (Math.random() - 0.5) * 0.6 + 0.15;
-      d.z += (Math.random() - 0.5) * 0.6;
+      d.x += (random() - 0.5) * 0.6;
+      d.y += (random() - 0.5) * 0.6 + 0.15;
+      d.z += (random() - 0.5) * 0.6;
       d.normalize();
-      const ax = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
-      const w = Math.random();
+      const ax = new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize();
+      const w = random();
       for (let k = 0; k < 3; k++) {
         center.set([m.x, m.y, m.z], (i + k) * 3);
         dir.set([d.x, d.y, d.z], (i + k) * 3);
@@ -316,7 +328,7 @@ function Planet({ quality }: { quality: "high" | "low" }) {
   const solids = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
   const intro = useRef(0);
   const { viewport, pointer } = useThree();
-  const satSeeds = useMemo(() => SAT_KEYS.map(() => Math.random() * Math.PI * 2), []);
+  const satSeeds = useMemo(() => { const random = seeded(7); return SAT_KEYS.map(() => random() * Math.PI * 2); }, []);
   const tmp = useMemo(() => new THREE.Color(), []);
 
   useFrame((state, delta) => {
@@ -510,12 +522,12 @@ function Lights() {
 }
 
 export default function World() {
-  const [quality, setQuality] = useState<"high" | "low">("high");
-  useEffect(() => {
+  // 이 장면은 브라우저에서만 그린다 (ssr: false): 처음 그릴 때 화면·기기를 보고 화질을 정한다
+  const [quality] = useState<"high" | "low">(() => {
     const small = window.matchMedia("(max-width: 767px)").matches;
     const lowCpu = (navigator.hardwareConcurrency ?? 8) <= 4;
-    if (small || lowCpu) setQuality("low");
-  }, []);
+    return small || lowCpu ? "low" : "high";
+  });
 
   return (
     <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">

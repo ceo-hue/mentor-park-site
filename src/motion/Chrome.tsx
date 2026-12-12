@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { brand, chapters } from "./content";
 import { ScrollTrigger } from "./engine";
@@ -80,12 +81,12 @@ export function Chrome() {
             </a>
           ))}
           {/* 멘토 목록 (모든 화면 크기에서 보인다) */}
-          <a
+          <Link
             href="/mentoring/mentors"
             className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-sm sm:px-3.5 font-bold transition-colors ${dark ? "border-white/30 text-white hover:border-white" : "border-planet-ink/30 text-planet-ink hover:border-planet-ink"}`}
           >
             멘토 보기
-          </a>
+          </Link>
           {/* 로그인한 멘토: 관리페이지 · 로그아웃을 더한다 (휴대폰은 자리가 좁아 로그아웃은 관리페이지 안에서) */}
           {signedIn && (
             <>

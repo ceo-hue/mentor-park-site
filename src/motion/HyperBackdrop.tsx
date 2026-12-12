@@ -30,7 +30,9 @@ export function HyperBackdrop({
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cfg = useRef({ center, dark, opacity });
-  cfg.current = { center, dark, opacity };
+  useEffect(() => {
+    cfg.current = { center, dark, opacity };
+  });
 
   useEffect(() => {
     const wrap = wrapRef.current!;

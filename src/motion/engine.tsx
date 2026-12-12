@@ -19,7 +19,9 @@ export const MOTION_OK = "(prefers-reduced-motion: no-preference)";
 export function useScene(build: (root: HTMLElement, mm: { isDesktop: boolean }) => void | (() => void)) {
   const ref = useRef<HTMLElement>(null);
   const buildRef = useRef(build);
-  buildRef.current = build;
+  useLayoutEffect(() => {
+    buildRef.current = build;
+  });
 
   useLayoutEffect(() => {
     const root = ref.current;
@@ -84,6 +86,9 @@ export function useSmoothScroll() {
       document.removeEventListener("click", onClick);
       gsap.ticker.remove(tick);
       lenis.destroy();
+      // 다른 페이지로 넘어가도 Lenis 표시가 남지 않게 (메인 → 멘토 보기는 페이지를 새로 읽지 않고 넘어간다)
+      const html = document.documentElement;
+      [...html.classList].filter((c) => c.startsWith("lenis")).forEach((c) => html.classList.remove(c));
     };
   }, []);
 }

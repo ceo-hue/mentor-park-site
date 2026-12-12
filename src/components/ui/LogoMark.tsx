@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- 벡터(SVG) 로고: 이미지 최적화로 얻는 것이 없고, 크기는 width·height로 고정한다 */
 import { brand } from "@/content/site";
 
 /** 명함에서 벡터화한 행성 심볼. 이름 또는 버튼 레이블과 함께 사용한다. */

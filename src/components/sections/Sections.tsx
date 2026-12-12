@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import {
   brand,
   contact,
@@ -172,13 +173,12 @@ export function Orbit() {
             <p className="mt-2 text-base font-bold lg:min-h-12 xl:min-h-6">{specialty.outcome}</p>
             <figure className="mt-4">
               <a href={specialty.preview.src} target="_blank" rel="noopener noreferrer" className="block cursor-zoom-in rounded-xl hover:ring-2 hover:ring-planet">
-                <img
+                <Image
                   src={specialty.preview.src}
                   alt={`${specialty.preview.alt} 이미지 크게 보기 (새 창)`}
                   width={960}
                   height={540}
-                  loading="lazy"
-                  decoding="async"
+                  sizes="(min-width: 1024px) 33vw, 100vw"
                   className="aspect-video w-full rounded-xl border border-ink/10 bg-sky-0 object-cover"
                 />
               </a>

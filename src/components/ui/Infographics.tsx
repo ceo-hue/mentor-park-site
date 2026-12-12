@@ -1,23 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { insights, process, proof, specialties } from "@/content/site";
 
 /* ------------------------------------------------------------------ */
 /* 공용 훅                                                             */
 /* ------------------------------------------------------------------ */
 
-/** 요소가 화면에 들어오면 true (한 번만) */
+const REDUCED = "(prefers-reduced-motion: reduce)";
+/** 동작 줄이기 설정 (서버에서는 false) */
+function useReducedMotion() {
+  return useSyncExternalStore(
+    (on) => {
+      const mq = window.matchMedia(REDUCED);
+      mq.addEventListener("change", on);
+      return () => mq.removeEventListener("change", on);
+    },
+    () => window.matchMedia(REDUCED).matches,
+    () => false
+  );
+}
+
+/** 요소가 화면에 들어오면 true (한 번만). 동작 줄이기 사용자는 처음부터 true */
 function useInView<T extends HTMLElement>(margin = "0px 0px -15% 0px") {
   const ref = useRef<T>(null);
-  const [inView, setInView] = useState(false);
+  const reduced = useReducedMotion();
+  const [seen, setInView] = useState(false);
+  const inView = seen || reduced;
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setInView(true);
-      return;
-    }
+    if (!el || reduced) return;
     const io = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) {
@@ -37,26 +49,25 @@ function useInView<T extends HTMLElement>(margin = "0px 0px -15% 0px") {
       }
     };
     window.addEventListener("scroll", check, { passive: true });
-    check();
+    const first = requestAnimationFrame(check);
     return () => {
+      cancelAnimationFrame(first);
       io.disconnect();
       window.removeEventListener("scroll", check);
     };
-  }, [margin]);
+  }, [margin, reduced]);
   return [ref, inView] as const;
 }
 
 /** 요소가 화면을 지나가는 정도 0~1 (스크롤에 연동) */
 function useScrollProgress<T extends HTMLElement>() {
   const ref = useRef<T>(null);
-  const [p, setP] = useState(0);
+  const reduced = useReducedMotion();
+  const [progress, setP] = useState(0);
+  const p = reduced ? 1 : progress;
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setP(1);
-      return;
-    }
+    if (!el || reduced) return;
     let raf = 0;
     const update = () => {
       raf = 0;
@@ -72,7 +83,7 @@ function useScrollProgress<T extends HTMLElement>() {
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
-    update();
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
@@ -80,7 +91,7 @@ function useScrollProgress<T extends HTMLElement>() {
       window.removeEventListener("resize", onScroll);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [reduced]);
   return [ref, p] as const;
 }
 
