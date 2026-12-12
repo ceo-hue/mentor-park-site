@@ -328,11 +328,11 @@ function SettingsForm(props: Props) {
 const SIDE_GRID = "mt-4 sm:grid sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-5";
 function SideMenu<K extends string>({ label, items, value, onPick, numbered }: { label: string; items: { key: K; label: string; note?: string; dot?: boolean }[]; value: K; onPick: (k: K) => void; numbered?: boolean }) {
   return (
-    <div role="tablist" aria-orientation="vertical" aria-label={label} className="mb-3 flex gap-1 overflow-x-auto sm:sticky sm:top-0 sm:mb-0 sm:flex-col sm:self-start sm:overflow-visible sm:border-r sm:border-ink/10 sm:pr-3">
+    <div role="tablist" aria-orientation="vertical" aria-label={label} className="mb-3 flex flex-wrap gap-1 sm:sticky sm:top-0 sm:mb-0 sm:flex-col sm:flex-nowrap sm:self-start sm:border-r sm:border-ink/10 sm:pr-3">
       {items.map((it, i) => {
         const on = value === it.key;
         return (
-          <button key={it.key} type="button" role="tab" aria-selected={on} onClick={() => onPick(it.key)} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold transition-colors ${on ? "bg-sky-0 text-planet-ink" : "text-mute hover:bg-ink/[0.03] hover:text-ink"}`}>
+          <button key={it.key} type="button" role="tab" aria-selected={on} onClick={() => onPick(it.key)} className={`flex shrink-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-[13px] font-bold transition-colors sm:px-3 sm:py-2 sm:text-sm ${on ? "bg-sky-0 text-planet-ink" : "text-mute hover:bg-ink/[0.03] hover:text-ink"}`}>
             {numbered && <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-black ${on ? "bg-planet-ink text-white" : "bg-ink/[0.06] text-mute"}`}>{i + 1}</span>}
             <span className="flex-1">{it.label}</span>
             {it.note && <span className="text-xs font-bold text-mute">{it.note}</span>}

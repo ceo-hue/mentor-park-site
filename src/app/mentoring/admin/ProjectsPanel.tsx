@@ -146,8 +146,9 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
                   />
           </DialogButton>
         </span>
-        <span className="flex items-center gap-3">
-          <span className="block w-32 sm:w-40">
+        {/* 휴대폰에서는 제목 아래 한 줄을 다 쓰도록 */}
+        <span className="flex w-full items-center gap-3 sm:w-auto">
+          <span className="block min-w-0 flex-1 sm:w-40 sm:flex-none">
             <span className="flex justify-between text-[11px] font-bold text-mute">
               <span>{barLabel}</span>
               <span className="tabular-nums">
@@ -158,7 +159,7 @@ function ProjectCard({ open, places, project, mentorName, records, bookings, sig
               <span className={`block h-full ${tone.solid}`} style={{ width: `${barPercent}%` }} />
             </span>
           </span>
-          <span aria-hidden="true" className="text-base text-mute transition-transform group-open/project:rotate-180">⌄</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 text-mute transition-transform group-open/project:rotate-180" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
         </span>
       </summary>
 

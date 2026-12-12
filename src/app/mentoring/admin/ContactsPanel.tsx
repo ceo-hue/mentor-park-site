@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useOnChange } from "../useOnChange";
 import { CONTACT_KIND_LABEL, CONTACT_KIND_SHORT, CONTACT_SOURCE_LABEL, contactOrg, shortDate, type Contact, type ContactKind, type ContactProject } from "@/lib/mentoring/contacts";
 import { DEAL_STAGES, DEAL_STAGE_LABEL, won, type Deal, type DealStage } from "@/lib/mentoring/deals";
@@ -55,6 +55,22 @@ const dayLabel = (iso: string, today: string) => {
   const d = shortDate(iso);
   return d.startsWith(today.slice(0, 4)) ? d.slice(5) : d.slice(2);
 };
+
+/** 넓은 화면(xl, 1280px 이상)인지: 넓으면 상세를 목록 오른쪽 패널에, 좁으면 대화 상자로 연다 */
+const WIDE = "(min-width: 1280px)";
+function useWide() {
+  return useSyncExternalStore(
+    (on) => {
+      const m = window.matchMedia(WIDE);
+      m.addEventListener("change", on);
+      return () => m.removeEventListener("change", on);
+    },
+    () => window.matchMedia(WIDE).matches,
+    () => false,
+  );
+}
+/** 오른쪽 패널 상자: 머리 아래로 붙어 따라오고, 길면 안에서 넘긴다 */
+const SIDE_BOX = "order-first min-w-0 xl:sticky xl:top-24 xl:order-last xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto xl:rounded-2xl";
 
 /** 멘토 관리 · 고객: 왼쪽 묶음 → 한 줄 목록 → 봉투로 고르기 → 아래 선택 막대에서 메일 쓰기 */
 export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, mentorOptions, deals, projects, today, initialContact, initialView }: {
@@ -131,6 +147,16 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
     setDealEdit(draft);
   }
   const selected = open && open !== "new" ? contacts.find((c) => c.key === open) ?? null : null;
+  // 넓은 화면의 고객 목록에서는 상세가 오른쪽 패널에 열린다 (영업 보드에서 누르면 대화 상자)
+  const wide = useWide();
+  const inPanel = wide && screen === "contacts" && selected ? selected : null;
+  // Esc로 패널 닫기
+  useEffect(() => {
+    if (!inPanel) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) setOpen(null); };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [inPanel]);
 
   // ── 봉투로 고르기 ──
   const pickable = shown.filter((c) => !c.unsubscribed);
@@ -193,6 +219,8 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
   // 영업 보드에 걸린 건수 (놓친 건 빼고)
   const liveDeals = deals.filter((d) => d.stage !== "lost").length;
   const meta = CAMPAIGN_KINDS.find((k) => k.kind === composing);
+  // 오른쪽 칸: 고객 상세가 열려 있으면 상세, 아니면 메일 쓰기
+  const side = inPanel ? "detail" : meta ? "mail" : null;
 
   return (
     <section aria-labelledby="contacts-heading" className="grid gap-3">
@@ -231,7 +259,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
       <div className="min-w-0 sm:grid sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-5">
         <SegmentMenu value={seg} counts={counts} picked={picked.size} onPick={pickSegment} />
 
-        <div className={`min-w-0 ${meta ? "grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] xl:items-start" : ""}`}>
+        <div className={`min-w-0 ${side ? "grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] xl:items-start" : ""}`}>
           <div ref={listTop} className="@container min-w-0 scroll-mt-24">
             <div className="rounded-2xl border border-ink/10 bg-white">
               {/* 목록 머리: 모두 고르기 · 이 묶음 · 태그 · 정렬 · CSV */}
@@ -279,7 +307,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
               )}
               {/* 칸 이름: 넓을 때만 */}
               {shown.length > 0 && (
-                <div aria-hidden="true" className="hidden border-b border-ink/10 py-1.5 pl-[3.25rem] pr-3 text-[11px] font-bold text-mute @[36rem]:grid @[36rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_3.5rem_4.5rem] @[36rem]:gap-x-3 sm:pl-[3.75rem]">
+                <div aria-hidden="true" className="hidden border-b border-ink/10 py-1.5 pl-[3.25rem] pr-3 text-[11px] font-bold text-mute @[34rem]:grid @[34rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_3.5rem_4.5rem] @[34rem]:gap-x-3 sm:pl-[3.75rem]">
                   <span>이름 · 소속</span><span>함께한 프로젝트</span><span>최근</span><span className="text-right">다음 연락</span>
                 </div>
               )}
@@ -288,7 +316,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
               ) : (
                 <ul>
                   {shown.slice(0, limit).map((c) => (
-                    <ContactRow key={c.key} c={c} today={today} picked={picked.has(c.email)} onPick={() => toggle(c.email)} onOpen={() => setOpen(c.key)} />
+                    <ContactRow key={c.key} c={c} today={today} picked={picked.has(c.email)} current={inPanel?.key === c.key} onPick={() => toggle(c.email)} onOpen={() => setOpen(inPanel?.key === c.key ? null : c.key)} />
                   ))}
                 </ul>
               )}
@@ -326,14 +354,21 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
             )}
           </div>
 
-          {/* 메일 쓰기: 넓은 화면은 목록 오른쪽, 좁은 화면은 목록 위 */}
-          <div className={meta ? "order-first min-w-0 xl:sticky xl:top-24 xl:order-last xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto xl:rounded-2xl" : "contents"}>
+          {/* 고객 상세 (넓은 화면): 목록 오른쪽 */}
+          {inPanel && (
+            <aside aria-label={`${inPanel.person || contactOrg(inPanel)} 고객 상세`} className={`${SIDE_BOX} rounded-2xl border border-ink/10 bg-white`}>
+              <ContactHead c={inPanel} onClose={() => setOpen(null)} />
+              <ContactDetail key={inPanel.key} narrow mentor={mentor} c={inPanel} today={today} onNewDeal={() => openDeal({ prefill: { org: inPanel.org, contact: inPanel.email, stage: "lead" } })} onOpenDeal={(id) => openDeal({ id })} />
+            </aside>
+          )}
+          {/* 메일 쓰기: 넓은 화면은 목록 오른쪽, 좁은 화면은 목록 위. 상세를 보는 동안에는 숨겨 두고 쓰던 내용은 남긴다 */}
+          <div className={side === "mail" ? SIDE_BOX : "hidden"}>
             <CampaignTools mentor={mentor} chosen={chosen} active={composing} onClose={() => setComposing(null)} onEditRecipients={showPicked} mailReady={mailReady} offers={offers} documents={documents} mentorOptions={mentorOptions} />
           </div>
         </div>
       </div>
       </>)}
-      {selected && (
+      {selected && !inPanel && (
         <ContactDialog
           key={selected.key}
           mentor={mentor}
@@ -360,7 +395,7 @@ function SegmentMenu({ value, counts, picked, onPick }: { value: Segment; counts
     );
   };
   return (
-    <nav aria-label="고객 묶음" className="mb-3 flex gap-1 overflow-x-auto sm:sticky sm:top-24 sm:mb-0 sm:flex-col sm:self-start sm:overflow-visible sm:border-r sm:border-ink/10 sm:pr-3">
+    <nav aria-label="고객 묶음" className="mb-3 flex gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] sm:sticky sm:[mask-image:none] sm:top-24 sm:mb-0 sm:flex-col sm:self-start sm:overflow-visible sm:border-r sm:border-ink/10 sm:pr-3">
       {picked > 0 && (
         <button type="button" aria-pressed={value === "picked"} onClick={() => onPick("picked")} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold sm:mb-2 ${value === "picked" ? "holo text-planet-ink" : "bg-sky-0 text-planet-ink hover:bg-sky-1"}`}>
           <span aria-hidden="true">✉</span>
@@ -379,7 +414,7 @@ function SegmentMenu({ value, counts, picked, onPick }: { value: Segment; counts
 }
 
 /** 고객 한 줄: 봉투 · 이름(소속) · 함께한 프로젝트 · 최근 · 다음 연락. 누르면 상세 */
-function ContactRow({ c, today, picked, onPick, onOpen }: { c: Contact; today: string; picked: boolean; onPick: () => void; onOpen: () => void }) {
+function ContactRow({ c, today, picked, current, onPick, onOpen }: { c: Contact; today: string; picked: boolean; /** 오른쪽 패널에 열려 있는 고객 */ current: boolean; onPick: () => void; onOpen: () => void }) {
   const org = contactOrg(c);
   const name = c.person || org || c.email;
   const side = c.person ? org : "";
@@ -389,9 +424,9 @@ function ContactRow({ c, today, picked, onPick, onOpen }: { c: Contact; today: s
   const liveDeal = c.deals.find(isLiveDeal);
   const latest = c.events[0];
   return (
-    <li className={`flex items-center gap-2 border-b border-ink/[0.07] px-2 last:rounded-b-2xl last:border-b-0 sm:px-3 ${picked ? "bg-sky-0/70" : ""}`}>
+    <li className={`relative flex items-center gap-2 border-b border-ink/[0.07] px-2 last:rounded-b-2xl last:border-b-0 sm:px-3 ${current ? "bg-sky-1/70 before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-planet-ink" : picked ? "bg-sky-0/70" : ""}`}>
       <MailToggle label={c.unsubscribed ? `${name}: 수신거부 (메일을 보낼 수 없음)` : `${name}에게 메일 보내기`} checked={picked} onChange={onPick} disabled={c.unsubscribed} />
-      <button type="button" onClick={onOpen} aria-haspopup="dialog" aria-label={`${name} 고객 상세`} className="grid min-h-14 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-planet-ink @[36rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_3.5rem_4.5rem] [&:hover_.nm]:text-planet-ink">
+      <button type="button" onClick={onOpen} aria-current={current || undefined} aria-label={`${name} 고객 상세`} className="grid min-h-14 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-planet-ink @[34rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_3.5rem_4.5rem] [&:hover_.nm]:text-planet-ink">
         <span className="min-w-0">
           <span className="flex min-w-0 items-baseline gap-1.5">
             <span className="nm shrink-0 truncate text-sm font-black text-[#101828]">{name}</span>
@@ -400,7 +435,7 @@ function ContactRow({ c, today, picked, onPick, onOpen }: { c: Contact; today: s
           </span>
           {sub && <span className="block truncate text-[11px] text-ink/60">{sub}</span>}
         </span>
-        <span className="hidden min-w-0 @[36rem]:block">
+        <span className="hidden min-w-0 @[34rem]:block">
           {project ? (
             <span className="block truncate text-xs font-semibold text-ink/80" title={`${project.name} · ${projectLine(project)}`}>
               {project.name} <span className="text-mute">· {projectLine(project)}</span>
@@ -412,7 +447,7 @@ function ContactRow({ c, today, picked, onPick, onOpen }: { c: Contact; today: s
             <span className="text-xs text-ink/30">{c.inquiries ? `문의 ${c.inquiries}건` : "—"}</span>
           )}
         </span>
-        <span className="hidden text-[11px] tabular-nums text-mute @[36rem]:block" title={latest ? `${shortDate(latest.at)} ${latest.text}` : `처음 ${shortDate(c.firstSeen)}`}>{dayLabel(c.lastActivity, today)}</span>
+        <span className="hidden text-[11px] tabular-nums text-mute @[34rem]:block" title={latest ? `${shortDate(latest.at)} ${latest.text}` : `처음 ${shortDate(c.firstSeen)}`}>{dayLabel(c.lastActivity, today)}</span>
         <span className="text-right">
           {follow ? <span className={`inline-block whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-bold ${follow.tone}`} title={c.nextText || undefined}>{follow.label}</span> : <span className="text-xs text-ink/25">—</span>}
         </span>
@@ -427,29 +462,36 @@ function ContactDialog({ mentor, c, today, onClose, onNewDeal, onOpenDeal }: { m
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal();
   }, []);
-  const org = contactOrg(c);
-  const title = org || c.person;
+  const title = c.person || contactOrg(c);
   return (
     <dialog ref={dialog} onClose={onClose} aria-label={`${title} 고객 상세`} className="m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100%-1.5rem))] max-w-none overflow-y-auto rounded-3xl border border-ink/10 bg-white p-0 text-ink shadow-xl backdrop:bg-ink/45">
-      <header className="holo holo-dots flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-4 sm:px-6">
-        <div className="min-w-0">
-          <p className="text-xs font-bold text-planet-ink">{CONTACT_KIND_LABEL[c.kind]}{c.tags.length ? ` · ${c.tags.map((t) => `#${t}`).join(" ")}` : ""}</p>
-          <h3 className="mt-1 text-xl font-black wrap-anywhere">
-            {title}
-            {org && c.person && <span className="ml-2 text-base font-bold text-mute">{c.person}{c.title && ` ${c.title}`}</span>}
-          </h3>
-        </div>
-        <button type="button" onClick={() => dialog.current?.close()} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">닫기</button>
-      </header>
+      <ContactHead c={c} onClose={() => dialog.current?.close()} />
       <ContactDetail mentor={mentor} c={c} today={today} onNewDeal={onNewDeal} onOpenDeal={onOpenDeal} />
     </dialog>
   );
 }
 
-function ContactDetail({ mentor, c, today, onNewDeal, onOpenDeal }: { mentor: string; c: Contact; today: string; onNewDeal: () => void; onOpenDeal: (id: string) => void }) {
+/** 상세 머리: 이름(크게) · 소속 · 구분·태그 · 닫기 */
+function ContactHead({ c, onClose }: { c: Contact; onClose: () => void }) {
+  const org = contactOrg(c);
+  return (
+    <header className="holo holo-dots flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-4 sm:px-5">
+      <div className="min-w-0">
+        <p className="text-xs font-bold text-planet-ink">{CONTACT_KIND_LABEL[c.kind]}{c.tags.length ? ` · ${c.tags.map((t) => `#${t}`).join(" ")}` : ""}</p>
+        <h3 className="mt-1 text-xl font-black wrap-anywhere">
+          {c.person || org}
+          {c.person && org && <span className="ml-2 text-sm font-bold text-mute">{org}{c.title && ` · ${c.title}`}</span>}
+        </h3>
+      </div>
+      <button type="button" onClick={onClose} className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">닫기</button>
+    </header>
+  );
+}
+
+function ContactDetail({ mentor, c, today, onNewDeal, onOpenDeal, narrow }: { mentor: string; c: Contact; today: string; onNewDeal: () => void; onOpenDeal: (id: string) => void; /** 오른쪽 패널처럼 좁은 곳: 한 줄로 쌓는다 */ narrow?: boolean }) {
   const [editing, setEditing] = useState(false);
   return (
-    <div className="grid gap-4 border-t border-ink/10 p-3.5 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <div className={`grid gap-4 p-3.5 sm:p-4 ${narrow ? "" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"}`}>
       <div className="min-w-0 space-y-3">
         {editing ? (
           <ProfileForm mentor={mentor} contact={c} onDone={() => setEditing(false)} />

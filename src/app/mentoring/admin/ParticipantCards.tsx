@@ -80,9 +80,10 @@ export function ParticipantCards({ project, participants, today, mailReady, show
         <MailToggle label={`${entry.name}에게 메일 보내기`} checked={checked.includes(entry.email)} onChange={() => toggle(entry.email)} className="absolute right-1.5 top-1.5 z-1" />
         <button type="button" onClick={() => setSelected(entry.email)} aria-haspopup="dialog" aria-label={`${entry.name} 참가자 상세`} className={`flex h-full min-h-24 w-full min-w-0 flex-col gap-1.5 rounded-xl border bg-white p-2.5 text-left transition-colors hover:border-planet-ink focus-visible:outline-2 focus-visible:outline-planet-ink sm:p-3 ${checked.includes(entry.email) ? "border-planet-ink/50" : "border-ink/10"}`}>
           {/* 이름 옆에 회사명, 아래 한 줄에 아이템명. 비어 있으면 '미등록' 대신 자리를 비운다 */}
-          <span className="mr-9 flex min-w-0 items-baseline gap-1.5">
-            <span className="shrink-0 text-[15px] font-black text-[#101828]">{entry.name}</span>
-            {entry.company && <span className="min-w-0 truncate text-[11px] font-semibold text-mute" title={entry.company}>{entry.company}</span>}
+          {/* 좁은 카드(휴대폰 두 줄)에서는 회사명을 이름 아래로 내려 잘리지 않게 */}
+          <span className="mr-9 flex min-w-0 flex-wrap items-baseline gap-x-1.5 @min-[36rem]:flex-nowrap">
+            <span className="max-w-full shrink-0 truncate text-[15px] font-black text-[#101828]">{entry.name}</span>
+            {entry.company && <span className="w-full min-w-0 truncate text-[11px] font-semibold text-mute @min-[36rem]:w-auto" title={entry.company}>{entry.company}</span>}
           </span>
           {entry.item && <span className="block w-full min-w-0 truncate text-xs font-semibold leading-snug text-ink/85" title={entry.item}>{entry.item}</span>}
           {showRounds && <span className="grid w-full grid-cols-3 gap-1">
@@ -95,7 +96,7 @@ export function ParticipantCards({ project, participants, today, mailReady, show
           </span>}
           {showRounds && next && <span className="mt-auto flex w-full items-center gap-1.5 border-t border-ink/10 pt-2 text-[11px] font-semibold text-ink/70">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M16 3v4M8 3v4M4 11h16" /></svg>
-            <span className="min-w-0 flex-1 truncate" title={`${next.session_no}회 · ${dateLabel(next.date)} ${slotLabel(next.hour).slice(0, 5)}`}>{dateLabel(next.date).replace(/(\d+)월 (\d+)일 \((.)\)/, "$1/$2($3)")} {slotLabel(next.hour).slice(0, 5)} · {next.session_no}회</span>
+            <span className="min-w-0 flex-1 truncate" title={`${next.session_no}회 · ${dateLabel(next.date)} ${slotLabel(next.hour).slice(0, 5)}`}>{dateLabel(next.date).replace(/(\d+)월 (\d+)일 \((.)\)/, "$1/$2($3)")} {slotLabel(next.hour).slice(0, 5)}<span className="hidden @min-[36rem]:inline"> · {next.session_no}회</span></span>
             <span className={`shrink-0 text-[11px] font-black tabular-nums ${next.date === today ? "rounded-full bg-planet-ink px-1.5 text-white" : "text-planet-ink"}`}>{dday(next.date, today)}</span>
           </span>}
         </button>
@@ -125,7 +126,7 @@ export function ParticipantCards({ project, participants, today, mailReady, show
       {buckets.map((bucket, k) => (
         <div key={bucket.key} className={k ? "mt-4" : ""}>
           {bucket.label && <p className="mb-1.5 flex items-baseline gap-2 text-sm font-black">{bucket.label}<span className="text-xs font-semibold text-mute">{bucket.people.length}명</span></p>}
-          <ul className="grid grid-cols-1 gap-2.5 min-[460px]:grid-cols-2 @min-[36rem]:grid-cols-3 @min-[49rem]:grid-cols-5">
+          <ul className="grid grid-cols-1 gap-2 min-[340px]:grid-cols-2 sm:gap-2.5 @min-[36rem]:grid-cols-3 @min-[49rem]:grid-cols-5">
             {bucket.people.map(card)}
             {k === buckets.length - 1 && (
             <li className="min-w-0">

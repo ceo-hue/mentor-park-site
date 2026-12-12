@@ -124,10 +124,11 @@ function MemberRow({ projectId, member, others }: { projectId: string; member: B
         <span className="min-w-0">
           <b>{member.name}</b>
           {(member.company || member.item) && <span className="text-xs text-mute"> · {[member.company, member.item].filter(Boolean).join(" · ")}</span>}
-          <span className="block truncate text-[11px] text-mute">
-            {member.email}
-            {member.phone ? <> · <a href={`tel:${dialable(member.phone)}`} className="font-semibold text-planet-ink">{member.phone}</a></> : ""}
-            {member.mailed ? " · ✉ 확정 메일" : ""}
+          {/* 휴대폰에서는 이메일과 연락처를 두 줄로 (한 줄이면 연락처가 잘린다) */}
+          <span className="block text-[11px] text-mute sm:truncate">
+            <span className="block truncate sm:inline">{member.email}</span>
+            {member.phone && <span className="block sm:inline"><span className="hidden sm:inline"> · </span><a href={`tel:${dialable(member.phone)}`} className="font-semibold text-planet-ink">{member.phone}</a></span>}
+            {member.mailed && <span className="block sm:inline"><span className="hidden sm:inline"> · </span>✉ 확정 메일</span>}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-1">
