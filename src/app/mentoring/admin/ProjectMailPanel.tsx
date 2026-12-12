@@ -25,7 +25,7 @@ export function ProjectMailPanel({ files, invite, emails, kind: asked, initialSh
   const kind: MailKind = invite ? asked : "general";
   const help =
     kind === "general"
-      ? "직접 쓴 안내 문구에 자료함 자료(다운로드 버튼)와 일정·공유 자료 버튼을 넣어 보냅니다."
+      ? "직접 쓴 안내와 고른 자료를 보냅니다."
       : kind === 0
         ? "전체 회차 일정과 신청 링크·QR·비밀번호를 안내합니다. 문구는 '프로젝트 설정 → 메일 문구 → 신청 안내'에서 고칩니다."
         : `${kind - 1}회차가 끝나고 ${kind}회차를 시작한다는 안내입니다. ${kind}회차 일정과 신청 링크·QR·비밀번호가 들어갑니다.`;
@@ -45,24 +45,28 @@ export function ProjectMailPanel({ files, invite, emails, kind: asked, initialSh
 
 /** 메일 보내기 (한 곳): 신청 안내 · N회차 안내 · 일반 안내·자료 중 하나를 고르면 그 화면이 아래에 열린다 */
 export function MailComposer({ files, invite, emails, initialShare = false, own }: { files: FilesMailProps; invite?: InviteKit; emails: string[]; initialShare?: boolean; /** 한 참가자: 그 사람 자료 칸 */ own?: ParticipantFilesSlot }) {
-  const options = mailChoices(invite).map((c) => ({
-    ...c,
-    note: c.kind === "general" ? "직접 쓴 문구 · 자료함 자료 · 일정·공유 자료 버튼" : c.kind === 0 ? "전체 회차 일정 · 신청 링크·QR·비밀번호" : `${c.kind}회차 일정 · 신청 링크·QR·비밀번호`,
-  }));
+  const options = mailChoices(invite);
   const [pick, setPick] = useState<MailKind>("general");
   return (
     <div>
       <p className="text-xs font-bold text-mute">보낼 메일 고르기</p>
-      <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
-        {options.map((o) => (
-          <label key={String(o.kind)} className="flex cursor-pointer items-start gap-2 rounded-xl border border-ink/10 bg-white px-3 py-2 has-[:checked]:border-planet-ink has-[:checked]:bg-sky-0">
-            <input type="radio" name="mail-pick" checked={pick === o.kind} onChange={() => setPick(o.kind)} className="mt-0.5 size-4 accent-planet-ink" />
-            <span className="min-w-0">
-              <b className="block text-sm">✉ {o.label}</b>
-              <span className="block text-xs text-mute">{o.note}</span>
-            </span>
-          </label>
-        ))}
+      {/* 편지 모양 버튼: 고른 것이 채워진다 */}
+      <div role="group" aria-label="보낼 메일 고르기" className="mt-1.5 flex flex-wrap gap-2">
+        {options.map((o) => {
+          const on = pick === o.kind;
+          return (
+            <button
+              key={String(o.kind)}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setPick(o.kind)}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-bold transition-colors ${on ? "border-planet-ink bg-planet-ink text-white shadow-sm" : "border-ink/15 bg-white text-ink hover:border-planet-ink"}`}
+            >
+              <span aria-hidden="true" className="text-base leading-none">✉</span>
+              {o.label}
+            </button>
+          );
+        })}
       </div>
       <div className="mt-3 border-t border-ink/10 pt-3">
         <ProjectMailPanel key={String(pick)} files={files} invite={invite} emails={emails} kind={pick} initialShare={initialShare} own={own} />

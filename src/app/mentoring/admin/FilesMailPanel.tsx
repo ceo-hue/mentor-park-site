@@ -112,14 +112,14 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
         {active && (
           <label className="flex cursor-pointer items-center gap-1.5">
             <input type="checkbox" checked={withSchedule} onChange={(e) => changed(setWithSchedule)(e.target.checked)} className="size-4 accent-planet-ink" />
-            &lsquo;멘토링 일정 보기&rsquo; 버튼 넣기
+            멘토링 일정 링크 넣기
           </label>
         )}
         <label className="flex cursor-pointer items-center gap-1.5">
           <input type="checkbox" checked={withShare} onChange={(e) => changed(setWithShare)(e.target.checked)} className="size-4 accent-planet-ink" />
           {sharedCount === undefined
-            ? <>각자에게 공유된 자료 화면 버튼 넣기 <span className="font-semibold text-mute">(공유한 자료가 있는 사람에게만)</span></>
-            : <>&lsquo;공유 자료 보기&rsquo; 버튼 넣기 <span className="font-semibold text-mute">{sharedCount > 0 ? `(이 참가자에게 공유된 자료 ${sharedCount}개)` : "(위에서 자료를 공유하면 들어갑니다)"}</span></>}
+            ? <>공유한 자료 링크 넣기 <span className="font-semibold text-mute">(자료를 공유한 사람만)</span></>
+            : <>공유한 자료 링크 넣기 <span className="font-semibold text-mute">{sharedCount > 0 ? `(${sharedCount}개)` : "(위에서 자료를 공유하면 들어갑니다)"}</span></>}
         </label>
       </div>
 

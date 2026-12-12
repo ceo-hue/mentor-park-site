@@ -274,7 +274,7 @@ function ParticipantFilesBox({ projectId, email, files, setFiles, onOpenPrep }: 
           ))}
         </ul>
       )}
-      <p className="mt-2 text-xs text-mute">공유된 자료는 메일의 &lsquo;공유 자료 보기&rsquo; 버튼으로 내려받을 수 있습니다.</p>
+      {files.length > 0 && <p className="mt-2 text-xs text-mute">공유한 자료는 메일 속 링크를 눌러 내려받을 수 있습니다.</p>}
       {error && <p role="alert" className="mt-1 text-xs font-semibold text-[#9a3030]">{error}</p>}
     </section>
   );
@@ -448,7 +448,7 @@ function ParticipantMail({ project, person, mailReady, sharedCount, ownFiles, lo
       <label className="block text-sm font-bold">제목<input name="subject" required maxLength={200} defaultValue={`[온에어플래닛] ${project.name} 멘토링 안내`} className={field} /></label>
       <label className="block text-sm font-bold">안내 내용<textarea name="message" required maxLength={6000} rows={5} defaultValue={`${person.name} 대표님, 안녕하세요.\n${project.name} 멘토링 안내드립니다.\n${project.status === "active" ? "메일 아래 일정 링크에서 멘토링 일정을 확인해 주세요.\n" : ""}감사합니다.`} className={field} /></label>
       {loadingFiles ? <p className="text-xs text-mute">자료를 확인하는 중입니다.</p> : ownFiles}
-      {sharedCount > 0 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={withShare} onChange={(e) => setShareChoice(e.target.checked)} className="size-4 accent-planet-ink" /> &lsquo;공유 자료 보기&rsquo; 버튼 넣기 <span className="text-xs text-mute">(공유된 자료 {sharedCount}개)</span></label>}
+      {sharedCount > 0 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={withShare} onChange={(e) => setShareChoice(e.target.checked)} className="size-4 accent-planet-ink" /> 공유한 자료 링크 넣기 <span className="text-xs text-mute">({sharedCount}개)</span></label>}
       {!mailReady && <p className="text-sm text-mute">서버에 메일 발송 설정이 필요합니다.</p>}
       {result.error && <p role="alert" className="text-sm font-semibold text-[#9a3030]">{result.error}</p>}
       {result.ok && <p role="status" className="text-sm font-semibold text-[#1d6a45]">{result.scheduled ? `${person.name} 대표님께 ${result.scheduled}에 보내도록 예약했습니다.` : `${person.name} 대표님께 메일을 보냈습니다.`}</p>}
