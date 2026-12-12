@@ -20,6 +20,7 @@ import {
   type ProjectMentor,
 } from "@/lib/mentoring/config";
 import { mailGroupChanged, mailGroupJoined } from "@/lib/mentoring/mail";
+import { groupDiff, groupView, type GroupChange } from "@/lib/mentoring/groupChange";
 import { getStore, GroupSignupError, type AnyStore, type GroupSignupProblem } from "@/lib/mentoring/store";
 import { str, type FormState } from "@/lib/mentoring/form";
 import { revalidateMentoring } from "@/lib/mentoring/site";
@@ -59,26 +60,15 @@ function groupInfo(project: Pick<Project, "group_mode" | "crew">, g: ProjectGrou
     mentors: g.mentors.map((id) => crew.get(id)).filter(Boolean).map((c) => `${c!.name}${c!.org ? ` (${c!.org})` : ""}`),
   };
 }
-type GroupInfoView = ReturnType<typeof groupInfo>;
-const CHANGE_FIELDS: [label: string, read: (g: GroupInfoView) => string][] = [
-  ["그룹 이름", (g) => g.name.trim()],
-  ["일정", (g) => g.when],
-  ["방식", (g) => g.mode ?? ""],
-  ["장소", (g) => (g.place ?? "").trim()],
-  ["안내", (g) => (g.note ?? "").trim()],
-  ["담당 멘토", (g) => g.mentors.join(", ")],
-];
 
 /** 저장 전·후를 비교해 신청자가 있는 그룹에서 바뀐 것을 찾고, 사람마다 한 통씩 보낸다 (저장 응답 뒤에 보낸다). 보낼 사람 수를 돌려준다 */
 async function notifyGroupChanges(store: AnyStore, before: Project, next: Pick<Project, "name" | "group_mode" | "crew" | "groups">) {
-  const changed = new Map<string, { group: GroupInfoView; changed: string[] }>();
+  const changed = new Map<string, { group: ReturnType<typeof groupInfo>; changes: GroupChange[] }>();
   for (const old of before.groups ?? []) {
     const now = next.groups?.find((g) => g.id === old.id);
     if (!now) continue;
-    const a = groupInfo(before, old);
-    const b = groupInfo(next, now);
-    const labels = CHANGE_FIELDS.filter(([, read]) => read(a) !== read(b)).map(([label]) => label);
-    if (labels.length) changed.set(old.id, { group: b, changed: labels });
+    const changes = groupDiff(groupView(old, before.crew ?? []), groupView(now, next.crew ?? []));
+    if (changes.length) changed.set(old.id, { group: groupInfo(next, now), changes });
   }
   if (!changed.size) return 0;
   const signups = (await store.listGroupSignups(before.mentor)).filter((s) => s.project === before.id && live(s) && changed.has(s.group_id));
@@ -90,7 +80,7 @@ async function notifyGroupChanges(store: AnyStore, before: Project, next: Pick<P
       try {
         const subject = await mailGroupChanged({ mentor: before.mentor, to: first.email, name: first.name, projectName: next.name, groups: list.map((s) => changed.get(s.group_id)!) });
         if (!subject) continue;
-        const entry: MailLogEntry = { at: new Date().toISOString(), kind: "group_changed", subject, note: [...new Set(list.flatMap((s) => changed.get(s.group_id)!.changed))].join(", ") };
+        const entry: MailLogEntry = { at: new Date().toISOString(), kind: "group_changed", subject, note: [...new Set(list.flatMap((s) => changed.get(s.group_id)!.changes.map((c) => c.label)))].join(", ") };
         for (const s of list) await store.updateGroupSignup(s.id, { mail_log: [...(s.mail_log ?? []), entry] }, before.mentor);
       } catch (e) {
         console.error("[mentoring group change mail]", e);

@@ -1,8 +1,9 @@
 import { bookingTimeLabel, dateLabel, meetingModeLabel, slotLabel, type Booking, type Proposal } from "../config";
 import type { MailKind } from "../mailText";
 import { send } from "./send";
-import { brandSubject, button, chip, chips, esc, hint, infoCard, link, listCards, mentorOf, noteBox, sectionLabel, wrap } from "./layout";
+import { brandSubject, button, chip, esc, hint, infoCard, link, listCards, mentorOf, noteBox, sectionLabel, wrap } from "./layout";
 import { type ProjectText, type Vars, bookingCard, bookingVars, composed, lead, paragraphs } from "./compose";
+import { affectsAttendance, changedObject, changedSubject, unionLabels, type GroupChange } from "../groupChange";
 
 /** 예약·제안 메일: 새 신청, 접수, 확정·거절, 추가 안내, 전날 알림, 그룹 */
 
@@ -94,15 +95,31 @@ export function mailGroupReminder(args: { mentor: string; to: string; name: stri
   return send(args.to, subject, wrap(args, body, { title: `${day} 그룹 멘토링이 있습니다`, sub: args.projectName }), [], mentorOf(args).email).then(sentSubject(subject));
 }
 
-/** 그룹 내용 변경 → 그 그룹 신청자에게 (바뀐 칸 + 새 그룹 카드). 멘토가 저장 전 확인창에서 보내기를 고르면 나간다 */
-export function mailGroupChanged(args: { mentor: string; to: string; name: string; projectName: string; groups: { group: GroupInfo; changed: string[] }[] }): Promise<string | false> {
-  const subject = brandSubject(`${args.projectName} 그룹 멘토링 안내가 바뀌었습니다`);
-  const body = `${lead(`${args.name} 대표님, 안녕하세요.`, `신청하신 ${args.projectName} 그룹 멘토링의 내용이 바뀌어 알려 드립니다. 아래 바뀐 내용을 확인해 주세요.`)}
-    ${sectionLabel("바뀐 그룹")}${args.groups
-      .map(({ group, changed }, i) => `${i ? `<div style="height:12px"></div>` : ""}${chips(changed.map((c) => chip(`${c} 변경`, "wait")))}${groupCard(group, 6)}`)
-      .join("")}
-    ${hint("바뀐 일정에 참석이 어렵다면 이 메일에 회신해 주세요.")}`;
-  return send(args.to, subject, wrap(args, body, { title: "그룹 멘토링 안내가 바뀌었습니다", sub: args.projectName }), [], mentorOf(args).email).then(sentSubject(subject));
+/** 그룹 내용 변경 → 그 그룹 신청자에게. 무엇이 바뀌었는지 그대로 말한다 ("장소가 바뀌었습니다").
+ *  바뀐 칸은 전 → 후로 보이고, 아래에 새 그룹 카드가 붙는다. 멘토가 저장 전 확인창에서 보내기를 고르면 나간다 */
+export function mailGroupChanged(args: { mentor: string; to: string; name: string; projectName: string; groups: { group: GroupInfo; changes: GroupChange[] }[] }): Promise<string | false> {
+  const one = args.groups.length === 1 ? args.groups[0] : null;
+  const labels = unionLabels(args.groups.map((g) => g.changes));
+  const what = changedSubject(labels);
+  const where = one ? `${args.projectName} ${one.group.name}` : `${args.projectName} 그룹 멘토링`;
+  const subject = brandSubject(`${where} ${what} 바뀌었습니다`);
+  const none = (v: string) => (v ? esc(v) : `<span style="color:#8a94a6">없음</span>`);
+  // 바뀐 칸마다 전 → 후 (안내 글은 길어서 새 카드에서 본다)
+  const changeCard = (changes: GroupChange[]) =>
+    infoCard(
+      changes.map((c): [string, string] => [
+        c.label,
+        c.field === "note" ? "아래 그룹 안내를 확인해 주세요" : `<span style="color:#8a94a6;text-decoration:line-through">${none(c.before)}</span> → <b>${none(c.after)}</b>`,
+      ]),
+      { topTag: "CHANGE", top: `${esc(changedSubject(changes.map((c) => c.label)))} 바뀌었습니다` }
+    );
+  // 날짜·시간·방식·장소가 바뀌었으면 참석 여부를 묻는다
+  const attend = unionLabels(args.groups.map((g) => g.changes.filter((c) => affectsAttendance([c]))));
+  const blocks = args.groups.map(({ group, changes }) => `${sectionLabel(group.name)}${changeCard(changes)}${groupCard(group, 8)}`).join(`<div style="height:8px"></div>`);
+  const body = `${lead(`${args.name} 대표님, 안녕하세요.`, `신청하신 ${where}의 ${what} 바뀌었습니다. 바뀐 ${changedObject(labels)} 확인해 주세요.`)}
+    ${blocks}
+    ${hint(attend.length ? `${changedSubject(attend)} 바뀌어 참석이 어렵다면 이 메일에 회신해 주세요.` : "궁금한 점이 있으면 이 메일에 회신해 주세요.")}`;
+  return send(args.to, subject, wrap(args, body, { title: `${what} 바뀌었습니다`, sub: one ? `${args.projectName} · ${one.group.name}` : args.projectName }), [], mentorOf(args).email).then(sentSubject(subject));
 }
 
 /** 그룹 멘토링 신청 확정 → 멘티에게 (신청한 그룹 카드: 일정·장소·담당 멘토) */

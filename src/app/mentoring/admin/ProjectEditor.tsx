@@ -8,6 +8,7 @@ import type { FormState } from "@/lib/mentoring/form";
 import { ChangeConfirm, CrewForm, GroupRowsEditor, roundOf, type GroupRow, type PoolMentor } from "./GroupEditor";
 import { KeptDialog } from "./CenterDialog";
 import { saveProjectSettings, type SaveState } from "../group-actions";
+import { changedSubject, groupDiff, groupView } from "@/lib/mentoring/groupChange";
 
 type Props = {
   id: string;
@@ -150,22 +151,14 @@ function initialSetup({ sessions, plan, oneOnOne, groupMode, groups }: Pick<Prop
   return { rounds, rows, keepLegacy };
 }
 
-/** 신청자가 있는 그룹에서 바뀌는 칸 (저장 전 확인창에 보인다). 지운 그룹은 서버가 막는다 */
-const GROUP_FIELDS: [label: string, read: (g: ProjectGroup) => string][] = [
-  ["이름", (g) => g.name.trim()],
-  ["일정", (g) => [g.date, g.start, g.end].map((x) => x ?? "").join(" ")],
-  ["방식", (g) => g.mode ?? ""],
-  ["장소", (g) => (g.place ?? "").trim()],
-  ["안내", (g) => (g.note ?? "").trim()],
-  ["담당 멘토", (g) => [...g.mentors].sort().join(",")],
-];
-function groupChanges(saved: GroupRow[], rows: GroupRow[], taken: Record<string, number>) {
+/** 신청자가 있는 그룹에서 바뀌는 것 (저장 전 확인창에 보인다): "그룹 B (신청 2명): 시간과 장소가 바뀝니다". 지운 그룹은 서버가 막는다 */
+function groupChanges(saved: GroupRow[], rows: GroupRow[], taken: Record<string, number>, crew: ProjectMentor[]) {
   return saved.flatMap((old) => {
     const count = taken[old.id] ?? 0;
     const now = rows.find((g) => g.id === old.id);
     if (!count || !now) return [];
-    const changed = GROUP_FIELDS.filter(([, read]) => read(old) !== read(now)).map(([label]) => label);
-    return changed.length ? [`${old.name || "이름 없는 그룹"} (신청 ${count}명): ${changed.join(", ")} 바뀜`] : [];
+    const changes = groupDiff(groupView(old, crew), groupView(now, crew));
+    return changes.length ? [`${old.name || "이름 없는 그룹"} (신청 ${count}명): ${changedSubject(changes.map((c) => c.label))} 바뀝니다`] : [];
   });
 }
 
@@ -213,7 +206,7 @@ function SettingsForm(props: Props) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     // 신청자가 있는 그룹의 일정·장소·담당 멘토 등이 바뀌면 먼저 묻는다
-    const lines = groupChanges(savedRows, rows, groupTaken);
+    const lines = groupChanges(savedRows, rows, groupTaken, crew);
     if (lines.length) setAsk({ data, lines });
     else send(data);
   };
