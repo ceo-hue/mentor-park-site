@@ -3,9 +3,8 @@
 import { useActionState, useState, useTransition, type ReactNode } from "react";
 import { previewProjectFiles, sendProjectFiles, type InviteState } from "../invite-actions";
 import { ScheduleFields, ScheduleToggle, sendButtonLabel, scheduleLabel } from "./SendTiming";
-import { DocChoice } from "./InvitePanel";
+import { DocChoice, greetingFor } from "./InvitePanel";
 import { filesMailDefaults } from "@/lib/mentoring/filesMailText";
-import { withGreeting } from "@/lib/mentoring/greeting";
 import type { MentorDocument } from "@/lib/mentoring/documents";
 
 const pill = "rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink disabled:opacity-50";
@@ -32,7 +31,7 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
   const [messageEdit, setMessage] = useState<string | null>(null);
   const defaults = filesMailDefaults(projectName, docIds.length > 0);
   const subject = subjectEdit ?? defaults.subject;
-  const message = messageEdit ?? withGreeting(defaults.message);
+  const message = messageEdit ?? defaults.message;
   const [sendAt, setSendAt] = useState("");
   const [state, action, pending] = useActionState<InviteState, FormData>(sendProjectFiles, {});
   const [preview, previewAction, previewing] = useActionState<{ html?: string; subject?: string; error?: string }, FormData>(previewProjectFiles, {});
@@ -106,7 +105,7 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
         </label>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <label htmlFor={`${projectId}-files-body`} className="text-xs font-bold text-mute">
-            본문 <span className="font-semibold">· &#123;이름&#125;은 받는 분 이름으로 바뀝니다</span>
+            본문
           </label>
           {active && (
             <label className="flex cursor-pointer items-center gap-1.5 text-xs font-bold">
@@ -115,7 +114,10 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
             </label>
           )}
         </div>
-        <textarea id={`${projectId}-files-body`} value={message} rows={4} maxLength={2000} onChange={(e) => changed(setMessage)(e.target.value)} className="mt-1 w-full rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-sm font-normal leading-relaxed text-ink" />
+        <div className="mt-1 overflow-hidden rounded-lg border border-ink/15 bg-white focus-within:border-planet-ink">
+          <p className="flex items-center justify-between gap-2 border-b border-dashed border-ink/10 bg-sky-0 px-2.5 py-2 text-sm font-normal text-ink/70"><span className="min-w-0 truncate">{greetingFor(picked.map((i) => people[i].name))}</span><span className="shrink-0 text-[10px] font-bold text-mute">🔒 고정 인사</span></p>
+          <textarea id={`${projectId}-files-body`} value={message} rows={4} maxLength={2000} onChange={(e) => changed(setMessage)(e.target.value)} className="block w-full resize-y border-0 bg-white px-2.5 py-2 text-sm font-normal leading-relaxed text-ink focus:outline-none" />
+        </div>
       </div>
 
       {/* 자료는 맨 아래: 이 참가자 자료 → 자료함 자료 */}

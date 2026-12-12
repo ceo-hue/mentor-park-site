@@ -4,7 +4,6 @@ import type { Booking, Proposal } from "../config";
 import type { MailKind, MailTexts } from "../mailText";
 import { send } from "./send";
 import { roundNotice, type RoundText } from "../roundNotice";
-import { splitGreeting } from "../greeting";
 import { C, DSIZE, GRADIENT, SPACE, TYPE, button, card, chip, display, esc, hint, kicker, mentorOf, mono, noteBox, qrBlock, sectionLabel, site, smallButton, steps, wrap } from "./layout";
 import { bookingCard, bookingVars, composed, lead } from "./compose";
 import { optionList, proposalVars } from "./booking";
@@ -56,8 +55,7 @@ export function buildInvite(args: InviteArgs) {
   // 회차 시작 안내: 인사말은 프로젝트 문구 그대로, 제목·부제·본문은 회차 안내로
   const base0 = round ? roundNotice(args.projectName, round) : null;
   const notice = base0 ? { ...base0, subject: args.roundText?.subject?.trim() || base0.subject, body: args.roundText?.body?.trim() || base0.body } : null;
-  const said = notice && splitGreeting(notice.body, args.name);
-  const c = notice && said ? { ...base, subject: notice.subject, sub: notice.sub, lead: lead(said.hello, said.body) } : base;
+  const c = notice ? { ...base, subject: notice.subject, sub: notice.sub, lead: lead(`${args.name} 대표님, 안녕하세요.`, notice.body) } : base;
   const shown = round ? args.sessions.filter((x) => x.no === round) : args.sessions;
   // 회차 카드: 왼쪽 큰 회차 번호, 오른쪽 제목과 방식·기간
   const sessionRows = shown
@@ -158,7 +156,7 @@ export function buildFilesMail(args: FilesMailArgs) {
   const base = filesMailDefaults(args.projectName, args.files.length > 0);
   const links = (args.scheduleUrl ? button(args.scheduleUrl, "멘토링 일정 보기") : "") + (args.materialsUrl ? button(args.materialsUrl, "나에게 공유된 자료 보기") : "");
   const body = `
-    ${(({ hello, body: text }) => lead(hello, text))(splitGreeting(args.message?.trim() || base.message, args.name))}
+    ${lead(`${args.name} 대표님, 안녕하세요.`, args.message?.trim() || base.message)}
     ${filesBlock(args.files, args.filesUntil)}
     ${links}`;
   return {

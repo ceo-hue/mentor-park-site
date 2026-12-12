@@ -6,13 +6,8 @@ import { previewInvite, sendInvites, type InviteState } from "../invite-actions"
 import { ScheduleFields, ScheduleToggle, sendButtonLabel, scheduleLabel } from "./SendTiming";
 import { ROUND_BODY_MAX, ROUND_SUBJECT_MAX, roundNotice } from "@/lib/mentoring/roundNotice";
 import { DOCUMENT_KINDS, fileSize, kindOf, MAX_INVITE_DOCUMENTS, type MentorDocument } from "@/lib/mentoring/documents";
-import { splitGreeting, withGreeting } from "@/lib/mentoring/greeting";
-
-/** 화면 칸의 회차 안내 문구: 맨 위에 인사가 보인다 */
-const roundShown = (projectName: string, round: number) => {
-  const n = roundNotice(projectName, round);
-  return { ...n, body: withGreeting(n.body) };
-};
+/** 본문 위 고정 인사: 받는 분이 한 명이면 그 이름, 여럿이면 ○○ (보낼 때 각자 이름) */
+export const greetingFor = (names: string[]) => `${names.length === 1 ? names[0] : "○○"} 대표님, 안녕하세요.`;
 
 /** rounds: 신청(확정·확인 대기)한 회차 번호 */
 type Person = { name: string; email: string; rounds: number[] };
@@ -71,12 +66,12 @@ export function InvitePanel({
   // 0: 처음 안내(전체 회차) / 2 이상: 그 회차 시작 안내
   const [round, setRound] = useState(initialRound >= 2 && initialRound <= sessions ? initialRound : 0);
   // 회차 시작 안내 문구: 기본 문구에서 시작해 고쳐 보낼 수 있다 (회차를 바꾸면 그 회차 기본 문구로)
-  const [text, setText] = useState(() => roundShown(projectName, round || 2));
+  const [text, setText] = useState(() => roundNotice(projectName, round || 2));
   const pickRound = (n: number) => {
     setRound(n);
-    if (n) setText(roundShown(projectName, n));
+    if (n) setText(roundNotice(projectName, n));
   };
-  const textDirty = round > 0 && (text.subject !== roundShown(projectName, round).subject || text.body !== roundShown(projectName, round).body);
+  const textDirty = round > 0 && (text.subject !== roundNotice(projectName, round).subject || text.body !== roundNotice(projectName, round).body);
   const roundChoices = Array.from({ length: Math.max(0, sessions - 1) }, (_, i) => i + 2);
   const notBooked = people.flatMap((p, i) => (round && !p.rounds.includes(round) ? [i] : []));
   const openPreview = () => {
@@ -112,8 +107,7 @@ export function InvitePanel({
     const url = new URL(path, window.location.origin).toString();
     const body = [
       "안녕하세요.",
-      // 숨은 참조로 여럿에게 가므로 이름 인사 줄은 빼고 '안녕하세요.'만
-      ...(round ? [splitGreeting(text.body, "").body] : [`${projectName} 일정 신청 안내드립니다.`]),
+      ...(round ? [text.body] : [`${projectName} 일정 신청 안내드립니다.`]),
       "",
       ...(round ? [] : [`- 진행: 팀당 ${sessions}회차, 1회 1시간`]),
       `- 신청 링크: ${url}`,
@@ -185,15 +179,18 @@ export function InvitePanel({
         <div className="mt-3 rounded-xl border border-ink/10 bg-sky-0 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-black">{round}회차 안내 문구 <span className="font-semibold text-mute">· 고쳐서 보낼 수 있습니다</span></p>
-            {textDirty && <button type="button" onClick={() => { setText(roundShown(projectName, round)); setShowPreview(false); }} className="text-xs font-bold text-planet-ink hover:text-ink">기본 문구로</button>}
+            {textDirty && <button type="button" onClick={() => { setText(roundNotice(projectName, round)); setShowPreview(false); }} className="text-xs font-bold text-planet-ink hover:text-ink">기본 문구로</button>}
           </div>
           <label className="mt-2 block text-xs font-bold text-mute">
             메일 제목
             <input value={text.subject} maxLength={ROUND_SUBJECT_MAX} onChange={(e) => { setText((t) => ({ ...t, subject: e.target.value })); setShowPreview(false); }} className="mt-1 w-full rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-sm font-normal text-ink" />
           </label>
           <label className="mt-2 block text-xs font-bold text-mute">
-            본문 <span className="font-semibold">· &#123;이름&#125;은 받는 분 이름으로 바뀝니다</span>
-            <textarea value={text.body} rows={6} maxLength={ROUND_BODY_MAX} onChange={(e) => { setText((t) => ({ ...t, body: e.target.value })); setShowPreview(false); }} className="mt-1 w-full rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-sm font-normal leading-relaxed text-ink" />
+            본문
+            <div className="mt-1 overflow-hidden rounded-lg border border-ink/15 bg-white focus-within:border-planet-ink">
+              <p className="flex items-center justify-between gap-2 border-b border-dashed border-ink/10 bg-sky-0 px-2.5 py-2 text-sm font-normal text-ink/70"><span className="min-w-0 truncate">{greetingFor(picked.map((i) => people[i].name))}</span><span className="shrink-0 text-[10px] font-bold text-mute">🔒 고정 인사</span></p>
+              <textarea value={text.body} rows={6} maxLength={ROUND_BODY_MAX} onChange={(e) => { setText((t) => ({ ...t, body: e.target.value })); setShowPreview(false); }} className="block w-full resize-y border-0 bg-white px-2.5 py-2 text-sm font-normal leading-relaxed text-ink focus:outline-none" />
+            </div>
           </label>
           <p className="mt-1 text-[11px] text-mute">본문 아래에 {round}회차 일정, 신청 링크·QR·비밀번호가 붙습니다.</p>
         </div>
