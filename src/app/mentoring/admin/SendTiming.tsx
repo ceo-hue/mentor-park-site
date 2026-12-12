@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * 메일 보내는 곳마다 붙는 '지금 보내기 / 예약 보내기'.
+ * 메일 보내는 곳마다 붙는 '지금 보내기 / 예약 발송'.
  * 값: ""(지금) 또는 "YYYY-MM-DDTHH:MM"(한국 시간). name을 주면 폼에 hidden으로 함께 간다.
  */
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
@@ -68,7 +68,7 @@ export function ScheduleFields({ value, onChange, disabled = false }: { value: s
 }
 
 /**
- * 보내기 단추 줄 끝에 붙는 '⏰ 예약 보내기'. 누르면 예약이 켜지고(아래에 날짜·시각 줄), 다시 누르면 꺼져 지금 보내기가 된다.
+ * 보내기 단추 줄 끝에 붙는 '⏰ 예약 발송'. 누르면 예약이 켜지고(아래에 날짜·시각 줄), 다시 누르면 꺼져 지금 보내기가 된다.
  * shape: 옆 단추들과 같은 크기·모서리 (색은 여기서 정한다)
  */
 export function ScheduleToggle({ value, onChange, disabled = false, shape }: { value: string; onChange: (v: string) => void; disabled?: boolean; shape: string }) {
@@ -82,7 +82,7 @@ export function ScheduleToggle({ value, onChange, disabled = false, shape }: { v
       onClick={() => onChange(on ? "" : `${plusDays(1)}T09:00`)}
       className={`${shape} border transition-colors disabled:opacity-50 ${on ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/15 bg-white text-ink hover:border-planet-ink hover:text-planet-ink"}`}
     >
-      <span aria-hidden="true">⏰</span>&nbsp;예약 보내기
+      <span aria-hidden="true">⏰</span>&nbsp;예약 발송
     </button>
   );
 }
@@ -104,7 +104,7 @@ export function SendTiming({ value, onChange, name, disabled = false, compact = 
           지금 보내기
         </button>
         <button type="button" className={chip(Boolean(value))} aria-pressed={Boolean(value)} onClick={() => !value && onChange(`${plusDays(1)}T09:00`)}>
-          ⏰ 예약 보내기
+          ⏰ 예약 발송
         </button>
         {value && <span className="text-xs font-semibold text-planet-ink">{scheduleLabel(value)}에 자동으로 보냅니다</span>}
       </div>

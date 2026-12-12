@@ -229,7 +229,7 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
         {view === "mail" && (bulk && onRoster
           ? loading
             ? <p className="text-sm text-mute">공유 자료를 확인하는 중입니다.</p>
-            : <div><h4 className="mb-2 flex items-center gap-1.5 text-base font-black">{person.name}에게 <EnvelopeIcon className="size-5 shrink-0" />메일 보내기</h4><MailComposer files={bulk.files} invite={bulk.invite} emails={[person.email]} own={{ ownFiles, sharedCount }} /></div>
+            : <div><MailComposer files={bulk.files} invite={bulk.invite} emails={[person.email]} own={{ ownFiles, sharedCount }} /></div>
           : <ParticipantMail project={project} person={person} mailReady={mailReady} sharedCount={sharedCount} ownFiles={ownFiles} loadingFiles={loading} />)}
       </div>
     </dialog>
@@ -281,7 +281,6 @@ function ParticipantFilesBox({ projectId, email, files, setFiles, onOpenPrep }: 
           ))}
         </ul>
       )}
-      {files.length > 0 && <p className="mt-2 text-xs text-mute">공유한 자료는 메일 속 링크를 눌러 내려받을 수 있습니다.</p>}
       {error && <p role="alert" className="mt-1 text-xs font-semibold text-[#9a3030]">{error}</p>}
     </section>
   );
@@ -450,10 +449,7 @@ function ParticipantMail({ project, person, mailReady, sharedCount, ownFiles, lo
   }
   return (
     <form onSubmit={submit} className="space-y-3">
-      <div>
-        <h4 className="flex items-center gap-1.5 text-base font-black">{person.name}에게 <EnvelopeIcon className="size-5 shrink-0" />개인 안내 메일</h4>
-        <p className="mt-0.5 wrap-anywhere text-xs text-mute">{person.email}</p>
-      </div>
+      <p className="wrap-anywhere text-xs text-mute">받는 사람 · {person.email}</p>
       <label className="block text-sm font-bold">제목<input name="subject" required maxLength={200} defaultValue={`[온에어플래닛] ${project.name} 멘토링 안내`} className={field} /></label>
       <label className="block text-sm font-bold">안내 내용<textarea name="message" required maxLength={6000} rows={5} defaultValue={`${person.name} 대표님, 안녕하세요.\n${project.name} 멘토링 안내드립니다.\n${project.status === "active" ? "메일 아래 일정 링크에서 멘토링 일정을 확인해 주세요.\n" : ""}감사합니다.`} className={field} /></label>
       {sharedCount > 0 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={withShare} onChange={(e) => setShareChoice(e.target.checked)} className="size-4 accent-planet-ink" /> 공유한 자료 링크 넣기 <span className="text-xs text-mute">({sharedCount}개)</span></label>}
@@ -462,7 +458,7 @@ function ParticipantMail({ project, person, mailReady, sharedCount, ownFiles, lo
       {!mailReady && <p className="text-sm text-mute">서버에 메일 발송 설정이 필요합니다.</p>}
       {result.error && <p role="alert" className="text-sm font-semibold text-[#9a3030]">{result.error}</p>}
       {result.ok && <p role="status" className="text-sm font-semibold text-[#1d6a45]">{result.scheduled ? `${person.name} 대표님께 ${result.scheduled}에 보내도록 예약했습니다.` : `${person.name} 대표님께 메일을 보냈습니다.`}</p>}
-      <div className="flex flex-wrap justify-end gap-2"><button className={primary} type="submit" disabled={!mailReady || loadingFiles || pending || result.ok}>{pending ? "발송 중…" : sendButtonLabel(sendAt, "안내 메일 보내기")}</button>{mailReady && !result.ok && <ScheduleToggle value={sendAt} onChange={setSendAt} disabled={pending} shape="inline-flex min-h-10 items-center justify-center rounded-xl px-3 text-xs font-bold" />}</div>
+      <div className="flex flex-wrap justify-end gap-2"><button className={primary} type="submit" disabled={!mailReady || loadingFiles || pending || result.ok}>{pending ? "발송 중…" : sendButtonLabel(sendAt, "메일 발송")}</button>{mailReady && !result.ok && <ScheduleToggle value={sendAt} onChange={setSendAt} disabled={pending} shape="inline-flex min-h-10 items-center justify-center rounded-xl px-3 text-xs font-bold" />}</div>
       {mailReady && !result.ok && <ScheduleFields value={sendAt} onChange={setSendAt} disabled={pending} />}
     </form>
   );

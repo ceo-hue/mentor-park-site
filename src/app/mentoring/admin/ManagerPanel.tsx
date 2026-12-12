@@ -100,7 +100,7 @@ function ManagerRow({ projectId, manager, mailReady, mentorEmail }: { projectId:
           <p className="text-xs text-mute">요약 수치와 참가자별 회차 상태, 진행 현황 링크{files.length ? `, 고른 자료 ${files.length}개의 내려받기 링크` : ""}가 함께 갑니다.</p>
           {!mailReady && <p className="text-xs font-semibold text-[#9a3030]">이 서버에 메일 발송 설정이 필요합니다.</p>}
           <div className="flex flex-wrap gap-1.5">
-            <button type="button" className={btn} disabled={busy || !mailReady} onClick={() => send(true)}>나에게 테스트</button>
+            <button type="button" className={btn} disabled={busy || !mailReady} onClick={() => send(true)}>나에게 보내기</button>
             <button type="button" className={dark} disabled={busy || !mailReady} onClick={() => send(false)}>{busy ? "보내는 중…" : sendButtonLabel(sendAt, "담당자에게 보내기")}</button>
             {mailReady && <ScheduleToggle value={sendAt} onChange={setSendAt} disabled={busy} shape="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-bold" />}
           </div>

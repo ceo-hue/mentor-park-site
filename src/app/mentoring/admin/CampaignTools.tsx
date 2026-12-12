@@ -154,8 +154,8 @@ export function CampaignTools({ mentor, chosen, active, onClose, onEditRecipient
               {!mailReady && <p className="text-xs font-semibold text-[#9a3030]">이 서버에 메일 발송 설정이 필요합니다.</p>}
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" disabled={busy} onClick={() => run("preview")} className={btn}>미리보기</button>
-                <button type="button" disabled={busy || !mailReady} onClick={() => run("test")} className={btn}>나에게 테스트</button>
-                <button type="button" disabled={busy || !mailReady || !chosen.length} onClick={() => run("send")} className={dark}>{busy ? "처리 중…" : sendButtonLabel(sendAt, `${chosen.length}명에게 보내기`)}</button>
+                <button type="button" disabled={busy || !mailReady} onClick={() => run("test")} className={btn}>나에게 보내기</button>
+                <button type="button" disabled={busy || !mailReady || !chosen.length} onClick={() => run("send")} className={dark}>{busy ? "처리 중…" : sendButtonLabel(sendAt, "메일 발송")}</button>
                 {mailReady && <ScheduleToggle value={sendAt} onChange={setSendAt} disabled={busy} shape="inline-flex min-h-9 items-center rounded-full px-3.5 text-xs font-bold" />}
               </div>
               {mailReady && <ScheduleFields value={sendAt} onChange={setSendAt} disabled={busy} />}

@@ -152,7 +152,7 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
           {previewing ? "불러오는 중…" : "미리보기"}
         </button>
         <button type="button" disabled={!mailReady || pending || !picked.length || !ready} onClick={() => start(() => action(form((d) => d.set("test", "1"))))} className={pill}>
-          나에게 테스트 보내기
+          나에게 보내기
         </button>
         <button
           type="button"
@@ -163,7 +163,7 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
           }}
           className="rounded-full bg-planet-ink px-4 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50"
         >
-          {pending ? (sendAt ? "예약하는 중…" : "보내는 중…") : sendButtonLabel(sendAt, `선택한 ${picked.length}명에게 보내기`)}
+          {pending ? (sendAt ? "예약하는 중…" : "보내는 중…") : sendButtonLabel(sendAt, "메일 발송")}
         </button>
         {mailReady && <ScheduleToggle value={sendAt} onChange={setSendAt} disabled={pending} shape="rounded-full px-4 py-2 text-xs font-bold" />}
       </div>
@@ -192,7 +192,7 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
       )}
       {state.sent && (
         <p role="status" className="mt-2 rounded-xl bg-[#edf8f1] px-3 py-2 text-xs font-semibold text-[#1d6a45]">
-          {state.test ? "테스트 메일을 보냈습니다: " : state.scheduled ? `${state.sent.length}명에게 ${state.scheduled}에 보내도록 예약했습니다: ` : `${state.sent.length}명에게 보냈습니다: `}
+          {state.test ? "나에게 보냈습니다: " : state.scheduled ? `${state.sent.length}명에게 ${state.scheduled}에 보내도록 예약했습니다: ` : `${state.sent.length}명에게 보냈습니다: `}
           {state.sent.join(", ")}
           {state.failed?.length ? ` · 실패: ${state.failed.join(", ")}` : ""}
         </p>
