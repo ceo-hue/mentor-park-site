@@ -189,7 +189,7 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
   }
 
   return (
-    <dialog ref={dialog} onClose={onClose} aria-label={`${person.name} 참가자 상세`} className="m-auto max-h-[calc(100dvh-2rem)] w-[min(46rem,calc(100%-1.5rem))] max-w-none overflow-y-auto rounded-3xl border border-ink/10 bg-white p-0 text-ink shadow-xl backdrop:bg-ink/45">
+    <dialog ref={dialog} onClose={onClose} onCancel={(e) => { if (e.target === e.currentTarget && view === "mail") { e.preventDefault(); setView("info"); } }} aria-label={`${person.name} 참가자 상세`} className="m-auto max-h-[calc(100dvh-2rem)] w-[min(46rem,calc(100%-1.5rem))] max-w-none overflow-y-auto rounded-3xl border border-ink/10 bg-white p-0 text-ink shadow-xl backdrop:bg-ink/45">
       <header className="holo holo-dots flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-4 sm:px-6">
         <div className="min-w-0">
           <p className="text-xs font-bold text-planet-ink">{project.name}</p>
@@ -198,7 +198,8 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-2">
           {view !== "mail" && <button className={primary} type="button" onClick={() => openView("mail")}>✉ 메일 보내기</button>}
-          <button type="button" onClick={() => dialog.current?.close()} className={outline}>닫기</button>
+          {/* 메일 화면에서 닫기(또는 Esc)는 참가자 정보로 돌아간다 */}
+          <button type="button" onClick={() => (view === "mail" ? setView("info") : dialog.current?.close())} className={outline}>닫기</button>
         </div>
       </header>
       <div className="p-4 sm:p-6">
@@ -228,8 +229,8 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
         {view === "mail" && (bulk && onRoster
           ? loading
             ? <p className="text-sm text-mute">공유 자료를 확인하는 중입니다.</p>
-            : <div><h4 className="mb-2 text-base font-black">{person.name}에게 ✉ 메일 보내기</h4><MailComposer files={bulk.files} invite={bulk.invite} emails={[person.email]} own={{ ownFiles, sharedCount }} /><button className={`${outline} mt-3`} type="button" onClick={() => setView("info")}>참가자 정보</button></div>
-          : <ParticipantMail project={project} person={person} mailReady={mailReady} sharedCount={sharedCount} ownFiles={ownFiles} loadingFiles={loading} onBack={() => setView("info")} />)}
+            : <div><h4 className="mb-2 text-base font-black">{person.name}에게 ✉ 메일 보내기</h4><MailComposer files={bulk.files} invite={bulk.invite} emails={[person.email]} own={{ ownFiles, sharedCount }} /></div>
+          : <ParticipantMail project={project} person={person} mailReady={mailReady} sharedCount={sharedCount} ownFiles={ownFiles} loadingFiles={loading} />)}
       </div>
     </dialog>
   );
@@ -424,7 +425,7 @@ function SessionRow({ no, booking, kind }: { no: number; booking?: Participant["
   </li>;
 }
 
-function ParticipantMail({ project, person, mailReady, sharedCount, ownFiles, loadingFiles, onBack }: { project: CardProject; person: Participant; mailReady: boolean; sharedCount: number; ownFiles: ReactNode; loadingFiles: boolean; onBack: () => void }) {
+function ParticipantMail({ project, person, mailReady, sharedCount, ownFiles, loadingFiles }: { project: CardProject; person: Participant; mailReady: boolean; sharedCount: number; ownFiles: ReactNode; loadingFiles: boolean }) {
   // 직접 끄지 않았다면 공유된 자료가 생기는 대로 링크를 넣는다
   const [shareChoice, setShareChoice] = useState<boolean | null>(null);
   const withShare = sharedCount > 0 && (shareChoice ?? true);
@@ -452,7 +453,7 @@ function ParticipantMail({ project, person, mailReady, sharedCount, ownFiles, lo
       {!mailReady && <p className="text-sm text-mute">서버에 메일 발송 설정이 필요합니다.</p>}
       {result.error && <p role="alert" className="text-sm font-semibold text-[#9a3030]">{result.error}</p>}
       {result.ok && <p role="status" className="text-sm font-semibold text-[#1d6a45]">{result.scheduled ? `${person.name} 대표님께 ${result.scheduled}에 보내도록 예약했습니다.` : `${person.name} 대표님께 메일을 보냈습니다.`}</p>}
-      <div className="flex flex-wrap justify-end gap-2"><button className={outline} type="button" onClick={onBack} disabled={pending}>참가자 정보</button><button className={primary} type="submit" disabled={!mailReady || loadingFiles || pending || result.ok}>{pending ? "발송 중…" : sendButtonLabel(sendAt, "안내 메일 보내기")}</button>{mailReady && !result.ok && <ScheduleToggle value={sendAt} onChange={setSendAt} disabled={pending} shape="inline-flex min-h-10 items-center justify-center rounded-xl px-3 text-xs font-bold" />}</div>
+      <div className="flex flex-wrap justify-end gap-2"><button className={primary} type="submit" disabled={!mailReady || loadingFiles || pending || result.ok}>{pending ? "발송 중…" : sendButtonLabel(sendAt, "안내 메일 보내기")}</button>{mailReady && !result.ok && <ScheduleToggle value={sendAt} onChange={setSendAt} disabled={pending} shape="inline-flex min-h-10 items-center justify-center rounded-xl px-3 text-xs font-bold" />}</div>
       {mailReady && !result.ok && <ScheduleFields value={sendAt} onChange={setSendAt} disabled={pending} />}
     </form>
   );
