@@ -4,7 +4,7 @@ import { mentorLoginEnabled, siteAdminMentors } from "@/lib/mentoring/auth";
 import { teamKey, todayKST, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
 import type { CompanyProfile } from "@/lib/mentoring/company";
 import { ifMissing, type AnyStore } from "@/lib/mentoring/store";
-import { companyWroteLast, eventHidden, featuredUntilOf, mentorHidden, settingsOf, EMPTY_SETTINGS, type SiteSettings } from "@/lib/site/overrides";
+import { companyWroteLast, eventHidden, featuredUntilOf, mentorHidden, settingsOf, surveyKey, EMPTY_SETTINGS, type SiteOverride, type SiteSettings } from "@/lib/site/overrides";
 import { kindOfKey, kstDate, lastSeen, pathCount, periodStart, summarize, userDaily, userVisits } from "@/lib/site/traffic";
 import type { SiteVisit } from "@/lib/site/visits";
 import { eventStatus } from "../events/format";
@@ -186,7 +186,7 @@ export function mentorsData(base: SiteBase, profiles: { mentor: string; data: un
   };
 }
 
-export function eventsData(base: SiteBase): EventsData {
+export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []): EventsData {
   const { today, visits, settings } = base;
   const person = (slug: string): EventPerson | null => {
     const m = findMentor(slug);
@@ -219,6 +219,7 @@ export function eventsData(base: SiteBase): EventsData {
           mentors: e.mentors.map(person).filter((x): x is EventPerson => Boolean(x)),
           sessions: e.sessions.length,
           views: pathCount(visits ?? [], `/events/${e.slug}`),
+          survey: surveys.find((s) => s.key === surveyKey(e.slug))?.data?.survey ?? null,
         };
       }),
   };

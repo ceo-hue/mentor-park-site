@@ -1,3 +1,4 @@
+import type { SurveySummary } from "./survey";
 /**
  * 사이트 관리에서 바꾸는 공개 설정 (코드에 적힌 멘토·행사 위에 덮어쓴다).
  * - 멘토: hidden이면 멘토 소개 목록에서 뺀다 (멘토 페이지·예약 링크는 그대로 열린다)
@@ -8,7 +9,11 @@
 import { events, type MentorEvent } from "@/content/events";
 
 export type SiteOverrideKind = "mentor" | "event" | "company";
-export type SiteOverrideData = { hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null };
+export type SiteOverrideData = { hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null; survey?: SurveySummary };
+
+/** 행사 설문 요약은 행사 설정과 같은 표에 key "survey:<행사>"로 둔다 (공개 화면 설정을 읽을 때는 빼고 읽는다) */
+export const SURVEY_KEY = "survey:";
+export const surveyKey = (slug: string) => `${SURVEY_KEY}${slug}`;
 export type SiteOverride = { kind: SiteOverrideKind; key: string; data: SiteOverrideData; updated_at: string };
 
 export type SiteSettings = { mentors: Map<string, SiteOverrideData>; events: Map<string, SiteOverrideData>; companies: Map<string, SiteOverrideData> };

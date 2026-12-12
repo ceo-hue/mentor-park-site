@@ -1,3 +1,4 @@
+import type { SurveySummary } from "@/lib/site/survey";
 /**
  * 사이트 관리(/mentoring/site) 화면에 넘기는 값 (서버 data.ts가 만들고, 탭 화면들이 그린다).
  * 이 파일은 서버 전용 모듈을 불러오지 않는다.
@@ -124,6 +125,8 @@ export type EventRow = {
   sessions: number;
   /** 최근 30일 행사 페이지 방문 */
   views: Count;
+  /** 올린 설문 응답 요약 (없으면 null) */
+  survey: SurveySummary | null;
 };
 export type EventsData = { rows: EventRow[]; today: string; settingsReady: boolean; trafficReady: boolean };
 

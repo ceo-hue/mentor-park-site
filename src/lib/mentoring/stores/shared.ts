@@ -152,6 +152,8 @@ export type Store = {
   listVisits(since: string, max?: number): Promise<SiteVisit[]>;
   /** 사이트 관리: 멘토·행사 공개 설정 (표가 아직 없으면 오류 → ifMissing) */
   listSiteOverrides(): Promise<SiteOverride[]>;
+  /** 사이트 관리: 행사 설문 요약 (key "survey:<행사>") */
+  listSurveys(): Promise<SiteOverride[]>;
   /** null이면 지운다 (코드에 적힌 기본값으로) */
   saveSiteOverride(kind: SiteOverrideKind, key: string, data: SiteOverrideData | null): Promise<void>;
   getProposalByToken(token: string): Promise<Proposal | null>;

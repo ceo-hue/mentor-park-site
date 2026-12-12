@@ -471,7 +471,10 @@ export function fileStore(): Store {
       return (readFile().siteVisits ?? []).filter((v) => v.created_at >= since).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, max);
     },
     async listSiteOverrides() {
-      return readFile().siteOverrides ?? [];
+      return (readFile().siteOverrides ?? []).filter((x) => !x.key.startsWith("survey:"));
+    },
+    async listSurveys() {
+      return (readFile().siteOverrides ?? []).filter((x) => x.kind === "event" && x.key.startsWith("survey:"));
     },
     saveSiteOverride(kind, key, value) {
       return withFileWrite(FILE, async () => {

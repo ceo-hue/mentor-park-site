@@ -5,6 +5,7 @@ import { useId, useState, useTransition, type FormEvent } from "react";
 import { eventDate } from "@/app/mentoring/events/format";
 import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
 import { setEventSettings, type SiteActionResult } from "./actions";
+import { EventSurvey } from "./EventSurvey";
 import { dotDate, num } from "./format";
 import type { EventPerson, EventRow, EventsData } from "./types";
 
@@ -125,6 +126,7 @@ function EventCard({ row, settingsReady, trafficReady }: { row: EventRow; settin
 
         <EventSettings row={row} settingsReady={settingsReady} />
       </div>
+      <EventSurvey slug={row.slug} eventName={row.name} survey={row.survey} settingsReady={settingsReady} />
     </article>
   );
 }

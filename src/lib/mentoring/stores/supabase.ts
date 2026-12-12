@@ -275,7 +275,11 @@ export function supabaseStore(url: string, key: string): Store {
       return out;
     },
     async listSiteOverrides() {
-      return (await req(`/site_overrides?select=kind,key,data,updated_at`)) ?? [];
+      // 설문 요약은 크고 공개 화면에는 필요 없으니 빼고 읽는다
+      return (await req(`/site_overrides?select=kind,key,data,updated_at&key=not.like.${encodeURIComponent("survey:*")}`)) ?? [];
+    },
+    async listSurveys() {
+      return (await req(`/site_overrides?select=kind,key,data,updated_at&kind=eq.event&key=like.${encodeURIComponent("survey:*")}`)) ?? [];
     },
     async saveSiteOverride(kind, key, data) {
       if (data === null) {

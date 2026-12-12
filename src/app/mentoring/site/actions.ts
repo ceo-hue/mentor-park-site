@@ -7,7 +7,8 @@ import { siteAdminAccess } from "@/lib/mentoring/auth";
 import { COMPANY_LIMITS, type CompanyProfile } from "@/lib/mentoring/company";
 import { teamKey } from "@/lib/mentoring/config";
 import { getStore, missingTable } from "@/lib/mentoring/store";
-import { companyWroteLast, isDate, type SiteOverrideData } from "@/lib/site/overrides";
+import { companyWroteLast, isDate, surveyKey, type SiteOverrideData } from "@/lib/site/overrides";
+import { sanitizeSurvey } from "@/lib/site/survey";
 import { siteSettings } from "@/lib/site/settings";
 
 /** 사이트 관리 화면의 저장 동작. 모두 관리자(비밀번호) 또는 사이트 관리자 멘토만 */
@@ -70,6 +71,19 @@ export async function setEventSettings(slug: string, input: { hidden: boolean; f
   if (input.featuredUntil && input.featuredUntil !== e.featuredUntil) data.featured_until = input.featuredUntil;
   const empty = !data.hidden && !data.featured_until;
   return saving(() => r.store.saveSiteOverride("event", e.slug, empty ? null : data), input.hidden ? "행사를 닫았습니다. 행사 페이지와 안내가 보이지 않습니다." : "행사 설정을 저장했습니다.");
+}
+
+/** 행사 설문 요약을 저장하거나(summary) 지운다(null). 브라우저에서 만든 요약을 다시 걸러서 저장한다 */
+export async function saveEventSurvey(slug: string, summary: unknown | null): Promise<SiteActionResult> {
+  const r = await ready();
+  if ("denied" in r) return r.denied;
+  const e = events.find((x) => x.slug === slug);
+  if (!e) return { error: "없는 행사입니다." };
+  if (summary === null) return saving(() => r.store.saveSiteOverride("event", surveyKey(e.slug), null), "설문 요약을 지웠습니다.");
+  const clean = sanitizeSurvey(summary);
+  if (!clean) return { error: "설문 요약이 너무 크거나 모양이 맞지 않습니다. 파일을 다시 확인해 주세요." };
+  if (!clean.questions.length) return { error: "파일에서 질문을 찾지 못했습니다. 첫 줄에 질문 제목이 있는지 확인해 주세요." };
+  return saving(() => r.store.saveSiteOverride("event", surveyKey(e.slug), { survey: clean }), `설문 응답 ${clean.responses}개를 요약해 저장했습니다.`);
 }
 
 const text = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
