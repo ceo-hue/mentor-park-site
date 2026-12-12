@@ -4,10 +4,14 @@ import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { brand, chapters } from "./content";
 import { ScrollTrigger } from "./engine";
+import { managementLogout } from "@/app/mentoring/auth-actions";
+import { useSignedIn } from "@/app/mentoring/useSignedIn";
 
 /** 고정 UI: 상단 로고·메뉴와 진행 막대 */
 export function Chrome() {
   const [active, setActive] = useState(0);
+  // 관리 화면에 로그인한 멘토에게는 '프로젝트 문의' 대신 관리페이지 · 로그아웃 (멘토링 화면 머리 메뉴와 같은 규칙)
+  const signedIn = useSignedIn("/");
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -65,26 +69,35 @@ export function Chrome() {
       <div className="fixed inset-x-0 top-0 z-50 h-[3px] bg-ink/5" aria-hidden="true">
         <div className="h-full origin-left bg-planet" style={{ transform: `scaleX(${progress})` }} />
       </div>
-      <header className={`fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between bg-gradient-to-b px-6 transition-colors duration-300 md:h-20 md:px-14 lg:px-20 ${dark ? "from-[#03050a] to-[#03050a]/0" : "from-sky-0 to-sky-0/40"}`}>
+      <header className={`fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between bg-gradient-to-b px-4 transition-colors sm:px-6 duration-300 md:h-20 md:px-14 lg:px-20 ${dark ? "from-[#03050a] to-[#03050a]/0" : "from-sky-0 to-sky-0/40"}`}>
         <a href="#m-intro" className="shrink-0" aria-label={`${brand.nameKo} 처음으로`}>
-          <BrandLogo className="w-28 md:w-[8.5rem]" />
+          <BrandLogo className="w-24 sm:w-28 md:w-[8.5rem]" />
         </a>
-        <nav className="flex items-center gap-4 text-[13px] font-semibold md:gap-7" aria-label="주 메뉴">
+        <nav className="flex items-center gap-2.5 text-[13px] font-semibold sm:gap-4 md:gap-7" aria-label="주 메뉴">
           {chapters.filter((c) => c.nav).map((c) => (
             <a key={c.id} href={`#${c.id}`} aria-current={chapter.id === c.id ? "location" : undefined} className={`hidden underline-offset-8 transition-colors hover:text-planet-ink lg:inline ${chapter.id === c.id ? (dark ? "text-planet-soft underline" : "text-planet-ink underline") : dark ? "text-white/70" : "text-mute"}`}>
               {c.label}
             </a>
           ))}
-          {/* 멘토링 예약 페이지 (모든 화면 크기에서 보인다) */}
+          {/* 멘토 목록 (모든 화면 크기에서 보인다) */}
           <a
             href="/mentoring/mentors"
-            className={`rounded-full border px-3.5 py-1.5 text-sm font-bold transition-colors ${dark ? "border-white/30 text-white hover:border-white" : "border-planet-ink/30 text-planet-ink hover:border-planet-ink"}`}
+            className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-sm sm:px-3.5 font-bold transition-colors ${dark ? "border-white/30 text-white hover:border-white" : "border-planet-ink/30 text-planet-ink hover:border-planet-ink"}`}
           >
-            멘토링
+            멘토 보기
           </a>
-          <a href="#m-contact" className={`rounded-full px-4 py-2 text-sm font-bold transition-colors ${dark ? "bg-white text-ink hover:bg-planet-soft" : "bg-planet-ink text-white hover:brightness-110"}`}>
-            프로젝트 문의
-          </a>
+          {signedIn ? (
+            <>
+              <a href="/mentoring/admin" className={`whitespace-nowrap transition-colors hover:text-planet-ink ${dark ? "text-white/80" : "text-mute"}`}>관리페이지</a>
+              <form action={managementLogout} className="contents">
+                <button className={`whitespace-nowrap rounded-full px-3.5 py-2 text-sm sm:px-4 font-bold transition-colors ${dark ? "bg-white text-ink hover:bg-planet-soft" : "bg-planet-ink text-white hover:brightness-110"}`}>로그아웃</button>
+              </form>
+            </>
+          ) : (
+            <a href="#m-contact" className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition-colors ${dark ? "bg-white text-ink hover:bg-planet-soft" : "bg-planet-ink text-white hover:brightness-110"}`}>
+              프로젝트 문의
+            </a>
+          )}
         </nav>
       </header>
     </>

@@ -88,7 +88,7 @@ export function ContactScene() {
               <p className="text-xs font-semibold text-ink/70">© {new Date().getFullYear()} {brand.nameEn}</p>
             </div>
             <nav aria-label="하단 메뉴" className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs font-bold text-ink/80 sm:text-sm">
-              <a href="/mentoring/mentors" className="py-2 underline-offset-4 hover:text-planet-ink hover:underline">멘토링</a>
+              <a href="/mentoring/mentors" className="py-2 underline-offset-4 hover:text-planet-ink hover:underline">멘토 보기</a>
               <a href="#m-guides" className="py-2 underline-offset-4 hover:text-planet-ink hover:underline">실무 가이드</a>
               <a href="#m-intro" className="py-2 underline-offset-4 hover:text-planet-ink hover:underline">맨 위로 <span aria-hidden="true">↑</span></a>
             </nav>
