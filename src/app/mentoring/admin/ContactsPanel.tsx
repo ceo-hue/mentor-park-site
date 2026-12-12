@@ -237,16 +237,15 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
       )}
 
       {screen === "contacts" && (<>
-      {/* 위 줄: 검색 · 영업 보드 · 직접 추가 */}
+      {/* 위 줄 (왼쪽): 직접 추가 · 영업 보드. 검색은 목록 머리 오른쪽 끝 */}
       <div className="relative flex flex-wrap items-center gap-1.5">
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·기관·특징·태그 검색" aria-label="고객 검색" className="min-h-10 min-w-0 flex-1 basis-48 rounded-full border border-ink/15 bg-white px-3.5 text-sm outline-none focus:border-planet-ink" />
+        <button type="button" onClick={() => setOpen(open === "new" ? null : "new")} aria-expanded={open === "new"} className="inline-flex min-h-10 items-center rounded-xl bg-planet-ink px-3 text-sm font-bold text-white hover:brightness-110 sm:px-3.5">+&nbsp;<span className="hidden sm:inline">직접&nbsp;</span>추가</button>
         <button type="button" onClick={() => setScreen("deals")} className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl bg-sky-0 px-3 text-sm font-bold text-ink hover:bg-sky-1 sm:px-3.5">
           <span aria-hidden="true" className="hidden sm:inline">📊</span>
           <span className="sm:hidden">영업</span>
           <span className="hidden sm:inline">영업 보드</span>
           <span className="rounded-full bg-white/70 px-1.5 py-0.5 text-[11px] leading-none tabular-nums">{liveDeals}</span>
         </button>
-        <button type="button" onClick={() => setOpen(open === "new" ? null : "new")} aria-expanded={open === "new"} className="inline-flex min-h-10 items-center rounded-xl bg-planet-ink px-3 text-sm font-bold text-white hover:brightness-110 sm:px-3.5">+&nbsp;<span className="hidden sm:inline">직접&nbsp;</span>추가</button>
       </div>
 
       {open === "new" && (
@@ -274,7 +273,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                     #{tag} <span aria-hidden="true">×</span>
                   </button>
                 )}
-                <div className="ml-auto flex items-center gap-1.5">
+                <div className="ml-auto flex w-full items-center justify-end gap-1.5 sm:w-auto">
                   {tags.length > 0 && (
                     <PopMenu active={Boolean(tag)} menuLabel="태그로 좁히기" width="sm:w-72" align="right" label={<span className="text-xs"># 태그</span>}>
                       {(close) => (
@@ -297,6 +296,10 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                     <option value="next">다음 연락순</option>
                   </select>
                   <button type="button" disabled={!shown.length} onClick={() => exportCsv(shown)} title="이 목록을 엑셀용 CSV로 내려받기" className="inline-flex min-h-10 items-center rounded-xl px-2.5 text-xs font-bold text-planet-ink hover:bg-sky-0 disabled:opacity-40">CSV</button>
+                  <span className="relative min-w-0 flex-1 sm:w-60 sm:flex-none">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+                    <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·기관·특징·태그 검색" aria-label="고객 검색" className="min-h-10 w-full min-w-0 rounded-full border border-ink/15 bg-white pl-9 pr-3 text-sm outline-none focus:border-planet-ink" />
+                  </span>
                 </div>
               </div>
               {capped && (
@@ -385,6 +388,14 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
 
 /** 왼쪽 묶음 메뉴: 넓은 화면은 세로(제목으로 나눔), 좁은 화면은 위에 가로로 한 줄 */
 function SegmentMenu({ value, counts, picked, onPick }: { value: Segment; counts: Partial<Record<Segment, number>>; picked: number; onPick: (k: Segment) => void }) {
+  // 접은 제목 (넓은 화면에서만: 휴대폰은 가로 한 줄이라 늘 다 보인다)
+  const [folded, setFolded] = useState<Set<string>>(new Set());
+  const fold = (section: string) => setFolded((f) => {
+    const n = new Set(f);
+    if (n.has(section)) n.delete(section);
+    else n.add(section);
+    return n;
+  });
   const item = (key: Segment, label: string, n: number, warn = false) => {
     const on = value === key;
     return (
@@ -405,8 +416,23 @@ function SegmentMenu({ value, counts, picked, onPick }: { value: Segment; counts
       )}
       {SEGMENTS.map((g) => (
         <div key={g.section} className="contents sm:block">
-          <p className="hidden px-3 pb-1 pt-3 text-[11px] font-black text-mute first:pt-0 sm:block">{g.section}</p>
-          {g.items.map((it) => item(it.key, it.label, counts[it.key] ?? 0, it.key === "due"))}
+          {(() => {
+            const shut = folded.has(g.section);
+            const total = g.items.reduce((n, it) => n + (counts[it.key] ?? 0), 0);
+            return (
+              <>
+                <button type="button" aria-expanded={!shut} onClick={() => fold(g.section)} className="hidden w-full items-center gap-1 rounded-lg px-3 pb-1 pt-3 text-left text-[11px] font-black text-mute hover:text-ink sm:flex">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className={`size-3.5 shrink-0 transition-transform ${shut ? "-rotate-90" : ""}`} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+                  <span className="flex-1">{g.section}</span>
+                  {shut && <span className="tabular-nums font-bold">{total}</span>}
+                </button>
+                {/* 접어도 지금 고른 묶음은 보인다 */}
+                {g.items.map((it) => (
+                  <div key={it.key} className={shut && value !== it.key ? "contents sm:hidden" : "contents"}>{item(it.key, it.label, counts[it.key] ?? 0, it.key === "due")}</div>
+                ))}
+              </>
+            );
+          })()}
         </div>
       ))}
     </nav>
