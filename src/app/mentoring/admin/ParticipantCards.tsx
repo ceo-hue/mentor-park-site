@@ -60,6 +60,10 @@ export function ParticipantCards({ project, participants, today, mailReady, show
   const allChecked = participants.length > 0 && checked.length === participants.length;
   const toggle = (email: string) => setChecked((x) => (x.includes(email) ? x.filter((y) => y !== email) : [...x, email]));
 
+  // 모든 회차를 마친 참가자: 카드 전체가 홀로그램 바탕, 목록 맨 뒤로 (아직 진행 중인 사람이 앞에)
+  const finished = (entry: Participant) => showRounds && project.sessions > 0 && Array.from({ length: project.sessions }, (_, i) => i + 1).every((n) => entry.rounds.some((r) => r.session_no === n && r.session_done));
+  const ordered = (list: Participant[]) => [...list.filter((p) => !finished(p)), ...list.filter(finished)];
+
   // 그룹 회차가 있으면 칸에 그룹 이름을 넣고, 같은 팀(팀 회차가 없으면 첫 시간대 그룹)끼리 묶어 보인다
   const groupRound = (project.plan ?? []).filter(isGroupRound).sort((a, b) => Number(a.group_type === "slot") - Number(b.group_type === "slot") || a.no - b.no)[0];
   const bucketOf = (entry: Participant) => (groupRound ? entry.rounds.find((r) => r.session_no === groupRound.no && r.group)?.group ?? "" : "");
@@ -76,9 +80,10 @@ export function ParticipantCards({ project, participants, today, mailReady, show
       const next = entry.rounds.filter((round) => !round.session_done && round.status === "confirmed" && round.date >= today && round.hour >= 0).sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour)[0];
       const firstOpen = Array.from({ length: project.sessions }, (_, i) => i + 1).find((n) => !rounds.get(n)?.session_done) ?? project.sessions;
       const start = Math.min(firstOpen, Math.max(1, project.sessions - 2));
+      const done = finished(entry);
       return <li key={entry.email} className="relative min-w-0">
         <MailToggle label={`${entry.name}에게 메일 보내기`} checked={checked.includes(entry.email)} onChange={() => toggle(entry.email)} className="absolute right-1.5 top-1.5 z-1" />
-        <button type="button" onClick={() => setSelected(entry.email)} aria-haspopup="dialog" aria-label={`${entry.name} 참가자 상세`} className={`flex h-full min-h-24 w-full min-w-0 flex-col gap-1.5 rounded-xl border bg-white p-2.5 text-left transition-colors hover:border-planet-ink focus-visible:outline-2 focus-visible:outline-planet-ink sm:p-3 ${checked.includes(entry.email) ? "border-planet-ink/50" : "border-ink/10"}`}>
+        <button type="button" onClick={() => setSelected(entry.email)} aria-haspopup="dialog" aria-label={`${entry.name} 참가자 상세`} className={`flex h-full min-h-24 w-full min-w-0 flex-col gap-1.5 rounded-xl border p-2.5 text-left transition-colors hover:border-planet-ink focus-visible:outline-2 focus-visible:outline-planet-ink sm:p-3 ${done ? "holo" : "bg-white"} ${checked.includes(entry.email) ? "border-planet-ink/50" : done ? "border-white" : "border-ink/10"}`}>
           {/* 이름 옆에 회사명, 아래 한 줄에 아이템명. 비어 있으면 '미등록' 대신 자리를 비운다 */}
           {/* 좁은 카드(휴대폰 두 줄)에서는 회사명을 이름 아래로 내려 잘리지 않게 */}
           <span className="mr-9 flex min-w-0 flex-wrap items-baseline gap-x-1.5 @min-[36rem]:flex-nowrap">
@@ -86,7 +91,8 @@ export function ParticipantCards({ project, participants, today, mailReady, show
             {entry.company && <span className="w-full min-w-0 truncate text-[11px] font-semibold text-mute @min-[36rem]:w-auto" title={entry.company}>{entry.company}</span>}
           </span>
           {entry.item && <span className="block w-full min-w-0 truncate text-xs font-semibold leading-snug text-ink/85" title={entry.item}>{entry.item}</span>}
-          {showRounds && <span className="grid w-full grid-cols-3 gap-1">
+          {done && <span className="flex w-full items-center justify-center gap-1 rounded-lg bg-white/70 px-1 py-1.5 text-[11px] font-black text-planet-ink" title={`${project.sessions}회 모두 완료`}>✓ 모두 완료 <span className="font-bold text-planet-ink/70">· {project.sessions}회</span></span>}
+          {showRounds && !done && <span className="grid w-full grid-cols-3 gap-1">
             {Array.from({ length: Math.min(3, project.sessions) }, (_, i) => {
               const number = i + start;
               const round = rounds.get(number);
@@ -127,7 +133,7 @@ export function ParticipantCards({ project, participants, today, mailReady, show
         <div key={bucket.key} className={k ? "mt-4" : ""}>
           {bucket.label && <p className="mb-1.5 flex items-baseline gap-2 text-sm font-black">{bucket.label}<span className="text-xs font-semibold text-mute">{bucket.people.length}명</span></p>}
           <ul className="grid grid-cols-1 gap-2 min-[340px]:grid-cols-2 sm:gap-2.5 @min-[36rem]:grid-cols-3 @min-[49rem]:grid-cols-5">
-            {bucket.people.map(card)}
+            {ordered(bucket.people).map(card)}
             {k === buckets.length - 1 && (
             <li className="min-w-0">
               <button type="button" onClick={() => setAdding(true)} aria-haspopup="dialog" className={`flex w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-planet-ink/35 bg-sky-0/60 p-3 text-center text-planet-ink transition-colors hover:border-planet-ink hover:bg-sky-1 h-full ${showRounds ? "min-h-24" : "min-h-20"}`}>
