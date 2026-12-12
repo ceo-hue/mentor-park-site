@@ -4,7 +4,7 @@ import { useActionState, useEffect, useMemo, useRef, useState, useSyncExternalSt
 import { useOnChange } from "../useOnChange";
 import { CONTACT_KIND_LABEL, CONTACT_KIND_SHORT, CONTACT_SOURCE_LABEL, contactOrg, shortDate, type Contact, type ContactKind, type ContactProject } from "@/lib/mentoring/contacts";
 import { DEAL_STAGES, DEAL_STAGE_LABEL, won, type Deal, type DealStage } from "@/lib/mentoring/deals";
-import { addContactLog, deleteContact, deleteContactLog, saveContact } from "./contact-actions";
+import { addContactLog, deleteContact, deleteContactLog, saveContact, tagContacts } from "./contact-actions";
 import { CampaignTools } from "./CampaignTools";
 import { MailToggle } from "./MailToggle";
 import { CenterDialog } from "./CenterDialog";
@@ -103,6 +103,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
   const [tagSel, setTagSel] = useState<string[]>([]);
   const [tagMode, setTagMode] = useState<TagMode>("any");
   const [tagOpen, setTagOpen] = useState(false);
+  const [bulkTag, setBulkTag] = useState(false);
   const tag = tagSel.length ? `${tagMode}:${tagSel.join(",")}` : null;
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(() => (initialContact ? contacts.find((c) => c.email.toLowerCase() === initialContact.toLowerCase())?.key ?? null : null)); // 상세를 연 고객 key, 또는 "new"
@@ -168,8 +169,8 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
     // 같은 순서 안에서는 목록 순서(정렬 기준)대로 처음 나온 묶음부터
     return [...m.values()].map((x, i) => ({ x, i })).sort((a, b) => order(a.x) - order(b.x) || a.i - b.i).map(({ x }) => x);
   }, [shown, groupBy]);
-  // 큰 묶음(한 번에 그리는 수보다 많은)은 처음에 접어 둔다. 묶음이 하나면 늘 펼친다
-  const isOpen = (sec: Section) => folds[sec.key] ?? (sections?.length === 1 || sec.people.length <= PAGE);
+  // 묶음은 처음에 모두 접어 둔다 (묶음이 하나뿐이면 펼친다)
+  const isOpen = (sec: Section) => folds[sec.key] ?? sections?.length === 1;
 
   function pickSegment(k: Segment) {
     setSegment(k);
@@ -429,6 +430,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                     </button>
                   ))}
                 </PopMenu>
+                <button type="button" onClick={() => setBulkTag(true)} aria-haspopup="dialog" className="inline-flex min-h-10 items-center rounded-xl border border-white/40 px-3 text-xs font-bold hover:bg-white/10"># 태그 붙이기</button>
                 <button type="button" onClick={() => exportCsv(chosen)} className="inline-flex min-h-10 items-center rounded-xl border border-white/40 px-3 text-xs font-bold hover:bg-white/10">CSV</button>
                 <button type="button" onClick={() => setPicked(new Set())} aria-label="고르기 풀기" className="ml-auto inline-flex min-h-10 items-center gap-1 rounded-xl px-2.5 text-xs font-bold text-white/85 hover:bg-white/10">
                   <span className="hidden sm:inline">고르기 풀기</span> <span aria-hidden="true">✕</span>
@@ -451,6 +453,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
         </div>
       </div>
       </>)}
+      {bulkTag && chosen.length > 0 && <BulkTagDialog mentor={mentor} chosen={chosen} contacts={contacts} onClose={() => setBulkTag(false)} />}
       {tagOpen && (
         <TagDialog
           tags={tags}
@@ -560,10 +563,95 @@ function TagDialog({ tags, base, initial, initialMode, onApply, onClose }: { tag
   );
 }
 
+/** 태그 한꺼번에: 고른 고객에게 같은 태그를 붙이거나 뗀다. 쓰던 태그를 누르거나 새 태그를 적는다 */
+function BulkTagDialog({ mentor, chosen, contacts, onClose }: { mentor: string; chosen: Contact[]; contacts: Contact[]; onClose: () => void }) {
+  const [remove, setRemove] = useState(false);
+  const [sel, setSel] = useState<string[]>([]);
+  const [draft, setDraft] = useState("");
+  const [pending, start] = useTransition();
+  const [result, setResult] = useState<{ error?: string; ok?: boolean; changed?: number; full?: number } | null>(null);
+  const done = useRef<HTMLButtonElement>(null);
+  // 붙이기: 쓰던 모든 태그(많이 쓴 순서) · 떼기: 고른 고객에게 있는 태그만
+  const pool = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const c of remove ? chosen : contacts) for (const t of c.tags) n.set(t, (n.get(t) ?? 0) + 1);
+    return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko"));
+  }, [remove, chosen, contacts]);
+  const has = (t: string) => chosen.filter((c) => c.tags.includes(t)).length;
+  const toggle = (t: string) => setSel((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]));
+  function addDraft() {
+    const fresh = draft.split(/[,，#]/).map((t) => t.trim().slice(0, 20)).filter(Boolean);
+    if (fresh.length) setSel((x) => [...new Set([...x, ...fresh])].slice(0, 10));
+    setDraft("");
+  }
+  function apply() {
+    setResult(null);
+    start(async () => {
+      const r = await tagContacts({ mentor, remove, tags: sel, people: chosen.map((c) => ({ email: c.email, kind: c.kind, org: c.org, person: c.person, title: c.title, phone: c.phone, item: c.item })) });
+      setResult(r);
+      if (r.ok && !r.full) setTimeout(() => done.current?.closest("dialog")?.close(), 900);
+    });
+  }
+  const custom = sel.filter((t) => !pool.some(([p]) => p === t));
+  const btn = "inline-flex min-h-10 items-center justify-center rounded-xl px-3.5 text-sm font-bold";
+  return (
+    <CenterDialog
+      label="고른 고객에게 태그 붙이기"
+      title={`# 태그 ${remove ? "떼기" : "붙이기"} · ${chosen.length}명`}
+      hint="고른 고객 모두에게 같은 태그를 한 번에 붙이거나 뗍니다. 이미 있는 태그는 그대로 둡니다."
+      onClose={onClose}
+      footer={
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="status" className={`mr-auto text-xs font-bold ${result?.error ? "text-[#b33d3d]" : "text-planet-ink"}`}>
+            {pending ? "저장하는 중…" : result?.error ? result.error : result?.ok ? `${result.changed}명 ${remove ? "뗐습니다" : "붙였습니다"}${result.full ? ` · ${result.full}명은 태그가 10개를 넘어 앞의 10개만 남겼습니다` : ""}` : sel.length ? `태그 ${sel.length}개를 ${chosen.length}명에게` : "태그를 골라 주세요"}
+          </p>
+          <button ref={done} type="button" onClick={() => done.current?.closest("dialog")?.close()} className={`${btn} text-mute hover:text-ink`}>{result?.ok ? "닫기" : "취소"}</button>
+          <button type="button" disabled={!sel.length || pending} onClick={apply} className={`${btn} ${remove ? "bg-[#b33d3d]" : "bg-planet-ink"} text-white hover:brightness-110 disabled:opacity-40`}>
+            {pending ? "저장 중…" : remove ? `${chosen.length}명에게서 떼기` : `${chosen.length}명에게 붙이기`}
+          </button>
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        <span role="radiogroup" aria-label="붙이기 또는 떼기" className="inline-flex rounded-xl border border-ink/15 bg-white p-0.5 text-xs font-bold">
+          {([[false, "붙이기"], [true, "떼기"]] as const).map(([k, l]) => (
+            <button key={l} type="button" role="radio" aria-checked={remove === k} onClick={() => { setRemove(k); setSel([]); setResult(null); }} className={`min-h-9 rounded-[10px] px-4 ${remove === k ? "bg-planet-ink text-white" : "text-mute hover:text-ink"}`}>{l}</button>
+          ))}
+        </span>
+        {!remove && (
+          <div className="flex gap-2">
+            <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); addDraft(); } }} placeholder="새 태그 적기 (쉼표로 여러 개)" aria-label="새 태그" className="min-h-10 min-w-0 flex-1 rounded-xl border border-ink/15 bg-white px-3 text-sm outline-none focus:border-planet-ink" />
+            <button type="button" disabled={!draft.trim()} onClick={addDraft} className={`${btn} border border-ink/15 bg-white hover:border-planet-ink disabled:opacity-40`}>추가</button>
+          </div>
+        )}
+        <div className="max-h-[min(40dvh,18rem)] overflow-y-auto rounded-2xl border border-ink/10 p-2.5">
+          {pool.length + custom.length === 0 ? (
+            <p className="py-4 text-center text-xs text-mute">{remove ? "고른 고객에게 붙은 태그가 없습니다." : "아직 쓰던 태그가 없습니다. 위 칸에 새 태그를 적어 주세요."}</p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {[...custom.map((t) => [t, 0] as [string, number]), ...pool].map(([t]) => {
+                const on = sel.includes(t);
+                const n = has(t);
+                return (
+                  <button key={t} type="button" aria-pressed={on} onClick={() => toggle(t)} className={`inline-flex min-h-9 items-center gap-1 rounded-full border px-3 text-xs font-bold transition-colors ${on ? (remove ? "border-[#b33d3d] bg-[#b33d3d] text-white" : "border-planet-ink bg-planet-ink text-white") : "border-ink/10 bg-sky-0 text-ink hover:border-planet-ink"}`}>
+                    {on && <span aria-hidden="true">✓</span>}#{t}
+                    <span className="tabular-nums opacity-60" title={`고른 ${chosen.length}명 중 ${n}명에게 있음`}>{n}/{chosen.length}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+        <p className="text-[11px] text-mute">태그 옆 숫자는 고른 {chosen.length}명 중 이미 그 태그가 있는 사람 수입니다.</p>
+      </div>
+    </CenterDialog>
+  );
+}
+
 /** 왼쪽 묶음 메뉴: 넓은 화면은 세로(제목으로 나눔), 좁은 화면은 위에 가로로 한 줄 */
 function SegmentMenu({ value, counts, picked, onPick }: { value: Segment; counts: Partial<Record<Segment, number>>; picked: number; onPick: (k: Segment) => void }) {
-  // 접은 제목 (넓은 화면에서만: 휴대폰은 가로 한 줄이라 늘 다 보인다)
-  const [folded, setFolded] = useState<Set<string>>(new Set());
+  // 접은 제목: 처음에는 모두 접어 두고, 지금 고른 묶음만 보인다 (넓은 화면에서만: 휴대폰은 가로 한 줄이라 늘 다 보인다)
+  const [folded, setFolded] = useState<Set<string>>(() => new Set(SEGMENTS.map((g) => g.section)));
   const fold = (section: string) => setFolded((f) => {
     const n = new Set(f);
     if (n.has(section)) n.delete(section);

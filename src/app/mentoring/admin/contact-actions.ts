@@ -185,3 +185,51 @@ export async function doneFollowUp(_prev: Result, form: FormData): Promise<Resul
   revalidatePath("/mentoring/admin");
   return { ok: true };
 }
+
+/** 태그 한꺼번에: 고른 고객 여러 명에게 같은 태그를 붙이거나 뗀다 (한 사람당 태그는 10개까지) */
+export type TagPerson = { email: string; kind: ContactKind; org: string; person: string; title: string; phone: string; item: string };
+export async function tagContacts(input: { mentor: string; people: TagPerson[]; tags: string[]; remove?: boolean }): Promise<Result & { changed?: number; full?: number }> {
+  const mentor = findMentor(String(input.mentor ?? "").slice(0, 60));
+  if (!mentor || !(await canManageMentor(mentor.slug))) return { error: "권한이 없습니다. 다시 로그인해 주세요." };
+  const store = getStore();
+  if (!store) return { error: "저장소가 연결되지 않았습니다." };
+  const tags = [...new Set((input.tags ?? []).map((t) => String(t).replace(/[,，#]/g, "").trim().slice(0, 20)).filter(Boolean))].slice(0, 10);
+  if (!tags.length) return { error: "붙일 태그를 하나 이상 골라 주세요." };
+  const people = (Array.isArray(input.people) ? input.people : []).slice(0, 200);
+  if (!people.length) return { error: "고른 고객이 없습니다." };
+  let changed = 0;
+  let full = 0;
+  try {
+    const stored = await store.listContacts(mentor.slug);
+    for (const p of people) {
+      const email = String(p.email ?? "").trim().toLowerCase().slice(0, 120);
+      if (!EMAIL.test(email)) continue;
+      const existing = stored.find((c) => c.email.toLowerCase() === email) ?? stored.find((c) => sameContact(c, email)) ?? null;
+      const now = existing?.tags ?? [];
+      let next: string[];
+      if (input.remove) next = now.filter((t) => !tags.includes(t));
+      else {
+        next = [...now];
+        for (const t of tags) if (!next.includes(t)) next.push(t);
+        if (next.length > 10) { full++; next = next.slice(0, 10); }
+      }
+      if (next.length === now.length && next.every((t, i) => t === now[i])) continue;
+      const kind = existing?.kind ?? (KINDS.includes(p.kind) ? p.kind : "company");
+      await store.saveContact({
+        id: existing?.id ?? randomUUID(),
+        mentor: mentor.slug,
+        kind,
+        email: existing?.email ?? email,
+        // 저장된 적 없는 고객(자동으로 모인 사람)은 지금 보이는 이름·연락처를 함께 담아 둔다
+        ...(existing ? {} : { org: String(p.org ?? "").slice(0, 120), person: String(p.person ?? "").slice(0, 60), title: String(p.title ?? "").slice(0, 30), phone: String(p.phone ?? "").slice(0, 30), item: String(p.item ?? "").slice(0, 120) }),
+        tags: next,
+      });
+      changed++;
+    }
+  } catch (error) {
+    console.error(error);
+    return { error: `태그를 저장하지 못했습니다${changed ? ` (${changed}명까지는 저장됨)` : ""}. 잠시 뒤 다시 해 주세요.` };
+  }
+  revalidatePath("/mentoring/admin");
+  return { ok: true, changed, full };
+}
