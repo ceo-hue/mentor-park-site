@@ -150,6 +150,11 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
   // 검색까지 거른 목록 (태그는 아직): 태그 창의 '맞는 고객' 미리보기도 여기서 센다
   const searched = useMemo(() => {
     const q = query.trim().toLowerCase();
+    // '#IR'처럼 #로 시작하면 태그에서만 찾는다
+    if (q.startsWith("#")) {
+      const t = q.slice(1).trim();
+      return inSegment.filter((c) => !t || c.tags.some((x) => x.toLowerCase().includes(t)));
+    }
     return inSegment.filter((c) => !q || [c.org, c.person, c.title, c.email, c.item, c.phone, c.met, c.traits, c.relation, c.address, c.expertise, c.nextText, ...c.tags, ...c.projects.map((p) => p.name), ...c.deals.map((d) => d.title)].some((v) => v.toLowerCase().includes(q)));
   }, [inSegment, query]);
   const shown = useMemo(() => {
@@ -336,13 +341,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                     ))}
                   </span>
                 )}
-                <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-1.5 sm:w-auto sm:flex-nowrap">
-                  {(
-                    <button type="button" onClick={() => setTagOpen(true)} aria-haspopup="dialog" className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-bold ${tagSel.length ? "border-planet-ink/30 bg-sky-0 text-planet-ink" : "border-ink/15 bg-white hover:border-planet-ink"}`}>
-                      # 태그
-                      {tagSel.length > 0 && <span className="rounded-full bg-planet-ink px-1.5 text-[10px] leading-4 text-white tabular-nums">{tagSel.length}</span>}
-                    </button>
-                  )}
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
                   <label className="sr-only" htmlFor="contact-sort">정렬</label>
                   <select id="contact-sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="min-h-10 rounded-xl border border-ink/15 bg-white px-2 text-xs font-bold outline-none focus:border-planet-ink">
                     <option value="recent">최근 활동순</option>
@@ -359,10 +358,17 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
                     CSV
                   </button>
-                  <span className="relative min-w-0 basis-full sm:w-60 sm:basis-auto">
+                </div>
+                {/* 검색: 글자로 찾거나 # 태그로 좁히기 (한 칸에 함께) */}
+                <div className="flex w-full min-w-0 items-center rounded-full border border-ink/15 bg-white focus-within:border-planet-ink">
+                  <span className="relative min-w-0 flex-1">
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
-                    <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·기관·특징·태그 검색" aria-label="고객 검색" className="min-h-10 w-full min-w-0 rounded-full border border-ink/15 bg-white pl-9 pr-3 text-sm outline-none focus:border-planet-ink" />
+                    <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름·기관·특징 검색 · #태그" aria-label="고객 검색 (#로 시작하면 태그에서 찾기)" className="min-h-10 w-full min-w-0 rounded-full bg-transparent pl-9 pr-2 text-sm outline-none" />
                   </span>
+                  <button type="button" onClick={() => setTagOpen(true)} aria-haspopup="dialog" title="태그로 좁히기" className={`m-1 inline-flex min-h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-bold ${tagSel.length ? "bg-planet-ink text-white" : "bg-sky-0 text-planet-ink hover:bg-sky-1"}`}>
+                    # 태그로 찾기
+                    {tagSel.length > 0 && <span className="rounded-full bg-white px-1.5 text-[10px] leading-4 text-planet-ink tabular-nums">{tagSel.length}</span>}
+                  </button>
                 </div>
               </div>
               {capped && (
@@ -612,7 +618,7 @@ function BulkTagDialog({ mentor, chosen, contacts, onClose }: { mentor: string; 
     <CenterDialog
       label="고른 고객에게 태그 붙이기"
       title={`# 태그 ${remove ? "떼기" : "붙이기"} · ${chosen.length}명`}
-      hint="고른 고객 모두에게 같은 태그를 한 번에 붙이거나 뗍니다. 이미 있는 태그는 그대로 둡니다."
+      hint="검색용 태그를 고른 고객 모두에게 한 번에 붙이거나 뗍니다. 붙인 태그는 목록 위 검색창의 '# 태그로 찾기'나 '#태그'로 찾을 수 있습니다."
       onClose={onClose}
       footer={
         <div className="flex flex-wrap items-center gap-2">
