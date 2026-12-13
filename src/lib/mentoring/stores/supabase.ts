@@ -294,6 +294,16 @@ export function supabaseStore(url: string, key: string): Store {
       }
       return out;
     },
+    async listMentorPasswords() {
+      return (await req(`/mentor_passwords?select=mentor,hash,updated_at`)) ?? [];
+    },
+    async saveMentorPassword(mentor, hash) {
+      if (hash === null) {
+        await req(`/mentor_passwords?mentor=eq.${encodeURIComponent(mentor)}`, { method: "DELETE" });
+        return;
+      }
+      await req(`/mentor_passwords?on_conflict=mentor`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ mentor, hash, updated_at: new Date().toISOString() }) });
+    },
     async saveSiteOverride(kind, key, data) {
       if (data === null) {
         await req(`/site_overrides?kind=eq.${encodeURIComponent(kind)}&key=eq.${encodeURIComponent(key)}`, { method: "DELETE" });

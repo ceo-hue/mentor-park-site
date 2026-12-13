@@ -16,10 +16,11 @@ import { SlotTakenError, SlotChangedError, GroupSignupError, type Avail, type St
 import type { SiteVisit } from "../../site/visits";
 import type { SiteOverride } from "../../site/overrides";
 import type { SurveyResponse } from "../../site/survey-form";
+import type { StoredMentorPassword } from "../mentor-passwords";
 
 /** 개발용 임시 저장소: .data/mentoring.json */
 
-type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; personalEvents?: PersonalEvent[]; pushSubscriptions?: PushSubscriptionRow[]; calendarKeys?: Record<string, string>; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }>; companies?: Record<string, CompanyProfile> ; siteVisits?: SiteVisit[]; siteOverrides?: SiteOverride[]; surveyResponses?: (SurveyResponse & { visitor: string; created_at: string })[] };
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; personalEvents?: PersonalEvent[]; pushSubscriptions?: PushSubscriptionRow[]; calendarKeys?: Record<string, string>; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }>; companies?: Record<string, CompanyProfile> ; siteVisits?: SiteVisit[]; siteOverrides?: SiteOverride[]; surveyResponses?: (SurveyResponse & { visitor: string; created_at: string })[]; mentorPasswords?: StoredMentorPassword[] };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
@@ -489,6 +490,17 @@ export function fileStore(): Store {
     },
     async listSurveyResponses() {
       return (readFile().surveyResponses ?? []).map(({ event, answers, updated_at }) => ({ event, answers, updated_at })).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    },
+    async listMentorPasswords() {
+      return readFile().mentorPasswords ?? [];
+    },
+    saveMentorPassword(mentor, hash) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const rest = (data.mentorPasswords ?? []).filter((x) => x.mentor !== mentor);
+        data.mentorPasswords = hash === null ? rest : [...rest, { mentor, hash, updated_at: new Date().toISOString() }];
+        await writeFile(data);
+      });
     },
     saveSiteOverride(kind, key, value) {
       return withFileWrite(FILE, async () => {

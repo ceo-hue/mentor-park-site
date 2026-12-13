@@ -13,6 +13,7 @@ import type { CompanyProfile } from "../company";
 import type { SiteVisit } from "../../site/visits";
 import type { SiteOverride, SiteOverrideKind, SiteOverrideData } from "../../site/overrides";
 import type { FormAnswers, SurveyResponse } from "../../site/survey-form";
+import type { StoredMentorPassword } from "../mentor-passwords";
 
 /** 저장된 멘토 프로필: data 가 null 이면 코드 기본값, photo_at 이 있으면 올린 사진이 있다 */
 export type StoredProfile = { mentor: string; data: ProfileData | null; photo_at: string | null; updated_at: string };
@@ -159,6 +160,10 @@ export type Store = {
   saveSurveyResponse(event: string, visitor: string, answers: FormAnswers): Promise<void>;
   /** 사이트 설문 답 (누가 보냈는지는 돌려주지 않는다) */
   listSurveyResponses(): Promise<SurveyResponse[]>;
+  /** 사이트 관리에서 정한 멘토 로그인 비밀번호 (바꾼 값만, 원래 글자는 없다) (표가 아직 없으면 오류 → ifMissing) */
+  listMentorPasswords(): Promise<StoredMentorPassword[]>;
+  /** null이면 지운다 (Vercel 설정으로 돌아간다) */
+  saveMentorPassword(mentor: string, hash: string | null): Promise<void>;
   /** null이면 지운다 (코드에 적힌 기본값으로) */
   saveSiteOverride(kind: SiteOverrideKind, key: string, data: SiteOverrideData | null): Promise<void>;
   getProposalByToken(token: string): Promise<Proposal | null>;

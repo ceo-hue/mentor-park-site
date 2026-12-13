@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
 import { setMentorHidden } from "./actions";
+import { MentorPassword } from "./MentorPassword";
 import { ago, num, shortTime } from "./format";
 import type { MentorRow, MentorsData } from "./types";
 
@@ -210,6 +211,8 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
           </p>
         )}
       </div>
+
+      <MentorPassword row={row} />
 
       {/* 바로 가기 */}
       <div className="mt-auto flex flex-wrap gap-2 pt-4">

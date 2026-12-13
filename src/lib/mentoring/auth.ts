@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { findMentor, type Mentor } from "@/content/mentors";
+import { mentorPasswordMatches, storedMentorPasswords } from "./mentor-passwords";
 import { mentorsReady } from "./store";
 
 /**
@@ -60,35 +61,65 @@ export async function isAdmin() {
   return timingSafeEqual(Buffer.from(signature), Buffer.from(sign(issued)));
 }
 
-function mentorPassword(slug: string) {
-  const suffix = slug.replace(/-/g, "_").toUpperCase();
-  return process.env[`MENTOR_LOGIN_PASSWORD_${suffix}`];
+/** Vercel 설정의 멘토 비밀번호 이름 (예: park-yonggeun → MENTOR_LOGIN_PASSWORD_PARK_YONGGEUN) */
+export const mentorPasswordEnvName = (slug: string) => `MENTOR_LOGIN_PASSWORD_${slug.replace(/-/g, "_").toUpperCase()}`;
+function envMentorPassword(slug: string) {
+  return process.env[mentorPasswordEnvName(slug)];
+}
+
+/** 이 멘토의 로그인 비밀번호가 어디에 있는지: 사이트 관리에서 정한 것이 먼저, 없으면 Vercel 설정 */
+type MentorCredential = { source: "site"; hash: string; updatedAt: string } | { source: "env"; password: string };
+async function mentorCredential(slug: string): Promise<MentorCredential | null> {
+  const stored = (await storedMentorPasswords()).get(slug);
+  if (stored) return { source: "site", hash: stored.hash, updatedAt: stored.updated_at };
+  const env = envMentorPassword(slug);
+  return env ? { source: "env", password: env } : null;
+}
+
+export type MentorPasswordSource = { source: "site" | "env" | null; updatedAt: string | null; ready: boolean };
+/** 사이트 관리 화면용: 비밀번호가 어디에 있는지 (값은 돌려주지 않는다) */
+export async function mentorPasswordSources(slugs: readonly string[]) {
+  const enabled = Boolean(mentorSessionKey());
+  const out = new Map<string, MentorPasswordSource>();
+  for (const slug of slugs) {
+    const c = await mentorCredential(slug);
+    out.set(slug, { source: c?.source ?? null, updatedAt: c?.source === "site" ? c.updatedAt : null, ready: enabled && Boolean(c) });
+  }
+  return out;
 }
 
 function mentorSessionKey() {
-  return process.env.MENTOR_LOGIN_SECRET || process.env.ADMIN_SECRET;
+  // 개발 중에만: 설정이 없어도 멘토 로그인을 시험할 수 있게 (운영에서는 설정이 없으면 멘토 로그인을 막는다)
+  return process.env.MENTOR_LOGIN_SECRET || process.env.ADMIN_SECRET || (process.env.NODE_ENV !== "production" ? "dev-mentor-session" : undefined);
 }
 
-export function mentorLoginEnabled(slug: string) {
-  return Boolean(mentorSessionKey() && mentorPassword(slug));
+/** 로그인 쿠키를 서명할 열쇠가 있는지 (없으면 멘토 로그인 자체를 쓸 수 없다) */
+export const mentorLoginConfigured = () => Boolean(mentorSessionKey());
+
+export async function mentorLoginEnabled(slug: string) {
+  return Boolean(mentorSessionKey() && (await mentorCredential(slug)));
 }
 
-export function checkMentorPassword(slug: string, input: string) {
-  return passwordMatches(input, mentorPassword(slug));
+export async function checkMentorPassword(slug: string, input: string) {
+  const c = await mentorCredential(slug);
+  if (!c) return false;
+  return c.source === "site" ? mentorPasswordMatches(input, c.hash) : passwordMatches(input, c.password);
 }
 
-function signMentorSession(slug: string, expires: string) {
+/** 로그인 쿠키 서명: 비밀번호가 바뀌면(사이트 관리 · Vercel 어느 쪽이든) 예전 쿠키는 더 쓰지 못한다 */
+async function signMentorSession(slug: string, expires: string) {
   const key = mentorSessionKey();
-  const configuredPassword = mentorPassword(slug);
-  if (!key || !configuredPassword) return null;
+  const c = await mentorCredential(slug);
+  if (!key || !c) return null;
+  const marker = c.source === "site" ? `site:${c.hash}` : c.password;
   return createHmac("sha256", key)
-    .update(JSON.stringify(["mentor-password-login", slug, configuredPassword, expires]))
+    .update(JSON.stringify(["mentor-password-login", slug, marker, expires]))
     .digest("base64url");
 }
 
 export async function setMentorSession(mentor: Mentor) {
   const expires = String(Math.floor(Date.now() / 1000) + MENTOR_SESSION_SECONDS);
-  const signature = signMentorSession(mentor.slug, expires);
+  const signature = await signMentorSession(mentor.slug, expires);
   if (!signature) throw new Error("Mentor password sign-in is missing its configuration");
   (await cookies()).set(MENTOR_COOKIE, `${mentor.slug}.${expires}.${signature}`, {
     httpOnly: true,
@@ -111,7 +142,7 @@ async function signedInMentor() {
   const [, slug, expires, signature] = match;
   const mentor = findMentor(slug);
   if (!mentor || Number(expires) <= Math.floor(Date.now() / 1000)) return null;
-  const expected = signMentorSession(slug, expires);
+  const expected = await signMentorSession(slug, expires);
   return expected && timingSafeEqual(Buffer.from(signature), Buffer.from(expected)) ? mentor : null;
 }
 

@@ -1,6 +1,6 @@
 import { events, eventName } from "@/content/events";
 import { findMentor, mentors } from "@/content/mentors";
-import { mentorLoginEnabled, siteAdminMentors } from "@/lib/mentoring/auth";
+import { mentorPasswordEnvName, mentorPasswordSources, siteAdminMentors, type MentorPasswordSource } from "@/lib/mentoring/auth";
 import { teamKey, todayKST, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
 import type { CompanyProfile } from "@/lib/mentoring/company";
 import { ifMissing, type AnyStore } from "@/lib/mentoring/store";
@@ -29,6 +29,8 @@ export type SiteBase = {
   bookings: Booking[];
   companies: CompanyProfile[];
   groupSignups: GroupSignup[];
+  /** 멘토마다 로그인 비밀번호가 어디에 있는지 (값은 없다) */
+  passwords: Map<string, MentorPasswordSource>;
 };
 
 /** 30일 전 한국 자정 (ISO) */
@@ -36,7 +38,7 @@ const sinceIso = (today: string, days: number) => new Date(`${periodStart(today,
 
 export async function loadBase(store: AnyStore, opts: { groups: boolean }): Promise<SiteBase> {
   const today = todayKST();
-  const [visits, overrides, projects, bookings, companies, groupSignups] = await Promise.all([
+  const [visits, overrides, projects, bookings, companies, groupSignups, passwords] = await Promise.all([
     store.listVisits(sinceIso(today, 30), VISIT_CAP).catch(ifMissing(null)),
     store.listSiteOverrides().catch(ifMissing(null)),
     store.listProjects(),
@@ -44,8 +46,9 @@ export async function loadBase(store: AnyStore, opts: { groups: boolean }): Prom
     store.listCompanies().catch(ifMissing([] as CompanyProfile[])),
     // 그룹 신청은 멘토마다 읽어야 한다 (기업 탭에서만)
     opts.groups ? Promise.all(mentors.map((m) => store.listGroupSignups(m.slug).catch(ifMissing([] as GroupSignup[])))).then((x) => x.flat()) : Promise.resolve([] as GroupSignup[]),
+    mentorPasswordSources(mentors.map((m) => m.slug)),
   ]);
-  return { today, visits, settings: overrides ? settingsOf(overrides) : EMPTY_SETTINGS, settingsReady: overrides !== null, projects, bookings, companies, groupSignups };
+  return { today, visits, settings: overrides ? settingsOf(overrides) : EMPTY_SETTINGS, settingsReady: overrides !== null, projects, bookings, companies, groupSignups, passwords };
 }
 
 /** 방문 기록의 사람 key → 화면에 보일 이름 */
@@ -85,7 +88,7 @@ export function overviewData(base: SiteBase): OverviewData {
       total: mentors.length,
       shown: mentors.filter((m) => !mentorHidden(m.slug, settings)).length,
       hidden: mentors.filter((m) => mentorHidden(m.slug, settings)).length,
-      loginReady: mentors.filter((m) => mentorLoginEnabled(m.slug)).length,
+      loginReady: mentors.filter((m) => base.passwords.get(m.slug)?.ready).length,
     },
     projects: {
       active: projects.filter((p) => p.status === "active").length,
@@ -170,7 +173,8 @@ export function mentorsData(base: SiteBase, profiles: { mentor: string; data: un
         photo: m.photo,
         hidden: mentorHidden(m.slug, settings),
         siteAdmin: admins.includes(m.slug),
-        loginReady: mentorLoginEnabled(m.slug),
+        loginReady: Boolean(base.passwords.get(m.slug)?.ready),
+        password: { source: base.passwords.get(m.slug)?.source ?? null, updatedAt: base.passwords.get(m.slug)?.updatedAt ?? null, envName: mentorPasswordEnvName(m.slug) },
         profileEdited: Boolean(profiles?.some((x) => x.mentor === m.slug && x.data)),
         projects: { active: projs.filter((p) => p.status === "active").length, total: projs.length },
         bookings: {

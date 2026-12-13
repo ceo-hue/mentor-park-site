@@ -14,11 +14,11 @@ export async function mentorLogin(_previous: FormState, form: FormData): Promise
   const password = form.get("password");
   if (typeof password !== "string" || password.length === 0 || password.length > 128) return { error: "비밀번호를 확인해 주세요." };
 
-  if (!mentorLoginEnabled(mentor.slug)) return { error: "이 멘토의 로그인 비밀번호가 아직 설정되지 않았습니다." };
+  if (!(await mentorLoginEnabled(mentor.slug))) return { error: "이 멘토의 로그인 비밀번호가 아직 설정되지 않았습니다." };
   const store = getStore();
   if (!store) return { error: "멘토 로그인을 준비 중입니다. 잠시 후 다시 시도해 주세요." };
 
-  const valid = checkMentorPassword(mentor.slug, password);
+  const valid = await checkMentorPassword(mentor.slug, password);
   try {
     if (!(await store.allowMentorLoginAttempt(mentor.slug, valid))) {
       return { error: "로그인 시도 횟수를 초과했습니다. 15분 후 다시 시도해 주세요." };

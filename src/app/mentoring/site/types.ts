@@ -90,6 +90,8 @@ export type MentorRow = {
   siteAdmin: boolean;
   /** 개별 로그인 비밀번호가 설정되어 있는지 */
   loginReady: boolean;
+  /** 비밀번호가 어디에 있는지: 사이트 관리에서 정함(site) · Vercel 설정(env) · 없음 (값은 없다) */
+  password: { source: "site" | "env" | null; updatedAt: string | null; envName: string };
   /** 관리 화면에서 프로필을 고쳐 저장했는지 */
   profileEdited: boolean;
   projects: { active: number; total: number };
