@@ -15,7 +15,7 @@ import type { CompanyProfile } from "../company";
 import { SlotTakenError, SlotChangedError, GroupSignupError, type Avail, type Store, type PushSubscriptionRow, SEED_MENTOR, newToken, active, newProjectId } from "./shared";
 import type { SiteVisit } from "../../site/visits";
 import type { SiteOverride } from "../../site/overrides";
-import type { SurveyResponse } from "../../site/survey-form";
+import { isPaperId, PAPER_BY, type SurveyResponse } from "../../site/survey-form";
 import type { StoredMentorPassword } from "../mentor-passwords";
 
 /** 개발용 임시 저장소: .data/mentoring.json */
@@ -489,7 +489,17 @@ export function fileStore(): Store {
       });
     },
     async listSurveyResponses() {
-      return (readFile().surveyResponses ?? []).map(({ event, answers, updated_at }) => ({ event, answers, updated_at })).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+      return (readFile().surveyResponses ?? [])
+        .map(({ event, visitor, answers, updated_at }) => (isPaperId(visitor) ? { event, answers, updated_at, paper: { id: visitor, by: String(answers?.[PAPER_BY] ?? "") } } : { event, answers, updated_at }))
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    },
+    deletePaperSurveyResponse(event, id) {
+      if (!isPaperId(id)) return Promise.reject(new Error("not a paper response"));
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        data.surveyResponses = (data.surveyResponses ?? []).filter((r) => !(r.event === event && r.visitor === id));
+        await writeFile(data);
+      });
     },
     async listMentorPasswords() {
       return readFile().mentorPasswords ?? [];

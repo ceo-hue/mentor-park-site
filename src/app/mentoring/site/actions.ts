@@ -7,6 +7,7 @@ import { siteAdminAccess } from "@/lib/mentoring/auth";
 import { COMPANY_LIMITS, type CompanyProfile } from "@/lib/mentoring/company";
 import { teamKey } from "@/lib/mentoring/config";
 import { getStore, missingTable } from "@/lib/mentoring/store";
+import { surveyRecord } from "@/lib/site/event-records";
 import { companyWroteLast, defaultSurveyMode, isDate, surveyKey, type SiteOverrideData, type SurveyMode } from "@/lib/site/overrides";
 import { sanitizeSurvey } from "@/lib/site/survey";
 import { siteSettings } from "@/lib/site/settings";
@@ -81,11 +82,20 @@ export async function saveEventSurvey(slug: string, summary: unknown | null): Pr
   if ("denied" in r) return r.denied;
   const e = events.find((x) => x.slug === slug);
   if (!e) return { error: "없는 행사입니다." };
-  if (summary === null) return saving(() => r.store.saveSiteOverride("event", surveyKey(e.slug), null), "설문 요약을 지웠습니다.");
+  // 같은 기록에 있는 실제 참석 인원은 그대로 둔다
+  const keep = async () => {
+    const { attendance } = await surveyRecord(r.store, e.slug);
+    return attendance ? { attendance } : {};
+  };
+  if (summary === null)
+    return saving(async () => {
+      const rest = await keep();
+      await r.store.saveSiteOverride("event", surveyKey(e.slug), rest.attendance ? rest : null);
+    }, "설문 요약을 지웠습니다.");
   const clean = sanitizeSurvey(summary);
   if (!clean) return { error: "설문 요약이 너무 크거나 모양이 맞지 않습니다. 파일을 다시 확인해 주세요." };
   if (!clean.questions.length) return { error: "파일에서 질문을 찾지 못했습니다. 첫 줄에 질문 제목이 있는지 확인해 주세요." };
-  return saving(() => r.store.saveSiteOverride("event", surveyKey(e.slug), { survey: clean }), `설문 응답 ${clean.responses}개를 요약해 저장했습니다.`);
+  return saving(async () => r.store.saveSiteOverride("event", surveyKey(e.slug), { ...(await keep()), survey: clean }), `설문 응답 ${clean.responses}개를 요약해 저장했습니다.`);
 }
 
 const text = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);

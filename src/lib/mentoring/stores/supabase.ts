@@ -1,6 +1,7 @@
 import type { Booking } from "../config";
 import { DEFAULT_MAIL_SETTINGS, QUEUE_ROW_COLUMNS } from "../mailQueue";
 import { SlotTakenError, SlotChangedError, GroupSignupError, groupProblem, type Store, newToken, withDetails, newProjectId } from "./shared";
+import { isPaperId, PAPER_BY, type FormAnswers } from "../../site/survey-form";
 
 /** 운영 저장소: Supabase(PostgREST) */
 
@@ -288,11 +289,16 @@ export function supabaseStore(url: string, key: string): Store {
     async listSurveyResponses() {
       const out = [];
       for (let offset = 0; offset < 10000; offset += 1000) {
-        const rows = await req(`/event_survey_responses?select=event,answers,updated_at&order=updated_at.desc,visitor.asc&limit=1000&offset=${offset}`);
-        out.push(...(rows ?? []));
+        const rows: { event: string; visitor: string; answers: FormAnswers; updated_at: string }[] | null = await req(`/event_survey_responses?select=event,visitor,answers,updated_at&order=updated_at.desc,visitor.asc&limit=1000&offset=${offset}`);
+        // 브라우저 번호는 돌려주지 않는다. 종이 설문만 번호(지우기용)와 적은 사람을 붙인다
+        out.push(...(rows ?? []).map(({ event, visitor, answers, updated_at }) => (isPaperId(visitor) ? { event, answers, updated_at, paper: { id: visitor, by: String(answers?.[PAPER_BY] ?? "") } } : { event, answers, updated_at })));
         if (!rows || rows.length < 1000) break;
       }
       return out;
+    },
+    async deletePaperSurveyResponse(event, id) {
+      if (!isPaperId(id)) throw new Error("not a paper response");
+      await req(`/event_survey_responses?event=eq.${encodeURIComponent(event)}&visitor=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
     },
     async listMentorPasswords() {
       return (await req(`/mentor_passwords?select=mentor,hash,updated_at`)) ?? [];

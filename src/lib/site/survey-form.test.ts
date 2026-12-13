@@ -54,3 +54,15 @@ describe("사이트 설문", () => {
     expect(surveyModeOf(noLink, s)).toBe("site");
   });
 });
+
+describe("종이 설문 번호", () => {
+  it("관리자가 넣은 번호만 종이로 보고, 브라우저 번호와는 섞이지 않는다", async () => {
+    const { isPaperId } = await import("./survey-form");
+    const { validVisitor } = await import("./rate-limit");
+    expect(isPaperId("paper:AbCdEfGhIjKlMnOp")).toBe(true);
+    expect(isPaperId("paper-AbCdEfGhIjKlMnOp")).toBe(false);
+    expect(isPaperId("paper:")).toBe(false);
+    // 브라우저 번호(쿠키)로는 ':'를 쓸 수 없다
+    expect(validVisitor("paper:AbCdEfGhIjKlMnOp")).toBeNull();
+  });
+});

@@ -193,6 +193,8 @@ export function mentorsData(base: SiteBase, profiles: { mentor: string; data: un
 
 export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = [], responses: readonly SurveyResponse[] | null = null): EventsData {
   const { today, visits, settings } = base;
+  // 기록에 남은 사람: 관리자 비밀번호로 들어온 사람 또는 사이트 관리자 멘토
+  const whoName = (by: string) => (by === "admin" ? "관리자" : (findMentor(by)?.name ?? "알 수 없음"));
   const person = (slug: string): EventPerson | null => {
     const m = findMentor(slug);
     return m ? { slug, name: m.name, photo: m.photo } : null;
@@ -230,6 +232,14 @@ export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []
           surveyLink: e.wrapUp?.survey && e.wrapUp.surveyQr ? e.wrapUp.survey : null,
           surveyPath: siteSurveyPath(e.slug),
           live: responses ? summarizeResponses(surveyQuestions(e), responses.filter((r) => r.event === e.slug)) : null,
+          attendance: (() => {
+            const a = surveys.find((s) => s.key === surveyKey(e.slug))?.data?.attendance;
+            if (!a) return null;
+            const entry = (x: { count: number | null; by: string; at: string }) => ({ count: x.count, by: whoName(x.by), at: x.at });
+            return { ...entry(a), history: (a.history ?? []).map(entry) };
+          })(),
+          paper: responses ? responses.filter((r) => r.event === e.slug && r.paper).map((r) => ({ id: r.paper!.id, by: whoName(r.paper!.by), at: r.updated_at })) : null,
+          questions: surveyQuestions(e),
         };
       }),
   };

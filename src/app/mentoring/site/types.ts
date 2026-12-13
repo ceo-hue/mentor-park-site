@@ -1,5 +1,6 @@
 import type { SurveyMode } from "@/lib/site/overrides";
 import type { SurveySummary } from "@/lib/site/survey";
+import type { FormQuestion } from "@/lib/site/survey-form";
 /**
  * 사이트 관리(/mentoring/site) 화면에 넘기는 값 (서버 data.ts가 만들고, 탭 화면들이 그린다).
  * 이 파일은 서버 전용 모듈을 불러오지 않는다.
@@ -137,8 +138,14 @@ export type EventRow = {
   surveyLink: string | null;
   /** 사이트 설문 주소 */
   surveyPath: string;
-  /** 사이트 설문 답 요약 (답을 둘 표가 아직 없으면 null) */
+  /** 사이트 설문 답 요약 (답을 둘 표가 아직 없으면 null). 종이 설문 답도 함께 센다 */
   live: SurveySummary | null;
+  /** 실제 참석 인원 (적은 적이 없으면 null). 누가 언제 적었는지와 지난 기록 */
+  attendance: { count: number | null; by: string; at: string; history: { count: number | null; by: string; at: string }[] } | null;
+  /** 옮겨 적은 현장 종이 설문 (표가 없으면 null) */
+  paper: { id: string; by: string; at: string }[] | null;
+  /** 사이트 설문 질문 (종이 설문을 옮겨 적을 때 쓴다) */
+  questions: FormQuestion[];
 };
 export type EventsData = { rows: EventRow[]; today: string; settingsReady: boolean; trafficReady: boolean };
 

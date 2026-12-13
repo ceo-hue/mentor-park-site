@@ -9,7 +9,11 @@ import type { SurveySummary } from "./survey";
 import { events, type MentorEvent } from "@/content/events";
 
 export type SiteOverrideKind = "mentor" | "event" | "company";
-export type SiteOverrideData = { hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null; survey?: SurveySummary; survey_mode?: SurveyMode };
+export type SiteOverrideData = { hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null; survey?: SurveySummary; survey_mode?: SurveyMode; attendance?: Attendance };
+
+/** 행사 실제 참석 인원. 누가 언제 적었는지와 지난 기록을 함께 둔다 (by: 멘토 slug 또는 "admin") */
+export type AttendanceEntry = { count: number | null; by: string; at: string };
+export type Attendance = AttendanceEntry & { history?: AttendanceEntry[] };
 
 /** 행사 설문 방식: 사이트에서 직접 받기(site) 또는 코드에 적은 구글 · 네이버 폼 링크(link) */
 export type SurveyMode = "site" | "link";

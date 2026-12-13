@@ -5,6 +5,7 @@ import { T, Tag } from "@/app/mentoring/ui";
 import { readSurveyBytes, summarizeSurvey, type SurveyQuestion, type SurveySummary } from "@/lib/site/survey";
 import { saveEventSurvey, type SiteActionResult } from "./actions";
 import { kstDot, num } from "./format";
+import { Attendance, PaperSurveys } from "./EventRecords";
 import type { EventRow } from "./types";
 
 /**
@@ -21,11 +22,18 @@ export function EventSurvey({ row, settingsReady }: { row: EventRow; settingsRea
         <span className={`${T.small} text-mute`}>행사 페이지 설문: {row.surveyMode === "site" ? "사이트 설문" : "구글 · 네이버 폼"}</span>
       </h4>
 
+      <Attendance row={row} />
+
       <div className="mt-3 rounded-2xl border border-ink/10 p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <p className="flex flex-wrap items-baseline gap-x-2">
             <span className={T.strong}>사이트 설문</span>
-            {live && <span className={`${T.small} text-mute`}>응답 {num(live.responses)}개{live.uploadedAt ? ` · 마지막 ${kstDot(live.uploadedAt)}` : ""}</span>}
+            {live && (
+              <span className={`${T.small} text-mute`}>
+                응답 {num(live.responses)}개{row.paper?.length ? ` (현장 종이 ${num(row.paper.length)}장 포함)` : ""}
+                {live.uploadedAt ? ` · 마지막 ${kstDot(live.uploadedAt)}` : ""}
+              </span>
+            )}
           </p>
           {row.surveyMode === "site" && (
             <a href={row.surveyPath} target="_blank" rel="noopener" className={`inline-flex min-h-10 items-center gap-1 rounded-full border border-ink/15 bg-white px-4 ${T.strong} text-ink hover:border-planet-ink hover:text-planet-ink`}>
@@ -42,6 +50,7 @@ export function EventSurvey({ row, settingsReady }: { row: EventRow; settingsRea
         ) : (
           <SurveyResults summary={live} />
         )}
+        {live && <PaperSurveys row={row} />}
       </div>
 
       <FileSurvey slug={row.slug} eventName={row.name} survey={row.survey} settingsReady={settingsReady} />

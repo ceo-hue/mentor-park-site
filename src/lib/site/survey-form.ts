@@ -15,7 +15,13 @@ export type FormQuestion =
 
 export type FormAnswer = number | string | string[];
 export type FormAnswers = Record<string, FormAnswer>;
-export type SurveyResponse = { event: string; answers: FormAnswers; updated_at: string };
+export type SurveyResponse = { event: string; answers: FormAnswers; updated_at: string; /** 현장 종이 설문을 관리자가 옮겨 적은 답 */ paper?: { id: string; by: string } };
+
+/** 종이 설문 답의 번호. ':'는 브라우저 번호에 쓸 수 없는 글자라 사이트 응답과 섞이지 않는다 */
+export const PAPER_PREFIX = "paper:";
+export const isPaperId = (id: string) => id.startsWith(PAPER_PREFIX) && /^paper:[A-Za-z0-9_-]{8,32}$/.test(id);
+/** 종이 설문 답에 함께 두는 '누가 옮겨 적었는지' (질문 번호와 겹치지 않는 이름) */
+export const PAPER_BY = "_entered_by";
 
 export const FORM_LIMITS = { text: 1000, questions: 30 };
 export const SCALE_MAX = 5;

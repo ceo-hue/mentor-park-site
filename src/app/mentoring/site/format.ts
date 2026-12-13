@@ -6,7 +6,7 @@ import { mentors } from "@/content/mentors";
 import type { UserKind } from "@/lib/site/traffic";
 
 const KST = 9 * 60 * 60 * 1000;
-const kst = (iso: string) => new Date(new Date(iso).getTime() + KST).toISOString();
+export const kst = (iso: string) => new Date(new Date(iso).getTime() + KST).toISOString();
 
 /** "12.12 14:05" (한국 시간) */
 export function shortTime(iso: string | null | undefined) {

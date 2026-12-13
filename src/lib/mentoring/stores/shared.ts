@@ -160,6 +160,8 @@ export type Store = {
   saveSurveyResponse(event: string, visitor: string, answers: FormAnswers): Promise<void>;
   /** 사이트 설문 답 (누가 보냈는지는 돌려주지 않는다) */
   listSurveyResponses(): Promise<SurveyResponse[]>;
+  /** 종이 설문 답 하나를 지운다 (사이트 응답은 지우지 않는다) */
+  deletePaperSurveyResponse(event: string, id: string): Promise<void>;
   /** 사이트 관리에서 정한 멘토 로그인 비밀번호 (바꾼 값만, 원래 글자는 없다) (표가 아직 없으면 오류 → ifMissing) */
   listMentorPasswords(): Promise<StoredMentorPassword[]>;
   /** null이면 지운다 (Vercel 설정으로 돌아간다) */
