@@ -12,13 +12,28 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/mentoring/mentors/[slug]/pdf": ["./assets/fonts/**", "./public/brand/wordmark-en.svg", "./public/mentoring/photo.jpg"],
   },
+  // 응답에 'Next.js로 만듦' 표시를 붙이지 않는다
+  poweredByHeader: false,
   async headers() {
+    // 모든 화면의 기본 보안 머리말
+    const security = [
+      // 파일 종류를 속여 스크립트로 실행하지 못하게
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      // 다른 사이트가 우리 화면을 몰래 띄워 클릭을 훔치지 못하게 (우리 사이트 안의 미리보기 틀은 된다)
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" },
+      // 다른 사이트로 넘어갈 때 주소 전체(예: 예약 링크의 열쇠)를 넘기지 않는다
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      // 쓰지 않는 기기 기능은 막는다 (마이크는 나중 음성 기록을 위해 우리 사이트만 허용)
+      { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()" },    ];
     const privatePage = [
       { key: "Referrer-Policy", value: "no-referrer" },
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
       { key: "Cache-Control", value: "private, no-store" },
     ];
     return [
+      { source: "/:path*", headers: security },
+      // 아래 비공개 화면은 Referrer-Policy를 더 엄격하게 덮어쓴다 (뒤에 오는 값이 이긴다)
       { source: "/mentoring/materials/:path*", headers: privatePage },
       { source: "/mentoring/report/:path*", headers: privatePage },
       { source: "/mentoring/site", headers: privatePage },
