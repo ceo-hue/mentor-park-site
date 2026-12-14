@@ -13,7 +13,7 @@ import { T, Tag } from "../ui";
 
 const INPUT = "w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-base leading-snug outline-none focus:border-planet-ink";
 
-export function ChannelEditor({ mentor, name, initial, photo, tableReady }: { mentor: string; name: string; initial: MentorChannel | undefined; photo: string; tableReady: boolean }) {
+export function ChannelEditor({ mentor, name, initial, photo, tableReady, canPublish }: { mentor: string; name: string; initial: MentorChannel | undefined; photo: string; tableReady: boolean; canPublish: boolean }) {
   const router = useRouter();
   const [c, setC] = useState<MentorChannel>(() => initial ?? emptyChannel());
   const [msg, setMsg] = useState<ProfileResult | null>(null);
@@ -169,17 +169,22 @@ export function ChannelEditor({ mentor, name, initial, photo, tableReady }: { me
               <input type="tel" inputMode="tel" autoComplete="off" value={c.phone} maxLength={CHANNEL_LIMITS.phone} placeholder="010-1234-5678" onChange={(e) => set("phone", e.target.value)} className={`mt-1 ${INPUT}`} />
             </label>
           </div>
-          <div className="mt-3 grid gap-2">
-            <label className={`flex items-start gap-2 ${T.small} ${c.email ? "" : "opacity-50"}`}>
-              <input type="checkbox" checked={c.showEmail} disabled={!c.email} onChange={(e) => set("showEmail", e.target.checked)} className="mt-1 h-4 w-4 accent-planet-ink" />
-              <span>이메일을 내 채널 · 명함에 보이기</span>
-            </label>
-            <label className={`flex items-start gap-2 ${T.small} ${c.phone ? "" : "opacity-50"}`}>
-              <input type="checkbox" checked={c.showPhone} disabled={!c.phone} onChange={(e) => set("showPhone", e.target.checked)} className="mt-1 h-4 w-4 accent-planet-ink" />
-              <span>휴대폰을 내 채널 · 명함 · 참가자 메일에 보이기</span>
-            </label>
-          </div>
-          <p className={`mt-2 ${T.small} text-mute`}>보이기를 끄면 관리 화면에서만 보입니다.</p>
+          <fieldset className="mt-3 rounded-xl border border-ink/10 bg-sky-0 p-3">
+            <legend className={`px-1 ${T.small} font-bold`}>공개 여부 {canPublish ? "(운영자만 바꿉니다)" : ""}</legend>
+            <div className="grid gap-2">
+              <label className={`flex items-start gap-2 ${T.small} ${c.email && canPublish ? "" : "opacity-60"}`}>
+                <input type="checkbox" checked={c.showEmail} disabled={!c.email || !canPublish} onChange={(e) => set("showEmail", e.target.checked)} className="mt-1 h-4 w-4 accent-planet-ink" />
+                <span>이메일을 채널 · 명함에 보이기 <b className={c.showEmail ? "text-planet-ink" : "text-mute"}>· {c.showEmail ? "공개" : "비공개"}</b></span>
+              </label>
+              <label className={`flex items-start gap-2 ${T.small} ${c.phone && canPublish ? "" : "opacity-60"}`}>
+                <input type="checkbox" checked={c.showPhone} disabled={!c.phone || !canPublish} onChange={(e) => set("showPhone", e.target.checked)} className="mt-1 h-4 w-4 accent-planet-ink" />
+                <span>휴대폰을 채널 · 명함 · 참가자 메일에 보이기 <b className={c.showPhone ? "text-planet-ink" : "text-mute"}>· {c.showPhone ? "공개" : "비공개"}</b></span>
+              </label>
+            </div>
+            <p className={`mt-2 ${T.small} text-mute`}>
+              {canPublish ? "개인정보라 기본은 비공개입니다. 체크하면 밖에 보이고, 끄면 관리 화면에서만 보입니다." : "개인정보라 공개 여부는 운영자가 정합니다. 바꾸려면 운영자에게 말씀해 주세요."}
+            </p>
+          </fieldset>
         </section>
 
         <div className="flex flex-wrap items-center gap-3">
