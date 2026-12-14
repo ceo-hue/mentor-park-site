@@ -11,7 +11,7 @@ import { buildDirectory, followUpPatch, type Contact } from "@/lib/mentoring/con
 import { todayKST } from "@/lib/mentoring/config";
 import { buildCampaign, mailEnabled, maybeSchedule, sendMail, type CampaignOffer } from "@/lib/mentoring/mail";
 import { NIGHT_PROMO_ERROR, nightKST, parseSendAt, whenLabel } from "@/lib/mentoring/mailQueue";
-import { getStore, ifMissing } from "@/lib/mentoring/store";
+import { getStore, ifMissing, mentorsReady } from "@/lib/mentoring/store";
 import { unsubscribeToken } from "@/lib/mentoring/unsubscribe";
 import { readDocuments } from "@/lib/mentoring/document-storage";
 import { documentLinkToken, documentLinkUntil } from "@/lib/mentoring/document-links";
@@ -90,6 +90,8 @@ const loadFailed = (e: unknown) => {
 async function load(mentorSlug: string) {
   const store = getStore();
   if (!store) return null;
+  // 회신 주소(멘토 채널 이메일)가 최신이도록 먼저 읽는다
+  await mentorsReady();
   const [projects, bookings, inquiries, stored] = await Promise.all([
     store.listProjects(mentorSlug),
     store.listBookings(mentorSlug),

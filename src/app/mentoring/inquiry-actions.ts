@@ -16,7 +16,7 @@ import {
   type InquiryStatus,
 } from "@/lib/mentoring/inquiries";
 import { mailEnabled, mailInquiryReceived, mailNewInquiry } from "@/lib/mentoring/mail";
-import { getStore } from "@/lib/mentoring/store";
+import { getStore, mentorsReady } from "@/lib/mentoring/store";
 import { formField, inquiryId, readContact } from "@/lib/mentoring/inquiry-form";
 
 type InquiryState = { error?: string; ok?: boolean };
@@ -38,7 +38,9 @@ async function saveInquiry(mentor: string, kind: InquiryKind, contact: Exclude<R
   // 처음 저장된 경우에만 알림 (같은 화면에서 두 번 눌러도 메일은 한 번)
   if (created && mailEnabled()) {
     const adminUrl = `${await siteUrl()}/mentoring/admin?tab=inquiries&mentor=${encodeURIComponent(mentor)}`;
-    await Promise.allSettled([mailNewInquiry(inquiry, adminUrl), mailInquiryReceived(inquiry)]);
+    // 멘토 채널 이메일(관리 화면에서 정한 값)로 보내도록 최신 프로필을 먼저 읽는다
+        await mentorsReady();
+        await Promise.allSettled([mailNewInquiry(inquiry, adminUrl), mailInquiryReceived(inquiry)]);
   }
   if (created) {
     after(() => pushToMentor(mentor, {

@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { findMentor } from "@/content/mentors";
 import { canManageMentor } from "@/lib/mentoring/auth";
+import { cleanChannel, type MentorChannel } from "@/lib/mentoring/channel";
 import { cleanProfile, profileOf } from "@/lib/mentoring/profileData";
+import { defaultProfile } from "@/lib/mentoring/profiles";
+import { imageMime, POSTER_MAX } from "@/lib/site/poster";
+import { channelImageKey } from "@/lib/site/overrides";
 import { sameRecord, type RecordDraft, type RecordKind } from "@/lib/mentoring/records";
 import { getStore, mentorsReady, missingTable } from "@/lib/mentoring/store";
 
@@ -32,19 +36,87 @@ async function run(mentor: string, work: () => Promise<void>): Promise<ProfileRe
   return { ok: true };
 }
 
+/** 지금 저장된 채널 (프로필 글을 저장·되돌릴 때 채널은 그대로 둔다) */
+async function currentChannel(mentor: string): Promise<MentorChannel | undefined> {
+  await mentorsReady(true);
+  return findMentor(mentor)?.channel;
+}
+
 export async function saveMentorProfile(mentor: string, raw: unknown): Promise<ProfileResult> {
   const data = cleanProfile(raw);
   if (!data.name) return { error: "이름을 적어 주세요." };
   if (!data.title) return { error: "직함을 적어 주세요." };
   const store = getStore();
   if (!store) return TRY_AGAIN;
-  return run(mentor, () => store.saveProfile(mentor, data));
+  return run(mentor, async () => {
+    const channel = await currentChannel(mentor);
+    const { channel: _drop, ...rest } = data;
+    await store.saveProfile(mentor, channel ? { ...rest, channel } : rest);
+  });
 }
 
 export async function resetMentorProfile(mentor: string): Promise<ProfileResult> {
   const store = getStore();
   if (!store) return TRY_AGAIN;
-  return run(mentor, () => store.saveProfile(mentor, null));
+  return run(mentor, async () => {
+    const channel = await currentChannel(mentor);
+    const base = defaultProfile(mentor);
+    // 채널이 있으면 글만 기본값으로 되돌리고 채널은 남긴다
+    await store.saveProfile(mentor, channel && base ? { ...base, channel } : null);
+  });
+}
+
+/** 관리 화면 '내 채널': 채널 이름 · 색 · 배경 · 연락처. 프로필 글은 그대로 둔다 */
+export async function saveMentorChannel(mentor: string, raw: unknown): Promise<ProfileResult> {
+  const { channel, error } = cleanChannel(raw, mentor);
+  if (error) return { error };
+  const store = getStore();
+  if (!store) return TRY_AGAIN;
+  return run(mentor, async () => {
+    await mentorsReady(true);
+    const now = findMentor(mentor);
+    if (!now) return;
+    // 그림은 올리기 · 내리기에서만 바꾼다 (화면이 오래된 주소를 보내도 지금 그림을 지킨다)
+    const image = now.channel?.image ?? "";
+    const next: MentorChannel = { ...channel, image, background: channel.background === "image" && !image ? "holo" : channel.background };
+    await store.saveProfile(mentor, cleanProfile({ ...profileOf(now), channel: next }));
+  });
+}
+
+/** 채널 배경 그림 올리기: 화면에서 줄여 보낸 JPG · PNG · WEBP. 올리면 배경이 '올린 그림'으로 바뀐다 */
+export async function uploadChannelImage(mentor: string, form: FormData): Promise<ProfileResult & { image?: string }> {
+  const file = form.get("image");
+  if (!(file instanceof File) || !file.size) return { error: "올릴 그림을 골라 주세요." };
+  if (file.size > POSTER_MAX) return { error: "그림이 너무 큽니다. 더 작은 그림으로 올려 주세요." };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const mime = imageMime(bytes);
+  if (!mime) return { error: "JPG · PNG · WEBP 그림만 올릴 수 있습니다." };
+  const store = getStore();
+  if (!store) return TRY_AGAIN;
+  const at = new Date().toISOString();
+  const image = `/mentoring/mentors/${mentor}/channel-bg?v=${Date.parse(at).toString(36)}`;
+  const res = await run(mentor, async () => {
+    await store.saveSiteOverride("mentor", channelImageKey(mentor), { image: { mime, data: Buffer.from(bytes).toString("base64"), size: bytes.length, at } });
+    await mentorsReady(true);
+    const now = findMentor(mentor);
+    if (!now) return;
+    const base = now.channel ?? cleanChannel({}, mentor).channel;
+    await store.saveProfile(mentor, cleanProfile({ ...profileOf(now), channel: { ...base, image, background: "image" } }));
+  });
+  return res.ok ? { ...res, image } : res;
+}
+
+/** 채널 배경 그림 내리기: 배경은 대표 색 그라데이션으로 */
+export async function removeChannelImage(mentor: string): Promise<ProfileResult> {
+  const store = getStore();
+  if (!store) return TRY_AGAIN;
+  return run(mentor, async () => {
+    await store.saveSiteOverride("mentor", channelImageKey(mentor), null);
+    await mentorsReady(true);
+    const now = findMentor(mentor);
+    if (!now?.channel) return;
+    await store.saveProfile(mentor, cleanProfile({ ...profileOf(now), channel: { ...now.channel, image: "", background: now.channel.background === "image" ? "gradient" : now.channel.background } }));
+  });
 }
 
 export async function saveMentorPhoto(mentor: string, photo: string | null): Promise<ProfileResult> {

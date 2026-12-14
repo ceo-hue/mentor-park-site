@@ -14,6 +14,8 @@ export type SiteOverrideKind = "mentor" | "event" | "company";
 export type StoredImage = { mime: string; data: string; size: number; at: string };
 export const POSTER_KEY = "poster:";
 export const posterKey = (slug: string) => `${POSTER_KEY}${slug}`;
+/** 멘토 채널 배경 그림도 같은 방식으로 둔다 (kind "mentor", key "poster:mentor:<멘토>") — 공개 설정을 읽을 때 함께 빠진다 */
+export const channelImageKey = (slug: string) => `${POSTER_KEY}mentor:${slug}`;
 export type SiteOverrideData = { custom?: CustomEventRecord; image?: StoredImage; hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null; survey?: SurveySummary; survey_mode?: SurveyMode; attendance?: Attendance };
 
 /** 행사 실제 참석 인원. 누가 언제 적었는지와 지난 기록을 함께 둔다 (by: 멘토 slug 또는 "admin") */

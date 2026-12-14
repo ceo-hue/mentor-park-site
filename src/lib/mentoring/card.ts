@@ -42,7 +42,7 @@ export function cardOf(m: Mentor): BusinessCard {
     org: org.trim(),
     role: rest.join(" · ").trim(),
     phone: infoValue(m, "전화") || m.phone || "",
-    email: infoValue(m, "이메일") || m.email,
+    email: infoValue(m, "이메일") || m.publicEmail || m.email,
     web: web && !/^https?:\/\//i.test(web) ? `https://${web}` : web,
     photo: m.photo,
     summary: m.summary,

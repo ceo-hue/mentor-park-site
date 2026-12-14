@@ -35,6 +35,7 @@ import { maskedSender, smsEnabled, smsLive } from "@/lib/mentoring/sms";
 import { defaultMentor, findMentor, mentorLoginOptions, mentors } from "@/content/mentors";
 import type { PoolMentor } from "./GroupEditor";
 import type { ProjectMentor } from "@/lib/mentoring/config";
+import { ChannelEditor } from "./ChannelEditor";
 import { ProfileEditor } from "./ProfileEditor";
 import { profileOf } from "@/lib/mentoring/profileData";
 import { defaultProfile } from "@/lib/mentoring/profiles";
@@ -124,7 +125,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     // 고객 탭의 제안서 목록 (표가 아직 없으면 빈 목록)
     tab(view === "contacts", () => store.listOffers(mentor.slug).catch(ifMissing([])), []),
     // 프로필 탭: 저장한 프로필이 있는지 (표가 아직 없으면 null)
-    tab(settingsTab === "profile", () => store.listProfiles().catch(ifMissing(null)), null),
+    tab(settingsTab === "profile" || settingsTab === "channel", () => store.listProfiles().catch(ifMissing(null)), null),
     // 설정 탭(올리기)과 고객 탭(서류 보내기): 보낼 서류 (표가 아직 없으면 null)
     // 프로젝트·일정 탭(참가자 안내 메일에 자료 넣기)도
     tab<MentorDocument[] | null>(settingsTab === "meeting" || view === "contacts" || view === "projects" || view === "schedule", () => listDocuments(mentor.slug).catch(ifMissing(null)), []),
@@ -245,6 +246,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             {settingsTab === "meeting" && <MeetingSettings mentor={mentor.slug} defaults={defaults} documents={documents} />}
             {settingsTab === "mail" && <MailGallery samples={samples} />}
             {settingsTab === "app" && <AppSettings mentor={mentor.slug} publicKey={pushPublicKey()} calendarUrl={await calendarUrl(mentor.slug)} />}
+            {settingsTab === "channel" && <ChannelEditor key={`channel-${mentor.slug}`} mentor={mentor.slug} name={mentor.name} initial={mentor.channel} photo={mentor.photo} tableReady={profiles !== null} />}
             {settingsTab === "profile" && <ProfileEditor
                 key={`profile-${mentor.slug}`}
                 mentor={mentor.slug}
@@ -266,6 +268,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 /** 설정 탭 안의 작은 탭 */
 const SETTINGS_TABS = [
   ["meeting", "기본 진행 정보"],
+  ["channel", "내 채널"],
   ["mail", "메일 견본"],
   ["profile", "프로필 관리"],
   ["app", "앱·알림·캘린더"],
@@ -320,6 +323,6 @@ function mentorPool(self: string, projects: { crew?: ProjectMentor[] | null; upd
   const shared = new Set(mentors.map((m) => m.email.toLowerCase()).filter((e, i, all) => all.indexOf(e) !== i));
   const recent = [...projects].sort((a, b) => (b.updated_at ?? b.created_at).localeCompare(a.updated_at ?? a.created_at)).flatMap((p) => p.crew ?? []);
   const typed = (name: string, field: "email" | "phone") => recent.find((c) => c.name.trim() === name && c[field] && !(field === "email" && shared.has(String(c.email).toLowerCase())))?.[field] ?? "";
-  const list = mentors.map((m) => ({ slug: m.slug, name: m.name, org: m.title, email: owner((x) => x.email, m) || typed(m.name, "email"), phone: owner((x) => x.phone, m) || typed(m.name, "phone"), photo: m.photo }));
+  const list = mentors.map((m) => ({ slug: m.slug, name: m.name, org: m.title, email: owner((x) => x.email, m) || typed(m.name, "email"), phone: m.channel?.phone || owner((x) => x.phone, m) || typed(m.name, "phone"), photo: m.photo }));
   return [...list.filter((m) => m.slug === self), ...list.filter((m) => m.slug !== self)];
 }

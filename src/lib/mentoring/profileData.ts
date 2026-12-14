@@ -1,4 +1,5 @@
 import type { Mentor } from "@/content/mentors";
+import { readChannel, type MentorChannel } from "./channel";
 
 /**
  * 멘토 프로필 편집 값 (관리 화면 '프로필' 탭에서 고친다).
@@ -23,6 +24,8 @@ export type ProfileData = {
   videos: { channel: string; topic: string; note: string; url: string; image: string }[];
   records: { mentoring: ProfileRecord[]; lecture: ProfileRecord[] };
   sns: { url: string }[];
+  /** 멘토 채널 (없으면 기본 모양 · 연락처 없음) */
+  channel?: MentorChannel;
 };
 
 /** 화면에 보이는 멘토 정보에서 편집 값을 뽑는다 */
@@ -43,6 +46,7 @@ export function profileOf(m: Mentor): ProfileData {
     videos: (p?.videos ?? []).map((x) => ({ ...x })),
     records: { mentoring: (p?.records?.mentoring ?? []).map((x) => ({ ...x })), lecture: (p?.records?.lecture ?? []).map((x) => ({ ...x })) },
     sns: (p?.sns ?? []).map((x) => ({ ...x })),
+    ...(m.channel ? { channel: { ...m.channel } } : {}),
   };
 }
 
@@ -93,20 +97,26 @@ export function cleanProfile(raw: unknown): ProfileData {
     },
     // 바깥 주소(https://)만 받는다
     sns: rows(r.sns, (x) => ({ url: /^https?:\/\//.test(str(x.url, 500)) ? str(x.url, 500) : "" }), (x) => Boolean(x.url)).slice(0, 10),
+    ...(r.channel ? { channel: readChannel(r.channel) } : {}),
   };
 }
 
 /** 기본 멘토 정보에 저장된 편집 값을 덮어쓴 새 멘토 정보 */
 export function withProfile(base: Mentor, d: ProfileData, photo?: string): Mentor {
   const phone = d.info.find((x) => x.label === "전화" || x.label === "휴대폰")?.value;
+  const ch = d.channel;
   return {
     ...base,
+    // 채널 이메일이 있으면 새 신청 알림·회신이 멘토 본인에게 간다. 숨기면 밖에는 원래(운영) 메일이 보인다
+    email: ch?.email || base.email,
+    publicEmail: ch?.email && !ch.showEmail ? base.email : undefined,
+    channel: ch,
     name: d.name || base.name,
     hanja: d.hanja || undefined,
     en: d.en || undefined,
     title: d.title || base.title,
     summary: d.summary,
-    phone: phone || base.phone,
+    phone: (ch?.showPhone ? ch.phone : "") || phone || base.phone,
     photo: photo ?? base.photo,
     profile: {
       ...(base.profile ?? { specialties: false }),

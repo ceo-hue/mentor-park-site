@@ -9,7 +9,7 @@ import { readContact } from "@/lib/mentoring/inquiry-form";
 import { mailEnabled, mailInquiryReceived, mailNewInquiry } from "@/lib/mentoring/mail";
 import { pushToMentor } from "@/lib/mentoring/push";
 import { siteUrl } from "@/lib/mentoring/site";
-import { getStore } from "@/lib/mentoring/store";
+import { getStore, mentorsReady } from "@/lib/mentoring/store";
 import { findEventIn } from "@/lib/site/custom-events";
 import { eventHidden } from "@/lib/site/overrides";
 import { clientIp, rateLimiter } from "@/lib/site/rate-limit";
@@ -66,6 +66,8 @@ export async function requestEventMentoring(slug: string, _state: EventRequestSt
       const inquiry = { ...contact, mentor: mentor.slug, kind: "mentoring" as const, details: { ...details, ticket, waitlist } };
       if (mailEnabled()) {
         const adminUrl = `${await siteUrl()}/mentoring/admin?tab=inquiries&mentor=${encodeURIComponent(mentor.slug)}`;
+        // 멘토 채널 이메일(관리 화면에서 정한 값)로 보내도록 최신 프로필을 먼저 읽는다
+        await mentorsReady();
         await Promise.allSettled([mailNewInquiry(inquiry, adminUrl), mailInquiryReceived(inquiry)]);
       }
       after(() =>

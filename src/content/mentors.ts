@@ -4,6 +4,7 @@
  * - email: 새 신청 알림을 받을 멘토별 이메일 주소
  * - profile: 상세 페이지 내용 (없으면 카드 정보만 보인다)
  */
+import type { MentorChannel } from "@/lib/mentoring/channel";
 import { brand, person, specialties } from "./site";
 import { eventMentors } from "./event-mentors";
 import { career, education, eduVideos, institutionRecords, mentor as parkInfo, pools, startups, type InstitutionRecords } from "./mentor-profile";
@@ -16,8 +17,12 @@ export type Mentor = {
   title: string;
   photo: string;
   email: string;
-  /** 급할 때 연락할 휴대폰 번호 (메일 속 매칭 멘토 카드에 보인다) */
+  /** 급할 때 연락할 휴대폰 번호 (메일 속 매칭 멘토 카드에 보인다). 채널 휴대폰은 '보이기'를 켰을 때만 여기에 온다 */
   phone?: string;
+  /** 명함처럼 밖에 보이는 이메일. 없으면 email (채널 이메일을 숨기면 운영 메일이 온다) */
+  publicEmail?: string;
+  /** 멘토 채널 꾸미기와 개인 연락처 (관리 화면 '내 채널'에서 정한다) */
+  channel?: MentorChannel;
   summary: string;
   tags: string[];
   profile?: {

@@ -11,6 +11,7 @@ import { SheetTabs, type SheetInfo } from "../SheetTabs";
 import { ScheduleSheet } from "../../ScheduleSheet";
 import { getStore, mentorsReady } from "@/lib/mentoring/store";
 import { videoImage } from "@/lib/mentoring/profileData";
+import { brandFont, channelCover } from "@/lib/mentoring/channel";
 import { PROFILE_TONE, projectTone } from "@/lib/mentoring/palette";
 import { hasGroups, hasOneOnOne, type Project } from "@/lib/mentoring/config";
 import { CardLabel, Num, Pill, SectionLabel, T, Tag } from "../../ui";
@@ -57,6 +58,13 @@ export default async function MentorProfilePage({
   const sheet = sheets.find((s) => s.id === requested && s.id !== "profile")?.id ?? "profile";
   const project = projects.find((x) => `p-${x.id}` === sheet) ?? null;
   const tone = sheets.find((s) => s.id === sheet)!.tone;
+  // 멘토 채널: 이름 · 배경을 정했으면 커버로, '보이기'를 켠 연락처는 프로필 정보에
+  const ch = m.channel;
+  const cover = channelCover(ch);
+  const branded = Boolean(ch && (ch.brand || ch.tagline || ch.background !== "holo"));
+  const hasInfo = (label: string) => Boolean(p?.info.some((i) => i.label === label));
+  const shownEmail = ch?.showEmail && ch.email && !hasInfo("이메일") ? ch.email : "";
+  const shownPhone = ch?.showPhone && ch.phone && !hasInfo("전화") && !hasInfo("휴대폰") ? ch.phone : "";
 
   return (
     <main className="mx-auto max-w-6xl px-5 pt-6 md:px-8">
@@ -88,12 +96,20 @@ export default async function MentorProfilePage({
       ) : (
       <div className={`rounded-b-3xl rounded-tr-3xl border border-t-4 border-ink/15 ${PROFILE_TONE.line} bg-white/60 p-3 pb-6 sm:p-5 sm:pb-8`}>
 
-      {/* 멘토 프로필 */}
+      {/* 멘토 프로필: 맨 위 커버는 멘토 채널(이름 · 색 · 배경)대로 */}
       <section className="motion-surface overflow-hidden">
-        <div className="holo relative flex h-24 items-end overflow-hidden px-6 pb-3 md:h-28 md:px-8">
-          <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />
-          <span aria-hidden="true" className="relative font-display text-[clamp(3.25rem,8vw,5.5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">PROFILE</span>
-        </div>
+        {branded ? (
+          <div className={`relative flex min-h-40 flex-col justify-end overflow-hidden px-6 pb-5 pt-8 md:min-h-52 md:px-8 ${cover.holo ? "holo" : ""}`} style={cover.style}>
+            {cover.holo && <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />}
+            <p className={`relative ${brandFont(ch?.brand ?? "")} text-[clamp(2.5rem,7vw,4.75rem)] leading-none ${cover.light ? "" : "text-white/95 drop-shadow-[0_8px_22px_rgba(10,20,50,0.35)]"}`}>{ch?.brand || "PROFILE"}</p>
+            {ch?.tagline && <p className={`relative mt-2 text-base font-bold md:text-lg ${cover.light ? "" : "text-white/90"}`}>{ch.tagline}</p>}
+          </div>
+        ) : (
+          <div className="holo relative flex h-24 items-end overflow-hidden px-6 pb-3 md:h-28 md:px-8">
+            <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />
+            <span aria-hidden="true" className="relative font-display text-[clamp(3.25rem,8vw,5.5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">PROFILE</span>
+          </div>
+        )}
         <div className="grid gap-6 p-6 md:grid-cols-[9rem_1.1fr_1fr] md:items-center md:p-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={m.photo} alt={`${m.name} 멘토 사진`} width={600} height={800} className="h-44 w-32 rounded-2xl object-cover shadow-lg md:h-48 md:w-36" />
@@ -122,6 +138,19 @@ export default async function MentorProfilePage({
                   <dd className={`${T.body} break-all`}>{i.value}</dd>
                 </div>
               ))}
+              {/* 채널에서 '보이기'를 켠 연락처 (프로필 정보에 같은 줄이 없을 때만) */}
+              {shownEmail && (
+                <div className="contents">
+                  <dt><Tag>EMAIL</Tag></dt>
+                  <dd className={`${T.body} break-all`}><a href={`mailto:${shownEmail}`} className="font-semibold text-planet-ink underline-offset-2 hover:underline">{shownEmail}</a></dd>
+                </div>
+              )}
+              {shownPhone && (
+                <div className="contents">
+                  <dt><Tag>PHONE</Tag></dt>
+                  <dd className={T.body}><a href={`tel:${shownPhone.replace(/[^\d+]/g, "")}`} className="font-semibold text-planet-ink underline-offset-2 hover:underline">{shownPhone}</a></dd>
+                </div>
+              )}
             </dl>
             {/* 프로필 PDF(기관 기안용) · SNS 채널 */}
             <ProfileLinks slug={m.slug} sns={p.sns ?? []} />
