@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { events } from "@/content/events";
+import { randomBytes } from "node:crypto";
+import { allEvents, customKey, eventFromDraft, findEventIn, isCustomEvent, newEventSlug } from "@/lib/site/custom-events";
 import { findMentor } from "@/content/mentors";
 import { siteAdminAccess } from "@/lib/mentoring/auth";
 import { COMPANY_LIMITS, type CompanyProfile } from "@/lib/mentoring/company";
@@ -64,7 +65,7 @@ export async function setMentorHidden(slug: string, hidden: boolean): Promise<Si
 export async function setEventSettings(slug: string, input: { hidden: boolean; featuredUntil: string | null; surveyMode?: SurveyMode }): Promise<SiteActionResult> {
   const r = await ready();
   if ("denied" in r) return r.denied;
-  const e = events.find((x) => x.slug === slug);
+  const e = findEventIn(slug, await siteSettings(true));
   if (!e) return { error: "없는 행사입니다." };
   if (input.featuredUntil !== null && !isDate(input.featuredUntil)) return { error: "안내 마지막 날을 날짜로 골라 주세요." };
   const data: SiteOverrideData = {};
@@ -80,7 +81,7 @@ export async function setEventSettings(slug: string, input: { hidden: boolean; f
 export async function saveEventSurvey(slug: string, summary: unknown | null): Promise<SiteActionResult> {
   const r = await ready();
   if ("denied" in r) return r.denied;
-  const e = events.find((x) => x.slug === slug);
+  const e = findEventIn(slug, await siteSettings(true));
   if (!e) return { error: "없는 행사입니다." };
   // 같은 기록에 있는 실제 참석 인원은 그대로 둔다
   const keep = async () => {
@@ -96,6 +97,55 @@ export async function saveEventSurvey(slug: string, summary: unknown | null): Pr
   if (!clean) return { error: "설문 요약이 너무 크거나 모양이 맞지 않습니다. 파일을 다시 확인해 주세요." };
   if (!clean.questions.length) return { error: "파일에서 질문을 찾지 못했습니다. 첫 줄에 질문 제목이 있는지 확인해 주세요." };
   return saving(async () => r.store.saveSiteOverride("event", surveyKey(e.slug), { ...(await keep()), survey: clean }), `설문 응답 ${clean.responses}개를 요약해 저장했습니다.`);
+}
+
+/**
+ * 사이트 관리에서 행사 만들기 · 고치기. slug가 없으면 새 행사로 만들고 '준비 중'(숨김)으로 둔다.
+ * 공개는 행사 카드의 '행사 페이지 공개'로 따로 한다.
+ */
+export async function saveCustomEvent(slug: string | null, draft: unknown): Promise<SiteActionResult & { slug?: string }> {
+  const r = await ready();
+  if ("denied" in r) return r.denied;
+  const access = await siteAdminAccess();
+  const who = access?.self?.slug ?? "admin";
+  const settings = await siteSettings(true);
+  const now = new Date().toISOString();
+  if (slug) {
+    if (!isCustomEvent(slug, settings)) return { error: "여기에서 만든 행사만 고칠 수 있습니다." };
+    const made = eventFromDraft(draft, slug);
+    if ("error" in made) return made;
+    const before = settings.events.get(customKey(slug))!.custom!;
+    const res = await saving(() => r.store.saveSiteOverride("event", customKey(slug), { custom: { ...before, event: made.event, updated_by: who, updated_at: now } }), "행사 내용을 저장했습니다.");
+    return { ...res, slug };
+  }
+  const made0 = eventFromDraft(draft, "x");
+  if ("error" in made0) return made0;
+  const taken = (s: string) => allEvents(settings).some((e) => e.slug === s) || settings.events.has(customKey(s)) || settings.events.has(s);
+  const picked = newEventSlug((draft as { slug?: unknown } | null)?.slug, made0.event.date, randomBytes(3).toString("hex"), taken);
+  if ("error" in picked) return picked;
+  const event = { ...made0.event, slug: picked.slug };
+  const res = await saving(async () => {
+    await r.store.saveSiteOverride("event", customKey(event.slug), { custom: { event, created_by: who, created_at: now, updated_by: who, updated_at: now } });
+    await r.store.saveSiteOverride("event", event.slug, { hidden: true });
+  }, "행사를 만들었습니다. 내용을 확인한 뒤 '행사 페이지 공개'를 켜 주세요.");
+  return { ...res, slug: event.slug };
+}
+
+/** 여기에서 만든 행사 지우기: 아직 닫혀 있고(준비 중) 설문 응답이 없을 때만 */
+export async function deleteCustomEvent(slug: string): Promise<SiteActionResult> {
+  const r = await ready();
+  if ("denied" in r) return r.denied;
+  const settings = await siteSettings(true);
+  if (!isCustomEvent(slug, settings)) return { error: "여기에서 만든 행사만 지울 수 있습니다." };
+  if (!settings.events.get(slug)?.hidden) return { error: "공개 중인 행사는 지울 수 없습니다. 먼저 행사 페이지를 닫아 주세요." };
+  const answered = await r.store.listSurveyResponses().then((rows) => rows.some((x) => x.event === slug), () => false);
+  const record = settings.events.get(surveyKey(slug));
+  if (answered || record?.survey || record?.attendance) return { error: "설문 응답이나 참석 기록이 있는 행사는 지울 수 없습니다. 닫아 두면 보이지 않습니다." };
+  return saving(async () => {
+    await r.store.saveSiteOverride("event", customKey(slug), null);
+    await r.store.saveSiteOverride("event", slug, null);
+    await r.store.saveSiteOverride("event", surveyKey(slug), null);
+  }, "행사를 지웠습니다.");
 }
 
 const text = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);

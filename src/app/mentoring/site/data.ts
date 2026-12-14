@@ -1,4 +1,5 @@
-import { events, eventName } from "@/content/events";
+import { eventName, type MentorEvent } from "@/content/events";
+import { allEvents, draftOf, isCustomEvent } from "@/lib/site/custom-events";
 import { findMentor, mentors } from "@/content/mentors";
 import { mentorPasswordEnvName, mentorPasswordSources, siteAdminMentors, type MentorPasswordSource } from "@/lib/mentoring/auth";
 import { teamKey, todayKST, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
@@ -103,7 +104,8 @@ export function overviewData(base: SiteBase): OverviewData {
     },
     companies: { total: companies.length, withProfile: companies.filter((c) => c.profileSaved).length },
     events: (() => {
-      const row = (e: (typeof events)[number]) => {
+      const events = allEvents(settings);
+      const row = (e: MentorEvent) => {
         const s = eventStatus(e, today);
         return { slug: e.slug, name: eventName(e), date: e.date, status: s.label, kind: s.kind, hidden: eventHidden(e.slug, settings) };
       };
@@ -183,7 +185,7 @@ export function mentorsData(base: SiteBase, profiles: { mentor: string; data: un
           upcoming: mine.filter((b) => confirmed(b) && b.date >= today).length,
           done: mine.filter((b) => b.session_done).length,
         },
-        events: events.filter((e) => e.speakers.includes(m.slug) || e.mentors.includes(m.slug)).length,
+        events: allEvents(settings).filter((e) => e.speakers.includes(m.slug) || e.mentors.includes(m.slug)).length,
         lastSeen: seen.get(`mentor:${m.slug}`) ?? null,
         profileViews: pathCount(visits ?? [], `/mentoring/mentors/${m.slug}`),
       };
@@ -203,7 +205,8 @@ export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []
     today,
     settingsReady: base.settingsReady,
     trafficReady: visits !== null,
-    rows: [...events]
+    mentorOptions: mentors.map((m) => ({ slug: m.slug, name: m.name })),
+    rows: allEvents(settings)
       .sort((a, b) => b.date.localeCompare(a.date))
       .map((e) => {
         const until = featuredUntilOf(e, settings);
@@ -216,6 +219,7 @@ export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []
           start: e.start,
           end: e.end,
           poster: e.poster,
+          custom: isCustomEvent(e.slug, settings) ? draftOf(e) : null,
           venue: [e.venue?.name, e.venue?.room].filter(Boolean).join(" "),
           status: eventStatus(e, today),
           hidden,

@@ -2,7 +2,8 @@
 
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { events } from "@/content/events";
+import { findEventIn } from "@/lib/site/custom-events";
+import { siteSettings } from "@/lib/site/settings";
 import { siteAdminAccess } from "@/lib/mentoring/auth";
 import { getStore, missingTable } from "@/lib/mentoring/store";
 import { ATTENDANCE_HISTORY_MAX, ATTENDANCE_MAX, surveyRecord } from "@/lib/site/event-records";
@@ -17,7 +18,7 @@ import type { SiteActionResult } from "./actions";
 async function prepare(slug: string) {
   const access = await siteAdminAccess();
   if (!access) return { error: "권한이 없습니다. 다시 로그인해 주세요." } as const;
-  const e = events.find((x) => x.slug === String(slug ?? ""));
+  const e = findEventIn(String(slug ?? ""), await siteSettings());
   if (!e) return { error: "없는 행사입니다." } as const;
   const store = getStore();
   if (!store) return { error: "저장소가 연결되지 않았습니다." } as const;

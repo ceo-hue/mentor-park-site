@@ -2,7 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
-import { findEvent } from "@/content/events";
+import { findEventIn } from "@/lib/site/custom-events";
 import { getStore, missingTable } from "@/lib/mentoring/store";
 import { eventHidden, surveyModeOf } from "@/lib/site/overrides";
 import { clientIp, rateLimiter, validVisitor, VISITOR_COOKIE } from "@/lib/site/rate-limit";
@@ -19,9 +19,9 @@ const over = rateLimiter(10 * 60_000);
 
 /** 사이트 설문 답 보내기. 이름 · 연락처는 받지 않고, 같은 브라우저가 다시 보내면 고친다 */
 export async function submitSurvey(slug: string, input: unknown, trap?: string): Promise<SurveySubmitResult> {
-  const e = findEvent(String(slug ?? ""));
-  if (!e) return { error: "없는 행사입니다." };
   const settings = await siteSettings();
+  const e = findEventIn(String(slug ?? ""), settings);
+  if (!e) return { error: "없는 행사입니다." };
   if (eventHidden(e.slug, settings) || surveyModeOf(e, settings) !== "site") return { error: "지금은 이 설문을 받지 않습니다." };
   // 사람에게는 보이지 않는 칸: 채워져 오면 자동 프로그램으로 보고 조용히 넘긴다
   if (trap) return { ok: true };

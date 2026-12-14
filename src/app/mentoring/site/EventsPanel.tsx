@@ -5,6 +5,9 @@ import { useId, useState, useTransition, type FormEvent } from "react";
 import { eventDate } from "@/app/mentoring/events/format";
 import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
 import { setEventSettings, type SiteActionResult } from "./actions";
+import { DeleteEventButton, EventEditor } from "./EventEditor";
+import { PosterTile } from "@/app/mentoring/events/PosterTile";
+import { emptyDraft, type EventDraft } from "@/lib/site/custom-events";
 import { EventSurvey } from "./EventSurvey";
 import { dotDate, num } from "./format";
 import type { EventPerson, EventRow, EventsData } from "./types";
@@ -18,6 +21,13 @@ export function EventsPanel({ data }: { data: EventsData }) {
   const { rows, settingsReady, trafficReady } = data;
   const upcoming = rows.filter((r) => r.status.kind !== "done").length;
   const hidden = rows.filter((r) => r.hidden).length;
+  // 행사 만들기 · 고치기 창 (null이면 닫힘) · 저장하거나 지운 뒤 알림
+  const [editing, setEditing] = useState<{ draft: EventDraft; isNew: boolean } | null>(null);
+  const [notice, setNotice] = useState<SiteActionResult | null>(null);
+  const done = (r: SiteActionResult) => {
+    setEditing(null);
+    setNotice(r);
+  };
 
   return (
     <section aria-labelledby="site-events-heading">
@@ -33,6 +43,20 @@ export function EventsPanel({ data }: { data: EventsData }) {
           ) : undefined
         }
       />
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          disabled={!settingsReady}
+          onClick={() => { setNotice(null); setEditing({ draft: emptyDraft(data.today), isNew: true }); }}
+          aria-haspopup="dialog"
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-full bg-planet-ink px-5 ${T.strong} text-white hover:brightness-110 disabled:opacity-50`}
+        >
+          <span aria-hidden="true">＋</span> 새 행사 만들기
+        </button>
+        {notice && <p role={notice.error ? "alert" : "status"} className={`${T.small} font-semibold ${notice.error ? "text-[#9a3030]" : "text-[#1d6a45]"}`}>{notice.error ?? notice.message}</p>}
+      </div>
+      {editing && <EventEditor initial={editing.draft} isNew={editing.isNew} mentors={data.mentorOptions} onClose={() => setEditing(null)} onSaved={done} />}
 
       {(!settingsReady || !trafficReady) && (
         <div className="mt-4 rounded-2xl border border-[#f1d9a8] bg-[#fff8ea] px-4 py-3 text-[#865510]">
@@ -50,7 +74,7 @@ export function EventsPanel({ data }: { data: EventsData }) {
         <ul className="mt-4 grid gap-4">
           {rows.map((row) => (
             <li key={row.slug} className="min-w-0">
-              <EventCard row={row} settingsReady={settingsReady} trafficReady={trafficReady} />
+              <EventCard row={row} settingsReady={settingsReady} trafficReady={trafficReady} onEdit={(draft) => { setNotice(null); setEditing({ draft, isNew: false }); }} onDeleted={done} />
             </li>
           ))}
         </ul>
@@ -61,7 +85,7 @@ export function EventsPanel({ data }: { data: EventsData }) {
 
 const STATUS_TONE = { soon: "blue", today: "ink", done: "soft" } as const;
 
-function EventCard({ row, settingsReady, trafficReady }: { row: EventRow; settingsReady: boolean; trafficReady: boolean }) {
+function EventCard({ row, settingsReady, trafficReady, onEdit, onDeleted }: { row: EventRow; settingsReady: boolean; trafficReady: boolean; onEdit: (draft: EventDraft) => void; onDeleted: (r: SiteActionResult) => void }) {
   const headingId = useId();
 
   return (
@@ -69,12 +93,12 @@ function EventCard({ row, settingsReady, trafficReady }: { row: EventRow; settin
       <div className="grid lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 p-4 sm:p-5">
           <div className="flex gap-4 sm:gap-5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={row.poster} alt="" width={874} height={1240} className="h-32 w-[5.6rem] shrink-0 rounded-xl object-cover shadow-[0_12px_24px_-14px_rgba(20,30,80,0.7)] sm:h-40 sm:w-28" />
+            <PosterTile poster={row.poster} title={row.name} date={row.date} />
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-1.5">
                 <Pill tone={STATUS_TONE[row.status.kind]}>{row.status.label}</Pill>
-                {row.hidden && <Pill tone="violet">숨김</Pill>}
+                {row.hidden && <Pill tone="violet">{row.custom ? "준비 중 · 닫힘" : "숨김"}</Pill>}
+                {row.custom && <Pill tone="blue">여기서 만든 행사</Pill>}
                 {row.featuredNow && (
                   <Pill>
                     <span aria-hidden="true" className="mr-1.5 inline-block size-1.5 -translate-y-px rounded-full bg-planet align-middle" />
@@ -100,6 +124,12 @@ function EventCard({ row, settingsReady, trafficReady }: { row: EventRow; settin
                   행사 페이지 <span aria-hidden="true">↗</span>
                   <span className="sr-only">(새 창)</span>
                 </Link>
+                {row.custom && (
+                  <button type="button" disabled={!settingsReady} onClick={() => onEdit(row.custom!)} aria-haspopup="dialog" className={`inline-flex min-h-10 items-center gap-1 rounded-full border border-planet-ink/30 bg-white px-4 ${T.strong} text-planet-ink hover:border-planet-ink disabled:opacity-50`}>
+                    <span aria-hidden="true">✎</span> 내용 고치기
+                  </button>
+                )}
+                {row.custom && row.hidden && <DeleteEventButton slug={row.slug} name={row.name} onDone={onDeleted} />}
                 {row.hidden && <span className={`${T.caption} text-mute`}>지금은 닫혀 있어 열면 &lsquo;페이지 없음&rsquo;이 보입니다</span>}
               </div>
             </div>

@@ -1,3 +1,4 @@
+import type { EventDraft } from "@/lib/site/custom-events";
 import type { SurveyMode } from "@/lib/site/overrides";
 import type { SurveySummary } from "@/lib/site/survey";
 import type { FormQuestion } from "@/lib/site/survey-form";
@@ -109,6 +110,8 @@ export type MentorsData = { rows: MentorRow[]; settingsReady: boolean; trafficRe
 export type EventPerson = { slug: string; name: string; photo: string };
 export type EventRow = {
   slug: string;
+  /** 사이트 관리에서 만든 행사면 편집 칸 (코드에 적힌 행사면 null) */
+  custom: EventDraft | null;
   name: string;
   subtitle: string;
   date: string;
@@ -147,7 +150,7 @@ export type EventRow = {
   /** 사이트 설문 질문 (종이 설문을 옮겨 적을 때 쓴다) */
   questions: FormQuestion[];
 };
-export type EventsData = { rows: EventRow[]; today: string; settingsReady: boolean; trafficReady: boolean };
+export type EventsData = { rows: EventRow[]; today: string; settingsReady: boolean; trafficReady: boolean; /** 연사 · 멘토로 고를 멘토 */ mentorOptions: { slug: string; name: string }[] };
 
 export type CompanyRow = {
   /** 소문자 이메일 (기업 하나 = 이메일 하나) */

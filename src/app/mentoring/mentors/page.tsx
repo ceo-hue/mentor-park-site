@@ -6,7 +6,8 @@ import { managementAccess } from "@/lib/mentoring/auth";
 import { mentorsReady } from "@/lib/mentoring/store";
 import { EventBanner } from "../events/EventBanner";
 import { siteSettings } from "@/lib/site/settings";
-import { mentorHidden, publicFeaturedEvents } from "@/lib/site/overrides";
+import { mentorHidden } from "@/lib/site/overrides";
+import { publicFeaturedEvents } from "@/lib/site/custom-events";
 import { MentorCard } from "../MentorCard";
 import { MentorLoginForm } from "../MentorLoginForm";
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { events } from "@/content/events";
-import { companyWroteLast, eventHidden, featuredUntilOf, isDate, mentorHidden, publicFeaturedEvents, settingsOf, type SiteOverride } from "./overrides";
+import { companyWroteLast, eventHidden, featuredUntilOf, isDate, mentorHidden, settingsOf, type SiteOverride } from "./overrides";
+import { publicFeaturedEvents } from "./custom-events";
 
 const row = (kind: SiteOverride["kind"], key: string, data: SiteOverride["data"]): SiteOverride => ({ kind, key, data, updated_at: "2026-12-01T00:00:00Z" });
 

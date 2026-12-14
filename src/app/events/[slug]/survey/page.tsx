@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { eventName, findEvent } from "@/content/events";
+import { eventName } from "@/content/events";
+import { findEventIn } from "@/lib/site/custom-events";
 import { eventHidden, surveyModeOf } from "@/lib/site/overrides";
 import { siteSettings } from "@/lib/site/settings";
 import { surveyQuestions } from "@/lib/site/survey-form";
@@ -12,14 +13,15 @@ import { SurveyForm } from "./SurveyForm";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const e = findEvent((await params).slug);
-  if (!e || eventHidden(e.slug, await siteSettings())) return { title: "만족도 조사" };
+  const settings = await siteSettings();
+  const e = findEventIn((await params).slug, settings);
+  if (!e || eventHidden(e.slug, settings)) return { title: "만족도 조사" };
   return { title: `만족도 조사 · ${eventName(e)}`, robots: { index: false } };
 }
 
 export default async function SurveyPage({ params }: { params: Promise<{ slug: string }> }) {
-  const e = findEvent((await params).slug);
   const settings = await siteSettings();
+  const e = findEventIn((await params).slug, settings);
   if (!e || eventHidden(e.slug, settings)) notFound();
   // 구글 · 네이버 폼을 쓰기로 한 행사는 그 설문으로 보낸다
   if (surveyModeOf(e, settings) === "link" && e.wrapUp?.survey) redirect(e.wrapUp.survey);

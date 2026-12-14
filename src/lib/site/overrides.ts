@@ -6,10 +6,11 @@ import type { SurveySummary } from "./survey";
  * - 기업: 관리자가 기업 정보를 고친 때(admin_at)와, 그 전에 기업이 직접 저장한 때(company_at). 관리자가 고친 것을 '기업이 적음'으로 세지 않으려고 둔다
  * 이 파일은 서버 전용 모듈을 불러오지 않는다 (화면에서도 쓴다).
  */
-import { events, type MentorEvent } from "@/content/events";
+import type { MentorEvent } from "@/content/events";
+import type { CustomEventRecord } from "./custom-events";
 
 export type SiteOverrideKind = "mentor" | "event" | "company";
-export type SiteOverrideData = { hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null; survey?: SurveySummary; survey_mode?: SurveyMode; attendance?: Attendance };
+export type SiteOverrideData = { custom?: CustomEventRecord; hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null; survey?: SurveySummary; survey_mode?: SurveyMode; attendance?: Attendance };
 
 /** 행사 실제 참석 인원. 누가 언제 적었는지와 지난 기록을 함께 둔다 (by: 멘토 slug 또는 "admin") */
 export type AttendanceEntry = { count: number | null; by: string; at: string };
@@ -62,6 +63,3 @@ export const siteSurveyPath = (slug: string) => `/events/${encodeURIComponent(sl
 export const eventHidden = (slug: string, s: SiteSettings) => Boolean(s.events.get(slug)?.hidden);
 export const mentorHidden = (slug: string, s: SiteSettings) => Boolean(s.mentors.get(slug)?.hidden);
 
-/** 멘토 목록 위에 띄울 행사: 숨기지 않았고 안내 기간 안, 날짜 가까운 순 */
-export const publicFeaturedEvents = (today: string, s: SiteSettings) =>
-  events.filter((e) => !eventHidden(e.slug, s) && today <= featuredUntilOf(e, s)).sort((a, b) => a.date.localeCompare(b.date));

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
-import { eventName, findEvent, type EventSession, type MentorEvent } from "@/content/events";
+import { eventName, type EventSession, type MentorEvent } from "@/content/events";
+import { findEventIn } from "@/lib/site/custom-events";
 import { findMentor, type Mentor } from "@/content/mentors";
 import { mentorsReady } from "@/lib/mentoring/store";
 import { siteSettings } from "@/lib/site/settings";
@@ -16,12 +17,13 @@ import { CopyButton } from "../CopyButton";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const e = findEvent((await params).slug);
+  const settings = await siteSettings();
+  const e = findEventIn((await params).slug, settings);
   // 사이트 관리에서 닫은 행사는 제목도 알리지 않는다
-  if (!e || eventHidden(e.slug, await siteSettings())) return { title: "행사" };
+  if (!e || eventHidden(e.slug, settings)) return { title: "행사" };
   const title = `${eventName(e)} · ${e.subtitle}`;
   const description = [`${eventDate(e.date)} ${e.start}–${e.end}`, e.venue?.name].filter(Boolean).join(" · ") + `. ${e.tagline}`;
-  return { title, description, openGraph: { title, description, images: [e.poster], siteName: eventName(e) } };
+  return { title, description, openGraph: { title, description, ...(e.poster ? { images: [e.poster] } : {}), siteName: eventName(e) } };
 }
 
 /** 포스터 색: 남색 바탕 · 하늘색 강조 */
@@ -32,7 +34,7 @@ const anchor = (slug: string) => `person-${slug}`;
 
 export default async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
   const [, settings] = await Promise.all([mentorsReady(), siteSettings()]);
-  const e = findEvent((await params).slug);
+  const e = findEventIn((await params).slug, settings);
   if (!e || eventHidden(e.slug, settings)) notFound();
   const status = eventStatus(e);
   const live = liveSession(e);

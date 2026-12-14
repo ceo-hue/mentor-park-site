@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { eventName, type MentorEvent } from "@/content/events";
 import { eventDate, eventStatus, liveSession } from "./format";
+import { PosterTile } from "./PosterTile";
 
 /** 멘토 목록 맨 위의 행사 안내 (누르면 행사 페이지로) */
 export function EventBanner({ event: e, href }: { event: MentorEvent; href: string }) {
@@ -11,8 +12,7 @@ export function EventBanner({ event: e, href }: { event: MentorEvent; href: stri
       href={href}
       className="holo holo-dots group relative flex items-center gap-4 overflow-hidden rounded-[1.75rem] p-4 text-ink ring-1 ring-ink/10 transition-[filter] hover:brightness-105 sm:gap-6 sm:p-5"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={e.poster} alt="" width={874} height={1240} className="relative h-32 w-[5.6rem] shrink-0 rounded-xl object-cover shadow-[0_12px_24px_-14px_rgba(20,30,80,0.7)] sm:h-40 sm:w-28" />
+      <PosterTile poster={e.poster} title={eventName(e)} date={e.date} />
       <div className="relative min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2">
           <span className={`inline-flex min-h-6 items-center rounded-full px-2.5 text-xs font-black ${status.kind === "done" ? "bg-ink/10 text-ink/70" : "bg-planet-ink text-white"}`}>
