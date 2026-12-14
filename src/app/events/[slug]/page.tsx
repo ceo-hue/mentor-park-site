@@ -97,7 +97,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           top
           date={liveDate}
           sessions={[]}
-          items={[e.tagline, e.program.map((p) => p.label).join(" · "), `${eventName(e)} ${e.subtitle}`, e.hosts.join(" × ")].filter(Boolean)}
+          items={[e.tagline, e.program.map((p) => p.label).join(" · "), `${eventName(e)} ${e.subtitle}`].filter(Boolean)}
         />
 
         {/* 맨 위 작은 줄: 주최 · 행사 상태 (사이트 머리글 대신) */}
@@ -176,7 +176,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         <EventTicker
           date={liveDate}
           sessions={e.sessions.map(({ start, end, title }) => ({ start, end, title }))}
-          items={[`${eventName(e)} ${e.subtitle}`, eventWhen(e), e.online && !e.venue ? "비대면 온라인" : "", e.venue ? `${e.venue.name.replace(/\s*\(.*\)$/, "")} ${e.venue.room ?? ""}`.trim() : "", e.hosts.join(" × ")].filter(Boolean)}
+          items={[`${eventName(e)} ${e.subtitle}`, eventWhen(e), e.online && !e.venue ? "비대면 온라인" : "", e.venue ? `${e.venue.name.replace(/\s*\(.*\)$/, "")} ${e.venue.room ?? ""}`.trim() : ""].filter(Boolean)}
         />
       </div>
 
