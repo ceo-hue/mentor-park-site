@@ -5,13 +5,12 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { brand, chapters } from "./content";
 import { ScrollTrigger } from "./engine";
-import { managementLogout } from "@/app/mentoring/auth-actions";
 import { useSignedIn } from "@/app/mentoring/useSignedIn";
 
 /** 고정 UI: 상단 로고·메뉴와 진행 막대 */
 export function Chrome() {
   const [active, setActive] = useState(0);
-  // 관리 화면에 로그인한 멘토에게는 관리페이지 · 로그아웃을 더 보여 준다
+  // 관리 화면에 로그인한 멘토에게는 관리페이지를 더 보여 준다 (로그아웃은 관리페이지 안에서)
   const signedIn = useSignedIn("/");
   const [progress, setProgress] = useState(0);
 
@@ -80,23 +79,18 @@ export function Chrome() {
               {c.label}
             </a>
           ))}
-          {/* 멘토 목록 (모든 화면 크기에서 보인다) */}
-          <Link
-            href="/mentoring/mentors"
-            className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-sm sm:px-3.5 font-bold transition-colors ${dark ? "border-white/30 text-white hover:border-white" : "border-planet-ink/30 text-planet-ink hover:border-planet-ink"}`}
-          >
+          {/* 멘토 목록: 다른 메뉴와 같은 글자 링크 (모든 화면 크기에서 보인다). 강조 버튼은 '프로젝트 문의' 하나 */}
+          <Link href="/mentoring/mentors" className={`whitespace-nowrap transition-colors hover:text-planet-ink ${dark ? "text-white/70 hover:text-planet-soft" : "text-mute"}`}>
             멘토 보기
           </Link>
-          {/* 로그인한 멘토: 관리페이지 · 로그아웃을 더한다 (휴대폰은 자리가 좁아 로그아웃은 관리페이지 안에서) */}
+          {/* 로그인한 멘토: 얇은 세로줄 뒤에 관리페이지 (로그아웃은 관리페이지 안의 메뉴에서) */}
           {signedIn && (
             <>
-              <a href="/mentoring/admin" className={`whitespace-nowrap transition-colors hover:text-planet-ink ${dark ? "text-white/80" : "text-mute"}`}>
+              <span aria-hidden="true" className={`hidden h-4 w-px sm:block ${dark ? "bg-white/25" : "bg-ink/15"}`} />
+              <a href="/mentoring/admin" className={`whitespace-nowrap transition-colors hover:text-planet-ink ${dark ? "text-white/70 hover:text-planet-soft" : "text-mute"}`}>
                 <span className="sm:hidden">관리</span>
                 <span className="hidden sm:inline">관리페이지</span>
               </a>
-              <form action={managementLogout} className="hidden sm:contents">
-                <button className={`whitespace-nowrap transition-colors hover:text-planet-ink ${dark ? "text-white/80" : "text-mute"}`}>로그아웃</button>
-              </form>
             </>
           )}
           {/* 프로젝트 문의는 늘 보인다 */}

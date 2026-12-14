@@ -10,7 +10,7 @@ import { useSignedIn } from "./useSignedIn";
  * - 관리 화면: 홈 · 멘토 보기 · 로그아웃 (방문자용 '내 멘토링'·'프로젝트 문의'는 뺀다)
  * - 로그인한 채 다른 멘토링 화면: 홈 · 관리페이지 · 로그아웃
  * - 방문자: 홈 · 멘토 보기 · 내 멘토링 · 프로젝트 문의
- * (메인 페이지 머리 메뉴도 같은 이름·같은 규칙: motion/Chrome.tsx)
+ * (메인 페이지 머리 메뉴도 같은 이름: motion/Chrome.tsx. 메인은 관리페이지만 더하고 로그아웃은 관리페이지 안에서)
  */
 export function MentoringNav() {
   const path = usePathname();
