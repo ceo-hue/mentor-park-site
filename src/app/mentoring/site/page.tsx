@@ -1,3 +1,4 @@
+import { allEvents } from "@/lib/site/custom-events";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { managementAccess, adminEnabled } from "@/lib/mentoring/auth";
@@ -90,6 +91,12 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
     tab === "events" ? store.listSurveys().catch(ifMissing([])) : Promise.resolve([]),
     tab === "events" ? store.listSurveyResponses().catch(ifMissing(null)) : Promise.resolve(null),
   ]);
+  // 멘토 요청 티켓을 받는 행사의 요청 (문의함에 들어간 것). 못 읽으면 그 행사만 null
+  const requests = new Map(
+    tab === "events"
+      ? await Promise.all(allEvents(base.settings).filter((e) => e.tickets).map(async (e) => [e.slug, await store.listEventRequests(e.slug).catch(() => null)] as const))
+      : [],
+  );
   const who = access.self ? `${access.self.name} 멘토 · 사이트 관리자` : "관리자";
 
   return (
@@ -125,7 +132,7 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
         {tab === "overview" && <OverviewPanel data={overviewData(base)} />}
         {tab === "traffic" && <TrafficPanel data={trafficData(base, period, sp.user ?? null)} />}
         {tab === "mentors" && <MentorsPanel data={mentorsData(base, profiles)} />}
-        {tab === "events" && <EventsPanel data={eventsData(base, surveys, responses)} />}
+        {tab === "events" && <EventsPanel data={eventsData(base, surveys, responses, requests)} />}
         {tab === "companies" && <CompaniesPanel data={companiesData(base)} query={(sp.q ?? "").slice(0, 120)} />}
       </div>
     </Shell>

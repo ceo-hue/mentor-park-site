@@ -1,3 +1,4 @@
+import type { InquiryStatus } from "@/lib/mentoring/inquiries";
 import type { EventDraft } from "@/lib/site/custom-events";
 import type { SurveyMode } from "@/lib/site/overrides";
 import type { SurveySummary } from "@/lib/site/survey";
@@ -151,6 +152,23 @@ export type EventRow = {
   paper: { id: string; by: string; at: string }[] | null;
   /** 사이트 설문 질문 (종이 설문을 옮겨 적을 때 쓴다) */
   questions: FormQuestion[];
+  /** 멘토 요청 티켓을 받는 행사면 티켓 수 · 마감일 · 들어온 요청 (요청을 못 읽었으면 list가 null) */
+  requests: { total: number; until: string; list: EventRequestRow[] | null } | null;
+};
+/** 행사 멘토 요청 한 건 (ticket: 들어온 차례, 티켓 수를 넘으면 waitlist) */
+export type EventRequestRow = {
+  id: string;
+  ticket: number;
+  waitlist: boolean;
+  name: string;
+  organization: string;
+  email: string;
+  phone: string;
+  message: string;
+  mentor: string;
+  mentorName: string;
+  status: InquiryStatus;
+  created_at: string;
 };
 export type EventsData = { rows: EventRow[]; today: string; settingsReady: boolean; trafficReady: boolean; /** 연사 · 멘토로 고를 멘토 */ mentorOptions: { slug: string; name: string }[] };
 

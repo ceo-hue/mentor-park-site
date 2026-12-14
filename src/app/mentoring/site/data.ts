@@ -1,3 +1,4 @@
+import type { MentoringInquiry } from "@/lib/mentoring/inquiries";
 import { eventName, type MentorEvent } from "@/content/events";
 import { allEvents, draftOf, isCustomEvent } from "@/lib/site/custom-events";
 import { findMentor, mentors } from "@/content/mentors";
@@ -193,7 +194,7 @@ export function mentorsData(base: SiteBase, profiles: { mentor: string; data: un
   };
 }
 
-export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = [], responses: readonly SurveyResponse[] | null = null): EventsData {
+export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = [], responses: readonly SurveyResponse[] | null = null, requests: ReadonlyMap<string, MentoringInquiry[] | null> = new Map()): EventsData {
   const { today, visits, settings } = base;
   // 기록에 남은 사람: 관리자 비밀번호로 들어온 사람 또는 사이트 관리자 멘토
   const whoName = (by: string) => (by === "admin" ? "관리자" : (findMentor(by)?.name ?? "알 수 없음"));
@@ -245,6 +246,27 @@ export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []
           })(),
           paper: responses ? responses.filter((r) => r.event === e.slug && r.paper).map((r) => ({ id: r.paper!.id, by: whoName(r.paper!.by), at: r.updated_at })) : null,
           questions: surveyQuestions(e),
+          requests: e.tickets
+            ? {
+                total: e.tickets.total,
+                until: e.tickets.until,
+                list:
+                  requests.get(e.slug)?.map((q, i) => ({
+                    id: q.id,
+                    ticket: i + 1,
+                    waitlist: i >= e.tickets!.total,
+                    name: q.name,
+                    organization: q.organization,
+                    email: q.email,
+                    phone: q.phone,
+                    message: q.message,
+                    mentor: q.mentor,
+                    mentorName: findMentor(q.mentor)?.name ?? q.mentor,
+                    status: q.status,
+                    created_at: q.created_at,
+                  })) ?? null,
+              }
+            : null,
         };
       }),
   };

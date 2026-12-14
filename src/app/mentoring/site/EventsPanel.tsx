@@ -5,6 +5,7 @@ import { useId, useState, useTransition, type FormEvent } from "react";
 import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
 import { setEventSettings, type SiteActionResult } from "./actions";
 import { DeleteEventButton, EventEditor } from "./EventEditor";
+import { EventRequests } from "./EventRequests";
 import { PosterTile } from "@/app/mentoring/events/PosterTile";
 import { emptyDraft, type EventDraft } from "@/lib/site/custom-events";
 import { EventSurvey } from "./EventSurvey";
@@ -155,6 +156,7 @@ function EventCard({ row, settingsReady, trafficReady, onEdit, onDeleted }: { ro
 
         <EventSettings row={row} settingsReady={settingsReady} />
       </div>
+      {row.requests && <EventRequests slug={row.slug} name={row.name} requests={row.requests} />}
       <EventSurvey row={row} settingsReady={settingsReady} />
     </article>
   );
