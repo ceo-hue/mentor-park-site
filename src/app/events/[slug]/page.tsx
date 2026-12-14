@@ -25,7 +25,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!e || eventHidden(e.slug, settings)) return { title: "행사" };
   const title = `${eventName(e)} · ${e.subtitle}`;
   const description = [eventWhen(e), e.venue?.name ?? (e.online ? "비대면 온라인" : "")].filter(Boolean).join(" · ") + `. ${e.tagline}`;
-  return { title, description, openGraph: { title, description, ...(e.poster ? { images: [e.poster] } : {}), siteName: eventName(e) } };
+  // 공유 그림: 올린 포스터, 없으면 제목 그림 (그림이 없으면 카톡이 화면의 첫 사진 = 멘토 얼굴을 가져간다)
+  const image = e.poster || `/events/${e.slug}/share?v=${shareVersion([title, eventWhen(e), e.venue?.name, e.online, e.hosts.join(), e.mentors.length, e.tickets?.total])}`;
+  const images = [{ url: `${site()}${image.startsWith("/") ? image : `/${image}`}`, ...(e.poster ? {} : { width: 1200, height: 630 }), alt: title }];
+  return { title, description, openGraph: { title, description, images, siteName: eventName(e) }, twitter: { card: "summary_large_image", title, description, images } };
+}
+
+/** 공유 그림 주소에 붙이는 짧은 표시: 행사 내용이 바뀌면 카톡이 새 그림을 받아 가게 한다 */
+function shareVersion(parts: unknown[]) {
+  let h = 5381;
+  for (const ch of parts.map(String).join("|")) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
+  return h.toString(36);
 }
 
 /** 포스터 색: 남색 바탕 · 하늘색 강조 */
