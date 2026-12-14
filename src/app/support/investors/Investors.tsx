@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import SupportTabs from "../SupportTabs";
+import BackToSpace from "@/app/universe/BackToSpace";
+import Helix from "./Helix";
 import styles from "./investors.module.css";
 import { fields, flags, fromParams, initial, kindLabel, kinds, matches, money, order, regions, searchText, sinceOf, sorts,
   type Data, type Filters, type Firm, type Kind } from "./finder";
@@ -65,6 +67,10 @@ export default function Investors() {
   const list = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const lastFocus = useRef<HTMLButtonElement | null>(null);
+  const page = useRef<HTMLElement>(null);
+  const head = useRef<HTMLElement>(null);
+  /** phones: how far the card has been pulled up over the fixed DNA (0 resting, 1 at the top) */
+  const [rise, setRise] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -88,12 +94,29 @@ export default function Investors() {
   const texts = useMemo(() => new Map(firms.map(f => [f.id, searchText(f)])), [firms]);
   const pass = (f: Firm, skip?: "kind" | "field" | "region") => matches(f, filters, since, texts.get(f.id) ?? "", skip);
   const results = order(firms.filter(f => pass(f)), filters, since);
-  const count = (skip: "kind" | "field" | "region", test: (f: Firm) => boolean) =>
+  const shown = new Set(results.map(f => f.id));
+  const count = (skip: "kind" | "field", test: (f: Firm) => boolean) =>
     firms.reduce((n, f) => n + (test(f) && pass(f, skip) ? 1 : 0), 0);
-  const regionCounts = regions.map(r => [r, count("region", f => f.region === r)] as const);
-  const unplaced = count("region", f => !f.region);
-  const widest = Math.max(1, ...regionCounts.map(([, n]) => n), filters.region ? 0 : unplaced);
   const detail = firms.find(f => f.id === selected);
+
+  // Phones: the header and the DNA stay put; the conditions and list scroll up over the DNA.
+  useEffect(() => {
+    const root = page.current!, top = head.current!;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const height = top.getBoundingClientRect().height;
+      root.style.setProperty("--head", `${height}px`);
+      setRise(innerWidth < 901 ? Math.min(1, scrollY / Math.max(1, innerHeight * .58 - height)) : 0);
+    };
+    const soon = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    const observer = new ResizeObserver(soon);
+    observer.observe(top);
+    observer.observe(document.documentElement);
+    addEventListener("scroll", soon, { passive: true });
+    soon();
+    return () => { observer.disconnect(); removeEventListener("scroll", soon); cancelAnimationFrame(frame); };
+  }, []);
 
   function update(change: Partial<Filters>) {
     setFilters(f => ({ ...f, ...change }));
@@ -101,14 +124,17 @@ export default function Investors() {
     setLimit(40);
     if (list.current) list.current.scrollTop = 0;
   }
-  function open(firm: Firm, from: HTMLButtonElement) {
-    lastFocus.current = from;
-    setSelected(firm.id);
+  function show(id: number) {
+    setSelected(id);
     requestAnimationFrame(() => {
       if (list.current) list.current.scrollTop = 0;
-      if (innerWidth < 901) panel.current?.scrollIntoView({ block: "start" });
+      if (innerWidth < 901) panel.current?.scrollIntoView({ block: "start", behavior: "smooth" });
       back.current?.focus({ preventScroll: true });
     });
+  }
+  function open(firm: Firm, from: HTMLButtonElement) {
+    lastFocus.current = from;
+    show(firm.id);
   }
   function close() {
     setSelected(undefined);
@@ -117,11 +143,14 @@ export default function Investors() {
 
   const kindCount = (k: Kind) => count("kind", f => f.kinds.includes(k));
   const fieldCount = (field: string) => count("field", f => !!f.fields?.some(v => v === field || v === "전분야"));
+  const bandCounts = { ac: 0, tips: 0, vc: 0 };
+  for (const f of results) for (const k of f.kinds) bandCounts[k]++;
   const dirty = JSON.stringify({ ...filters, sort: "" }) !== JSON.stringify({ ...initial, sort: "" });
 
   return (
-    <main className={styles.page} onKeyDown={e => { if (e.key === "Escape" && detail) close(); }}>
-      <header className={styles.header}>
+    <main ref={page} className={styles.page} style={{ "--rise": rise } as CSSProperties}
+      onKeyDown={e => { if (e.key === "Escape" && detail) close(); }}>
+      <header ref={head} className={styles.header}>
         <Link className={styles.logo} href="/" aria-label="온에어플래닛 홈"><BrandLogo className="w-full" /></Link>
         <SupportTabs current="investors" />
         <h1 className="sr-only">투자자 찾기</h1>
@@ -135,10 +164,10 @@ export default function Investors() {
       </header>
 
       <div className={styles.workspace}>
-        <section className={styles.explorer} aria-label="투자사 조건">
+        <section className={styles.explorer} aria-label="투자사 DNA와 조건">
           <div className={styles.heading}>
-            <h2>INVESTOR MAP</h2>
-            <p>공개 자료로 정리한 액셀러레이터·TIPS 운영사·벤처캐피탈이에요. 분야와 지역을 고르면 맞는 곳이 남아요.</p>
+            <h2>INVESTOR DNA</h2>
+            <p>투자사 가닥과 우리 회사 가닥이 맞물린 나선이에요. 분야를 고르면 단계마다 맞는 투자사가 빛나요.</p>
           </div>
 
           <div className={styles.kinds} role="group" aria-label="투자사 유형">
@@ -150,14 +179,12 @@ export default function Investors() {
           </div>
 
           <div className={styles.block}>
-            <h3>투자 분야</h3>
             <div className={styles.chips} role="group" aria-label="투자 분야">
               {fields.map(field => <button key={field} aria-pressed={filters.field === field} disabled={!data}
                 onClick={() => update({ field: filters.field === field ? "" : field })}>
                 {field} <span>{data ? fieldCount(field) : ""}</span>
               </button>)}
             </div>
-            {filters.field && <p className={styles.hint}>분야를 따로 두지 않고 모든 분야에 투자하는 곳도 함께 보여요.</p>}
           </div>
 
           <div className={styles.controls}>
@@ -175,40 +202,15 @@ export default function Investors() {
               <span aria-hidden="true">↺</span> 초기화
             </button>}
           </div>
-
-          {filters.region && <p className={styles.hint}>
-            벤처캐피탈은 공개된 펀드 자료에 소재지가 없어서, 지역을 고르면 액셀러레이터와 TIPS 운영사만 남아요.
+          {(filters.field || filters.region) && <p className={styles.hint}>
+            {filters.field && "분야를 따로 두지 않고 모든 분야에 투자하는 곳도 함께 보여요. "}
+            {filters.region && "벤처캐피탈은 공개된 펀드 자료에 소재지가 없어서, 지역을 고르면 액셀러레이터와 TIPS 운영사만 남아요."}
           </p>}
 
-          <div className={`${styles.block} ${styles.regionBlock}`}>
-            <h3>지역별 분포</h3>
-            <ul className={styles.regions}>
-              {regionCounts.map(([r, n]) => <li key={r}>
-                <button aria-pressed={filters.region === r} disabled={!data || (!n && filters.region !== r)}
-                  onClick={() => update({ region: filters.region === r ? "" : r })}>
-                  <span>{r}</span><i style={{ width: `${(n / widest) * 100}%` }} /><b>{n}</b>
-                </button>
-              </li>)}
-              {!filters.region && <li className={styles.unplaced}>
-                <span>지역 정보 없음</span><i style={{ width: `${(unplaced / widest) * 100}%` }} /><b>{unplaced}</b>
-              </li>}
-            </ul>
-            {!filters.region && <p className={styles.hint}>벤처캐피탈은 공개된 펀드 자료에 소재지가 없어 따로 묶었어요.</p>}
-          </div>
-
-          <aside className={styles.angel}>
-            <b>엔젤투자자는 왜 없나요?</b>
-            <p>개인 엔젤투자자 명단은 공개되어 있지 않아요. 엔젤투자매칭펀드, 개인투자조합 같은 제도는 지원사업에서 찾을 수 있어요.</p>
-            <Link href={`/support?q=${encodeURIComponent("엔젤")}`}>엔젤 관련 지원사업 보기 →</Link>
-          </aside>
-
-          {data && <details className={styles.sources}>
-            <summary>자료 출처</summary>
-            <ul>{data.meta.sources.map(s => <li key={s.url}>
-              <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a>{s.date && <span> · {s.date} 기준</span>}
-            </li>)}</ul>
-            <p>공공데이터포털 자료는 이용 제한이 없는 공개 자료예요. 대표자 이름과 연락처는 담지 않았어요.</p>
-          </details>}
+          {data && <Helix className={styles.dna} firms={firms} shown={shown} kind={filters.kind} field={filters.field}
+            recent={filters.recent} since={since} selected={selected} counts={bandCounts}
+            pick={id => id === undefined ? setSelected(undefined) : show(id)}
+            chooseKind={k => update({ kind: filters.kind === k ? "" : k })} />}
         </section>
 
         <section ref={panel} className={styles.panel} aria-label="투자사 목록">
@@ -223,23 +225,36 @@ export default function Investors() {
               : error ? <div role="alert">자료를 불러오지 못했어요.
                 <button onClick={() => { setError(false); setRetry(n => n + 1); }}>다시 시도</button></div>
                 : !data ? <p role="status">투자사 자료를 불러오고 있어요.</p>
-                  : !results.length ? <div>조건에 맞는 투자사가 없어요.
-                    <button onClick={() => update(initial)}>전체 투자사 보기</button></div>
-                    : <>
-                      {results.slice(0, limit).map(f => <article key={f.id} className={styles.row}>
-                        <button className={styles.item} onClick={e => open(f, e.currentTarget)}>
-                          <Badges list={f.kinds} />
-                          <strong>{f.name}</strong>
-                          <span className={styles.caption}>{[f.region, summary(f)].filter(Boolean).join(" · ")}</span>
-                          {!!f.vc?.live && <span className={styles.stat}>운용 중인 펀드 {f.vc.live}개 · {money(f.vc.liveSize)}</span>}
-                        </button>
-                      </article>)}
-                      {limit < results.length && <button className={styles.more} onClick={() => setLimit(n => n + 40)}>더 보기 ↓</button>}
-                    </>}
+                  : <>
+                    {!results.length && <div>조건에 맞는 투자사가 없어요.
+                      <button onClick={() => update(initial)}>전체 투자사 보기</button></div>}
+                    {results.slice(0, limit).map(f => <article key={f.id} className={styles.row}>
+                      <button className={styles.item} onClick={e => open(f, e.currentTarget)}>
+                        <Badges list={f.kinds} />
+                        <strong>{f.name}</strong>
+                        <span className={styles.caption}>{[f.region, summary(f)].filter(Boolean).join(" · ")}</span>
+                        {!!f.vc?.live && <span className={styles.stat}>운용 중인 펀드 {f.vc.live}개 · {money(f.vc.liveSize)}</span>}
+                      </button>
+                    </article>)}
+                    {limit < results.length && <button className={styles.more} onClick={() => setLimit(n => n + 40)}>더 보기 ↓</button>}
+                    <aside className={styles.angel}>
+                      <b>엔젤투자자는 왜 없나요?</b>
+                      <p>개인 엔젤투자자 명단은 공개되어 있지 않아요. 엔젤투자매칭펀드, 개인투자조합 같은 제도는 지원사업에서 찾을 수 있어요.</p>
+                      <Link href={`/support?q=${encodeURIComponent("엔젤")}`}>엔젤 관련 지원사업 보기 →</Link>
+                    </aside>
+                    <details className={styles.sources}>
+                      <summary>자료 출처</summary>
+                      <ul>{data.meta.sources.map(s => <li key={s.url}>
+                        <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a>{s.date && <span> · {s.date} 기준</span>}
+                      </li>)}</ul>
+                      <p>공공데이터포털 자료는 이용 제한이 없는 공개 자료예요. 대표자 이름과 연락처는 담지 않았어요.</p>
+                    </details>
+                  </>}
           </div>
           <footer>창업진흥원·한국벤처투자 공개 자료 기준 · 투자 문의 전에 최신 정보를 확인하세요.</footer>
         </section>
       </div>
+      <BackToSpace show={rise > .6} className={styles.backTo} label="DNA 보기" />
     </main>
   );
 }
