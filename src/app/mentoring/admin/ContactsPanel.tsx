@@ -450,7 +450,6 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                   ))}
                 </PopMenu>
                 <button type="button" onClick={() => setBulkTag(true)} aria-haspopup="dialog" className="inline-flex min-h-10 items-center rounded-xl border border-white/40 px-3 text-xs font-bold hover:bg-white/10"># 태그 붙이기</button>
-                <button type="button" onClick={() => exportCsv(chosen)} className="inline-flex min-h-10 items-center rounded-xl border border-white/40 px-3 text-xs font-bold hover:bg-white/10">CSV</button>
                 <button type="button" onClick={() => setPicked(new Set())} aria-label="고르기 풀기" className="ml-auto inline-flex min-h-10 items-center gap-1 rounded-xl px-2.5 text-xs font-bold text-white/85 hover:bg-white/10">
                   <span className="hidden sm:inline">고르기 풀기</span> <span aria-hidden="true">✕</span>
                 </button>
