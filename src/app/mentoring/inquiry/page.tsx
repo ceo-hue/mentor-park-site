@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { defaultMentor } from "@/content/mentors";
 import { brand } from "@/content/site";
 import { ProjectInquiryForm } from "./ProjectInquiryForm";
+import SpaceLink from "@/app/universe/SpaceLink";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -29,6 +30,7 @@ export default function ProjectInquiryPage() {
           </div>
         </header>
         <div className="p-5 sm:p-8">
+          <SpaceLink to="project" label="필요한 일을 3D로 설계하고 채우기" className="mb-6" />
           <ProjectInquiryForm submissionId={randomUUID()} />
         </div>
       </section>

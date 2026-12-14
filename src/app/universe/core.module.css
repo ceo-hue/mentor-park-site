@@ -1,0 +1,38 @@
+.core, .ring { width: 10px; height: 10px; pointer-events: none !important; }
+.core span, .ring span {
+  position: absolute; left: 50%; translate: -50% 0; width: max-content;
+  padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 750; letter-spacing: .03em;
+}
+.core span { top: -40px; border: 1px solid #e9f1ff55; background: #04101fb3; color: #e9f1ff; font-family: var(--font-mono), monospace; }
+.ring span { top: -12px; left: 24px; translate: 0 0; background: #9af8ea; color: #04101f; }
+.meter { margin-top: 14px; height: 8px; border-radius: 8px; background: #ffffff12; overflow: hidden; }
+.meter span {
+  display: block; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, #9abaff, #c8a6ff, #9af8ea); box-shadow: 0 0 16px #9abaff88;
+  transition: width .6s cubic-bezier(.2, .8, .2, 1);
+}
+.modules { display: grid; gap: 8px; margin-top: 12px; }
+.module {
+  display: block; width: 100%; padding: 12px 14px; border-radius: 16px; text-align: left;
+  border: 1px solid #c9ddff26; background: #ffffff06; transition: border-color .2s, background .2s;
+}
+.module:hover { border-color: color-mix(in srgb, var(--tone) 60%, transparent); }
+.module[aria-pressed=true] {
+  border-color: var(--tone); background: color-mix(in srgb, var(--tone) 11%, transparent);
+  box-shadow: inset 0 0 24px color-mix(in srgb, var(--tone) 12%, transparent);
+}
+.module b { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 720; }
+.module i { width: 10px; height: 10px; border-radius: 3px; background: var(--tone); box-shadow: 0 0 10px var(--tone); }
+.module em { margin-left: auto; font-style: normal; font-size: 12.5px; color: var(--tone); }
+.module ul { margin: 8px 0 0 20px; display: grid; gap: 3px; font-size: 13px; color: #c9d7ec; list-style: "– "; }
+.note {
+  display: block; width: 100%; margin-top: 10px; padding: 11px 13px; border-radius: 14px; resize: vertical;
+  border: 1px solid #c9ddff33; background: #050d1fcc; color: #eef5ff; font: inherit; font-size: 14px; line-height: 1.5;
+}
+.note:focus { outline: 2px solid var(--tone); outline-offset: 1px; border-color: transparent; }
+.note::placeholder { color: #7d90b0; }
+.blueprint {
+  margin-top: 10px; padding: 12px 14px; border-radius: 14px; white-space: pre-wrap; word-break: keep-all;
+  font: 12.5px/1.6 var(--font-mono), ui-monospace, monospace; color: #cfe0f7;
+  background: repeating-linear-gradient(0deg, #9abaff0a 0 1px, transparent 1px 18px), #071228; border: 1px dashed #9abaff55;
+}

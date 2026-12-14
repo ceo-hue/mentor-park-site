@@ -27,7 +27,7 @@ function Symbol({ id }: { id: World }) {
 
 export default function ServiceMenu({ dark = false }: { dark?: boolean }) {
   const path = usePathname();
-  const current = ids.find(id => path === worlds[id].href || (id === "mentor" && path.startsWith(worlds[id].href + "/")));
+  const current = ids.find(id => path === worlds[id].href || path === "/universe/" + id || (id === "mentor" && path.startsWith(worlds[id].href + "/")));
   const dialog = useRef<HTMLDialogElement>(null);
   const [notice, setNotice] = useState("");
   const [unfinished, setUnfinished] = useState<string[]>([]);

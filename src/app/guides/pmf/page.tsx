@@ -24,7 +24,8 @@ export default function MomentumReader() {
           </Link>
         </SupportReturn>
         <div className="ml-auto flex items-center gap-3 sm:gap-5">
-          <Link href="/mentoring/mentors" className={styles.returnLink}>멘토와 상담하기 →</Link>
+          <Link href="/universe/pmf" className={styles.returnLink}>3D PMF 자가 진단 ✦</Link>
+          <Link href="/mentoring/mentors" className={`${styles.returnLink} hidden sm:inline-flex`}>멘토와 상담하기 →</Link>
           <ServiceMenu dark />
         </div>
       </div>

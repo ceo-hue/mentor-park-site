@@ -1,0 +1,30 @@
+.me {
+  width: 10px; height: 10px; pointer-events: none !important;
+}
+.me span {
+  position: absolute; top: 26px; left: 50%; translate: -50% 0; width: max-content;
+  padding: 3px 10px; border-radius: 999px; border: 1px solid #e8fbff55; background: #04101fb3;
+  font-size: 11.5px; font-weight: 700; color: #e8fbff; letter-spacing: .02em;
+}
+.face { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: 50% 22%; box-shadow: 0 0 0 1px #ffffff26; }
+.off { opacity: .22; }
+.nav { display: flex; align-items: center; justify-content: space-between; }
+.nav span { display: flex; gap: 6px; }
+.nav span button {
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid #c9ddff33; font-size: 18px; color: #dce8fb;
+}
+.nav span button:hover { border-color: var(--tone); }
+.card { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+.card img {
+  width: 84px; height: 108px; flex: none; border-radius: 18px; object-fit: cover; object-position: 50% 20%;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone) 55%, transparent), 0 0 30px color-mix(in srgb, var(--tone) 30%, transparent);
+}
+.role { margin-top: 4px; font-size: 13px; line-height: 1.45; color: #b6c5dd; word-break: keep-all; }
+.why {
+  margin-top: 16px; padding: 11px 14px; border-radius: 14px; font-size: 13px; line-height: 1.55; color: #d5e2f5;
+  background: color-mix(in srgb, var(--tone) 12%, transparent); border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+  word-break: keep-all;
+}
+.why b { margin-right: 6px; color: var(--tone); }
+.why strong { color: #fff; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 10px var(--tone); }

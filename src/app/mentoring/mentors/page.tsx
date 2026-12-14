@@ -10,6 +10,7 @@ import { mentorHidden } from "@/lib/site/overrides";
 import { publicFeaturedEvents } from "@/lib/site/custom-events";
 import { MentorCard } from "../MentorCard";
 import { MentorLoginForm } from "../MentorLoginForm";
+import SpaceLink from "@/app/universe/SpaceLink";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -40,6 +41,7 @@ export default async function MentorsPage() {
           <span className="title-gradient">함께할 멘토를 만나 보세요</span>
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-mute">멘토의 이력과 전문 분야를 확인하고 멘토링을 요청할 수 있습니다. 프로그램 일정 예약은 안내받은 링크와 비밀번호로 진행합니다.</p>
+        <SpaceLink to="mentor" label="고민에 맞는 멘토를 3D로 찾기" className="mt-4" />
       </div>
 
       <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">

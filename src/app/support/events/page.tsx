@@ -5,6 +5,7 @@ import { mentorActivities } from "@/content/site";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
 import { LogoMark } from "@/components/ui/LogoMark";
 import Galaxy from "./Galaxy";
+import SpaceLink from "@/app/universe/SpaceLink";
 
 export const metadata: Metadata = {
   title: "행사·교육 | 온에어플래닛",
@@ -32,6 +33,7 @@ export default function EventsPage() {
           <p className="font-mono text-xs tracking-[.25em] text-[#ffd5a3]">GALAXY</p>
           <h1 className="mt-3 text-4xl font-bold tracking-tight md:text-6xl">행사·교육</h1>
           <p className="mt-5 max-w-[55%] break-keep text-sm leading-relaxed text-[#c1cde1] md:text-lg">온에어플래닛이 참여한 창업 행사와 강의 기록입니다.</p>
+          <SpaceLink to="event" label="행사 은하를 3D로 보기" dark className="mt-6" />
         </section>
         <ul className="border-t border-white/20">
           {records.map(item => (

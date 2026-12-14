@@ -1,0 +1,297 @@
+"use client";
+
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { drafts } from "@/app/support/journey";
+import WorldFrame from "./WorldFrame";
+import { easer, seeded, sphere, type Frame, type Space, type V3 } from "./space";
+import type { MentorNode } from "./data";
+import styles from "./world.module.css";
+import own from "./synapse.module.css";
+
+/** Founder needs. A mentor matches a need through their public tags, title and summary. */
+const needs = [
+  { id: "validate", label: "고객·아이디어 검증", hint: "내 아이디어를 고객이 정말 원할지 알고 싶어요", tone: "#6fffe1",
+    words: /PMF|고객|소비자|비즈니스 ?모델|시장 진입|아이디어|검증/ },
+  { id: "plan", label: "사업계획서", hint: "지원사업에 낼 사업계획서를 다듬고 싶어요", tone: "#8fd3ff",
+    words: /사업계획서|창업지원사업|PSST|보육|창업 역량|창업 멘토링/ },
+  { id: "invest", label: "투자·IR", hint: "투자자 앞에서 설득력 있게 발표하고 싶어요", tone: "#ffd48a",
+    words: /투자|IR|피치|팁스|액셀러|심사/ },
+  { id: "build", label: "MVP·AI 제품", hint: "첫 제품을 빠르게 만들어 보고 싶어요", tone: "#c8a6ff",
+    words: /MVP|바이브|코딩|AI|시제품|자동화|웹앱|개발/ },
+  { id: "tech", label: "기술창업", hint: "기술을 사업으로 바꾸는 길을 찾고 있어요", tone: "#7fa8ff",
+    words: /기술|반도체|소부장|산학|연구|특허/ },
+  { id: "brand", label: "브랜딩·마케팅", hint: "고객에게 알리고 판매를 늘리고 싶어요", tone: "#ff9ed8",
+    words: /브랜딩|마케팅|뷰티|콘텐츠|판로|소비재/ },
+] as const;
+type Need = (typeof needs)[number]["id"];
+const needOf = Object.fromEntries(needs.map(n => [n.id, n])) as Record<Need, (typeof needs)[number]>;
+
+function affinity(m: MentorNode, need: (typeof needs)[number]) {
+  const tagHits = m.tags.filter(t => need.words.test(t)).length;
+  const text = need.words.test(m.title) || need.words.test(m.summary) ? 1 : 0;
+  return tagHits * 2 + text;
+}
+
+type Neuron = { m: MentorNode; home: V3; tone: string; strands: V3[][]; fit: Record<Need, number> };
+
+function grow(list: MentorNode[]): Neuron[] {
+  const spots = sphere(list.length, 1);
+  return list.map((m, i) => {
+    const rnd = seeded(97 + i * 131);
+    const fit = Object.fromEntries(needs.map(n => [n.id, affinity(m, n)])) as Record<Need, number>;
+    const best = needs.reduce((a, b) => (fit[b.id] > fit[a.id] ? b : a), needs[0]);
+    const home = spots[i];
+    const out = Math.hypot(home.x, home.y, home.z) || 1;
+    // Dendrites branch away from the centre so the founder can see every soma.
+    const strands: V3[][] = [];
+    for (let s = 0; s < 9; s++) {
+      const a = rnd() * Math.PI * 2, b = (rnd() - .5) * 2.2;
+      const dir = {
+        x: home.x / out * .9 + Math.cos(a) * Math.cos(b),
+        y: home.y / out * .9 + Math.sin(b),
+        z: home.z / out * .9 + Math.sin(a) * Math.cos(b),
+      };
+      const len = .18 + rnd() * .2;
+      const line: V3[] = [];
+      for (let k = 0; k <= 14; k++) {
+        const t = k / 14 * len;
+        line.push({ x: dir.x * t + Math.sin(t * 19 + s) * .012, y: dir.y * t + Math.cos(t * 17 + s) * .012, z: dir.z * t });
+        if (k === 8) {
+          const fork: V3[] = [];
+          for (let f = 0; f <= 6; f++) {
+            const u = t + f * .018;
+            fork.push({ x: dir.x * u + f * .012 * Math.sin(s), y: dir.y * u - f * .014, z: dir.z * u + f * .01 * Math.cos(s) });
+          }
+          strands.push(fork);
+        }
+      }
+      strands.push(line);
+    }
+    return { m, home, tone: fit[best.id] ? best.tone : "#9fc6ff", strands, fit };
+  });
+}
+
+export default function Synapse({ mentors }: { mentors: MentorNode[] }) {
+  const space = useRef<Space | null>(null);
+  const neurons = useMemo(() => grow(mentors), [mentors]);
+  const [lit] = useState(() => easer(.4));
+  const [chosen, setChosen] = useState<Need[]>([]);
+  const [picked, setPicked] = useState<string>();
+  const live = useRef({ chosen, picked });
+  useLayoutEffect(() => { live.current = { chosen, picked }; });
+
+  const score = (n: Neuron) => chosen.reduce((sum, id) => sum + n.fit[id], 0);
+  const ranked = chosen.length
+    ? neurons.filter(n => score(n) > 0).sort((a, b) => score(b) - score(a) || a.m.name.localeCompare(b.m.name, "ko"))
+    : [...neurons].sort((a, b) => a.m.name.localeCompare(b.m.name, "ko"));
+  const current = neurons.find(n => n.m.slug === picked);
+  const top = chosen.length ? Math.max(1, ...neurons.map(score)) : 1;
+
+  // Pairs of mentors who worked the same public event.
+  const bonds = useMemo(() => {
+    const out: [Neuron, Neuron, string][] = [];
+    neurons.forEach((a, i) => neurons.slice(i + 1).forEach(b => {
+      const shared = a.m.events.find(e => b.m.events.some(f => f.slug === e.slug));
+      if (shared) out.push([a, b, shared.name]);
+    }));
+    return out;
+  }, [neurons]);
+
+  function where(n: Neuron): V3 {
+    const pull = 1 - .2 * Math.max(0, lit.get(n.m.slug) - .45);
+    return { x: n.home.x * pull, y: n.home.y * pull, z: n.home.z * pull };
+  }
+
+  function pick(slug?: string) {
+    setPicked(slug);
+    const n = neurons.find(x => x.m.slug === slug);
+    space.current?.focus(n ? where(n) : null, 1.75);
+  }
+
+  function draw(f: Frame) {
+    const { chosen: need, picked: sel } = live.current;
+    const max = need.length ? Math.max(1, ...neurons.map(n => need.reduce((s, id) => s + n.fit[id], 0))) : 1;
+    const centre = f.project({ x: 0, y: 0, z: 0 });
+    const k = f.reduced ? 1 : 1 - Math.exp(-f.dt / .35);
+    for (const n of neurons) {
+      const s = need.reduce((sum, id) => sum + n.fit[id], 0);
+      const goal = sel === n.m.slug ? 1.15 : need.length ? (s ? .55 + .5 * s / max : .1) : sel ? .22 : .42;
+      lit.to(n.m.slug, goal, k);
+    }
+    const pos = new Map(neurons.map(n => [n.m.slug, f.project(where(n))]));
+
+    // Shared-event fibres (faint), brighter around the chosen mentor.
+    for (const [a, b] of bonds) {
+      const on = sel && (a.m.slug === sel || b.m.slug === sel) ? 1 : 0;
+      f.fibre(pos.get(a.m.slug)!, pos.get(b.m.slug)!, "#9fd8ff", (.05 + .06 * Math.min(lit.get(a.m.slug), lit.get(b.m.slug))) + on * .3, .7 + on * .6, .18);
+    }
+
+    // Signals from the founder to every mentor who fits the chosen needs.
+    for (const n of neurons) {
+      const p = pos.get(n.m.slug)!;
+      const strength = need.length ? Math.max(0, lit.get(n.m.slug) - .15) : sel === n.m.slug ? .8 : .05;
+      f.fibre(centre, p, n.tone, strength * .38, .6 + strength * 1.1, .12);
+      if (strength > .3 && !f.reduced) {
+        for (let i = 0; i < 2; i++) {
+          const phase = (f.t * .42 + i * .5 + n.home.x) % 1;
+          const q = f.along(centre, p, phase, .12);
+          f.glow(n.tone, q.x, q.y, 5 + 7 * strength * p.scale, strength * (1 - Math.abs(phase - .5)));
+        }
+      }
+    }
+
+    // Neurons: dendrite fibres, dust along them and a glowing soma.
+    const ctx = f.ctx;
+    for (const n of neurons) {
+      const base = where(n);
+      const glow = lit.get(n.m.slug);
+      const alpha = Math.min(1, glow);
+      ctx.strokeStyle = n.tone;
+      ctx.fillStyle = n.tone;
+      for (const line of n.strands) {
+        ctx.globalAlpha = .1 + .32 * alpha;
+        ctx.lineWidth = .7;
+        ctx.beginPath();
+        line.forEach((pt, i) => {
+          const q = f.project({ x: base.x + pt.x, y: base.y + pt.y, z: base.z + pt.z });
+          if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y);
+          if (i % 3 === 2) {
+            ctx.globalAlpha = .25 + .55 * alpha;
+            ctx.fillRect(q.x, q.y, 1.3, 1.3);
+            ctx.globalAlpha = .1 + .32 * alpha;
+          }
+        });
+        ctx.stroke();
+      }
+      const p = pos.get(n.m.slug)!;
+      const pulse = f.reduced ? 1 : 1 + .08 * Math.sin(f.t * 2.2 + n.home.z * 6);
+      f.glow(n.tone, p.x, p.y, (14 + 22 * glow) * p.scale * pulse, .45 + .55 * alpha);
+      if (sel === n.m.slug && !f.reduced) {
+        ctx.globalAlpha = .55 * (1 - (f.t % 1.6) / 1.6);
+        ctx.strokeStyle = n.tone;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, (20 + 40 * ((f.t % 1.6) / 1.6)) * p.scale, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      f.place(n.m.slug, p, sel === n.m.slug ? .6 : need.length && glow > .5 ? .3 : 0);
+    }
+
+    // The founder at the centre.
+    const beat = f.reduced ? 1 : 1 + .12 * Math.sin(f.t * 3);
+    f.glow("#e8fbff", centre.x, centre.y, 26 * centre.scale * beat, .9);
+    f.glow(need.length ? needOf[need[need.length - 1]].tone : "#8ff3e6", centre.x, centre.y, 54 * centre.scale, .35);
+    f.place("me", centre, .4);
+  }
+
+  const peek = current ? `${current.m.name} 멘토` : chosen.length ? `잘 맞는 멘토 ${ranked.length}명` : "지금 막힌 고민을 골라 보세요";
+
+  const pins = <>
+    <div data-pin="me" className={own.me} aria-hidden="true"><span>나의 고민</span></div>
+    {neurons.map(n => {
+      const s = score(n);
+      return <button key={n.m.slug} type="button" data-pin={n.m.slug} className={styles.pin}
+        aria-pressed={picked === n.m.slug} data-dim={chosen.length > 0 && !s} data-hot={chosen.length > 0 && s === top}
+        aria-label={`${n.m.name} 멘토${s ? " · 잘 맞음" : ""}`}
+        onClick={() => pick(picked === n.m.slug ? undefined : n.m.slug)}>
+        <span>{n.m.name}<small>{n.m.title.split(/[·,]/)[0]}</small></span>
+      </button>;
+    })}
+  </>;
+
+  const panel = current ? (
+    <MentorDetail n={current} chosen={chosen} back={() => pick(undefined)}
+      step={d => {
+        const list = ranked.includes(current) ? ranked : neurons;
+        const i = list.indexOf(current);
+        pick(list[(i + d + list.length) % list.length].m.slug);
+      }} />
+  ) : (
+    <>
+      <div className={styles.section}>
+        <p className={styles.eyebrow}>SYNAPSE · 멘토 연결망</p>
+        <h2 className={styles.heading}>지금 가장 막힌 고민은 무엇인가요?</h2>
+        <p className={styles.lead}>여러 개를 골라도 돼요. 고민에 맞는 멘토에게 신호가 닿아 밝게 빛납니다.</p>
+        <div className={styles.chips} role="group" aria-label="고민 고르기">
+          {needs.map(n => {
+            const on = chosen.includes(n.id);
+            return <button key={n.id} type="button" className={styles.chip} aria-pressed={on} title={n.hint}
+              style={on ? { background: n.tone, borderColor: n.tone } : undefined}
+              onClick={() => { setChosen(c => on ? c.filter(x => x !== n.id) : [...c, n.id]); space.current?.touch(); }}>
+              {n.label}
+            </button>;
+          })}
+        </div>
+        {chosen.length > 0 && <p className={styles.note}>{chosen.map(id => needOf[id].hint).join(" · ")}</p>}
+      </div>
+      <div className={styles.section}>
+        <p className={styles.eyebrow}>{chosen.length ? `잘 맞는 멘토 ${ranked.length}명` : `온에어플래닛 멘토 ${neurons.length}명`}</p>
+        {chosen.length > 0 && !ranked.length && <p className={styles.lead}>고른 고민에 꼭 맞는 멘토가 아직 없어요. 다른 고민을 함께 골라 보세요.</p>}
+        <div className={styles.list}>
+          {ranked.map(n => {
+            const s = score(n);
+            return <button key={n.m.slug} type="button" className={styles.row} onClick={() => pick(n.m.slug)}
+              onPointerEnter={() => { live.current = { chosen, picked: n.m.slug }; }}
+              onPointerLeave={() => { live.current = { chosen, picked }; }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={n.m.photo} alt="" className={own.face} width={40} height={40} loading="lazy" />
+              <span><b>{n.m.name}</b><small>{n.m.title}</small></span>
+              {chosen.length ? <em aria-label={`맞는 정도 ${Math.ceil(s / top * 3)}/3`}>{"●".repeat(Math.ceil(s / top * 3))}<span className={own.off}>{"●".repeat(3 - Math.ceil(s / top * 3))}</span></em> : <em aria-hidden="true">→</em>}
+            </button>;
+          })}
+        </div>
+        <p className={styles.note}>선으로 이어진 멘토들은 같은 온에어플래닛 행사에서 함께 활동했어요.</p>
+      </div>
+    </>
+  );
+
+  return <WorldFrame id="mentor" onSpace={s => { space.current = s; }} draw={draw} pins={pins} pinsKey={neurons.map(n => n.m.slug).join()}
+    panel={panel} peek={peek} onBackground={() => picked && pick(undefined)} fit={1.08} pitch={.28}
+    intro="가운데 빛이 당신의 고민이에요. 고민을 고르면 잘 맞는 멘토에게 신호가 이어집니다." />;
+}
+
+function MentorDetail({ n, chosen, back, step }: { n: Neuron; chosen: Need[]; back: () => void; step: (d: number) => void }) {
+  const why = chosen.filter(id => n.fit[id] > 0).map(id => needOf[id].label);
+  const inquiry = `/mentoring/mentors/${n.m.slug}/inquiry`;
+  return (
+    <div className={styles.section}>
+      <div className={own.nav}>
+        <button type="button" className={styles.back} onClick={back}>← 고민 고르기</button>
+        <span>
+          <button type="button" aria-label="이전 멘토" onClick={() => step(-1)}>‹</button>
+          <button type="button" aria-label="다음 멘토" onClick={() => step(1)}>›</button>
+        </span>
+      </div>
+      <div className={own.card} style={{ "--tone": n.tone } as React.CSSProperties}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={n.m.photo} alt={`${n.m.name} 멘토`} width={84} height={108} />
+        <div>
+          <p className={styles.eyebrow}>MENTOR</p>
+          <h2 className={styles.heading}>{n.m.name}</h2>
+          <p className={own.role}>{n.m.title}</p>
+        </div>
+      </div>
+      {why.length > 0 && <p className={own.why}><b>추천 이유</b> 고른 고민 중 <strong>{why.join(", ")}</strong>에 맞는 경험이 있어요.</p>}
+      <p className={styles.lead}>{n.m.summary}</p>
+      <div className={styles.tags}>
+        {n.m.tags.map(t => <span key={t} data-hit={chosen.some(id => needOf[id].words.test(t))}>{t}</span>)}
+      </div>
+      {n.m.events.length > 0 && <div className={styles.section}>
+        <p className={styles.eyebrow}>함께한 온에어플래닛 행사</p>
+        <div className={styles.list}>
+          {n.m.events.map(e => <Link key={e.slug} className={styles.row} href={`/events/${e.slug}`}>
+            <span aria-hidden="true" className={own.dot} />
+            <span><b>{e.name}</b></span><em aria-hidden="true">→</em>
+          </Link>)}
+        </div>
+      </div>}
+      <Link className={styles.cta} href={inquiry} onClick={() => {
+        if (!why.length || drafts.has(inquiry)) return;
+        drafts.set(inquiry, new Map([["message", [`3D 멘토 연결망에서 고른 고민: ${why.join(", ")}\n\n`]]]));
+      }}>상담 요청하기 <span aria-hidden="true">→</span></Link>
+      <Link className={styles.ghost} href={`/mentoring/mentors/${n.m.slug}`}>멘토 소개 자세히 보기 <span aria-hidden="true">↗</span></Link>
+      <p className={styles.note}>상담 요청서에는 고른 고민이 미리 적혀 있어요. 보내기 전에 자유롭게 고칠 수 있어요.</p>
+    </div>
+  );
+}

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { LogoMark } from "@/components/ui/LogoMark";
 import type { createScene } from "./scene";
 import { exploreSpace } from "./universeScene";
-import { ids, worlds, type World, type Suggestion } from "./worlds";
+import { ids, spaceOf, worlds, type World, type Suggestion } from "./worlds";
 import styles from "./universe.module.css";
 
 type Props = {
@@ -59,7 +59,7 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
       if (id === "support") dismiss();
       else {
         remember();
-        router.push(worlds[id].href + "?from=support");
+        router.push(spaceOf(id));
       }
     });
   }
