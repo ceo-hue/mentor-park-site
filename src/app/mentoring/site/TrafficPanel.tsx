@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Num, SectionLabel, T, Tag } from "@/app/mentoring/ui";
 import type { TrafficUser, UserKind } from "@/lib/site/traffic";
 import { ago, dotDate, KIND_LABEL, KIND_TONE, monthDay, num, pageLabel, shortTime, refName } from "./format";
@@ -17,7 +17,22 @@ import { PERIODS, type DayCount, type Period, type PersonLabel, type TrafficData
  */
 
 /** 사용자 목록을 한 번에 그리는 수 */
-const PAGE = 50;
+/** 사용자 목록을 처음에 보이는 사람 수 (더 보기로 늘린다). 휴대폰에서 한 번에 그리는 양을 줄인다 */
+const PAGE = 20;
+
+/** 넓은 화면(표)인지: 서버에서는 모르니 null (그때는 카드와 표를 다 그리고 CSS로 하나만 보인다) */
+const WIDE = "(min-width: 1024px)";
+function useWide(): boolean | null {
+  return useSyncExternalStore(
+    (onChange) => {
+      const m = window.matchMedia(WIDE);
+      m.addEventListener("change", onChange);
+      return () => m.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(WIDE).matches,
+    () => null,
+  );
+}
 /** 한 사람의 방문 기록을 한 번에 그리는 수 */
 const VISIT_PAGE = 50;
 /** data.ts가 한 사람의 방문 기록을 읽는 최대 수 (userVisits 기본값) */
@@ -284,6 +299,7 @@ function UsersSection({ data }: { data: TrafficData }) {
   const [limit, setLimit] = useState(PAGE);
   const searchId = useId();
   const sortId = useId();
+  const wide = useWide();
 
   // 목록을 줄이기 전에 센 숫자 (익명 방문자는 최근 것만 목록에 있다)
   const kinds = summary.kinds;
@@ -420,12 +436,16 @@ function UsersSection({ data }: { data: TrafficData }) {
         ) : (
           <>
             {/* 휴대폰·태블릿: 한 사람씩 카드 */}
+            {/* 화면 폭을 알면 보이는 쪽만 그린다 (같은 목록을 두 번 그리지 않게) */}
+            {wide !== true && (
             <ul className="divide-y divide-ink/[0.07] lg:hidden">
               {shown.map((u) => (
                 <UserCard key={u.key} u={u} label={labelOf(people, u)} period={period} on={u.key === selectedKey} />
               ))}
             </ul>
+            )}
             {/* 넓은 화면: 표 */}
+            {wide !== false && (
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[64rem] border-collapse text-left">
                 <caption className="sr-only">사용자별 트래픽 ({SORTS.find(([s]) => s === sort)?.[1]}). 이름을 누르면 그 사람의 방문 기록이 열립니다.</caption>
@@ -448,6 +468,7 @@ function UsersSection({ data }: { data: TrafficData }) {
                 </tbody>
               </table>
             </div>
+            )}
             {rows.length > limit && (
               <div className="flex flex-wrap items-center justify-center gap-3 border-t border-ink/10 p-3">
                 <span className={`${T.caption} text-mute`}>

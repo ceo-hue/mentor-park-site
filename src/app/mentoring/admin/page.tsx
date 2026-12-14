@@ -56,7 +56,7 @@ export const metadata: Metadata = {
 };
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 md:px-8">{children}</main>;
+  return <main className="calm-motion mx-auto max-w-7xl px-4 pt-6 sm:px-6 md:px-8">{children}</main>;
 }
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ m?: string; mentor?: string; date?: string; proj?: string; tab?: string; booking?: string; proposal?: string; contact?: string; sub?: string }> }) {

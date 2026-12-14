@@ -636,6 +636,24 @@ html.lenis body {
     background-position: -220% 0;
   }
 }
+
+/* 관리 화면(calm-motion)은 휴대폰에서 움직이는 배경을 멈춘다: 계속 다시 그리느라 스크롤이 버벅이지 않게 */
+@media (hover: none), (max-width: 767px) {
+  .calm-motion .holo,
+  .calm-motion .title-gradient {
+    animation: none;
+  }
+}
+
+/* 사이트 관리 탭을 누른 뒤 새 화면이 올 때까지 탭 아래로 흐르는 줄 */
+@keyframes site-tab-load {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .title-gradient {
     animation: none;

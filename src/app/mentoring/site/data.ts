@@ -38,10 +38,35 @@ export type SiteBase = {
 /** 30일 전 한국 자정 (ISO) */
 const sinceIso = (today: string, days: number) => new Date(`${periodStart(today, days)}T00:00:00+09:00`).toISOString();
 
+/**
+ * 최근 30일 방문 기록은 1분 동안 다시 쓴다: 탭을 옮길 때마다 수천 줄을 새로 읽지 않게 (방문 숫자는 최대 1분 늦다).
+ * 못 읽었으면(null) 기억하지 않는다
+ */
+const VISITS_TTL_MS = 60_000;
+let visitCache: { since: string; at: number; rows: SiteVisit[] } | null = null;
+let visitLoad: { since: string; promise: Promise<SiteVisit[] | null> } | null = null;
+function recentVisits(store: AnyStore, since: string): Promise<SiteVisit[] | null> {
+  const now = Date.now();
+  if (visitCache && visitCache.since === since && now - visitCache.at < VISITS_TTL_MS) return Promise.resolve(visitCache.rows);
+  if (visitLoad && visitLoad.since === since) return visitLoad.promise;
+  const promise = store
+    .listVisits(since, VISIT_CAP)
+    .catch(ifMissing(null))
+    .then((rows) => {
+      if (rows) visitCache = { since, at: Date.now(), rows };
+      return rows;
+    })
+    .finally(() => {
+      if (visitLoad?.promise === promise) visitLoad = null;
+    });
+  visitLoad = { since, promise };
+  return promise;
+}
+
 export async function loadBase(store: AnyStore, opts: { groups: boolean }): Promise<SiteBase> {
   const today = todayKST();
   const [visits, overrides, projects, bookings, companies, groupSignups, passwords] = await Promise.all([
-    store.listVisits(sinceIso(today, 30), VISIT_CAP).catch(ifMissing(null)),
+    recentVisits(store, sinceIso(today, 30)),
     store.listSiteOverrides().catch(ifMissing(null)),
     store.listProjects(),
     store.listBookings(),

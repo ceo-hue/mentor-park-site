@@ -8,6 +8,7 @@ import { MentorLoginForm } from "../MentorLoginForm";
 import { LoginForm } from "../admin/LoginForm";
 import { companiesData, eventsData, loadBase, mentorsData, overviewData, trafficData } from "./data";
 import { isSiteTab, PERIODS, SITE_TABS, type Period, type SiteTab } from "./types";
+import { SiteTabs } from "./SiteTabs";
 import { OverviewPanel } from "./OverviewPanel";
 import { TrafficPanel } from "./TrafficPanel";
 import { MentorsPanel } from "./MentorsPanel";
@@ -24,7 +25,7 @@ export const maxDuration = 60;
 export const metadata: Metadata = { title: "사이트 관리 | 온에어플래닛", robots: { index: false, follow: false } };
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 md:px-8">{children}</main>;
+  return <main className="calm-motion mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 md:px-8">{children}</main>;
 }
 
 /** 주소에 같은 이름이 두 번 붙어 와도(?q=a&q=b) 첫 값 하나만 쓴다 */
@@ -111,30 +112,13 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
         </Link>
       </div>
 
-      <nav aria-label="사이트 관리 메뉴" className="mt-5 flex flex-wrap items-center gap-1 border-b border-ink/10 pb-2 sm:gap-2">
-        {SITE_TABS.map(([id, label]) => {
-          const on = id === tab;
-          return (
-            <Link
-              key={id}
-              href={id === "overview" ? "/mentoring/site" : `/mentoring/site?tab=${id}`}
-              aria-current={on ? "page" : undefined}
-              scroll={false}
-              className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-bold transition-colors sm:px-4 ${on ? "holo text-planet-ink" : "text-mute hover:bg-sky-1 hover:text-ink"}`}
-            >
-              {label}
-            </Link>
-          );
-        })}
-      </nav>
-
-      <div className="mt-5 sm:mt-6">
+      <SiteTabs tabs={SITE_TABS} current={tab}>
         {tab === "overview" && <OverviewPanel data={overviewData(base)} />}
         {tab === "traffic" && <TrafficPanel data={trafficData(base, period, sp.user ?? null)} />}
         {tab === "mentors" && <MentorsPanel data={mentorsData(base, profiles)} />}
         {tab === "events" && <EventsPanel data={eventsData(base, surveys, responses, requests)} />}
         {tab === "companies" && <CompaniesPanel data={companiesData(base)} query={(sp.q ?? "").slice(0, 120)} />}
-      </div>
+      </SiteTabs>
     </Shell>
   );
 }
