@@ -7,6 +7,7 @@ import type { Offer } from "../offer";
 import type { Deal } from "../deals";
 import type { PersonalEvent } from "../personal";
 import type { PmfMember, PmfRequest } from "../pmf";
+import type { NetworkLink } from "../network";
 import type { MailSettings, QueuedMail, QueuedMailRow, QueueStatus } from "../mailQueue";
 import type { ProfileData } from "../profileData";
 import type { CompanyProfile } from "../company";
@@ -117,6 +118,15 @@ export type Store = {
   updatePmfRequest(id: string, patch: Partial<Pick<PmfRequest, "status" | "reply" | "decided_at">>): Promise<void>;
   /** 로그인 링크를 보내도 되는지 (gap초 안에 보낸 적이 있으면 false). true면 지금 보낸 것으로 적는다 */
   allowPmfLink(email: string, gapSeconds: number): Promise<boolean>;
+  /** 연결 기록: 멘토를 가리지 않고 모두 읽는다 (사이트 관리 · 연결 기록 계산용) */
+  listAllInquiries(): Promise<MentoringInquiry[]>;
+  listAllContacts(): Promise<StoredContact[]>;
+  listAllGroupSignups(): Promise<GroupSignup[]>;
+  listAllPmfRequests(): Promise<PmfRequest[]>;
+  /** 직접 적은 소개 기록 */
+  listNetworkLinks(): Promise<NetworkLink[]>;
+  saveNetworkLink(link: Omit<NetworkLink, "created_at">): Promise<void>;
+  deleteNetworkLink(id: string): Promise<void>;
   /** 예약 메일: 이 멘토의 최근 30일과 앞으로 보낼 메일 (본문 없이) */
   listMailQueue(mentor: string): Promise<QueuedMailRow[]>;
   getQueuedMail(id: string, mentor?: string): Promise<QueuedMail | null>;

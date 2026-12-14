@@ -190,6 +190,24 @@ export function supabaseStore(url: string, key: string): Store {
       await req(`/mentor_personal_events?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
     },
     listPmfMembers: () => req(`/mentor_pmf_members?select=*&order=created_at.desc`),
+    listAllInquiries: () => req(`/mentor_inquiries?select=*&order=created_at.desc,id.asc`),
+    listAllContacts: () => req(`/mentor_contacts?select=*&order=updated_at.desc`),
+    async listAllGroupSignups() {
+      try {
+        return await req(`/mentor_group_signups?select=*&order=created_at.asc`);
+      } catch (e) {
+        if (e instanceof Error && /mentor_group_signups|PGRST205|42P01/.test(e.message)) return [];
+        throw e;
+      }
+    },
+    listAllPmfRequests: () => req(`/mentor_pmf_requests?select=*&order=created_at.desc&limit=2000`),
+    listNetworkLinks: () => req(`/mentor_network_links?select=*&order=created_at.desc`),
+    async saveNetworkLink(link) {
+      await req(`/mentor_network_links?on_conflict=id`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify(link) });
+    },
+    async deleteNetworkLink(id) {
+      await req(`/mentor_network_links?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
+    },
     async savePmfMember(input) {
       const { id, email, ...patch } = input;
       const rows = await req(`/mentor_pmf_members?email=eq.${encodeURIComponent(email)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }) });

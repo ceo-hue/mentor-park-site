@@ -9,6 +9,7 @@ import type { Offer } from "../offer";
 import type { Deal } from "../deals";
 import type { PersonalEvent } from "../personal";
 import type { PmfMember, PmfRequest } from "../pmf";
+import type { NetworkLink } from "../network";
 import { DEFAULT_MAIL_SETTINGS, type MailSettings, type QueuedMail } from "../mailQueue";
 import type { ProfileData } from "../profileData";
 import type { CompanyProfile } from "../company";
@@ -20,7 +21,7 @@ import type { StoredMentorPassword } from "../mentor-passwords";
 
 /** 개발용 임시 저장소: .data/mentoring.json */
 
-type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; personalEvents?: PersonalEvent[]; pushSubscriptions?: PushSubscriptionRow[]; calendarKeys?: Record<string, string>; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }>; companies?: Record<string, CompanyProfile> ; siteVisits?: SiteVisit[]; siteOverrides?: SiteOverride[]; surveyResponses?: (SurveyResponse & { visitor: string; created_at: string })[]; mentorPasswords?: StoredMentorPassword[] };
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; personalEvents?: PersonalEvent[]; pushSubscriptions?: PushSubscriptionRow[]; calendarKeys?: Record<string, string>; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }>; companies?: Record<string, CompanyProfile> ; siteVisits?: SiteVisit[]; siteOverrides?: SiteOverride[]; surveyResponses?: (SurveyResponse & { visitor: string; created_at: string })[]; mentorPasswords?: StoredMentorPassword[]; networkLinks?: NetworkLink[] };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
@@ -368,6 +369,38 @@ export function fileStore(): Store {
       return withFileWrite(FILE, async () => {
         const data = readFile();
         data.pmfMembers = (data.pmfMembers ?? []).filter((x) => x.email !== email);
+        await writeFile(data);
+      });
+    },
+    async listAllInquiries() {
+      return [...(readFile().inquiries ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
+    },
+    async listAllContacts() {
+      return [...(readFile().contacts ?? [])].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    },
+    async listAllGroupSignups() {
+      return [...(readFile().groupSignups ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+    },
+    async listAllPmfRequests() {
+      return [...(readFile().pmfRequests ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+    async listNetworkLinks() {
+      return [...(readFile().networkLinks ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+    saveNetworkLink(link) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        const list = (data.networkLinks ??= []);
+        const i = list.findIndex((x) => x.id === link.id);
+        if (i >= 0) list[i] = { ...list[i], ...link };
+        else list.push({ ...link, created_at: new Date().toISOString() });
+        await writeFile(data);
+      });
+    },
+    deleteNetworkLink(id) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        data.networkLinks = (data.networkLinks ?? []).filter((x) => x.id !== id);
         await writeFile(data);
       });
     },

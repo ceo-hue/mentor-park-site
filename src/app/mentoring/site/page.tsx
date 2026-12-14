@@ -14,6 +14,8 @@ import { TrafficPanel } from "./TrafficPanel";
 import { MentorsPanel } from "./MentorsPanel";
 import { EventsPanel } from "./EventsPanel";
 import { CompaniesPanel } from "./CompaniesPanel";
+import { NetworkPanel } from "./NetworkPanel";
+import { loadNetwork } from "@/lib/mentoring/network-data";
 
 /**
  * 사이트 관리: 현황판 · 트래픽(사용자별) · 멘토 · 행사 · 기업.
@@ -33,7 +35,7 @@ const one = (x: string | string[] | undefined) => (typeof x === "string" ? x : A
 
 export default async function SiteAdminPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = await searchParams;
-  const sp = { tab: one(raw.tab), period: one(raw.period), user: one(raw.user), q: one(raw.q) };
+  const sp = { tab: one(raw.tab), period: one(raw.period), user: one(raw.user), q: one(raw.q), person: one(raw.person) };
   const access = await managementAccess();
 
   if (!access) {
@@ -86,11 +88,12 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
 
   const tab: SiteTab = isSiteTab(sp.tab) ? sp.tab : "overview";
   const period: Period = PERIODS.find((p) => String(p) === sp.period) ?? 7;
-  const [base, profiles, surveys, responses] = await Promise.all([
+  const [base, profiles, surveys, responses, network] = await Promise.all([
     loadBase(store, { groups: tab === "companies" || tab === "overview" }),
     tab === "mentors" ? store.listProfiles().catch(ifMissing(null)) : Promise.resolve(null),
     tab === "events" ? store.listSurveys().catch(ifMissing([])) : Promise.resolve([]),
     tab === "events" ? store.listSurveyResponses().catch(ifMissing(null)) : Promise.resolve(null),
+    tab === "network" ? loadNetwork(store) : Promise.resolve(null),
   ]);
   // 멘토 요청 티켓을 받는 행사의 요청 (문의함에 들어간 것). 못 읽으면 그 행사만 null
   const requests = new Map(
@@ -118,6 +121,7 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
         {tab === "mentors" && <MentorsPanel data={mentorsData(base, profiles)} />}
         {tab === "events" && <EventsPanel data={eventsData(base, surveys, responses, requests)} />}
         {tab === "companies" && <CompaniesPanel data={companiesData(base)} query={(sp.q ?? "").slice(0, 120)} />}
+        {tab === "network" && network && <NetworkPanel net={network} query={(sp.q ?? "").slice(0, 120)} selected={sp.person} />}
       </SiteTabs>
     </Shell>
   );

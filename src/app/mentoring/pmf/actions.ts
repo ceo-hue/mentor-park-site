@@ -125,6 +125,22 @@ export async function setPmfStatus(_prev: PmfState, form: FormData): Promise<Pmf
   return { ok: true };
 }
 
+/** 연결 기록 공개 켜기 · 끄기 (본인만, 처음에는 꺼져 있다) */
+export async function setPmfShareHistory(_prev: PmfState, form: FormData): Promise<PmfState> {
+  const c = await me(form);
+  if ("error" in c) return { error: c.error };
+  if (!c.member) return { error: "먼저 참여해 주세요." };
+  const share = text(form, "share", 5) === "on";
+  try {
+    await c.store.savePmfMember({ id: c.member.id, email: c.email, kind: c.member.kind, name: c.member.name, share_history: share });
+  } catch (error) {
+    console.error(error);
+    return { error: TABLE_HINT };
+  }
+  revalidatePath("/mentoring/pmf/[token]", "page");
+  return { ok: true, message: share ? "연결 기록을 공개했습니다. 공개한 참여자끼리 서로의 기록이 보입니다." : "연결 기록을 비공개로 바꿨습니다." };
+}
+
 /** 나가기: 프로필을 지우고, 답을 기다리는 요청은 닫는다 */
 export async function leavePmf(_prev: PmfState, form: FormData): Promise<PmfState> {
   const c = await me(form);

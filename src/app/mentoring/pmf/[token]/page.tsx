@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import type { PmfMember, PmfPublicMember } from "@/lib/mentoring/pmf";
 import { pmfEligible, pmfEmailOf } from "@/lib/mentoring/pmf-access";
 import { getStore } from "@/lib/mentoring/store";
+import { historyOf, type History } from "@/lib/mentoring/network";
+import { loadNetwork } from "@/lib/mentoring/network-data";
 import { PmfHub, type PmfRequestView } from "../PmfHub";
 
 export const dynamic = "force-dynamic";
@@ -50,10 +52,16 @@ export default async function PmfHubPage({ params }: { params: Promise<{ token: 
   const otherOf = (r: { from_email: string; to_email: string }) => (r.from_email === email ? r.to_email : r.from_email);
   const connected = new Set(requests.filter((r) => r.status === "accepted").map(otherOf));
   const byEmail = new Map(members.map((m) => [m.email, m]));
+  // 연결 기록: 공개를 켠 참여자끼리만 (메모는 보이지 않는다). 기록을 못 읽어도 화면은 연다
+  const sharers = new Set(members.filter((m) => m.share_history && m.status === "active").map((m) => m.email));
+  const net = member ? await loadNetwork(store).catch((e) => (console.error("[pmf network]", e), null)) : null;
+  const historyFor = (who: string): History | null => (net ? historyOf(net, who, (k) => sharers.has(k), () => false) : null);
+  const canSeeHistories = Boolean(member?.share_history);
   const pub = (m: PmfMember): PmfPublicMember => ({
     id: m.id, kind: m.kind, name: m.name, company: m.company, title: m.title, item: m.item, target: m.target,
     career: m.career, ask: m.ask, offer: m.offer, formats: m.formats ?? [], created_at: m.created_at,
     contact: connected.has(m.email) ? { email: m.email, phone: m.phone } : null,
+    history: canSeeHistories && m.share_history ? historyFor(m.email) : null,
   });
   const others = members.filter((m) => m.email !== email && m.status === "active").map(pub);
   const views: PmfRequestView[] = requests.map((r) => {
@@ -69,6 +77,7 @@ export default async function PmfHubPage({ params }: { params: Promise<{ token: 
       prefill={prefill ? { ...prefill } : null}
       members={others}
       requests={views}
+      myHistory={member ? historyFor(email) : null}
     />
   );
 }

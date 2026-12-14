@@ -1,3 +1,4 @@
+import type { History } from "./network";
 /**
  * PMF 인터뷰 네트워크: 참여에 동의한 멘토·멘티끼리 서로의 경력과 아이템을 보고
  * 시장성 확인(PMF) 인터뷰를 요청한다. 멘토가 관리하지 않는 부가 기능이다.
@@ -30,6 +31,8 @@ export type PmfMember = {
   formats: PmfFormat[];
   /** 수락한 상대에게만 보인다 */
   phone: string;
+  /** 연결 기록(참여 프로그램 · 만난 멘토 · 소개)을 같이 공개한 회원끼리 보여 준다. 처음에는 꺼져 있다 */
+  share_history?: boolean;
   /** paused면 목록에서 숨고 새 요청을 받지 않는다 */
   status: "active" | "paused";
   created_at: string;
@@ -61,4 +64,8 @@ export const PMF_LIMITS = { name: 40, company: 80, title: 30, item: 120, target:
 export const PMF_CAREER_MIN = 30;
 
 /** 화면에 보내는 다른 참여자 정보: 연락처는 수락한 사이일 때만 채운다 */
-export type PmfPublicMember = Omit<PmfMember, "email" | "phone" | "status" | "updated_at"> & { contact: { email: string; phone: string } | null };
+export type PmfPublicMember = Omit<PmfMember, "email" | "phone" | "status" | "updated_at" | "share_history"> & {
+  contact: { email: string; phone: string } | null;
+  /** 두 사람 모두 연결 기록 공개를 켰을 때만 */
+  history?: History | null;
+};

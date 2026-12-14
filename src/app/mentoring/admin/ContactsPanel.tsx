@@ -16,6 +16,7 @@ import { DealBoard, type DealDraft, type ProjectLite } from "./DealBoard";
 import type { Offer } from "@/lib/mentoring/offer";
 import type { MentorDocument } from "@/lib/mentoring/documents";
 import { PhoneLinks } from "./PhoneLinks";
+import { ContactNetwork } from "./ContactNetwork";
 
 /** 목록을 한 번에 그리는 수 */
 const PAGE = 50;
@@ -858,6 +859,7 @@ function ContactDetail({ mentor, c, today, onNewDeal, onOpenDeal, narrow }: { me
                 </ul>
               </div>
             )}
+            <ContactNetwork key={c.email} mentor={mentor} email={c.email} />
             <div>
               <p className="flex items-center justify-between gap-2 text-xs font-black text-mute">
                 영업

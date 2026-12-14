@@ -6,7 +6,9 @@ import {
   PMF_CAREER_MIN, PMF_FORMATS, PMF_FORMAT_LABEL, PMF_KIND_LABEL, PMF_LIMITS, PMF_STATUS_LABEL,
   type PmfKind, type PmfMember, type PmfPublicMember, type PmfRequestStatus,
 } from "@/lib/mentoring/pmf";
-import { answerPmfRequest, cancelPmfRequest, joinPmf, leavePmf, savePmfProfile, sendPmfRequest, setPmfStatus, type PmfState } from "./actions";
+import { answerPmfRequest, cancelPmfRequest, joinPmf, leavePmf, savePmfProfile, sendPmfRequest, setPmfShareHistory, setPmfStatus, type PmfState } from "./actions";
+import type { History } from "@/lib/mentoring/network";
+import { NetworkHistory } from "../NetworkHistory";
 
 export type PmfRequestView = {
   id: string;
@@ -43,13 +45,14 @@ function useSubmit(action: (d: FormData) => void) {
   };
 }
 
-export function PmfHub({ token, email, me, prefill, members, requests }: {
+export function PmfHub({ token, email, me, prefill, members, requests, myHistory }: {
   token: string;
   email: string;
   me: PmfMember | null;
   prefill: Prefill | null;
   members: PmfPublicMember[];
   requests: PmfRequestView[];
+  myHistory: History | null;
 }) {
   const received = requests.filter((r) => !r.sent);
   const sent = requests.filter((r) => r.sent);
@@ -90,11 +93,17 @@ export function PmfHub({ token, email, me, prefill, members, requests }: {
           ))}
         </nav>
         <div className="p-4 sm:p-5">
+          {tab === "people" && !me.share_history && (
+            <p className="mb-3 rounded-xl bg-sky-0 px-3 py-2 text-xs leading-relaxed text-mute">
+              <b className="text-ink">연결 기록</b> · 내 프로필에서 &lsquo;내 연결 기록 공개&rsquo;를 켜면, 공개한 참여자끼리 서로 어떤 프로그램에 참여했고 어느 멘토를 만났고 누구 소개로 연결됐는지 볼 수 있습니다.{" "}
+              <button type="button" onClick={() => setTab("profile")} className="font-bold text-planet-ink hover:underline">설정하기 ›</button>
+            </p>
+          )}
           {tab === "people" && <People token={token} members={members} requests={requests} canRequest={me.status === "active"} onGo={setTab} />}
           {tab === "received" && <Received token={token} list={received} />}
           {tab === "sent" && <Sent token={token} list={sent} />}
           {tab === "connected" && <Connected list={connected} />}
-          {tab === "profile" && <Profile token={token} me={me} />}
+          {tab === "profile" && <Profile token={token} me={me} myHistory={myHistory} />}
         </div>
       </section>
     </main>
@@ -240,6 +249,14 @@ function MemberCard({ token, m, relation, canRequest, onGo }: { token: string; m
       </div>
       {m.ask && <p className="text-xs leading-relaxed"><b className="text-mute">알고 싶은 것 </b>{m.ask}</p>}
       {m.offer && <p className="text-xs leading-relaxed"><b className="text-mute">도울 수 있는 것 </b>{m.offer}</p>}
+      {m.history && (m.history.programs.length > 0 || m.history.mentors.length > 0 || m.history.intros.length > 0) && (
+        <details className="rounded-xl border border-ink/10 px-3 py-2 text-xs">
+          <summary className="cursor-pointer font-bold text-planet-ink">
+            연결 기록 · 프로그램 {m.history.programs.length} · 멘토 {m.history.mentors.length}
+          </summary>
+          <div className="mt-2"><NetworkHistory history={m.history} /></div>
+        </details>
+      )}
       <div className="mt-auto border-t border-ink/10 pt-2">
         {m.contact ? (
           <ContactLine c={m.contact} />
@@ -396,7 +413,9 @@ function Connected({ list }: { list: PmfRequestView[] }) {
 }
 
 /* ---------- 내 프로필 ---------- */
-function Profile({ token, me }: { token: string; me: PmfMember }) {
+function Profile({ token, me, myHistory }: { token: string; me: PmfMember; myHistory: History | null }) {
+  const [shareState, shareAction, sharing] = useActionState<PmfState, FormData>(setPmfShareHistory, {});
+  const submitShare = useSubmit(shareAction);
   const [statusState, statusAction, switching] = useActionState<PmfState, FormData>(setPmfStatus, {});
   const [leaveState, leaveAction, leaving] = useActionState<PmfState, FormData>(leavePmf, {});
   const submitStatus = useSubmit(statusAction);
@@ -404,6 +423,32 @@ function Profile({ token, me }: { token: string; me: PmfMember }) {
   return (
     <div className="grid gap-4">
       <ProfileForm token={token} initial={me} />
+      <section className="grid gap-3 rounded-2xl border border-ink/10 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-black">
+              내 연결 기록 공개 <span className={me.share_history ? "text-planet-ink" : "text-mute"}>· {me.share_history ? "공개" : "비공개"}</span>
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-mute">
+              온에어플래닛에서 참여한 프로그램, 만난 멘토, 누구 소개로 연결됐는지를 공개를 켠 참여자끼리 서로 보여 줍니다. 공개를 켜야 다른 참여자의 기록도 보입니다. 연락처와 메모는 보이지 않습니다.
+            </p>
+          </div>
+          <form onSubmit={submitShare}>
+            <input type="hidden" name="token" value={token} />
+            <input type="hidden" name="share" value={me.share_history ? "off" : "on"} />
+            <button type="submit" disabled={sharing} className={`min-h-9 rounded-full px-4 text-xs font-bold disabled:opacity-60 ${me.share_history ? "border border-ink/15 bg-white hover:border-[#b33d3d]" : "bg-planet-ink text-white hover:brightness-110"}`}>
+              {me.share_history ? "비공개로 바꾸기" : "공개하기"}
+            </button>
+          </form>
+        </div>
+        {(shareState.error || shareState.message) && <p role={shareState.error ? "alert" : "status"} className={`text-xs font-semibold ${shareState.error ? "text-[#9a3030]" : "text-[#1d6a45]"}`}>{shareState.error || shareState.message}</p>}
+        {myHistory && (
+          <details className="text-xs">
+            <summary className="cursor-pointer font-bold text-planet-ink">내 연결 기록 미리 보기 (공개하면 이렇게 보입니다)</summary>
+            <div className="mt-2"><NetworkHistory history={myHistory} /></div>
+          </details>
+        )}
+      </section>
       <div className="flex flex-wrap items-center gap-3 border-t border-ink/10 pt-4">
         <form onSubmit={submitStatus}>
           <input type="hidden" name="token" value={token} />
