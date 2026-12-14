@@ -19,7 +19,9 @@ const dark = "inline-flex min-h-9 items-center rounded-full bg-planet-ink px-3.5
  * 받는 사람은 고객 목록에서 봉투로 고른다 (이 칸에는 요약만 보인다).
  * 닫아도 쓰던 내용이 남도록 늘 그려 두고, 고른 종류가 없으면 아무것도 보이지 않는다.
  */
-export function CampaignTools({ mentor, chosen, active, onClose, onEditRecipients, mailReady, offers, documents, mentorOptions }: {
+export function CampaignTools({ mentor, chosen, active, onClose, onEditRecipients, mailReady, offers, documents, mentorOptions, bare = false }: {
+  /** 가운데 창 안에 넣을 때: 창이 제목과 닫기 버튼을 보여 주므로 테두리와 머리를 그리지 않는다 */
+  bare?: boolean;
   mentor: string;
   /** 목록에서 고른 받는 사람 (수신거부는 고를 수 없다) */
   chosen: Contact[];
@@ -82,15 +84,15 @@ export function CampaignTools({ mentor, chosen, active, onClose, onEditRecipient
   if (!current || !meta) return null;
   const shown = chosen.slice(0, 6).map((c) => c.person || c.org);
   return (
-    <section role="region" aria-label={`${meta.label} 메일 쓰기`} className="min-w-0 rounded-2xl border border-ink/10 bg-white">
-      <div className="holo holo-dots flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-3">
+    <section role="region" aria-label={`${meta.label} 메일 쓰기`} className={bare ? "min-w-0" : "min-w-0 rounded-2xl border border-ink/10 bg-white"}>
+      {!bare && <div className="holo holo-dots flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-3">
         <div className="min-w-0">
           <p className="text-sm font-black"><span aria-hidden="true">{meta.icon}</span> {meta.label} 메일</p>
           <p className="mt-0.5 text-xs text-ink/70">{meta.hint}</p>
         </div>
         <button type="button" onClick={onClose} className="inline-flex min-h-9 shrink-0 items-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">닫기</button>
-      </div>
-      <div className="space-y-4 p-4">
+      </div>}
+      <div className={bare ? "space-y-4" : "space-y-4 p-4"}>
         {/* ① 받는 사람: 목록에서 고른 사람의 요약 */}
         <div className={`rounded-xl px-3 py-2.5 text-xs ${over ? "bg-[#fdecec]" : "bg-sky-0"}`}>
           <div className="flex items-center justify-between gap-2">
