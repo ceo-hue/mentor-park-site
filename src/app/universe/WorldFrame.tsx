@@ -7,6 +7,7 @@ import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
 import { universeHref } from "@/app/support/journey";
 import { worlds, type World } from "@/app/support/worlds";
 import { createSpace, type Frame, type Space } from "./space";
+import BackToSpace from "./BackToSpace";
 import styles from "./world.module.css";
 
 type Props = {
@@ -25,6 +26,8 @@ type Props = {
   peek: string;
   /** clicking empty space (not a drag) */
   onBackground?: () => void;
+  /** changes when something is picked in 3D; on phones the card slides back so the pick is in view */
+  focus?: string;
   fit?: number;
   fitX?: number;
   spin?: number;
@@ -32,7 +35,7 @@ type Props = {
   yaw?: number;
 };
 
-export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, panel, peek, onBackground, fit, fitX, spin = .05, pitch, yaw }: Props) {
+export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, panel, peek, onBackground, focus, fit, fitX, spin = .05, pitch, yaw }: Props) {
   const world = worlds[id];
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
@@ -45,7 +48,8 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const moved = useRef(false);
   const [hint, setHint] = useState(true);
-  const [open, setOpen] = useState(true);
+  /** phones: how far the info card has been pulled up over the 3D (0 resting, 1 at the top) */
+  const [rise, setRise] = useState(0);
 
   useLayoutEffect(() => { painter.current = draw; tell.current = onSpace; });
 
@@ -58,10 +62,15 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
     const scene = createSpace(canvas.current!, overlay.current!, { draw: f => painter.current(f), fit, fitX, spin, pitch, yaw });
     space.current = scene;
     tell.current(scene);
-    const before = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
+    // Wide screens: one fixed scene, nothing scrolls. Phones: the page scrolls the card over the fixed 3D.
+    const root = document.documentElement, before = root.style.overflow;
+    const wide = matchMedia("(min-width: 900px)");
+    const lock = () => { root.style.overflow = wide.matches ? "hidden" : before; };
+    lock();
+    wide.addEventListener("change", lock);
     return () => {
-      document.documentElement.style.overflow = before;
+      wide.removeEventListener("change", lock);
+      root.style.overflow = before;
       scene.dispose();
       space.current = null;
       tell.current(null);
@@ -70,20 +79,53 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
 
   useLayoutEffect(() => { space.current?.rebind(); }, [pinsKey]);
 
-  // Keep the 3D centre clear of the panel (right column on wide screens, bottom sheet on phones).
+  // Keep the 3D centre clear of the panel: the right column on wide screens; on phones the
+  // part of the screen above the card, following it as the card is scrolled up.
   useEffect(() => {
     const panelEl = aside.current!, top = header.current!;
+    let frame = 0;
     const measure = () => {
+      frame = 0;
       const wide = matchMedia("(min-width: 900px)").matches;
       const box = panelEl.getBoundingClientRect();
-      space.current?.setInset(wide ? innerWidth - box.left : 0, wide ? 0 : Math.max(0, innerHeight - box.top), top.getBoundingClientRect().bottom);
+      const head = top.getBoundingClientRect().bottom;
+      panelEl.style.setProperty("--head", head + "px");
+      if (wide) {
+        space.current?.setInset(innerWidth - box.left, 0, head);
+        setRise(0);
+        return;
+      }
+      const rest = panelEl.offsetTop;                      // where the card sits before any scroll
+      const covered = Math.max(0, innerHeight - box.top);
+      space.current?.setInset(0, Math.min(covered, innerHeight - head - 240), head);
+      setRise(Math.min(1, Math.max(0, scrollY / Math.max(1, rest - head))));
     };
-    const observer = new ResizeObserver(measure);
+    const soon = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    const observer = new ResizeObserver(soon);
     observer.observe(panelEl);
     observer.observe(document.documentElement);
+    addEventListener("scroll", soon, { passive: true });
     measure();
-    return () => observer.disconnect();
-  }, [open]);
+    return () => {
+      observer.disconnect();
+      removeEventListener("scroll", soon);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  // Something picked in 3D (or from the list): on phones slide the card back down so the 3D shows it.
+  const firstFocus = useRef(true);
+  useEffect(() => {
+    if (firstFocus.current) { firstFocus.current = false; return; }
+    if (!focus || matchMedia("(min-width: 900px)").matches || scrollY < 4) return;
+    scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [focus]);
+
+  function slide() {
+    const panelEl = aside.current!, head = header.current!.getBoundingClientRect().bottom;
+    const up = scrollY < 24;
+    scrollTo({ top: up ? panelEl.offsetTop - head + 4 : 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
 
   useEffect(() => {
     const el = stage.current!;
@@ -97,7 +139,7 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
   }, []);
 
   return (
-    <main className={styles.world} style={{ "--tone": world.tone } as CSSProperties}>
+    <main className={styles.world} style={{ "--tone": world.tone, "--rise": rise } as CSSProperties}>
       <ScrollUnlock />
       <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
       <div ref={stage} className={styles.stage}
@@ -148,7 +190,7 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
         </nav>
       </header>
 
-      <p className={styles.intro} data-quiet={!hint}>{intro}</p>
+      <p className={styles.intro} data-quiet={!hint || rise > .04}>{intro}</p>
 
       <div className={styles.tools} role="group" aria-label="시점 조절">
         <button type="button" aria-label="가까이" onClick={() => space.current?.zoomBy(1.25)}>＋</button>
@@ -157,12 +199,13 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
       </div>
       {hint && <p className={styles.hint} aria-hidden="true">드래그해서 돌리고 · 빛나는 점을 눌러 보세요</p>}
 
-      <aside ref={aside} className={styles.panel} data-open={open} aria-label={world.name + " 안내"}>
-        <button type="button" className={styles.handle} aria-expanded={open} onClick={() => setOpen(o => !o)}>
-          <span>{peek}</span><b aria-hidden="true">{open ? "접기 ▾" : "펼치기 ▴"}</b>
+      <aside ref={aside} className={styles.panel} aria-label={world.name + " 안내"}>
+        <button type="button" className={styles.handle} onClick={slide}>
+          <span>{peek}</span><b aria-hidden="true">{rise > .5 ? "3D 보기 ▾" : "위로 올려 보기 ▴"}</b>
         </button>
         <div className={styles.panelBody}>{panel}</div>
       </aside>
+      <BackToSpace show={rise > .6} className={styles.backTo} />
     </main>
   );
 }

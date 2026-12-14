@@ -14,6 +14,7 @@ import {
   topics, type Entry, type Program,
 } from "./catalog";
 import styles from "./support.module.css";
+import BackToSpace from "@/app/universe/BackToSpace";
 
 const savedKey = "onairplanet.support.saved.v1";
 type Journey = {
@@ -84,6 +85,10 @@ export default function SupportBrain() {
   const [temporary, setTemporary] = useState(false);
   const [limit, setLimit] = useState(30);
   const panel = useRef<HTMLElement>(null);
+  const page = useRef<HTMLElement>(null);
+  const head = useRef<HTMLElement>(null);
+  /** phones: how far the results card has been pulled up over the fixed brain (0 resting, 1 at the top) */
+  const [rise, setRise] = useState(0);
   const list = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const lastFocus = useRef<HTMLButtonElement | null>(null);
@@ -238,9 +243,31 @@ export default function SupportBrain() {
 
   const conditions = <LocationFields entries={scheduled} filters={filters} update={update} />;
 
+  // Phones: the brain stays fixed under the header and the search card scrolls up over it.
+  useEffect(() => {
+    const root = page.current!, top = head.current!;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const height = top.getBoundingClientRect().height;
+      root.style.setProperty("--head", height + "px");
+      const rest = innerHeight * .62 - height;
+      const value = matchMedia("(max-width: 900px)").matches ? Math.min(1, Math.max(0, scrollY / Math.max(1, rest))) : 0;
+      root.style.setProperty("--rise", String(value));
+      setRise(value);
+    };
+    const soon = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    const observer = new ResizeObserver(soon);
+    observer.observe(top);
+    observer.observe(document.documentElement);
+    addEventListener("scroll", soon, { passive: true });
+    measure();
+    return () => { observer.disconnect(); removeEventListener("scroll", soon); cancelAnimationFrame(frame); };
+  }, []);
+
   return (
-    <main className={styles.page} onKeyDown={e => { if (e.key === "Escape" && detail && !universe) close(); }}>
-      <header className={styles.header}>
+    <main ref={page} className={styles.page} onKeyDown={e => { if (e.key === "Escape" && detail && !universe) close(); }}>
+      <header ref={head} className={styles.header}>
         <a className={styles.logo} href="/" aria-label="온에어플래닛 홈"><BrandLogo className="w-full" /></a>
         <h1>정부지원사업 찾기</h1>
         <div className={styles.search}>
@@ -334,6 +361,7 @@ export default function SupportBrain() {
       </div>
       {universe && scene.current && <Universe brain={scene.current} suggestion={suggestion}
         subject={detail?.name || interest} dismiss={dismiss} remember={remember} />}
+      <BackToSpace show={rise > .6} className={styles.backTo} label="브레인 보기" />
     </main>
   );
 }

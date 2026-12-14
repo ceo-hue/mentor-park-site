@@ -209,6 +209,6 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
   const next = ordered.find(s => s.when === "upcoming");
   return <WorldFrame id="event" onSpace={s => { space.current = s; }} draw={draw} pins={pins} pinsKey={placed.map(p => p.star.key).join()} panel={panel}
     peek={current ? current.star.name : next ? `다가오는 행사 · ${next.name} ${dday(next, today)}` : `행사·강의 ${ordered.length}개`}
-    onBackground={() => picked && pick(undefined)} fit={.9} pitch={.62} yaw={.2} spin={.02}
+    focus={picked} onBackground={() => picked && pick(undefined)} fit={.9} pitch={.62} yaw={.2} spin={.02}
     intro="창업 행사와 강의가 별이 되어 은하를 이룹니다. 드래그하면 은하를 기울여 볼 수 있어요." />;
 }

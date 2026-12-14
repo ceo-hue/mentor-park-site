@@ -247,7 +247,7 @@ export default function Synapse({ mentors }: { mentors: MentorNode[] }) {
   );
 
   return <WorldFrame id="mentor" onSpace={s => { space.current = s; }} draw={draw} pins={pins} pinsKey={neurons.map(n => n.m.slug).join()}
-    panel={panel} peek={peek} onBackground={() => picked && pick(undefined)} fit={1.08} pitch={.28}
+    panel={panel} peek={peek} focus={picked} onBackground={() => picked && pick(undefined)} fit={1.08} pitch={.28}
     intro="가운데 빛이 당신의 고민이에요. 고민을 고르면 잘 맞는 멘토에게 신호가 이어집니다." />;
 }
 
