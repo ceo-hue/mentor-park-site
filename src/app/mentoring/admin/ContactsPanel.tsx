@@ -9,6 +9,7 @@ import { CampaignTools } from "./CampaignTools";
 import { EnvelopeIcon, MailToggle } from "./MailToggle";
 import { CenterDialog, KeptDialog } from "./CenterDialog";
 import { CAMPAIGN_KINDS, MAX_CAMPAIGN_RECIPIENTS, type CampaignKind } from "@/lib/mentoring/campaign";
+import { PopMenu, menuItem } from "./PopMenu";
 import { PendingButton } from "./PendingButton";
 import { ContactHidden as Hidden, FollowUpBox, followTone } from "./ContactBits";
 import { DealBoard, type DealDraft, type ProjectLite } from "./DealBoard";
@@ -121,8 +122,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
   // 메일 받을 사람 (이메일). 묶음을 옮겨도 남는다
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [composing, setComposing] = useState<CampaignKind | null>(null);
-  // 메일 쓰기: 먼저 가운데 창에서 종류를 고르고(choosing), 확인을 누르면 가운데 메일 창(mailOpen)이 열린다
-  const [choosing, setChoosing] = useState(false);
+  // 메일 쓰기: 아래 막대의 메뉴에서 종류를 누르면 바로 가운데 메일 창(mailOpen)이 열린다
   const [mailOpen, setMailOpen] = useState(false);
   const listTop = useRef<HTMLDivElement>(null);
 
@@ -438,9 +438,17 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                 <button type="button" onClick={showPicked} className="rounded-lg px-1 text-sm font-black hover:underline" title="고른 고객만 보기">
                   <span className="tabular-nums">{picked.size}</span>명 고름
                 </button>
-                <button type="button" onClick={() => setChoosing(true)} aria-haspopup="dialog" className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-bold ${meta ? "bg-white text-planet-ink" : "border border-white/40 hover:bg-white/10"}`}>
-                  <EnvelopeIcon className="size-5 shrink-0" />{meta ? `${meta.label} 메일` : "메일 쓰기"}
-                </button>
+                <PopMenu active={Boolean(meta)} menuLabel="보낼 메일 종류" direction="up" label={<span className="inline-flex items-center gap-1.5"><EnvelopeIcon className="size-5 shrink-0" />{meta ? `${meta.label} 메일` : "메일 쓰기"}</span>}>
+                  {(close) => CAMPAIGN_KINDS.map((k) => (
+                    <button key={k.kind} type="button" role="menuitem" aria-current={k.kind === composing ? "true" : undefined} aria-haspopup="dialog" onClick={() => { setComposing(k.kind); setMailOpen(true); close(); }} className={`${menuItem(k.kind === composing)} items-start text-ink`}>
+                      <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-0 text-base">{k.icon}</span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-bold">{k.label}{k.kind === composing && <span className="ml-1.5 text-[11px] font-bold text-planet-ink">쓰던 메일</span>}</span>
+                        <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-mute">{k.hint}</span>
+                      </span>
+                    </button>
+                  ))}
+                </PopMenu>
                 <button type="button" onClick={() => setBulkTag(true)} aria-haspopup="dialog" className="inline-flex min-h-10 items-center rounded-xl border border-white/40 px-3 text-xs font-bold hover:bg-white/10"># 태그 붙이기</button>
                 <button type="button" onClick={() => exportCsv(chosen)} className="inline-flex min-h-10 items-center rounded-xl border border-white/40 px-3 text-xs font-bold hover:bg-white/10">CSV</button>
                 <button type="button" onClick={() => setPicked(new Set())} aria-label="고르기 풀기" className="ml-auto inline-flex min-h-10 items-center gap-1 rounded-xl px-2.5 text-xs font-bold text-white/85 hover:bg-white/10">
@@ -462,18 +470,6 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
         )}
         </div>
       </div>
-      {/* 메일 종류 고르기 (가운데 창) */}
-      {choosing && (
-        <MailKindDialog
-          current={composing}
-          onClose={() => setChoosing(false)}
-          onConfirm={(kind) => {
-            setChoosing(false);
-            setComposing(kind);
-            setMailOpen(true);
-          }}
-        />
-      )}
       {/* 메일 쓰기 (가운데 창). 닫아도 늘 붙어 있어 쓰던 내용이 남는다 */}
       <KeptDialog open={mailOpen && Boolean(meta)} wide label={`${meta?.label ?? ""} 메일 쓰기`} title={<>{meta && <span aria-hidden="true">{meta.icon} </span>}{meta?.label} 메일</>} hint={meta?.hint} onClose={() => setMailOpen(false)}>
         <CampaignTools
@@ -1047,40 +1043,5 @@ function ProfileForm({ mentor, contact, onDone }: { mentor: string; contact?: Co
       </div>
     </form>
     </div>
-  );
-}
-
-/** 보낼 메일 종류를 가운데 창에서 고른다. 확인을 누르면 메일 쓰기 창이 열린다 */
-function MailKindDialog({ current, onClose, onConfirm }: { current: CampaignKind | null; onClose: () => void; onConfirm: (kind: CampaignKind) => void }) {
-  const [kind, setKind] = useState<CampaignKind | null>(current);
-  return (
-    <CenterDialog
-      label="보낼 메일 종류"
-      title={<><span aria-hidden="true">✉️ </span>어떤 메일을 보낼까요?</>}
-      hint="고른 다음 확인을 누르면 메일 쓰기 창이 열립니다."
-      onClose={onClose}
-      footer={
-        <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={onClose} className="inline-flex min-h-10 items-center rounded-xl border border-ink/15 bg-white px-4 text-sm font-bold hover:border-planet-ink">취소</button>
-          <button type="button" disabled={!kind} onClick={() => kind && onConfirm(kind)} className="inline-flex min-h-10 items-center rounded-xl bg-planet-ink px-5 text-sm font-bold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50">확인</button>
-        </div>
-      }
-    >
-      <fieldset>
-        <legend className="sr-only">보낼 메일 종류</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {CAMPAIGN_KINDS.map((k) => (
-            <label key={k.kind} className="flex min-h-16 cursor-pointer items-start gap-3 rounded-2xl border border-ink/10 bg-white p-3 hover:border-planet-ink/50 has-[:checked]:border-planet-ink has-[:checked]:bg-sky-0 has-[:checked]:ring-1 has-[:checked]:ring-planet-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-planet-ink">
-              <input type="radio" name="mail-kind" value={k.kind} checked={kind === k.kind} onChange={() => setKind(k.kind)} onDoubleClick={() => onConfirm(k.kind)} className="sr-only" />
-              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-xl bg-sky-0 text-lg">{k.icon}</span>
-              <span className="min-w-0">
-                <span className="block text-sm font-black">{k.label}{k.kind === current && <span className="ml-1.5 text-[11px] font-bold text-planet-ink">쓰던 메일</span>}</span>
-                <span className="mt-0.5 block text-xs leading-snug text-mute">{k.hint}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-    </CenterDialog>
   );
 }
