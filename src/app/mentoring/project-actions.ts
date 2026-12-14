@@ -99,6 +99,22 @@ export async function setPasswordInMail(id: string, inMail: boolean): Promise<Fo
 }
 
 /** 멘토 관리: 회차 진행 완료 체크 / 해제 */
+/** 참가자 상세의 회차 상태 버튼: 대기 · 확정 · 완료를 멘토가 직접 고른다 (메일은 보내지 않는다) */
+export type SessionState = "requested" | "confirmed" | "done";
+export async function setSessionState(id: string, state: SessionState): Promise<{ ok?: true; error?: string }> {
+  if (state !== "requested" && state !== "confirmed" && state !== "done") return { error: "상태를 다시 골라 주세요." };
+  const access = await managementAccess();
+  const store = getStore();
+  if (!access || !store) return { error: "권한이 없습니다." };
+  const patch = state === "requested"
+    ? { status: "requested" as const, session_done: false }
+    : { status: "confirmed" as const, session_done: state === "done", decided_at: new Date().toISOString() };
+  const updated = await store.updateBooking(id.slice(0, 60), patch, access.role === "mentor" ? access.mentor.slug : undefined);
+  if (!updated) return { error: "예약을 찾지 못했습니다." };
+  revalidateMentoring();
+  return { ok: true };
+}
+
 export async function markSession(form: FormData) {
   const access = await managementAccess();
   const store = getStore();

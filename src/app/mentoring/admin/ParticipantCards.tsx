@@ -7,10 +7,9 @@ import type { MentorDocument } from "@/lib/mentoring/documents";
 import { useEffect, useOptimistic, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { bookingTimeLabel, dateLabel, isGroupRound, slotLabel, type Project } from "@/lib/mentoring/config";
 import type { Participant, ParticipantMaterial } from "@/lib/mentoring/participants";
-import { addParticipants, markSession, removeParticipant, saveParticipant, type ParticipantInput } from "../project-actions";
+import { addParticipants, removeParticipant, saveParticipant, setSessionState, type ParticipantInput, type SessionState } from "../project-actions";
 import { loadParticipantWorkspace, sendParticipantNotice, updateParticipantVisibility } from "./participant-actions";
 import { ParticipantPreparation } from "./ParticipantPreparation";
-import { PendingButton } from "./PendingButton";
 import { ScheduleFields, ScheduleToggle, sendButtonLabel } from "./SendTiming";
 import { PhoneLinks } from "./PhoneLinks";
 import { EnvelopeIcon, MailToggle } from "./MailToggle";
@@ -426,22 +425,62 @@ function AddParticipantsDialog({ projectId, onClose }: { projectId: string; onCl
   );
 }
 
-/** 회차 한 줄. 완료 표시는 누르는 순간 화면에 먼저 바뀌고, 저장은 뒤에서 (실패하면 원래대로) */
+const SESSION_STATES: { state: SessionState; label: string; on: string }[] = [
+  { state: "requested", label: "대기", on: "border-[#f0b350] bg-[#fff4e0] text-[#93590b]" },
+  { state: "confirmed", label: "확정", on: "border-[#8fcfae] bg-[#ecf7f1] text-[#1f7a50]" },
+  { state: "done", label: "완료", on: "border-planet-ink bg-planet-ink text-white" },
+];
+const stateOf = (b: Participant["rounds"][number]): SessionState => (b.status !== "confirmed" ? "requested" : b.session_done ? "done" : "confirmed");
+
+/** 회차 상태를 고르는 세 버튼. 누르는 순간 화면에 먼저 바뀌고, 저장은 뒤에서 (실패하면 원래대로) */
+function SessionStatePicker({ no, booking }: { no: number; booking: Participant["rounds"][number] }) {
+  const [state, setState] = useOptimistic(stateOf(booking));
+  const [pending, start] = useTransition();
+  const [error, setError] = useState("");
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <div role="radiogroup" aria-label={`${no}회차 상태`} className="inline-flex gap-1">
+        {SESSION_STATES.map((s) => {
+          const on = state === s.state;
+          return (
+            <button
+              key={s.state}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              disabled={pending}
+              onClick={() => {
+                if (on) return;
+                setError("");
+                start(async () => {
+                  setState(s.state);
+                  const r = await setSessionState(booking.id, s.state);
+                  if (r.error) setError(r.error);
+                });
+              }}
+              className={`min-h-9 min-w-14 rounded-lg border px-2.5 text-xs font-bold transition-colors disabled:cursor-wait ${on ? s.on : "border-ink/15 bg-white text-ink/55 hover:border-planet-ink hover:text-ink"}`}
+            >
+              {on && s.state !== "requested" && <span aria-hidden="true">✓ </span>}{s.label}
+            </button>
+          );
+        })}
+      </div>
+      {error && <p role="alert" className="text-[11px] font-semibold text-[#9a3030]">{error}</p>}
+    </div>
+  );
+}
+
+/** 회차 한 줄. 1:1 예약은 대기 · 확정 · 완료를 직접 고르고, 그룹 회차와 미신청은 표시만 한다 */
 function SessionRow({ no, booking, kind }: { no: number; booking?: Participant["rounds"][number]; /** 그룹 회차면 "팀" 또는 "시간대 그룹" */ kind?: string }) {
-  const [done, setDone] = useOptimistic(booking?.session_done ?? false);
-  const status = sessionStatus(booking && { ...booking, session_done: done });
+  const status = sessionStatus(booking);
   return <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0">
     <div className="min-w-0"><strong className="text-sm">{no}회차</strong>{booking?.group ? <p className="text-xs text-mute">그룹 {booking.group}{booking.date ? ` · ${dateLabel(booking.date)}${booking.hour >= 0 ? ` ${slotLabel(booking.hour).slice(0, 5)}` : "까지"}` : ""}</p> : booking && <p className="text-xs text-mute">{dateLabel(booking.date)} · {bookingTimeLabel(booking)}</p>}</div>
     <div className="flex flex-wrap items-center gap-2">
       {kind && <span className="rounded-md bg-[#efe9ff] px-2 py-1 text-xs font-bold text-[#5b3fb5]">그룹 · {kind}</span>}
-      <span className={`min-w-16 rounded-lg px-2 py-1 text-center text-xs font-bold ${status.tone}`}>{booking?.status === "requested" ? "확인 대기" : status.label}</span>
-      {/* 그룹 회차는 날짜가 지나면 완료로 센다 (따로 체크하지 않는다) */}
-      {booking?.status === "confirmed" && !booking.group && <PendingButton
-        action={async (form) => { setDone(!done); await markSession(form); }}
-        fields={{ id: booking.id, done: done ? "0" : "1" }}
-        className={`${outline} w-24`} pendingText="저장 중…">{done ? "완료 해제" : "완료 표시"}</PendingButton>}
-      {/* 완료 버튼이 없는 줄도 같은 자리를 비워 두어 표시가 한 줄로 맞는다 */}
-      {!(booking?.status === "confirmed" && !booking.group) && <span aria-hidden="true" className="hidden w-24 sm:block" />}
+      {/* 그룹 회차는 날짜가 지나면 완료로 센다 (따로 고르지 않는다) */}
+      {booking && !booking.group
+        ? <SessionStatePicker key={`${booking.id}-${stateOf(booking)}`} no={no} booking={booking} />
+        : <span className={`min-w-16 rounded-lg px-2 py-1 text-center text-xs font-bold ${status.tone}`}>{status.label}</span>}
     </div>
   </li>;
 }
