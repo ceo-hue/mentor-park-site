@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useOnChange } from "../useOnChange";
-import { CAMPAIGN_KINDS, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, MAX_REQUEST_ITEMS, QUICK_LINKS, REQUEST_PRESETS, emptyCampaign, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
+import { CAMPAIGN_KINDS, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, MAX_PROFILE_MENTORS, MAX_REQUEST_ITEMS, QUICK_LINKS, REQUEST_PRESETS, emptyCampaign, profileSubject, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
 import type { Contact } from "@/lib/mentoring/contacts";
 import { previewCampaign, sendCampaign } from "./campaign-actions";
 import { ScheduleFields, ScheduleToggle, scheduleLabel, sendButtonLabel } from "./SendTiming";
@@ -33,7 +33,7 @@ export function CampaignTools({ mentor, chosen, active, onClose, onEditRecipient
   mentorOptions: { slug: string; name: string }[];
 }) {
   const [drafts, setDrafts] = useState<Record<CampaignKind, CampaignInput>>(() => ({
-    webzine: emptyCampaign("webzine"), profile: emptyCampaign("profile"), proposal: emptyCampaign("proposal"), qr: emptyCampaign("qr"), docs: emptyCampaign("docs"), request: emptyCampaign("request"),
+    webzine: emptyCampaign("webzine"), profile: emptyCampaign("profile", mentorOptions.find((o) => o.slug === mentor)), proposal: emptyCampaign("proposal"), qr: emptyCampaign("qr"), docs: emptyCampaign("docs"), request: emptyCampaign("request"),
   }));
   const [result, setResult] = useState<{ error?: string; text?: string }>({});
   const [sendAt, setSendAt] = useState("");
@@ -126,7 +126,19 @@ export function CampaignTools({ mentor, chosen, active, onClose, onEditRecipient
                   )}
                 </>
               )}
-              {active === "profile" && <p className="rounded-xl bg-sky-0 px-3 py-2 text-xs text-mute">멘토 사진, 소개, 전문 분야 3가지, 주요 경력 4줄과 &lsquo;프로필 전체 보기&rsquo; 버튼이 자동으로 들어갑니다.</p>}
+              {active === "profile" && (
+                <ProfilePicker
+                  sender={mentor}
+                  options={mentorOptions}
+                  value={current.profile?.mentors ?? []}
+                  onChange={(next) => {
+                    const nameOf = (s: string) => mentorOptions.find((o) => o.slug === s)?.name ?? "";
+                    // 제목을 손대지 않았으면 고른 멘토 이름으로 같이 바꾼다
+                    const auto = current.subject === profileSubject((current.profile?.mentors ?? []).map(nameOf));
+                    set({ profile: { mentors: next }, ...(auto ? { subject: profileSubject(next.map(nameOf)) } : {}) });
+                  }}
+                />
+              )}
               {active === "proposal" && (
                 <OfferStudio mentor={mentor} offers={offers} mentorOptions={mentorOptions} selected={current.proposal.offerId} onSelect={(id) => set({ proposal: { offerId: id } })} />
               )}
@@ -263,5 +275,51 @@ function DocPicker({ mentor, documents, ids, onChange }: { mentor: string; docum
         {ids.length}개 · 합계 {fileSize(total)} (한 통에 {fileSize(MAX_MAIL_DOCUMENT_BYTES)}까지) · 메일에 멘토 사진·소개와 &lsquo;멘토 프로필 보기&rsquo; 버튼이 함께 들어갑니다.
       </p>
     </div>
+  );
+}
+
+/**
+ * 프로필 메일에 소개할 멘토: 나 자신 또는 추천할 다른 멘토 (여러 명이면 고른 순서대로 한 통에 담긴다).
+ * 멘토마다 사진 · 소개 · 전문 분야 · 멘토 풀 · 최근 활동 카드와 프로필 PDF가 들어간다.
+ */
+function ProfilePicker({ sender, options, value, onChange }: { sender: string; options: { slug: string; name: string }[]; value: string[]; onChange: (next: string[]) => void }) {
+  const picked = value.length ? value : [sender];
+  const full = picked.length >= MAX_PROFILE_MENTORS;
+  const ordered = [...options].sort((a, b) => Number(b.slug === sender) - Number(a.slug === sender));
+  return (
+    <fieldset className="rounded-xl bg-sky-0 px-3 py-2.5">
+      <legend className="sr-only">소개할 멘토</legend>
+      <p className="text-xs font-black">소개할 멘토 <span className="font-semibold text-mute">· 한 통에 {MAX_PROFILE_MENTORS}명까지 · 고른 순서대로 들어갑니다</span></p>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {ordered.map((o) => {
+          const on = picked.includes(o.slug);
+          const order = picked.indexOf(o.slug) + 1;
+          return (
+            <button
+              key={o.slug}
+              type="button"
+              aria-pressed={on}
+              disabled={!on && full}
+              onClick={() => {
+                if (on) {
+                  // 마지막 한 명은 뺄 수 없다 (최소 한 명)
+                  if (picked.length > 1) onChange(picked.filter((s) => s !== o.slug));
+                } else onChange([...picked, o.slug]);
+              }}
+              className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40 ${on ? "bg-planet-ink text-white" : "bg-white ring-1 ring-ink/10 hover:ring-planet-ink"}`}
+            >
+              {on && picked.length > 1 && <span className="tabular-nums">{order}</span>}
+              {o.name}
+              {o.slug === sender && <span className={on ? "text-white/75" : "text-mute"}>(나)</span>}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-xs text-mute">
+        {picked.length === 1 && picked[0] !== sender
+          ? "다른 멘토를 추천하는 메일입니다. 보내는 사람과 회신은 그대로 나에게 옵니다. 첫 문단에 추천하는 이유를 적어 주면 좋습니다."
+          : "멘토마다 사진, 소개, 전문 분야, 멘토 풀 · 자격, 최근 활동과 프로필 버튼이 들어가고 프로필 PDF가 첨부됩니다."}
+      </p>
+    </fieldset>
   );
 }

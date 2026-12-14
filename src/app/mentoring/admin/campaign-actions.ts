@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import QRCode from "qrcode";
 import { findMentor, mentors } from "@/content/mentors";
 import { canManageMentor } from "@/lib/mentoring/auth";
-import { CAMPAIGN_LABEL, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, MAX_REQUEST_ITEMS, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
+import { MAX_PROFILE_MENTORS, CAMPAIGN_LABEL, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, MAX_REQUEST_ITEMS, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
 import { buildDirectory, followUpPatch, type Contact } from "@/lib/mentoring/contacts";
 import { todayKST } from "@/lib/mentoring/config";
 import { buildCampaign, mailEnabled, maybeSchedule, sendMail, type CampaignOffer } from "@/lib/mentoring/mail";
@@ -66,6 +66,8 @@ function clean(raw: CampaignInput): CampaignInput | null {
       // 지난 날짜나 형식이 틀린 기한은 '준비되는 대로'로 둔다
       due: /^\d{4}-\d{2}-\d{2}$/.test(t(raw.request?.due, 10)) && t(raw.request?.due, 10) >= todayKST() ? t(raw.request?.due, 10) : "",
     },
+    // 소개할 멘토: 명단에 있는 멘토만, 겹치지 않게, 정해진 수까지 (비면 보내는 멘토)
+    profile: { mentors: [...new Set((Array.isArray(raw.profile?.mentors) ? raw.profile.mentors : []).map((s) => t(s, 80)).filter((s) => findMentor(s)))].slice(0, MAX_PROFILE_MENTORS) },
   };
 }
 

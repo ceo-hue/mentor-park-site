@@ -20,7 +20,14 @@ export type CampaignInput = {
   docs: { ids: string[] };
   /** 자료 요청: 받을 자료 목록과 회신 기한 (YYYY-MM-DD, 비우면 '준비되는 대로') */
   request: { items: string[]; due: string };
+  /** 프로필: 소개할 멘토 (보내는 멘토 자신 또는 추천할 다른 멘토, 고른 순서대로). 비우면 보내는 멘토 */
+  profile?: { mentors: string[] };
 };
+
+/** 프로필 메일 한 통에 소개할 수 있는 멘토 수 (멘토마다 프로필 PDF가 붙는다) */
+export const MAX_PROFILE_MENTORS = 3;
+/** 프로필 메일의 기본 제목: 소개하는 멘토 이름으로 */
+export const profileSubject = (names: string[]) => `[온에어플래닛] ${names.length ? names.join(" · ") : "멘토"} 멘토를 소개합니다`;
 
 export const CAMPAIGN_KINDS: { kind: CampaignKind; label: string; icon: string; hint: string }[] = [
   { kind: "webzine", label: "웹진", icon: "📰", hint: "소식·인사이트를 기사 형식으로 묶어 보냅니다." },
@@ -39,11 +46,11 @@ export const MAX_REQUEST_ITEMS = 10;
 /** 자료 요청에서 자주 받는 자료 (눌러서 목록에 더한다) */
 export const REQUEST_PRESETS = ["사업계획서", "IR 자료(피치덱)", "회사 소개서", "사업자등록증", "제품·서비스 소개 자료", "재무제표", "대표자 이력서", "참가 신청서"];
 
-export const emptyCampaign = (kind: CampaignKind): CampaignInput => ({
+export const emptyCampaign = (kind: CampaignKind, mentor?: { slug: string; name: string }): CampaignInput => ({
   kind,
   subject:
     kind === "webzine" ? "[온에어플래닛] 웹진 · 극·초기 스타트업 소식"
-    : kind === "profile" ? "[온에어플래닛] 박용근 멘토를 소개합니다"
+    : kind === "profile" ? profileSubject([mentor?.name ?? "박용근"])
     : kind === "proposal" ? "[온에어플래닛] 멘토링 진행 방식과 일정을 제안드립니다"
     : kind === "docs" ? "[온에어플래닛] 요청하신 자료를 보내 드립니다"
     : kind === "request" ? "[온에어플래닛] 멘토링 준비를 위해 자료를 요청드립니다"
@@ -58,6 +65,7 @@ export const emptyCampaign = (kind: CampaignKind): CampaignInput => ({
   qr: { url: "https://onairplanet.com", label: "온에어플래닛 홈페이지" },
   docs: { ids: [] },
   request: { items: kind === "request" ? ["사업계획서", "IR 자료(피치덱)"] : [], due: "" },
+  profile: { mentors: mentor ? [mentor.slug] : [] },
 });
 
 /** 자주 쓰는 링크 (링크·QR) */

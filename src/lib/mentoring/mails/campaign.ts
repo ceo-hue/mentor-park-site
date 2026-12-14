@@ -56,12 +56,26 @@ export async function buildCampaign(
       .join("");
     body = `${lead}${paragraphs(w.intro)}${sectionLabel("이번 호")}${articles}`;
   } else if (input.kind === "profile") {
-    const p = m.profile;
+    const { findMentor } = await import("@/content/mentors");
     const { specialties } = await import("@/content/site");
-    title = `${m.name} 멘토를 소개합니다`;
-    sub = m.title;
+    // 소개할 멘토: 고른 멘토(추천), 없으면 보내는 멘토 자신
+    const picked = (input.profile?.mentors ?? []).map((s) => findMentor(s)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+    const list = picked.length ? picked : [m];
+    title = list.length === 1 ? `${list[0].name} 멘토를 소개합니다` : `멘토 ${list.length}명을 소개합니다`;
+    // 다른 멘토만 소개하면 누가 추천하는지 머리 띠에 함께 적는다 (나도 함께 소개하면 필요 없다)
+    const by = list.every((x) => x.slug !== m.slug) ? ` · ${m.name} 멘토 추천` : "";
+    sub = (list.length === 1 ? list[0].title : list.map((x) => `${x.name} 멘토`).join(" · ")) + by;
     word = "PROFILE";
-    const spec = listCards(specialties.map((s) => `<b>${esc(s.title)}</b><br/><span style="${TYPE.small};color:${C.muted}">${esc(s.outcome)}</span>`));
+    const { profilePdfName, profilePdfOf } = await import("../profilePdf");
+    const blocks: string[] = [];
+    for (const [i, pm] of list.entries()) {
+      const p = pm.profile;
+    // 전문 분야: 사이트의 전문 분야 3가지를 쓰는 멘토는 그것을, 아니면 멘토의 분야 태그를
+    const spec = p?.specialties
+      ? listCards(specialties.map((s) => `<b>${esc(s.title)}</b><br/><span style="${TYPE.small};color:${C.muted}">${esc(s.outcome)}</span>`))
+      : pm.tags.length
+        ? chips(pm.tags.map((x) => chip(x)))
+        : "";
     // 경력 대신 스타트업 멘토 이력만: 멘토 풀 등록 + 창업 관련 자격, 최근 기관 멘토링·강의
     const line = (head: string, tail: string) => `${esc(head)}${tail ? ` <span style="color:${C.muted}">· ${esc(tail)}</span>` : ""}`;
     // 날짜순: 지금도 활동 중(~ 현재)이 먼저, 그다음 끝난(받은) 때가 최근인 순. 끝난 때가 같으면 시작이 늦은 쪽이 먼저
@@ -84,19 +98,21 @@ export async function buildCampaign(
     };
     const records = [...(p?.records?.mentoring ?? []), ...(p?.records?.lecture ?? [])].sort((a, b) => recordKey(b.date) - recordKey(a.date));
     const recentRows = records.slice(0, 5).map((x): [string, string] => [x.date || "온라인", line(x.org, x.program)]);
-    body = `${lead}
+      blocks.push(`
+      ${list.length > 1 ? `<div style="margin-top:${i ? SPACE.xl * 2 : SPACE.xl}px;border-top:${i ? `1px solid ${C.line}` : "0"};padding-top:${i ? SPACE.xl : 0}px"></div>` : ""}
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:${SPACE.xl}px"><tr>
-        <td width="128" style="vertical-align:top"><img src="${links.site}${m.photo}" width="112" height="148" alt="${esc(m.name)} 멘토" style="display:block;width:112px;height:148px;border-radius:12px;object-fit:cover;border:0" /></td>
-        <td style="vertical-align:top;${TYPE.small};color:${C.text}"><span style="${TYPE.heading};color:${C.ink}">${esc(m.name)}</span><br/>${esc(m.title)}<br/>${esc(m.summary)}</td>
+        <td width="128" style="vertical-align:top"><img src="${links.site}${pm.photo}" width="112" height="148" alt="${esc(pm.name)} 멘토" style="display:block;width:112px;height:148px;border-radius:12px;object-fit:cover;border:0" /></td>
+        <td style="vertical-align:top;${TYPE.small};color:${C.text}"><span style="${TYPE.heading};color:${C.ink}">${esc(pm.name)}</span><br/>${esc(pm.title)}<br/>${esc(pm.summary)}</td>
       </tr></table>
-      ${sectionLabel("전문 분야")}${spec}
+      ${spec ? `${sectionLabel("전문 분야")}${spec}` : ""}
       ${poolRows.length ? `${sectionLabel("스타트업 멘토 풀 · 자격", "POOLS")}${card(rows(poolRows, 140), { tone: "white" })}` : ""}
       ${recentRows.length ? `${sectionLabel("최근 기관 멘토링 · 강의", "ACTIVITY")}${card(rows(recentRows, 140), { tone: "white" })}` : ""}
-      ${hint("기안에 쓰실 수 있게 프로필 PDF를 첨부했습니다. 아래 버튼으로도 최신 프로필 PDF를 받으실 수 있습니다.")}
-      ${buttonPair([`${links.site}/mentoring/mentors/${m.slug}`, "프로필 전체 보기"], [`${links.site}/mentoring/mentors/${m.slug}/pdf?download=1`, "프로필 PDF 받기"])}`;
-    // 기관 기안용 프로필 PDF (지금 프로필 내용으로 만든다)
-    const { profilePdfName, profilePdfOf } = await import("../profilePdf");
-    attachments.push({ filename: profilePdfName(m), content: await profilePdfOf(m, links.site) });
+      ${buttonPair([`${links.site}/mentoring/mentors/${pm.slug}`, list.length > 1 ? `${pm.name} 멘토 프로필` : "프로필 전체 보기"], [`${links.site}/mentoring/mentors/${pm.slug}/pdf?download=1`, "프로필 PDF 받기"])}`);
+      // 기관 기안용 프로필 PDF (지금 프로필 내용으로 만든다)
+      attachments.push({ filename: profilePdfName(pm), content: await profilePdfOf(pm, links.site) });
+    }
+    body = `${lead}${blocks.join("")}
+      ${hint(list.length > 1 ? "기안에 쓰실 수 있게 멘토마다 프로필 PDF를 첨부했습니다. 각 멘토의 버튼으로도 최신 프로필 PDF를 받으실 수 있습니다." : "기안에 쓰실 수 있게 프로필 PDF를 첨부했습니다. 위 버튼으로도 최신 프로필 PDF를 받으실 수 있습니다.")}`;
   } else if (input.kind === "proposal") {
     const { dayLabel } = await import("../offer");
     const d = doc?.offer.data;
