@@ -4,6 +4,7 @@ import { BrandLogo } from "@/components/ui/LogoMark";
 import { brand } from "@/content/site";
 import { ScrollUnlock } from "./ScrollUnlock";
 import { MentoringNav } from "./MentoringNav";
+import ServiceMenu from "@/app/support/ServiceMenu";
 
 export const metadata: Metadata = {
   title: `멘토링 예약 | ${brand.nameKo}`,
@@ -15,12 +16,13 @@ export default function MentoringLayout({ children }: { children: React.ReactNod
     <div className="min-h-svh bg-sky-0 text-ink">
       <ScrollUnlock />
       <header id="mentoring-site-header" className="sticky top-0 z-40 border-b border-ink/5 bg-sky-0/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 md:h-20 md:px-8">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-3 min-[400px]:px-5 md:h-20 md:px-8">
           <Link href="/" aria-label={`${brand.nameKo} 홈`} className="mr-3 shrink-0">
-            <BrandLogo className="w-24 sm:w-28 md:w-[8.5rem]" />
+            <BrandLogo className="w-[4.5rem] min-[400px]:w-28 md:w-[8.5rem]" />
           </Link>
-          <nav className="flex items-center gap-2.5 text-[13px] font-semibold sm:gap-4 md:gap-6" aria-label="주 메뉴">
+          <nav className="flex items-center gap-2.5 whitespace-nowrap text-xs font-semibold min-[400px]:gap-4 min-[400px]:text-[13px] md:gap-6" aria-label="주 메뉴">
             <MentoringNav />
+            <ServiceMenu />
           </nav>
         </div>
       </header>

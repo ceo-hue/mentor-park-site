@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/ui/LogoMark";
+import ServiceMenu from "@/app/support/ServiceMenu";
 import { brand, chapters } from "./content";
 import { ScrollTrigger } from "./engine";
 import { useSignedIn } from "@/app/mentoring/useSignedIn";
@@ -69,34 +70,36 @@ export function Chrome() {
       <div className="fixed inset-x-0 top-0 z-50 h-[3px] bg-ink/5" aria-hidden="true">
         <div className="h-full origin-left bg-planet" style={{ transform: `scaleX(${progress})` }} />
       </div>
-      <header className={`fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between gap-3 bg-gradient-to-b px-4 transition-colors sm:px-6 duration-300 md:h-20 md:px-14 lg:px-20 ${dark ? "from-[#03050a] to-[#03050a]/0" : "from-sky-0 to-sky-0/40"}`}>
+      <header className={`fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between bg-gradient-to-b px-3 transition-colors duration-300 sm:px-6 md:h-20 md:px-14 lg:px-20 ${dark ? "from-[#03050a] to-[#03050a]/0" : "from-sky-0 to-sky-0/40"}`}>
         <a href="#m-intro" className="shrink-0" aria-label={`${brand.nameKo} 처음으로`}>
-          <BrandLogo className="w-24 sm:w-28 md:w-[8.5rem]" />
+          <BrandLogo className="w-20 min-[380px]:w-24 sm:w-28 md:w-[8.5rem]" />
         </a>
-        <nav className="flex items-center gap-2.5 text-[13px] font-semibold sm:gap-4 md:gap-7" aria-label="주 메뉴">
+        <nav className="flex items-center gap-2 whitespace-nowrap text-[13px] font-semibold sm:gap-3 md:gap-5 xl:gap-7" aria-label="주 메뉴">
           {chapters.filter((c) => c.nav).map((c) => (
             <a key={c.id} href={`#${c.id}`} aria-current={chapter.id === c.id ? "location" : undefined} className={`hidden underline-offset-8 transition-colors hover:text-planet-ink lg:inline ${chapter.id === c.id ? (dark ? "text-planet-soft underline" : "text-planet-ink underline") : dark ? "text-white/70" : "text-mute"}`}>
               {c.label}
             </a>
           ))}
-          {/* 멘토 목록: 다른 메뉴와 같은 글자 링크 (모든 화면 크기에서 보인다). 강조 버튼은 '프로젝트 문의' 하나 */}
-          <Link href="/mentoring/mentors" className={`whitespace-nowrap transition-colors hover:text-planet-ink ${dark ? "text-white/70 hover:text-planet-soft" : "text-mute"}`}>
-            멘토 보기
-          </Link>
-          {/* 로그인한 멘토: 얇은 세로줄 뒤에 관리페이지 (로그아웃은 관리페이지 안의 메뉴에서) */}
-          {signedIn && (
-            <>
-              <span aria-hidden="true" className={`hidden h-4 w-px sm:block ${dark ? "bg-white/25" : "bg-ink/15"}`} />
-              <a href="/mentoring/admin" className={`whitespace-nowrap transition-colors hover:text-planet-ink ${dark ? "text-white/70 hover:text-planet-soft" : "text-mute"}`}>
-                <span className="sm:hidden">관리</span>
-                <span className="hidden sm:inline">관리페이지</span>
-              </a>
-            </>
-          )}
-          {/* 프로젝트 문의는 늘 보인다 */}
-          <a href="#m-contact" className={`whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-bold transition-colors sm:px-4 ${dark ? "bg-white text-ink hover:bg-planet-soft" : "bg-planet-ink text-white hover:brightness-110"}`}>
-            프로젝트 문의
+          <a href="/support" className={`hidden min-[420px]:inline ${dark ? "text-white hover:text-planet-soft" : "text-planet-ink hover:text-ink"}`}>
+            정부지원사업
           </a>
+          <Link
+            href="/mentoring/mentors"
+            className={`rounded-full border px-2 py-1.5 text-[13px] font-bold transition-colors sm:px-3.5 sm:text-sm ${dark ? "border-white/30 text-white hover:border-white" : "border-planet-ink/30 text-planet-ink hover:border-planet-ink"}`}
+          >
+            멘토링
+          </Link>
+          {/* 로그인한 멘토: 관리페이지 (로그아웃은 관리페이지 안의 메뉴에서) */}
+          {signedIn && (
+            <a href="/mentoring/admin" className={`whitespace-nowrap transition-colors hover:text-planet-ink ${dark ? "text-white/70 hover:text-planet-soft" : "text-mute"}`}>
+              <span className="sm:hidden">관리</span>
+              <span className="hidden sm:inline">관리페이지</span>
+            </a>
+          )}
+          <a href="#m-contact" className={`rounded-full px-3 py-2 text-[13px] font-bold transition-colors sm:px-4 sm:text-sm ${dark ? "bg-white text-ink hover:bg-planet-soft" : "bg-ink text-white hover:bg-planet-ink"}`}>
+            <span className="hidden sm:inline">프로젝트 </span>문의
+          </a>
+          <ServiceMenu dark={dark} />
         </nav>
       </header>
     </>

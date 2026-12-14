@@ -12,7 +12,11 @@ import { MentorCard } from "../MentorCard";
 import { MentorLoginForm } from "../MentorLoginForm";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "멘토 소개 | 온에어플래닛 멘토링" };
+export const metadata: Metadata = {
+  title: "멘토 소개 | 온에어플래닛",
+  description: "온에어플래닛 멘토의 이력과 전문 분야를 살펴보고 PMF 검증, IR 피칭, MVP 제작 멘토링을 요청하세요.",
+  alternates: { canonical: "/mentoring/mentors" },
+};
 
 export default async function MentorsPage() {
   const [access, , settings] = await Promise.all([managementAccess(), mentorsReady(), siteSettings()]);

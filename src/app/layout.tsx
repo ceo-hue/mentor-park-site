@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, IBM_Plex_Mono } from "next/font/google";
 import { brand, person } from "@/content/site";
+import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 import { SiteBeacon } from "./SiteBeacon";
 
@@ -19,6 +20,7 @@ const description =
   `온에어플래닛(ONAIR PLANET)은 스타트업의 시작을 돕는 파트너입니다. ${person.name} 멘토가 PMF 검증, IR 피치·덱, 바이브 코딩을 지원합니다.`;
 
 export const metadata: Metadata = {
+  metadataBase: siteUrl,
   title,
   description,
   openGraph: { title, description, siteName: brand.nameKo, locale: "ko_KR", type: "website" },

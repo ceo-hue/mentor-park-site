@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { managementLogout } from "./auth-actions";
 import { useSignedIn } from "./useSignedIn";
+import SupportReturn from "@/app/support/SupportReturn";
 
 /**
  * 멘토링 머리 메뉴: 지금 보는 곳에 밑줄. 보는 사람에 따라 바뀐다.
@@ -40,8 +41,11 @@ export function MentoringNav() {
   return (
     <>
       {/* 휴대폰에서는 로고가 홈으로 가므로 숨긴다 */}
-      <Link href="/" className={`hidden sm:inline ${item(false)}`}>홈</Link>
-      <Link href="/mentoring/mentors" className={item(!mine)} aria-current={!mine ? "page" : undefined}>멘토 보기</Link>
+      {/* 지원사업 화면에서 왔으면 홈 대신 '← 지원사업' */}
+      <SupportReturn className="hidden whitespace-nowrap text-planet-ink hover:underline sm:inline">
+        <Link href="/" className={`hidden sm:inline ${item(false)}`}>홈</Link>
+      </SupportReturn>
+      <Link href="/mentoring/mentors" className={item(!mine)} aria-current={!mine ? "page" : undefined}>멘토링</Link>
       <Link href="/mentoring/company" className={item(mine)} aria-current={mine ? "page" : undefined}>내 멘토링</Link>
       <Link href="/mentoring/inquiry" className="whitespace-nowrap rounded-full bg-planet-ink px-4 py-2 text-sm font-bold text-white transition hover:brightness-110">
         프로젝트 문의

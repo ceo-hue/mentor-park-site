@@ -28,19 +28,30 @@ const formatLabel = (p: Project) => [hasOneOnOne(p) ? `팀당 ${p.sessions}회�
 // 일반 '멘토링 일정' 시트는 멘토 전용 전체 보기로 바뀌어 멘티 화면에는 없다.
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  await mentorsReady();
-  const m = findMentor((await params).slug);
-  return { title: m ? `${m.name} 멘토 | 온에어플래닛 멘토링` : "멘토 | 온에어플래닛 멘토링" };
-}
-
-export default async function MentorProfilePage({
-  params,
-  searchParams,
-}: {
+type MentorProfilePageProps = {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ sheet?: string | string[]; me?: string | string[] }>;
-}) {
+};
+
+export async function generateMetadata({ params, searchParams }: MentorProfilePageProps): Promise<Metadata> {
+  await mentorsReady();
+  const mentor = findMentor((await params).slug);
+  if (!mentor) return { title: "멘토 | 온에어플래닛 멘토링" };
+
+  // 프로젝트 일정표(?sheet=p-…)는 링크로만 여는 화면이라 검색에 올리지 않는다
+  const { sheet } = await searchParams;
+  if (typeof sheet === "string" && sheet.startsWith("p-")) {
+    return { title: `${mentor.name} 멘토링 일정 | 온에어플래닛`, robots: { index: false, follow: false } };
+  }
+
+  return {
+    title: `${mentor.name} 멘토 | 온에어플래닛 멘토링`,
+    description: mentor.summary,
+    alternates: { canonical: `/mentoring/mentors/${mentor.slug}` },
+  };
+}
+
+export default async function MentorProfilePage({ params, searchParams }: MentorProfilePageProps) {
   const [, settings] = await Promise.all([mentorsReady(), siteSettings()]);
   const m = findMentor((await params).slug);
   if (!m) notFound();

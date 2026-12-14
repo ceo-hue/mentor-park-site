@@ -1,0 +1,166 @@
+export type Program = {
+  id: number;
+  name: string;
+  region: string;
+  district: string;
+  stage: string;
+  form: string;
+  host: string;
+  agency: string;
+  contact: string;
+  target: string;
+  benefit: string;
+  period: string;
+  url: string;
+  source: string;
+  start?: string;
+  end?: string;
+};
+
+// Labels are discovery aids. The source's target text remains the eligibility reference.
+export const topics = [
+  { label: "사업화 자금", color: "#81caff", pattern: /사업화패키지|사업화자금|창업지원금|사업화비|창업자금/ },
+  { label: "시제품·기술", color: "#60f5e3", pattern: /시제품|시금형|목업|기술개발|기술검증|기술사업화|연구개발|R&D|특허|지식재산|스마트공장|제품화/i },
+  { label: "입주 공간", color: "#9aaaff", pattern: /입주공간|보육·입주|입주기업모집|사무공간|코워킹|임대료|임차료|창업공간/ },
+  { label: "투자 유치", color: "#67ddff", pattern: /투자유치|투자연계|투자지원|직접투자|엔젤투자|투자상담|데모데이|IR피칭|IR경진|IR역량|투자펀드|액셀러레이팅/i },
+  { label: "멘토링·교육", color: "#ba9eff", pattern: /멘토링|교육|컨설팅|전문가자문|아카데미|인력양성/ },
+  { label: "마케팅·판로", color: "#65ecd0", pattern: /마케팅|판로|홍보|브랜딩|유통망|온라인판매|전시회|박람회/ },
+  { label: "융자·보증", color: "#daabff", pattern: /융자|보증|대출|정책자금|이차보전|이자지원|저금리/ },
+  { label: "해외 진출", color: "#8faeff", pattern: /글로벌|해외|수출|국제전시/ },
+];
+
+export const stages = ["예비창업", "초기창업", "도약", "재도전", "공통·전단계"];
+// Match concrete words from announcements, with spacing normalized like text search.
+const tagNames = [
+  "시제품", "사업화자금", "청년", "입주공간", "특허",
+  "투자유치", "멘토링", "제조", "판로개척", "재창업",
+  "마케팅", "장비", "임대료", "기술개발", "수출",
+  "교육", "소상공인", "전시회", "인증", "네트워킹",
+  "사업계획서", "홍보", "대출", "보증", "바우처",
+  "컨설팅", "융자", "해외진출", "디자인", "사무공간",
+  "공간", "식품", "콘텐츠", "금형", "목업", "제작비", "소프트웨어",
+];
+export const statuses = ["접수 중", "접수 예정", "수시 공고", "일정 확인", "마감"] as const;
+export const formatCount = (value: number) => value.toLocaleString("ko-KR");
+
+export function koreaMinute() {
+  return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16).replace(/\D/g, "");
+}
+
+function getStatus(program: Program, minute: string) {
+  if (program.start && program.end) {
+    if (minute < program.start) return statuses[1];
+    if (minute > program.end) return statuses[4];
+    return statuses[0];
+  }
+  return /상시|수시|연중/.test(program.period) ? statuses[2] : statuses[3];
+}
+
+const normalize = (value: string) => value.toLowerCase().replace(/[\s·ㆍ‧-]/g, "")
+  .replaceAll("deeptech", "딥테크").replaceAll("startup", "스타트업");
+
+export function indexCatalog(data: Program[]) {
+  return data.map(p => {
+    const text = (p.form + "|" + p.name + "|" + p.benefit).replace(/\s/g, "");
+    const links = topics.flatMap((topic, i) => topic.pattern.test(text) ? [i] : []);
+    const search = normalize([p.name, p.region + p.district, p.stage, p.agency, p.host,
+      p.form, p.target, p.benefit].join("|"));
+    const tagText = normalize([p.name, p.form, p.target, p.benefit].join("|"));
+    const tags = tagNames.filter(tag => tagText.includes(tag));
+    return { ...p, links, search, tags };
+  });
+}
+
+export type IndexedProgram = ReturnType<typeof indexCatalog>[number];
+
+export function bySchedule(data: IndexedProgram[], minute: string) {
+  return data.map(p => ({ ...p, status: getStatus(p, minute) })).sort((a, b) => {
+    const priority = statuses.indexOf(a.status) - statuses.indexOf(b.status);
+    if (priority) return priority;
+    if (a.status === "마감") return b.end!.localeCompare(a.end!);
+    if (a.status === "접수 예정") return a.start!.localeCompare(b.start!);
+    return (a.end ?? "").localeCompare(b.end ?? "");
+  });
+}
+
+export type Entry = ReturnType<typeof bySchedule>[number];
+
+export type SearchIntent = {
+  region: string;
+  district: string;
+  stage: string;
+  status: string;
+  topic: string;
+  keywords: string[];
+};
+
+export const initial = {
+  query: "", region: "", district: "", stage: "", status: "",
+  includeWider: true, savedOnly: false, topics: [] as number[],
+  tags: [] as string[],
+  keywords: [] as string[],
+  recommended: false,
+};
+
+export function relatedTags(entries: Entry[], selected: string[], branches: number[]) {
+  const counts = new Map<string, number>();
+  for (const entry of entries) {
+    for (const tag of entry.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  }
+  const interests = topics.filter((topic, i) => branches.includes(i) || selected.some(tag => topic.pattern.test(tag)));
+  const affinity = (tag: string) => interests.filter(topic => topic.pattern.test(tag)).length;
+  return tagNames.map(tag => ({ tag, count: counts.get(tag) ?? 0 }))
+    .filter(({ tag, count }) => !selected.includes(tag) && count > 0 && count < entries.length)
+    .sort((a, b) => affinity(b.tag) - affinity(a.tag));
+}
+
+export function intentFilters(intent: SearchIntent, entries: IndexedProgram[]) {
+  const { region, district, stage, status, topic } = intent;
+  const branch = topics.findIndex(t => t.label === topic);
+  const keywords = intent.keywords.map(word => word.trim()).filter(word => normalize(word).length);
+  if (district && !entries.some(p => p.region === region && p.district === district)) {
+    throw new Error("해당 시·군·구를 찾지 못했습니다. 시·도 이름과 함께 적어 주세요.");
+  }
+  return {
+    ...initial, region, district, stage, status, keywords,
+    topics: branch >= 0 ? [branch] : [],
+    recommended: true,
+  };
+}
+
+export function filterCatalog(entries: Entry[], filters: typeof initial, saved: number[]) {
+  const { region, district, stage, status, query, includeWider, savedOnly } = filters;
+  const words = query.trim().split(/\s+/).map(normalize).filter(Boolean);
+  const counts = topics.map(() => 0);
+  const matches = new Map<number, string[]>();
+  const candidates = entries.filter(p => {
+    if (savedOnly && !saved.includes(p.id)) return false;
+    if (region && p.region !== region && !(includeWider && p.region === "전국")) return false;
+    if (district && district !== p.district && !(includeWider && !p.district)) return false;
+    if (stage && !p.stage.includes(stage.replace("창업", ""))) return false;
+    if (status && p.status !== status) return false;
+    if (!words.every(word => p.search.includes(word))) return false;
+    if (!filters.topics.every(i => p.links.includes(i))) return false;
+    if (filters.recommended && filters.keywords.length) {
+      const found = filters.keywords.filter(word => p.search.includes(normalize(word)));
+      if (!found.length && !filters.topics.length) return false;
+      matches.set(p.id, found);
+    }
+    return true;
+  });
+  // Keep broad topic matches only when no announcement mentions a specific term.
+  const exact = filters.recommended ? candidates.filter(p => matches.get(p.id)?.length) : [];
+  const pool = exact.length ? exact : candidates;
+  const results = filters.tags.length ? pool.filter(p => filters.tags.every(tag => p.tags.includes(tag))) : pool;
+  results.forEach(p => p.links.forEach(i => counts[i]++));
+  // Preserve the existing schedule order for equally relevant results.
+  if (filters.recommended) {
+    const score = (entry: Entry) => {
+      const terms = matches.get(entry.id)?.length ?? 0;
+      const local = entry.district && entry.district === district ? 2 : Number(entry.region === region);
+      return terms * 4 + local + (entry.status === "접수 중" ? 3 : 0);
+    };
+    results.sort((a, b) => Number(a.status === "마감") - Number(b.status === "마감") || score(b) - score(a));
+  }
+  return { results, counts, matches };
+}

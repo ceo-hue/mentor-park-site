@@ -4,11 +4,13 @@ import Link from "next/link";
 import { startTransition, useActionState } from "react";
 import { INQUIRY_FIELDS, INQUIRY_MESSAGE_LIMIT } from "@/lib/mentoring/inquiries";
 import { submitMentoringInquiry } from "../../../inquiry-actions";
+import { InquiryContext, useInquiryDraft } from "../../../InquiryContext";
 
 const fieldClass = "w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-ink focus:border-planet focus:outline-2 focus:outline-planet/30";
 
 export function InquiryForm({ mentor, submissionId }: { mentor: string; submissionId: string }) {
   const [state, submitAction, pending] = useActionState(submitMentoringInquiry.bind(null, mentor), {});
+  const formRef = useInquiryDraft(state.ok);
 
   if (state.ok) {
     return (
@@ -25,7 +27,7 @@ export function InquiryForm({ mentor, submissionId }: { mentor: string; submissi
   }
 
   return (
-    <form className="grid gap-5" onSubmit={(event) => {
+    <form ref={formRef} className="grid gap-5" onSubmit={(event) => {
       event.preventDefault();
       if (pending) return;
       const form = new FormData(event.currentTarget);
@@ -44,6 +46,7 @@ export function InquiryForm({ mentor, submissionId }: { mentor: string; submissi
           </label>
         ))}
       </div>
+      <InquiryContext />
       <label className="grid gap-1.5">
         <span className="text-sm font-bold">요청사항</span>
         <textarea

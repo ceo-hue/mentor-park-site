@@ -1,0 +1,339 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BrandLogo } from "@/components/ui/LogoMark";
+import Network from "./Network";
+import Universe from "./Universe";
+import type { createScene } from "./scene";
+import { suggestService, worlds } from "./worlds";
+import { journeyKey } from "./journey";
+import ClaudeSearch from "./ClaudeSearch";
+import { Discovery, LocationFields, Suggestions } from "./Discovery";
+import {
+  bySchedule, filterCatalog, formatCount, indexCatalog, initial, intentFilters, koreaMinute, statuses,
+  topics, type Entry, type Program,
+} from "./catalog";
+import styles from "./support.module.css";
+
+const savedKey = "onairplanet.support.saved.v1";
+type Journey = {
+  notice?: string;
+  filters: typeof initial;
+  selected?: number;
+  limit: number;
+  listY: number;
+  pageY: number;
+  previousY: number;
+};
+
+function Bookmark({ on }: { on: boolean }) {
+  return <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7"
+    fill={on ? "currentColor" : "none"} strokeLinejoin="round" aria-hidden="true">
+    <path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1Z" />
+  </svg>;
+}
+
+function schedule(entry: Entry) {
+  if (!entry.end) return entry.period;
+  const year = entry.end.slice(0, 4);
+  const date = [year, entry.end.slice(4, 6), entry.end.slice(6, 8)].join(".");
+  return date + (entry.status === "마감" ? "" : "까지");
+}
+
+function Status({ entry }: { entry: Entry }) {
+  return <div className={styles.meta}>
+    <span data-status={entry.status}>{entry.status}</span>
+    <span>{entry.region} {entry.district}</span>
+    {entry.end && <time>{schedule(entry)}</time>}
+  </div>;
+}
+
+function Detail({ entry }: { entry: Entry }) {
+  const fields = [
+    ["신청 기간", entry.period || "공고에서 확인해 주세요."],
+    ["지원 대상", entry.target || "공고에서 확인해 주세요."],
+    ["지원 내용", entry.benefit.replace(/\s*\| 개요: 신청방법 및 대상.*/, "").replace(" | 개요: ", "\n")],
+    ["주관 기관", entry.host], ["수행 기관", entry.agency], ["문의", entry.contact],
+    ["자료 출처", entry.source],
+  ];
+  return (
+    <article className={styles.detail}>
+      <Status entry={entry} />
+      <h2>{entry.name}</h2>
+      <div className={styles.tags}>{entry.links.map(i => <span key={i}>{topics[i].label}</span>)}</div>
+      <dl>{fields.filter(([, value]) => value).map(([label, value]) =>
+        <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      {entry.url && <a href={entry.url} target="_blank" rel="noopener noreferrer">공고·기관 사이트 열기 ↗</a>}
+    </article>
+  );
+}
+
+function options(values: readonly string[]) {
+  return values.map(v => <option value={v} key={v}>{v}</option>);
+}
+
+export default function SupportBrain() {
+  const [data, setData] = useState<Program[]>([]);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [minute, setMinute] = useState("");
+  const [filters, setFilters] = useState(initial);
+  const [selected, setSelected] = useState<number>();
+  const [hover, setHover] = useState<number>();
+  const [saved, setSaved] = useState<number[]>([]);
+  const [temporary, setTemporary] = useState(false);
+  const [limit, setLimit] = useState(30);
+  const panel = useRef<HTMLElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const lastFocus = useRef<HTMLButtonElement | null>(null);
+  const offset = useRef(0);
+  const scene = useRef<ReturnType<typeof createScene>>(null);
+  const [universe, setUniverse] = useState(false);
+  const dismiss = useCallback(() => setUniverse(false), []);
+  useEffect(() => {
+    if (!data.length || new URLSearchParams(location.search).get("view") !== "universe") return;
+    const frame = requestAnimationFrame(() => {
+      if (scene.current) {
+        const url = new URL(location.href);
+        url.searchParams.delete("view");
+        window.history.replaceState(null, "", url);
+        setUniverse(true);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [data]);
+  const resume = useRef<Journey | null>(null);
+  function remember() {
+    const journey: Journey = { filters, selected, notice: detail?.name, limit, listY: list.current?.scrollTop ?? 0,
+      pageY: window.scrollY, previousY: offset.current };
+    try {
+      sessionStorage.setItem(journeyKey, JSON.stringify(journey));
+    } catch { /* Browser storage may be disabled. */ }
+  }
+
+  useEffect(() => {
+    try {
+      const journey: Journey = JSON.parse(sessionStorage.getItem(journeyKey) || "null");
+      const f = journey?.filters;
+      if (!f || ![f.query, f.region, f.district, f.stage, f.status].every(s => typeof s === "string")
+        || !Array.isArray(f.topics) || !f.topics.every(i => Number.isInteger(i) && topics[i])
+        || ![f.tags, f.keywords].every(a => Array.isArray(a) && a.every(s => typeof s === "string"))) return;
+      resume.current = journey;
+      setFilters(f);
+      setSelected(journey.selected);
+      setLimit(journey.limit);
+      offset.current = journey.previousY;
+    } catch { /* Fall back to a fresh search. */ }
+  }, []);
+
+  useEffect(() => {
+    const journey = resume.current;
+    if (!data.length || !journey) return;
+    const frame = requestAnimationFrame(() => {
+      if (list.current) list.current.scrollTop = journey.listY;
+      window.scrollTo(0, journey.pageY);
+      resume.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [data]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setError(false);
+    fetch("/support/programs.json", { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw Error();
+        return response.json();
+      })
+      .then(items => {
+        if (!Array.isArray(items) || !items.length) throw Error();
+        setData(items);
+      })
+      .catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => controller.abort();
+  }, [retry]);
+
+  useEffect(() => {
+    const updateTime = () => setMinute(koreaMinute());
+    updateTime();
+    const timer = setInterval(updateTime, 30000);
+    try {
+      const ids = JSON.parse(localStorage.getItem(savedKey) || "[]");
+      if (Array.isArray(ids)) setSaved(ids.filter(Number.isInteger));
+    } catch { setTemporary(true); }
+    return () => clearInterval(timer);
+  }, []);
+
+  const catalog = useMemo(() => indexCatalog(data), [data]);
+  const scheduled = useMemo(() => bySchedule(catalog, minute), [catalog, minute]);
+  const { counts, results, matches } = useMemo(() => filterCatalog(scheduled, filters, saved), [scheduled, filters, saved]);
+  const detail = results.find(p => p.id === selected);
+  const focused = detail ?? results.find(p => p.id === hover);
+  const loading = !data.length && !error;
+  const interest = [...filters.topics.map(i => topics[i].label), ...filters.tags, ...filters.keywords,
+    filters.query].filter(Boolean).join(" · ");
+  const suggestion = suggestService(interest) ?? (detail && (
+    suggestService(detail.name) ?? suggestService(detail.links.map(i => topics[i].label).join(" "))));
+  function explore() {
+    setHover(undefined);
+    if (scene.current) setUniverse(true);
+  }
+
+  function update(changes: Partial<typeof initial>) {
+    setFilters(prev => ({ ...prev, ...changes }));
+    setSelected(undefined);
+    setHover(undefined);
+    setLimit(30);
+    if (list.current) list.current.scrollTop = 0;
+  }
+
+  function toggleTopic(i: number) {
+    const current = filters.topics;
+    update({ topics: current.includes(i) ? current.filter(t => t !== i) : [...current, i],
+      keywords: [], recommended: false });
+  }
+
+  function showSearch(next: typeof initial) {
+    update(next);
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "start" }));
+    }
+  }
+
+  function save(entry: Entry) {
+    const next = saved.includes(entry.id) ? saved.filter(id => id !== entry.id) : [...saved, entry.id];
+    setSaved(next);
+    if (filters.savedOnly && !next.includes(entry.id)) setSelected(undefined);
+    try {
+      localStorage.setItem(savedKey, JSON.stringify(next));
+    } catch { setTemporary(true); }
+  }
+
+  function open(entry: Entry, trigger?: HTMLButtonElement) {
+    offset.current = list.current?.scrollTop ?? 0;
+    lastFocus.current = trigger ?? null;
+    setSelected(entry.id);
+    setHover(undefined);
+    requestAnimationFrame(() => {
+      back.current?.focus({ preventScroll: true });
+      if (list.current) list.current.scrollTop = 0;
+      if (window.matchMedia("(max-width: 900px)").matches) panel.current?.scrollIntoView({ block: "start" });
+    });
+  }
+
+  function close() {
+    setSelected(undefined);
+    requestAnimationFrame(() => {
+      if (list.current) list.current.scrollTop = offset.current;
+      lastFocus.current?.focus({ preventScroll: true });
+    });
+  }
+
+  function saveButton(entry: Entry) {
+    const on = saved.includes(entry.id);
+    return <button className={styles.save} onClick={() => save(entry)} aria-pressed={on}
+      aria-label={entry.name + (on ? " 관심 해제" : " 관심사업 저장")}><Bookmark on={on} /></button>;
+  }
+
+  const conditions = <LocationFields entries={scheduled} filters={filters} update={update} />;
+
+  return (
+    <main className={styles.page} onKeyDown={e => { if (e.key === "Escape" && detail && !universe) close(); }}>
+      <header className={styles.header}>
+        <a className={styles.logo} href="/" aria-label="온에어플래닛 홈"><BrandLogo className="w-full" /></a>
+        <h1>정부지원사업 찾기</h1>
+        <div className={styles.search}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
+          </svg>
+          <input type="search" value={filters.query} aria-label="사업명, 지역, 기관, 지원 내용 검색"
+            onChange={e => update({ query: e.target.value, keywords: [], recommended: false })}
+            placeholder="사업명, 지역, 지원 내용 검색" />
+          {!!data.length && <ClaudeSearch
+            apply={intent => showSearch(intentFilters(intent, catalog))}
+            choose={topic => showSearch({ ...initial, region: filters.region, district: filters.district,
+              includeWider: filters.includeWider, stage: filters.stage, topics: [topic] })} />}
+        </div>
+        <button className={styles.saved} aria-pressed={filters.savedOnly} onClick={() => update({ savedOnly: !filters.savedOnly })}>
+          <Bookmark on={filters.savedOnly} />관심사업 <b>{saved.length}</b>
+        </button>
+      </header>
+
+      <div className={styles.workspace}>
+        <section className={styles.explorer} aria-label="지원사업 연결망">
+          <div className={styles.heading}>
+            <h2>SUPPORT BRAIN</h2>
+            {!!data.length && <Discovery entries={scheduled} filters={filters} apply={showSearch} />}
+            {!!data.length && <button className={styles.explore} aria-haspopup="dialog" onClick={explore}>
+              <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="7" /><ellipse cx="12" cy="12" rx="11.5" ry="3.5" transform="rotate(-30 12 12)" />
+                <circle cx="18" cy="5" r="2" fill="currentColor" />
+              </svg>전체 서비스
+            </button>}
+          </div>
+          <div className={styles.controls}>
+            {conditions}
+            <select aria-label="모집 상태" value={filters.status} onChange={e => update({ status: e.target.value })}>
+              <option value="">모집 상태</option>{options(statuses)}
+            </select>
+            <button onClick={() => update(initial)}><span aria-hidden="true">↺</span> 초기화</button>
+          </div>
+          <Suggestions results={results} filters={filters} update={update} />
+          {!!data.length && <Network catalog={catalog} results={results} counts={counts} active={filters.topics}
+            focus={focused} toggle={toggleTopic} select={open} conditions={conditions} scene={scene} explore={explore} />}
+        </section>
+
+        <section ref={panel} className={styles.panel} aria-label="검색 결과">
+          <div className={styles.panelTop}>
+            {detail ? <>
+              <button ref={back} className={styles.back} onClick={close}>← 목록으로</button>
+              {saveButton(detail)}
+            </> : <>
+              <h2 aria-live="polite">{filters.savedOnly ? "관심사업" : "검색 결과"} <strong>{formatCount(results.length)}</strong>건</h2>
+              <span>{filters.recommended ? "추천순" : "접수 중 우선"}</span>
+            </>}
+          </div>
+          {!detail && filters.recommended && <div className={styles.applied}>
+            <div><b>✦ Claude 검색 조건</b><button onClick={() => update(initial)}>전체 보기</button></div>
+            <p>{[filters.region, filters.district, filters.stage, filters.status,
+              ...filters.topics.map(i => topics[i].label), ...filters.keywords].filter(Boolean).join(" · ")}</p>
+            {!!results.length && !!filters.keywords.length && !matches.get(results[0].id)?.length &&
+              <p>일치하는 검색어가 없어 같은 분야의 사업을 보여드립니다.</p>}
+          </div>}
+          <div className={styles.list} ref={list}>
+            {detail ? <>
+              <Detail entry={detail} />
+              <button className={styles.nextStep} onClick={explore} aria-haspopup="dialog">
+                <b>{suggestion ? worlds[suggestion.id].name + " 추천" : "온에어플래닛 서비스"} ↗</b>
+                <span>{suggestion?.reason ?? "멘토링, PMF 매거진, 행사·교육과 프로젝트를 살펴보세요."}</span>
+              </button>
+            </> : loading ? <p role="status">지원사업을 불러오고 있어요.</p> : error ?
+              <div role="alert">자료를 불러오지 못했습니다.<button onClick={() => setRetry(n => n + 1)}>다시 시도</button></div>
+              : !results.length ?
+                <div>{filters.savedOnly && !saved.length ? "관심사업이 없습니다. 목록에서 책갈피를 눌러 저장하세요." : "선택한 조건에 맞는 사업이 없습니다."}
+                  <button onClick={() => update(initial)}>전체 사업 보기</button></div>
+                : <>
+                  {results.slice(0, limit).map(entry =>
+                    <article key={entry.id} className={styles.row} onMouseEnter={() => setHover(entry.id)} onMouseLeave={() => setHover(undefined)}>
+                      <button className={styles.item} onClick={e => open(entry, e.currentTarget)}
+                        onFocus={() => setHover(entry.id)} onBlur={() => setHover(undefined)}>
+                        <Status entry={entry} />
+                        <strong>{entry.name}</strong>
+                        {matches.get(entry.id)?.length ?
+                          <span className={styles.reason}>일치하는 검색어 · {matches.get(entry.id)?.join(" · ")}</span> :
+                          <span className={styles.caption}>{entry.links.slice(0, 2).map(i => topics[i].label).join(" · ") || entry.form || entry.host}</span>}
+                      </button>
+                      {saveButton(entry)}
+                    </article>)}
+                  {limit < results.length && <button className={styles.more} onClick={() => setLimit(n => n + 30)}>더 보기 ↓</button>}
+                </>}
+          </div>
+          <footer>{temporary ? "현재 창에서만 관심사업이 유지됩니다." : "2026. 12. 14. 수집 자료 기준 · 신청 전 공고를 확인하세요."}</footer>
+        </section>
+      </div>
+      {universe && scene.current && <Universe brain={scene.current} suggestion={suggestion}
+        subject={detail?.name || interest} dismiss={dismiss} remember={remember} />}
+    </main>
+  );
+}

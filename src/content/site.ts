@@ -3,7 +3,7 @@
 export const brand = {
   nameEn: "ONAIR PLANET",
   nameKo: "온에어플래닛",
-  url: "www.onairplanet.com",
+  url: "onairplanet.com",
   email: "ceo@onairplanet.com",
   phone: "010.2078.2285",
 };

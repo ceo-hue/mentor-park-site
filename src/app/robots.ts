@@ -7,7 +7,8 @@ import { site } from "@/lib/mentoring/mails/layout";
  */
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: {
+    rules: [
+      {
       userAgent: "*",
       allow: "/",
       disallow: [
@@ -24,7 +25,10 @@ export default function robots(): MetadataRoute.Robots {
         "/mentoring/offer/",
         "/mentoring/pmf/",
       ],
-    },
+      },
+      // 학습용 수집 로봇은 막는다
+      { userAgent: "GPTBot", disallow: "/" },
+    ],
     sitemap: `${site()}/sitemap.xml`,
     host: site(),
   };

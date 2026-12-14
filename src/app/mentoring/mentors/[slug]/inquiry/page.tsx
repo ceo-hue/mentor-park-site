@@ -6,7 +6,17 @@ import { findMentor } from "@/content/mentors";
 import { InquiryForm } from "./InquiryForm";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "멘토링 요청 | 온에어플래닛" };
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const mentor = findMentor((await params).slug);
+  if (!mentor) notFound();
+
+  return {
+    title: `${mentor.name} 멘토링 요청 | 온에어플래닛`,
+    description: `${mentor.name} 멘토에게 상담받고 싶은 내용을 작성해 멘토링을 요청하세요.`,
+    alternates: { canonical: `/mentoring/mentors/${mentor.slug}/inquiry` },
+  };
+}
 
 export default async function MentoringInquiryPage({ params }: { params: Promise<{ slug: string }> }) {
   const mentor = findMentor((await params).slug);

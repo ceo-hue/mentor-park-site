@@ -4,12 +4,14 @@ import Link from "next/link";
 import { startTransition, useActionState } from "react";
 import { INQUIRY_FIELDS, INQUIRY_LINK_LIMIT, INQUIRY_MESSAGE_LIMIT, PROJECT_STAGES, PROJECT_TOPICS } from "@/lib/mentoring/inquiries";
 import { submitProjectInquiry } from "../inquiry-actions";
+import { InquiryContext, useInquiryDraft } from "../InquiryContext";
 
 const fieldClass = "w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-ink focus:border-planet focus:outline-2 focus:outline-planet/30";
 const pill = "inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-ink/15 bg-white px-3.5 text-sm font-semibold has-[:checked]:border-planet-ink has-[:checked]:bg-sky-1 has-[:checked]:text-planet-ink";
 
 export function ProjectInquiryForm({ submissionId }: { submissionId: string }) {
   const [state, submitAction, pending] = useActionState(submitProjectInquiry, {});
+  const formRef = useInquiryDraft(state.ok);
 
   if (state.ok) {
     return (
@@ -27,6 +29,7 @@ export function ProjectInquiryForm({ submissionId }: { submissionId: string }) {
 
   return (
     <form
+      ref={formRef}
       className="grid gap-6"
       onSubmit={(event) => {
         event.preventDefault();
@@ -74,6 +77,7 @@ export function ProjectInquiryForm({ submissionId }: { submissionId: string }) {
         </div>
       </fieldset>
 
+      <InquiryContext />
       <label className="grid gap-1.5">
         <span className="text-sm font-bold">문의 내용</span>
         <textarea

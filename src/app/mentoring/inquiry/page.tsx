@@ -5,7 +5,11 @@ import { brand } from "@/content/site";
 import { ProjectInquiryForm } from "./ProjectInquiryForm";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "프로젝트 문의 | 온에어플래닛", description: "극·초기 스타트업의 PMF 검증, IR, MVP 프로젝트를 문의하세요." };
+export const metadata: Metadata = {
+  title: "프로젝트 문의 | 온에어플래닛",
+  description: "극·초기 스타트업의 PMF 검증, IR, MVP 프로젝트를 문의하세요.",
+  alternates: { canonical: "/mentoring/inquiry" },
+};
 
 /** 사이트의 '프로젝트 문의': 접수하면 대표 멘토의 문의함으로 들어간다 */
 export default function ProjectInquiryPage() {
