@@ -5,9 +5,9 @@ import { MailComposer, type InviteKit } from "./ProjectMailPanel";
 import { CenterDialog } from "./CenterDialog";
 import type { MentorDocument } from "@/lib/mentoring/documents";
 import { useEffect, useOptimistic, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
-import { bookingTimeLabel, dateLabel, isGroupRound, slotLabel, type Project } from "@/lib/mentoring/config";
+import { bookingTimeLabel, dateLabel, isGroupRound, MEETING_MODE_LABEL, MEETING_MODES, slotLabel, SLOT_HOURS, todayKST, type MeetingMode, type Project } from "@/lib/mentoring/config";
 import type { Participant, ParticipantMaterial } from "@/lib/mentoring/participants";
-import { addParticipants, removeParticipant, saveParticipant, setSessionState, type ParticipantInput, type SessionState } from "../project-actions";
+import { addParticipants, bookForParticipant, removeParticipant, saveParticipant, setSessionState, type ParticipantInput, type SessionState } from "../project-actions";
 import { loadParticipantWorkspace, sendParticipantNotice, updateParticipantVisibility } from "./participant-actions";
 import { ParticipantPreparation } from "./ParticipantPreparation";
 import { ScheduleFields, ScheduleToggle, sendButtonLabel } from "./SendTiming";
@@ -226,7 +226,7 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
           <ul className="divide-y divide-ink/10">
             {Array.from({ length: project.sessions }, (_, i) => {
               const plan = project.plan?.find((p) => p.no === i + 1);
-              return <SessionRow key={i} no={i + 1} booking={person.rounds.find((round) => round.session_no === i + 1)} kind={isGroupRound(plan) ? (plan!.group_type === "slot" ? "시간대 그룹" : "팀") : undefined} />;
+              return <SessionRow key={i} no={i + 1} projectId={project.id} email={person.email} mailReady={mailReady} booking={person.rounds.find((round) => round.session_no === i + 1)} kind={isGroupRound(plan) ? (plan!.group_type === "slot" ? "시간대 그룹" : "팀") : undefined} />;
             })}
           </ul>
           </section>}
@@ -470,9 +470,71 @@ function SessionStatePicker({ no, booking }: { no: number; booking: Participant[
   );
 }
 
-/** 회차 한 줄. 1:1 예약은 대기 · 확정 · 완료를 직접 고르고, 그룹 회차와 미신청은 표시만 한다 */
-function SessionRow({ no, booking, kind }: { no: number; booking?: Participant["rounds"][number]; /** 그룹 회차면 "팀" 또는 "시간대 그룹" */ kind?: string }) {
+/** 멘토가 참가자 대신 회차 날짜를 잡거나 바꾸는 칸 (회차 줄 아래에 펼친다) */
+function BookForForm({ no, projectId, email, booking, mailReady, onDone }: { no: number; projectId: string; email: string; booking?: Participant["rounds"][number]; mailReady: boolean; onDone: () => void }) {
+  const [date, setDate] = useState(booking?.date && booking.date >= todayKST() ? booking.date : todayKST());
+  const [hour, setHour] = useState(booking && booking.hour >= 0 ? booking.hour : 10);
+  const [mode, setMode] = useState<MeetingMode | "">("");
+  const [state, setState] = useState<"requested" | "confirmed">("confirmed");
+  const [mail, setMail] = useState(mailReady);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState("");
+  const label = "block text-[11px] font-bold text-mute";
+  const box = "mt-1 min-h-10 w-full rounded-xl border border-ink/15 bg-white px-2.5 text-sm outline-none focus:border-planet-ink";
+  return (
+    <form
+      className="mt-2 w-full space-y-3 rounded-xl bg-sky-0 p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setError("");
+        start(async () => {
+          const r = await bookForParticipant({ project: projectId, email, no, date, hour, mode: mode || null, state, mail: state === "confirmed" && mail, replace: booking?.id });
+          if (r.error) setError(r.error);
+          else onDone();
+        });
+      }}
+    >
+      <p className="text-xs font-bold text-planet-ink">{booking ? `${no}회차 날짜 바꾸기` : `${no}회차 날짜 잡기`} <span className="font-semibold text-mute">· 참가자 대신 멘토가 정합니다</span></p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <label className={label}>날짜<input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={box} /></label>
+        <label className={label}>시간
+          <select value={hour} onChange={(e) => setHour(Number(e.target.value))} className={box}>
+            {SLOT_HOURS.map((h) => <option key={h} value={h}>{slotLabel(h)}</option>)}
+          </select>
+        </label>
+        <label className={`${label} col-span-2 sm:col-span-1`}>진행 방식
+          <select value={mode} onChange={(e) => setMode(e.target.value as MeetingMode | "")} className={box}>
+            <option value="">그 시간 설정대로</option>
+            {MEETING_MODES.map((m) => <option key={m} value={m}>{MEETING_MODE_LABEL[m]}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <span role="radiogroup" aria-label="상태" className="inline-flex gap-1">
+          {(["confirmed", "requested"] as const).map((s) => (
+            <button key={s} type="button" role="radio" aria-checked={state === s} onClick={() => setState(s)} className={`min-h-9 rounded-lg border px-3 text-xs font-bold ${state === s ? (s === "confirmed" ? "border-[#8fcfae] bg-[#ecf7f1] text-[#1f7a50]" : "border-[#f0b350] bg-[#fff4e0] text-[#93590b]") : "border-ink/15 bg-white text-ink/55"}`}>{s === "confirmed" ? "확정으로" : "대기로"}</button>
+          ))}
+        </span>
+        <label className={`inline-flex items-center gap-1.5 text-xs font-semibold ${state === "confirmed" && mailReady ? "" : "opacity-50"}`}>
+          <input type="checkbox" checked={state === "confirmed" && mail} disabled={state !== "confirmed" || !mailReady} onChange={(e) => setMail(e.target.checked)} className="size-4" />
+          {booking ? "참가자에게 변경 안내 메일 보내기" : "참가자에게 확정 안내 메일 보내기"}
+        </label>
+      </div>
+      {booking && <p className="text-[11px] text-mute">새 날짜가 잡히면 원래 날짜는 메일 없이 취소됩니다.</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="submit" disabled={pending} className="inline-flex min-h-10 items-center rounded-xl bg-planet-ink px-4 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60">{pending ? "저장 중…" : "저장"}</button>
+        <button type="button" onClick={onDone} className={outline}>취소</button>
+        {error && <span role="alert" className="text-xs font-semibold text-[#9a3030]">{error}</span>}
+      </div>
+    </form>
+  );
+}
+
+/** 회차 한 줄. 1:1 예약은 대기 · 확정 · 완료를 직접 고르고 날짜를 대신 잡거나 바꾼다. 그룹 회차는 표시만 한다 */
+function SessionRow({ no, projectId, email, mailReady, booking, kind }: { no: number; projectId: string; email: string; mailReady: boolean; booking?: Participant["rounds"][number]; /** 그룹 회차면 "팀" 또는 "시간대 그룹" */ kind?: string }) {
   const status = sessionStatus(booking);
+  const [editing, setEditing] = useState(false);
+  const oneOnOne = !kind && !booking?.group;
   return <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0">
     <div className="min-w-0"><strong className="text-sm">{no}회차</strong>{booking?.group ? <p className="text-xs text-mute">그룹 {booking.group}{booking.date ? ` · ${dateLabel(booking.date)}${booking.hour >= 0 ? ` ${slotLabel(booking.hour).slice(0, 5)}` : "까지"}` : ""}</p> : booking && <p className="text-xs text-mute">{dateLabel(booking.date)} · {bookingTimeLabel(booking)}</p>}</div>
     <div className="flex flex-wrap items-center gap-2">
@@ -481,7 +543,9 @@ function SessionRow({ no, booking, kind }: { no: number; booking?: Participant["
       {booking && !booking.group
         ? <SessionStatePicker key={`${booking.id}-${stateOf(booking)}`} no={no} booking={booking} />
         : <span className={`min-w-16 rounded-lg px-2 py-1 text-center text-xs font-bold ${status.tone}`}>{status.label}</span>}
+      {oneOnOne && !editing && <button type="button" onClick={() => setEditing(true)} aria-expanded={false} className={booking ? "min-h-9 rounded-lg px-2 text-xs font-bold text-planet-ink hover:underline" : outline}>{booking ? "날짜 바꾸기" : "📅 날짜 잡기"}</button>}
     </div>
+    {editing && <BookForForm no={no} projectId={projectId} email={email} booking={booking} mailReady={mailReady} onDone={() => setEditing(false)} />}
   </li>;
 }
 

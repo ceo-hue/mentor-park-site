@@ -1,6 +1,9 @@
 "use server";
 
-import { getStore } from "@/lib/mentoring/store";
+import { revalidatePath } from "next/cache";
+import { getStore, SlotChangedError, SlotTakenError } from "@/lib/mentoring/store";
+import { isMeetingMode, meetingModesFor, oneOnOneRoundNos, pickMeetingPlace, slotPlace, slotSplit, splitStarts, SLOT_HOURS, type MeetingMode } from "@/lib/mentoring/config";
+import { mailDecision } from "@/lib/mentoring/mail";
 import { SCHEDULE_PASSWORD_MAX_LENGTH, SCHEDULE_PASSWORD_MIN_LENGTH, MAX_PROJECT_SESSIONS, teamKey, type GroupMode, type JoinMode, type RosterEntry } from "@/lib/mentoring/config";
 import { previewMail } from "@/lib/mentoring/mail";
 import QRCode from "qrcode";
@@ -11,7 +14,7 @@ import { findMentor } from "@/content/mentors";
 import { readSheetPassword, sealSheetPassword } from "@/lib/mentoring/sheetPassword";
 import { str, type FormState } from "@/lib/mentoring/form";
 import { revalidateMentoring, siteUrl } from "@/lib/mentoring/site";
-import { managedProject } from "./action-helpers";
+import { logMail, managedProject } from "./action-helpers";
 
 /** 멘토 관리: 프로젝트 만들기·완료, 시트 비밀번호, 회차 완료, 프로젝트 정보·메일 문구·명단 */
 
@@ -113,6 +116,105 @@ export async function setSessionState(id: string, state: SessionState): Promise<
   if (!updated) return { error: "예약을 찾지 못했습니다." };
   revalidateMentoring();
   return { ok: true };
+}
+
+/** 멘토가 참가자 대신 회차 날짜를 잡거나 바꾼다 (참가자 상세의 '날짜 잡기 · 날짜 바꾸기') */
+export type BookForInput = {
+  project: string;
+  /** 참가자 이메일 (명단 또는 예약에 있는 사람) */
+  email: string;
+  no: number;
+  date: string;
+  hour: number;
+  mode: MeetingMode | null;
+  state: "requested" | "confirmed";
+  /** 확정이면 참가자에게 확정(바꾸면 변경) 안내 메일 */
+  mail: boolean;
+  /** 날짜 바꾸기: 원래 예약 id (새 예약이 잡히면 메일 없이 취소한다) */
+  replace?: string;
+};
+export async function bookForParticipant(input: BookForInput): Promise<{ ok?: true; mailed?: boolean; error?: string }> {
+  const found = await managedProject(String(input.project ?? "").slice(0, 40));
+  if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
+  const { store, project } = found;
+  const mentor = project.mentor;
+  const date = String(input.date ?? "");
+  const hour = Number(input.hour);
+  const no = Number(input.no);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !SLOT_HOURS.some((h) => h === hour)) return { error: "날짜와 시간을 골라 주세요." };
+  if (!oneOnOneRoundNos(project).includes(no)) return { error: "1:1 회차만 날짜를 잡을 수 있습니다." };
+  const state = input.state === "requested" ? "requested" : "confirmed";
+  let mode: MeetingMode | null = isMeetingMode(input.mode) ? input.mode : null;
+
+  const email = teamKey(String(input.email ?? ""));
+  const bookings = (await store.listBookings(mentor)).filter((b) => b.project === project.id && b.status !== "declined" && b.status !== "cancelled");
+  const mine = bookings.filter((b) => teamKey(b.email) === email);
+  const old = input.replace ? mine.find((b) => b.id === input.replace) ?? null : null;
+  if (input.replace && !old) return { error: "바꿀 예약을 찾지 못했습니다. 창을 닫았다가 다시 열어 주세요." };
+  if (mine.some((b) => b.session_no === no && b.id !== old?.id)) return { error: `${no}회차는 이미 날짜가 잡혀 있습니다.` };
+  const person = project.roster?.find((r) => teamKey(r.email) === email);
+  const name = person?.name ?? old?.name ?? mine[0]?.name ?? "";
+  if (!name || !email) return { error: "참가자 정보를 찾지 못했습니다." };
+
+  // 그 시간이 아직 열려 있지 않으면 이 프로젝트 시트에 연다 (다른 시트의 시간이면 그대로 둔다)
+  let slot = (await store.listAvailability(mentor)).find((a) => a.date === date && a.hour === hour);
+  if (slot && (slot.project ?? null) !== project.id) return { error: "그 시간은 다른 일정 시트에 열려 있습니다. 다른 시간을 골라 주세요." };
+  if (!slot) {
+    await store.setAvailability(mentor, date, [hour], true, project.id, mode ? { [mode]: true } : {});
+    slot = (await store.listAvailability(mentor)).find((a) => a.date === date && a.hour === hour);
+    if (!slot) return { error: "시간을 열지 못했습니다. 잠시 후 다시 시도해 주세요." };
+  }
+  const allowed = meetingModesFor(slot);
+  if (!mode && allowed.length) mode = allowed[0];
+  if (mode && !allowed.includes(mode)) {
+    if (!(await store.setAvailabilityMode(mentor, date, hour, mode, true))) return { error: "그 시간에는 이미 다른 방식으로 예약한 사람이 있습니다. 진행 방식이나 시간을 바꿔 주세요." };
+  }
+  // 1:1 나누기 칸이면 비어 있는 첫 시작 분
+  const split = slotSplit(slot.split ?? 1);
+  let part: { minute?: number; minutes?: number } = {};
+  if (split > 1) {
+    const taken = new Set(bookings.filter((b) => b.date === date && b.hour === hour && b.id !== old?.id).map((b) => b.minute ?? 0));
+    const minute = splitStarts(split).find((m) => !taken.has(m));
+    if (minute === undefined) return { error: "그 시간은 이미 찼습니다. 다른 시간을 골라 주세요." };
+    part = { minute, minutes: 60 / split };
+  }
+
+  const defaults = await store.getMeetingDefaults(mentor);
+  // 같은 시간에서 방식만 바꾸면 원래 예약이 자리를 잡고 있으므로 먼저 비운다 (실패하면 되돌린다)
+  const sameSlot = old && old.date === date && old.hour === hour;
+  if (sameSlot) await store.updateBooking(old.id, { status: "cancelled" }, mentor);
+  let created;
+  try {
+    created = await store.createBooking({
+      mentor, date, hour, ...part, meeting_mode: mode,
+      name, org: person?.company || old?.org || "", email: person?.email || old?.email || email, phone: person?.phone || old?.phone || "",
+      message: old?.message ?? "",
+      project: project.id, session_no: no,
+      meeting_place: mode === "in_person" ? (old?.meeting_mode === "in_person" && old.meeting_place) || slotPlace(slot) || pickMeetingPlace(defaults.place, null) : "",
+      meeting_link: mode === "remote" ? (old?.meeting_mode === "remote" && old.meeting_link) || defaults.link : "",
+    });
+  } catch (e) {
+    if (sameSlot) await store.updateBooking(old.id, { status: old.status }, mentor);
+    if (e instanceof SlotTakenError) return { error: "그 시간은 이미 찼거나 이 참가자가 같은 시간을 잡았습니다. 다른 시간을 골라 주세요." };
+    if (e instanceof SlotChangedError) return { error: "그 시간의 설정이 맞지 않습니다. 달력에서 그 시간을 확인해 주세요." };
+    console.error("[mentoring book for participant]", e);
+    return { error: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
+  }
+  const now = new Date().toISOString();
+  const booking = await store.updateBooking(created.id, state === "confirmed"
+    ? { status: "confirmed", mentor_note: old?.mentor_note ?? "", decided_at: now }
+    : { mentor_note: old?.mentor_note ?? "" }, mentor) ?? created;
+  // 원래 예약은 메일 없이 취소 (새 예약이 잡힌 뒤에만)
+  if (old) await store.updateBooking(old.id, { status: "cancelled", decided_at: now }, mentor);
+  let mailed = false;
+  if (state === "confirmed" && input.mail) {
+    const subject = await mailDecision(booking, `${await siteUrl()}/mentoring/request/${booking.token}`, Boolean(old), project);
+    await logMail(store, booking, subject, "confirmed");
+    mailed = Boolean(subject);
+  }
+  revalidateMentoring();
+  revalidatePath("/mentoring/schedule");
+  return { ok: true, mailed };
 }
 
 export async function markSession(form: FormData) {
