@@ -11,6 +11,7 @@ const card: BusinessCard = {
   role: "대표",
   phone: "010-1234-5678",
   email: "hong@example.com",
+  siteEmail: false,
   web: "https://example.com",
   photo: "/x.jpg",
   summary: "투자, 전략; 성장",
@@ -33,6 +34,12 @@ describe("vcardOf", () => {
   });
   it("쉼표·쌍반점은 이스케이프", () => {
     expect(vcf.replace(/\r\n /g, "")).toContain("NOTE:투자\\, 전략\\; 성장\\n멘토 프로필: https://site.test/mentoring/mentors/hong");
+  });
+  it("사이트 문의 메일은 멘토 이메일로 저장하지 않고 메모에 안내한다", () => {
+    const v = vcardOf({ ...card, email: "ops@site.test", siteEmail: true }, "https://site.test").replace(/\r\n /g, "");
+    expect(v).not.toContain("EMAIL;");
+    expect(v).toContain("멘토링 문의(온에어플래닛): ops@site.test");
+    expect(vcf).toContain("EMAIL;TYPE=INTERNET,WORK:hong@example.com");
   });
   it("직함에 직책이 이미 들어 있으면 겹쳐 쓰지 않는다", () => {
     const line = vcardOf({ ...card, title: "온에어플래닛 대표" }, "https://site.test").split("\r\n").find((l) => l.startsWith("TITLE:"));

@@ -53,7 +53,11 @@ export default async function CardPage({ params }: { params: Promise<{ slug: str
         </div>
         <dl className="mt-5 space-y-1.5 rounded-2xl bg-white/60 px-4 py-3.5 text-sm ring-1 ring-white/80 backdrop-blur-sm">
           {card.phone && <div className="flex gap-3"><dt className="w-12 shrink-0 text-mute">휴대폰</dt><dd className="font-bold">{card.phone}</dd></div>}
-          {card.email && <div className="flex gap-3"><dt className="w-12 shrink-0 text-mute">이메일</dt><dd className="min-w-0 break-all font-bold">{card.email}</dd></div>}
+          {card.email && (card.siteEmail ? (
+            <div className="flex gap-3"><dt className="w-12 shrink-0 text-mute">문의</dt><dd className="min-w-0 break-all"><span className="font-bold">{card.email}</span><span className="mt-0.5 block text-xs text-mute">온에어플래닛 사이트 문의 메일 · 멘토에게 전해 드립니다</span></dd></div>
+          ) : (
+            <div className="flex gap-3"><dt className="w-12 shrink-0 text-mute">이메일</dt><dd className="min-w-0 break-all font-bold">{card.email}</dd></div>
+          ))}
           {card.web && <div className="flex gap-3"><dt className="w-12 shrink-0 text-mute">웹</dt><dd className="min-w-0 break-all font-bold">{card.web.replace(/^https?:\/\//, "")}</dd></div>}
         </dl>
       </section>
@@ -62,7 +66,7 @@ export default async function CardPage({ params }: { params: Promise<{ slug: str
       <nav aria-label="바로 연락하기" className="mt-4 grid grid-cols-4 gap-2">
         {tel && <a href={`tel:${tel}`} className={action}><span aria-hidden="true" className="text-lg">📞</span>전화</a>}
         {tel && <a href={`sms:${tel}`} className={action}><span aria-hidden="true" className="text-lg">💬</span>문자</a>}
-        {card.email && <a href={`mailto:${card.email}`} className={action}><span aria-hidden="true" className="text-lg">✉️</span>메일</a>}
+        {card.email && <a href={`mailto:${card.email}${card.siteEmail ? `?subject=${encodeURIComponent(`[멘토링 문의] ${card.name} 멘토`)}` : ""}`} className={action}><span aria-hidden="true" className="text-lg">✉️</span>{card.siteEmail ? "문의 메일" : "메일"}</a>}
         {card.web && <a href={card.web} target="_blank" rel="noopener noreferrer" className={action}><span aria-hidden="true" className="text-lg">🌐</span>웹사이트</a>}
       </nav>
 

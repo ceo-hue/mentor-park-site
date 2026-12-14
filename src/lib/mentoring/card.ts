@@ -1,4 +1,5 @@
 import type { Mentor } from "@/content/mentors";
+import { brand, person } from "@/content/site";
 
 /**
  * 디지털 명함: 멘토 프로필(관리 화면 '프로필 관리'에서 고친 값)에서 명함에 쓸 값만 뽑는다.
@@ -18,6 +19,8 @@ export type BusinessCard = {
   role: string;
   phone: string;
   email: string;
+  /** 멘토 본인 메일이 아니라 사이트 문의 메일(운영자 메일)인지: 멘토가 연락처를 공개하지 않았을 때 */
+  siteEmail: boolean;
   web: string;
   photo: string;
   summary: string;
@@ -33,6 +36,10 @@ export function cardOf(m: Mentor): BusinessCard {
   // "온에어플래닛 · 대표" → 회사 "온에어플래닛", 직책 "대표"
   const [org = "", ...rest] = infoValue(m, "회사·직책").split(/\s*[·|/]\s*/);
   const web = infoValue(m, "웹사이트");
+  const ownEmail = infoValue(m, "이메일");
+  const email = ownEmail || m.publicEmail || m.email;
+  // 운영자 메일로 대신 보이는 경우 (운영자 본인 명함은 제외)
+  const siteEmail = !ownEmail && m.slug !== person.slug && email.trim().toLowerCase() === brand.email;
   return {
     slug: m.slug,
     name: m.name,
@@ -42,7 +49,8 @@ export function cardOf(m: Mentor): BusinessCard {
     org: org.trim(),
     role: rest.join(" · ").trim(),
     phone: infoValue(m, "전화") || m.phone || "",
-    email: infoValue(m, "이메일") || m.publicEmail || m.email,
+    email,
+    siteEmail,
     web: web && !/^https?:\/\//i.test(web) ? `https://${web}` : web,
     photo: m.photo,
     summary: m.summary,
@@ -88,10 +96,11 @@ export function vcardOf(card: BusinessCard, site: string) {
     card.org ? `ORG:${vText(card.org)}` : "",
     card.role || card.title ? `TITLE:${vText(card.title.includes(card.role) ? card.title : [card.role, card.title].filter(Boolean).join(" · "))}` : "",
     card.phone ? `TEL;TYPE=CELL,VOICE:${telDigits(card.phone)}` : "",
-    card.email ? `EMAIL;TYPE=INTERNET,WORK:${card.email}` : "",
+    // 사이트 문의 메일은 멘토 연락처로 저장하지 않고 메모에 안내만 남긴다
+    card.email && !card.siteEmail ? `EMAIL;TYPE=INTERNET,WORK:${card.email}` : "",
     card.web ? `URL;TYPE=WORK:${card.web}` : "",
     `URL;TYPE=PROFILE:${profileUrl}`,
-    card.summary ? `NOTE:${vText(`${card.summary}\n멘토 프로필: ${profileUrl}`)}` : "",
+    `NOTE:${vText([card.summary, `멘토 프로필: ${profileUrl}`, card.siteEmail ? `멘토링 문의(온에어플래닛): ${card.email}` : ""].filter(Boolean).join("\n"))}`,
     "END:VCARD",
   ].filter(Boolean);
   // 긴 줄은 75바이트마다 접는다 (vCard 3.0 규칙, 캘린더와 같다)
