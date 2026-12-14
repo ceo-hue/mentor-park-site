@@ -56,8 +56,11 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const uploadedPoster = e.poster.startsWith(`/events/${e.slug}/poster`) ? e.poster : "";
   // 설문: 사이트 관리에서 고른 방식 (사이트 설문이면 QR도 여기서 만든다)
   const wrap = e.wrapUp ?? {};
-  const survey: SurveyLink =
-    surveyModeOf(e, settings) === "link" && wrap.survey && wrap.surveyQr
+  // 멘토 요청을 받는 동안은 설문을 보이지 않는다 (지금은 신청 기간)
+  const showSurvey = !(t && today <= t.until);
+  const survey: SurveyLink | null = !showSurvey
+    ? null
+    : surveyModeOf(e, settings) === "link" && wrap.survey && wrap.surveyQr
       ? { href: wrap.survey, qr: wrap.surveyQr, external: true }
       : { href: siteSurveyPath(e.slug), qr: await QRCode.toDataURL(`${site()}${siteSurveyPath(e.slug)}`, { width: 600, margin: 1 }), external: false };
 
@@ -65,9 +68,10 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     t && { href: "#request", label: "멘토 요청" },
     e.sessions.length > 0 && { href: "#timetable", label: "시간표" },
     speakers.length > 0 && { href: "#speakers", label: "연사" },
-    crew.length > 0 && { href: "#mentors", label: "멘토단" },
+    // 티켓 행사는 멘토단이 '멘토 요청' 안에 들어 있다
+    !t && crew.length > 0 && { href: "#mentors", label: "멘토단" },
     e.venue && { href: "#venue", label: "오시는 길" },
-    { href: "#submit", label: wrap.email ? "제출·설문" : "설문" },
+    survey && { href: "#submit", label: wrap.email ? "제출·설문" : "설문" },
   ].filter((x): x is { href: string; label: string } => Boolean(x));
 
   return (
@@ -182,7 +186,10 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
         {/* 멘토 고르기 · 요청 (티켓이 있는 행사만) */}
         {t && (
-          <Section id="request" en="REQUEST" ko="멘토 고르기 · 요청" aside={<span className="text-[13px] text-white/60">요청은 고른 멘토에게 바로 전달됩니다</span>}>
+          <Section id="request" en="REQUEST" ko="멘토단 · 멘토 요청" aside={<span className="text-[13px] text-white/60">이력을 보고 고른 멘토에게 요청이 바로 전달됩니다</span>}>
+            {/* 예전 '멘토단' 링크(시간표 등)도 이 자리로 온다 */}
+            <span id="mentors" aria-hidden="true" className="block scroll-mt-24" />
+            {e.mentorsNote && <p className="mb-3 text-[13px] text-white/60">{e.mentorsNote}</p>}
             <EventRequest
               slug={e.slug}
               total={t.total}
@@ -190,7 +197,16 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               until={t.until}
               untilLabel={eventDate(t.until)}
               closed={today > t.until}
-              mentors={crew.map((m) => ({ slug: m.slug, name: m.name, title: m.title, photo: m.photo }))}
+              mentors={crew.map((m) => ({
+                slug: m.slug,
+                name: m.name,
+                title: m.title,
+                photo: m.photo,
+                summary: m.summary,
+                tags: m.tags,
+                career: (m.profile?.career ?? []).slice(0, 10).map((c) => ({ org: c.org, pos: c.pos, period: c.period })),
+                education: (m.profile?.education ?? []).slice(0, 4).map((x) => ({ name: x.name, note: x.note })),
+              }))}
               submissionId={randomUUID()}
             />
           </Section>
@@ -222,7 +238,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           </Section>
         )}
 
-        {crew.length > 0 && (
+        {!t && crew.length > 0 && (
           <Section id="mentors" en="MENTORS" ko="멘토단" aside={e.mentorsNote && <span className="text-[13px] text-white/60">{e.mentorsNote}</span>}>
             <PosterPanel e={e}>
               <div className="grid gap-4 p-3 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
@@ -240,9 +256,11 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           </Section>
         )}
 
-        <Section id="submit" en={wrap.email ? "SUBMIT" : "SURVEY"} ko={wrap.email ? "사업계획서 제출 & 만족도 조사" : "만족도 조사"}>
-          <WrapUp w={wrap} survey={survey} />
-        </Section>
+        {survey && (
+          <Section id="submit" en={wrap.email ? "SUBMIT" : "SURVEY"} ko={wrap.email ? "사업계획서 제출 & 만족도 조사" : "만족도 조사"}>
+            <WrapUp w={wrap} survey={survey} />
+          </Section>
+        )}
 
         <footer className="mt-16 flex flex-col items-center gap-3 text-center">
           <Chevrons small />

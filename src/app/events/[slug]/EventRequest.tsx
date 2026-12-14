@@ -1,37 +1,75 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { INQUIRY_FIELDS, INQUIRY_MESSAGE_LIMIT } from "@/lib/mentoring/inquiries";
 import { requestEventMentoring, type EventRequestState } from "./request-actions";
 
-export type RequestMentor = { slug: string; name: string; title: string; photo: string };
+/** 행사 화면에 보이는 멘토 정보 (프로필 페이지에 공개된 것만. 연락처는 넣지 않는다) */
+export type RequestMentor = {
+  slug: string;
+  name: string;
+  title: string;
+  photo: string;
+  summary: string;
+  tags: string[];
+  career: { org: string; pos: string; period: string }[];
+  education: { name: string; note: string }[];
+};
 
 const CYAN = "text-[#3fc8f4]";
-const fieldClass = "mt-1.5 w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2.5 text-[15px] text-white placeholder:text-white/35 focus:border-[#3fc8f4] focus:outline-2 focus:outline-[#3fc8f4]/30";
+const fieldClass = "mt-1.5 w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2.5 text-[15px] font-normal text-white placeholder:text-white/35 focus:border-[#3fc8f4] focus:outline-2 focus:outline-[#3fc8f4]/30";
+
+/** 신청자 정보 칸: 소속은 예비창업자면 '예비창업자', 창업했다면 기업명 */
+const FIELDS = INQUIRY_FIELDS.map((f) =>
+  f.name === "organization"
+    ? { ...f, label: "소속", required: true, placeholder: "예: 예비창업자 또는 ○○주식회사", hint: "예비창업자는 ‘예비창업자’, 이미 창업했다면 기업명을 적어 주세요." }
+    : { ...f, placeholder: f.name === "phone" ? "010-0000-0000" : "", hint: "" },
+);
 
 /**
- * 행사 페이지의 멘토 고르기 · 요청. 남은 티켓을 보여 주고, 30초마다 새로 읽어 다른 사람이 누른 것도 반영한다.
- * 요청하는 순간 티켓이 한 장 줄어든다 (서버에서 센다).
+ * 행사 페이지의 멘토 고르기 · 요청.
+ * 1) 멘토단 카드에서 이력을 보고 '이 멘토 선택' → 2) 아래에 신청자 정보 → 요청하기.
+ * 이력은 창으로 열어 다른 카드 자리가 움직이지 않는다. 남은 티켓은 30초마다 새로 읽는다 (요청하는 순간 서버에서 센다).
  */
 export function EventRequest({ slug, total, used, until, untilLabel, closed, mentors, submissionId }: { slug: string; total: number; used: number | null; until: string; untilLabel: string; closed: boolean; mentors: RequestMentor[]; submissionId: string }) {
   const router = useRouter();
   const [state, submit, pending] = useActionState<EventRequestState, FormData>(requestEventMentoring.bind(null, slug), {});
   const [picked, setPicked] = useState("");
+  const [viewing, setViewing] = useState<RequestMentor | null>(null);
+  const [needPick, setNeedPick] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const crewRef = useRef<HTMLFieldSetElement>(null);
+  const infoRef = useRef<HTMLFieldSetElement>(null);
 
-  // 다른 신청자가 누른 티켓도 보이도록 30초마다 새로 (화면이 보일 때만)
+  // 다른 신청자가 누른 티켓도 보이도록 30초마다 새로 (화면이 보일 때만, 이력 창을 보는 동안은 쉬었다가)
   useEffect(() => {
     const id = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
+      if (document.visibilityState === "visible" && !dialog.current?.open) router.refresh();
     }, 30_000);
     return () => clearInterval(id);
   }, [router]);
+
+  useEffect(() => {
+    if (viewing && dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, [viewing]);
 
   const left = Math.max(0, Math.min(state.left ?? (used === null ? total : total - used), total));
   const soldOut = left <= 0;
   const open = !closed && !soldOut;
   const done = state.ok;
   const doneMentor = done ? mentors.find((m) => m.slug === done.mentor) : undefined;
+  const pickedMentor = mentors.find((m) => m.slug === picked);
+
+  function choose(m: RequestMentor, fromDialog = false) {
+    setPicked(m.slug);
+    setNeedPick(false);
+    if (fromDialog) {
+      dialog.current?.close();
+      // 창에서 고르면 바로 신청자 정보로
+      requestAnimationFrame(() => infoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
+  }
 
   return (
     <div className="overflow-hidden rounded-3xl bg-white/[0.05] ring-1 ring-white/10">
@@ -73,10 +111,15 @@ export function EventRequest({ slug, total, used, until, untilLabel, closed, men
         </div>
       ) : (
         <form
-          className="grid gap-6 p-5 sm:p-6"
+          className="grid gap-8 p-5 sm:p-6"
           onSubmit={(event) => {
             event.preventDefault();
             if (pending || !open) return;
+            if (!picked) {
+              setNeedPick(true);
+              crewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              return;
+            }
             const form = new FormData(event.currentTarget);
             startTransition(() => submit(form));
           }}
@@ -86,40 +129,63 @@ export function EventRequest({ slug, total, used, until, untilLabel, closed, men
             <label>웹사이트<input name="website" tabIndex={-1} autoComplete="off" /></label>
           </div>
 
-          <fieldset disabled={!open || pending}>
+          {/* 1. 멘토단에서 고르기: 이력 보기는 창으로 (카드 자리가 움직이지 않는다) */}
+          <fieldset ref={crewRef} disabled={!open || pending} className="scroll-mt-24">
             <legend className="text-base font-black">
-              <span className={CYAN}>1.</span> 멘토 고르기 <span className="text-[13px] font-semibold text-white/55">한 명을 골라 주세요</span>
+              <span className={CYAN}>1.</span> 멘토단에서 멘토 고르기 <span className="text-[13px] font-semibold text-white/55">이력을 보고 한 명을 골라 주세요</span>
             </legend>
-            <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            {needPick && <p role="alert" className="mt-2 text-sm font-bold text-[#ff9b9b]">먼저 요청할 멘토를 골라 주세요.</p>}
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {mentors.map((m) => {
                 const on = picked === m.slug;
                 return (
-                  <label key={m.slug} className={`flex cursor-pointer items-center gap-3 rounded-2xl p-2.5 ring-1 transition-colors ${on ? "bg-[#3fc8f4]/15 ring-2 ring-[#3fc8f4]" : "bg-white/[0.04] ring-white/10 hover:ring-white/30"}`}>
-                    <input type="radio" name="mentor" value={m.slug} required checked={on} onChange={() => setPicked(m.slug)} className="sr-only" />
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={m.photo} alt="" width={600} height={800} className="h-14 w-11 shrink-0 rounded-lg object-cover object-top" />
-                    <span className="min-w-0">
-                      <span className="flex items-center gap-1.5 text-[15px] font-black">
-                        {m.name}
-                        {on && <span aria-hidden="true" className={CYAN}>✓</span>}
-                      </span>
-                      <span className="line-clamp-2 text-xs font-semibold leading-snug text-white/60">{m.title}</span>
-                    </span>
-                  </label>
+                  <article key={m.slug} className={`flex flex-col rounded-2xl p-4 transition-colors sm:p-5 ${on ? "bg-[#3fc8f4]/[0.13] ring-2 ring-[#3fc8f4]" : "bg-[#1f1c63]/80 ring-1 ring-white/10"}`}>
+                    <div className="flex items-center gap-3.5">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={m.photo} alt={`${m.name} 사진`} width={600} height={800} className="h-20 w-[3.75rem] shrink-0 rounded-xl object-cover object-top ring-1 ring-white/15" />
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1.5 text-xl font-black tracking-tight">
+                          {m.name}
+                          {on && <span className={`text-sm ${CYAN}`}>✓ 선택됨</span>}
+                        </p>
+                        <p className={`mt-0.5 line-clamp-2 text-[13px] font-bold leading-snug ${CYAN}`}>{m.title}</p>
+                      </div>
+                    </div>
+                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-white/75">{m.summary}</p>
+                    <ul className="mt-3 flex flex-wrap gap-1.5">
+                      {m.tags.slice(0, 3).map((t) => (
+                        <li key={t} className="rounded-full bg-white/[0.08] px-2.5 py-0.5 text-xs font-bold text-white/85 ring-1 ring-white/10">{t}</li>
+                      ))}
+                    </ul>
+                    <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
+                      <button type="button" onClick={() => setViewing(m)} aria-haspopup="dialog" className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl text-sm font-bold ring-1 ring-white/20 hover:bg-white/10">
+                        이력 보기
+                      </button>
+                      <label className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-xl text-sm font-black has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#3fc8f4] ${on ? "bg-[#3fc8f4] text-[#16134d]" : "bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/15"}`}>
+                        <input type="radio" name="mentor" value={m.slug} checked={on} onChange={() => choose(m)} className="sr-only" />
+                        {on ? "✓ 선택됨" : "이 멘토 선택"}
+                      </label>
+                    </div>
+                  </article>
                 );
               })}
             </div>
           </fieldset>
 
-          <fieldset disabled={!open || pending} className="grid gap-4">
+          {/* 2. 신청자 정보 */}
+          <fieldset ref={infoRef} disabled={!open || pending} className="grid scroll-mt-24 gap-4">
             <legend className="text-base font-black">
               <span className={CYAN}>2.</span> 신청자 정보
             </legend>
-            <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              {INQUIRY_FIELDS.map(({ name, label, type, autoComplete, maxLength, required }) => (
+            <p className={`mt-2 rounded-xl px-3.5 py-2.5 text-sm font-bold ring-1 ${pickedMentor ? "bg-[#3fc8f4]/10 ring-[#3fc8f4]/40" : "bg-white/[0.04] text-white/60 ring-white/10"}`}>
+              {pickedMentor ? <>요청할 멘토: <span className={CYAN}>{pickedMentor.name}</span> · {pickedMentor.title}</> : "위 멘토단에서 요청할 멘토를 먼저 골라 주세요."}
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {FIELDS.map(({ name, label, type, autoComplete, maxLength, required, placeholder, hint }) => (
                 <label key={name} className="text-sm font-bold">
                   {label} {!required && <span className="font-normal text-white/50">(선택)</span>}
-                  <input className={fieldClass} name={name} type={type} autoComplete={autoComplete} maxLength={maxLength} required={required} />
+                  <input className={fieldClass} name={name} type={type} autoComplete={autoComplete} maxLength={maxLength} required={required} placeholder={placeholder} />
+                  {hint && <span className="mt-1 block text-xs font-semibold leading-snug text-white/55">{hint}</span>}
                 </label>
               ))}
             </div>
@@ -144,6 +210,90 @@ export function EventRequest({ slug, total, used, until, untilLabel, closed, men
           <p className="sr-only">요청 마감일 {until}</p>
         </form>
       )}
+
+      {/* 이력 창: 카드를 펼치지 않고 창으로 열어 다른 멘토 카드가 움직이지 않는다 */}
+      <dialog
+        ref={dialog}
+        aria-labelledby="career-title"
+        onClose={() => setViewing(null)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) dialog.current?.close();
+        }}
+        className="m-auto w-[min(36rem,calc(100vw-1.5rem))] max-h-[min(42rem,calc(100svh-2rem))] overflow-hidden rounded-3xl bg-[#1b1863] p-0 text-white shadow-2xl ring-1 ring-white/15 backdrop:bg-[#0b0a2a]/75 backdrop:backdrop-blur-sm"
+      >
+        {viewing && (
+          <div className="flex max-h-[min(42rem,calc(100svh-2rem))] flex-col">
+            <div className="flex items-center gap-4 border-b border-white/10 p-5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={viewing.photo} alt="" width={600} height={800} className="h-20 w-[3.75rem] shrink-0 rounded-xl object-cover object-top ring-1 ring-white/15" />
+              <div className="min-w-0 flex-1">
+                <h3 id="career-title" className="text-2xl font-black tracking-tight">{viewing.name}</h3>
+                <p className={`mt-0.5 text-sm font-bold leading-snug ${CYAN}`}>{viewing.title}</p>
+              </div>
+              <button type="button" onClick={() => dialog.current?.close()} aria-label="이력 창 닫기" className="grid h-10 w-10 shrink-0 place-items-center self-start rounded-full text-xl text-white/70 hover:bg-white/10 hover:text-white">
+                ×
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
+              <p className="text-[15px] leading-relaxed text-white/80">{viewing.summary}</p>
+              {viewing.tags.length > 0 && (
+                <ul className="mt-3 flex flex-wrap gap-1.5">
+                  {viewing.tags.map((t) => (
+                    <li key={t} className="rounded-full bg-white/[0.08] px-2.5 py-0.5 text-xs font-bold text-white/85 ring-1 ring-white/10">{t}</li>
+                  ))}
+                </ul>
+              )}
+              {viewing.career.length > 0 && (
+                <>
+                  <p className={`mt-5 text-xs font-black tracking-[0.12em] ${CYAN}`}>CAREER · 경력</p>
+                  <ul className="mt-2 space-y-2.5 text-sm leading-snug">
+                    {viewing.career.map((c, i) => (
+                      <li key={i} className="flex gap-2">
+                        <span className="mt-[0.45em] h-1 w-1 shrink-0 rounded-full bg-[#3fc8f4]" />
+                        <span>
+                          <b>{c.org}</b> <span className="text-white/70">{c.pos}</span>
+                          {c.period && <span className="block text-xs text-white/45">{c.period}</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {viewing.education.length > 0 && (
+                <>
+                  <p className={`mt-5 text-xs font-black tracking-[0.12em] ${CYAN}`}>EDUCATION · 학력</p>
+                  <ul className="mt-2 space-y-2 text-sm leading-snug text-white/75">
+                    {viewing.education.map((x, i) => (
+                      <li key={i} className="flex gap-2">
+                        <span className="mt-[0.45em] h-1 w-1 shrink-0 rounded-full bg-white/40" />
+                        <span>
+                          {x.name} {x.note && <span className="text-white/50">· {x.note}</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              <a href={`/mentoring/mentors/${viewing.slug}`} target="_blank" rel="noopener" className={`mt-5 inline-flex min-h-10 items-center gap-1 text-sm font-bold ${CYAN} hover:underline`}>
+                프로필 전체 보기 <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <div className="grid grid-cols-2 gap-2 border-t border-white/10 p-4">
+              <button type="button" onClick={() => dialog.current?.close()} className="inline-flex min-h-12 items-center justify-center rounded-xl text-sm font-bold ring-1 ring-white/20 hover:bg-white/10">
+                닫기
+              </button>
+              <button
+                type="button"
+                disabled={!open || pending || Boolean(done)}
+                onClick={() => choose(viewing, true)}
+                className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#3fc8f4] text-sm font-black text-[#16134d] hover:brightness-110 disabled:bg-white/15 disabled:text-white/50"
+              >
+                {picked === viewing.slug ? "✓ 선택됨 · 정보 적기" : "이 멘토 선택"}
+              </button>
+            </div>
+          </div>
+        )}
+      </dialog>
     </div>
   );
 }

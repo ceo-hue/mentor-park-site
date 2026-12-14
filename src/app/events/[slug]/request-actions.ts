@@ -41,6 +41,8 @@ export async function requestEventMentoring(slug: string, _state: EventRequestSt
   if (!mentor) return { error: "요청할 멘토를 골라 주세요." };
   const contact = readContact(form);
   if ("error" in contact) return { error: contact.error };
+  // 행사 요청은 소속이 꼭 있어야 한다 (예비창업자는 '예비창업자', 창업했다면 기업명)
+  if (!contact.organization) return { error: "소속을 적어 주세요. 예비창업자는 ‘예비창업자’, 창업했다면 기업명을 적습니다." };
   if (over(`ip:${clientIp(await headers())}`, 30)) return { error: "잠시 뒤에 다시 눌러 주세요." };
   const store = getStore();
   if (!store) return { error: "지금은 요청을 받을 수 없습니다. 잠시 후 다시 시도해 주세요." };
