@@ -130,7 +130,7 @@ export function sculptures(ctx: CanvasRenderingContext2D) {
     const yaw = id === "project" ? .72 + .19 * t + turn : .22 * sin(.6 * t) + turn;
     const roll = id === "pmf" ? .29 : id === "project" ? -.08 : -.39;
     const cp = cos(pitch), sp = sin(pitch), cy = cos(yaw), sy = sin(yaw), cr = cos(roll), sr = sin(roll);
-    const spin = id === "event" ? t * .075 : 0;
+    const spin = id === "event" ? -t * .075 : 0; // trailing arms: turn against the winding
     const ct = cos(spin), st = sin(spin);
     let sx = 0, syScreen = 0, depth = 0;
     const gap = id === "project" ? .032 * (1 + sin(t * .9)) : 0;

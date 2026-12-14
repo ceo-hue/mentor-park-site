@@ -93,7 +93,8 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
     const { filter: flt, picked: sel } = live.current;
     const ctx = f.ctx;
     const sp = spin.current;
-    if (!f.reduced) sp.angle += f.dt * .05 * sp.speed;
+    // arms wind outward with increasing angle, so the disc turns the other way: the tips trail
+    if (!f.reduced) sp.angle -= f.dt * .05 * sp.speed;
     const angle = sp.angle;
 
     for (const d of dust) {
