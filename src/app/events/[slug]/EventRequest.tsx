@@ -132,7 +132,7 @@ export function EventRequest({ slug, total, used, until, untilLabel, closed, men
           {/* 1. 멘토단에서 고르기: 이력 보기는 창으로 (카드 자리가 움직이지 않는다) */}
           <fieldset ref={crewRef} disabled={!open || pending} className="scroll-mt-24">
             <legend className="text-base font-black">
-              <span className={CYAN}>1.</span> 멘토단에서 멘토 고르기 <span className="text-[13px] font-semibold text-white/55">이력을 보고 한 명을 골라 주세요</span>
+              <span className={CYAN}>1.</span> 멘토에게 멘토링 요청하기 <span className="text-[13px] font-semibold text-white/55">이력을 보고 멘토링 받고 싶은 멘토 한 분을 선택해 주세요</span>
             </legend>
             {needPick && <p role="alert" className="mt-2 text-sm font-bold text-[#ff9b9b]">먼저 요청할 멘토를 골라 주세요.</p>}
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

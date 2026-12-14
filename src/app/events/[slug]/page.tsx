@@ -75,7 +75,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
       : { href: siteSurveyPath(e.slug), qr: await QRCode.toDataURL(`${site()}${siteSurveyPath(e.slug)}`, { width: 600, margin: 1 }), external: false };
 
   const jumps = [
-    t && { href: "#request", label: "멘토 요청" },
+    t && { href: "#request", label: "멘토링 신청하기" },
     e.sessions.length > 0 && { href: "#timetable", label: "시간표" },
     speakers.length > 0 && { href: "#speakers", label: "연사" },
     // 티켓 행사는 멘토단이 '멘토 요청' 안에 들어 있다
@@ -116,7 +116,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           )}
           <Chevrons />
           {e.titleLead && <p className="mt-[1.6svh] text-[length:clamp(1.2rem,min(5.4vw,3.6svh),2.1rem)] font-black tracking-tight text-white/85">{e.titleLead}</p>}
-          <h1 className="mt-[1.8svh] text-[length:clamp(2.75rem,min(15vw,11.5svh),7.25rem)] font-black leading-[0.95] tracking-[-0.03em]">
+          <h1 className="mt-[1.8svh] whitespace-nowrap text-[length:clamp(1.6rem,min(9.6vw,11.5svh),7.25rem)] font-black leading-[0.95] tracking-[-0.03em]">
             <TitleWithColon text={e.title} />
           </h1>
           <p className={`mt-[1.6svh] text-[length:clamp(1.35rem,min(6vw,4.2svh),2.4rem)] font-black tracking-tight ${CYAN}`}>{e.subtitle}</p>
@@ -196,7 +196,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
         {/* 멘토 고르기 · 요청 (티켓이 있는 행사만) */}
         {t && (
-          <Section id="request" en="REQUEST" ko="멘토단 · 멘토 요청" aside={<span className="text-[13px] text-white/60">이력을 보고 고른 멘토에게 요청이 바로 전달됩니다</span>}>
+          <Section id="request" en="REQUEST" ko="멘토단에게 멘토링 신청하기" aside={<span className="text-[13px] text-white/60">이력을 보고 고른 멘토에게 요청이 바로 전달됩니다</span>}>
             {/* 예전 '멘토단' 링크(시간표 등)도 이 자리로 온다 */}
             <span id="mentors" aria-hidden="true" className="block scroll-mt-24" />
             {e.mentorsNote && <p className="mb-3 text-[13px] text-white/60">{e.mentorsNote}</p>}
@@ -285,18 +285,12 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 function TitleWithColon({ text }: { text: string }) {
   const [head, ...rest] = text.split(":");
   const tail = rest.join(":");
-  const [first, ...after] = tail.split(" ");
+  // 풀네임이라 한 줄로 (쌍점만 하늘색)
   return (
     <>
       {head}
       {rest.length > 0 && <span className={CYAN}>:</span>}
-      {first}
-      {after.length > 0 && (
-        <>
-          <br />
-          {after.join(" ")}
-        </>
-      )}
+      {tail}
     </>
   );
 }
