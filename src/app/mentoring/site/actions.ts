@@ -9,7 +9,8 @@ import { COMPANY_LIMITS, type CompanyProfile } from "@/lib/mentoring/company";
 import { teamKey } from "@/lib/mentoring/config";
 import { getStore, missingTable } from "@/lib/mentoring/store";
 import { surveyRecord } from "@/lib/site/event-records";
-import { companyWroteLast, defaultSurveyMode, isDate, surveyKey, type SiteOverrideData, type SurveyMode } from "@/lib/site/overrides";
+import { companyWroteLast, defaultSurveyMode, isDate, posterKey, surveyKey, type SiteOverrideData, type SurveyMode } from "@/lib/site/overrides";
+import { imageMime, POSTER_MAX } from "@/lib/site/poster";
 import { sanitizeSurvey } from "@/lib/site/survey";
 import { siteSettings } from "@/lib/site/settings";
 
@@ -115,7 +116,7 @@ export async function saveCustomEvent(slug: string | null, draft: unknown): Prom
     const made = eventFromDraft(draft, slug);
     if ("error" in made) return made;
     const before = settings.events.get(customKey(slug))!.custom!;
-    const res = await saving(() => r.store.saveSiteOverride("event", customKey(slug), { custom: { ...before, event: made.event, updated_by: who, updated_at: now } }), "행사 내용을 저장했습니다.");
+    const res = await saving(() => r.store.saveSiteOverride("event", customKey(slug), { custom: { ...before, event: { ...made.event, poster: before.event.poster }, updated_by: who, updated_at: now } }), "행사 내용을 저장했습니다.");
     return { ...res, slug };
   }
   const made0 = eventFromDraft(draft, "x");
@@ -145,7 +146,45 @@ export async function deleteCustomEvent(slug: string): Promise<SiteActionResult>
     await r.store.saveSiteOverride("event", customKey(slug), null);
     await r.store.saveSiteOverride("event", slug, null);
     await r.store.saveSiteOverride("event", surveyKey(slug), null);
+    await r.store.saveSiteOverride("event", posterKey(slug), null);
   }, "행사를 지웠습니다.");
+}
+
+/** 여기에서 만든 행사의 포스터 올리기 (화면에서 줄여 보낸 JPG · PNG · WEBP) */
+export async function uploadEventPoster(slug: string, form: FormData): Promise<SiteActionResult & { poster?: string }> {
+  const r = await ready();
+  if ("denied" in r) return r.denied;
+  const settings = await siteSettings(true);
+  if (!isCustomEvent(slug, settings)) return { error: "여기에서 만든 행사에만 포스터를 올릴 수 있습니다." };
+  const file = form.get("poster");
+  if (!(file instanceof File) || !file.size) return { error: "올릴 그림을 골라 주세요." };
+  if (file.size > POSTER_MAX) return { error: "그림이 너무 큽니다. 더 작은 그림으로 올려 주세요." };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const mime = imageMime(bytes);
+  if (!mime) return { error: "JPG · PNG · WEBP 그림만 올릴 수 있습니다." };
+  const access = await siteAdminAccess();
+  const at = new Date().toISOString();
+  const poster = `/events/${slug}/poster?v=${Date.parse(at).toString(36)}`;
+  const record = settings.events.get(customKey(slug))!.custom!;
+  const res = await saving(async () => {
+    await r.store.saveSiteOverride("event", posterKey(slug), { image: { mime, data: Buffer.from(bytes).toString("base64"), size: bytes.length, at } });
+    await r.store.saveSiteOverride("event", customKey(slug), { custom: { ...record, event: { ...record.event, poster }, updated_by: access?.self?.slug ?? "admin", updated_at: at } });
+  }, "포스터를 올렸습니다.");
+  return res.ok ? { ...res, poster } : res;
+}
+
+/** 포스터 내리기: 목록에는 다시 날짜 · 제목 칸이 그려진다 */
+export async function removeEventPoster(slug: string): Promise<SiteActionResult> {
+  const r = await ready();
+  if ("denied" in r) return r.denied;
+  const settings = await siteSettings(true);
+  if (!isCustomEvent(slug, settings)) return { error: "여기에서 만든 행사만 바꿀 수 있습니다." };
+  const access = await siteAdminAccess();
+  const record = settings.events.get(customKey(slug))!.custom!;
+  return saving(async () => {
+    await r.store.saveSiteOverride("event", customKey(slug), { custom: { ...record, event: { ...record.event, poster: "" }, updated_by: access?.self?.slug ?? "admin", updated_at: new Date().toISOString() } });
+    await r.store.saveSiteOverride("event", posterKey(slug), null);
+  }, "포스터를 내렸습니다.");
 }
 
 const text = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);

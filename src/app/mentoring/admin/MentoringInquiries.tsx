@@ -78,6 +78,11 @@ function InquiryCard({ inquiry }: { inquiry: MentoringInquiry }) {
         <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="font-bold text-planet-ink">{phone}</a>
         <a href={`mailto:${email}`} className="min-w-0 font-bold text-planet-ink wrap-anywhere">{email}</a>
       </p>
+      {details?.event && (
+        <p className="mt-2 inline-flex min-h-7 items-center gap-1.5 rounded-full bg-sky-1 px-3 text-xs font-bold text-planet-ink">
+          <span aria-hidden="true">🎟️</span> {details.eventName ?? details.event} 멘토 요청
+        </p>
+      )}
       {(details?.stage || details?.topics?.length || details?.link) && (
         <dl className="mt-3 grid gap-1.5 rounded-xl bg-sky-0 p-3 text-sm">
           {details.stage && <div className="flex flex-wrap gap-x-2"><dt className="font-bold text-mute">현재 단계</dt><dd className="font-semibold">{details.stage}</dd></div>}

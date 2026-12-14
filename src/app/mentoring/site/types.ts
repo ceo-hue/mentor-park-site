@@ -110,6 +110,8 @@ export type MentorsData = { rows: MentorRow[]; settingsReady: boolean; trafficRe
 export type EventPerson = { slug: string; name: string; photo: string };
 export type EventRow = {
   slug: string;
+  /** 목록에 쓰는 한 줄 일시 (하루 행사는 시간까지, 여러 날 행사는 기간) */
+  when: string;
   /** 사이트 관리에서 만든 행사면 편집 칸 (코드에 적힌 행사면 null) */
   custom: EventDraft | null;
   name: string;

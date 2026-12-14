@@ -2,7 +2,8 @@
 export type InquiryKind = "mentoring" | "project";
 export type InquiryStatus = "requested" | "reviewed" | "done";
 /** 프로젝트 문의에서만 받는 내용 */
-export type InquiryDetails = { stage?: string; topics?: string[]; link?: string };
+/** 프로젝트 문의에서만 받는 내용 · 행사 멘토 요청(event: 행사 slug, ticket: 몇 번째 티켓, waitlist: 티켓이 다 나간 뒤) */
+export type InquiryDetails = { stage?: string; topics?: string[]; link?: string; event?: string; eventName?: string; ticket?: number; waitlist?: boolean };
 
 export type MentoringInquiry = {
   id: string;

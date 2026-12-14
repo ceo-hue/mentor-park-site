@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useRef, useState, useTransition, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { PosterTile } from "@/app/mentoring/events/PosterTile";
 import { CenterDialog } from "@/app/mentoring/admin/CenterDialog";
 import { EVENT_LIMITS, type EventDraft } from "@/lib/site/custom-events";
-import { deleteCustomEvent, saveCustomEvent, type SiteActionResult } from "./actions";
+import { deleteCustomEvent, removeEventPoster, saveCustomEvent, uploadEventPoster, type SiteActionResult } from "./actions";
 
 /**
  * 사이트 관리 → 행사: 새 행사 만들기 · 만든 행사 고치기 (가운데 창).
@@ -17,7 +19,7 @@ const outline = "inline-flex min-h-10 items-center justify-center rounded-xl bor
 const primary = "inline-flex min-h-10 items-center justify-center rounded-xl bg-planet-ink px-5 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60";
 const box = "rounded-2xl border border-ink/10 bg-white p-4";
 
-export function EventEditor({ initial, isNew, mentors, onClose, onSaved }: { initial: EventDraft; isNew: boolean; mentors: MentorOption[]; onClose: () => void; onSaved: (r: SiteActionResult) => void }) {
+export function EventEditor({ initial, isNew, poster = "", mentors, onClose, onSaved }: { initial: EventDraft; isNew: boolean; poster?: string; mentors: MentorOption[]; onClose: () => void; onSaved: (r: SiteActionResult) => void }) {
   const [d, setD] = useState<EventDraft>(initial);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -75,16 +77,50 @@ export function EventEditor({ initial, isNew, mentors, onClose, onSaved }: { ini
           <label className={`mt-3 ${label}`}>한 줄 소개 <Opt />
             <textarea value={d.tagline} onChange={(e) => set("tagline", e.target.value)} maxLength={EVENT_LIMITS.tagline} rows={2} placeholder="행사 첫 화면에 제목 아래로 보입니다." className={field} />
           </label>
-          <div className="mt-3 grid grid-cols-3 gap-3">
-            <label className={label}>날짜 <Req /><input type="date" value={d.date} onChange={(e) => set("date", e.target.value)} className={field} /></label>
-            <label className={label}>시작 <Req /><input type="time" value={d.start} onChange={(e) => set("start", e.target.value)} step={300} className={field} /></label>
-            <label className={label}>끝 <Req /><input type="time" value={d.end} onChange={(e) => set("end", e.target.value)} step={300} className={field} /></label>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <label className={label}>날짜 (첫날) <Req /><input type="date" value={d.date} onChange={(e) => set("date", e.target.value)} className={field} /></label>
+            <label className={label}>마지막 날 <span className="font-normal text-mute">(여러 날 행사만)</span><input type="date" value={d.until} min={d.date} onChange={(e) => set("until", e.target.value)} className={field} /></label>
           </div>
+          {d.until && d.until > d.date ? (
+            <p className="mt-2 text-xs text-mute">여러 날 행사는 일시가 &lsquo;첫날 – 마지막 날&rsquo;로 보이고 시간은 보이지 않습니다.</p>
+          ) : (
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <label className={label}>시작 <Req /><input type="time" value={d.start} onChange={(e) => set("start", e.target.value)} step={300} className={field} /></label>
+              <label className={label}>끝 <Req /><input type="time" value={d.end} onChange={(e) => set("end", e.target.value)} step={300} className={field} /></label>
+            </div>
+          )}
+          <label className="mt-3 flex min-h-10 items-center gap-2 text-sm font-bold">
+            <input type="checkbox" checked={d.online} onChange={(e) => set("online", e.target.checked)} className="size-4 accent-planet-ink" />
+            비대면 온라인 행사 <span className="text-xs font-normal text-mute">(장소 칸에 &lsquo;비대면 온라인&rsquo;으로 보입니다)</span>
+          </label>
+          <label className={`mt-3 ${label}`}>강조 안내 <Opt />
+            <textarea value={d.highlight} onChange={(e) => set("highlight", e.target.value)} maxLength={EVENT_LIMITS.highlight} rows={2} placeholder="첫 화면에 눈에 띄게 보입니다. 예: 2027년 재창업을 돕기 위해 OO이 마련한 프로그램입니다." className={field} />
+          </label>
           {isNew && (
             <label className={`mt-3 ${label}`}>행사 주소 <Opt /> <span className="font-normal text-mute">onairplanet.com/events/<b>여기</b> · 영문 소문자 · 숫자 · - (비우면 날짜로 자동)</span>
               <input value={d.slug} onChange={(e) => set("slug", e.target.value.toLowerCase())} maxLength={EVENT_LIMITS.slug} placeholder="예: restartup-camp-2027" className={field} />
             </label>
           )}
+        </Section>
+
+        {isNew ? (
+          <Section title="포스터" hint="행사를 만든 뒤 '내용 고치기'에서 포스터를 올릴 수 있습니다. 없으면 날짜 · 제목이 든 남색 칸이 그려집니다.">
+            <span />
+          </Section>
+        ) : (
+          <PosterUpload slug={initial.slug} title={d.title || initial.title} date={d.date} poster={poster} />
+        )}
+
+        <Section title="멘토 요청 티켓" hint="신청자가 멘토단에서 한 명을 골라 '요청하기'를 누르면 그 순간 티켓이 한 장 줄어듭니다. 요청은 고른 멘토의 문의함으로 갑니다.">
+          <div className="grid grid-cols-2 gap-3">
+            <label className={label}>티켓 수 <span className="font-normal text-mute">(0이면 받지 않음)</span>
+              <input type="number" min={0} max={EVENT_LIMITS.tickets} value={d.tickets} onChange={(e) => set("tickets", Math.max(0, Math.min(EVENT_LIMITS.tickets, Math.floor(Number(e.target.value) || 0))))} className={field} />
+            </label>
+            <label className={label}>요청 마감일 <span className="font-normal text-mute">(비우면 행사 마지막 날)</span>
+              <input type="date" value={d.ticketsUntil} min={d.date} onChange={(e) => set("ticketsUntil", e.target.value)} disabled={!d.tickets} className={field} />
+            </label>
+          </div>
+          {d.tickets > 0 && d.mentors.length === 0 && <p className="mt-2 text-xs font-semibold text-[#9a3030]">아래 &lsquo;멘토단&rsquo;에서 요청받을 멘토를 골라 주세요.</p>}
         </Section>
 
         <Section title="프로그램" hint="첫 화면에 작은 꼬리표로 보입니다 (예: 🎤 특강, 🤝 1:1 멘토링).">
@@ -167,6 +203,82 @@ export function EventEditor({ initial, isNew, mentors, onClose, onSaved }: { ini
       </div>
     </CenterDialog>
   );
+}
+
+/** 포스터 올리기: 고른 그림을 화면에서 줄여(긴 변 1400px, JPG) 바로 올린다 */
+function PosterUpload({ slug, title, date, poster }: { slug: string; title: string; date: string; poster: string }) {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [current, setCurrent] = useState(poster);
+  const [msg, setMsg] = useState<SiteActionResult | null>(null);
+  const [pending, start] = useTransition();
+
+  function pick(file: File | undefined) {
+    if (!file) return;
+    setMsg(null);
+    start(async () => {
+      try {
+        const blob = await shrink(file);
+        const form = new FormData();
+        form.append("poster", blob, "poster.jpg");
+        const r = await uploadEventPoster(slug, form);
+        if (r.poster) setCurrent(r.poster);
+        setMsg(r);
+        if (r.ok) router.refresh();
+      } catch {
+        setMsg({ error: "그림을 읽지 못했습니다. JPG · PNG 그림으로 다시 골라 주세요." });
+      }
+      if (input.current) input.current.value = "";
+    });
+  }
+
+  return (
+    <Section title="포스터" hint="세로 포스터(A4 비율)가 가장 잘 맞습니다. 큰 그림은 올리기 전에 알맞게 줄입니다.">
+      <div className="flex flex-wrap items-end gap-4">
+        <PosterTile poster={current} title={title} date={date} />
+        <div className="grid gap-2">
+          <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" id={`poster-${slug}`} onChange={(e) => pick(e.target.files?.[0])} disabled={pending} />
+          <label htmlFor={`poster-${slug}`} className={`${primary} cursor-pointer ${pending ? "pointer-events-none opacity-60" : ""}`}>{pending ? "올리는 중…" : current ? "포스터 바꾸기" : "포스터 올리기"}</label>
+          {current && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => start(async () => {
+                const r = await removeEventPoster(slug).catch(() => ({ error: "내리지 못했습니다. 잠시 뒤 다시 해 주세요." }) as SiteActionResult);
+                if (r.ok) { setCurrent(""); router.refresh(); }
+                setMsg(r);
+              })}
+              className={outline}
+            >
+              포스터 내리기
+            </button>
+          )}
+        </div>
+      </div>
+      {msg && <p role={msg.error ? "alert" : "status"} className={`mt-2 text-xs font-semibold ${msg.error ? "text-[#9a3030]" : "text-[#1d6a45]"}`}>{msg.error ?? msg.message}</p>}
+    </Section>
+  );
+}
+
+/** 긴 변 1400px 안쪽 JPG로 줄인다 (900KB 안에 들 때까지 화질을 낮춘다) */
+async function shrink(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("no canvas");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  let blob: Blob | null = null;
+  for (const q of [0.88, 0.8, 0.7, 0.6, 0.5]) {
+    blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", q));
+    if (blob && blob.size <= 880_000) return blob;
+  }
+  if (!blob) throw new Error("no blob");
+  return blob;
 }
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {

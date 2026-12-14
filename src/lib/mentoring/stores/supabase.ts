@@ -115,6 +115,7 @@ export function supabaseStore(url: string, key: string): Store {
       const rows = await req("/mentor_inquiries?on_conflict=id", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify(input) });
       return Array.isArray(rows) && rows.length > 0;
     },
+    listEventRequests: (event) => req(`/mentor_inquiries?select=*&details->>event=eq.${encodeURIComponent(event)}&order=created_at.asc,id.asc`),
     listContacts: (mentor) => req(`/mentor_contacts?select=*${m(mentor)}&order=updated_at.desc`),
     async saveContact(input) {
       await req("/mentor_contacts?on_conflict=mentor,email", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ ...input, updated_at: new Date().toISOString() }) });
@@ -277,7 +278,8 @@ export function supabaseStore(url: string, key: string): Store {
     },
     async listSiteOverrides() {
       // 설문 요약은 크고 공개 화면에는 필요 없으니 빼고 읽는다
-      return (await req(`/site_overrides?select=kind,key,data,updated_at&key=not.like.${encodeURIComponent("survey:*")}`)) ?? [];
+      // 행사 포스터 그림도 크니 뺀다 (포스터 주소로 따로 읽는다)
+      return (await req(`/site_overrides?select=kind,key,data,updated_at&key=not.like.${encodeURIComponent("survey:*")}&key=not.like.${encodeURIComponent("poster:*")}`)) ?? [];
     },
     async listSurveys() {
       return (await req(`/site_overrides?select=kind,key,data,updated_at&kind=eq.event&key=like.${encodeURIComponent("survey:*")}`)) ?? [];
@@ -309,6 +311,10 @@ export function supabaseStore(url: string, key: string): Store {
         return;
       }
       await req(`/mentor_passwords?on_conflict=mentor`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ mentor, hash, updated_at: new Date().toISOString() }) });
+    },
+    async getSiteOverride(kind, key) {
+      const rows = await req(`/site_overrides?select=data&kind=eq.${encodeURIComponent(kind)}&key=eq.${encodeURIComponent(key)}&limit=1`);
+      return rows?.[0]?.data ?? null;
     },
     async saveSiteOverride(kind, key, data) {
       if (data === null) {

@@ -218,6 +218,9 @@ export function fileStore(): Store {
         return true;
       });
     },
+    async listEventRequests(event) {
+      return (readFile().inquiries ?? []).filter((q) => q.details?.event === event).sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+    },
     async listContacts(mentor) {
       return (readFile().contacts ?? []).filter((c) => c.mentor === mentor).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     },
@@ -473,7 +476,7 @@ export function fileStore(): Store {
       return (readFile().siteVisits ?? []).filter((v) => v.created_at >= since).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, max);
     },
     async listSiteOverrides() {
-      return (readFile().siteOverrides ?? []).filter((x) => !x.key.startsWith("survey:"));
+      return (readFile().siteOverrides ?? []).filter((x) => !x.key.startsWith("survey:") && !x.key.startsWith("poster:"));
     },
     async listSurveys() {
       return (readFile().siteOverrides ?? []).filter((x) => x.kind === "event" && x.key.startsWith("survey:"));
@@ -511,6 +514,9 @@ export function fileStore(): Store {
         data.mentorPasswords = hash === null ? rest : [...rest, { mentor, hash, updated_at: new Date().toISOString() }];
         await writeFile(data);
       });
+    },
+    async getSiteOverride(kind, key) {
+      return (readFile().siteOverrides ?? []).find((x) => x.kind === kind && x.key === key)?.data ?? null;
     },
     saveSiteOverride(kind, key, value) {
       return withFileWrite(FILE, async () => {

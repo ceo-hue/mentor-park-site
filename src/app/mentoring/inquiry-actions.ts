@@ -7,9 +7,7 @@ import { pushToMentor } from "@/lib/mentoring/push";
 import { defaultMentor, findMentor } from "@/content/mentors";
 import { canManageMentor } from "@/lib/mentoring/auth";
 import {
-  INQUIRY_FIELDS,
   INQUIRY_LINK_LIMIT,
-  INQUIRY_MESSAGE_LIMIT,
   INQUIRY_NOTE_LIMIT,
   PROJECT_STAGES,
   PROJECT_TOPICS,
@@ -19,37 +17,12 @@ import {
 } from "@/lib/mentoring/inquiries";
 import { mailEnabled, mailInquiryReceived, mailNewInquiry } from "@/lib/mentoring/mail";
 import { getStore } from "@/lib/mentoring/store";
+import { formField, inquiryId, readContact } from "@/lib/mentoring/inquiry-form";
 
 type InquiryState = { error?: string; ok?: boolean };
 
-const inquiryId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const STATUSES: InquiryStatus[] = ["requested", "reviewed", "done"];
-
-function field(form: FormData, name: string) {
-  const value = form.get(name);
-  return typeof value === "string" ? value.trim() : "";
-}
-
-
-/** 이름·연락처·내용·동의 확인 (두 문의 공통) */
-function readContact(form: FormData) {
-  if (field(form, "website")) return { error: "요청을 처리하지 못했습니다." } as const; // 자동 입력 방지
-  const id = field(form, "submission_id");
-  if (!inquiryId.test(id)) return { error: "화면을 새로고침한 뒤 다시 보내 주세요." } as const;
-  for (const { name, label, required, maxLength } of INQUIRY_FIELDS) {
-    const value = field(form, name);
-    if (required && !value) return { error: `${label} 항목을 입력해 주세요.` } as const;
-    if (value.length > maxLength) return { error: `${label} 항목은 ${maxLength}자까지 입력할 수 있습니다.` } as const;
-  }
-  const email = field(form, "email");
-  const phone = field(form, "phone");
-  const message = field(form, "message");
-  if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(email)) return { error: "이메일 주소를 확인해 주세요." } as const;
-  if (!/^[+\d().\s-]+$/.test(phone) || !/^\d{7,15}$/.test(phone.replace(/\D/g, ""))) return { error: "전화번호를 확인해 주세요." } as const;
-  if (!message || message.length > INQUIRY_MESSAGE_LIMIT) return { error: `내용을 ${INQUIRY_MESSAGE_LIMIT.toLocaleString("ko-KR")}자 이내로 입력해 주세요.` } as const;
-  if (form.get("consent") !== "on") return { error: "정보 사용 안내를 읽고 동의해 주세요." } as const;
-  return { id, name: field(form, "name"), organization: field(form, "organization"), email, phone, message } as const;
-}
+const field = formField;
 
 async function saveInquiry(mentor: string, kind: InquiryKind, contact: Exclude<ReturnType<typeof readContact>, { error: string }>, details: InquiryDetails | null): Promise<InquiryState> {
   const store = getStore();

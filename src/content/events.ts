@@ -40,6 +40,14 @@ export type MentorEvent = {
   /** 가로 포스터 (첫 화면과 시간표 사이 띠) */
   wide?: string;
   timetable?: string;
+  /** 여러 날에 걸친 행사의 마지막 날 (YYYY-MM-DD). 있으면 일시를 '첫날 – 마지막 날'로 보이고 시간은 감춘다 */
+  until?: string;
+  /** 비대면(온라인) 행사: 장소 칸에 '비대면 온라인'으로 보인다 */
+  online?: boolean;
+  /** 첫 화면에 크게 강조하는 안내 (주관 · 운영 등) */
+  highlight?: string;
+  /** 멘토 고르기 · 요청 티켓: 모두 total장, until(그날 끝)까지 받는다. 요청하는 순간 한 장씩 줄어든다 */
+  tickets?: { total: number; until: string };
   /** 멘토 목록 맨 위에 행사 안내를 띄우는 마지막 날 (YYYY-MM-DD) */
   featuredUntil: string;
   hosts: string[];

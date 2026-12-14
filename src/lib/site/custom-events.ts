@@ -27,8 +27,17 @@ export type EventDraft = {
   subtitle: string;
   tagline: string;
   date: string;
+  /** 여러 날 행사의 마지막 날 (하루 행사면 빈칸) */
+  until: string;
   start: string;
   end: string;
+  /** 비대면 온라인 행사 */
+  online: boolean;
+  /** 첫 화면에 크게 강조하는 안내 */
+  highlight: string;
+  /** 멘토 요청 티켓 수 (0이면 요청을 받지 않는다) · 요청 마감일 */
+  tickets: number;
+  ticketsUntil: string;
   /** 주최 (한 줄에 하나) */
   hosts: string[];
   program: { icon: string; label: string }[];
@@ -47,6 +56,8 @@ export const EVENT_LIMITS = {
   title: 60,
   subtitle: 60,
   tagline: 140,
+  highlight: 200,
+  tickets: 500,
   host: 40,
   hosts: 5,
   programs: 8,
@@ -78,8 +89,13 @@ export const emptyDraft = (date: string): EventDraft => ({
   subtitle: "",
   tagline: "",
   date,
+  until: "",
   start: "14:00",
   end: "17:00",
+  online: false,
+  highlight: "",
+  tickets: 0,
+  ticketsUntil: "",
   hosts: ["온에어플래닛"],
   program: [],
   speakers: [],
@@ -99,8 +115,13 @@ export function draftOf(e: MentorEvent): EventDraft {
     subtitle: e.subtitle,
     tagline: e.tagline,
     date: e.date,
+    until: e.until ?? "",
     start: e.start,
     end: e.end,
+    online: Boolean(e.online),
+    highlight: e.highlight ?? "",
+    tickets: e.tickets?.total ?? 0,
+    ticketsUntil: e.tickets?.until ?? "",
     hosts: [...e.hosts],
     program: e.program.map((p) => ({ ...p })),
     speakers: [...e.speakers],
@@ -147,6 +168,9 @@ export function eventFromDraft(raw: unknown, slug: string): { event: MentorEvent
   const end = text(d.end, 5);
   if (!TIME.test(start) || !TIME.test(end)) return { error: "시작 · 끝 시간을 골라 주세요." };
   if (end <= start) return { error: "끝 시간은 시작 시간보다 늦어야 합니다." };
+  const until = text(d.until, 10);
+  if (until && (!isDate(until) || until < date)) return { error: "마지막 날은 첫날과 같거나 늦어야 합니다." };
+  const last = until > date ? until : date;
 
   const hosts = list(d.hosts).map((h) => text(h, EVENT_LIMITS.host)).filter(Boolean).slice(0, EVENT_LIMITS.hosts);
   const program = list(d.program)
@@ -186,6 +210,15 @@ export function eventFromDraft(raw: unknown, slug: string): { event: MentorEvent
 
   const email = text(d.submitEmail, EVENT_LIMITS.email);
   if (email && !EMAIL.test(email)) return { error: "제출 받을 메일 주소를 확인해 주세요." };
+  const mentors = people(d.mentors);
+  const ticketCount = Math.floor(Number(d.tickets) || 0);
+  if (ticketCount < 0 || ticketCount > EVENT_LIMITS.tickets) return { error: `티켓은 0~${EVENT_LIMITS.tickets}장으로 적어 주세요.` };
+  const ticketsUntil = text(d.ticketsUntil, 10) || last;
+  if (ticketCount > 0) {
+    if (!isDate(ticketsUntil)) return { error: "요청 마감일을 골라 주세요." };
+    if (!mentors.length) return { error: "멘토 요청을 받으려면 멘토단을 1명 이상 골라 주세요." };
+  }
+  const highlight = para(d.highlight, EVENT_LIMITS.highlight);
   const titleLead = text(d.titleLead, EVENT_LIMITS.titleLead);
   const mentorsNote = text(d.mentorsNote, EVENT_LIMITS.mentorsNote);
 
@@ -196,14 +229,18 @@ export function eventFromDraft(raw: unknown, slug: string): { event: MentorEvent
     subtitle: text(d.subtitle, EVENT_LIMITS.subtitle),
     tagline: para(d.tagline, EVENT_LIMITS.tagline),
     date,
+    ...(last > date ? { until: last } : {}),
     start,
     end,
+    ...(d.online === true ? { online: true } : {}),
+    ...(highlight ? { highlight } : {}),
+    ...(ticketCount > 0 ? { tickets: { total: ticketCount, until: ticketsUntil } } : {}),
     poster: "",
-    featuredUntil: date,
+    featuredUntil: last,
     hosts: hosts.length ? hosts : ["온에어플래닛"],
     program,
     speakers: people(d.speakers),
-    mentors: people(d.mentors),
+    mentors,
     sessions,
     ...(venue ? { venue } : {}),
     ...(mentorsNote ? { mentorsNote } : {}),

@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
-import { eventName, type EventSession, type MentorEvent } from "@/content/events";
+import { randomUUID } from "node:crypto";
+import { eventName, todayKST, type EventSession, type MentorEvent } from "@/content/events";
 import { findEventIn } from "@/lib/site/custom-events";
 import { findMentor, type Mentor } from "@/content/mentors";
-import { mentorsReady } from "@/lib/mentoring/store";
+import { getStore, mentorsReady } from "@/lib/mentoring/store";
 import { siteSettings } from "@/lib/site/settings";
 import QRCode from "qrcode";
 import { site } from "@/lib/mentoring/mails/layout";
 import { eventHidden, siteSurveyPath, surveyModeOf } from "@/lib/site/overrides";
-import { eventDate, eventStatus, liveSession } from "../../mentoring/events/format";
+import { eventDate, eventDates, eventStatus, eventWhen, lastDay, liveSession } from "../../mentoring/events/format";
+import { EventRequest } from "./EventRequest";
 import { EventTicker, LiveStatus } from "../EventTicker";
 import { CopyButton } from "../CopyButton";
 
@@ -22,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   // 사이트 관리에서 닫은 행사는 제목도 알리지 않는다
   if (!e || eventHidden(e.slug, settings)) return { title: "행사" };
   const title = `${eventName(e)} · ${e.subtitle}`;
-  const description = [`${eventDate(e.date)} ${e.start}–${e.end}`, e.venue?.name].filter(Boolean).join(" · ") + `. ${e.tagline}`;
+  const description = [eventWhen(e), e.venue?.name ?? (e.online ? "비대면 온라인" : "")].filter(Boolean).join(" · ") + `. ${e.tagline}`;
   return { title, description, openGraph: { title, description, ...(e.poster ? { images: [e.poster] } : {}), siteName: eventName(e) } };
 }
 
@@ -41,6 +43,17 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const people = (slugs: string[]) => slugs.map((s) => findMentor(s)).filter((m): m is Mentor => Boolean(m));
   const speakers = people(e.speakers);
   const crew = people(e.mentors);
+  // 여러 날 행사는 기간 안이면 오늘을 '행사 날'로 (실시간 시계가 켜진다)
+  const today = todayKST();
+  const liveDate = today >= e.date && today <= lastDay(e) ? today : e.date;
+  const multiDay = lastDay(e) !== e.date;
+  // 멘토 요청 티켓: 지금까지 들어온 요청 수 (못 읽으면 null)
+  const t = e.tickets;
+  const used = t ? ((await getStore()?.listEventRequests(e.slug).then((r) => r.length).catch(() => null)) ?? null) : null;
+  const ticketsLeft = t && used !== null ? Math.max(0, t.total - used) : null;
+  const requestOpen = Boolean(t && today <= t.until && ticketsLeft !== 0);
+  // 사이트 관리에서 올린 포스터 (코드 행사의 포스터는 지금처럼 목록에서만 쓴다)
+  const uploadedPoster = e.poster.startsWith(`/events/${e.slug}/poster`) ? e.poster : "";
   // 설문: 사이트 관리에서 고른 방식 (사이트 설문이면 QR도 여기서 만든다)
   const wrap = e.wrapUp ?? {};
   const survey: SurveyLink =
@@ -49,7 +62,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
       : { href: siteSurveyPath(e.slug), qr: await QRCode.toDataURL(`${site()}${siteSurveyPath(e.slug)}`, { width: 600, margin: 1 }), external: false };
 
   const jumps = [
-    { href: "#timetable", label: "시간표" },
+    t && { href: "#request", label: "멘토 요청" },
+    e.sessions.length > 0 && { href: "#timetable", label: "시간표" },
     speakers.length > 0 && { href: "#speakers", label: "연사" },
     crew.length > 0 && { href: "#mentors", label: "멘토단" },
     e.venue && { href: "#venue", label: "오시는 길" },
@@ -67,7 +81,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         {/* 맨 꼭대기 띠: 아래 실시간 띠와 반대 방향으로 흐른다 */}
         <EventTicker
           top
-          date={e.date}
+          date={liveDate}
           sessions={[]}
           items={[e.tagline, e.program.map((p) => p.label).join(" · "), `${eventName(e)} ${e.subtitle}`, e.hosts.join(" × ")].filter(Boolean)}
         />
@@ -75,11 +89,17 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         {/* 맨 위 작은 줄: 주최 · 행사 상태 (사이트 머리글 대신) */}
         <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-5 pt-[2.2svh] md:px-8">
           <p className="truncate whitespace-nowrap text-xs font-bold tracking-tight text-white/70 sm:text-[13px]">{e.hosts.join(" × ")}</p>
-          <LiveStatus date={e.date} label={status.label} />
+          <LiveStatus date={liveDate} label={status.label} />
         </header>
 
         {/* 포스터처럼 큰 제목 + 일시 · 장소 · 프로그램 */}
         <section className="relative mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-5 pb-[3svh] pt-[2.5svh] md:px-8">
+          {uploadedPoster && (
+            <a href={uploadedPoster} target="_blank" rel="noopener" className="absolute right-8 top-1/2 hidden w-56 -translate-y-1/2 rotate-2 transition-transform hover:rotate-0 xl:block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={uploadedPoster} alt={`${eventName(e)} ${e.subtitle} 포스터`} width={874} height={1240} className="w-full rounded-2xl shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/15" />
+            </a>
+          )}
           <Chevrons />
           {e.titleLead && <p className="mt-[1.6svh] text-[length:clamp(1.2rem,min(5.4vw,3.6svh),2.1rem)] font-black tracking-tight text-white/85">{e.titleLead}</p>}
           <h1 className="mt-[1.8svh] text-[length:clamp(2.75rem,min(15vw,11.5svh),7.25rem)] font-black leading-[0.95] tracking-[-0.03em]">
@@ -87,14 +107,26 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           </h1>
           <p className={`mt-[1.6svh] text-[length:clamp(1.35rem,min(6vw,4.2svh),2.4rem)] font-black tracking-tight ${CYAN}`}>{e.subtitle}</p>
           <p className="mt-[1svh] text-sm font-medium text-white/70 sm:text-[15px]">{e.tagline}</p>
+          {e.highlight && (
+            <p className="mt-[2.2svh] max-w-3xl rounded-2xl xl:max-w-2xl border-l-4 border-[#3fc8f4] bg-white/[0.08] px-4 py-3 text-[15px] font-bold leading-relaxed text-white ring-1 ring-white/10 sm:px-5 sm:text-lg">
+              {e.highlight}
+            </p>
+          )}
 
           <dl className="mt-[3.5svh] grid gap-x-8 gap-y-[2svh] sm:grid-cols-2">
             <PosterInfo label="일시">
-              <span className="text-base font-bold sm:text-lg">{eventDate(e.date)}</span>
-              <span className={`block text-sm font-bold sm:text-[15px] ${CYAN}`}>
-                {e.start} – {e.end}
-              </span>
+              <span className="text-base font-bold sm:text-lg">{eventDates(e)}</span>
+              {!multiDay && (
+                <span className={`block text-sm font-bold sm:text-[15px] ${CYAN}`}>
+                  {e.start} – {e.end}
+                </span>
+              )}
             </PosterInfo>
+            {!e.venue && e.online && (
+              <PosterInfo label="장소">
+                <span className="text-base font-bold leading-snug sm:text-lg">비대면 온라인</span>
+              </PosterInfo>
+            )}
             {e.venue && (
               <PosterInfo label="장소">
                 <span className="text-base font-bold leading-snug sm:text-lg">{e.venue.name}</span>
@@ -112,13 +144,25 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               </span>
             </PosterInfo>
           </dl>
+          {t && (
+            <a href="#request" className={`mt-[3svh] inline-flex min-h-13 items-center gap-3 self-start rounded-2xl px-5 text-base font-black sm:text-lg ${requestOpen ? "bg-[#3fc8f4] text-[#16134d] shadow-[0_10px_30px_-10px_rgba(63,200,244,0.8)] hover:brightness-110" : "bg-white/10 text-white/70"}`}>
+              {requestOpen ? "멘토 고르고 요청하기" : "멘토 요청 안내"}
+              {ticketsLeft !== null && <span className={`rounded-full px-2.5 py-0.5 text-sm ${requestOpen ? "bg-[#16134d] text-[#3fc8f4]" : "bg-white/10"}`}>남은 티켓 {ticketsLeft}장</span>}
+              <span aria-hidden="true">→</span>
+            </a>
+          )}
+          {uploadedPoster && (
+            <a href={uploadedPoster} target="_blank" rel="noopener" className="mt-3 inline-flex min-h-10 items-center gap-1.5 self-start text-sm font-bold text-white/70 underline-offset-4 hover:text-white hover:underline xl:hidden">
+              포스터 보기 <span aria-hidden="true">↗</span>
+            </a>
+          )}
         </section>
 
         {/* 실시간 띠: 초 단위 시계 + 지금 순서 + 흐르는 행사 정보 */}
         <EventTicker
-          date={e.date}
+          date={liveDate}
           sessions={e.sessions.map(({ start, end, title }) => ({ start, end, title }))}
-          items={[`${eventName(e)} ${e.subtitle}`, `${eventDate(e.date)} ${e.start}–${e.end}`, e.venue ? `${e.venue.name.replace(/\s*\(.*\)$/, "")} ${e.venue.room ?? ""}`.trim() : "", e.hosts.join(" × ")].filter(Boolean)}
+          items={[`${eventName(e)} ${e.subtitle}`, eventWhen(e), e.online && !e.venue ? "비대면 온라인" : "", e.venue ? `${e.venue.name.replace(/\s*\(.*\)$/, "")} ${e.venue.room ?? ""}`.trim() : "", e.hosts.join(" × ")].filter(Boolean)}
         />
       </div>
 
@@ -136,7 +180,24 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           </ul>
         </nav>
 
+        {/* 멘토 고르기 · 요청 (티켓이 있는 행사만) */}
+        {t && (
+          <Section id="request" en="REQUEST" ko="멘토 고르기 · 요청" aside={<span className="text-[13px] text-white/60">요청은 고른 멘토에게 바로 전달됩니다</span>}>
+            <EventRequest
+              slug={e.slug}
+              total={t.total}
+              used={used}
+              until={t.until}
+              untilLabel={eventDate(t.until)}
+              closed={today > t.until}
+              mentors={crew.map((m) => ({ slug: m.slug, name: m.name, title: m.title, photo: m.photo }))}
+              submissionId={randomUUID()}
+            />
+          </Section>
+        )}
+
         {/* 시간표: 포스터의 표처럼 단계 · 시각 · 순서 */}
+        {e.sessions.length > 0 && (
         <Section id="timetable" en="TIMETABLE" ko="시간표">
           {/* 인쇄용 시간표처럼: 가로 포스터를 머리로 두고 바로 아래에 순서를 잇는다 */}
           <PosterPanel e={e}>
@@ -147,6 +208,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             </ol>
           </PosterPanel>
         </Section>
+        )}
 
         {speakers.length > 0 && (
           <Section id="speakers" en="SPEAKERS" ko="연사">

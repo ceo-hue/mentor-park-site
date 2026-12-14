@@ -82,3 +82,30 @@ describe("custom events in settings", () => {
     expect(publicFeaturedEvents("2027-03-01", hidden).some((e) => e.slug === "camp-2027")).toBe(false);
   });
 });
+
+describe("period, online and tickets", () => {
+  const base = { ...emptyDraft("2026-12-14"), title: "후속 멘토링", mentors: [mentor] };
+
+  it("keeps a period, online flag, highlight and tickets", () => {
+    const r = eventFromDraft({ ...base, until: "2026-12-25", online: true, highlight: " 강조 ", tickets: 20 }, "x");
+    if ("error" in r) throw new Error(r.error);
+    expect(r.event.until).toBe("2026-12-25");
+    expect(r.event.featuredUntil).toBe("2026-12-25");
+    expect(r.event.online).toBe(true);
+    expect(r.event.highlight).toBe("강조");
+    expect(r.event.tickets).toEqual({ total: 20, until: "2026-12-25" });
+    expect(eventFromDraft(draftOf(r.event), "x")).toEqual(r);
+  });
+
+  it("refuses a last day before the first, or tickets without mentors", () => {
+    expect(eventFromDraft({ ...base, until: "2026-12-01" }, "x")).toHaveProperty("error");
+    expect(eventFromDraft({ ...base, mentors: [], tickets: 5 }, "x")).toHaveProperty("error");
+    expect(eventFromDraft({ ...base, tickets: 9999 }, "x")).toHaveProperty("error");
+  });
+
+  it("drops a last day equal to the first", () => {
+    const r = eventFromDraft({ ...base, until: "2026-12-14" }, "x");
+    if ("error" in r) throw new Error(r.error);
+    expect(r.event.until).toBeUndefined();
+  });
+});

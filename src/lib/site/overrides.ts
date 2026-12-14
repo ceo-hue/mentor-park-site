@@ -10,7 +10,11 @@ import type { MentorEvent } from "@/content/events";
 import type { CustomEventRecord } from "./custom-events";
 
 export type SiteOverrideKind = "mentor" | "event" | "company";
-export type SiteOverrideData = { custom?: CustomEventRecord; hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null; survey?: SurveySummary; survey_mode?: SurveyMode; attendance?: Attendance };
+/** 사이트 관리에서 올린 행사 포스터 (key "poster:<행사>", base64). 공개 설정을 읽을 때는 빼고 읽는다 */
+export type StoredImage = { mime: string; data: string; size: number; at: string };
+export const POSTER_KEY = "poster:";
+export const posterKey = (slug: string) => `${POSTER_KEY}${slug}`;
+export type SiteOverrideData = { custom?: CustomEventRecord; image?: StoredImage; hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null; survey?: SurveySummary; survey_mode?: SurveyMode; attendance?: Attendance };
 
 /** 행사 실제 참석 인원. 누가 언제 적었는지와 지난 기록을 함께 둔다 (by: 멘토 slug 또는 "admin") */
 export type AttendanceEntry = { count: number | null; by: string; at: string };

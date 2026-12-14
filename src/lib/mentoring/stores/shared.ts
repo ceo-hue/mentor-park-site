@@ -83,6 +83,8 @@ export type Store = {
   listMentoringInquiries(mentor: string): Promise<MentoringInquiry[]>;
   createMentoringInquiry(input: Omit<MentoringInquiry, "status" | "created_at" | "note">): Promise<boolean>;
   updateMentoringInquiry(mentor: string, id: string, patch: Partial<Pick<MentoringInquiry, "status" | "note">>): Promise<void>;
+  /** 행사 멘토 요청 (문의함에 details.event로 들어간 것), 들어온 차례대로 */
+  listEventRequests(event: string): Promise<MentoringInquiry[]>;
   listContacts(mentor: string): Promise<StoredContact[]>;
   /** 같은 멘토·이메일이면 준 값만 고친다 (logs를 빼면 기록은 그대로) */
   saveContact(input: Pick<StoredContact, "id" | "mentor" | "kind" | "email"> & Partial<Omit<StoredContact, "id" | "mentor" | "kind" | "email" | "created_at" | "updated_at">>): Promise<void>;
@@ -168,6 +170,8 @@ export type Store = {
   saveMentorPassword(mentor: string, hash: string | null): Promise<void>;
   /** null이면 지운다 (코드에 적힌 기본값으로) */
   saveSiteOverride(kind: SiteOverrideKind, key: string, data: SiteOverrideData | null): Promise<void>;
+  /** 한 칸만 읽기 (행사 포스터처럼 공개 설정 목록에서 빼 둔 것) */
+  getSiteOverride(kind: SiteOverrideKind, key: string): Promise<SiteOverrideData | null>;
   getProposalByToken(token: string): Promise<Proposal | null>;
   createProposal(input: Omit<Proposal, "id" | "token" | "status" | "mentor_note" | "booking_token" | "created_at" | "decided_at">): Promise<Proposal>;
   updateProposal(id: string, patch: Partial<Pick<Proposal, "status" | "mentor_note" | "booking_token" | "decided_at">>, mentor?: string): Promise<Proposal | null>;

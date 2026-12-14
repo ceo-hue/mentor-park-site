@@ -9,7 +9,7 @@ import { companyWroteLast, defaultSurveyMode, eventHidden, featuredUntilOf, ment
 import { summarizeResponses, surveyQuestions, type SurveyResponse } from "@/lib/site/survey-form";
 import { kindOfKey, kstDate, lastSeen, pathCount, periodStart, summarize, userDaily, userVisits } from "@/lib/site/traffic";
 import type { SiteVisit } from "@/lib/site/visits";
-import { eventStatus } from "../events/format";
+import { eventStatus, eventWhen } from "../events/format";
 import type { CompaniesData, CompanyRow, EventPerson, EventsData, MentorsData, OverviewData, Period, PersonLabel, TrafficData } from "./types";
 
 /**
@@ -218,6 +218,7 @@ export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []
           date: e.date,
           start: e.start,
           end: e.end,
+          when: eventWhen(e),
           poster: e.poster,
           custom: isCustomEvent(e.slug, settings) ? draftOf(e) : null,
           venue: [e.venue?.name, e.venue?.room].filter(Boolean).join(" "),

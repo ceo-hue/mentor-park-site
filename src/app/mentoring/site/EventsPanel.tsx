@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useId, useState, useTransition, type FormEvent } from "react";
-import { eventDate } from "@/app/mentoring/events/format";
 import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
 import { setEventSettings, type SiteActionResult } from "./actions";
 import { DeleteEventButton, EventEditor } from "./EventEditor";
@@ -22,7 +21,7 @@ export function EventsPanel({ data }: { data: EventsData }) {
   const upcoming = rows.filter((r) => r.status.kind !== "done").length;
   const hidden = rows.filter((r) => r.hidden).length;
   // 행사 만들기 · 고치기 창 (null이면 닫힘) · 저장하거나 지운 뒤 알림
-  const [editing, setEditing] = useState<{ draft: EventDraft; isNew: boolean } | null>(null);
+  const [editing, setEditing] = useState<{ draft: EventDraft; isNew: boolean; poster?: string } | null>(null);
   const [notice, setNotice] = useState<SiteActionResult | null>(null);
   const done = (r: SiteActionResult) => {
     setEditing(null);
@@ -56,7 +55,7 @@ export function EventsPanel({ data }: { data: EventsData }) {
         </button>
         {notice && <p role={notice.error ? "alert" : "status"} className={`${T.small} font-semibold ${notice.error ? "text-[#9a3030]" : "text-[#1d6a45]"}`}>{notice.error ?? notice.message}</p>}
       </div>
-      {editing && <EventEditor initial={editing.draft} isNew={editing.isNew} mentors={data.mentorOptions} onClose={() => setEditing(null)} onSaved={done} />}
+      {editing && <EventEditor initial={editing.draft} isNew={editing.isNew} poster={editing.poster} mentors={data.mentorOptions} onClose={() => setEditing(null)} onSaved={done} />}
 
       {(!settingsReady || !trafficReady) && (
         <div className="mt-4 rounded-2xl border border-[#f1d9a8] bg-[#fff8ea] px-4 py-3 text-[#865510]">
@@ -74,7 +73,7 @@ export function EventsPanel({ data }: { data: EventsData }) {
         <ul className="mt-4 grid gap-4">
           {rows.map((row) => (
             <li key={row.slug} className="min-w-0">
-              <EventCard row={row} settingsReady={settingsReady} trafficReady={trafficReady} onEdit={(draft) => { setNotice(null); setEditing({ draft, isNew: false }); }} onDeleted={done} />
+              <EventCard row={row} settingsReady={settingsReady} trafficReady={trafficReady} onEdit={(draft) => { setNotice(null); setEditing({ draft, isNew: false, poster: row.poster }); }} onDeleted={done} />
             </li>
           ))}
         </ul>
@@ -111,7 +110,7 @@ function EventCard({ row, settingsReady, trafficReady, onEdit, onDeleted }: { ro
               </h3>
               {row.subtitle && <p className={`${T.small} wrap-anywhere text-planet-ink`}>{row.subtitle}</p>}
               <p className={`mt-2 ${T.caption} text-ink`}>
-                {eventDate(row.date)} {row.start}–{row.end}
+                {row.when}
               </p>
               {row.venue && <p className={`mt-0.5 ${T.caption} wrap-anywhere text-mute`}>{row.venue}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
