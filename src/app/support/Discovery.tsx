@@ -56,7 +56,8 @@ export function Suggestions({ results, filters, update }: {
   const choices = relatedTags(results, selected, filters.topics);
   const size = Math.max(1, 5 - selected.length);
   const start = page * size < choices.length ? page * size : 0;
-  if (!choices.length && !selected.length) return null;
+  // keep the row (and so the brain's size) even when there is nothing to suggest
+  if (!choices.length && !selected.length) return <div className={styles.suggestions} aria-hidden="true" />;
 
   function choose(tag: string) {
     setPage(0);

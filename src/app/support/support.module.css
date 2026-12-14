@@ -149,7 +149,7 @@
 .nextStep:hover { border-color: var(--ice); }
 .nextStep b { color: var(--ice); font-size: 15px; }
 .suggestions, .tagStrip, .rotate, .actions { display: flex; align-items: center; }
-.suggestions { margin: 9px var(--gutter) 0; gap: 12px; }
+.suggestions { margin: 9px var(--gutter) 0; gap: 12px; min-height: 34px; flex: none; }
 .tagStrip {
   gap: 6px;
   min-width: 0;
