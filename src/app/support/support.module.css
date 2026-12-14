@@ -489,3 +489,7 @@
   .item { padding-left: 18px; }
 }
 
+.detail a.investorLink {
+  background: transparent; color: var(--ice); border: 1px solid #78eee066; margin-top: 10px;
+}
+.detail a.investorLink:hover { background: #78eee014; }

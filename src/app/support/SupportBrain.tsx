@@ -15,6 +15,9 @@ import {
 } from "./catalog";
 import styles from "./support.module.css";
 import BackToSpace from "@/app/universe/BackToSpace";
+import Link from "next/link";
+import SupportTabs from "./SupportTabs";
+import { regions } from "./investors/finder";
 
 const savedKey = "onairplanet.support.saved.v1";
 type Journey = {
@@ -49,6 +52,8 @@ function Status({ entry }: { entry: Entry }) {
   </div>;
 }
 
+const investing = topics.findIndex(t => t.label === "투자 유치");
+
 function Detail({ entry }: { entry: Entry }) {
   const fields = [
     ["신청 기간", entry.period || "공고에서 확인해 주세요."],
@@ -65,6 +70,10 @@ function Detail({ entry }: { entry: Entry }) {
       <dl>{fields.filter(([, value]) => value).map(([label, value]) =>
         <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       {entry.url && <a href={entry.url} target="_blank" rel="noopener noreferrer">공고·기관 사이트 열기 ↗</a>}
+      {entry.links.includes(investing) && <Link className={styles.investorLink}
+        href={`/support/investors${regions.includes(entry.region) ? `?region=${encodeURIComponent(entry.region)}` : ""}`}>
+        이 사업과 함께 볼 투자사 찾기 →
+      </Link>}
     </article>
   );
 }
@@ -153,6 +162,19 @@ export default function SupportBrain() {
       })
       .then(items => {
         if (!Array.isArray(items) || !items.length) throw Error();
+        // Links from other pages: ?topic=투자 유치 or ?q=엔젤 open the finder already filtered.
+        const params = new URLSearchParams(location.search);
+        const topic = topics.findIndex(t => t.label === params.get("topic"));
+        const query = params.get("q")?.trim().slice(0, 40);
+        if (topic >= 0 || query) {
+          resume.current = null;
+          setFilters({ ...initial, topics: topic >= 0 ? [topic] : [], query: query ?? "" });
+          setSelected(undefined);
+          const url = new URL(location.href);
+          url.searchParams.delete("topic");
+          url.searchParams.delete("q");
+          window.history.replaceState(null, "", url);
+        }
         setData(items);
       })
       .catch(() => { if (!controller.signal.aborted) setError(true); });
@@ -269,7 +291,8 @@ export default function SupportBrain() {
     <main ref={page} className={styles.page} onKeyDown={e => { if (e.key === "Escape" && detail && !universe) close(); }}>
       <header ref={head} className={styles.header}>
         <a className={styles.logo} href="/" aria-label="온에어플래닛 홈"><BrandLogo className="w-full" /></a>
-        <h1>정부지원사업 찾기</h1>
+        <SupportTabs current="programs" />
+        <h1 className="sr-only">정부지원사업 찾기</h1>
         <div className={styles.search}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
             <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />

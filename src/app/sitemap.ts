@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     page("", 1),
     page("/support", 0.9),
+    page("/support/investors", 0.7),
     page("/support/events", 0.7),
     page("/guides/pmf", 0.6, "monthly"),
     ...["mentor", "pmf", "event", "project"].map((w) => page(`/universe/${w}`, 0.5, "monthly")),
