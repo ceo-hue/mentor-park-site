@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { findMentor } from "@/content/mentors";
-import { canManageMentor, siteAdminAccess } from "@/lib/mentoring/auth";
+import { canManageMentor } from "@/lib/mentoring/auth";
 import { cleanChannel, type MentorChannel } from "@/lib/mentoring/channel";
 import { cleanProfile, profileOf } from "@/lib/mentoring/profileData";
 import { defaultProfile } from "@/lib/mentoring/profiles";
@@ -68,24 +68,20 @@ export async function resetMentorProfile(mentor: string): Promise<ProfileResult>
 
 /**
  * 관리 화면 '내 채널': 채널 이름 · 색 · 배경 · 연락처. 프로필 글은 그대로 둔다.
- * 연락처 공개(보이기)는 개인정보라 운영자(사이트 관리자)만 바꾼다. 멘토가 저장하면 지금 공개 상태를 그대로 둔다.
+ * 연락처 공개(보이기)는 멘토 본인이 정한다. 처음에는 비공개이고, 체크한 것만 밖에 보인다.
  */
 export async function saveMentorChannel(mentor: string, raw: unknown): Promise<ProfileResult> {
   const { channel, error } = cleanChannel(raw, mentor);
   if (error) return { error };
   const store = getStore();
   if (!store) return TRY_AGAIN;
-  const operator = Boolean(await siteAdminAccess());
   return run(mentor, async () => {
     await mentorsReady(true);
     const now = findMentor(mentor);
     if (!now) return;
     // 그림은 올리기 · 내리기에서만 바꾼다 (화면이 오래된 주소를 보내도 지금 그림을 지킨다)
     const image = now.channel?.image ?? "";
-    const keep = now.channel;
-    const showEmail = operator ? channel.showEmail : Boolean(keep?.showEmail && channel.email);
-    const showPhone = operator ? channel.showPhone : Boolean(keep?.showPhone && channel.phone);
-    const next: MentorChannel = { ...channel, showEmail, showPhone, image, background: channel.background === "image" && !image ? "holo" : channel.background };
+    const next: MentorChannel = { ...channel, image, background: channel.background === "image" && !image ? "holo" : channel.background };
     await store.saveProfile(mentor, cleanProfile({ ...profileOf(now), channel: next }));
   });
 }

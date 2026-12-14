@@ -247,7 +247,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             {settingsTab === "meeting" && <MeetingSettings mentor={mentor.slug} defaults={defaults} documents={documents} />}
             {settingsTab === "mail" && <MailGallery samples={samples} />}
             {settingsTab === "app" && <AppSettings mentor={mentor.slug} publicKey={pushPublicKey()} calendarUrl={await calendarUrl(mentor.slug)} />}
-            {settingsTab === "channel" && <ChannelEditor key={`channel-${mentor.slug}`} mentor={mentor.slug} name={mentor.name} initial={mentor.channel} photo={mentor.photo} tableReady={profiles !== null} canPublish={access.role === "admin"} />}
+            {settingsTab === "channel" && <ChannelEditor key={`channel-${mentor.slug}`} mentor={mentor.slug} name={mentor.name} initial={mentor.channel} photo={mentor.photo} tableReady={profiles !== null} />}
             {settingsTab === "profile" && <ProfileEditor
                 key={`profile-${mentor.slug}`}
                 mentor={mentor.slug}
