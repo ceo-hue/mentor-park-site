@@ -6,9 +6,9 @@ import { revalidatePath } from "next/cache";
 import { eventName, todayKST } from "@/content/events";
 import { findMentor } from "@/content/mentors";
 import { readContact } from "@/lib/mentoring/inquiry-form";
+import { mentorInboxUrl } from "@/lib/mentoring/inbox-link";
 import { mailEnabled, mailInquiryReceived, mailNewInquiry } from "@/lib/mentoring/mail";
 import { pushToMentor } from "@/lib/mentoring/push";
-import { siteUrl } from "@/lib/mentoring/site";
 import { getStore, mentorsReady } from "@/lib/mentoring/store";
 import { findEventIn } from "@/lib/site/custom-events";
 import { eventHidden } from "@/lib/site/overrides";
@@ -67,7 +67,8 @@ export async function requestEventMentoring(slug: string, _state: EventRequestSt
       if (waitlist) await store.updateMentoringInquiry(mentor.slug, contact.id, { note: "티켓이 모두 나간 뒤 들어온 요청입니다 (대기)." });
       const inquiry = { ...contact, mentor: mentor.slug, kind: "mentoring" as const, details: { ...details, ticket, waitlist } };
       if (mailEnabled()) {
-        const adminUrl = `${await siteUrl()}/mentoring/admin?tab=inquiries&mentor=${encodeURIComponent(mentor.slug)}`;
+        // 본인 이메일로 가는 알림이면 버튼을 누르는 대로 로그인되어 문의함이 열린다
+        const adminUrl = await mentorInboxUrl(mentor.slug);
         // 멘토 채널 이메일(관리 화면에서 정한 값)로 보내도록 최신 프로필을 먼저 읽는다
         await mentorsReady();
         await Promise.allSettled([mailNewInquiry(inquiry, adminUrl), mailInquiryReceived(inquiry)]);

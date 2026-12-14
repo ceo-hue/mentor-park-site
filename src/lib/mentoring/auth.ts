@@ -137,13 +137,78 @@ export async function clearMentorSession() {
 async function signedInMentor() {
   if (!mentorSessionKey()) return null;
   const cookie = (await cookies()).get(MENTOR_COOKIE)?.value;
-  const match = cookie?.match(/^([a-z0-9-]+)\.(\d{10,})\.([A-Za-z0-9_-]{43})$/);
+  const match = cookie?.match(/^([a-z0-9-]+)\.(\d{10,})\.(?:(mail)\.)?([A-Za-z0-9_-]{43})$/);
+  if (!match) return null;
+  const [, slug, expires, viaMail, signature] = match;
+  if (!findMentor(slug) || Number(expires) <= Math.floor(Date.now() / 1000)) return null;
+  if (viaMail) {
+    // 메일로 들어온 로그인: 등록 이메일이 바뀌면 예전 로그인은 더 쓰지 못한다 (채널 이메일을 읽어야 해서 프로필을 먼저 읽는다)
+    await mentorsReady();
+    const mentor = findMentor(slug);
+    const email = mentor ? mentorLoginEmail(mentor) : null;
+    const expected = email ? signMentorMail("session", slug, email, expires) : null;
+    return mentor && expected && sameSignature(signature, expected) ? mentor : null;
+  }
+  const mentor = findMentor(slug);
+  const expected = await signMentorSession(slug, expires);
+  return mentor && expected && sameSignature(signature, expected) ? mentor : null;
+}
+
+const sameSignature = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+/**
+ * 메일 로그인에 쓰는 주소: 멘토가 '내 채널'에 적은 개인 이메일.
+ * 운영자 멘토(사이트 관리자)는 기본 주소(운영자 메일함)도 쓴다. 그 밖에 개인 이메일이 없는 멘토는 메일 로그인을 쓸 수 없다
+ * (기본 주소가 운영자 메일함이라, 운영자가 그 멘토로 들어가게 되지 않게)
+ */
+export function mentorLoginEmail(mentor: Mentor): string | null {
+  const own = mentor.channel?.email?.trim().toLowerCase();
+  if (own) return own;
+  return siteAdminMentors().includes(mentor.slug) && mentor.email ? mentor.email.trim().toLowerCase() : null;
+}
+
+function signMentorMail(kind: "link" | "session", slug: string, email: string, expires: string) {
+  const key = mentorSessionKey();
+  if (!key) return null;
+  return createHmac("sha256", key).update(JSON.stringify(["mentor-mail-login", kind, slug, email, expires])).digest("base64url");
+}
+
+/** 메일로 보낼 로그인 주소 (사이트 주소 없이). 이메일이 없거나 로그인을 쓸 수 없으면 null */
+export function mentorMailLinkPath(mentor: Mentor, seconds: number, next?: string) {
+  const email = mentorLoginEmail(mentor);
+  const expires = String(Math.floor(Date.now() / 1000) + seconds);
+  const signature = email ? signMentorMail("link", mentor.slug, email, expires) : null;
+  if (!signature) return null;
+  const path = `/mentoring/login/mail/${mentor.slug}.${expires}.${signature}`;
+  return next ? `${path}?next=${encodeURIComponent(next)}` : path;
+}
+
+/** 메일 로그인 링크가 맞으면 그 멘토 (만료 · 이메일 변경 · 위조면 null) */
+export async function mentorFromMailLink(token: string) {
+  const match = /^([a-z0-9-]+)\.(\d{10,})\.([A-Za-z0-9_-]{43})$/.exec(token);
   if (!match) return null;
   const [, slug, expires, signature] = match;
+  if (Number(expires) <= Math.floor(Date.now() / 1000)) return null;
+  await mentorsReady();
   const mentor = findMentor(slug);
-  if (!mentor || Number(expires) <= Math.floor(Date.now() / 1000)) return null;
-  const expected = await signMentorSession(slug, expires);
-  return expected && timingSafeEqual(Buffer.from(signature), Buffer.from(expected)) ? mentor : null;
+  const email = mentor ? mentorLoginEmail(mentor) : null;
+  const expected = email ? signMentorMail("link", slug, email, expires) : null;
+  return mentor && expected && sameSignature(signature, expected) ? mentor : null;
+}
+
+/** 메일 링크로 들어온 멘토를 7일 동안 로그인해 둔다 */
+export async function setMentorMailSession(mentor: Mentor) {
+  const email = mentorLoginEmail(mentor);
+  const expires = String(Math.floor(Date.now() / 1000) + MENTOR_SESSION_SECONDS);
+  const signature = email ? signMentorMail("session", mentor.slug, email, expires) : null;
+  if (!signature) throw new Error("Mentor mail sign-in is missing its configuration");
+  (await cookies()).set(MENTOR_COOKIE, `${mentor.slug}.${expires}.mail.${signature}`, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/mentoring",
+    maxAge: MENTOR_SESSION_SECONDS,
+  });
 }
 
 /**

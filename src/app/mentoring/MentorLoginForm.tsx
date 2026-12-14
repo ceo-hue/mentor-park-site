@@ -1,40 +1,50 @@
 "use client";
 
-import { useActionState } from "react";
-import { mentorLogin } from "./mentorLoginActions";
+import { useActionState, useState } from "react";
+import { mentorLogin, requestMentorLoginLink } from "./mentorLoginActions";
 
+const field = "mt-2 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-base outline-none focus:border-planet-ink";
+
+/** 멘토 로그인: 이메일로 받은 링크(비밀번호 없이) 또는 비밀번호 */
 export function MentorLoginForm({ mentors, selectedMentor }: { mentors: { slug: string; name: string }[]; selectedMentor?: string }) {
   const [state, action, pending] = useActionState(mentorLogin, {});
-  const initialMentor = mentors.find((mentor) => mentor.slug === selectedMentor) ?? mentors[0];
+  const [linkState, linkAction, linkPending] = useActionState(requestMentorLoginLink, {});
+  const [mentor, setMentor] = useState((mentors.find((m) => m.slug === selectedMentor) ?? mentors[0])?.slug ?? "");
 
   return (
-    <form action={action} className="space-y-3">
-      {mentors.length > 1 ? (
+    <div className="space-y-5">
+      {mentors.length > 1 && (
         <label className="block text-sm font-bold">
           멘토
-          <select name="mentor" defaultValue={initialMentor?.slug} className="mt-2 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-base outline-none focus:border-planet-ink">
-            {mentors.map((mentor) => <option value={mentor.slug} key={mentor.slug}>{mentor.name}</option>)}
+          <select value={mentor} onChange={(e) => setMentor(e.target.value)} className={field}>
+            {mentors.map((m) => <option value={m.slug} key={m.slug}>{m.name}</option>)}
           </select>
         </label>
-      ) : (
-        <input type="hidden" name="mentor" value={initialMentor?.slug ?? ""} />
       )}
-      <label className="block text-sm font-bold">
-        멘토 로그인 비밀번호
-        <input
-          name="password"
-          type="password"
-          required
-          autoComplete="current-password"
-          maxLength={128}
-          aria-invalid={Boolean(state.error)}
-          className="mt-2 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-base outline-none focus:border-planet-ink"
-        />
-      </label>
-      {state.error && <p role="alert" className="text-sm font-semibold text-[#b33d3d]">{state.error}</p>}
-      <button type="submit" disabled={pending} className="w-full rounded-full bg-ink px-4 py-2.5 text-sm font-bold text-white hover:bg-planet-ink disabled:opacity-60">
-        {pending ? "로그인 중…" : "로그인"}
-      </button>
-    </form>
+
+      {/* 비밀번호 없이: 등록한 이메일로 받은 링크를 누르면 들어온다 */}
+      <form action={linkAction} className="rounded-2xl bg-sky-0 p-4 ring-1 ring-ink/10">
+        <input type="hidden" name="mentor" value={mentor} />
+        <p className="text-sm font-black">이메일로 로그인</p>
+        <p className="mt-1 text-[13px] leading-relaxed text-mute">등록한 이메일로 로그인 링크를 보내 드립니다. 메일의 &lsquo;관리페이지 열기&rsquo;를 누르면 비밀번호 없이 들어옵니다.</p>
+        {linkState.error && <p role="alert" className="mt-2 text-sm font-semibold text-[#b33d3d]">{linkState.error}</p>}
+        {linkState.message && <p role="status" className="mt-2 text-sm font-semibold text-planet-ink">{linkState.message}</p>}
+        <button type="submit" disabled={linkPending || !mentor} className="mt-3 w-full rounded-full bg-planet-ink px-4 py-2.5 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60">
+          {linkPending ? "보내는 중…" : "이메일로 로그인 링크 받기"}
+        </button>
+      </form>
+
+      <form action={action} className="space-y-3">
+        <input type="hidden" name="mentor" value={mentor} />
+        <label className="block text-sm font-bold">
+          또는 멘토 로그인 비밀번호
+          <input name="password" type="password" required autoComplete="current-password" maxLength={128} aria-invalid={Boolean(state.error)} className={field} />
+        </label>
+        {state.error && <p role="alert" className="text-sm font-semibold text-[#b33d3d]">{state.error}</p>}
+        <button type="submit" disabled={pending} className="w-full rounded-full bg-ink px-4 py-2.5 text-sm font-bold text-white hover:bg-planet-ink disabled:opacity-60">
+          {pending ? "로그인 중…" : "비밀번호로 로그인"}
+        </button>
+      </form>
+    </div>
   );
 }

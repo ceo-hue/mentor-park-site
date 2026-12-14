@@ -59,7 +59,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return <main className="calm-motion mx-auto max-w-7xl px-4 pt-6 sm:px-6 md:px-8">{children}</main>;
 }
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ m?: string; mentor?: string; date?: string; proj?: string; tab?: string; booking?: string; proposal?: string; contact?: string; sub?: string }> }) {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ m?: string; mentor?: string; date?: string; proj?: string; tab?: string; booking?: string; proposal?: string; contact?: string; sub?: string; link?: string }> }) {
   const sp = await searchParams;
   const access = await managementAccess();
   if (!access) {
@@ -72,6 +72,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </div>
           <div className="p-6">
             <h1 className="text-xl font-black">멘토 로그인</h1>
+            {sp.link === "expired" && <p role="alert" className="mt-3 rounded-xl bg-[#fff4e5] px-3 py-2 text-sm font-semibold text-[#8a4b00]">로그인 링크가 만료되었거나 맞지 않습니다. 아래에서 링크를 다시 받아 주세요.</p>}
             <div className="mt-5"><MentorLoginForm mentors={mentorLoginOptions} selectedMentor={sp.mentor} /></div>
             {adminEnabled() && (
               <details className="mt-6 border-t border-ink/10 pt-4">
