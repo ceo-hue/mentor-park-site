@@ -4,15 +4,16 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { drafts, lastNotice, resumeSupport, universeHref } from "./journey";
-import { ids, worlds, type World } from "./worlds";
+import { ids, spaceOf, worlds, type World } from "./worlds";
 import styles from "./serviceMenu.module.css";
 
+/** what you do in each 3D space (the flat page stays one tap away) */
 const hints: Record<World, string> = {
-  support: "조건에 맞는 공고 찾기",
-  mentor: "멘토 소개와 상담 요청",
-  pmf: "고객이 제품을 선택하는 이유",
-  event: "창업 행사와 강의 기록",
-  project: "PMF 검증 · MVP 제작 · IR 문의",
+  support: "조건을 말하면 맞는 공고가 빛나요",
+  mentor: "고민을 고르면 맞는 멘토가 밝아져요",
+  pmf: "세 질문으로 고객과 제품의 공명 진단",
+  event: "창업 행사와 강의를 은하로 둘러보기",
+  project: "필요한 일을 골라 프로젝트 설계하기",
 };
 
 function Symbol({ id }: { id: World }) {
@@ -27,7 +28,8 @@ function Symbol({ id }: { id: World }) {
 
 export default function ServiceMenu({ dark = false }: { dark?: boolean }) {
   const path = usePathname();
-  const current = ids.find(id => path === worlds[id].href || path === "/universe/" + id || (id === "mentor" && path.startsWith(worlds[id].href + "/")));
+  const inSpace = ids.find(id => path === spaceOf(id));
+  const onPage = ids.find(id => id !== "support" && (path === worlds[id].href || (id === "mentor" && path.startsWith(worlds[id].href + "/"))));
   const dialog = useRef<HTMLDialogElement>(null);
   const [notice, setNotice] = useState("");
   const [unfinished, setUnfinished] = useState<string[]>([]);
@@ -52,22 +54,33 @@ export default function ServiceMenu({ dark = false }: { dark?: boolean }) {
       <div>
         <div className={styles.top}><strong>ONAIR PLANET <span>UNIVERSE</span></strong>
           <button aria-label="메뉴 닫기" type="button" onClick={close}>×</button></div>
-        <nav aria-label="서비스 바로가기">
+        <Link className={styles.enter} href={universeHref} onClick={close}>
+          <i aria-hidden="true"><s /><s /><s /></i>
+          <span><b>우주로 들어가기</b><small>다섯 개의 세계를 3D로 둘러보세요</small></span>
+          <em aria-hidden="true">✦</em>
+        </Link>
+        <p className={styles.label}>바로 들어가기 <span>3D 공간</span></p>
+        <nav aria-label="서비스 3D 공간">
           {ids.map(id => {
             const world = worlds[id];
-            const here = current === id;
-            return <Link key={id} href={id === "support" ? resumeSupport : world.href} onClick={close}
-              aria-current={here ? "location" : undefined} style={{ "--color": world.tone } as CSSProperties}>
-              <Symbol id={id} />
-              <span><b>{world.name}</b><small>{id === "support" && notice ? notice : hints[id]}</small></span>
-              <em>{here ? "현재 위치" : "→"}</em>
-            </Link>;
+            const here = inSpace === id;
+            return <div key={id} className={styles.row} style={{ "--color": world.tone } as CSSProperties} data-here={here || onPage === id}>
+              <Link href={id === "support" ? resumeSupport : spaceOf(id)} onClick={close} aria-current={here ? "location" : undefined}>
+                <Symbol id={id} />
+                <span><b>{world.name}</b><small>{id === "support" && notice ? notice : hints[id]}</small></span>
+                <em>{here ? "현재 위치" : <span aria-hidden="true">→</span>}</em>
+              </Link>
+              {id !== "support" && <Link className={styles.flat} href={world.href} onClick={close}
+                aria-current={onPage === id ? "location" : undefined} aria-label={`${world.name} 기본 화면`}>
+                {onPage === id ? "보는 중" : "기본 화면"}
+              </Link>}
+              {id === "support" && <span className={styles.flat} data-spacer="" aria-hidden="true">기본 화면</span>}
+            </div>;
           })}
         </nav>
         {unfinished.filter(url => path !== url).map(url => <Link key={url} className={styles.continue} onClick={close} href={url}>
           {url === worlds.project.href ? "프로젝트 문의" : "멘토링 요청"} 이어 쓰기 →
         </Link>)}
-        <Link className={styles.map} href={universeHref} onClick={close}>3D로 둘러보기 <span>↗</span></Link>
       </div>
     </dialog>
   </>;

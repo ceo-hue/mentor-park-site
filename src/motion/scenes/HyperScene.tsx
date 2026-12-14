@@ -2,6 +2,8 @@
 
 /** 마우스를 따라다니는 굴절 렌즈와 하이퍼스페이스, ON AIR 신호 파동이 펼쳐지며 첫 상담 장면으로 이어지는 오프닝 */
 import { useEffect, useRef } from "react";
+import Link from "next/link";
+import { universeHref } from "@/app/support/journey";
 import * as THREE from "three";
 import { hero, hyper } from "../content";
 import { ScrollTrigger } from "../engine";
@@ -626,6 +628,10 @@ export function HyperScene() {
     >
       <h1 className="sr-only">{hero.lines.join(" ")}</h1>
       <p className="sr-only">{[hero.kicker, hero.ko, hero.services.join(" · ")].join(". ")}</p>
+      {/* keyboard and screen readers get this one; the visible copy below sits in the aria-hidden stage */}
+      <Link href={universeHref} className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-20 focus:z-50 focus:rounded-full focus:bg-[#0b1530] focus:px-5 focus:py-3 focus:text-white">
+        3D 서비스 우주로 들어가기
+      </Link>
       <div ref={stickRef} className="hy-stick" aria-hidden="true">
         {/* 효과 레이어는 무대(sticky) 안에만 있어 섹션과 함께 빠져나간다 */}
         <div ref={backdropRef} className="hy-backdrop">
@@ -642,6 +648,11 @@ export function HyperScene() {
             <ul className="hy-hero-services">
               {hero.services.map((service) => <li key={service}>{service}</li>)}
             </ul>
+            <Link href={universeHref} className="hy-enter" tabIndex={-1}>
+              <i><s /><s /><s /></i>
+              <span><b>우주로 들어가기</b><small>다섯 개의 세계를 3D로 둘러보세요</small></span>
+              <em>→</em>
+            </Link>
           </div>
           <p className="hy-scroll-label">아래로 스크롤 <span className="ml-1">↓</span></p>
         </div>

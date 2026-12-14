@@ -371,6 +371,90 @@ html.lenis body {
   font-size: 0.75rem;
   font-weight: 750;
 }
+.hy-enter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: 1.6rem;
+  padding: 0.55rem 1.1rem 0.55rem 0.55rem;
+  border-radius: 999px;
+  color: #f4f9ff;
+  background: radial-gradient(ellipse at 20% -40%, #3d3a73, transparent 60%), #0b1530;
+  box-shadow: 0 14px 40px rgb(11 21 48 / 0.28), inset 0 0 0 1px rgb(158 234 255 / 0.25);
+  pointer-events: auto;
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+.hy-enter:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 48px rgb(11 21 48 / 0.34), inset 0 0 0 1px rgb(158 234 255 / 0.6);
+}
+.hy-enter i {
+  position: relative;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 9%, #101d40 11% 100%);
+  box-shadow: 0 0 18px rgb(150 248 230 / 0.35);
+}
+.hy-enter i s {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1.5px solid;
+  border-color: #9eeaff transparent;
+}
+.hy-enter i s:nth-child(2) {
+  inset: 12px 3px;
+  border-color: #e1b4ff transparent;
+  rotate: 60deg;
+}
+.hy-enter i s:nth-child(3) {
+  inset: 3px 14px;
+  border-color: #ffd7a2 transparent;
+  rotate: -30deg;
+}
+.hy-enter span {
+  display: grid;
+  text-align: left;
+}
+.hy-enter b {
+  font-size: 1.05rem;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+}
+.hy-enter small {
+  font-size: 0.72rem;
+  font-weight: 550;
+  color: #b9c9e6;
+}
+.hy-enter em {
+  margin-left: 0.4rem;
+  font-style: normal;
+  font-size: 1.1rem;
+  transition: transform 0.25s;
+}
+.hy-enter:hover em {
+  transform: translateX(3px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hy-enter i {
+    animation: hy-orbit 14s linear infinite;
+  }
+  @keyframes hy-orbit {
+    to {
+      rotate: 360deg;
+    }
+  }
+}
+.hy-stick.on-dark .hy-enter {
+  color: #0b1530;
+  background: linear-gradient(115deg, #bdd6ff, #ead8ff 48%, #94fbeb);
+}
+.hy-stick.on-dark .hy-enter small {
+  color: #2a3a63;
+}
 .hy-scroll-label {
   grid-column: 1 / -1;
   grid-row: 6;
