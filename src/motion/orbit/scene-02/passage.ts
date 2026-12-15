@@ -156,14 +156,7 @@ export function passage(ctx: CanvasRenderingContext2D, globe: HTMLImageElement) 
     const ui=1-ease(.006,.128,p);
     if(ui<=0) return;
     ctx.save();
-    for(const [u,v,q] of [[1.48,-.92,.087],[-.59,1.14,.071]]) {
-      const sx=cx+u*radius,sy=cy+v*radius,r=radius*q;
-      const light=ctx.createRadialGradient(sx-.5*r,sy-.58*r,0,sx,sy,r);
-      light.addColorStop(0,"#ffffff");light.addColorStop(.4,color);light.addColorStop(1,"#233468");
-      ctx.globalAlpha=ui;
-      ctx.beginPath();ctx.arc(sx,sy,r,0,tau);ctx.fillStyle=light;ctx.fill();
-      ctx.strokeStyle=color;ctx.stroke();
-    }
+    // The four services are the satellites now (HTML moons on the hero), so no decorative moons here.
     ctx.globalCompositeOperation="lighter";
     anchors.forEach(({x,y,id},i)=>{
       const a=Math.atan2(y-cy,x-cx);

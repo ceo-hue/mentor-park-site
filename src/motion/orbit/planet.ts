@@ -148,9 +148,10 @@ export function makePlanet(canvas: HTMLCanvasElement) {
     }
     ctx.restore();
     rings(true);
-    // Two small satellites echo the silhouette of the On Air Planet mark.
+    // Two small satellites echo the silhouette of the On Air Planet mark. In the orbit layout
+    // the four services are the satellites (HTML moons), so these stay out of the way.
     ctx.globalCompositeOperation = "source-over";
-    for (const [u,v,ratio] of [[1.48,-.92,.087],[-.59,1.14,.071]]) {
+    for (const [u,v,ratio] of bar ? [[1.48,-.92,.087],[-.59,1.14,.071]] : []) {
       const sx = r*(u-px*.035), sy = r*(v+.024*sin(time*.41+u)), radius = r*ratio;
       const light = ctx.createRadialGradient(sx-radius*.58, sy-radius*.56, 0,sx,sy,radius);
       light.addColorStop(0,"#e8f6ff");
