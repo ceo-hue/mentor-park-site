@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { randomUUID } from "node:crypto";
-import { eventName, todayKST, type EventSession, type MentorEvent } from "@/content/events";
+import { backdropOf, eventName, todayKST, type EventSession, type MentorEvent } from "@/content/events";
+import { EventBackdrop } from "./EventBackdrop";
 import { findEventIn } from "@/lib/site/custom-events";
 import { findMentor, type Mentor } from "@/content/mentors";
 import { getStore, mentorsReady } from "@/lib/mentoring/store";
@@ -41,7 +42,6 @@ function shareVersion(parts: unknown[]) {
 /** 포스터 색: 남색 바탕 · 하늘색 강조 */
 const CYAN = "text-[#3fc8f4]";
 /** 포스터의 점 무늬 */
-const DOTS = { backgroundImage: "radial-gradient(rgba(120,170,255,0.18) 1px, transparent 1.4px)", backgroundSize: "14px 14px" };
 const anchor = (slug: string) => `person-${slug}`;
 
 export default async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -86,9 +86,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
   return (
     <div className="relative overflow-x-clip">
-      {/* 바탕: 포스터처럼 남색 그라데이션 + 점 무늬 + 빛 번짐 */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,#2f2f9e_0%,#1b1863_42%,#16134d_75%)]" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[44rem] opacity-70" style={DOTS} />
+      {/* 바탕: 행사마다 고른 배경 (기본은 온에어플래닛 우주). 화면에 고정되어 글이 그 위로 지나간다 */}
+      <EventBackdrop kind={backdropOf(e)} />
 
       {/* 첫 화면: 위 띠부터 아래 띠까지가 휴대폰·PC 모두 화면 하나에 딱 맞는다 (크기는 화면 높이에 맞춰 줄어든다) */}
       <div className="relative flex min-h-svh flex-col">

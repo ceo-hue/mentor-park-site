@@ -1,0 +1,129 @@
+/*
+ * 행사 페이지 배경. 화면에 고정되어 글이 그 위로 지나간다.
+ * 우주: 은하수 + 화면 아래에서 떠오르는 거대한 행성 + 반짝이는 별. 새벽: 서울 한강 새벽. 남색: 이전 포스터 배경.
+ */
+.layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #060a24;
+}
+
+/* 은하수: 아주 천천히 다가온다 */
+.sky {
+  position: absolute;
+  inset: -4%;
+  background: url(/orbit/sky.webp) 62% 40% / cover no-repeat;
+  animation: drift 80s ease-in-out infinite alternate;
+}
+@media (max-width: 767px) {
+  .sky {
+    background-image: url(/orbit/sky-mobile.webp);
+    background-position: 50% 35%;
+  }
+}
+@keyframes drift {
+  from { transform: scale(1.02) translate3d(0, 0, 0); }
+  to { transform: scale(1.1) translate3d(-1.5%, 1%, 0); }
+}
+
+/* 거대한 행성: 화면 오른쪽 아래에서 테두리만 떠오른다 (대기권 빛 + 아주 느린 자전) */
+.planet {
+  position: absolute;
+  width: max(150vmax, 1400px);
+  aspect-ratio: 1;
+  /* 행성 윗부분 테두리만 화면 오른쪽 아래에서 떠오른다 */
+  top: 62svh;
+  left: 38vw;
+  border-radius: 50%;
+  background: url(/orbit/planet.webp) center / cover no-repeat;
+  box-shadow: 0 0 120px 30px rgb(80 160 255 / 0.28), 0 0 300px 80px rgb(120 90 255 / 0.18);
+  opacity: 0.9;
+  animation: spin 600s linear infinite;
+}
+@media (max-width: 767px) {
+  .planet {
+    width: 220vmax;
+    top: 74svh;
+    left: -30vw;
+  }
+}
+@keyframes spin {
+  to { rotate: 360deg; }
+}
+/* 행성 위 빛 번짐: 지평선에서 해가 비치는 듯 */
+.rim {
+  position: absolute;
+  inset: auto -10% -10% 20%;
+  height: 60%;
+  background: radial-gradient(60% 50% at 70% 100%, rgb(120 200 255 / 0.22), transparent 70%);
+}
+
+/* 별 반짝임 */
+.twinkle {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.4px 1.4px at 12% 18%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 28% 62%, #cfe6ff, transparent),
+    radial-gradient(1.6px 1.6px at 46% 12%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 64% 34%, #e8dcff, transparent),
+    radial-gradient(1.5px 1.5px at 82% 22%, #fff, transparent),
+    radial-gradient(1.1px 1.1px at 90% 58%, #cfe6ff, transparent),
+    radial-gradient(1.3px 1.3px at 8% 78%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 38% 88%, #e8dcff, transparent);
+  animation: twinkle 5s ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
+}
+
+/* 글이 잘 읽히도록: 왼쪽 위(제목 자리)와 아래를 조금 어둡게 */
+.shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(100deg, rgb(6 10 36 / 0.78) 0%, rgb(6 10 36 / 0.45) 45%, rgb(6 10 36 / 0.1) 75%),
+    linear-gradient(180deg, rgb(6 10 36 / 0.35) 0%, transparent 30%, transparent 70%, rgb(6 10 36 / 0.55) 100%);
+}
+
+/* 새벽 도시 */
+.dawn {
+  position: absolute;
+  inset: 0;
+  background: url(/orbit/dawn.webp) 50% 100% / cover no-repeat;
+  animation: drift 80s ease-in-out infinite alternate;
+}
+.dawnShade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(100deg, rgb(8 14 44 / 0.8) 0%, rgb(8 14 44 / 0.5) 50%, rgb(8 14 44 / 0.2) 80%),
+    linear-gradient(180deg, transparent 40%, rgb(8 14 44 / 0.6) 100%);
+}
+
+/* 남색 포스터 (이전 배경) */
+.navy {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% -10%, #2f2f9e 0%, #1b1863 42%, #16134d 75%);
+}
+.dots {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 44rem;
+  opacity: 0.7;
+  background-image: radial-gradient(rgb(120 170 255 / 0.18) 1px, transparent 1.4px);
+  background-size: 14px 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky,
+  .planet,
+  .twinkle,
+  .dawn {
+    animation: none;
+  }
+}

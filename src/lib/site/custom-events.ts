@@ -1,4 +1,4 @@
-import { events, type EventSession, type MentorEvent } from "@/content/events";
+import { backdropOf, EVENT_BACKDROPS, events, type EventBackdrop, type EventSession, type MentorEvent } from "@/content/events";
 import { findMentor } from "@/content/mentors";
 import { eventHidden, featuredUntilOf, isDate, type SiteSettings } from "./overrides";
 
@@ -33,6 +33,8 @@ export type EventDraft = {
   end: string;
   /** 비대면 온라인 행사 */
   online: boolean;
+  /** 행사 페이지 배경 */
+  backdrop: EventBackdrop;
   /** 첫 화면에 크게 강조하는 안내 */
   highlight: string;
   /** 멘토 요청 티켓 수 (0이면 요청을 받지 않는다) · 요청 마감일 */
@@ -93,6 +95,7 @@ export const emptyDraft = (date: string): EventDraft => ({
   start: "14:00",
   end: "17:00",
   online: false,
+  backdrop: "space",
   highlight: "",
   tickets: 0,
   ticketsUntil: "",
@@ -119,6 +122,7 @@ export function draftOf(e: MentorEvent): EventDraft {
     start: e.start,
     end: e.end,
     online: Boolean(e.online),
+    backdrop: backdropOf(e),
     highlight: e.highlight ?? "",
     tickets: e.tickets?.total ?? 0,
     ticketsUntil: e.tickets?.until ?? "",
@@ -233,6 +237,8 @@ export function eventFromDraft(raw: unknown, slug: string): { event: MentorEvent
     start,
     end,
     ...(d.online === true ? { online: true } : {}),
+    // 우주는 기본이라 적지 않는다
+    ...(EVENT_BACKDROPS.some((b) => b.id === d.backdrop) && d.backdrop !== "space" ? { backdrop: d.backdrop as EventBackdrop } : {}),
     ...(highlight ? { highlight } : {}),
     ...(ticketCount > 0 ? { tickets: { total: ticketCount, until: ticketsUntil } } : {}),
     poster: "",

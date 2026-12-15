@@ -4,6 +4,7 @@ import { useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { PosterTile } from "@/app/mentoring/events/PosterTile";
 import { CenterDialog } from "@/app/mentoring/admin/CenterDialog";
+import { EVENT_BACKDROPS } from "@/content/events";
 import { EVENT_LIMITS, type EventDraft } from "@/lib/site/custom-events";
 import { deleteCustomEvent, removeEventPoster, saveCustomEvent, uploadEventPoster, type SiteActionResult } from "./actions";
 
@@ -101,6 +102,41 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
               <input value={d.slug} onChange={(e) => set("slug", e.target.value.toLowerCase())} maxLength={EVENT_LIMITS.slug} placeholder="예: restartup-camp-2027" className={field} />
             </label>
           )}
+        </Section>
+
+        <Section title="배경" hint="행사 페이지 전체에 깔리는 배경입니다. 화면에 고정되어 글이 그 위로 지나갑니다.">
+          <div role="radiogroup" aria-label="행사 페이지 배경" className="grid gap-2 sm:grid-cols-3">
+            {EVENT_BACKDROPS.map((b) => {
+              const on = d.backdrop === b.id;
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => set("backdrop", b.id)}
+                  className={`overflow-hidden rounded-2xl border-2 text-left transition ${on ? "border-planet-ink shadow-[0_8px_20px_-12px_rgba(22,72,144,0.7)]" : "border-ink/10 hover:border-ink/30"}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="relative block aspect-[16/9] bg-cover bg-center"
+                    style={
+                      b.id === "navy"
+                        ? { backgroundImage: "radial-gradient(rgba(120,170,255,0.25) 1px, transparent 1.4px), radial-gradient(ellipse at 50% -10%, #2f2f9e 0%, #1b1863 42%, #16134d 75%)", backgroundSize: "10px 10px, cover" }
+                        : { backgroundImage: `url(${b.thumb})` }
+                    }
+                  >
+                    {b.id === "space" && <span className="absolute -bottom-[70%] -right-[25%] block aspect-square w-[85%] rounded-full bg-[url(/orbit/planet.webp)] bg-cover shadow-[0_0_24px_6px_rgba(80,160,255,0.35)]" />}
+                    {on && <span className="absolute right-2 top-2 rounded-full bg-white px-2 py-0.5 text-[11px] font-black text-planet-ink">✓ 선택</span>}
+                  </span>
+                  <span className="block bg-white px-3 py-2">
+                    <span className="block text-sm font-bold text-ink">{b.label}</span>
+                    <span className="mt-0.5 block text-xs leading-snug text-mute">{b.hint}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </Section>
 
         {isNew ? (

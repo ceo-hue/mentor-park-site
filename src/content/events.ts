@@ -25,6 +25,15 @@ export type EventSession = {
   place?: { name: string; kind?: string; address?: string; directions?: string; tel?: string; map?: string };
 };
 
+/** 행사 페이지 배경. 없으면 우주 (온에어플래닛 기본) */
+export type EventBackdrop = "space" | "dawn" | "navy";
+export const EVENT_BACKDROPS: { id: EventBackdrop; label: string; hint: string; thumb: string }[] = [
+  { id: "space", label: "우주 (기본)", hint: "은하수와 거대한 행성이 떠 있는 온에어플래닛 우주", thumb: "/orbit/sky-mobile.webp" },
+  { id: "dawn", label: "새벽 도시", hint: "해가 떠오르는 서울 한강 위 새벽 하늘", thumb: "/orbit/dawn.webp" },
+  { id: "navy", label: "남색 포스터", hint: "점 무늬가 있는 차분한 남색 (이전 배경)", thumb: "" },
+];
+export const backdropOf = (e: Pick<MentorEvent, "backdrop">): EventBackdrop => e.backdrop ?? "space";
+
 export type MentorEvent = {
   slug: string;
   /** 제목 앞에 작게 붙는 말 (예: 입주·졸업기업) */
@@ -44,6 +53,8 @@ export type MentorEvent = {
   until?: string;
   /** 비대면(온라인) 행사: 장소 칸에 '비대면 온라인'으로 보인다 */
   online?: boolean;
+  /** 행사 페이지 배경 (없으면 우주) */
+  backdrop?: EventBackdrop;
   /** 첫 화면에 크게 강조하는 안내 (주관 · 운영 등) */
   highlight?: string;
   /** 멘토 고르기 · 요청 티켓: 모두 total장, until(그날 끝)까지 받는다. 요청하는 순간 한 장씩 줄어든다 */

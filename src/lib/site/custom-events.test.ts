@@ -83,6 +83,28 @@ describe("custom events in settings", () => {
   });
 });
 
+describe("backdrop", () => {
+  const base = { ...emptyDraft("2026-12-14"), title: "배경 시험" };
+
+  it("defaults to space and stores only a non-default choice", () => {
+    expect(emptyDraft("2026-12-14").backdrop).toBe("space");
+    const space = eventFromDraft(base, "x");
+    if ("error" in space) throw new Error(space.error);
+    expect(space.event.backdrop).toBeUndefined();
+    expect(draftOf(space.event).backdrop).toBe("space");
+    const dawn = eventFromDraft({ ...base, backdrop: "dawn" }, "x");
+    if ("error" in dawn) throw new Error(dawn.error);
+    expect(dawn.event.backdrop).toBe("dawn");
+    expect(eventFromDraft(draftOf(dawn.event), "x")).toEqual(dawn);
+  });
+
+  it("ignores an unknown backdrop", () => {
+    const r = eventFromDraft({ ...base, backdrop: "url(evil)" }, "x");
+    if ("error" in r) throw new Error(r.error);
+    expect(r.event.backdrop).toBeUndefined();
+  });
+});
+
 describe("period, online and tickets", () => {
   const base = { ...emptyDraft("2026-12-14"), title: "후속 멘토링", mentors: [mentor] };
 
