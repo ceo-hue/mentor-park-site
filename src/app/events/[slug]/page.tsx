@@ -202,6 +202,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             {e.mentorsNote && <p className="mb-3 text-[13px] text-white/60">{e.mentorsNote}</p>}
             <EventRequest
               slug={e.slug}
+              title={eventName(e)}
+              subtitle={e.subtitle}
               total={t.total}
               used={used}
               until={t.until}

@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { INQUIRY_FIELDS, INQUIRY_MESSAGE_LIMIT } from "@/lib/mentoring/inquiries";
+import { GoldenTicket, TicketRow } from "./GoldenTicket";
 import { requestEventMentoring, type EventRequestState } from "./request-actions";
 
 /** 행사 화면에 보이는 멘토 정보 (프로필 페이지에 공개된 것만. 연락처는 넣지 않는다) */
@@ -32,7 +33,7 @@ const FIELDS = INQUIRY_FIELDS.map((f) =>
  * 1) 멘토단 카드에서 이력을 보고 '이 멘토 선택' → 2) 아래에 신청자 정보 → 요청하기.
  * 이력은 창으로 열어 다른 카드 자리가 움직이지 않는다. 남은 티켓은 30초마다 새로 읽는다 (요청하는 순간 서버에서 센다).
  */
-export function EventRequest({ slug, total, used, until, untilLabel, closed, mentors, submissionId }: { slug: string; total: number; used: number | null; until: string; untilLabel: string; closed: boolean; mentors: RequestMentor[]; submissionId: string }) {
+export function EventRequest({ slug, title, subtitle, total, used, until, untilLabel, closed, mentors, submissionId }: { slug: string; /** 티켓에 새길 행사 이름 · 부제 */ title: string; subtitle: string; total: number; used: number | null; until: string; untilLabel: string; closed: boolean; mentors: RequestMentor[]; submissionId: string }) {
   const router = useRouter();
   const [state, submit, pending] = useActionState<EventRequestState, FormData>(requestEventMentoring.bind(null, slug), {});
   const [picked, setPicked] = useState("");
@@ -56,6 +57,7 @@ export function EventRequest({ slug, total, used, until, untilLabel, closed, men
 
   const left = Math.max(0, Math.min(state.left ?? (used === null ? total : total - used), total));
   const soldOut = left <= 0;
+  const meta = [subtitle, `마감 ${Number(until.slice(5, 7))}.${until.slice(8, 10)}`].filter(Boolean).join(" · ");
   const open = !closed && !soldOut;
   const done = state.ok;
   const doneMentor = done ? mentors.find((m) => m.slug === done.mentor) : undefined;
@@ -74,40 +76,56 @@ export function EventRequest({ slug, total, used, until, untilLabel, closed, men
   return (
     <div className="overflow-hidden rounded-3xl bg-white/[0.05] ring-1 ring-white/10">
       {/* 남은 티켓 */}
-      <div className="border-b border-white/10 bg-[#3fc8f4]/[0.07] p-5 sm:p-6" aria-live="polite">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="border-b border-white/10 bg-[radial-gradient(120%_90%_at_20%_0%,rgba(255,215,122,0.10),transparent_60%)] p-5 sm:p-6" aria-live="polite">
+        <div className="grid items-center gap-5 sm:grid-cols-[minmax(0,440px)_minmax(0,1fr)] sm:gap-8">
+          <GoldenTicket
+            kind={open ? "left" : "soldout"}
+            number={used === null ? null : left}
+            total={total}
+            title={title}
+            meta={meta}
+            stack={open ? left - 1 : 0}
+            label={used === null ? `티켓 ${total}장` : `남은 티켓 ${left}장 / ${total}장${open ? "" : closed ? ", 요청 기간 끝" : ", 티켓 마감"}`}
+          />
           <div>
-            <p className={`text-sm font-black ${CYAN}`}>남은 티켓</p>
+            <p className="text-sm font-black text-[#ffd77a]">남은 티켓</p>
             <p className="mt-1 flex items-baseline gap-2">
-              <span className="font-display text-6xl leading-none tracking-tight sm:text-7xl">{used === null ? "–" : left}</span>
-              <span className="text-lg font-black text-white/60">/ {total}장</span>
+              <span className="font-display text-5xl leading-none tracking-tight text-[#ffe9a8]">{used === null ? "–" : left}</span>
+              <span className="text-base font-black text-white/60">/ {total}장</span>
             </p>
-          </div>
-          <div className="text-right">
-            <span className={`inline-flex min-h-9 items-center rounded-full px-4 text-sm font-black ${open ? "bg-[#3fc8f4] text-[#16134d]" : "bg-white/10 text-white/70"}`}>
+            <span className={`mt-3 inline-flex min-h-9 items-center rounded-full px-4 text-sm font-black ${open ? "bg-[linear-gradient(125deg,#c8961e,#f7da7a_45%,#fff1b8_60%,#d9ac3a)] text-[#3a2706]" : "bg-white/10 text-white/70"}`}>
               {open ? "지금 요청 가능" : closed ? "요청 기간 끝" : "티켓 마감"}
             </span>
             <p className="mt-2 text-[13px] font-semibold text-white/60">요청 마감 {untilLabel}</p>
+            <div className="mt-4">
+              <TicketRow left={used === null ? total : left} total={total} />
+            </div>
+            <p className="mt-3 text-[13px] leading-relaxed text-white/60">&lsquo;요청하기&rsquo;를 누르는 순간 티켓이 한 장 줄어듭니다. 한 분(이메일)당 한 장입니다.</p>
           </div>
         </div>
-        <ul aria-hidden="true" className="mt-4 flex flex-wrap gap-1.5">
-          {Array.from({ length: total }, (_, i) => (
-            <li key={i} className={`h-6 w-4 rounded-[5px] sm:h-7 sm:w-5 ${i < left ? "bg-[#3fc8f4] shadow-[0_0_12px_rgba(63,200,244,0.45)]" : "bg-white/10"}`} />
-          ))}
-        </ul>
-        <p className="mt-3 text-[13px] leading-relaxed text-white/60">&lsquo;요청하기&rsquo;를 누르는 순간 티켓이 한 장 줄어듭니다. 한 분(이메일)당 한 장입니다.</p>
       </div>
 
       {done ? (
-        <div role="status" className="p-5 sm:p-8">
-          <p className={`text-sm font-black ${done.waitlist ? "text-[#ffd36b]" : CYAN}`}>{done.waitlist ? "대기 접수" : done.again ? "이미 요청하셨습니다" : "요청 완료"}</p>
+        <div role="status" className="grid items-center gap-6 p-5 sm:grid-cols-[minmax(0,440px)_minmax(0,1fr)] sm:p-8">
+          <GoldenTicket
+            kind={done.waitlist ? "waitlist" : "issued"}
+            number={done.waitlist ? Math.max(1, done.ticket - total) : done.ticket}
+            total={total}
+            title={title}
+            meta={meta}
+            issue={!done.again}
+            label={done.waitlist ? `대기 티켓, 대기 ${Math.max(1, done.ticket - total)}번째` : `내 티켓 ${done.ticket}번 / ${total}장`}
+          />
+          <div>
+          <p className={`text-sm font-black ${done.waitlist ? "text-[#c9d1dc]" : "text-[#ffd77a]"}`}>{done.waitlist ? "대기 접수" : done.again ? "이미 요청하셨습니다" : "요청 완료"}</p>
           <p className="mt-2 text-2xl font-black leading-snug sm:text-3xl">
-            {done.waitlist ? "티켓이 모두 나가 대기로 접수했습니다." : <>티켓 <span className={CYAN}>{done.ticket}번</span>으로 요청했습니다.</>}
+            {done.waitlist ? "티켓이 모두 나가 대기로 접수했습니다." : <>티켓 <span className="text-[#ffe9a8]">{done.ticket}번</span>으로 요청했습니다.</>}
           </p>
           <p className="mt-3 text-[15px] leading-relaxed text-white/75">
             {doneMentor ? `${doneMentor.name} 멘토` : "고른 멘토"}가 요청을 확인한 뒤, 남겨 주신 연락처로 비대면 멘토링 일정을 안내드립니다.
             {done.waitlist && " 자리가 생기면 먼저 연락드립니다."}
           </p>
+          </div>
         </div>
       ) : (
         <form
