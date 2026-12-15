@@ -120,6 +120,9 @@ export function supabaseStore(url: string, key: string): Store {
     async saveContact(input) {
       await req("/mentor_contacts?on_conflict=mentor,email", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ ...input, updated_at: new Date().toISOString() }) });
     },
+    async deleteMentoringInquiry(mentor, id) {
+      await req(`/mentor_inquiries?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
+    },
     async deleteContact(mentor, id) {
       await req(`/mentor_contacts?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
     },

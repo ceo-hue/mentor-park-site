@@ -236,6 +236,13 @@ export function fileStore(): Store {
         await writeFile(data);
       });
     },
+    deleteMentoringInquiry(mentor, id) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile();
+        data.inquiries = (data.inquiries ?? []).filter((q) => !(q.mentor === mentor && q.id === id));
+        await writeFile(data);
+      });
+    },
     deleteContact(mentor, id) {
       return withFileWrite(FILE, async () => {
         const data = readFile();

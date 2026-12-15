@@ -86,6 +86,8 @@ export type Store = {
   updateMentoringInquiry(mentor: string, id: string, patch: Partial<Pick<MentoringInquiry, "status" | "note">>): Promise<void>;
   /** 행사 멘토 요청 (문의함에 details.event로 들어간 것), 들어온 차례대로 */
   listEventRequests(event: string): Promise<MentoringInquiry[]>;
+  /** 문의 한 건을 지운다 (행사 멘토 요청 정리: 재신청 안내 메일을 보낸 뒤에만 부른다) */
+  deleteMentoringInquiry(mentor: string, id: string): Promise<void>;
   listContacts(mentor: string): Promise<StoredContact[]>;
   /** 같은 멘토·이메일이면 준 값만 고친다 (logs를 빼면 기록은 그대로) */
   saveContact(input: Pick<StoredContact, "id" | "mentor" | "kind" | "email"> & Partial<Omit<StoredContact, "id" | "mentor" | "kind" | "email" | "created_at" | "updated_at">>): Promise<void>;

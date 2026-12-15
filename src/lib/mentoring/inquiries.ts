@@ -37,5 +37,9 @@ export const PROJECT_STAGES = ["아이디어 단계", "고객 검증 중", "MVP 
 export const PROJECT_TOPICS = ["PMF·고객 검증", "IR·투자 유치", "MVP·바이브 코딩", "사업계획서", "기타"] as const;
 
 export const INQUIRY_MESSAGE_LIMIT = 2000;
+/** 티켓이 다 나간 뒤 들어온 행사 요청에 붙는 메모 (앞 요청이 지워져 티켓을 받으면 지운다) */
+export const WAITLIST_NOTE = "티켓이 모두 나간 뒤 들어온 요청입니다 (대기).";
+/** 행사 요청을 지울 때 안내 메일에 덧붙이는 말 */
+export const CANCEL_NOTE_LIMIT = 500;
 export const INQUIRY_NOTE_LIMIT = 2000;
 export const INQUIRY_LINK_LIMIT = 300;

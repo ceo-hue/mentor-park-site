@@ -7,7 +7,7 @@ import { mailReport } from "./notice";
 import { buildCampaign } from "./campaign";
 import { emptyCampaign } from "../campaign";
 import { mailPmfRequest } from "./pmf";
-import { mailNewInquiry } from "./inquiry";
+import { mailEventRequestCancelled, mailNewInquiry } from "./inquiry";
 import { companyLinkMail } from "./company";
 
 /** 관리 화면 '메일 견본': 실제 메일 함수로 예시 메일을 그린다 (보내지 않는다). 이름·연락처는 모두 가상 값 */
@@ -97,6 +97,13 @@ export async function mailSamples(mentor: string, qrDataUrl: string): Promise<Ma
     { site: "https://onairplanet.com" }
   );
   html("request", "news", "자료 요청", request.subject, request.html);
+
+  await add("event-request-cancelled", "guide", "행사 멘토 요청 취소 · 재신청 안내", () =>
+    mailEventRequestCancelled(
+      { mentor, kind: "mentoring", name: "홍길동", organization: "예시 스타트업", email: "mentee@example.com", phone: "", message: "", details: { eventName: "비대면 멘토링 데이 · 12월" } },
+      { eventUrl: `${url}/events/sample`, note: "접수 확인 과정에서 중복 신청으로 확인되어 정리했습니다.", until: "2026-12-24" }
+    )
+  );
 
   // 네트워크형
   await add("pmf", "network", "PMF 인터뷰 요청", () =>

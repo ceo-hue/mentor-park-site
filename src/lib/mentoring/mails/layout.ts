@@ -238,7 +238,7 @@ const SECTION_EN: Record<string, string> = {
   "제안한 시간": "PROPOSED TIMES", "참석할 그룹": "YOUR GROUP", "신청한 그룹": "YOUR GROUP", "배정된 그룹": "YOUR GROUP",
   "이번 호": "THIS ISSUE", "전문 분야": "EXPERTISE", "주요 경력": "CAREER", "한눈에 보기": "OVERVIEW", "진행 방식": "PLANS",
   "문서에 담긴 내용": "INSIDE", "참가자별 현황": "TEAMS", "멘토링 요청 내용": "INQUIRY", "프로젝트 문의 내용": "INQUIRY",
-  "멘토 가능일": "AVAILABLE DAYS", "요청 자료": "CHECKLIST", "보내는 방법": "HOW TO SEND", "보내는 서류": "DOWNLOAD", "멘토 프로필": "PROFILE",
+  "취소된 요청": "CANCELLED", "멘토 가능일": "AVAILABLE DAYS", "요청 자료": "CHECKLIST", "보내는 방법": "HOW TO SEND", "보내는 서류": "DOWNLOAD", "멘토 프로필": "PROFILE",
 };
 /** 섹션 제목 한 줄: 영문(머리 띠 글꼴, 파랑)이 제목, 옆의 한글은 작은 안내 글. 두 글은 같은 기준선에 선다 */
 /**
@@ -258,7 +258,7 @@ export const sectionLabel = (s: string, en: string | undefined = SECTION_EN[s]) 
 /** 꼬리표 영문: 메모·메시지 상자 */
 const NOTE_EN: Record<string, string> = {
   "멘토 메모": "MEMO", "신청 내용": "MESSAGE", "제안 내용": "MESSAGE", "문의 내용": "MESSAGE", "요청 메시지": "MESSAGE",
-  "회신 요청": "REPLY", "남긴 말": "REPLY",
+  "회신 요청": "REPLY", "남긴 말": "REPLY", "운영 안내": "NOTICE",
 };
 /** 멘토 메모·신청 내용 같은 사람이 쓴 글: NOTE 상자와 같은 모양, 글은 본문 크기 */
 export const noteBox = (s: string, label = "멘토 메모") =>

@@ -8,7 +8,7 @@ export { mailParticipant, mailReport } from "./mails/notice";
 export { mailNewRequest, mailReceived, mailDecision, mailExtra, mailReminder, mailGroupReminder, buildReminder, buildGroupReminder, mailGroupJoined, mailGroupChanged, mailNewProposal, mailProposalReceived, mailProposalDeclined } from "./mails/booking";
 export { buildInvite, mailInvite, previewMail, buildFilesMail, mailFiles, filesMailDefaults } from "./mails/invite";
 export type { InviteArgs } from "./mails/invite";
-export { mailNewInquiry, mailInquiryReceived } from "./mails/inquiry";
+export { mailNewInquiry, mailInquiryReceived, mailEventRequestCancelled } from "./mails/inquiry";
 export { buildCampaign } from "./mails/campaign";
 export type { CampaignOffer } from "./mails/campaign";
 export { mailPmfLink, mailPmfRequest, mailPmfAccepted, mailPmfDeclined } from "./mails/pmf";

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
-import { INQUIRY_STATUS_LABEL } from "@/lib/mentoring/inquiries";
+import { useId, useMemo, useState, useTransition } from "react";
+import { CANCEL_NOTE_LIMIT, INQUIRY_STATUS_LABEL } from "@/lib/mentoring/inquiries";
+import { removeEventRequest, type SiteActionResult } from "./actions";
 import { T, Tag } from "@/app/mentoring/ui";
-import type { EventRow } from "./types";
+import type { EventRequestRow, EventRow } from "./types";
 
 type Requests = NonNullable<EventRow["requests"]>;
 
@@ -14,11 +15,13 @@ const when = (iso: string) =>
 /**
  * 사이트 관리 → 행사: 멘토 요청 모아 보기. 들어온 차례(티켓 번호)대로, 멘토별로 걸러 볼 수 있다.
  * 요청 하나하나는 고른 멘토의 문의함에 있고, 상태(새 문의 · 확인함 · 완료)도 거기서 바꾼다.
+ * 요청을 지울 때는 재신청 안내 메일을 먼저 보내고 지운다 (RemoveRequest).
  */
 export function EventRequests({ slug, name, requests }: { slug: string; name: string; requests: Requests }) {
   const headingId = useId();
   const [mentor, setMentor] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  const [result, setResult] = useState<SiteActionResult | null>(null);
   const list = requests.list;
   const used = list ? Math.min(list.length, requests.total) : 0;
   const waiting = list ? list.filter((r) => r.waitlist).length : 0;
@@ -62,6 +65,12 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
         )}
       </div>
 
+      {result && (
+        <p role="status" className={`mt-3 rounded-xl px-3 py-2 text-sm font-semibold ${result.error ? "bg-[#fdecec] text-[#a32d2d]" : "bg-[#e3f5ea] text-[#1d6a45]"}`}>
+          {result.error ?? result.message}
+        </p>
+      )}
+
       {!list ? (
         <p className={`mt-3 ${T.small} text-mute`}>요청을 읽지 못했습니다. 잠시 뒤 새로고침해 주세요.</p>
       ) : list.length === 0 ? (
@@ -104,6 +113,16 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
                       <Link href={`/mentoring/admin?tab=inquiries&mentor=${encodeURIComponent(r.mentor)}`} className="justify-self-start text-xs font-bold text-planet-ink hover:underline">
                         {r.mentorName} 멘토 문의함에서 상태 바꾸기 · 메모 →
                       </Link>
+                      <RemoveRequest
+                        slug={slug}
+                        row={r}
+                        after={list.filter((q) => q.ticket > r.ticket).length}
+                        promotes={!r.waitlist && list.some((q) => q.waitlist)}
+                        onDone={(res) => {
+                          setResult(res);
+                          if (res.ok) setOpen(null);
+                        }}
+                      />
                     </div>
                   )}
                 </li>
@@ -113,5 +132,70 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * 요청 삭제: 먼저 확인 상자를 열고, 지우면 생기는 일(티켓 번호 당김 · 대기자 승격)과 받는 주소를 보여 준다.
+ * 기본은 재신청 안내 메일을 보낸 뒤 지운다. 내부 테스트 요청이면 메일을 끄고 지울 수 있다.
+ */
+function RemoveRequest({ slug, row, after, promotes, onDone }: { slug: string; row: EventRequestRow; after: number; promotes: boolean; onDone: (r: SiteActionResult) => void }) {
+  const [asking, setAsking] = useState(false);
+  const [notify, setNotify] = useState(true);
+  const [note, setNote] = useState("");
+  const [pending, start] = useTransition();
+  const noteId = useId();
+  const label = row.waitlist ? "대기" : `#${row.ticket}`;
+
+  if (!asking) {
+    return (
+      <button type="button" onClick={() => setAsking(true)} className="justify-self-start rounded-xl border border-[#e3b3b3] bg-white px-3 py-1.5 text-xs font-bold text-[#a32d2d] hover:border-[#a32d2d]">
+        요청 삭제…
+      </button>
+    );
+  }
+  return (
+    <div role="group" aria-label={`${row.name} 요청 삭제`} className="grid gap-2.5 rounded-2xl border border-[#e3b3b3] bg-white p-3.5">
+      <p className="text-sm font-bold text-[#a32d2d]">
+        {label} {row.name} 님의 요청을 지웁니다. 지우면 되돌릴 수 없어요.
+      </p>
+      <ul className="list-disc space-y-0.5 pl-5 text-xs leading-relaxed text-ink/75">
+        <li>{row.mentorName} 멘토 문의함에서도 함께 사라집니다.</li>
+        {after > 0 && <li>뒤에 들어온 요청 {after}건의 티켓 번호가 하나씩 당겨집니다.</li>}
+        {promotes && <li>대기 중인 첫 번째 분이 티켓을 받게 됩니다. 그분께는 따로 메일이 가지 않아요.</li>}
+      </ul>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="mt-1" />
+        <span>
+          <b>재신청 안내 메일 보내기</b>
+          <span className="block text-xs text-mute">받는 곳 {row.email} · 요청이 취소되었다는 안내와 행사 페이지에서 다시 요청하는 버튼이 갑니다. 내부 테스트 요청이면 끄고 지워도 됩니다.</span>
+        </span>
+      </label>
+      {notify && (
+        <div className="grid gap-1">
+          <label htmlFor={noteId} className="text-xs font-bold text-ink/75">메일에 덧붙일 말 (선택)</label>
+          <textarea id={noteId} value={note} maxLength={CANCEL_NOTE_LIMIT} rows={2} onChange={(e) => setNote(e.target.value)} placeholder="예) 접수 확인 과정에서 중복 신청으로 확인되어 정리했습니다." className="rounded-xl border border-ink/15 px-3 py-2 text-sm" />
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              const res = await removeEventRequest(slug, row.id, { notify, note });
+              onDone(res);
+              if (res.ok) setAsking(false);
+            })
+          }
+          className="inline-flex min-h-10 items-center rounded-xl bg-[#a32d2d] px-4 text-sm font-bold text-white disabled:opacity-60"
+        >
+          {pending ? "처리하는 중…" : notify ? "안내 메일 보내고 삭제" : "메일 없이 삭제"}
+        </button>
+        <button type="button" disabled={pending} onClick={() => setAsking(false)} className="inline-flex min-h-10 items-center rounded-xl border border-ink/15 bg-white px-4 text-sm font-bold text-ink/75">
+          취소
+        </button>
+      </div>
+    </div>
   );
 }
