@@ -26,7 +26,11 @@ function Symbol({ id }: { id: World }) {
   </svg>;
 }
 
-export default function ServiceMenu({ dark = false }: { dark?: boolean }) {
+export default function ServiceMenu({ dark = false, sections }: {
+  dark?: boolean;
+  /** in-page chapters of the home, listed under the services on phones */
+  sections?: { id: string; label: string }[];
+}) {
   const path = usePathname();
   const inSpace = ids.find(id => path === spaceOf(id));
   const onPage = ids.find(id => id !== "support" && (path === worlds[id].href || (id === "mentor" && path.startsWith(worlds[id].href + "/"))));
@@ -78,6 +82,10 @@ export default function ServiceMenu({ dark = false }: { dark?: boolean }) {
             </div>;
           })}
         </nav>
+        {sections && <div className="mt-3 flex items-center justify-around border-t border-white/15 pt-2 min-[851px]:hidden">
+          {sections.map(section => <a key={section.id} href={"#" + section.id} onClick={close}
+            className="px-1 py-3 text-sm font-semibold text-[#c7daef]">{section.label}</a>)}
+        </div>}
         {unfinished.filter(url => path !== url).map(url => <Link key={url} className={styles.continue} onClick={close} href={url}>
           {url === worlds.project.href ? "프로젝트 문의" : "멘토링 요청"} 이어 쓰기 →
         </Link>)}

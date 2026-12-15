@@ -1,0 +1,90 @@
+/* Continue the star field while keeping the original diagrams and guide content. */
+.practice:global(.practice-night),.library {
+  color:#edf4ff;
+  background:#040917;
+  --pmf:#81f7e1;
+  --ir:#d3b2ff;
+  --mvp:#86cbff;
+}
+.practice::before,.library::before {
+  position:absolute; content:""; inset:0; z-index:-1; pointer-events:none;
+  background:
+    linear-gradient(#040917 0%,transparent 21%,transparent 71%,#040917),
+    linear-gradient(100deg,#040917c9,#0409178c),url("/orbit/sky.webp") center center/cover;
+}
+.practice [data-panel], .library [data-guides] > article { --glow:var(--pmf); --hue:-56deg; }
+.practice [data-panel="ir"], .library [data-guides] > article:nth-child(2) { --glow:var(--ir); --hue:54deg; }
+.practice [data-panel="vibe-coding"], .library [data-guides] > article:nth-child(3) { --glow:var(--mvp); --hue:0deg; }
+.practice [data-panel] { position:relative; isolation:isolate; }
+.practice [data-panel]::before {
+  content:""; position:absolute; z-index:-1; inset:0;
+  background:radial-gradient(ellipse at 73% 53%,color-mix(in srgb,var(--glow) 15%, transparent),transparent 60%);
+}
+.practice [data-p-head] :global(.title-gradient), .library [data-head] :global(.title-gradient) {
+  background-image:linear-gradient(112deg,#c1dbff 4%,#eedbff 37%,var(--glow,#96f9ef) 91%);
+  background-size:100% 100%;
+}
+.practice [data-panel] [data-p-head] :global(.text-planet-ink) { color:var(--glow); }
+.practice [data-panel] [data-p-row]:global(.motion-surface) {
+  background:#101f3a9e; border:1px solid color-mix(in srgb,var(--glow) 32%,transparent);
+  border-radius:22px; color:#e9f4ff;
+}
+.practice [data-panel] [data-p-row] :global(.motion-kicker) { color:var(--glow); }
+.practice [data-panel] :global(.motion-surface):last-child:not([data-p-row]) {
+  border:1px solid #d3e5ff52; background:linear-gradient(140deg,#f9fbfffa,#dbe8ffed);
+  box-shadow:0 0 68px color-mix(in srgb,var(--glow) 11%,transparent);
+}
+.library { isolation:isolate; }
+.library::before { opacity:.65; transform:scaleX(-1); }
+.library :global(.text-mute) { color:#bccde6; }
+.library [data-card] {
+  border:1px solid #bddeff38;
+  background:linear-gradient(132deg,#132342dd,#090f24e8 85%);
+  box-shadow:0 18px 56px -27px #010415b3;
+}
+.library [data-guides] article { border-radius:26px; }
+.library [data-guides] :global(.motion-kicker) { color:var(--glow); }
+.library [data-band] {
+  animation:none;
+  isolation:isolate;
+  background:
+    linear-gradient(100deg,#10214185,transparent),linear-gradient(135deg,#081432,transparent 95%),
+    url("/orbit/sky.webp") 65% 44% / cover;
+  border-bottom:1px solid #a2d8ff2b;
+}
+.library [data-band]::before, .library [data-band]::after {
+  position:absolute; content:""; right:17%; top:50%; width:86px; aspect-ratio:1; border-radius:50%;
+  transform:translate(50%,-50%);
+}
+.library [data-band]::before {
+  background:url("/orbit/planet.webp") center / contain no-repeat;
+  box-shadow:0 0 23px #76cfffaa,0 0 62px #76cfff88; filter:hue-rotate(var(--hue));
+}
+.library [data-band]::after {
+  width:148px; height:38px; transform:translate(50%,-50%) rotate(-24deg);
+  border:1px solid var(--glow); border-top-color:transparent;
+  box-shadow:0 2px 4px -2px var(--glow);
+}
+.library [data-band] :global(.dots) { display:none; }
+.library [data-band] [data-parallax] { font-size:4.5rem; color:#e0eeff; }
+.library [data-guides] button {
+  border-color:color-mix(in srgb,var(--glow) 46%,transparent);
+  background:color-mix(in srgb,var(--glow) 9%,transparent);
+  color:var(--glow); padding:11px 19px;
+}
+.library [data-guides] button:is(:hover,[aria-expanded=true]) { color:#061121; background:var(--glow); }
+.library [data-guides] article a, .library [data-plan] a { color:#aed9ff; }
+.library [data-videos] [data-card]:hover { border-color:#95dfff; }
+.library [data-videos] [data-card] > :is(a,button) { width:100%; }
+.library [data-plan] {
+  background:linear-gradient(122deg,#15274ebd,#10173b9e 63%,#0a293966);
+}
+.library [data-plan] li { background:#08122799; }
+.library :is(a,button):focus-visible { outline:2px solid #8efff2; outline-offset:4px; }
+@media(max-width:1023px) {
+  .practice::before,.library::before {
+    background:linear-gradient(#040917,transparent 18%,transparent 85%,#040917),
+      linear-gradient(#040917ae,#040917cf),url("/orbit/sky-mobile.webp") top/100% auto repeat-y;
+  }
+  .practice [data-panel]::before { background:radial-gradient(ellipse at 50% 61%,color-mix(in srgb,var(--glow) 12%,transparent),transparent 68%); }
+}

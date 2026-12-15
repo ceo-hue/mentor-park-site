@@ -8,7 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 type Video = (typeof resources.videos)[number];
 
 /** 실무 가이드 · 강의 영상 · PSST — 기존 사이트의 자료를 모션 카드로 */
-export function GuidesScene() {
+export function GuidesScene({ className = "" }: { className?: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const [playing, setPlaying] = useState<Video | null>(null);
 
@@ -34,19 +34,19 @@ export function GuidesScene() {
   });
 
   return (
-    <section id="m-guides" ref={ref} className="relative px-6 pt-24 pb-14 md:px-14 md:pb-16 lg:px-20">
+    <section id="m-guides" ref={ref} className={`relative px-6 pt-24 pb-14 md:px-14 md:pb-16 lg:px-20 ${className}`}>
       <div data-head className="max-w-3xl">
         <h2 className="motion-heading"><span className="title-gradient">{resources.title}</span></h2>
         <p className="mt-3 text-base leading-relaxed text-mute">{resources.intro}</p>
       </div>
 
       {/* 분야별 가이드 */}
-      <div className="mt-10 grid items-start gap-5 lg:grid-cols-3">
+      <div data-guides className="mt-10 grid items-start gap-5 lg:grid-cols-3">
         {guides.map((g, i) => {
           const isOpen = open === g.id;
           return (
             <article key={g.id} data-card className="motion-surface overflow-hidden">
-              <div className="holo relative flex h-28 items-end overflow-hidden px-5 pb-3 md:px-6" aria-hidden="true">
+              <div data-band className="holo relative flex h-28 items-end overflow-hidden px-5 pb-3 md:px-6" aria-hidden="true">
                 <span data-parallax className="font-display text-[5.5rem] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">
                   0{i + 1}
                 </span>
@@ -96,7 +96,7 @@ export function GuidesScene() {
 
       {/* 강의 영상 */}
       <h3 className="mt-16 text-2xl font-black md:text-3xl">{resources.videosTitle}</h3>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div data-videos className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {resources.videos.map((v) => {
           const thumb = v.thumbnail ?? (v.type === "youtube" ? `https://img.youtube.com/vi/${v.id}/hqdefault.jpg` : null);
           const body = (
@@ -135,7 +135,7 @@ export function GuidesScene() {
       </div>
 
       {/* PSST */}
-      <div data-card className="mt-8 rounded-[1.75rem] bg-ink p-6 text-white md:p-8">
+      <div data-card data-plan className="mt-8 rounded-[1.75rem] bg-ink p-6 text-white md:p-8">
         <p className="font-mono text-[11px] tracking-[0.25em] text-planet-soft">BUSINESS PLAN · PSST</p>
         <h3 className="mt-2 text-2xl font-black">{resources.businessPlan.title}</h3>
         <p className="mt-2 text-white/75">{resources.businessPlan.summary}</p>

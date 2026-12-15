@@ -1,8 +1,9 @@
 "use client";
 
 import { irDeck, mvpBuild, practices } from "../content";
-import { gsap, useScene } from "../engine";
+import { gsap, ScrollTrigger, useScene } from "../engine";
 import { HyperBackdrop } from "../HyperBackdrop";
+import closing from "../orbit/finale/closing.module.css";
 
 /* ------------------------------------------------------------------ */
 /* 패널별 모션그래픽                                                   */
@@ -159,7 +160,19 @@ function addPanelMotion(tl: gsap.core.Timeline, panel: HTMLElement, id: string, 
 /* 장면                                                                */
 /* ------------------------------------------------------------------ */
 
-export function PracticeScene() {
+export function goToPractice(id: string) {
+  const sequence = ScrollTrigger.getById("practice-panels");
+  if (sequence) {
+    window.scrollTo({top: sequence.labelToScroll(id), behavior:"smooth"});
+  } else {
+    document.querySelector(`#m-practice [data-panel="${id}"]`)?.scrollIntoView({
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      block: "start",
+    });
+  }
+}
+
+export function PracticeScene({ orbit = false }: { orbit?: boolean }) {
   const ref = useScene((root, { isDesktop }) => {
     const q = gsap.utils.selector(root);
     const panels = q<HTMLElement>("[data-panel]");
@@ -168,11 +181,12 @@ export function PracticeScene() {
     if (isDesktop) {
       // 패널마다: 모션 재생(1) → 다음 패널로 이동(0.5)
       const tl = gsap.timeline({
-        scrollTrigger: { trigger: root, start: "top top", end: `+=${panels.length * 130}%`, pin: true, scrub: 0.8 },
+        scrollTrigger: { id:"practice-panels", trigger: root, start: "top top", end: `+=${panels.length * 130}%`, pin: true, scrub: 0.8 },
         defaults: { ease: "none" },
       });
       panels.forEach((panel, i) => {
         const at = i * 1.5;
+        tl.addLabel(panel.dataset.panel!,at+.94);
         addPanelMotion(tl, panel, panel.dataset.panel!, at);
         if (i < panels.length - 1) {
           tl.to(track, { xPercent: -(100 / panels.length) * (i + 1), duration: 0.5, ease: "power2.inOut" }, at + 1);
@@ -190,15 +204,14 @@ export function PracticeScene() {
   });
 
   return (
-    <section id="m-practice" ref={ref} className="practice-night relative isolate overflow-clip lg:h-svh">
-      {/* 첫 화면과 같은 톤: 거의 검정 바탕 + 선명한 하이퍼스페이스 빛줄기 (행성 없이). 그래픽 카드 뒤에서 뻗어 나온다 */}
-      <HyperBackdrop className="-z-10" dark={1} opacity={1} />
+    <section id="m-practice" ref={ref} className={`practice-night relative isolate overflow-clip motion-safe:lg:h-svh ${orbit ? closing.practice : ""}`}>
+      {!orbit && <HyperBackdrop className="-z-10" dark={1} opacity={1} />}
       <div className="relative px-6 pt-20 md:px-14 lg:absolute lg:inset-x-0 lg:top-0 lg:z-10 lg:px-20 lg:pt-24">
         <p className="motion-kicker">지원 분야</p>
       </div>
-      <div data-track className="relative flex flex-col lg:h-full lg:w-[300%] lg:flex-row">
+      <div data-track className="relative flex flex-col motion-safe:lg:h-full motion-safe:lg:w-[300%] motion-safe:lg:flex-row">
         {practices.map((p, i) => (
-          <article key={p.id} data-panel={p.id} className="flex min-h-svh items-center px-6 py-16 md:px-14 lg:h-full lg:min-h-0 lg:w-1/3 lg:px-20 lg:py-0">
+          <article key={p.id} data-panel={p.id} className="flex min-h-svh items-center px-6 py-16 md:px-14 motion-safe:lg:h-full motion-safe:lg:min-h-0 motion-safe:lg:w-1/3 lg:px-20 lg:py-0">
             <div className="grid w-full items-center gap-8 lg:grid-cols-[1fr_1.05fr] lg:gap-14">
               <div>
                 <div data-p-head>
