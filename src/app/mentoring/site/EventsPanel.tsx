@@ -22,7 +22,7 @@ export function EventsPanel({ data }: { data: EventsData }) {
   const upcoming = rows.filter((r) => r.status.kind !== "done").length;
   const hidden = rows.filter((r) => r.hidden).length;
   // 행사 만들기 · 고치기 창 (null이면 닫힘) · 저장하거나 지운 뒤 알림
-  const [editing, setEditing] = useState<{ draft: EventDraft; isNew: boolean; poster?: string } | null>(null);
+  const [editing, setEditing] = useState<{ draft: EventDraft; isNew: boolean; poster?: string; requests?: Record<string, number> } | null>(null);
   const [notice, setNotice] = useState<SiteActionResult | null>(null);
   const done = (r: SiteActionResult) => {
     setEditing(null);
@@ -56,7 +56,7 @@ export function EventsPanel({ data }: { data: EventsData }) {
         </button>
         {notice && <p role={notice.error ? "alert" : "status"} className={`${T.small} font-semibold ${notice.error ? "text-[#9a3030]" : "text-[#1d6a45]"}`}>{notice.error ?? notice.message}</p>}
       </div>
-      {editing && <EventEditor initial={editing.draft} isNew={editing.isNew} poster={editing.poster} mentors={data.mentorOptions} onClose={() => setEditing(null)} onSaved={done} />}
+      {editing && <EventEditor initial={editing.draft} isNew={editing.isNew} poster={editing.poster} mentors={data.mentorOptions} requests={editing.requests} onClose={() => setEditing(null)} onSaved={done} />}
 
       {(!settingsReady || !trafficReady) && (
         <div className="mt-4 rounded-2xl border border-[#f1d9a8] bg-[#fff8ea] px-4 py-3 text-[#865510]">
@@ -74,7 +74,7 @@ export function EventsPanel({ data }: { data: EventsData }) {
         <ul className="mt-4 grid gap-4">
           {rows.map((row) => (
             <li key={row.slug} className="min-w-0">
-              <EventCard row={row} settingsReady={settingsReady} trafficReady={trafficReady} onEdit={(draft) => { setNotice(null); setEditing({ draft, isNew: false, poster: row.poster }); }} onDeleted={done} />
+              <EventCard row={row} settingsReady={settingsReady} trafficReady={trafficReady} onEdit={(draft) => { setNotice(null); setEditing({ draft, isNew: false, poster: row.poster, requests: requestCounts(row) }); }} onDeleted={done} />
             </li>
           ))}
         </ul>
@@ -347,4 +347,11 @@ function EventSettings({ row, settingsReady }: { row: EventRow; settingsReady: b
       </div>
     </form>
   );
+}
+
+/** 멘토별로 들어온 행사 요청 수 (멘토단에서 빼려는 멘토에게 요청이 남아 있는지 알리는 데 쓴다) */
+function requestCounts(row: EventRow): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const q of row.requests?.list ?? []) out[q.mentor] = (out[q.mentor] ?? 0) + 1;
+  return out;
 }

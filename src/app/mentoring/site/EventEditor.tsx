@@ -19,7 +19,7 @@ const outline = "inline-flex min-h-10 items-center justify-center rounded-xl bor
 const primary = "inline-flex min-h-10 items-center justify-center rounded-xl bg-planet-ink px-5 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60";
 const box = "rounded-2xl border border-ink/10 bg-white p-4";
 
-export function EventEditor({ initial, isNew, poster = "", mentors, onClose, onSaved }: { initial: EventDraft; isNew: boolean; poster?: string; mentors: MentorOption[]; onClose: () => void; onSaved: (r: SiteActionResult) => void }) {
+export function EventEditor({ initial, isNew, poster = "", mentors, requests = {}, onClose, onSaved }: { initial: EventDraft; isNew: boolean; poster?: string; mentors: MentorOption[]; /** 멘토별 행사 요청 수 */ requests?: Record<string, number>; onClose: () => void; onSaved: (r: SiteActionResult) => void }) {
   const [d, setD] = useState<EventDraft>(initial);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -139,6 +139,19 @@ export function EventEditor({ initial, isNew, poster = "", mentors, onClose, onS
         <Section title="연사 · 멘토" hint="고른 멘토의 카드가 행사 페이지에 보입니다.">
           <PeoplePicker label="연사" mentors={mentors} picked={d.speakers} onToggle={(s) => togglePerson("speakers", s)} />
           <PeoplePicker label="멘토단" mentors={mentors} picked={d.mentors} onToggle={(s) => togglePerson("mentors", s)} />
+          {(() => {
+            // 멘토단에서 빼는 멘토에게 이미 들어온 요청: 저장해도 남으니, 요청한 분들께 안내하고 정리하도록 알린다
+            const leaving = initial.mentors.filter((s) => !d.mentors.includes(s) && (requests[s] ?? 0) > 0);
+            if (!leaving.length) return null;
+            const nameOf = (s: string) => mentors.find((m) => m.slug === s)?.name ?? s;
+            return (
+              <p role="status" className="mt-2 rounded-xl border border-[#f0d49a] bg-[#fff8e6] px-3 py-2 text-xs leading-relaxed text-[#6b4a10]">
+                <b>멘토단에서 빠지는 멘토에게 들어온 요청이 있어요:</b> {leaving.map((s) => `${nameOf(s)} ${requests[s]}건`).join(" · ")}.
+                <br />
+                저장하면 이 멘토에게는 새 요청이 더 들어오지 않지만, 이미 받은 요청과 티켓은 그대로 남습니다. 저장한 뒤 행사 카드의 &lsquo;멘토 요청&rsquo;에서 요청을 열어 삭제 사유를 적어 안내하고 정리해 주세요.
+              </p>
+            );
+          })()}
           <label className={`mt-3 ${label}`}>멘토단 한 줄 <Opt />
             <input value={d.mentorsNote} onChange={(e) => set("mentorsNote", e.target.value)} maxLength={EVENT_LIMITS.mentorsNote} placeholder="예: 행사 뒤 1:1 멘토링을 이어 갑니다" className={field} />
           </label>

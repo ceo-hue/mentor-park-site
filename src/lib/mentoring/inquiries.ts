@@ -39,7 +39,14 @@ export const PROJECT_TOPICS = ["PMF·고객 검증", "IR·투자 유치", "MVP·
 export const INQUIRY_MESSAGE_LIMIT = 2000;
 /** 티켓이 다 나간 뒤 들어온 행사 요청에 붙는 메모 (앞 요청이 지워져 티켓을 받으면 지운다) */
 export const WAITLIST_NOTE = "티켓이 모두 나간 뒤 들어온 요청입니다 (대기).";
-/** 행사 요청을 지울 때 안내 메일에 덧붙이는 말 */
-export const CANCEL_NOTE_LIMIT = 500;
+/** 행사 요청을 지울 때 안내 메일에 적는 삭제 사유 */
+export const CANCEL_REASON_LIMIT = 500;
+/** 삭제 사유를 빠르게 고르는 예시 (누르면 글 칸에 들어가고, 고쳐 쓸 수 있다) */
+export const CANCEL_REASONS = [
+  "멘토단이 바뀌어 요청하신 멘토와의 멘토링이 어려워졌습니다.",
+  "같은 분의 요청이 두 번 들어와 하나를 정리했습니다.",
+  "멘토 일정이 바뀌어 이번 행사에서는 멘토링이 어렵습니다.",
+  "신청 정보(연락처 · 소속)를 확인할 수 없어 정리했습니다.",
+] as const;
 export const INQUIRY_NOTE_LIMIT = 2000;
 export const INQUIRY_LINK_LIMIT = 300;

@@ -287,6 +287,8 @@ export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []
                     message: q.message,
                     mentor: q.mentor,
                     mentorName: findMentor(q.mentor)?.name ?? q.mentor,
+                    outOfCrew: !e.mentors.includes(q.mentor),
+                    eventName: q.details?.eventName ?? `${eventName(e)} ${e.subtitle}`.trim(),
                     status: q.status,
                     created_at: q.created_at,
                   })) ?? null,

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useMemo, useState, useTransition } from "react";
-import { CANCEL_NOTE_LIMIT, INQUIRY_STATUS_LABEL } from "@/lib/mentoring/inquiries";
+import { CANCEL_REASON_LIMIT, CANCEL_REASONS, INQUIRY_STATUS_LABEL } from "@/lib/mentoring/inquiries";
 import { removeEventRequest, type SiteActionResult } from "./actions";
 import { T, Tag } from "@/app/mentoring/ui";
 import type { EventRequestRow, EventRow } from "./types";
@@ -31,6 +31,7 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
     return [...m.entries()].sort((a, b) => b[1].count - a[1].count);
   }, [list]);
   const shown = (list ?? []).filter((r) => !mentor || r.mentor === mentor);
+  const orphans = (list ?? []).filter((r) => r.outOfCrew);
 
   function exportCsv() {
     // 엑셀에서 수식으로 읽히지 않게 = + - @ 로 시작하는 칸은 앞에 '를 붙인다
@@ -71,6 +72,12 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
         </p>
       )}
 
+      {orphans.length > 0 && (
+        <p className="mt-3 rounded-xl border border-[#f0d49a] bg-[#fff8e6] px-3 py-2 text-sm leading-relaxed text-[#6b4a10]">
+          <b>멘토단에서 빠진 멘토에게 들어온 요청 {orphans.length}건</b>이 남아 있어요 ({[...new Set(orphans.map((r) => r.mentorName))].join(" · ")}). 요청을 열어 &lsquo;요청 삭제&rsquo;로 사유를 적어 안내하고 정리해 주세요.
+        </p>
+      )}
+
       {!list ? (
         <p className={`mt-3 ${T.small} text-mute`}>요청을 읽지 못했습니다. 잠시 뒤 새로고침해 주세요.</p>
       ) : list.length === 0 ? (
@@ -97,7 +104,10 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
                   <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : r.id)} className="grid w-full grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2.5 text-left hover:bg-sky-0 sm:grid-cols-[3rem_6rem_minmax(0,1fr)_7rem_5rem_auto]">
                     <span className={`row-span-2 text-center text-sm font-black sm:row-span-1 ${r.waitlist ? "text-[#865510]" : "text-planet-ink"}`}>{r.waitlist ? "대기" : `#${r.ticket}`}</span>
                     <span className="truncate text-sm font-bold sm:order-none">{r.name}</span>
-                    <span className="truncate text-xs text-mute max-sm:col-start-2 max-sm:row-start-2">{[r.organization, `${r.mentorName} 멘토`].filter(Boolean).join(" · ")}</span>
+                    <span className="truncate text-xs text-mute max-sm:col-start-2 max-sm:row-start-2">
+                      {r.outOfCrew && <span className="mr-1 rounded-full bg-[#fff4dc] px-1.5 py-0.5 text-[10px] font-bold text-[#865510]">멘토단에서 빠짐</span>}
+                      {[r.organization, `${r.mentorName} 멘토`].filter(Boolean).join(" · ")}
+                    </span>
                     <span className="hidden truncate text-xs text-mute sm:block">{when(r.created_at)}</span>
                     <span className={`hidden rounded-full px-2 py-0.5 text-center text-[11px] font-bold sm:block ${r.status === "requested" ? "bg-[#fff4dc] text-[#865510]" : r.status === "done" ? "bg-[#e3f5ea] text-[#1d6a45]" : "bg-sky-1 text-planet-ink"}`}>{INQUIRY_STATUS_LABEL[r.status]}</span>
                     <span aria-hidden="true" className="row-span-2 text-mute sm:row-span-1">{expanded ? "▴" : "▾"}</span>
@@ -142,9 +152,11 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
 function RemoveRequest({ slug, row, after, promotes, onDone }: { slug: string; row: EventRequestRow; after: number; promotes: boolean; onDone: (r: SiteActionResult) => void }) {
   const [asking, setAsking] = useState(false);
   const [notify, setNotify] = useState(true);
-  const [note, setNote] = useState("");
+  // 멘토단에서 빠진 멘토에게 온 요청이면 그 사유를 먼저 넣어 둔다 (고쳐 쓸 수 있다)
+  const [reason, setReason] = useState<string>(row.outOfCrew ? CANCEL_REASONS[0] : "");
   const [pending, start] = useTransition();
-  const noteId = useId();
+  const reasonId = useId();
+  const missing = notify && reason.trim().length < 2;
   const label = row.waitlist ? "대기" : `#${row.ticket}`;
 
   if (!asking) {
@@ -168,22 +180,39 @@ function RemoveRequest({ slug, row, after, promotes, onDone }: { slug: string; r
         <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="mt-1" />
         <span>
           <b>재신청 안내 메일 보내기</b>
-          <span className="block text-xs text-mute">받는 곳 {row.email} · 요청이 취소되었다는 안내와 행사 페이지에서 다시 요청하는 버튼이 갑니다. 내부 테스트 요청이면 끄고 지워도 됩니다.</span>
+          <span className="block text-xs text-mute">받는 곳 {row.email} · 적어 주신 삭제 사유와 행사 페이지에서 다시 요청하는 버튼이 갑니다. 내부 테스트 요청이면 끄고 지워도 됩니다.</span>
         </span>
       </label>
       {notify && (
-        <div className="grid gap-1">
-          <label htmlFor={noteId} className="text-xs font-bold text-ink/75">메일에 덧붙일 말 (선택)</label>
-          <textarea id={noteId} value={note} maxLength={CANCEL_NOTE_LIMIT} rows={2} onChange={(e) => setNote(e.target.value)} placeholder="예) 접수 확인 과정에서 중복 신청으로 확인되어 정리했습니다." className="rounded-xl border border-ink/15 px-3 py-2 text-sm" />
+        <div className="grid gap-1.5">
+          <label htmlFor={reasonId} className="text-xs font-bold text-ink/75">
+            삭제 사유 <span className="font-normal text-mute">메일의 &lsquo;취소 사유&rsquo; 칸에 그대로 들어가요</span>
+          </label>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="사유 예시 넣기">
+            {CANCEL_REASONS.map((text) => (
+              <button key={text} type="button" onClick={() => setReason(text)} className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${reason === text ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/15 bg-white text-ink/70 hover:border-planet-ink"}`}>
+                {text.split(/[,.]/)[0]}
+              </button>
+            ))}
+          </div>
+          <textarea id={reasonId} value={reason} required maxLength={CANCEL_REASON_LIMIT} rows={3} onChange={(e) => setReason(e.target.value)} placeholder="요청한 분이 읽을 사유를 적어 주세요." aria-invalid={missing} className="rounded-xl border border-ink/15 px-3 py-2 text-sm" />
+          <p className="text-right text-[11px] text-mute">{reason.length} / {CANCEL_REASON_LIMIT}</p>
+          <div className="rounded-xl bg-sky-0 px-3 py-2.5 text-xs leading-relaxed text-ink/80">
+            <p className="font-bold text-ink">받는 분이 보게 될 메일</p>
+            <p className="mt-1">제목: {row.eventName} 멘토 요청이 취소되었습니다 · 다시 신청해 주세요</p>
+            <p className="mt-1">{row.name} 대표님, 안녕하세요. {row.eventName}에 보내 주신 멘토 요청이 아래 사유로 취소되어 신청 목록에서 정리되었습니다.</p>
+            <p className="mt-1 whitespace-pre-wrap border-l-2 border-planet-ink pl-2">취소 사유: {reason.trim() || "(아직 적지 않음)"}</p>
+            <p className="mt-1">+ 요청 정보 카드 · &lsquo;멘토 다시 요청하기&rsquo; 버튼</p>
+          </div>
         </div>
       )}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          disabled={pending}
+          disabled={pending || missing}
           onClick={() =>
             start(async () => {
-              const res = await removeEventRequest(slug, row.id, { notify, note });
+              const res = await removeEventRequest(slug, row.id, { notify, reason });
               onDone(res);
               if (res.ok) setAsking(false);
             })

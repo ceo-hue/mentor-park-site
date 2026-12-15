@@ -7,7 +7,7 @@ import { findMentor } from "@/content/mentors";
 import { siteAdminAccess } from "@/lib/mentoring/auth";
 import { COMPANY_LIMITS, type CompanyProfile } from "@/lib/mentoring/company";
 import { teamKey } from "@/lib/mentoring/config";
-import { CANCEL_NOTE_LIMIT, WAITLIST_NOTE } from "@/lib/mentoring/inquiries";
+import { CANCEL_REASON_LIMIT, WAITLIST_NOTE } from "@/lib/mentoring/inquiries";
 import { mailEnabled, mailEventRequestCancelled } from "@/lib/mentoring/mail";
 import { site } from "@/lib/mentoring/mails/layout";
 import { getStore, mentorsReady, missingTable } from "@/lib/mentoring/store";
@@ -55,16 +55,17 @@ async function saving(work: () => Promise<void>, message: string): Promise<SiteA
 }
 
 /**
- * 행사 멘토 요청 정리. notify면 요청한 분에게 재신청 안내 메일을 먼저 보내고, 보낸 뒤에만 지운다
+ * 행사 멘토 요청 정리. notify면 운영자가 적은 삭제 사유를 담아 재신청 안내 메일을 먼저 보내고, 보낸 뒤에만 지운다
  * (메일을 못 보내면 지우지 않는다). 내부 테스트 요청처럼 알릴 필요가 없으면 notify 없이 지운다.
  * 지우면 뒤 요청의 티켓 번호가 하나씩 당겨지고, 티켓 안으로 들어온 대기 요청의 '대기' 메모를 지운다.
  */
-export async function removeEventRequest(slug: string, id: string, input: { notify: boolean; note?: string }): Promise<SiteActionResult> {
+export async function removeEventRequest(slug: string, id: string, input: { notify: boolean; reason?: string }): Promise<SiteActionResult> {
   const r = await ready();
   if ("denied" in r) return r.denied;
   const e = findEventIn(String(slug ?? ""), await siteSettings());
   if (!e?.tickets) return { error: "멘토 요청을 받는 행사가 아닙니다." };
-  const note = String(input.note ?? "").trim().slice(0, CANCEL_NOTE_LIMIT);
+  const reason = String(input.reason ?? "").trim().slice(0, CANCEL_REASON_LIMIT);
+  if (input.notify && reason.length < 2) return { error: "메일에 들어갈 삭제 사유를 적어 주세요." };
   try {
     const row = (await r.store.listEventRequests(e.slug)).find((q) => q.id === id);
     if (!row) return { error: "이미 지워진 요청입니다. 새로고침해 주세요." };
@@ -72,7 +73,7 @@ export async function removeEventRequest(slug: string, id: string, input: { noti
       if (!mailEnabled()) return { error: "메일 발송이 설정되어 있지 않아 안내 메일을 보낼 수 없습니다. 메일 없이 지우려면 '안내 메일 보내기'를 꺼 주세요." };
       // 답장이 요청받은 멘토의 최신 채널 이메일로 가도록 프로필을 먼저 읽는다
       await mentorsReady();
-      const sent = await mailEventRequestCancelled(row, { eventUrl: `${site()}${eventPath(e.slug)}`, note, until: e.tickets.until });
+      const sent = await mailEventRequestCancelled(row, { eventUrl: `${site()}${eventPath(e.slug)}`, reason, until: e.tickets.until });
       if (!sent) return { error: "안내 메일을 보내지 못해 요청을 지우지 않았습니다. 잠시 뒤 다시 해 주세요." };
     }
     await r.store.deleteMentoringInquiry(row.mentor, row.id);
@@ -84,7 +85,7 @@ export async function removeEventRequest(slug: string, id: string, input: { noti
     revalidatePath("/mentoring/site");
     revalidatePath("/mentoring/admin");
     revalidatePath("/events/[slug]", "page");
-    return { ok: true, message: input.notify ? `${row.name} 님에게 재신청 안내 메일을 보내고 요청을 지웠습니다.` : `${row.name} 님 요청을 지웠습니다. 메일은 보내지 않았습니다.` };
+    return { ok: true, message: input.notify ? `${row.name} 님에게 삭제 사유와 재신청 안내를 보내고 요청을 지웠습니다.` : `${row.name} 님 요청을 지웠습니다. 메일은 보내지 않았습니다.` };
   } catch (err) {
     console.error("[site admin remove event request]", err);
     return FAILED;

@@ -168,6 +168,10 @@ export type EventRequestRow = {
   message: string;
   mentor: string;
   mentorName: string;
+  /** 요청받은 멘토가 지금 행사 멘토단에 없음 (중간에 빠짐) */
+  outOfCrew: boolean;
+  /** 요청이 들어올 때 적힌 행사 이름 (안내 메일 제목에 쓰인다) */
+  eventName: string;
   status: InquiryStatus;
   created_at: string;
 };
