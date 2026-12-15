@@ -1,8 +1,10 @@
 import { ease, mix, type Center } from "../scene-02/passage";
 import { solarSystem } from "./system";
+import type { Shot } from "../scene-04/camera";
 
 export const stops = [.20, .38, .56, .74];
-export const tones = ["#75fae3", "#d4a8ff", "#73caff", "#ffce93"];
+// The colours of the four services (support, mentor, event, pmf), also used for the four method steps.
+export const tones = ["#8fe3ff", "#6fffe1", "#ffd09a", "#d9a8ff"];
 
 export function methodTimeline(track:HTMLElement, ctx:CanvasRenderingContext2D, globe:HTMLImageElement) {
   const journey = track.querySelector<HTMLElement>("[data-journey]");
@@ -15,7 +17,7 @@ export function methodTimeline(track:HTMLElement, ctx:CanvasRenderingContext2D, 
   const planets = Array.from(fields.querySelectorAll<HTMLElement>("[data-planet]"));
   const draw = solarSystem(ctx,globe,tones,stops);
   let start=0, length=1, focus:Center={x:0,y:0,r:0}, destinations:Center[]=[];
-  let previous=-1, lastStep=-1;
+  let previous=-1, lastStep=-1, previousPort=-1;
   let width=0,height=0;
   let target:Center={x:0,y:0,r:0};
   function measure(view:DOMRect) {
@@ -32,7 +34,12 @@ export function methodTimeline(track:HTMLElement, ctx:CanvasRenderingContext2D, 
     previous=-1;
   }
 
-  function update(q:number) {
+  function update(q:number,port:number) {
+    if(q!==previous || port!==previousPort) {
+      fields.style.opacity=String(ease(.874,.974,q)*ease(.52,1,port));
+      fields.inert=q<.927 || port<.74;
+      previousPort=port;
+    }
     if (q===previous) return;
     previous=q;
     const visibility=ease(.111,.173,q)*(1-ease(.798,.872,q));
@@ -42,8 +49,6 @@ export function methodTimeline(track:HTMLElement, ctx:CanvasRenderingContext2D, 
     team.style.transform="translate("+(target.x-focus.x)+"px,"+(target.y-focus.y)+"px)";
     process.style.opacity=String(visibility);
     process.inert=visibility<.42;
-    fields.style.opacity=String(ease(.874,.974,q));
-    fields.inert=q<.927;
     team.style.opacity=String(1-ease(.79,.835,q));
     const active=Math.min(3,stops.filter(stop=>q>=stop+.09).length);
     if(active===lastStep) return;
@@ -60,8 +65,8 @@ export function methodTimeline(track:HTMLElement, ctx:CanvasRenderingContext2D, 
     measure, update,
     get focus(){return target;},
     fraction:(y:number)=>Math.max(0,Math.min(1,(y-start)/length)),
-    draw(q:number,t:number,mx:number,my:number) {
-      if(q>0) draw(target,destinations,q,t,mx,my,width,height);
+    draw(q:number,t:number,mx:number,my:number,shot?:Shot) {
+      if(q>0) draw(target,destinations,q,t,mx,my,width,height,shot);
     },
   };
 }

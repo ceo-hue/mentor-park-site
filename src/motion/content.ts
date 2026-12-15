@@ -59,9 +59,13 @@ export const mvpBuild = {
   checks: ["시작 화면", "핵심 기능 하나", "예외 상황 처리", "완료 상태 확인"],
 };
 
+const pledge = ["온에어플래닛이 함께 고민하고 제안하는", "든든한 파트너가 되겠습니다."];
+const instructions = ["현재 단계와 가장 막히는 일을 알려 주세요.", "인터뷰 기록, IR 덱 또는 데모가 있다면 함께 보내 주세요."];
 export const cta = {
-  title: ["막막한 극.초기 스타트업", "온에어플래닛이 함께 고민하고 제안하는 든든한 파트너가 되겠습니다."],
-  body: "현재 단계와 가장 막히는 일을 알려 주세요. 인터뷰 기록, IR 덱 또는 데모가 있다면 함께 보내 주세요.",
+  title: ["막막한 극.초기 스타트업", pledge.join(" ")],
+  body: instructions.join(" "),
+  pledge,
+  instructions,
   button: "프로젝트 문의하기",
   subject: "온에어플래닛 프로젝트 문의",
 };

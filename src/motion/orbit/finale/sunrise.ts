@@ -33,7 +33,7 @@ export function sunrise(canvas: HTMLCanvasElement) {
     c.setTransform(dpr,0,0,dpr,w*dpr*.5,h*dpr*.34);
     const sag=min(w*.14,h*.142);
     const r=w*w/(8*sag)+sag*.5;
-    const gradient=c.createRadialGradient(0,r,r-h*.26,0,r,r+h*.32);
+    const gradient=c.createRadialGradient(0,r,max(0,r-h*.26),0,r,r+h*.32);
     gradient.addColorStop(0,"#060b22");
     gradient.addColorStop(.39,"#3d7fff");
     gradient.addColorStop(.45,"#b6efff");
@@ -121,12 +121,12 @@ export function sunrise(canvas: HTMLCanvasElement) {
     // perspective camera. The horizon masks the portions behind the planet.
     const bank=(1-travel)*.18+sin(time*.113)*.018;
     const radius=w*(compact?.58:.585);
-    const depth=h*(compact?.36:.55);
+    const depth=h*(compact?.42:.68);
     const orbit=(angle:number,band:number,scatter=0)=>{
       const z=cos(angle);
       const scale=1/(1-.126*z);
       const x=sin(angle)*radius*scale;
-      const y=horizon+h*.082+(z*scale-1.145)*depth+x*(bank+(band-1)*.062)
+      const y=horizon+h*.045+(z*scale-1.145)*depth+x*(bank+(band-1)*.062)
         +h*((band-1)*.018+scatter*.38);
       return {x:x+w*.5,y,scale};
     };
@@ -156,7 +156,7 @@ export function sunrise(canvas: HTMLCanvasElement) {
       if(grain.power>.78)g.drawImage(glow[grain.band],p.x-7,p.y-7,14,14);
     }
     for(let i=0;i<3;i++){
-      const a=[-.88,.82,-.56][i]+.027*sin(time*.25+i)+(1-travel)*.11;
+      const a=[-.75,.72,-.53][i]+.027*sin(time*.25+i)+(1-travel)*.11;
       const {x,y}=orbit(a,i);
       const r=min(w*.016,h*.033)*[.87,1.18,.42][i];
       g.globalAlpha=.86;
@@ -183,9 +183,9 @@ export function sunrise(canvas: HTMLCanvasElement) {
       g.globalAlpha=opacity;g.fillStyle=light;g.fillRect(-1,-1,2,2);g.restore();
     };
     flare(w*.44,h*.15,"#355bff",dawn*.82);
-    flare(w*.23,h*.063,"#68d0ff",dawn*.8);
+    flare(w*.23,h*.063,"#68d0ff",dawn*.63);
     flare(w*.38,2.4,"#c8fcff",dawn*.92);
-    const source=min(w*.117,h*.118);
+    const source=min(w*.102,h*.092);
     flare(source,source*.82,"#fff6e0",dawn*(.79+.08*cos(time*.8)));
     flare(source*.54,source*.34,"#ffffff",dawn);
     g.restore();

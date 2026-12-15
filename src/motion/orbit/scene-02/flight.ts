@@ -4,6 +4,8 @@ import { worlds, type World } from "@/app/support/worlds";
 import { passage, ease, mix, type Anchor, type Center } from "./passage";
 import { discovery } from "./discovery";
 import { methodTimeline, reducedStep } from "../scene-03/timeline";
+import { voyageCamera } from "../scene-04/camera";
+import { destinations } from "../scene-04/route";
 import hero from "@/motion/orbit/orbit.module.css";
 import styles from "./scene.module.css";
 
@@ -29,6 +31,8 @@ export const fly: typeof makePlanet = (canvas) => {
   const drawOrbit=passage(ctx,globe);
   const drawCloud=discovery(ctx);
   const method=methodTimeline(track,ctx,globe);
+  const voyage=method ? voyageCamera(track) : null;
+  let port=1,arrivalLight=0;
   const reduce=matchMedia("(prefers-reduced-motion: reduce)");
   const random=seeded(4964);
   const spark=lightSprite("#91ccff");
@@ -46,7 +50,7 @@ export const fly: typeof makePlanet = (canvas) => {
   const set=(prop:string,n:number)=>stage.style.setProperty("--"+prop,n.toFixed(5));
   let inView=true, returnHeader=0;
   function updateHeader(p:number) {
-    const opacity=Math.max(returnHeader,1-ease(.005,.123,p));
+    const opacity=Math.max(returnHeader,1-ease(.005,.123,p),ease(.82,.98,arrivalLight));
     header.style.opacity=String(opacity);
     header.inert=opacity<.45;
   }
@@ -65,12 +69,12 @@ export const fly: typeof makePlanet = (canvas) => {
     if(!inView) {
       // A navigation link can jump entirely over the sticky scene.
       // Re-enter on the correct frame without rendering under later sections.
-      progress=rect.bottom<=0 ? (method ? 2 : 1) : 0;
+      progress=rect.bottom<=0 ? (method ? 3 : 1) : 0;
       velocity=0;
       lastUI=-1;
       tour=null;
     }
-    return Math.max(0,Math.min(1,-rect.top/range))+(method?.fraction(-rect.top)??0);
+    return Math.max(0,Math.min(1,-rect.top/range))+(method?.fraction(-rect.top)??0)+(voyage?.fraction(-rect.top)??0);
   }
   function request() { if(inView && !disposed && !frame && !document.hidden) frame=requestAnimationFrame(render); }
   function measure() {
@@ -78,6 +82,7 @@ export const fly: typeof makePlanet = (canvas) => {
     w=view.width; h=view.height;
     range=Math.max(1,arrival.offsetTop);
     method?.measure(view);
+    voyage?.measure();
     const field=space.getBoundingClientRect();
     const dpi=Math.min(2,devicePixelRatio,2150/Math.max(w,h));
     Object.assign(canvas.style,{left:view.left-field.left+"px",top:view.top-field.top+"px",width:w+"px",height:h+"px"});
@@ -98,6 +103,7 @@ export const fly: typeof makePlanet = (canvas) => {
         r:vertical?Math.min(box.width*.131,box.height*.319):Math.min(box.width*.232,box.height*.246)};
     });
     target=read();
+    lastUI=-1;
     if(!previous || reduce.matches) progress=target;
     request();
   }
@@ -127,38 +133,49 @@ export const fly: typeof makePlanet = (canvas) => {
       const k=18,delta=progress-target,decay=Math.exp(-k*dt);
       const next=target+(delta+(velocity+k*delta)*dt)*decay;
       const v=(velocity-k*(velocity+k*delta)*dt)*decay;
-      const speed=1.06-.54*ease(.20,.35,progress)*(1-ease(.475,.59,progress));
+      const speed=progress>=2 && target>=2 ? Math.max(.39,Math.abs(delta)*2.4) :
+        1.06-.54*ease(.20,.35,progress)*(1-ease(.475,.59,progress));
       velocity=Math.max(-speed,Math.min(speed,v));
-      progress=Math.max(0,Math.min(method?2:1,progress+Math.max(-speed*dt,Math.min(speed*dt,next-progress))));
+      progress=Math.max(0,Math.min(method?3:1,progress+Math.max(-speed*dt,Math.min(speed*dt,next-progress))));
     }
     if(moving) {
       t+=dt;
       px=mix(px,mx,.11);py=mix(py,my,.11);
     }
     const p=reduce.matches ? (progress<.28 ? 0 : progress<.66 ? .6 : 1) : Math.min(1,progress);
-    const raw=Math.max(0,progress-1);
+    const raw=Math.min(1,Math.max(0,progress-1));
     const q=reduce.matches ? reducedStep(raw) : raw;
     if(lastUI!==progress){
+      if(voyage && (progress>=2 || lastUI>=2 || lastUI===-1)){
+        const visible=voyage.update(Math.max(0,progress-2),reduce.matches);
+        port=visible.port;
+        arrivalLight=visible.arrival;
+      }
+      method?.update(q,port);
       updateUI(p,q);
-      method?.update(q);
       lastUI=progress;
+    }
+    if(arrivalLight>=.99) {
+      if(tracking || progress!==target)request();
+      return;
     }
     ctx.clearRect(0,0,w,h);
     ctx.save();
     ctx.globalCompositeOperation="lighter";
-    const advance=reduce.matches?0:ease(.07,.585,p)-.68*ease(.01,.18,q)+.13*Math.sin(q*7)-.32*ease(.815,.97,q);
+    const travel=voyage?.shot.travel??0;
+    const advance=reduce.matches?0:ease(.07,.585,p)-.68*ease(.01,.18,q)+.13*Math.sin(q*7)-.32*ease(.815,.97,q)+.33*travel;
     const factor=1-ease(.41,.52,p)*.38;
     drawStars(p,advance,factor);
     ctx.restore();
     drawOrbit(w,h,origin,anchors,p,t,worlds[current].tone,current,px,py);
     drawCloud(w,h,centers,p,t,q,method?.focus);
-    method?.draw(q,t,px,py);
+    method?.draw(q,t,px,py,voyage?.shot);
     if(moving||tracking||tour!==null)request();
   }
 
   function updateUI(p:number,q:number) {
     const departure=1-ease(.005,.123,p);
-    const controls=ease(.104,.189,p)*(1-ease(.01,.06,q)+ease(.06,.125,q));
+    const controls=ease(.104,.189,p)*(1-ease(.01,.06,q)+ease(.06,.125,q))*ease(.6,1,port);
     const exit=ease(.674,.752,p);
     const question=ease(.477,.556,p)*(1-exit);
     const finish=ease(.915,.986,p);
@@ -173,12 +190,16 @@ export const fly: typeof makePlanet = (canvas) => {
       counter.textContent=third?"SCENE 03":"SCENE 02";
     }
     if(fields && third) {
-      const href=q<.927?"#m-fields":"#m-practice";
-      if(fields.getAttribute("href")!==href)fields.setAttribute("href",href);
+      const href=q<.927?"#m-fields":"#"+destinations[0].id;
+      if(fields.getAttribute("href")!==href) {
+        fields.setAttribute("href",href);
+        fields.textContent=q<.927?"서비스 ↓":"여정 이어가기 ↓";
+      }
     }
     set("question",question);set("scale",reduce.matches?1:mix(.936,1.062,ease(.475,.75,p)));
     set("exit",exit);set("answer",ease(.68,.765,p));set("finish",finish);
-    set("dusk",ease(.23,.58,p)-.36*ease(.015,.19,q));set("drift",reduce.matches?0:ease(.05,.56,p)-.79*ease(0,.98,q));
+    set("dusk",ease(.23,.58,p)-.36*ease(.015,.19,q));
+    set("drift",reduce.matches?0:ease(.05,.56,p)-.79*ease(0,.98,q)+.22*(voyage?.shot.travel??0));
     updateHeader(p);
     for(const el of first) el.inert=departure<.45;
     for(const el of [intro,info,footer]) el.style.opacity=String(departure);
@@ -238,6 +259,7 @@ export const fly: typeof makePlanet = (canvas) => {
     select(id,_bar,stop){current=id;paused=stop;request();},
     dispose(){
       disposed=true;globe.onload=null;
+      voyage?.dispose();
       observer.disconnect();cancelAnimationFrame(frame);
       window.removeEventListener("scroll",scroll);
       window.removeEventListener("pointermove",point);

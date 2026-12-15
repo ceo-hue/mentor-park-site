@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, IBM_Plex_Mono } from "next/font/google";
-import { brand, person } from "@/content/site";
+import { brand } from "@/content/site";
 import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 import { SiteBeacon } from "./SiteBeacon";
+import RouteMotion from "./RouteMotion";
 
 // 거대 디스플레이 타이포 (OFL)
 const anton = Anton({ subsets: ["latin"], weight: "400", variable: "--font-anton", display: "swap" });
@@ -15,9 +16,9 @@ const plexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
-const title = `${brand.nameKo} | 극초기 스타트업 멘토링 · PMF·IR·바이브 코딩`;
+const title = `${brand.nameKo} | 지원사업 · 멘토링 · 행사·교육 · PMF 참여`;
 const description =
-  `온에어플래닛(ONAIR PLANET)은 스타트업의 시작을 돕는 파트너입니다. ${person.name} 멘토가 PMF 검증, IR 피치·덱, 바이브 코딩을 지원합니다.`;
+  "온에어플래닛(ONAIR PLANET)은 스타트업의 시작을 돕는 파트너입니다. 정부지원사업과 투자자 찾기, 멘토단 멘토링, 창업 행사·교육, PMF 자가 진단을 한곳에서 제공합니다.";
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
@@ -44,7 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="antialiased">
-        {children}
+        <RouteMotion>{children}</RouteMotion>
         <SiteBeacon />
       </body>
     </html>

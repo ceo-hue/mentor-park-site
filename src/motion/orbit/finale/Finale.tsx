@@ -23,12 +23,13 @@ export function Finale() {
       <div className={styles.message}>
         <div className={styles.eyebrow} aria-hidden="true">CONTACT</div>
         <h2 id="contact-heading" aria-label={cta.title.join(" ")}>
-          {cta.title.map(line => <span key={line}>{line}</span>)}
+          <span>{cta.title[0]}</span>
+          <span>{cta.pledge[0]}<br/>{cta.pledge[1]}</span>
         </h2>
-        <p>{cta.body}</p>
+        <p>{cta.instructions[0]}<br/>{cta.instructions[1]}</p>
         <div className={styles.actions}>
           <Link href="/mentoring/inquiry">{cta.button}<Arrow/></Link>
-          <Link href="/mentoring/mentors">멘토와 상담하기<Arrow/></Link>
+          <Link href="/mentoring/mentors">상담 신청<Arrow/></Link>
         </div>
       </div>
     </section>
@@ -49,7 +50,8 @@ export function Finale() {
       </address>
       <nav aria-label="하단 메뉴">
         <Link href="/mentoring/mentors">멘토링</Link>
-        <a href="#m-guides">실무 가이드</a>
+        <Link href="/events/learn">교육 자료</Link>
+        <Link href="/mentoring/inquiry">프로젝트 의뢰</Link>
         <a href="#m-intro">맨 위로<Arrow/></a>
       </nav>
     </div>

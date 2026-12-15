@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!mentor) notFound();
 
   return {
-    title: `${mentor.name} 멘토링 요청 | 온에어플래닛`,
+    title: `${mentor.name} 상담 신청 | 온에어플래닛`,
     description: `${mentor.name} 멘토에게 상담받고 싶은 내용을 작성해 멘토링을 요청하세요.`,
     alternates: { canonical: `/mentoring/mentors/${mentor.slug}/inquiry` },
   };
@@ -35,7 +35,7 @@ export default async function MentoringInquiryPage({ params }: { params: Promise
             <img src={mentor.photo} alt="" width={600} height={800} className="h-16 w-12 shrink-0 rounded-xl object-cover" />
             <div>
               <p className="text-sm font-bold">{mentor.name} 멘토</p>
-              <h1 id="inquiry-heading" className="mt-1 text-2xl font-black sm:text-3xl">멘토링 요청</h1>
+              <h1 id="inquiry-heading" className="mt-1 text-2xl font-black sm:text-3xl">상담 신청</h1>
             </div>
           </div>
         </header>

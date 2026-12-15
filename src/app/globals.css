@@ -832,3 +832,56 @@ html.lenis body {
     animation: none;
   }
 }
+
+/* ── Camera grammar between pages (see src/app/RouteMotion.tsx) ──
+   down: dolly in toward the link · up: dolly out · side: pan to the sibling service
+   view: 3D ↔ flat page of the same thing, cross-dissolve. Durations: leave .6s, arrive .5s. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(.camera) {
+  animation: camera-fade-out 0.32s ease both;
+  transform-origin: var(--camera-x, 50%) var(--camera-old-y, 50%);
+}
+::view-transition-new(.camera) {
+  animation: camera-fade-in 0.36s ease both;
+  transform-origin: var(--camera-x, 50%) var(--camera-new-y, 50%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-camera]::view-transition-old(.camera) {
+    animation-duration: 0.6s;
+    animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.3);
+  }
+  html[data-camera]::view-transition-new(.camera) {
+    animation-duration: 0.5s;
+    animation-delay: 0.12s;
+    animation-timing-function: cubic-bezier(0.16, 0.8, 0.3, 1);
+  }
+  html[data-camera="down"]::view-transition-old(.camera) { animation-name: camera-down-out; }
+  html[data-camera="down"]::view-transition-new(.camera) { animation-name: camera-down-in; }
+  html[data-camera="up"]::view-transition-old(.camera) { animation-name: camera-up-out; }
+  html[data-camera="up"]::view-transition-new(.camera) { animation-name: camera-up-in; }
+  html[data-camera="side-next"]::view-transition-old(.camera) { animation-name: camera-left-out; }
+  html[data-camera="side-next"]::view-transition-new(.camera) { animation-name: camera-right-in; }
+  html[data-camera="side-back"]::view-transition-old(.camera) { animation-name: camera-right-out; }
+  html[data-camera="side-back"]::view-transition-new(.camera) { animation-name: camera-left-in; }
+  html[data-camera="view"]::view-transition-old(.camera) { animation-name: camera-view-out; }
+  html[data-camera="view"]::view-transition-new(.camera) { animation-name: camera-view-in; }
+  /* Back and forward skip view transitions: the arriving page fades in instead. */
+  html[data-arrive] body {
+    animation: camera-fade-in 0.45s ease both;
+  }
+}
+@keyframes camera-fade-out { to { opacity: 0; } }
+@keyframes camera-fade-in { from { opacity: 0; } }
+@keyframes camera-down-out { to { opacity: 0; transform: scale(1.22); filter: blur(6px); } }
+@keyframes camera-down-in { from { opacity: 0; transform: scale(0.88); } }
+@keyframes camera-up-out { to { opacity: 0; transform: scale(0.84); filter: blur(4px); } }
+@keyframes camera-up-in { from { opacity: 0; transform: scale(1.14); } }
+@keyframes camera-left-out { to { opacity: 0; transform: translateX(-14%) scale(0.97); } }
+@keyframes camera-right-in { from { opacity: 0; transform: translateX(14%) scale(0.97); } }
+@keyframes camera-right-out { to { opacity: 0; transform: translateX(14%) scale(0.97); } }
+@keyframes camera-left-in { from { opacity: 0; transform: translateX(-14%) scale(0.97); } }
+@keyframes camera-view-out { to { opacity: 0; filter: blur(10px); transform: scale(1.03); } }
+@keyframes camera-view-in { from { opacity: 0; filter: blur(10px); transform: scale(0.98); } }

@@ -2,7 +2,7 @@
 // textures outside the animation loop, including the two neuron arborizations.
 type Point = { x: number; y: number; z: number; size: number; color: number };
 type Shape = { dust: Point[]; strands: Point[][]; colors: string[] };
-type ObjectId = "mentor" | "pmf" | "event" | "project";
+type ObjectId = "mentor" | "pmf" | "event" | "project" | "investor";
 const tau = 2 * Math.PI;
 const { sin, cos } = Math;
 
@@ -117,7 +117,30 @@ function build(): Record<ObjectId, Shape> {
     }
   }
   cube.dust.push({ x: 0, y: 0, z: 0, color: 1, size: 16 });
-  return { mentor: neuron, pmf: rings, event: spiral, project: cube };
+
+  // A double helix laid along x: seed, early and growth bands, as on the investor page.
+  const helix: Shape = { dust: [], strands: [], colors: ["#78eee0", "#ffd479", "#b8a8ff"] };
+  const band = (x: number) => (x < -.3 ? 0 : x < .3 ? 1 : 2);
+  for (const phase of [0, Math.PI]) {
+    const strand: Point[] = [];
+    for (let j = 0; j <= 140; j++) {
+      const x = -.95 + 1.9 * j / 140, a = x * 9.4 + phase;
+      const point = { x, y: .3 * cos(a), z: .3 * sin(a), color: band(x), size: 1 };
+      strand.push(point);
+      helix.dust.push({ ...point, size: .6 + rnd() ** 6 * 2.4 });
+    }
+    helix.strands.push(strand);
+  }
+  for (let k = 0; k < 34; k++) {
+    const x = -.92 + 1.84 * k / 33, a = x * 9.4;
+    const color = band(x);
+    helix.strands.push(Array.from({ length: 9 }, (_, n) => {
+      const f = n / 8 * 2 - 1;
+      return { x, y: .3 * cos(a) * f, z: .3 * sin(a) * f, color, size: 1 };
+    }));
+    helix.dust.push({ x, y: .3 * cos(a), z: .3 * sin(a), color, size: 2.6 }, { x, y: -.3 * cos(a), z: -.3 * sin(a), color, size: 2.6 });
+  }
+  return { mentor: neuron, pmf: rings, event: spiral, project: cube, investor: helix };
 }
 
 export function sculptures(ctx: CanvasRenderingContext2D) {
@@ -132,9 +155,12 @@ export function sculptures(ctx: CanvasRenderingContext2D) {
     const cp = cos(pitch), sp = sin(pitch), cy = cos(yaw), sy = sin(yaw), cr = cos(roll), sr = sin(roll);
     const spin = id === "event" ? -t * .075 : 0; // trailing arms: turn against the winding
     const ct = cos(spin), st = sin(spin);
+    const twist = id === "investor" ? t * .5 : 0; // the helix turns about its own axis
+    const cw = cos(twist), sw = sin(twist);
     let sx = 0, syScreen = 0, depth = 0;
     const gap = id === "project" ? .032 * (1 + sin(t * .9)) : 0;
-    function project(p: Point) {
+    function project(q: Point) {
+      const p = twist ? { ...q, y: cw * q.y - sw * q.z, z: sw * q.y + cw * q.z } : q;
       const a = ct * p.x - st * p.y + Math.sign(p.x) * gap;
       const b = st * p.x + ct * p.y + Math.sign(p.y) * gap;
       const c = p.z + Math.sign(p.z) * gap;

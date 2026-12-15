@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import ServiceMenu from "../ServiceMenu";
+import ServiceMenu from "@/app/support/ServiceMenu";
+import PrimaryNav from "@/app/support/PrimaryNav";
+import { consult } from "@/app/support/hierarchy";
 import { mentorActivities } from "@/content/site";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
 import { LogoMark } from "@/components/ui/LogoMark";
@@ -9,8 +11,8 @@ import SpaceLink from "@/app/universe/SpaceLink";
 
 export const metadata: Metadata = {
   title: "행사·교육 | 온에어플래닛",
-  description: "온에어플래닛이 참여한 창업 행사와 사업계획서 강의, 피칭 멘토링 기록입니다.",
-  alternates: { canonical: "/support/events" },
+  description: "온에어플래닛이 참여한 창업 행사와 사업계획서 강의, 실무 가이드입니다.",
+  alternates: { canonical: "/events" },
 };
 
 const { pmf, workshop, ir, lecture } = mentorActivities;
@@ -24,7 +26,7 @@ export default function EventsPage() {
         <header className="flex items-center justify-between border-b border-white/15 py-5">
           <Link href="/" className="flex items-center gap-2 font-display text-base sm:text-xl"><LogoMark className="w-8 sm:w-11 brightness-0 invert" />ONAIR PLANET</Link>
           <div className="flex items-center gap-3 sm:gap-5">
-            <Link href="/support?resume=1" className="py-2 text-sm text-[#94f4e3]">← 지원사업</Link>
+            <PrimaryNav dark />
             <ServiceMenu dark />
           </div>
         </header>
@@ -32,7 +34,7 @@ export default function EventsPage() {
           <Galaxy />
           <p className="font-mono text-xs tracking-[.25em] text-[#ffd5a3]">GALAXY</p>
           <h1 className="mt-3 text-4xl font-bold tracking-tight md:text-6xl">행사·교육</h1>
-          <p className="mt-5 max-w-[55%] break-keep text-sm leading-relaxed text-[#c1cde1] md:text-lg">온에어플래닛이 참여한 창업 행사와 강의 기록입니다.</p>
+          <p className="mt-5 max-w-[55%] break-keep text-sm leading-relaxed text-[#c1cde1] md:text-lg">온에어플래닛이 참여한 창업 행사와 강의 기록, 직접 써 볼 수 있는 실무 가이드입니다.</p>
           <SpaceLink to="event" label="행사 은하를 3D로 보기" dark className="mt-6" />
         </section>
         <ul className="border-t border-white/20">
@@ -49,8 +51,8 @@ export default function EventsPage() {
           ))}
         </ul>
         <nav aria-label="행사 이후" className="mt-10 flex flex-wrap gap-3 text-sm font-bold">
-          <Link href="/mentoring/mentors" className="rounded-full bg-[#94f4e3] px-5 py-3 text-[#060b18]">사업계획서 상담할 멘토 찾기 →</Link>
-          <Link href="/guides/pmf" className="rounded-full border border-white/30 px-5 py-3">PMF 매거진 읽기 →</Link>
+          <Link href="/events/learn" className="rounded-full bg-[#ffd5a3] px-5 py-3 text-[#060b18]">교육 자료 보기 →</Link>
+          <Link href={consult.href} className="rounded-full border border-white/30 px-5 py-3">{consult.label} →</Link>
         </nav>
       </div>
     </main>

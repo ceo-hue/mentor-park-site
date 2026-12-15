@@ -40,6 +40,8 @@ export type SpaceOptions = {
   yaw?: number;
   /** background star colour */
   starTone?: string;
+  /** how the visitor arrived (src/app/RouteMotion.tsx): the camera finishes that move here */
+  arrive?: "down" | "up" | "side-next" | "side-back" | "view";
 };
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
@@ -76,6 +78,13 @@ export function createSpace(canvas: HTMLCanvasElement, overlay: HTMLElement, opt
   });
   const goal = { yaw: options.yaw ?? .5, pitch: options.pitch ?? .32, zoom: 1, x: 0, y: 0, z: 0 };
   const cam = { ...goal };
+  // Continue the page change inside the scene: in from further back, out from close up, or across.
+  if (options.arrive && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const start = { down: { zoom: .62, yaw: 0 }, up: { zoom: 2.3, yaw: 0 }, "side-next": { zoom: .9, yaw: -.9 },
+      "side-back": { zoom: .9, yaw: .9 }, view: { zoom: 1.18, yaw: 0 } }[options.arrive];
+    cam.zoom = start.zoom;
+    cam.yaw += start.yaw;
+  }
   const inset = { right: 0, bottom: 0, top: 0 };
   let width = 0, height = 0, frame = 0, last = 0, clock = 0, idleSince = 0, alive = true;
 

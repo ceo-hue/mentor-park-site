@@ -203,7 +203,7 @@ export default function Core({ stages, topics }: { stages: string[]; topics: str
           saved.set("message", [before.includes("3D 프로젝트 설계도") ? before.replace(/3D 프로젝트 설계도[\s\S]*?(\n\n|$)/, summary + "\n\n") : [summary, before].filter(Boolean).join("\n\n")]);
           drafts.set(path, saved);
         }}>
-        이 설계로 프로젝트 문의하기 <span aria-hidden="true">→</span>
+        이 설계로 프로젝트 의뢰하기 <span aria-hidden="true">→</span>
       </Link>
       <p className={styles.note}>문의서에 단계·모듈·설계도가 미리 채워져요. 보내기 전에 자유롭게 고칠 수 있어요.</p>
     </div>

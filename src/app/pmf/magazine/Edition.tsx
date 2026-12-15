@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
+import { aim } from "@/app/RouteMotion";
 import { useRouter } from "next/navigation";
 import { context, pmfQuestions, reading } from "@/app/support/journey";
 import styles from "./MomentumReader.module.css";
@@ -21,6 +22,7 @@ export default function Edition({ mentor }: { mentor: string }) {
       }
       if (msg?.type === "momentum:question" && Number.isInteger(msg.index) && pmfQuestions[msg.index]) {
         context.question = msg.index;
+        aim("down", innerWidth / 2, innerHeight / 2, "/mentoring/mentors/" + mentor + "/inquiry");
         router.push("/mentoring/mentors/" + mentor + "/inquiry");
       }
     }

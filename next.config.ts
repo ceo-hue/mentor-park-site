@@ -40,6 +40,14 @@ const nextConfig: NextConfig = {
       { source: "/mentoring/site/:path*", headers: privatePage },
     ];
   },
+  // 메뉴 4개(지원사업 · 멘토링 · 행사·교육 · PMF 참여)에 맞춰 옮긴 주소. 예전 링크도 새 주소로 간다
+  async redirects() {
+    return [
+      { source: "/support/events", destination: "/events", permanent: true },
+      { source: "/guides", destination: "/events/learn", permanent: true },
+      { source: "/guides/pmf", destination: "/pmf/magazine", permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

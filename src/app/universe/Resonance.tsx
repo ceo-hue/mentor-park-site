@@ -180,7 +180,7 @@ export default function Resonance({ mentor }: { mentor: string }) {
       </div>
       {done === 3 && <>
         <p className={own.tip}><b>다음 한 걸음 · {short[weakest]}</b>{advice[weakest]}</p>
-        <Link className={styles.cta} href="/guides/pmf" onClick={() => Object.assign(reading, { spread: chapter.spread, paged: true, y: 0 })}>
+        <Link className={styles.cta} href="/pmf/magazine" onClick={() => Object.assign(reading, { spread: chapter.spread, paged: true, y: 0 })}>
           매거진 「{chapter.title}」 읽기 <span aria-hidden="true">→</span>
         </Link>
         <Link className={styles.ghost} href={`/mentoring/mentors/${mentor}/inquiry`} onClick={() => { context.question = weakest; }}>

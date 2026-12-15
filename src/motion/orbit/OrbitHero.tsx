@@ -2,44 +2,38 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { chapters } from "../content";
 import { BrandLogo } from "@/components/ui/LogoMark";
-import { ids, worlds, type World } from "@/app/support/worlds";
+import { services as ids, worlds, type Service } from "@/app/support/worlds";
+import { consult } from "@/app/support/hierarchy";
 import { makePlanet } from "./planet";
 import ServiceMenu from "@/app/support/ServiceMenu";
 import { universeHref } from "@/app/support/journey";
 import styles from "./orbit.module.css";
 
-const content: Record<World, { question: string; detail: string; action: string; position: [number, number]; icon: string }> = {
+const content: Record<Service, { question: string; detail: string; action: string; position: [number, number]; icon: string }> = {
   support: {
-    question: "우리 팀이 신청할 수 있는 지원사업은?",
-    detail: "지역과 창업 단계, 필요한 자금에 맞춰 공고를 찾아보세요.",
-    action: "지원사업 찾기", position: [26, 18],
+    question: "우리 팀이 받을 수 있는 지원사업과 투자는?",
+    detail: "조건에 맞는 정부지원사업과, 투자 단계에 맞는 투자사를 찾아보세요.",
+    action: "지원사업 찾기", position: [25, 18],
     icon: "M12 6a4 4 0 0 0-8 1 4 4 0 0 0-1 7 4 4 0 0 0 2 4 4 4 0 0 0 7 0V6a4 4 0 0 1 8 1 4 4 0 0 1 1 7 4 4 0 0 1-2 4 4 4 0 0 1-7 0M4 7q5 1 4 5M3 14q5-1 5 3M20 7q-5 1-4 5M21 14q-5-1-5 3",
   },
   mentor: {
-    question: "투자자에게 무엇부터 보여줘야 할까요?",
-    detail: "멘토와 함께 IR 자료를 검토하고 발표를 준비하세요.",
-    action: "멘토 만나기", position: [76, 17],
+    question: "지금 막힌 고민, 누구와 상의할까요?",
+    detail: "사업계획서부터 투자 발표까지 멘토단과 함께 풀어 보세요.",
+    action: "멘토단 만나기", position: [79, 21],
     icon: "M3 20v-2a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M16 4a3.5 3.5 0 0 1 0 7M16 13q5 0 5 5v2",
+  },
+  event: {
+    question: "사업계획서와 피칭은 어디서 배울까요?",
+    detail: "창업 행사에 참여하고, 강의와 실무 가이드로 직접 준비해 보세요.",
+    action: "행사·교육 보기", position: [70, 85],
+    icon: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4m8-4v4M8 15h2m4 0h2",
   },
   pmf: {
     question: "고객은 왜 우리 제품을 선택할까요?",
-    detail: "고객이 원하는 결과와 제품의 쓰임을 매거진에서 살펴보세요.",
-    action: "PMF 매거진 읽기", position: [87, 62],
+    detail: "세 질문 자가 진단과 매거진으로 고객과 제품이 맞물리는지 확인하세요.",
+    action: "PMF 진단하기", position: [15, 70],
     icon: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
-  },
-  event: {
-    question: "사업계획서를 어디서 배울 수 있을까요?",
-    detail: "창업 현장에서 진행한 강의와 멘토링 행사 기록을 만나보세요.",
-    action: "행사·교육 보기", position: [56, 86],
-    icon: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4m8-4v4M8 15h2m4 0h2",
-  },
-  project: {
-    question: "첫 제품에 어떤 기능을 담아야 할까요?",
-    detail: "고객 검증부터 MVP 제작까지 함께할 범위를 상의하세요.",
-    action: "프로젝트 문의하기", position: [17, 76],
-    icon: "M12 2 2.8 7v10L12 22l9.2-5V7L12 2ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v5",
   },
 };
 
@@ -47,7 +41,8 @@ function Arrow() {
   return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>;
 }
 
-const sections = chapters.filter(section => section.nav);
+/** in-page chapters of the home, listed in the full-service menu on phones */
+const sections = [{ id: "m-method", label: "진행 과정" }, { id: "m-fields", label: "서비스 여정" }];
 
 export function OrbitHeader({ preview = false, rehearsal = false, flight = false }: {
   preview?: boolean;
@@ -66,10 +61,9 @@ export function OrbitHeader({ preview = false, rehearsal = false, flight = false
 
   return <header className={styles.header} data-fixed={!preview} data-scrolled={scrolled}>
     <a href={preview || rehearsal ? "/" : "#m-intro"} aria-label="온에어플래닛 처음으로"><BrandLogo className={styles.logo} /></a>
-    <nav className={styles.nav} aria-label="온에어플래닛 소개">
-      {sections.map(section => <a key={section.id}
-        href={(preview || rehearsal ? "/#" : "#") + section.id}>{section.label}</a>)}
-      <Link className={styles.contact} href="/mentoring/inquiry">프로젝트 문의 <Arrow /></Link>
+    <nav className={styles.nav} aria-label="주 메뉴">
+      {ids.map(id => <Link key={id} href={worlds[id].href}>{worlds[id].name}</Link>)}
+      <Link className={styles.contact} href={consult.href}>{consult.label} <Arrow /></Link>
     </nav>
     {!preview && <ServiceMenu dark sections={sections} />}
   </header>;
@@ -80,7 +74,7 @@ export default function OrbitHero({ preview = false, rehearsal = false, planetRe
   rehearsal?: boolean;
   planetRenderer?: typeof makePlanet;
 }) {
-  const [selected, setSelected] = useState<World>("support");
+  const [selected, setSelected] = useState<Service>("support");
   const [bar, setBar] = useState(false);
   const [paused, setPaused] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -96,7 +90,7 @@ export default function OrbitHero({ preview = false, rehearsal = false, planetRe
       if (service) setSelected(service);
     } catch { /* Private browsing may block storage. */ }
   }, [preview, rehearsal]);
-  function select(id: World) {
+  function select(id: Service) {
     setSelected(id);
     if (!preview && !rehearsal) {
       try { sessionStorage.setItem("onairplanet.home.service", id); } catch { /* Optional. */ }
@@ -150,7 +144,7 @@ export default function OrbitHero({ preview = false, rehearsal = false, planetRe
       <div className={styles.pager}>
         <button aria-label="이전 서비스" onClick={() => select(ids[(index + ids.length - 1) % ids.length])}><Arrow /></button>
         <button aria-label="다음 서비스" onClick={() => select(ids[(index + 1) % ids.length])}><Arrow /></button>
-        <span>0{index+1} <i>/</i> 05</span>
+        <span>0{index+1} <i>/</i> 0{ids.length}</span>
       </div>
       {preview ? <div className={styles.switcher} aria-label="서비스 메뉴 배치" role="group">
         <button aria-pressed={!bar} onClick={() => setBar(false)}><svg viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="9" ry="4" transform="rotate(-35 10 10)"/><circle cx="10" cy="10" r="2"/></svg>궤도형</button>

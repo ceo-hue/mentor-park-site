@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { sculptures } from "../sculptures";
+import { sculptures } from "@/app/support/sculptures";
 
 export default function Galaxy() {
   const canvas = useRef<HTMLCanvasElement>(null);

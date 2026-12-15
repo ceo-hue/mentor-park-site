@@ -17,6 +17,7 @@ import { hasGroups, hasOneOnOne, type Project } from "@/lib/mentoring/config";
 import { CardLabel, Num, Pill, SectionLabel, T, Tag } from "../../ui";
 import { siteSettings } from "@/lib/site/settings";
 import { eventHidden } from "@/lib/site/overrides";
+import SpaceLink from "@/app/universe/SpaceLink";
 
 /** 프로필 정보 줄 이름 → 영문 꼬리표 */
 const INFO_EN: Record<string, string> = { "회사·직책": "COMPANY", 전화: "PHONE", 이메일: "EMAIL", 웹사이트: "WEB" };
@@ -213,9 +214,33 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
                       </li>
                     ))}
                   </ul>
+                  <Link href={`/events/learn#${s.id}`} className={`mt-4 inline-flex min-h-9 items-center gap-1 ${T.small} font-bold text-planet-ink hover:underline`}>
+                    실무 가이드 보기 <span aria-hidden="true">→</span>
+                  </Link>
                 </div>
               </div>
             ))}
+          </div>
+        </section>
+      )}
+
+      {/* 대표 멘토의 일: 멘토단 서비스와 따로 맡는 프로젝트 의뢰 */}
+      {p?.specialties && (
+        <section id="project" aria-labelledby="project-heading" className="mt-14 scroll-mt-24">
+          <SectionLabel id="project-heading" en="PROJECT" ko="프로젝트 의뢰" enOnly inset />
+          <div className="motion-surface mt-5 flex flex-col gap-5 p-5 sm:p-7 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className={T.heading}>PMF 검증 · MVP 제작 · IR 자료 준비를 함께 진행합니다</p>
+              <p className={`mt-2 max-w-2xl ${T.small} text-mute`}>
+                멘토링을 넘어 직접 손을 보태야 할 때 {m.name} 대표 멘토에게 의뢰할 수 있습니다. 필요한 일과 단계를 고르면 함께할 범위를 상의합니다.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-3">
+              <SpaceLink to="project" label="3D로 범위 설계하기" />
+              <Link href="/mentoring/inquiry" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-planet-ink px-5 text-sm font-bold text-white hover:brightness-110">
+                프로젝트 의뢰하기 <span aria-hidden="true">→</span>
+              </Link>
+            </div>
           </div>
         </section>
       )}

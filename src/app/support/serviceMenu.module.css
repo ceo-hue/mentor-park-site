@@ -44,10 +44,23 @@
 .label { display: flex; justify-content: space-between; margin: 14px 12px 2px; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; color: #8fa6c7; }
 .label span { color: #96f8e6; }
 .menu nav { margin: 0 0 8px; display: grid; }
-.row { position: relative; display: flex; align-items: center; border-radius: 13px; transition: background .2s; }
+.row { position: relative; display: flex; flex-wrap: wrap; align-items: center; border-radius: 13px; transition: background .2s; }
 .row[data-here=true] { background: #ffffff0d; }
 .row:hover, .row:focus-within { background: #a3ceff1d; }
-.row > a:first-child { flex: 1; min-width: 0; gap: 15px; padding: 12px; border-radius: 13px; }
+.row > a:first-child { flex: 1 1 100%; min-width: 0; gap: 15px; padding: 12px 12px 4px; border-radius: 13px; }
+.pages { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 12px 11px 57px; padding: 0; list-style: none; }
+.pages a {
+  display: inline-flex; align-items: center; min-height: 30px; padding: 3px 11px; border-radius: 999px;
+  border: 1px solid #b9d3f040; font-size: 12.5px; font-weight: 650; color: #c9d7ec; white-space: nowrap;
+  transition: border-color .2s, color .2s;
+}
+.pages a:hover { border-color: var(--color); color: #fff; }
+.pages a[aria-current] { border-color: var(--color); color: var(--color); }
+.consult {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 4px 2px 2px;
+  border-radius: 14px; background: #e9f3ff; color: #0b1530; font-size: 15px; font-weight: 800;
+}
+.consult:hover { background: #fff; }
 .flat {
   flex: none; margin-right: 10px; padding: 5px 9px; border-radius: 999px; border: 1px solid #b9d3f040;
   font-size: 11px; font-weight: 650; color: #b7c8e2; white-space: nowrap; transition: border-color .2s, color .2s;

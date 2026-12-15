@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { arrival } from "@/app/RouteMotion";
 import { createSpace, easer, seeded, type Frame, type Projected, type Space, type V3 } from "@/app/universe/space";
 import { fields, kinds, type Firm, type Kind } from "./finder";
 import styles from "./investors.module.css";
@@ -183,6 +184,7 @@ export default function Helix({ firms, shown, kind, field, recent, since, select
   useEffect(() => {
     const scene = createSpace(canvas.current!, overlay.current!, {
       draw: frame => painter.current(frame), fit: .62, fitX: 1.82, pitch: .14, yaw: 0,
+      arrive: arrival(location.pathname)?.move,
     });
     space.current = scene;
     return () => { scene.dispose(); space.current = null; };

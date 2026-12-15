@@ -1,5 +1,5 @@
 import type { createScene } from "./scene";
-import { ids, worlds, type World } from "./worlds";
+import { mapIds as ids, worlds, type World } from "./worlds";
 import { lightSprite, sculptures, seeded } from "./sculptures";
 
 type Brain = ReturnType<typeof createScene>;

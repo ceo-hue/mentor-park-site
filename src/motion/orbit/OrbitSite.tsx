@@ -4,12 +4,10 @@ import { useSmoothScroll } from "../engine";
 import { ProblemScene } from "../scenes/ProblemScene";
 import { MethodScene } from "../scenes/MethodScene";
 import { PracticeScene } from "../scenes/PracticeScene";
-import { GuidesScene } from "../scenes/GuidesScene";
 import { ContactScene } from "../scenes/ContactScene";
 import OrbitHero from "./OrbitHero";
 import OrbitFlight from "./scene-02/OrbitFlight";
 import { Finale } from "./finale/Finale";
-import closing from "./finale/closing.module.css";
 import styles from "./orbit.module.css";
 
 // Disable to keep the orbit home with its original first-consultation section.
@@ -27,10 +25,9 @@ export default function OrbitSite() {
         {!withMethod && <div aria-hidden="true" className={styles.horizon} />}
         {!useScene02 && <ProblemScene />}
         {!withMethod && <MethodScene />}
-        <PracticeScene orbit={useFinale} />
-        <GuidesScene className={useFinale ? closing.library : undefined} />
+        {!withMethod && <PracticeScene />}
       </main>
-      {useFinale ? <Finale /> : <ContactScene />}
+      {!withMethod && (useFinale ? <Finale /> : <ContactScene />)}
     </div>
   );
 }

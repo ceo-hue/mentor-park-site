@@ -3,7 +3,8 @@
   --hold: 0px;
   --journey: 0px;
   --linger: 0px;
-  height: calc(535svh + var(--hold) + var(--journey) + var(--linger));
+  --voyage: 0px;
+  height: calc(535svh + var(--hold) + var(--journey) + var(--linger) + var(--voyage));
   background: #030716;
   color: #f0f5ff;
   --aqua: #7ffbe2;
@@ -11,8 +12,8 @@
   --azure: #88c6ff;
 }
 .track[data-home=true] { --hold: 55svh; }
-.track[data-method=true] { --journey: 540svh; --linger: 42svh; }
-.arrival { position: absolute; bottom: calc(100dvh + var(--hold) + var(--journey) + var(--linger)); width: 1px; height: 0; }
+.track[data-method=true] { --journey: 540svh; --linger: 10svh; --voyage: 520svh; }
+.arrival { position: absolute; bottom: calc(100dvh + var(--hold) + var(--journey) + var(--linger) + var(--voyage)); width: 1px; height: 0; }
 .track[data-home=false] > header[data-fixed] { position: absolute; }
 .stage {
   position: sticky;

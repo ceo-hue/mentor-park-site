@@ -118,6 +118,15 @@
   .base address, .base nav { gap:.8em; }
   .actions a { padding:0 .8em; gap:.45em; }
 }
+@media(max-height:670px) and (orientation:portrait) {
+  .sky { padding:78px 4vw 97px; }
+  .eyebrow { font-size:10px; margin-bottom:9px; }
+  .message h2 { font-size:min(7.05vw,4.3svh); line-height:1.21; }
+  .message p { margin-top:12px; font-size:13px; line-height:1.45; max-width:100%; }
+  .actions { margin-top:16px; }
+  .base { row-gap:0; padding:6px 0 29px; }
+  .base small { bottom:8px; }
+}
 @media(max-height:580px) and (orientation:landscape) {
   .sky { padding:76px 4vw 95px; }
   .message h2 { font-size:clamp(24px,4.1vw,38px); }

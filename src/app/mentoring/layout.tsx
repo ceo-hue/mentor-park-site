@@ -31,6 +31,10 @@ export default function MentoringLayout({ children }: { children: React.ReactNod
         <p>
           {brand.nameKo} ({brand.nameEn}) · {brand.email}
         </p>
+        <p className="flex gap-4">
+          <Link href="/mentoring/inquiry" className="hover:text-planet-ink">프로젝트 의뢰</Link>
+          <Link href="/mentoring/login" className="hover:text-planet-ink">멘토 로그인</Link>
+        </p>
         <p>© {new Date().getFullYear()} {brand.nameEn}</p>
       </footer>
     </div>

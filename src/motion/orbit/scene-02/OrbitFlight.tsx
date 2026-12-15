@@ -1,17 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import OrbitHero, { OrbitHeader } from "../OrbitHero";
 import { problem } from "@/motion/content";
 import { fly } from "./flight";
 import { MethodAnchors, MethodOrbit } from "../scene-03/MethodOrbit";
+import { Voyage, VoyageAnchors } from "../scene-04/Voyage";
 import styles from "./scene.module.css";
 
 export default function OrbitFlight({ rehearsal = false, withMethod = false }: { rehearsal?: boolean; withMethod?: boolean }) {
   return <div id="m-intro" className={styles.track} data-home={!rehearsal} data-method={withMethod}>
     <OrbitHeader flight rehearsal={rehearsal} />
     <div id="m-problem" className={styles.arrival} aria-hidden="true" />
-    {withMethod && <MethodAnchors />}
+    {withMethod && <><MethodAnchors /><VoyageAnchors /></>}
     <div data-stage="" className={styles.stage}>
       <OrbitHero planetRenderer={fly} rehearsal={rehearsal} />
       <button className={styles.start} aria-label="SCENE 02 자동으로 보기">
@@ -34,15 +34,15 @@ export default function OrbitFlight({ rehearsal = false, withMethod = false }: {
               </div>
             </li>)}
           </ol>
-          <Link className={styles.action} href="/mentoring/mentors">멘토와 상담하기 <span>→</span></Link>
+          <a className={styles.action} href={withMethod ? "#m-method" : "/#m-method"}>멘토링 과정 보기 <span>→</span></a>
         </section>
       </div>
-      {withMethod && <MethodOrbit />}
+      {withMethod && <><MethodOrbit /><Voyage /></>}
       <div className={styles.tools}>
         <span>SCENE 02</span>
         <div><i /></div>
         {!rehearsal && <a href="#m-method">진행 과정 ↓</a>}
-        {withMethod && <a hidden href="#m-fields">지원 분야 ↓</a>}
+        {withMethod && <a hidden href="#m-fields">서비스 ↓</a>}
         <button onClick={() => window.scrollTo({top: 0, behavior: "instant"})}>처음으로 ↑</button>
       </div>
     </div>

@@ -1,14 +1,26 @@
 import { lightSprite, seeded } from "@/app/support/sculptures";
 import { ease, mix, type Center } from "../scene-02/passage";
+import { planetPose, type Shot } from "../scene-04/camera";
+import { landing, legs } from "../scene-04/route";
 
 const { sin, cos, PI, min, max, sqrt } = Math;
 const tau=2*PI;
 const radii=[1.42,1.82,2.24,2.64];
 const tilt=[-.39,.63,-1.03,.08];
 const nodeAngle=[.5,2.8,2.36,.78];
+// Per planet: atmosphere tint, texture turn, resting tilt, ring squash, ring lines, dust bank and tilt, dust layers.
+const tint=["saturate(1.35) brightness(1.2)","hue-rotate(-57deg) saturate(1.3)","hue-rotate(168deg) saturate(1.15) brightness(1.1)","hue-rotate(55deg) saturate(1.35)"];
+const turn=[-.02,-.32,.4,.72];
+const rest=[-.32,.46,-.72,.3];
+const squash=[.23,.23,.39,.3];
+const lines=[2,10,2,4];
+const bank=[1.13,-.25,.83,-.6];
+const dustTilt=[.24,.24,.46,.3];
+const layers=[2,3,3,3];
+const sun=4;
 
 export function solarSystem(ctx:CanvasRenderingContext2D, globe:HTMLImageElement, colors:string[], stops:number[]) {
-  const lights=colors.map(lightSprite);
+  const lights=[...colors,"#ffce93"].map(lightSprite);
   const rnd=seeded(1703);
   const dust=radii.map(()=>Array.from({length:670},()=>({
     angle:rnd()*tau, offset:(rnd()-.5)**3*.45, power:rnd()**5, speed:rnd()*.045,
@@ -18,17 +30,17 @@ export function solarSystem(ctx:CanvasRenderingContext2D, globe:HTMLImageElement
   }));
   const textures:HTMLCanvasElement[]=[];
 
-  // Precompute three different atmospheres from the home planet's surface.
+  // Precompute a different atmosphere for each planet from the home planet's surface.
   function surface(i:number) {
     if(i<0) return globe;
     if(textures[i]) return textures[i];
     const tile=document.createElement("canvas");
-    tile.width=tile.height=512;
+    tile.width=tile.height=900;
     const c=tile.getContext("2d")!;
-    c.filter=["hue-rotate(-57deg) saturate(1.3)","hue-rotate(55deg) saturate(1.35)","saturate(1.35) brightness(1.2)"][i];
-    c.translate(256,256);
-    c.rotate([-.32,.72,-.02][i]);
-    c.drawImage(globe,-256,-256,512,512);
+    c.filter=tint[i];
+    c.translate(450,450);
+    c.rotate(turn[i]);
+    c.drawImage(globe,-450,-450,900,900);
     textures[i]=tile;
     return tile;
   }
@@ -70,7 +82,7 @@ export function solarSystem(ctx:CanvasRenderingContext2D, globe:HTMLImageElement
         ctx.fillRect(x,b*r,1,1);
       }
     }
-    flare(i<0?2:i,-.48*r,-.875*r,r*.65,alpha*.72);
+    flare(i<0?0:i,-.48*r,-.875*r,r*.65,alpha*.72);
     ctx.restore();
   }
 
@@ -116,7 +128,7 @@ export function solarSystem(ctx:CanvasRenderingContext2D, globe:HTMLImageElement
     ctx.restore();
   }
 
-  return (focus:Center,worlds:Center[],q:number,t:number,mx:number,my:number,width:number,height:number)=>{
+  return (focus:Center,worlds:Center[],q:number,t:number,mx:number,my:number,width:number,height:number,voyage?:Shot)=>{
     const assembled=ease(.075,.166,q);
     const retreat=ease(.8,.957,q);
     const opacity=assembled*(1-ease(.861,.953,q));
@@ -199,25 +211,121 @@ export function solarSystem(ctx:CanvasRenderingContext2D, globe:HTMLImageElement
       for(let i=0;i<4;i++)ring(i,true);
       ctx.restore();
     }
+    const poses=voyage && voyage.travel>0 ? worlds.map((p,i)=>planetPose(p,i,voyage,width,height)) : null;
+    if(voyage && poses && voyage.blend>0 && voyage.blend<1){
+      const a=poses[voyage.from-1], b=poses[voyage.to-1];
+      if(a && b) {
+        // These paths are reversible. The head follows camera travel, not elapsed time.
+        const u=voyage.blend;
+        const power=sin(u*PI)**2;
+        const track=ctx.createLinearGradient(a.x,a.y,b.x,b.y);
+        track.addColorStop(0,colors[voyage.from-1]);
+        track.addColorStop(.5,"#f3fbff");
+        track.addColorStop(1,colors[voyage.to-1]);
+        const bend=min(width,height)*.23;
+        ctx.save();
+        ctx.strokeStyle=track;
+        for(let k=-4;k<=4;k++) {
+          const offset=bend*(1+k*.044);
+          ctx.beginPath();
+          ctx.moveTo(a.x,a.y);
+          ctx.bezierCurveTo(mix(a.x,b.x,.31),a.y-offset,mix(a.x,b.x,.69),b.y+offset,b.x,b.y);
+          ctx.lineWidth=k===0?1.6:.65;
+          ctx.globalAlpha=power*(k===0?.84:.17);
+          ctx.stroke();
+        }
+        for(let n=0;n<120;n++){
+          const f=u-n*.0022;
+          if(f<=0)break;
+          const dx=mix(a.x,b.x,3*(1-f)**2*f*.31+3*(1-f)*f*f*.69+f**3);
+          const dy=mix(a.y,b.y,f*f*(3-2*f))+3*bend*(1-f)*f*(2*f-1);
+          flare(voyage.to-1,dx,dy,n===0?54:9,power*(1-n/120)**3);
+        }
+        ctx.restore();
+      }
+    }
     worlds.forEach((dest,i)=>{
-      const reveal=ease(.849+i*.014,.966+i*.014,q);
+      const pose=poses?.[i];
+      const reveal=ease(.849+i*.014,.966+i*.014,q)*(pose?.opacity??1);
       if(!reveal)return;
-      const cx=mix(x,dest.x,reveal),cy=mix(y,dest.y,reveal);
-      const radius=dest.r*(.25+.75*reveal);
-      const angle=[-.32,.46,-.72][i];
+      const detail=pose?.detail??0;
+      const cx=(pose?.x??mix(x,dest.x,reveal))+detail*mx*6;
+      const cy=(pose?.y??mix(y,dest.y,reveal))+detail*my*6;
+      const radius=pose?.r??dest.r*(.25+.75*reveal);
+      const angle=(pose?.angle??rest[i])+detail*(.041*sin(t*.28)+.04*mx);
+      const descent=voyage ? ease(.09,.47,voyage.to===legs?voyage.blend:voyage.from===legs?1-voyage.blend:0) : 0;
+      const orbitLight=reveal*(1-descent);
       for(const front of [false,true]){
-        if(front)sphere(cx,cy,radius,i,reveal,t);
+        if(front && descent<1)sphere(cx,cy,radius,i,reveal*(1-descent),t);
+        if(front && i===landing && descent>0) {
+          // Bring the atmospheric limb to the same altitude as the sun in the city.
+          const top=cy-radius;
+          const depth=min(height,radius*3);
+          const sky=ctx.createRadialGradient(cx,cy,radius-depth*.3,cx,cy,radius+depth*.34);
+          sky.addColorStop(0,"#04091d");sky.addColorStop(.38,"#0a1d4b");
+          sky.addColorStop(.45,"#477cbc");sky.addColorStop(.468,"#ffe2bc");
+          sky.addColorStop(.48,"#fcac7c");sky.addColorStop(.52,"#926ea5");
+          sky.addColorStop(.65,"#3463a871");sky.addColorStop(1,"#10225400");
+          ctx.save();
+          ctx.globalCompositeOperation="source-over";
+          ctx.globalAlpha=descent;
+          ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
+          ctx.globalCompositeOperation="lighter";
+          flare(sun,cx,top,height*.165,descent);
+          flare(sun,cx,top,height*.044,descent);
+          ctx.restore();
+        }
+        if(!orbitLight)continue;
         ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);
         const a=front?0:PI;
-        for(let line=0;line<(i===1?10:2);line++){
+        for(let line=0;line<lines[i];line++){
           const b=radius*(1.56+line*.024);
-          ctx.strokeStyle=colors[i];ctx.globalAlpha=reveal*(line===0?.7:.17);
-          ctx.beginPath();ctx.ellipse(0,0,b,b*(i===2?.39:.23),0,a,a+PI);ctx.stroke();
+          ctx.strokeStyle=colors[i];ctx.globalAlpha=orbitLight*(line===0?.7:.17);
+          ctx.beginPath();ctx.ellipse(0,0,b,b*squash[i],0,a,a+PI);ctx.stroke();
         }
         for(let j=0;j<3;j++) {
           const b=(t*.18+j*tau/3+i)%tau;
           if((sin(b)>0)!==front)continue;
-          flare(i,cos(b)*radius*1.56,sin(b)*radius*1.56*(i===2?.39:.23),radius*.18,reveal);
+          flare(i,cos(b)*radius*1.56,sin(b)*radius*1.56*squash[i],radius*.18,orbitLight);
+        }
+        if(detail>.01) {
+          // Project independent dust bands on both sides of the planet.
+          const power=detail*orbitLight;
+          for(let layer=0;layer<layers[i];layer++) {
+            ctx.save();
+            ctx.rotate(bank[i]*layer+.055*sin(.27*t+layer));
+            const tilt=dustTilt[i]+.032*my+.028*cos(t*.29+layer);
+            function project(a:number,drift=0) {
+              const depth=sin(a);
+              const k=1/(1-.154*depth);
+              const size=radius*(1.52+layer*.155+drift)*k;
+              return {x:cos(a)*size,y:depth*size*tilt,k};
+            }
+            ctx.beginPath();
+            for(let n=0;n<=116;n++){
+              const p=project(a+PI*n/116);
+              ctx.lineTo(p.x,p.y);
+            }
+            ctx.lineWidth=.9;
+            ctx.globalAlpha=power*(front?.48:.3);
+            ctx.stroke();
+            for(const particle of dust[layer]){
+              const rad=(particle.angle+t*(.054+particle.speed)+layer)%tau;
+              if((sin(rad)>0)!==front)continue;
+              const p=project(rad,particle.offset*3);
+              const size=(.57+particle.power*1.4)*p.k;
+              ctx.globalAlpha=power*(.18+.65*particle.power);
+              ctx.fillStyle=colors[i];
+              ctx.fillRect(p.x,p.y,size,size);
+              if(particle.power>.88)flare(i,p.x,p.y,size*4,power*.5);
+            }
+            const azimuth=(t*.135+1+layer*2.38)%tau;
+            if((sin(azimuth)>0)===front) {
+              const p=project(azimuth);
+              satellite(p.x,p.y,radius*.048*p.k,i,power,1,t);
+            }
+            ctx.restore();
+          }
         }
         ctx.restore();
       }

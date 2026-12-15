@@ -8,7 +8,7 @@ import { siteSettings } from "@/lib/site/settings";
 import { eventHidden, mentorHidden } from "@/lib/site/overrides";
 import { allEvents } from "@/lib/site/custom-events";
 import { PROJECT_STAGES, PROJECT_TOPICS } from "@/lib/mentoring/inquiries";
-import { resumeSupport } from "@/app/support/journey";
+import { universeOpen } from "@/app/support/journey";
 import { worlds } from "@/app/support/worlds";
 import type { EventStar, MentorNode } from "../data";
 import Synapse from "../Synapse";
@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: { params: Promise<{ world: st
 
 export default async function WorldPage({ params }: { params: Promise<{ world: string }> }) {
   const { world } = await params;
-  if (world === "support") redirect(resumeSupport + "&view=universe");
+  if (world === "support") redirect(universeOpen);
   if (!isSpace(world)) notFound();
 
   if (world === "pmf") return <Resonance mentor={defaultMentor.slug} />;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { arrival } from "@/app/RouteMotion";
 import Link from "next/link";
 import { LogoMark } from "@/components/ui/LogoMark";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
@@ -59,7 +60,7 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
   }, []);
 
   useLayoutEffect(() => {
-    const scene = createSpace(canvas.current!, overlay.current!, { draw: f => painter.current(f), fit, fitX, spin, pitch, yaw });
+    const scene = createSpace(canvas.current!, overlay.current!, { draw: f => painter.current(f), fit, fitX, spin, pitch, yaw, arrive: arrival(location.pathname)?.move });
     space.current = scene;
     tell.current(scene);
     // Wide screens: one fixed scene, nothing scrolls. Phones: the page scrolls the card over the fixed 3D.

@@ -1,0 +1,51 @@
+import { services, type Service } from "./worlds";
+
+/** level-2 pages of each service, as the menus list them */
+export const pages: Record<Service, { label: string; href: string }[]> = {
+  support: [{ label: "정부지원사업", href: "/support" }, { label: "투자자 찾기", href: "/support/investors" }],
+  mentor: [{ label: "멘토단", href: "/mentoring/mentors" }, { label: "내 멘토링", href: "/mentoring/company" }],
+  event: [{ label: "행사", href: "/events" }, { label: "교육 자료", href: "/events/learn" }],
+  pmf: [{ label: "자가 진단", href: "/universe/pmf" }, { label: "매거진", href: "/pmf/magazine" }, { label: "인터뷰 네트워크", href: "/mentoring/pmf" }],
+};
+
+/** the one action of the site header: a consultation with the mentors */
+export const consult = { label: "상담 신청", href: "/mentoring/mentors#apply" };
+
+export type Place = { service: Service | "home"; level: number; space: boolean };
+
+/**
+ * Where a path sits in the hierarchy. Level 0 is the home and the universe map,
+ * 1 a service, 2 a page inside it, 3 an action (a request form).
+ * Paths outside the public hierarchy (admin, sign-in) return undefined.
+ */
+export function placeOf(path: string): Place | undefined {
+  const p = path.replace(/[?#].*$/, "").replace(/\/$/, "") || "/";
+  if (p === "/") return { service: "home", level: 0, space: false };
+  if (p === "/universe") return { service: "home", level: 0, space: true };
+  const space = p.startsWith("/universe/");
+  const rules: [RegExp, Service, number][] = [
+    [/^\/support$/, "support", 1],
+    [/^\/support\/investors$/, "support", 2],
+    [/^\/universe\/mentor$|^\/mentoring\/mentors$/, "mentor", 1],
+    [/^\/mentoring\/mentors\/[^/]+\/inquiry$|^\/mentoring\/inquiry$|^\/universe\/project$/, "mentor", 3],
+    [/^\/mentoring\/mentors\/[^/]+$|^\/mentoring\/company(\/.*)?$/, "mentor", 2],
+    [/^\/universe\/event$|^\/events$/, "event", 1],
+    [/^\/events\/.+$|^\/mentoring\/events\/.+$/, "event", 2],
+    [/^\/universe\/pmf$|^\/pmf$/, "pmf", 1],
+    [/^\/pmf\/.+$|^\/mentoring\/pmf(\/.*)?$/, "pmf", 2],
+  ];
+  for (const [rule, service, level] of rules) if (rule.test(p)) return { service, level, space };
+}
+
+export type Move = "down" | "up" | "side-next" | "side-back" | "view";
+
+/** the camera move from one place to another: deeper zooms in, back up zooms out */
+export function moveBetween(from: string, to: string): Move | undefined {
+  const a = placeOf(from), b = placeOf(to);
+  if (!a || !b) return;
+  if (b.level > a.level) return "down";
+  if (b.level < a.level) return "up";
+  if (a.service === b.service) return a.space !== b.space ? "view" : "side-next";
+  const order = ["home", ...services];
+  return order.indexOf(b.service) >= order.indexOf(a.service) ? "side-next" : "side-back";
+}

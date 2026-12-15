@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { aim } from "@/app/RouteMotion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogoMark } from "@/components/ui/LogoMark";
 import type { createScene } from "./scene";
 import { exploreSpace } from "./universeScene";
-import { ids, spaceOf, worlds, type World, type Suggestion } from "./worlds";
+import { mapIds, parents, services, spaceOf, worlds, type World, type Suggestion } from "./worlds";
 import styles from "./universe.module.css";
 
 type Props = {
@@ -25,13 +26,15 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
   const [leaving, setLeaving] = useState<World>();
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean }>(null);
   const wasDragged = useRef(false);
-  const selected = active ?? suggestion?.id;
+  // A suggestion for a world that is not on the map points at its parent service.
+  const suggested = suggestion && (mapIds.includes(suggestion.id) ? suggestion.id : parents[suggestion.id]);
+  const selected = active ?? suggested;
   const target = selected && worlds[selected];
 
   useLayoutEffect(() => {
     const element = dialog.current!;
     element.showModal();
-    const graph = exploreSpace(canvas.current!, brain, field.current!, suggestion?.id);
+    const graph = exploreSpace(canvas.current!, brain, field.current!, suggested);
     scene.current = graph;
     const before = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
@@ -44,7 +47,7 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
       graph.dispose();
       element.close();
     };
-  }, [brain, suggestion?.id, dismiss]);
+  }, [brain, suggested, dismiss]);
 
   function choose(id: World) {
     if (leaving) return;
@@ -59,6 +62,8 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
       if (id === "support") dismiss();
       else {
         remember();
+        // The map already flew to the world; the page change keeps dollying in.
+        aim("down", innerWidth / 2, innerHeight / 2, spaceOf(id));
         router.push(spaceOf(id));
       }
     });
@@ -85,7 +90,7 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
         <header>
           <div className={styles.title}><LogoMark /> <h2>ONAIR PLANET <span>UNIVERSE</span></h2></div>
           <nav aria-label="서비스 바로가기">
-            {ids.slice(1).map(id => <Link key={id} href={worlds[id].href + "?from=support"} onClick={remember}>{worlds[id].name}</Link>)}
+            {services.slice(1).map(id => <Link key={id} href={worlds[id].href} onClick={remember}>{worlds[id].name}</Link>)}
           </nav>
           <button className={styles.close} onClick={() => travel("support")} aria-label="지원사업으로 돌아가기">
             <span>지원사업으로</span> ×
@@ -106,7 +111,7 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
           onClickCapture={e => {
             if (wasDragged.current && e.detail) e.stopPropagation();
           }}>
-          {ids.map(id => (
+          {mapIds.map(id => (
             <button key={id} data-node={id} aria-pressed={id === selected}
               style={{ "--tone": worlds[id].tone } as React.CSSProperties}
               onPointerEnter={e => { if (e.pointerType === "mouse" && !drag.current) scene.current?.highlight(id); }}
@@ -121,10 +126,10 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
         <footer>
           <div aria-live="polite">
             <div className={styles.eyebrow}>
-              {suggestion && selected === suggestion.id ? "추천" : target?.name ?? "서비스 탐색"}
+              {suggestion && selected === suggested ? "추천" : target?.name ?? "서비스 탐색"}
               {subject && <span>{subject}</span>}
             </div>
-            <p>{suggestion && selected === suggestion.id ? suggestion.reason : target?.description ??
+            <p>{suggestion && selected === suggested ? suggestion.reason : target?.description ??
               "관심 있는 공간을 선택해 보세요. 드래그하면 입체 모형을 돌려 볼 수 있습니다."}</p>
           </div>
           {selected && target ?

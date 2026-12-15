@@ -17,7 +17,7 @@ export function ProjectInquiryForm({ submissionId }: { submissionId: string }) {
     return (
       <div role="status">
         <p className="inline-flex rounded-full bg-[#e7f6ee] px-3 py-1 text-sm font-black text-[#1d6a45]">접수 완료</p>
-        <h2 className="mt-3 text-xl font-black">프로젝트 문의를 잘 받았습니다.</h2>
+        <h2 className="mt-3 text-xl font-black">프로젝트 의뢰를 잘 받았습니다.</h2>
         <p className="mt-2 text-sm leading-relaxed text-mute">내용을 확인한 뒤 남겨 주신 연락처로 안내드리겠습니다. 입력하신 이메일로 접수 확인 메일이 발송됩니다.</p>
         <div className="mt-5 flex flex-wrap gap-2">
           <Link href="/" className="inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white hover:bg-planet-ink">홈으로</Link>
@@ -97,11 +97,11 @@ export function ProjectInquiryForm({ submissionId }: { submissionId: string }) {
 
       <label className="flex items-start gap-2.5 text-sm leading-relaxed text-mute">
         <input name="consent" type="checkbox" required className="mt-1 size-4 shrink-0 accent-planet" />
-        입력한 정보를 프로젝트 문의 확인과 연락에 사용하는 데 동의합니다.
+        입력한 정보를 프로젝트 의뢰 확인과 연락에 사용하는 데 동의합니다.
       </label>
       {state.error && <p role="alert" className="text-sm font-bold text-red-700">{state.error}</p>}
       <button type="submit" disabled={pending} className="rounded-full bg-ink px-6 py-3 text-sm font-black text-white transition-colors hover:bg-planet-ink disabled:opacity-60 sm:justify-self-end">
-        {pending ? "접수 중…" : "프로젝트 문의 보내기"}
+        {pending ? "접수 중…" : "프로젝트 의뢰 보내기"}
       </button>
     </form>
   );

@@ -39,7 +39,7 @@ export function MentorCard({ m, label = "MENTOR", corner, note }: { m: Mentor; l
             프로필 보기 →
           </Link>
           <Link href={`/mentoring/mentors/${m.slug}/inquiry`} className="inline-flex min-h-11 items-center justify-center rounded-full border border-planet-ink/25 bg-sky-1 px-2 text-center text-sm font-bold text-planet-ink hover:border-planet-ink hover:bg-sky-2">
-            멘토링 요청
+            상담 신청
           </Link>
         </div>
       </div>
