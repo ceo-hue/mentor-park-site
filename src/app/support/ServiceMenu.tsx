@@ -39,6 +39,7 @@ export default function ServiceMenu({ dark = false, sections }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const [notice, setNotice] = useState("");
   const [unfinished, setUnfinished] = useState<string[]>([]);
+  const [opened, setOpened] = useState(false);
   useEffect(() => { dialog.current?.close(); }, [path]);
   function open(trigger: HTMLButtonElement) {
     const el = dialog.current!;
@@ -48,14 +49,19 @@ export default function ServiceMenu({ dark = false, sections }: {
     el.style.setProperty("--top", Math.max(12, rect.bottom + 10) + "px");
     el.style.setProperty("--right", Math.max(14, Math.min(innerWidth - 384, innerWidth - rect.right)) + "px");
     el.showModal();
+    setOpened(true);
   }
   const close = () => dialog.current?.close();
   return <>
-    <button className={styles.trigger} data-dark={dark} aria-label="전체 서비스" aria-haspopup="dialog" type="button"
-      onClick={e => open(e.currentTarget)}>
-      <Symbol id="event" /><span>전체 서비스</span>
+    <button className={styles.trigger} data-dark={dark} data-open={opened} aria-label="전체 서비스" aria-haspopup="dialog" type="button"
+      aria-expanded={opened} onClick={e => open(e.currentTarget)}>
+      {/* the four services as four planet dots: a diamond on hover, an × while the menu is open */}
+      <span className={styles.dots} aria-hidden="true">
+        {services.map(id => <i key={id} style={{ "--tone": worlds[id].tone } as CSSProperties} />)}
+      </span>
+      <span>전체 서비스</span>
     </button>
-    <dialog className={styles.menu} ref={dialog} aria-label="전체 서비스" data-lenis-prevent=""
+    <dialog className={styles.menu} ref={dialog} aria-label="전체 서비스" data-lenis-prevent="" onClose={() => setOpened(false)}
       onClick={e => { if (e.target === dialog.current) close(); }}>
       <div>
         <div className={styles.top}><strong>ONAIR PLANET <span>UNIVERSE</span></strong>
