@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { placeOf, consult } from "./hierarchy";
-import { services, worlds } from "./worlds";
+import { navHref, services, worlds } from "./worlds";
 
 /**
  * The four menu items of every header, plus the consultation button.
@@ -17,7 +17,7 @@ export default function PrimaryNav({ dark = false, action = true, className = ""
   return (
     <nav aria-label="주 메뉴" className={`hidden items-center gap-5 text-[15px] font-semibold lg:flex ${className}`}>
       {services.map(id => (
-        <Link key={id} href={worlds[id].href} aria-current={here === id ? "page" : undefined}
+        <Link key={id} href={navHref(id)} aria-current={here === id ? "page" : undefined}
           className={`whitespace-nowrap transition-colors ${tone(here === id)}`}>{worlds[id].name}</Link>
       ))}
       {action && (

@@ -34,9 +34,11 @@ type Props = {
   spin?: number;
   pitch?: number;
   yaw?: number;
+  /** extra buttons at the start of the header nav (the mentor space puts its mentor login here) */
+  actions?: ReactNode;
 };
 
-export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, panel, peek, onBackground, focus, fit, fitX, spin = .05, pitch, yaw }: Props) {
+export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, panel, peek, onBackground, focus, fit, fitX, spin = .05, pitch, yaw, actions }: Props) {
   const world = worlds[id];
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
@@ -186,6 +188,7 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
           <h1>{world.name}</h1>
         </div>
         <nav className={styles.nav} aria-label="공간 이동">
+          {actions}
           <Link href={universeHref} aria-label="우주 지도"><span aria-hidden="true">✦</span><em>우주 지도</em></Link>
           <Link href={world.href} className={styles.plain}>기본 화면으로</Link>
         </nav>

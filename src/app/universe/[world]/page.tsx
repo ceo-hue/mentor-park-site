@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { mentors, defaultMentor } from "@/content/mentors";
+import { managementAccess } from "@/lib/mentoring/auth";
 import { eventName, eventPath, todayKST } from "@/content/events";
 import { mentorActivities } from "@/content/site";
 import { mentorsReady } from "@/lib/mentoring/store";
@@ -53,6 +54,7 @@ export default async function WorldPage({ params }: { params: Promise<{ world: s
   const shown = allEvents(settings).filter((e) => !eventHidden(e.slug, settings));
 
   if (world === "mentor") {
+    const access = await managementAccess();
     const nodes: MentorNode[] = mentors
       .filter((m) => !mentorHidden(m.slug, settings))
       .map((m) => ({
@@ -66,7 +68,9 @@ export default async function WorldPage({ params }: { params: Promise<{ world: s
           .filter((e) => e.speakers.includes(m.slug) || e.mentors.includes(m.slug))
           .map((e) => ({ slug: e.slug, name: eventName(e) })),
       }));
-    return <Synapse mentors={nodes} />;
+    // 멘토 로그인: 이미 들어와 있으면 그 멘토의 관리페이지로 바로 간다
+    const manage = access ? { href: access.role === "mentor" ? `/mentoring/admin?mentor=${access.mentor.slug}` : "/mentoring/admin", name: access.role === "mentor" ? access.mentor.name : access.self?.name ?? "관리자" } : null;
+    return <Synapse mentors={nodes} manage={manage} logins={mentors.map(({ slug, name }) => ({ slug, name }))} />;
   }
 
   const today = todayKST();

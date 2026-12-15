@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/ui/LogoMark";
-import { services as ids, worlds, type Service } from "@/app/support/worlds";
+import { navHref, services as ids, worlds, type Service } from "@/app/support/worlds";
 import { consult } from "@/app/support/hierarchy";
 import { makePlanet } from "./planet";
 import ServiceMenu from "@/app/support/ServiceMenu";
@@ -64,7 +64,7 @@ export function OrbitHeader({ preview = false, rehearsal = false, flight = false
   return <header className={styles.header} data-fixed={!preview} data-scrolled={scrolled}>
     <a href={preview || rehearsal ? "/" : "#m-intro"} aria-label="온에어플래닛 처음으로"><BrandLogo className={styles.logo} /></a>
     <nav className={styles.nav} aria-label="주 메뉴">
-      {ids.map(id => <Link key={id} href={worlds[id].href}>{worlds[id].name}</Link>)}
+      {ids.map(id => <Link key={id} href={navHref(id)}>{worlds[id].name}</Link>)}
       <Link className={styles.contact} href={consult.href}>{consult.label} <Arrow /></Link>
     </nav>
     {!preview && <ServiceMenu dark sections={sections} />}

@@ -42,14 +42,14 @@
 .title small { display: block; font: 500 11px/1.3 var(--font-mono), monospace; letter-spacing: .22em; color: var(--tone); }
 .title h1 { font-size: clamp(19px, 2vw, 28px); font-weight: 750; letter-spacing: -.045em; line-height: 1.15; }
 .nav { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.nav a {
+.nav a, .nav button {
   display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 15px;
   border-radius: 999px; border: 1px solid #c9e0ff40; background: #0c1730b3; backdrop-filter: blur(10px);
   font-size: 13px; font-weight: 650; white-space: nowrap; color: #dfeaff;
 }
-.nav a span { color: var(--tone); }
-.nav a em { font-style: normal; }
-.nav a:hover { border-color: var(--tone); color: #fff; }
+.nav a span, .nav button span { color: var(--tone); }
+.nav a em, .nav button em { font-style: normal; }
+.nav a:hover, .nav button:hover { border-color: var(--tone); color: #fff; }
 .nav .plain { background: #f3f8ff; color: #0b1427; border-color: transparent; }
 .nav .plain:hover { background: var(--tone); color: #06101f; }
 
@@ -107,7 +107,7 @@
 }
 
 @media (max-width: 899px) {
-  .nav a { padding: 0 12px; min-height: 36px; font-size: 12px; }
+  .nav a, .nav button { padding: 0 12px; min-height: 36px; font-size: 12px; }
   .intro { max-width: calc(100% - 2 * var(--gutter) - 48px); font-size: 13px; top: 64px; }
   .intro[data-quiet=true] { opacity: 0; }
   .tools { bottom: auto; top: 118px; left: auto; right: var(--gutter); }
@@ -166,8 +166,8 @@
   .title h1 { font-size: 17px; }
   .title small { font-size: 9.5px; letter-spacing: .16em; }
   .nav { gap: 6px; }
-  .nav a:not(.plain) { padding: 0 10px; }
-  .nav a em { display: none; }
+  .nav a:not(.plain), .nav button { padding: 0 10px; }
+  .nav a em, .nav button em { display: none; }
 }
 
 /* ── shared panel pieces (used by every world) ── */

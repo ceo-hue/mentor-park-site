@@ -28,3 +28,12 @@
 .why b { margin-right: 6px; color: var(--tone); }
 .why strong { color: #fff; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 10px var(--tone); }
+
+/* 멘토 본인 로그인 입구 (멘토 카드 맨 아래) */
+.login {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin-top: 14px; padding: 10px 0 2px; width: 100%;
+  border-top: 1px dashed #c9e0ff30;
+  font-size: 12px; font-weight: 650; color: #8fa2c2;
+}
+.login:hover { color: #fff; }

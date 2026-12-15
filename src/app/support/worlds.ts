@@ -25,6 +25,8 @@ export const parents: Partial<Record<World, Service>> = { investor: "support", p
 export const mapIds: World[] = ["support", "mentor", "event", "pmf", "investor"];
 /** the 3D view of each world (support and investors draw their 3D on the page itself) */
 export const spaceOf = (id: World) => (id === "support" || id === "investor" ? worlds[id].href : `/universe/${id}`);
+/** 맨 위 메뉴의 도착지: 지원사업 · 멘토링 · 행사·교육은 3D 공간, PMF 참여는 자가 진단과 매거진이 함께 있는 첫 화면 */
+export const navHref = (id: World) => (id === "pmf" ? worlds.pmf.href : spaceOf(id));
 export type Suggestion = { id: World; reason: string };
 
 export function suggestService(subject: string): Suggestion | undefined {
