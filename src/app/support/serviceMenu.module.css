@@ -52,11 +52,14 @@
 .enter:hover::after, .enter:focus-visible::after { translate: 110% 0; transition: translate .9s ease; }
 .enter i {
   position: relative; flex: none; width: 46px; height: 46px; border-radius: 50%;
-  background: radial-gradient(circle, #fff 0 9%, #0b1530 11% 100%); box-shadow: 0 0 0 3px #ffffff70;
+  background: radial-gradient(circle, #fff 0 5%, #9eeaff55 7%, #0b1530 22% 100%); box-shadow: 0 0 0 3px #ffffff70;
 }
-.enter i s { position: absolute; inset: 7px; border-radius: 50%; border: 1.5px solid #9eeaff; border-color: #9eeaff transparent; }
-.enter i s:nth-child(2) { inset: 13px 3px; border-color: #e1b4ff transparent; rotate: 60deg; }
-.enter i s:nth-child(3) { inset: 3px 15px; border-color: #ffd7a2 transparent; rotate: -30deg; }
+.enter i s { position: absolute; inset: 8px; border-radius: 50%; border: 1px solid #c9dcff3d; }
+.enter i u {
+  position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%;
+  background: var(--tone); box-shadow: 0 0 6px var(--tone);
+  transform: rotate(calc(var(--n) * 90deg + 45deg)) translateX(15px);
+}
 .enter span { min-width: 0; }
 .enter b { display: block; font-size: 18px; font-weight: 850; letter-spacing: -.04em; }
 .enter small { display: block; margin-top: 1px; font-size: 12.5px; font-weight: 600; color: #2a3a63; }

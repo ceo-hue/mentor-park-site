@@ -67,7 +67,10 @@ export default function ServiceMenu({ dark = false, sections }: {
         <div className={styles.top}><strong>ONAIR PLANET <span>UNIVERSE</span></strong>
           <button aria-label="메뉴 닫기" type="button" onClick={close}>×</button></div>
         <Link className={styles.enter} href={universeHref} onClick={close}>
-          <i aria-hidden="true"><s /><s /><s /></i>
+          {/* the same four planet dots as the menu button, orbiting the universe */}
+          <i aria-hidden="true"><s />
+            {services.map((id, n) => <u key={id} style={{ "--tone": worlds[id].tone, "--n": n } as CSSProperties} />)}
+          </i>
           <span><b>우주로 들어가기</b><small>네 가지 서비스를 3D로 둘러보세요</small></span>
           <em aria-hidden="true">✦</em>
         </Link>
