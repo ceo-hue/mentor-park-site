@@ -22,6 +22,7 @@ export function GoldenTicket({
   stack = 0,
   issue = false,
   label,
+  width,
 }: {
   kind: TicketKind;
   /** 그루터기의 큰 숫자 (null이면 –) */
@@ -37,6 +38,8 @@ export function GoldenTicket({
   issue?: boolean;
   /** 화면 읽기용 설명 */
   label: string;
+  /** 티켓 최대 너비 (px, 기본 440) */
+  width?: number;
 }) {
   const scene = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -60,7 +63,7 @@ export function GoldenTicket({
   const stamp = STAMP[kind];
 
   return (
-    <div ref={scene} className={styles.scene} data-kind={kind} data-issue={issue ? "" : undefined} onPointerMove={tilt} onPointerLeave={rest} role="img" aria-label={label}>
+    <div ref={scene} className={styles.scene} style={width ? ({ "--ticket-w": `${width}px` } as CSSProperties) : undefined} data-kind={kind} data-issue={issue ? "" : undefined} onPointerMove={tilt} onPointerLeave={rest} role="img" aria-label={label}>
       <div ref={body} className={styles.body}>
         {Array.from({ length: Math.min(3, Math.max(0, stack)) }, (_, i) => (
           <div key={i} aria-hidden="true" className={styles.behind} style={{ "--i": 3 - i } as CSSProperties} />

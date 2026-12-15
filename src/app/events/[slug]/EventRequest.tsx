@@ -77,36 +77,44 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
     <div className="overflow-hidden rounded-3xl bg-white/[0.05] ring-1 ring-white/10">
       {/* 남은 티켓 */}
       <div className="border-b border-white/10 bg-[radial-gradient(120%_90%_at_20%_0%,rgba(255,215,122,0.10),transparent_60%)] p-5 sm:p-6" aria-live="polite">
-        <div className="grid items-center gap-5 sm:grid-cols-[minmax(0,440px)_minmax(0,1fr)] sm:gap-8">
-          <GoldenTicket
-            kind={open ? "left" : "soldout"}
-            number={used === null ? null : left}
-            total={total}
-            title={title}
-            meta={meta}
-            stack={open ? left - 1 : 0}
-            label={used === null ? `티켓 ${total}장` : `남은 티켓 ${left}장 / ${total}장${open ? "" : closed ? ", 요청 기간 끝" : ", 티켓 마감"}`}
-          />
-          <div>
-            <p className="text-sm font-black text-[#ffd77a]">남은 티켓</p>
-            <p className="mt-1 flex items-baseline gap-2">
-              <span className="font-display text-5xl leading-none tracking-tight text-[#ffe9a8]">{used === null ? "–" : left}</span>
-              <span className="text-base font-black text-white/60">/ {total}장</span>
-            </p>
-            <span className={`mt-3 inline-flex min-h-9 items-center rounded-full px-4 text-sm font-black ${open ? "bg-[linear-gradient(125deg,#c8961e,#f7da7a_45%,#fff1b8_60%,#d9ac3a)] text-[#3a2706]" : "bg-white/10 text-white/70"}`}>
-              {open ? "지금 요청 가능" : closed ? "요청 기간 끝" : "티켓 마감"}
-            </span>
-            <p className="mt-2 text-[13px] font-semibold text-white/60">요청 마감 {untilLabel}</p>
-            <div className="mt-4">
-              <TicketRow left={used === null ? total : left} total={total} />
+        {/* 작은 티켓 + 오른쪽에 남은 장수 · 상태 · 마감을 한 묶음으로, 티켓 가운데 높이에 맞춘다 */}
+        <div className="flex items-center gap-x-4 sm:gap-x-6">
+          <div className="w-[136px] shrink-0 sm:w-[220px]">
+            <GoldenTicket
+              kind={open ? "left" : "soldout"}
+              number={used === null ? null : left}
+              total={total}
+              title={title}
+              meta={meta}
+              stack={open ? left - 1 : 0}
+              width={220}
+              label={used === null ? `티켓 ${total}장` : `남은 티켓 ${left}장 / ${total}장${open ? "" : closed ? ", 요청 기간 끝" : ", 티켓 마감"}`}
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="whitespace-nowrap text-sm font-black text-[#ffd77a]">남은 티켓</p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <p className="flex items-baseline gap-1.5 whitespace-nowrap">
+                <span className="font-display text-4xl leading-none tracking-tight text-[#ffe9a8] sm:text-5xl">{used === null ? "–" : left}</span>
+                <span className="text-base font-black text-white/60">/ {total}장</span>
+              </p>
+              <span className={`inline-flex min-h-8 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-black sm:min-h-9 sm:px-4 sm:text-sm ${open ? "bg-[linear-gradient(125deg,#c8961e,#f7da7a_45%,#fff1b8_60%,#d9ac3a)] text-[#3a2706]" : "bg-white/10 text-white/70"}`}>
+                {open ? "지금 요청 가능" : closed ? "요청 기간 끝" : "티켓 마감"}
+              </span>
             </div>
-            <p className="mt-3 text-[13px] leading-relaxed text-white/60">&lsquo;요청하기&rsquo;를 누르는 순간 티켓이 한 장 줄어듭니다. 한 분(이메일)당 한 장입니다.</p>
+            <p className="mt-2 text-[13px] font-semibold text-white/60">
+              <span className="whitespace-nowrap">요청 마감</span> <span className="whitespace-nowrap">{untilLabel}</span>
+            </p>
           </div>
         </div>
+        <div className="mt-4">
+          <TicketRow left={used === null ? total : left} total={total} />
+        </div>
+        <p className="mt-3 text-[13px] leading-relaxed text-white/60">&lsquo;요청하기&rsquo;를 누르는 순간 티켓이 한 장 줄어듭니다. 한 분(이메일)당 한 장입니다.</p>
       </div>
 
       {done ? (
-        <div role="status" className="grid items-center gap-6 p-5 sm:grid-cols-[minmax(0,440px)_minmax(0,1fr)] sm:p-8">
+        <div role="status" className="grid items-center gap-6 p-5 sm:grid-cols-[minmax(0,320px)_minmax(0,1fr)] sm:p-8">
           <GoldenTicket
             kind={done.waitlist ? "waitlist" : "issued"}
             number={done.waitlist ? Math.max(1, done.ticket - total) : done.ticket}
@@ -114,6 +122,7 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
             title={title}
             meta={meta}
             issue={!done.again}
+            width={320}
             label={done.waitlist ? `대기 티켓, 대기 ${Math.max(1, done.ticket - total)}번째` : `내 티켓 ${done.ticket}번 / ${total}장`}
           />
           <div>

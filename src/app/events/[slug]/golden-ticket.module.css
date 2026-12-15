@@ -5,10 +5,10 @@
 .scene {
   position: relative;
   width: 100%;
-  max-width: 440px;
+  max-width: var(--ticket-w, 440px);
   perspective: 1100px;
-  /* 뒤에 쌓인 티켓이 보일 자리 */
-  padding: 0 22px 24px 0;
+  /* 뒤에 쌓인 티켓이 보일 자리 (티켓 크기를 따라 줄어든다) */
+  padding: 0 5% 5.5% 0;
 }
 
 .body {
@@ -36,7 +36,7 @@
   inset: 0;
   border-radius: 3.4cqw;
   background: linear-gradient(125deg, #5c420c, #b88b22 40%, #e8c867 55%, #7a5911);
-  transform: translate3d(calc(var(--i) * 9px), calc(var(--i) * 10px), calc(var(--i) * -28px)) rotate(calc(var(--i) * 2.4deg));
+  transform: translate3d(calc(var(--i) * 2%), calc(var(--i) * 4.6%), calc(var(--i) * -28px)) rotate(calc(var(--i) * 2.4deg));
   filter: brightness(calc(0.62 - var(--i) * 0.12));
   box-shadow: 0 18px 30px -18px rgb(0 0 0 / 0.8);
 }
