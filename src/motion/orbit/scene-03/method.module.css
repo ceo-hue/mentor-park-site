@@ -22,9 +22,7 @@
   display:flex; align-items:center; gap:.78em;
   font-size:clamp(14px,1.24vw,24px); font-weight:640; color:#b6d5ed;
 }
-.copy h2::before {
-  content:""; width:.48em; height:.48em; background:var(--active); border-radius:50%; box-shadow:0 0 15px var(--active);
-}
+.copy h2 [data-mentor-mark] { width:3.3em; height:2.1em; }
 .pages { display:grid; margin-top:clamp(12px,2.1vh,35px); }
 .pages article { grid-area:1/1; opacity:0; transform: translateY(-8px); }
 .pages article[aria-hidden=false] { opacity:1; transform: translateY(0); }

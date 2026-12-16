@@ -27,7 +27,7 @@ export function MethodOrbit() {
         <strong data-team="">창업팀</strong>
       </div>
       <div className={styles.copy}>
-        <h2>{method.title}</h2>
+        <h2><span data-mentor-mark="" aria-hidden="true" />{method.title}</h2>
         <div className={styles.pages}>
           {method.steps.map(({step,title},i) =>
             <article data-chapter="" key={step}>

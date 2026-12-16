@@ -3,6 +3,7 @@
 import OrbitHero, { OrbitHeader } from "../OrbitHero";
 import { problem } from "@/motion/content";
 import { fly } from "./flight";
+import { trackTones } from "./tracks";
 import { MethodAnchors, MethodOrbit } from "../scene-03/MethodOrbit";
 import { Voyage, VoyageAnchors } from "../scene-04/Voyage";
 import styles from "./scene.module.css";
@@ -27,9 +28,9 @@ export default function OrbitFlight({ rehearsal = false, withMethod = false }: {
             <h2>{problem.after.map(line => <span key={line}>{line}</span>)}</h2>
           </div>
           <ol className={styles.tracks}>
-            {problem.tracks.map(item => <li key={item.key}>
+            {problem.tracks.map((item,i) => <li key={item.key}>
               <div className={styles.caption}>
-                <h3>{item.label}</h3>
+                <h3 style={{color:trackTones[i]}}>{item.label}</h3>
                 <p>{item.question}?</p>
               </div>
             </li>)}
