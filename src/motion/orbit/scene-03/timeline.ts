@@ -1,3 +1,4 @@
+import type { FieldModels } from "../scene-02/discovery";
 import { ease, mix, type Center } from "../scene-02/passage";
 import { solarSystem } from "./system";
 import type { Shot } from "../scene-04/camera";
@@ -6,7 +7,7 @@ export const stops = [.20, .38, .56, .74];
 // The colours of the four services (support, mentor, event, pmf), also used for the four method steps.
 export const tones = ["#8fe3ff", "#6fffe1", "#ffd09a", "#d9a8ff"];
 
-export function methodTimeline(track:HTMLElement, ctx:CanvasRenderingContext2D, globe:HTMLImageElement) {
+export function methodTimeline(track:HTMLElement, ctx:CanvasRenderingContext2D, globe:HTMLImageElement, drawField:FieldModels) {
   const journey = track.querySelector<HTMLElement>("[data-journey]");
   if (!journey) return null;
   const find = (name:string) => track.querySelector<HTMLElement>("[data-"+name+"]")!;
@@ -15,7 +16,10 @@ export function methodTimeline(track:HTMLElement, ctx:CanvasRenderingContext2D, 
   const pages = Array.from(process.querySelectorAll<HTMLElement>("article"));
   const steps = Array.from(process.querySelectorAll("nav a"));
   const planets = Array.from(fields.querySelectorAll<HTMLElement>("[data-planet]"));
-  const draw = solarSystem(ctx,globe,tones,stops);
+  const draw = solarSystem(ctx,globe,tones,stops,drawField);
+  const links = Array.from(fields.querySelectorAll("a"));
+  const hover = links.map(()=>0);
+  let lastTime=0;
   let start=0, length=1, focus:Center={x:0,y:0,r:0}, destinations:Center[]=[];
   let previous=-1, lastStep=-1, previousPort=-1;
   let width=0,height=0;
@@ -65,8 +69,15 @@ export function methodTimeline(track:HTMLElement, ctx:CanvasRenderingContext2D, 
     measure, update,
     get focus(){return target;},
     fraction:(y:number)=>Math.max(0,Math.min(1,(y-start)/length)),
-    draw(q:number,t:number,mx:number,my:number,shot?:Shot) {
-      if(q>0) draw(target,destinations,q,t,mx,my,width,height,shot);
+    draw(q:number,t:number,mx:number,my:number,shot?:Shot,followPmf=false) {
+      if(q<=0)return;
+      const smoothing=1-Math.exp(-Math.min(.052,Math.max(0,t-lastTime))*9);
+      lastTime=t;
+      links.forEach((link,i)=>{
+        const active=!fields.inert && link.matches(":hover, :focus-visible");
+        hover[i]=mix(hover[i],active?1:0,smoothing);
+      });
+      return draw(target,destinations,q,t,mx,my,width,height,hover,shot,followPmf);
     },
   };
 }

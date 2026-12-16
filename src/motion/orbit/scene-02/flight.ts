@@ -1,15 +1,18 @@
-import type { makePlanet } from "@/motion/orbit/planet";
+import type { Framing } from "../scene-03/system";
+import type Lenis from "lenis";
+import { approach } from "./approach";
+import type { Anchor, Model } from "./constellation";
 import { lightSprite, seeded } from "@/app/support/sculptures";
 import { worlds, type World } from "@/app/support/worlds";
-import { passage, ease, mix, type Anchor, type Center } from "./passage";
-import { discovery } from "./discovery";
+import { passage, ease, mix, type Center } from "./passage";
+import { discovery, fieldModels } from "./discovery";
 import { methodTimeline, reducedStep } from "../scene-03/timeline";
 import { voyageCamera } from "../scene-04/camera";
 import { destinations } from "../scene-04/route";
 import hero from "@/motion/orbit/orbit.module.css";
 import styles from "./scene.module.css";
 
-export const fly: typeof makePlanet = (canvas) => {
+export const fly = (canvas: HTMLCanvasElement) => {
   const ctx=canvas.getContext("2d")!;
   const stage=canvas.closest<HTMLElement>("[data-stage]")!;
   const track=stage.parentElement!;
@@ -28,10 +31,20 @@ export const fly: typeof makePlanet = (canvas) => {
   const first=[intro,info,menu,footer,hint];
   const buttons=Array.from(menu.querySelectorAll<HTMLElement>('[data-world]'));
   const globe=new Image();
+  const camera=approach(ctx);
   const drawOrbit=passage(ctx,globe);
-  const drawCloud=discovery(ctx);
-  const method=methodTimeline(track,ctx,globe);
+  const drawField=fieldModels(ctx,camera.drawModel);
+  const drawCloud=discovery(ctx,drawField);
+  // The journey planets are the four services, drawn as their own sculptures.
+  const serviceField:typeof drawField=(index,c,t,opacity,activity=0,turn=0,tilt=0)=>
+    camera.drawModel({...c,id:destinations[index].world},t,opacity,activity*.48,0,turn,tilt);
+  const method=methodTimeline(track,ctx,globe,serviceField);
   const voyage=method ? voyageCamera(track) : null;
+  const messages=stage.querySelector<HTMLElement>("[data-messages]");
+  const process=stage.querySelector<HTMLElement>("[data-process]");
+  const mark=process?.querySelector<HTMLElement>("[data-mentor-mark]");
+  let synapse:Anchor|undefined;
+  let flight:{id:Model;anchor?:string;navigate:()=>void;start:number;arrived:boolean}|null=null;
   let port=1,arrivalLight=0;
   const reduce=matchMedia("(prefers-reduced-motion: reduce)");
   const random=seeded(4964);
@@ -79,9 +92,16 @@ export const fly: typeof makePlanet = (canvas) => {
   function request() { if(inView && !disposed && !frame && !document.hidden) frame=requestAnimationFrame(render); }
   function measure() {
     const view=stage.getBoundingClientRect();
+    // Next can hide the outgoing tree before the effect cleanup runs.
+    if(!view.width||!view.height)return;
     w=view.width; h=view.height;
     range=Math.max(1,arrival.offsetTop);
     method?.measure(view);
+    if(mark){
+      const rect=mark.getBoundingClientRect();
+      synapse={id:"mentor",x:rect.left-view.left+rect.width/2,
+        y:rect.top-view.top+rect.height/2,r:rect.width*.41};
+    }
     voyage?.measure();
     const field=space.getBoundingClientRect();
     const dpi=Math.min(2,devicePixelRatio,2150/Math.max(w,h));
@@ -93,8 +113,8 @@ export const fly: typeof makePlanet = (canvas) => {
       r:Math.min(field.width*(field.width<450 ? .204:.221),field.height*.286),
     };
     anchors=buttons.map(button=>{
-      const box=button.getBoundingClientRect();
-      return {x:box.left-view.left+box.width*.5,y:box.top-view.top+box.height*.5,id:button.dataset.world!};
+      const box=button.querySelector<HTMLElement>("[data-model]")!.getBoundingClientRect();
+      return {x:box.left-view.left+box.width*.5,y:box.top-view.top+box.height*.5,r:box.width*.5,id:button.dataset.world as Model};
     });
     const vertical=getComputedStyle(element(styles.tracks)).gridTemplateColumns.split(" ").length===1;
     centers=labels.map(label=>{
@@ -108,11 +128,60 @@ export const fly: typeof makePlanet = (canvas) => {
     request();
   }
 
+  function finish() {
+    flight=null;
+    lastUI=-1;
+    for(const el of [process,messages,tools]){
+      el?.style.removeProperty("visibility");
+      el?.style.removeProperty("translate");
+      el?.style.removeProperty("filter");
+    }
+    hint.style.removeProperty("opacity");
+    camera.hover(null);
+    request();
+  }
+  function land(anchor:string|undefined,navigate:()=>void) {
+    const el=anchor && document.getElementById(anchor);
+    if(!el){navigate();return;}
+    const lenis=(window as Window & {__lenis?:Lenis}).__lenis;
+    if(lenis&&!reduce.matches)lenis.scrollTo(el,{immediate:true,force:true});
+    else window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY,behavior:"instant"});
+    progress=target=read();
+    velocity=0;
+    lastUI=-1;
+    request();
+  }
+  function enter(id:Model,anchor:string|undefined,navigate:()=>void) {
+    if(flight)return;
+    tour=null;
+    if(reduce.matches||paused){
+      land(anchor,navigate);
+      return;
+    }
+    camera.begin(id);
+    flight={id,anchor,navigate,start:performance.now(),arrived:false};
+    request();
+  }
   function render(now:number) {
     frame=0;
     if(!inView) return;
     const dt=Math.min(.048,Math.max(.001,(now-previous)*.001));
     const moving=!reduce.matches&&!paused;
+    let phase=0;
+    if(flight) {
+      const elapsed=Math.max(0,now-flight.start);
+      phase=moving?Math.min(1,elapsed/(flight.anchor?1880:1580)):1;
+      if(phase>=.5 && !flight.arrived){
+        flight.arrived=true;
+        land(flight.anchor,flight.navigate);
+      }
+      // Hold the live model at the midpoint until the service route mounts.
+      if(!flight.anchor && moving && elapsed<5500)phase=Math.min(phase,.5);
+      if(phase===1) {
+        finish();
+        phase=0;
+      }
+    }
     if(tour!==null) {
       // Slow down for the ring crossing and give the question time to read.
       const crossing=ease(.23,.385,tour)*(1-ease(.44,.51,tour));
@@ -123,7 +192,8 @@ export const fly: typeof makePlanet = (canvas) => {
       if(tour===1) tour=null;
     }
     const tracking=Math.abs(progress-target)>.00012 || Math.abs(velocity)>.001;
-    if(!tracking && moving && now-previous<29) { request(); return; }
+    const interval=flight || (progress<.128 && camera.busy) ? 14 : 29;
+    if(!tracking && moving && now-previous<interval) { request(); return; }
     previous=now;
     // Exact critically damped step. Limit speed when a wheel or scrollbar
     // jumps a long way, without hijacking the native scroll position.
@@ -155,22 +225,82 @@ export const fly: typeof makePlanet = (canvas) => {
       updateUI(p,q);
       lastUI=progress;
     }
+    if(flight){
+      if(!flight.arrived) {
+        const fade=1-ease(0,.19,phase);
+        for(const el of [...first,header]) {
+          el.style.opacity=String(fade);
+          el.inert=fade<.5;
+        }
+      } else if(flight.anchor){
+        const destination=flight.anchor==="m-method"?process:messages;
+        const reveal=ease(flight.id==="mentor"?.787:.69,.975,phase);
+        for(const el of [destination,tools]) {
+          if(!el)continue;
+          el.style.visibility=reveal===0?"hidden":"visible";
+          el.style.filter="opacity("+reveal+")";
+          if(el!==process)el.style.translate="0 "+((1-reveal)*12)+"px";
+        }
+      }
+    }
     if(arrivalLight>=.99) {
       if(tracking || progress!==target)request();
       return;
     }
     ctx.clearRect(0,0,w,h);
-    ctx.save();
-    ctx.globalCompositeOperation="lighter";
     const travel=voyage?.shot.travel??0;
     const advance=reduce.matches?0:ease(.07,.585,p)-.68*ease(.01,.18,q)+.13*Math.sin(q*7)-.32*ease(.815,.97,q)+.33*travel;
     const factor=1-ease(.41,.52,p)*.38;
-    drawStars(p,advance,factor);
-    ctx.restore();
-    drawOrbit(w,h,origin,anchors,p,t,worlds[current].tone,current,px,py);
-    drawCloud(w,h,centers,p,t,q,method?.focus);
-    method?.draw(q,t,px,py,voyage?.shot);
-    if(moving||tracking||tour!==null)request();
+    const source=flight && anchors.find(a=>a.id===flight?.id);
+    let destination:Framing|undefined=source?.id==="mentor" && synapse
+      ? {...synapse,bank:0,turn:0,tilt:0}:undefined;
+    const background=()=>{
+      if(!source){
+        ctx.save();
+        ctx.globalCompositeOperation="lighter";
+        drawStars(p,advance,factor);
+        ctx.restore();
+      }
+      drawOrbit(w,h,origin,p,t,worlds[current].tone,px,py);
+    };
+    if(p<.128) {
+      if(phase<.5)camera.draw(w,h,origin,anchors,t,dt,moving,p,flight?.id??null,phase,background,destination);
+    } else {
+      background();
+      drawCloud(w,h,centers,p,t,q,method?.focus);
+      destination=method?.draw(q,t,px,py,voyage?.shot,source?.id==="pmf")??destination;
+      if(synapse && process && q>.11 && q<.88 && source?.id!=="mentor") {
+        ctx.save();
+        ctx.globalCompositeOperation="lighter";
+        camera.drawModel(synapse,t,Number(process.style.opacity),0,0);
+        ctx.restore();
+      }
+    }
+    if(source && flight){
+      // Only the scenery changes at the scroll cut. The star field and
+      // foreground sculpture stay in one coordinate system throughout.
+      const depart=ease(.11,.49,phase),arrive=ease(.5,.84,phase);
+      const transit=depart-(source.id==="pmf"?ease(.63,.92,phase):arrive);
+      ctx.save();
+      ctx.globalCompositeOperation="destination-out";
+      ctx.globalAlpha=transit;
+      ctx.fillStyle="#000";
+      ctx.fillRect(0,0,w,h);
+      const mid=flight.id==="mentor"?.89:.59;
+      const drift=phase<.5?mid*depart:mix(mid,.21+.22*travel,arrive);
+      set("drift",drift);
+      set("dusk",phase<.5?.54*depart:mix(.54,1-.36*ease(.015,.19,q),arrive));
+      ctx.globalCompositeOperation="destination-over";
+      drawStars(0,phase<.5?.58*depart:mix(.58,advance,arrive),mix(1,.62,ease(0,.9,phase)));
+      ctx.restore();
+      if(!flight.anchor){
+        ctx.globalAlpha=depart;
+        ctx.fillStyle="#040919";ctx.fillRect(0,0,w,h);
+        ctx.globalAlpha=1;
+      }
+      camera.follow(w,h,source,t,phase,destination);
+    }
+    if(moving||tracking||tour!==null||flight)request();
   }
 
   function updateUI(p:number,q:number) {
@@ -233,13 +363,16 @@ export const fly: typeof makePlanet = (canvas) => {
         const x=mix(a.x+f.x*100,origin.x,k)+f.y*k*190;
         const y=mix(a.y+f.y*40,origin.y,k)+f.x*k*230;
         ctx.globalAlpha=Math.sin(k*Math.PI)*.88;
-        ctx.fillStyle=worlds[a.id as World].tone;
+        ctx.fillStyle=worlds[a.id].tone;
         ctx.fillRect(x,y,f.d,f.d);
       }
     }
   }
   function startTour(){tour=target;request();}
-  function stopTour(){tour=null;}
+  function stopTour(e:Event){
+    tour=null;
+    if(flight && (e.type==="wheel"||e.type==="touchstart"||e.type==="keydown"&&(e as KeyboardEvent).key==="Escape")) finish();
+  }
   const interrupts=["wheel","pointerdown","touchstart","keydown"];
   hint.addEventListener("click",startTour);
   for(const event of interrupts) window.addEventListener(event,stopTour,{passive:true});
@@ -256,7 +389,9 @@ export const fly: typeof makePlanet = (canvas) => {
   reduce.addEventListener("change",preference);
   measure();
   return {
-    select(id,_bar,stop){current=id;paused=stop;request();},
+    enter,
+    hover(id:World|null){if(!flight){camera.hover(id);request();}},
+    select(id:World,_bar:boolean,stop:boolean){current=id;paused=stop;request();},
     dispose(){
       disposed=true;globe.onload=null;
       voyage?.dispose();
@@ -267,6 +402,11 @@ export const fly: typeof makePlanet = (canvas) => {
       reduce.removeEventListener("change",preference);
       hint.removeEventListener("click",startTour);
       for(const event of interrupts) window.removeEventListener(event,stopTour);
+      if(flight?.arrived && !flight.anchor && !reduce.matches){
+        const source=anchors.find(a=>a.id===flight?.id);
+        if(source)camera.carry(source,t);
+      }
+      if(flight)finish();
     },
   };
 };

@@ -1,64 +1,30 @@
-import { lightSprite, seeded, sculptures } from "@/app/support/sculptures";
+import { lightSprite, seeded } from "@/app/support/sculptures";
+import { tracks, trackTones as colors } from "./tracks";
+import { instruments } from "./instruments";
+import type { constellation } from "./constellation";
 import { ease, mix, type Center } from "./passage";
 
 const tau = 2 * Math.PI;
 const { sin, cos, min, max } = Math;
-const colors = ["#69ffe2","#c2a3ff","#86caff"];
+export function fieldModels(ctx:CanvasRenderingContext2D,drawModel:ReturnType<typeof constellation>["drawModel"]) {
+  const tools=instruments(ctx);
+  return (index:number,c:Center,t:number,opacity:number,activity=0,turn=0,tilt=0)=>{
+    const model=tracks[index].model;
+    if(model==="pmf")drawModel({...c,id:model},t,opacity,activity*.48,0,turn,tilt);
+    else tools[model](c,t,opacity,activity,turn,tilt);
+  };
+}
 
-export function discovery(ctx: CanvasRenderingContext2D) {
+export type FieldModels = ReturnType<typeof fieldModels>;
+
+export function discovery(ctx: CanvasRenderingContext2D, drawField:FieldModels) {
   const random=seeded(1213);
   const lights=colors.map(lightSprite);
-  const drawModel=sculptures(ctx);
   const particles=Array.from({length:2220},(_,i)=>{
     const id=i%3, angle=tau*random(), b=Math.acos(2*random()-1);
-    let x=sin(b)*cos(angle),y=sin(b)*sin(angle),z=cos(b);
-    if(id===0) {
-      const side=i%2?1:-1;
-      const radius=random()**2;
-      x=side*(.46+radius*(.33+.44*cos(angle)));
-      y=.71*radius*sin(angle)-.19*side;
-      z*=.5;
-    }
-    if(id===2) {
-      const k=.62/max(Math.abs(x),Math.abs(y),Math.abs(z));
-      x*=k;y*=k;z*=k;
-    }
+    const x=sin(b)*cos(angle),y=sin(b)*sin(angle),z=cos(b);
     return { id, x, y, z, angle, u:random(), v:random(), speed:.35+random()*.65, power:random()**5 };
   });
-  // The violet sphere is built from rotating, corrugated lines of latitude.
-  function energy(c:Center, t:number, opacity:number) {
-    ctx.save();
-    ctx.translate(c.x,c.y);
-    ctx.rotate(-.38);
-    const r=c.r*.88;
-    for(let i=1;i<44;i++){
-      const a=Math.PI*i/44;
-      ctx.beginPath();
-      for(let j=0;j<=100;j++) {
-        const b=tau*j/100;
-        const wave=1+.092*sin(b*4+a*5+t*.82)*sin(a)+.035*cos(3*a-b*7+t*.5);
-        const x=r*wave*sin(a)*cos(b);
-        const y=r*wave*(cos(a)*.85+sin(a)*sin(b)*.48);
-        ctx.lineTo(x,y);
-      }
-      ctx.globalAlpha=opacity*(.25+.12*cos(i*.8));
-      ctx.strokeStyle=i%3===0 ? "#ffb7fb" : "#b990ff";
-      ctx.lineWidth=.85;
-      ctx.stroke();
-    }
-    for(let i=0;i<3;i++){
-      const a=t*.35+i*tau/3;
-      ctx.globalAlpha=.6*opacity;
-      ctx.strokeStyle="#d8cbff";
-      ctx.beginPath();ctx.ellipse(0,0,r*1.22,r*.27,.3*i,0,tau);ctx.stroke();
-      const x=r*1.22*cos(a), y=r*.27*sin(a);
-      ctx.drawImage(lights[1],x-15,y-15,30,30);
-    }
-    ctx.globalAlpha=opacity;
-    ctx.drawImage(lights[1],-r,-r,2*r,2*r);
-    ctx.restore();
-  }
-
   return (w:number,h:number,centers:Center[],p:number,t:number,q=0,focus?:Center) => {
     if(p<.286 || q>=.175) return;
     const dissolve=1-ease(.004,.08,q);
@@ -105,12 +71,12 @@ export function discovery(ctx: CanvasRenderingContext2D) {
       const b=(dot.v-.5)*h*1.23;
       const sx=startX+(a*cos(spin)-b*sin(spin))*zoom+sin(t*.31+dot.angle)*9;
       const sy=startY+(b*cos(spin)+a*sin(spin))*zoom+cos(t*.24+dot.angle)*9;
-      const yaw=k===2 ? .72+t*.19 : k===1 ? t*.14 : .14*sin(t*.46);
+      const yaw=t*.14;
       const u=dot.x*cos(yaw)+dot.z*sin(yaw);
       const v=dot.z*cos(yaw)-dot.x*sin(yaw);
-      const size=dest.r*(k===1 ? .89 : k===2 ? .82 : .95);
+      const size=dest.r*.9;
       const dx=dest.x+size*u;
-      const dy=dest.y+size*(k===2 ? dot.y*.86+v*.51 : dot.y);
+      const dy=dest.y+size*(dot.y*.8+v*.15);
       const bend=sin(lock*Math.PI)*min(w,h)*.16;
       let x=mix(sx,dx,lock)+bend*cos(dot.angle);
       let y=mix(sy,dy,lock)+bend*sin(dot.angle);
@@ -124,7 +90,7 @@ export function discovery(ctx: CanvasRenderingContext2D) {
         y=mix(y,focus.y+focus.r*1.34*latitude,f)+spread*sin(a)*.72;
       }
       if(x<0||x>w||y<0||y>h) continue;
-      const value=(.35+dot.power*.8)*flight*(1-veil*.67)*(1-lock*.56);
+      const value=(.35+dot.power*.8)*flight*(1-veil*.67)*(1-lock*.93);
       const diameter=(.5+dot.power*1.65)*(1+flash*1.5)*min(1.2,w/740+.32);
       ctx.globalAlpha=min(1,value*(1+2.3*(1-dissolve)))*(1-ease(.119,.175,q));
       if(flash>.035){
@@ -166,8 +132,7 @@ export function discovery(ctx: CanvasRenderingContext2D) {
         const alpha=ease(.73+i*.027,.885+i*.026,p)*mix(.68,1,ease(33,78,c.r))*dissolve;
         if(!alpha) return;
         const r=c.r*mix(.7,1,alpha);
-        if(i===1) energy({...c,r},t,alpha);
-        else drawModel(i===0?'mentor':'project',c.x,c.y,r,t,0,0,alpha);
+        drawField(i,{...c,r},t,alpha);
       });
     }
     ctx.restore();

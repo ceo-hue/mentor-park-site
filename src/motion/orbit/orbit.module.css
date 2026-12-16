@@ -111,66 +111,6 @@
   box-shadow: 0 0 0 5px color-mix(in srgb,var(--tone) 13%,transparent), 0 0 35px color-mix(in srgb,var(--tone) 40%,transparent);
 }
 .nodes button[aria-pressed=true] svg { color: currentColor; }
-/* Orbit layout: each service is a small moon with its name facing away from the planet */
-.moon, .name { display: none; }
-.page[data-layout=orbit] .nodes button {
-  --m: clamp(26px, 2.5vw, 42px);
-  width: var(--m); height: var(--m); padding: 0; border: 0; border-radius: 50%;
-  background: none; box-shadow: none; color: #eef5ff; overflow: visible;
-}
-.page[data-layout=orbit] .nodes button > svg { display: none; }
-.page[data-layout=orbit] .moon, .page[data-layout=orbit] .name { display: block; }
-.moon {
-  position: absolute; inset: 0; border-radius: 50%;
-  background:
-    radial-gradient(circle at 64% 62%, #050a2026 0 7%, transparent 9%),
-    radial-gradient(circle at 42% 72%, #050a201c 0 5%, transparent 7%),
-    linear-gradient(162deg, transparent 38%, #ffffff12 44%, transparent 50%, #050a2014 62%, transparent 70%),
-    radial-gradient(circle at 33% 29%, #f6fcff 0 4%, color-mix(in srgb, var(--tone) 70%, #fff) 13%, var(--tone) 30%, color-mix(in srgb, var(--tone) 38%, #1c2558) 63%, #060b22 100%);
-  box-shadow: inset -0.22em -0.28em 0.5em #02061ae0, inset 0.08em 0.08em 0.2em #ffffff59,
-    inset 0 0 0.08em 0.03em color-mix(in srgb, var(--tone) 80%, #fff),
-    0 0 0.9em color-mix(in srgb, var(--tone) 42%, transparent);
-  font-size: calc(var(--m) / 2.2);
-  transition: scale .35s cubic-bezier(.3,1.4,.5,1), box-shadow .3s;
-}
-/* a thin tilted orbit around each moon, carrying one bright speck */
-.moon i {
-  position: absolute; inset: -42% -78%; border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
-  transform: rotate(-24deg) scaleY(.34) rotate(0deg); opacity: .4;
-}
-.moon i::before {
-  content: ""; position: absolute; left: 50%; top: -3px; width: 5px; height: 5px; margin-left: -2.5px;
-  border-radius: 50%; background: #fff; box-shadow: 0 0 6px var(--tone), 0 0 2px #fff;
-}
-.name {
-  position: absolute; white-space: nowrap; pointer-events: none;
-  padding: 6px 13px; border-radius: 20px; font-size: clamp(14px, 1.12vw, 19px); font-weight: 700; letter-spacing: -.03em;
-  color: #eef5ff; background: #07102599; border: 1px solid color-mix(in srgb, var(--tone) 34%, transparent);
-  backdrop-filter: blur(6px); transition: color .25s, background .25s, border-color .25s;
-}
-.nodes button[data-side=top] .name { bottom: calc(100% + 14px); left: 50%; translate: -50% 0; }
-.nodes button[data-side=bottom] .name { top: calc(100% + 14px); left: 50%; translate: -50% 0; }
-.nodes button[data-side=right] .name { left: calc(100% + 16px); top: 50%; translate: 0 -50%; }
-.nodes button[data-side=left] .name { right: calc(100% + 16px); top: 50%; translate: 0 -50%; }
-.page[data-layout=orbit] .nodes button:hover .moon { scale: 1.12; }
-.page[data-layout=orbit] .nodes button:hover .name { border-color: var(--tone); }
-.page[data-layout=orbit] .nodes button[aria-pressed=true] { background: none; box-shadow: none; }
-.page[data-layout=orbit] .nodes button[aria-pressed=true] .moon {
-  scale: 1.32;
-  box-shadow: inset -0.22em -0.28em 0.5em #02061ad0, inset 0.08em 0.08em 0.2em #ffffff7a,
-    0 0 0 0.16em color-mix(in srgb, var(--tone) 16%, transparent), 0 0 1.8em color-mix(in srgb, var(--tone) 70%, transparent);
-}
-.page[data-layout=orbit] .nodes button[aria-pressed=true] .moon i { opacity: 1; }
-.page[data-layout=orbit] .nodes button[aria-pressed=true] .name {
-  color: #061228; border-color: #e7fbffcf; background: linear-gradient(116deg, #ecedff, var(--tone) 80%, #fff);
-}
-.page[data-layout=orbit] .nodes button:focus-visible { outline: 2px solid var(--tone); outline-offset: 6px; }
-@media (prefers-reduced-motion: no-preference) {
-  .moon i { animation: moon-orbit 9s linear infinite; }
-  .page[data-layout=orbit] .nodes button[aria-pressed=true] .moon i { animation-duration: 4s; }
-  @keyframes moon-orbit { to { transform: rotate(-24deg) scaleY(.34) rotate(360deg); } }
-}
 .page[data-layout=bar] .nodes { top: auto; bottom: 2%; display: flex; justify-content: center; gap: 7px; }
 .page[data-layout=bar] .nodes button { position: static; transform: none; padding-inline: clamp(9px,1vw,22px); font-size: clamp(13px,1.05vw,20px); gap: 6px; }
 .page[data-layout=bar] .nodes svg { width: 18px; }
@@ -223,11 +163,6 @@
   .nodes button svg { width: 17px; }
   .page[data-layout=bar] .nodes { bottom: 6%; gap: 4px; flex-wrap: wrap; }
   .page[data-layout=bar] .nodes button { padding: 0 10px; }
-  /* phones: side names would run off the edge, so they sit under the moon */
-  .nodes button[data-side=left] .name, .nodes button[data-side=right] .name { top: calc(100% + 10px); left: 50%; right: auto; translate: -50% 0; }
-  /* the top and bottom names would touch the title and the chapter line, so they turn sideways */
-  .nodes button[data-side=top] .name { bottom: auto; top: 50%; left: calc(100% + 12px); translate: 0 -50%; }
-  .nodes button[data-side=bottom] .name { top: 50%; left: auto; right: calc(100% + 12px); translate: 0 -50%; }
   .bottom { min-height: 73px; gap: 10px; }
   .pager span { display: none; }
 }
@@ -253,4 +188,86 @@
   .switcher button { padding: 0 6px; }
   .pager { gap: 3px; }
   .page[data-layout=bar] .nodes button { padding: 0 4px; }
+}
+
+/* Geometry and hit areas share the same local coordinate system. */
+.nodes[data-sculptures=true] {
+  container-type: size;
+  --diameter: clamp(42px, min(12cqw, 13.5cqh), 140px);
+}
+.nodes[data-sculptures=true] button[data-world] {
+  width: max-content; height: auto; min-height: 0; padding: 0;
+  gap: 0; flex-direction: column; cursor: pointer; touch-action: manipulation;
+  border: 0; box-shadow: none; background: none; color: #f4f8ff;
+  font-size: clamp(13px, 1.02vw, 19px); font-weight: 660;
+  -webkit-tap-highlight-color: transparent;
+}
+.nodes[data-sculptures=true] button[data-world=support] { flex-direction: column-reverse; }
+.nodes[data-sculptures=true] button[data-world=mentor] { flex-direction: row; }
+.nodes[data-sculptures=true] button[data-world=pmf] { flex-direction: row-reverse; }
+.nodes[data-sculptures=true] button[data-world] {
+  --gap: clamp(5px, 1.05cqw, 14px);
+  gap: var(--gap);
+}
+.nodes[data-sculptures=true] button[data-world=support] { transform:translate(-50%,calc(-100% + var(--diameter) / 2)); }
+.nodes[data-sculptures=true] button[data-world=event] { transform:translate(-50%,calc(-1 * var(--diameter) / 2)); }
+.nodes[data-sculptures=true] button[data-world=mentor] { transform:translate(calc(-1 * var(--diameter) / 2),-50%); }
+.nodes[data-sculptures=true] button[data-world=pmf] { transform:translate(calc(-100% + var(--diameter) / 2),-50%); }
+.nodes [data-model] {
+  width: var(--diameter); height: var(--diameter); display: block;
+}
+.nodes[data-sculptures=true] [data-label] {
+  line-height: 1.1; padding: .6em 1em; border-radius: 50px;
+  border: 1px solid color-mix(in srgb, var(--tone) 52%, transparent);
+  background: linear-gradient(130deg, color-mix(in srgb,var(--tone) 14%,#050a1c), #050b1ded);
+  box-shadow: inset 0 1px 2px #ffffff16, 0 5px 18px #03091a6b;
+}
+.nodes[data-sculptures=true] [data-selected=true] [data-label] {
+  background: linear-gradient(112deg, #f2f4ff, var(--tone) 74%, #f0f8ff);
+  border-color: #ffffffab; color: #07132b; font-weight: 780;
+  box-shadow: 0 0 24px color-mix(in srgb,var(--tone) 36%, transparent);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .nodes [data-label] { transition: translate .38s, box-shadow .32s; }
+  .nodes button:is(:hover,:focus-visible) [data-label] { translate: 0 4px; }
+}
+@container (max-width: 465px) or (max-height: 380px) {
+  .nodes[data-sculptures=true] button[data-world] { font-size: clamp(11px,3.65cqw,13px); }
+  .nodes[data-sculptures=true] [data-label] { padding: .44em .73em; }
+}
+@media (min-width:851px) and (min-height:541px) {
+  .nodes[data-sculptures=true] { inset-block: max(0px,calc(50% - 50dvh + 90px)); }
+}
+@container (max-width: 625px) or (max-height: 460px) {
+  .nodes[data-sculptures=true] button[data-world] {
+    flex-direction: column;
+    transform:translate(-50%,calc(-1 * var(--diameter) / 2));
+    --diameter:clamp(41px,min(14cqw,15cqh),78px);
+    --gap:3px;
+  }
+  .nodes[data-sculptures=true] button[data-world=support] {
+    flex-direction:column-reverse;
+    top: 20%; left: 66%;
+    transform:translate(-50%,calc(-100% + var(--diameter) / 2));
+  }
+  .nodes[data-sculptures=true] button[data-world=pmf] { left: 11%; top: 35%; }
+  .nodes[data-sculptures=true] button[data-world=mentor] { left: 90%; top: 59%; }
+  .nodes[data-sculptures=true] button[data-world=event] { top: 82%; left: 31%; }
+}
+@container (min-aspect-ratio: 1.14) and (max-aspect-ratio: 1.32) {
+  .nodes[data-sculptures=true] button[data-world=event] { left: 44%; top: 86%; }
+}
+@container (max-height: 375px) or (min-aspect-ratio: 133/100) {
+  .nodes[data-sculptures=true] button[data-world=support] {
+    left: 62%; top: 10%; flex-direction:row;
+    transform:translate(calc(-1 * var(--diameter) / 2),-50%);
+  }
+  .nodes[data-sculptures=true] button[data-world=event] {
+    left: 30%; top: 90%; flex-direction:row-reverse;
+    transform:translate(calc(-100% + var(--diameter) / 2),-50%);
+  }
+}
+@container (max-width: 400px) and (max-height: 375px) {
+  .nodes[data-sculptures=true] button[data-world=support] { left: 64%; top: 12%; }
+  .nodes[data-sculptures=true] button[data-world=event] { left: 36%; top: 87%; }
 }

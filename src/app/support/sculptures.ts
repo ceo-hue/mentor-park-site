@@ -1,7 +1,7 @@
 // Parametric geometry in local 3D coordinates. Keep all samples and light
 // textures outside the animation loop, including the two neuron arborizations.
 type Point = { x: number; y: number; z: number; size: number; color: number };
-type Shape = { dust: Point[]; strands: Point[][]; colors: string[] };
+export type Shape = { dust: Point[]; strands: Point[][]; colors: string[] };
 type ObjectId = "mentor" | "pmf" | "event" | "project" | "investor";
 const tau = 2 * Math.PI;
 const { sin, cos } = Math;
@@ -25,11 +25,31 @@ export function lightSprite(color: string) {
   return image;
 }
 
-function build(): Record<ObjectId, Shape> {
+// Two families of rippling latitude lines share an axis. As their phases
+// converge the two envelopes read as a single oscillating shell.
+function resonance(): Shape {
+  const wave:Shape={strands:[],dust:[],colors:["#b691ff","#ffa3f6"]};
+  for(let i=0;i<=44;i++) {
+    const h=(i/44-.5)*1.63;
+    const radius=.96*Math.sqrt(1-h*h/.73);
+    const color=i%2, side=color===0?1:-1;
+    const line:Point[]=[];
+    for(let j=0;j<=88;j++){
+      const a=tau*j/88;
+      const r=radius*(1+.085*sin(4*a+6*h*side)+.055*cos(7*a+8*h));
+      const p={x:r*cos(a),y:h+.077*sin(a*3+h*5*side),z:r*sin(a),color,size:.85};
+      line.push(p);
+      if((i*13+j)%17===0)wave.dust.push(p);
+    }
+    wave.strands.push(line);
+  }
+  return wave;
+}
+
+export function buildSculptures(): Record<ObjectId, Shape> {
   const rnd = seeded(4815);
   const jitter = () => rnd() + rnd() + rnd() - 1.5;
   const neuron: Shape = { dust: [], strands: [], colors: ["#55e1d0", "#75caff", "#aaffea"] };
-  const rings: Shape = { dust: [], strands: [], colors: ["#9e83ff", "#f297fa", "#ffcafa"] };
   const spiral: Shape = { dust: [], strands: [], colors: ["#eda16c", "#ffce87", "#ffe7db", "#cd8cff"] };
   const cube: Shape = { dust: [], strands: [], colors: ["#6da4ff", "#76d9ff", "#b7aaff"] };
 
@@ -71,21 +91,6 @@ function build(): Record<ObjectId, Shape> {
         return { x: center * (1 - t), y: .08 * sin(j + t * 7) * (1 - .85 * t),
           z: .09 * cos(j + t * 7), color, size: 1 };
       }));
-    }
-    // Interlocked, inclined toroidal bundles.
-    for (let i = 0; i < 38; i++) {
-      const strand = [];
-      const phase = tau * i / 38;
-      for (let j = 0; j <= 100; j++) {
-        const t = j / 100 * tau;
-        const b = 3 * t + phase;
-        const r = .56 + .122 * cos(b) + .048 * sin(4 * t + side);
-        const u = r * cos(t), v = .14 * sin(b);
-        const pt = { x: side * .32 + u * .82 + v * .57, y: r * sin(t), z: (v * .82 - u * .57) * side, color, size: 1 };
-        strand.push(pt);
-        if (j % 4 === 0) rings.dust.push({ ...pt, size: .55 + rnd() ** 5 * 2.7 });
-      }
-      rings.strands.push(strand);
     }
   }
 
@@ -140,18 +145,18 @@ function build(): Record<ObjectId, Shape> {
     }));
     helix.dust.push({ x, y: .3 * cos(a), z: .3 * sin(a), color, size: 2.6 }, { x, y: -.3 * cos(a), z: -.3 * sin(a), color, size: 2.6 });
   }
-  return { mentor: neuron, pmf: rings, event: spiral, project: cube, investor: helix };
+  return { mentor: neuron, pmf: resonance(), event: spiral, project: cube, investor: helix };
 }
 
 export function sculptures(ctx: CanvasRenderingContext2D) {
-  const models = build();
+  const models = buildSculptures();
   const lights = new Map<string, HTMLCanvasElement>();
   for (const model of Object.values(models)) for (const color of model.colors) lights.set(color, lightSprite(color));
   return (id: ObjectId, x: number, y: number, radius: number, t: number, turn: number, tilt: number, opacity: number) => {
     const shape = models[id];
     const pitch = (id === "event" ? 1.04 : id === "project" ? -.54 : .22) + tilt;
     const yaw = id === "project" ? .72 + .19 * t + turn : .22 * sin(.6 * t) + turn;
-    const roll = id === "pmf" ? .29 : id === "project" ? -.08 : -.39;
+    const roll = id === "pmf" ? -.16 : id === "project" ? -.08 : -.39;
     const cp = cos(pitch), sp = sin(pitch), cy = cos(yaw), sy = sin(yaw), cr = cos(roll), sr = sin(roll);
     const spin = id === "event" ? -t * .075 : 0; // trailing arms: turn against the winding
     const ct = cos(spin), st = sin(spin);
@@ -161,8 +166,9 @@ export function sculptures(ctx: CanvasRenderingContext2D) {
     const gap = id === "project" ? .032 * (1 + sin(t * .9)) : 0;
     function project(q: Point) {
       const p = twist ? { ...q, y: cw * q.y - sw * q.z, z: sw * q.y + cw * q.z } : q;
-      const a = ct * p.x - st * p.y + Math.sign(p.x) * gap;
-      const b = st * p.x + ct * p.y + Math.sign(p.y) * gap;
+      const side = p.color === 0 ? 1 : -1;
+      const a = id === "pmf" ? p.x + side * (.052 + .043 * sin(t * 1.8)) : ct * p.x - st * p.y + Math.sign(p.x) * gap;
+      const b = id === "pmf" ? p.y + .079 * sin(p.z * 5 + a * 4 + t * 1.8 + side * 1.2) : st * p.x + ct * p.y + Math.sign(p.y) * gap;
       const c = p.z + Math.sign(p.z) * gap;
       const u = cy * a + sy * c, z = cy * c - sy * a;
       const v = cp * b - sp * z;
@@ -175,7 +181,7 @@ export function sculptures(ctx: CanvasRenderingContext2D) {
     for (const line of shape.strands) {
       ctx.beginPath();
       for (const p of line) { project(p); ctx.lineTo(sx, syScreen); }
-      ctx.globalAlpha = opacity * (id === "pmf" ? .17 : .37) * (1 + depth * .48);
+      ctx.globalAlpha = opacity * (id === "pmf" ? .41 : .37) * (1 + depth * .48);
       ctx.strokeStyle = shape.colors[line[0].color];
       ctx.stroke();
     }
@@ -192,6 +198,11 @@ export function sculptures(ctx: CanvasRenderingContext2D) {
         ctx.fillStyle = color;
         ctx.fillRect(sx, syScreen, size, size);
       }
+    }
+    if (id === "pmf") {
+      const r = radius * .82;
+      ctx.globalAlpha = opacity * (.75 + .14 * sin(t * 2));
+      ctx.drawImage(lights.get(shape.colors[1])!, x - r, y - r, r * 2, r * 2);
     }
     if (id === "mentor") {
       for (let i = 0; i < 3; i++) {

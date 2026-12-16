@@ -2,39 +2,40 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/ui/LogoMark";
-import { navHref, services as ids, worlds, type Service } from "@/app/support/worlds";
+import { navHref, services as ids, worlds, type Service, type World } from "@/app/support/worlds";
 import { consult } from "@/app/support/hierarchy";
 import { makePlanet } from "./planet";
 import ServiceMenu from "@/app/support/ServiceMenu";
 import { universeHref } from "@/app/support/journey";
 import styles from "./orbit.module.css";
 
-// Satellites sit 90° apart and 45° off the tilted ring, so none crosses it; the name faces outward.
-type Side = "top" | "right" | "bottom" | "left";
-const content: Record<Service, { question: string; detail: string; action: string; position: [number, number]; side: Side; icon: string }> = {
+type HomeService = Service;
+// Each service is a 3D sculpture; its name faces away from the planet.
+const content: Record<HomeService, { question: string; detail: string; action: string; position: [number, number]; icon: string }> = {
   support: {
     question: "우리 팀이 받을 수 있는 지원사업과 투자는?",
     detail: "조건에 맞는 정부지원사업과, 투자 단계에 맞는 투자사를 찾아보세요.",
-    action: "지원사업 찾기", position: [60, 11], side: "top",
+    action: "지원사업 찾기", position: [61, 15],
     icon: "M12 6a4 4 0 0 0-8 1 4 4 0 0 0-1 7 4 4 0 0 0 2 4 4 4 0 0 0 7 0V6a4 4 0 0 1 8 1 4 4 0 0 1 1 7 4 4 0 0 1-2 4 4 4 0 0 1-7 0M4 7q5 1 4 5M3 14q5-1 5 3M20 7q-5 1-4 5M21 14q-5-1-5 3",
   },
   mentor: {
     question: "지금 막힌 고민, 누구와 상의할까요?",
     detail: "사업계획서부터 투자 발표까지 멘토단과 함께 풀어 보세요.",
-    action: "멘토단 만나기", position: [85, 61], side: "right",
+    action: "멘토링 과정 보기", position: [86, 61],
     icon: "M3 20v-2a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M16 4a3.5 3.5 0 0 1 0 7M16 13q5 0 5 5v2",
   },
   event: {
     question: "사업계획서와 피칭은 어디서 배울까요?",
     detail: "창업 행사에 참여하고, 강의와 실무 가이드로 직접 준비해 보세요.",
-    action: "행사·교육 보기", position: [40, 89], side: "bottom",
+    action: "행사·교육 보기", position: [39, 85],
     icon: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4m8-4v4M8 15h2m4 0h2",
   },
   pmf: {
     question: "고객은 왜 우리 제품을 선택할까요?",
     detail: "세 질문 자가 진단과 매거진으로 고객과 제품이 맞물리는지 확인하세요.",
-    action: "PMF 진단하기", position: [15, 39], side: "left",
+    action: "PMF 여정 보기", position: [14, 39],
     icon: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
   },
 };
@@ -45,6 +46,11 @@ function Arrow() {
 
 /** in-page chapters of the home, listed in the full-service menu on phones */
 const sections = [{ id: "m-method", label: "진행 과정" }, { id: "m-fields", label: "서비스 여정" }];
+
+/** mentor and PMF fly into the home journey; support and events fly to their pages */
+const journeyLinks: Partial<Record<HomeService,string>> = {
+  pmf: "m-pmf", mentor: "m-method",
+};
 
 export function OrbitHeader({ preview = false, rehearsal = false, flight = false }: {
   preview?: boolean;
@@ -71,16 +77,44 @@ export function OrbitHeader({ preview = false, rehearsal = false, flight = false
   </header>;
 }
 
+type Controller = ReturnType<typeof makePlanet> & {
+  hover?(id: World | null): void;
+  enter?(id: World, anchor: string | undefined, navigate: () => void): void;
+};
+
 export default function OrbitHero({ preview = false, rehearsal = false, planetRenderer = makePlanet }: {
   preview?: boolean;
   rehearsal?: boolean;
-  planetRenderer?: typeof makePlanet;
+  planetRenderer?: (canvas: HTMLCanvasElement) => Controller;
 }) {
-  const [selected, setSelected] = useState<Service>("support");
+  const [selected, setSelected] = useState<HomeService>("support");
   const [bar, setBar] = useState(false);
   const [paused, setPaused] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const scene = useRef<ReturnType<typeof makePlanet> | null>(null);
+  const scene = useRef<Controller | null>(null);
+  const router = useRouter();
+  const sculpted = planetRenderer !== makePlanet;
+  const direct = sculpted && !rehearsal && !preview;
+  function highlight(id: HomeService) {
+    if (!sculpted) return;
+    setSelected(id);
+    scene.current?.hover?.(id);
+    if (direct && !journeyLinks[id]) router.prefetch(worlds[id].href);
+  }
+  function enter(id: HomeService) {
+    select(id);
+    if (!direct) return;
+    const anchor = journeyLinks[id];
+    const navigate = () => router.push(anchor ? "/#" + anchor : worlds[id].href);
+    if (scene.current?.enter) scene.current.enter(id, anchor, navigate);
+    else navigate();
+  }
+  function follow(e: React.MouseEvent<HTMLAnchorElement>) {
+    if (!direct || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+    e.preventDefault();
+    e.stopPropagation();
+    enter(selected);
+  }
   const index = ids.indexOf(selected);
   const copy = content[selected];
 
@@ -92,7 +126,7 @@ export default function OrbitHero({ preview = false, rehearsal = false, planetRe
       if (service) setSelected(service);
     } catch { /* Private browsing may block storage. */ }
   }, [preview, rehearsal]);
-  function select(id: Service) {
+  function select(id: HomeService) {
     setSelected(id);
     if (!preview && !rehearsal) {
       try { sessionStorage.setItem("onairplanet.home.service", id); } catch { /* Optional. */ }
@@ -118,16 +152,21 @@ export default function OrbitHero({ preview = false, rehearsal = false, planetRe
       </div>
       <div className={styles.space}>
         <canvas ref={canvas} aria-hidden="true" />
-        <div role="group" aria-label="서비스 선택" className={styles.nodes}>
+        <div role="group" aria-label="서비스 선택" className={styles.nodes} data-sculptures={sculpted}>
           {ids.map(id => {
-            const { position, side, icon } = content[id];
-            return <button key={id} type="button" data-world={id} data-side={side} aria-pressed={selected === id}
-              aria-controls="home-service" onClick={() => select(id)}
+            const { position, icon } = content[id];
+            return <button key={id} type="button" data-world={id} aria-pressed={direct ? undefined : selected === id}
+              data-selected={selected === id} aria-controls="home-service"
+              onPointerEnter={e => { if (e.pointerType !== "touch") highlight(id); }}
+              onPointerLeave={() => scene.current?.hover?.(null)}
+              onFocus={e => { if (e.currentTarget.matches(":focus-visible")) highlight(id); }}
+              onBlur={() => scene.current?.hover?.(null)}
+              onClick={() => enter(id)}
               style={{ "--x": position[0] + "%", "--y": position[1] + "%", "--tone": worlds[id].tone } as CSSProperties}>
-              <span className={styles.moon} aria-hidden="true"><i /></span>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" aria-hidden="true">
+              {sculpted ? <span data-model="" aria-hidden="true" /> : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" aria-hidden="true">
                 <path d={icon} />
-              </svg><span className={styles.name}>{worlds[id].name}</span>
+              </svg>}
+              <span data-label="">{worlds[id].name}</span>
             </button>;
           })}
         </div>
@@ -140,7 +179,9 @@ export default function OrbitHero({ preview = false, rehearsal = false, planetRe
           <h2>{copy.question}</h2>
           <p>{copy.detail}</p>
         </div>
-        <Link href={worlds[selected].href} className={styles.action}>{copy.action}<Arrow /></Link>
+        {journeyLinks[selected]
+          ? <a href={(preview || rehearsal ? "/#" : "#")+journeyLinks[selected]} className={styles.action} onClick={follow}>{copy.action}<Arrow /></a>
+          : <Link href={worlds[selected].href} className={styles.action} onClick={follow}>{copy.action}<Arrow /></Link>}
       </div>
     </div>
     <div className={styles.bottom}>

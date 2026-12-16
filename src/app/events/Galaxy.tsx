@@ -16,7 +16,11 @@ export default function Galaxy() {
       element.height = h * dpi;
       ctx.setTransform(dpi, 0, 0, dpi, 0, 0);
       ctx.globalCompositeOperation = "lighter";
-      draw("event", w / 2, h / 2, Math.min(w * .45, h * .6), 0, 0, .12, 1);
+      const radius = Math.min(w * .45, h * .6);
+      draw("event", w / 2, h / 2, radius, 0, 0, .12, 1);
+      // the home hero carries its galaxy onto this one
+      element.dataset.arrivalModel = "event";
+      element.dataset.arrivalRadius = String(radius);
     });
     resize.observe(element);
     return () => resize.disconnect();

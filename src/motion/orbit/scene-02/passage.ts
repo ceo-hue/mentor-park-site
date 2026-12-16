@@ -6,7 +6,6 @@ export function ease(a: number, b: number, x: number) {
   return t*t*t*(10+t*(6*t-15));
 }
 export type Center = { x: number; y: number; r: number };
-export type Anchor = { x: number; y: number; id: string };
 const {PI, sin, cos, sqrt, min, max} = Math;
 const tau = PI*2;
 
@@ -28,8 +27,8 @@ export function passage(ctx: CanvasRenderingContext2D, globe: HTMLImageElement) 
     power:i<2 ? .8 : .035+.075*random(),
   }));
 
-  return function draw(w:number, h:number, home:Center, anchors:Anchor[], p:number, t:number,
-    color:string, selected:string, mx:number, my:number) {
+  return function draw(w:number, h:number, home:Center, p:number, t:number,
+    color:string, mx:number, my:number) {
     if (p>=.555) return;
     const focus = ease(.01,.28,p);
     const bank = ease(.095,.455,p);
@@ -153,21 +152,19 @@ export function passage(ctx: CanvasRenderingContext2D, globe: HTMLImageElement) 
     }
     ring(true);
     ctx.restore();
+
+    // The two small moons belong to the planet, independent of service links.
     const ui=1-ease(.006,.128,p);
     if(ui<=0) return;
     ctx.save();
-    // The four services are the satellites now (HTML moons on the hero), so no decorative moons here.
-    ctx.globalCompositeOperation="lighter";
-    anchors.forEach(({x,y,id},i)=>{
-      const a=Math.atan2(y-cy,x-cx);
-      const bx=cx+cos(a)*radius,by=cy+sin(a)*radius;
-      ctx.globalAlpha=ui*(id===selected ? .94 : .36);
-      ctx.strokeStyle=color;
-      ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(x,y);ctx.stroke();
-      const k=(t*.35+i*.23)%1;
-      const pulse=id===selected?21:10;
-      ctx.drawImage(sparks[0],mix(bx,x,k)-pulse,mix(by,y,k)-pulse,pulse*2,pulse*2);
-    });
+    ctx.globalAlpha=ui;
+    for(const [u,v,q] of [[1.48,-.92,.087],[-.59,1.14,.071]]) {
+      const sx=cx+u*radius,sy=cy+v*radius,r=radius*q;
+      const light=ctx.createRadialGradient(sx-.5*r,sy-.58*r,0,sx,sy,r);
+      light.addColorStop(0,"#ffffff");light.addColorStop(.4,color);light.addColorStop(1,"#233468");
+      ctx.beginPath();ctx.arc(sx,sy,r,0,tau);ctx.fillStyle=light;ctx.fill();
+      ctx.strokeStyle=color;ctx.stroke();
+    }
     ctx.restore();
   };
 }
