@@ -12,7 +12,7 @@ import { AccountLinks } from "@/components/member/AccountLinks";
  * 멘토링 머리 메뉴: 지금 보는 곳에 밑줄. 보는 사람에 따라 바뀐다.
  * - 관리 화면: 홈 · 멘토 보기 · 로그아웃 (방문자용 '내 멘토링'·'프로젝트 문의'는 뺀다)
  * - 로그인한 채 다른 멘토링 화면: 홈 · 관리페이지 · 로그아웃
- * - 그 밖: 사이트 주 메뉴 4개(넓은 화면) · 로그인 · 회원가입 (로그인하면 내 워크스페이스)
+ * - 그 밖: 사이트 주 메뉴 4개(넓은 화면) · 로그인 (로그인하면 내 워크스페이스)
  * (메인 페이지 머리 메뉴도 같은 이름: motion/Chrome.tsx. 메인은 관리페이지만 더하고 로그아웃은 관리페이지 안에서)
  */
 export function MentoringNav() {
@@ -48,8 +48,7 @@ export function MentoringNav() {
       </SupportReturn>
       <PrimaryNav action={false} />
       <Link href="/mentoring/mentors" className={`lg:hidden ${item(false)}`}>멘토링</Link>
-      <AccountLinks linkClass={`hidden sm:inline ${item(false)}`}
-        pillClass="whitespace-nowrap rounded-full bg-planet-ink px-4 py-2 text-sm font-bold text-white transition hover:brightness-110" />
+      <AccountLinks pillClass="whitespace-nowrap rounded-full bg-planet-ink px-4 py-2 text-sm font-bold text-white transition hover:brightness-110" />
     </>
   );
 }

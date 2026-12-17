@@ -21,8 +21,7 @@ export default function PrimaryNav({ dark = false, action = true, className = ""
         <Link key={id} href={navHref(id)} aria-current={here === id ? "page" : undefined}
           className={`whitespace-nowrap transition-colors ${tone(here === id)}`}>{worlds[id].name}</Link>
       ))}
-      {action && <AccountLinks linkClass={`whitespace-nowrap transition-colors ${tone(false)}`}
-        pillClass={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition hover:brightness-110 ${
+      {action && <AccountLinks pillClass={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition hover:brightness-110 ${
           dark ? "bg-[#e9f3ff] text-[#0b1530]" : "bg-planet-ink text-white"}`} />}
     </nav>
   );

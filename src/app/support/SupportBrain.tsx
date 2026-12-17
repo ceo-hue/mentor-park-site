@@ -17,7 +17,7 @@ import styles from "./support.module.css";
 import BackToSpace from "@/app/universe/BackToSpace";
 import Link from "next/link";
 import SupportTabs from "./SupportTabs";
-import { loginHref, signupHref, useMember } from "@/components/member/useMember";
+import { loginHref, useMember } from "@/components/member/useMember";
 import { regions } from "./investors/finder";
 
 const savedKey = "onairplanet.support.saved.v1";
@@ -386,7 +386,7 @@ export default function SupportBrain() {
           </div>
           {askLogin && <div role="status" className={styles.memberAsk}>
             <span>관심사업 저장은 기업 회원 서비스예요. 로그인하면 마음에 드는 사업을 모아 둘 수 있어요.</span>
-            <span><Link href={loginHref}>로그인</Link><Link href={signupHref}>회원가입</Link>
+            <span><Link href={loginHref}>로그인</Link>
               <button type="button" aria-label="안내 닫기" onClick={() => setAskLogin(false)}>×</button></span>
           </div>}
           <footer>{temporary ? "현재 창에서만 관심사업이 유지됩니다." : "2026. 12. 14. 수집 자료 기준 · 신청 전 공고를 확인하세요."}</footer>

@@ -71,7 +71,7 @@ export function OrbitHeader({ preview = false, rehearsal = false, flight = false
     <a href={preview || rehearsal ? "/" : "#m-intro"} aria-label="온에어플래닛 처음으로"><BrandLogo className={styles.logo} /></a>
     <nav className={styles.nav} aria-label="주 메뉴">
       {ids.map(id => <Link key={id} href={navHref(id)}>{worlds[id].name}</Link>)}
-      <AccountLinks linkClass={styles.login} pillClass={styles.contact} after={<> <Arrow /></>} />
+      <AccountLinks pillClass={styles.contact} after={<> <Arrow /></>} />
     </nav>
     {!preview && <ServiceMenu dark sections={sections} />}
   </header>;

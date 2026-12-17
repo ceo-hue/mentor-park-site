@@ -349,7 +349,7 @@ function MentorDetail({ n, chosen, back, step, onLogin, manage, gate }: { n: Neu
         }}>상담 요청하기 <span aria-hidden="true">→</span></Link>}
       <Link className={styles.ghost} href={`/mentoring/mentors/${n.m.slug}`}>멘토 소개 자세히 보기 <span aria-hidden="true">↗</span></Link>
       <p className={styles.note}>{gate
-        ? <>상담 요청은 기업 회원 서비스예요. 회원이 아니라면 <Link href={signupHref} className="underline underline-offset-2">1분 만에 가입</Link>할 수 있어요.</>
+        ? "상담 요청은 기업 회원 서비스예요. 로그인 창에서 회원가입도 할 수 있어요."
         : "상담 요청서에는 고른 고민이 미리 적혀 있어요. 보내기 전에 자유롭게 고칠 수 있어요."}</p>
       {/* 멘토 본인: 이 카드에서 바로 로그인해 관리페이지로 */}
       {onLogin && <button type="button" className={own.login} onClick={onLogin}><span aria-hidden="true">🔒</span> {n.m.name} 멘토이신가요? 로그인</button>}

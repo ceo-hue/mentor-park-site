@@ -97,7 +97,7 @@ export default function ServiceMenu({ dark = false, sections }: {
           })}
         </nav>
         <div className={styles.account} onClick={close}>
-          <AccountLinks pillClass={styles.consult} linkClass={styles.signin} after={<> <span aria-hidden="true">→</span></>} />
+          <AccountLinks pillClass={styles.consult} after={<> <span aria-hidden="true">→</span></>} />
         </div>
         {sections && <div className="mt-3 flex items-center justify-around border-t border-white/15 pt-2 min-[851px]:hidden">
           {sections.map(section => <a key={section.id} href={"#" + section.id} onClick={close}
