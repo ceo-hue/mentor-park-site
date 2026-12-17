@@ -238,7 +238,7 @@ const SECTION_EN: Record<string, string> = {
   "제안한 시간": "PROPOSED TIMES", "참석할 그룹": "YOUR GROUP", "신청한 그룹": "YOUR GROUP", "배정된 그룹": "YOUR GROUP",
   "이번 호": "THIS ISSUE", "전문 분야": "EXPERTISE", "주요 경력": "CAREER", "한눈에 보기": "OVERVIEW", "진행 방식": "PLANS",
   "문서에 담긴 내용": "INSIDE", "참가자별 현황": "TEAMS", "멘토링 요청 내용": "INQUIRY", "프로젝트 문의 내용": "INQUIRY",
-  "취소된 요청": "CANCELLED", "멘토 가능일": "AVAILABLE DAYS", "요청 자료": "CHECKLIST", "보내는 방법": "HOW TO SEND", "보내는 서류": "DOWNLOAD", "멘토 프로필": "PROFILE",
+  "취소된 요청": "CANCELLED", "멘토 가능일": "AVAILABLE DAYS", "요청 자료": "CHECKLIST", "보내는 방법": "HOW TO SEND", "보내는 서류": "DOWNLOAD", "멘토 프로필": "PROFILE", "가입 신청": "SIGN UP",
 };
 /** 섹션 제목 한 줄: 영문(머리 띠 글꼴, 파랑)이 제목, 옆의 한글은 작은 안내 글. 두 글은 같은 기준선에 선다 */
 /**

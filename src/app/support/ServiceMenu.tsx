@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { drafts, lastNotice, resumeSupport, universeHref } from "./journey";
 import { services, spaceOf, worlds, type World } from "./worlds";
-import { consult, pages } from "./hierarchy";
+import { pages } from "./hierarchy";
+import { AccountLinks } from "@/components/member/AccountLinks";
 import styles from "./serviceMenu.module.css";
 
 /** what you do in each 3D space (the flat page stays one tap away) */
@@ -95,7 +96,9 @@ export default function ServiceMenu({ dark = false, sections }: {
             </div>;
           })}
         </nav>
-        <Link className={styles.consult} href={consult.href} onClick={close}>{consult.label} <span aria-hidden="true">→</span></Link>
+        <div className={styles.account} onClick={close}>
+          <AccountLinks pillClass={styles.consult} linkClass={styles.signin} after={<> <span aria-hidden="true">→</span></>} />
+        </div>
         {sections && <div className="mt-3 flex items-center justify-around border-t border-white/15 pt-2 min-[851px]:hidden">
           {sections.map(section => <a key={section.id} href={"#" + section.id} onClick={close}
             className="px-1 py-3 text-sm font-semibold text-[#c7daef]">{section.label}</a>)}

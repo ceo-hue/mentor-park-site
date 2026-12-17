@@ -4,6 +4,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { drafts } from "@/app/support/journey";
 import { MentorLoginForm } from "@/app/mentoring/MentorLoginForm";
+import { LoginForm } from "@/app/mentoring/MemberForms";
+import { signupHref, useMember } from "@/components/member/useMember";
 import WorldFrame from "./WorldFrame";
 import { easer, seeded, sphere, type Frame, type Space, type V3 } from "./space";
 import type { MentorNode } from "./data";
@@ -79,7 +81,11 @@ type Manage = { href: string; name: string } | null;
 export default function Synapse({ mentors, manage = null, logins = [] }: { mentors: MentorNode[]; manage?: Manage; logins?: { slug: string; name: string }[] }) {
   const space = useRef<Space | null>(null);
   // 멘토 로그인 창: undefined면 닫힘, ""면 멘토를 고르는 창, slug면 그 멘토로
+  // 로그인 창: undefined = 닫힘, "*" = 회원 로그인(이메일), "" = 멘토 고르기, slug = 그 멘토
   const [login, setLogin] = useState<string>();
+  const member = useMember();
+  // 멘토 로그인 쿠키는 /mentoring 아래에서만 읽혀서, 이 화면에서는 회원 확인(/mentoring/me)으로 다시 본다
+  if (!manage && member && (member.role === "mentor" || member.role === "admin")) manage = { href: member.home, name: member.name };
   const neurons = useMemo(() => grow(mentors), [mentors]);
   const [lit] = useState(() => easer(.4));
   const [chosen, setChosen] = useState<Need[]>([]);
@@ -208,7 +214,8 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
 
   const panel = current ? (
     <MentorDetail n={current} chosen={chosen} back={() => pick(undefined)}
-      onLogin={manage ? undefined : () => setLogin(current.m.slug)} manage={manage}
+      onLogin={manage || member ? undefined : () => setLogin(current.m.slug)} manage={manage}
+      gate={member === null ? () => setLogin("*") : undefined}
       step={d => {
         const list = ranked.includes(current) ? ranked : neurons;
         const i = list.indexOf(current);
@@ -253,9 +260,9 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
     </>
   );
 
-  const actions = manage
-    ? <Link href={manage.href} title={`${manage.name} 관리페이지`}><span aria-hidden="true">🔑</span><em>멘토 관리페이지</em></Link>
-    : <button type="button" onClick={() => setLogin(picked ?? "")} aria-label="멘토 로그인"><span aria-hidden="true">🔒</span><em>멘토 로그인</em></button>;
+  const actions = member
+    ? <Link href={member.home} title={`${member.label}${member.name ? ` · ${member.name}` : ""}`}><span aria-hidden="true">🔑</span><em>내 워크스페이스</em></Link>
+    : <button type="button" onClick={() => setLogin("*")} aria-label="로그인"><span aria-hidden="true">🔒</span><em>로그인</em></button>;
 
   return <>
     <WorldFrame id="mentor" onSpace={s => { space.current = s; }} draw={draw} pins={pins} pinsKey={neurons.map(n => n.m.slug).join()}
@@ -263,27 +270,33 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
       intro="가운데 빛이 당신의 고민이에요. 고민을 고르면 잘 맞는 멘토에게 신호가 이어집니다." />
     {login !== undefined && (
       <LoginDialog onClose={() => setLogin(undefined)}
-        name={login ? logins.find(x => x.slug === login)?.name : undefined}>
-        <MentorLoginForm key={login} mentors={login ? logins.filter(x => x.slug === login) : logins} selectedMentor={login || undefined} />
-        {login && <button type="button" onClick={() => setLogin("")} className="mt-4 w-full text-center text-xs font-bold text-mute underline underline-offset-4 hover:text-planet-ink">다른 멘토로 로그인</button>}
+        name={login === "*" ? undefined : login ? logins.find(x => x.slug === login)?.name : undefined} member={login === "*"}>
+        {login === "*" ? <>
+          <LoginForm />
+          <p className="mt-5 border-t border-ink/10 pt-4 text-xs text-mute">아직 회원이 아니신가요? <Link href={signupHref} className="font-bold text-planet-ink">회원가입 →</Link></p>
+          <button type="button" onClick={() => setLogin(picked ?? "")} className="mt-3 text-xs font-bold text-mute underline underline-offset-4 hover:text-planet-ink">멘토 비밀번호로 로그인</button>
+        </> : <>
+          <MentorLoginForm key={login} mentors={login ? logins.filter(x => x.slug === login) : logins} selectedMentor={login || undefined} />
+          {login && <button type="button" onClick={() => setLogin("")} className="mt-4 w-full text-center text-xs font-bold text-mute underline underline-offset-4 hover:text-planet-ink">다른 멘토로 로그인</button>}
+        </>}
       </LoginDialog>
     )}
   </>;
 }
 
 /** 3D 위에 뜨는 멘토 로그인 창. 로그인하면 바로 멘토 관리페이지로 넘어간다 */
-function LoginDialog({ name, onClose, children }: { name?: string; onClose: () => void; children: React.ReactNode }) {
+function LoginDialog({ name, member, onClose, children }: { name?: string; member?: boolean; onClose: () => void; children: React.ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal(); }, []);
   return (
-    <dialog ref={dialog} onClose={onClose} aria-label="멘토 로그인"
+    <dialog ref={dialog} onClose={onClose} aria-label={member ? "로그인" : "멘토 로그인"}
       onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
       className="m-auto max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100%-1.5rem))] overflow-y-auto rounded-3xl border border-white/20 bg-white p-0 text-ink shadow-[0_30px_80px_-20px_rgba(60,230,210,0.45)] backdrop:bg-[#030817]/70 backdrop:backdrop-blur-sm">
       <header className="flex items-start justify-between gap-3 bg-[radial-gradient(120%_140%_at_0%_0%,#d9fff7,#eef4ff_60%)] px-5 py-4">
         <div className="min-w-0">
-          <p className="text-[11px] font-black tracking-[0.22em] text-[#0f8f7e]">MENTOR LOGIN</p>
-          <h2 className="mt-1 text-lg font-black">{name ? `${name} 멘토 로그인` : "멘토 로그인"}</h2>
-          <p className="mt-0.5 text-xs text-ink/70">로그인하면 바로 멘토 관리페이지로 이동합니다.</p>
+          <p className="text-[11px] font-black tracking-[0.22em] text-[#0f8f7e]">{member ? "MEMBER LOGIN" : "MENTOR LOGIN"}</p>
+          <h2 className="mt-1 text-lg font-black">{member ? "로그인" : name ? `${name} 멘토 로그인` : "멘토 로그인"}</h2>
+          <p className="mt-0.5 text-xs text-ink/70">{member ? "가입한 이메일로 로그인 링크를 받아요. 기업은 로그인하면 멘토에게 상담을 요청할 수 있어요." : "로그인하면 바로 멘토 관리페이지로 이동합니다."}</p>
         </div>
         <button type="button" onClick={() => dialog.current?.close()} className="inline-flex min-h-9 shrink-0 items-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">닫기</button>
       </header>
@@ -292,7 +305,7 @@ function LoginDialog({ name, onClose, children }: { name?: string; onClose: () =
   );
 }
 
-function MentorDetail({ n, chosen, back, step, onLogin, manage }: { n: Neuron; chosen: Need[]; back: () => void; step: (d: number) => void; onLogin?: () => void; manage: Manage }) {
+function MentorDetail({ n, chosen, back, step, onLogin, manage, gate }: { n: Neuron; chosen: Need[]; back: () => void; step: (d: number) => void; onLogin?: () => void; manage: Manage; gate?: () => void }) {
   const why = chosen.filter(id => n.fit[id] > 0).map(id => needOf[id].label);
   const inquiry = `/mentoring/mentors/${n.m.slug}/inquiry`;
   return (
@@ -327,12 +340,17 @@ function MentorDetail({ n, chosen, back, step, onLogin, manage }: { n: Neuron; c
           </Link>)}
         </div>
       </div>}
-      <Link className={styles.cta} href={inquiry} onClick={() => {
-        if (!why.length || drafts.has(inquiry)) return;
-        drafts.set(inquiry, new Map([["message", [`3D 멘토 연결망에서 고른 고민: ${why.join(", ")}\n\n`]]]));
-      }}>상담 요청하기 <span aria-hidden="true">→</span></Link>
+      {/* 상담 요청은 기업 회원 서비스: 로그인 전에는 로그인 창을 연다 */}
+      {gate
+        ? <button type="button" className={styles.cta} onClick={gate}>로그인하고 상담 요청하기 <span aria-hidden="true">→</span></button>
+        : <Link className={styles.cta} href={inquiry} onClick={() => {
+          if (!why.length || drafts.has(inquiry)) return;
+          drafts.set(inquiry, new Map([["message", [`3D 멘토 연결망에서 고른 고민: ${why.join(", ")}\n\n`]]]));
+        }}>상담 요청하기 <span aria-hidden="true">→</span></Link>}
       <Link className={styles.ghost} href={`/mentoring/mentors/${n.m.slug}`}>멘토 소개 자세히 보기 <span aria-hidden="true">↗</span></Link>
-      <p className={styles.note}>상담 요청서에는 고른 고민이 미리 적혀 있어요. 보내기 전에 자유롭게 고칠 수 있어요.</p>
+      <p className={styles.note}>{gate
+        ? <>상담 요청은 기업 회원 서비스예요. 회원이 아니라면 <Link href={signupHref} className="underline underline-offset-2">1분 만에 가입</Link>할 수 있어요.</>
+        : "상담 요청서에는 고른 고민이 미리 적혀 있어요. 보내기 전에 자유롭게 고칠 수 있어요."}</p>
       {/* 멘토 본인: 이 카드에서 바로 로그인해 관리페이지로 */}
       {onLogin && <button type="button" className={own.login} onClick={onLogin}><span aria-hidden="true">🔒</span> {n.m.name} 멘토이신가요? 로그인</button>}
       {manage && <Link className={own.login} href={manage.href}><span aria-hidden="true">🔑</span> 멘토 관리페이지로 가기</Link>}

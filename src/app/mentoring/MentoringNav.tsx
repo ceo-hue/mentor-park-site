@@ -6,18 +6,17 @@ import { managementLogout } from "./auth-actions";
 import { useSignedIn } from "./useSignedIn";
 import SupportReturn from "@/app/support/SupportReturn";
 import PrimaryNav from "@/app/support/PrimaryNav";
-import { consult } from "@/app/support/hierarchy";
+import { AccountLinks } from "@/components/member/AccountLinks";
 
 /**
  * 멘토링 머리 메뉴: 지금 보는 곳에 밑줄. 보는 사람에 따라 바뀐다.
  * - 관리 화면: 홈 · 멘토 보기 · 로그아웃 (방문자용 '내 멘토링'·'프로젝트 문의'는 뺀다)
  * - 로그인한 채 다른 멘토링 화면: 홈 · 관리페이지 · 로그아웃
- * - 방문자: 사이트 주 메뉴 4개(넓은 화면) · 내 멘토링 · 상담 신청
+ * - 그 밖: 사이트 주 메뉴 4개(넓은 화면) · 로그인 · 회원가입 (로그인하면 내 워크스페이스)
  * (메인 페이지 머리 메뉴도 같은 이름: motion/Chrome.tsx. 메인은 관리페이지만 더하고 로그아웃은 관리페이지 안에서)
  */
 export function MentoringNav() {
   const path = usePathname();
-  const mine = path.startsWith("/mentoring/company");
   const admin = path.startsWith("/mentoring/admin") || path.startsWith("/mentoring/site");
   const signedIn = useSignedIn(path);
   const item = (on: boolean) => (on ? "whitespace-nowrap text-planet-ink underline underline-offset-8" : "whitespace-nowrap text-mute transition-colors hover:text-planet-ink");
@@ -48,11 +47,9 @@ export function MentoringNav() {
         <Link href="/" className={`hidden sm:inline ${item(false)}`}>홈</Link>
       </SupportReturn>
       <PrimaryNav action={false} />
-      <Link href="/mentoring/mentors" className={`lg:hidden ${item(!mine)}`} aria-current={!mine ? "page" : undefined}>멘토링</Link>
-      <Link href="/mentoring/company" className={item(mine)} aria-current={mine ? "page" : undefined}>내 멘토링</Link>
-      <Link href={consult.href} className="whitespace-nowrap rounded-full bg-planet-ink px-4 py-2 text-sm font-bold text-white transition hover:brightness-110">
-        {consult.label}
-      </Link>
+      <Link href="/mentoring/mentors" className={`lg:hidden ${item(false)}`}>멘토링</Link>
+      <AccountLinks linkClass={`hidden sm:inline ${item(false)}`}
+        pillClass="whitespace-nowrap rounded-full bg-planet-ink px-4 py-2 text-sm font-bold text-white transition hover:brightness-110" />
     </>
   );
 }

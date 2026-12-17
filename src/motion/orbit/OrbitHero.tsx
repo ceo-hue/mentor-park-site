@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { navHref, services as ids, worlds, type Service, type World } from "@/app/support/worlds";
-import { consult } from "@/app/support/hierarchy";
+import { AccountLinks } from "@/components/member/AccountLinks";
 import { makePlanet } from "./planet";
 import ServiceMenu from "@/app/support/ServiceMenu";
 import { universeHref } from "@/app/support/journey";
@@ -71,7 +71,7 @@ export function OrbitHeader({ preview = false, rehearsal = false, flight = false
     <a href={preview || rehearsal ? "/" : "#m-intro"} aria-label="온에어플래닛 처음으로"><BrandLogo className={styles.logo} /></a>
     <nav className={styles.nav} aria-label="주 메뉴">
       {ids.map(id => <Link key={id} href={navHref(id)}>{worlds[id].name}</Link>)}
-      <Link className={styles.contact} href={consult.href}>{consult.label} <Arrow /></Link>
+      <AccountLinks linkClass={styles.login} pillClass={styles.contact} after={<> <Arrow /></>} />
     </nav>
     {!preview && <ServiceMenu dark sections={sections} />}
   </header>;

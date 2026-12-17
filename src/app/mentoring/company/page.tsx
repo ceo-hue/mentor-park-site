@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { bookingTimeLabel, dateLabel, meetingModeLabel, type MeetingMode } from "@/lib/mentoring/config";
 import { companyOverview, companyProfile, companySession, type CompanyGroup, type CompanyProject, type CompanyRound } from "@/lib/mentoring/company-access";
 import { canPreviewMaterial } from "@/lib/mentoring/participants";
 import { getStore, mentorsReady } from "@/lib/mentoring/store";
 import { companyLogout } from "./actions";
-import { CompanyInfoForm, CompanyLinkForm, JoinProjectCard } from "./CompanyForms";
+import { CompanyInfoForm, JoinProjectCard } from "./CompanyForms";
 import { CardLabel, Pill, SectionLabel, T, Tag } from "../ui";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "기업 화면 | 온에어플래닛 멘토링", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "기업 워크스페이스 | 온에어플래닛", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 /** 머리 띠: 큰 영문 단어 하나 */
 function Band({ word }: { word: string }) {
@@ -20,6 +21,13 @@ function Band({ word }: { word: string }) {
     </div>
   );
 }
+
+/** 기업 워크스페이스에서 쓰는 서비스: 지원사업 브레인 · 투자자 DNA · 3D 멘토 연결망 */
+const SERVICES = [
+  { name: "정부지원사업 찾기", note: "조건에 맞는 지원사업을 찾고 관심사업으로 모아 두세요.", go: "지원사업 찾기", href: "/support", tone: "#9eeaff" },
+  { name: "투자자 찾기", note: "투자 단계와 분야에 맞는 투자사를 찾아보세요.", go: "투자자 찾기", href: "/support/investors", tone: "#b8a8ff" },
+  { name: "멘토 찾기", note: "고민을 고르면 맞는 멘토가 밝아지고, 바로 상담을 요청할 수 있어요.", go: "3D 멘토 연결망", href: "/universe/mentor", tone: "#6fffe1" },
+];
 
 const modePill = (mode: MeetingMode | null) => <Pill tone={mode === "remote" ? "violet" : mode === "in_person" ? "blue" : "soft"}>{meetingModeLabel(mode)}</Pill>;
 
@@ -120,22 +128,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Prom
   const email = await companySession();
   const store = getStore();
 
-  if (!email || !store) {
-    const expired = (await searchParams).expired;
-    return (
-      <main className="mx-auto max-w-xl px-5 pt-8 md:px-8">
-        <Band word="MY MENTORING" />
-        <section className="motion-surface mt-4 p-5 sm:p-7">
-          <div className="flex items-baseline gap-2"><Tag>LOGIN</Tag><span className={`${T.small} text-mute`}>기업 화면</span></div>
-          <h1 className="mt-2 text-xl font-bold">기업 화면 로그인</h1>
-          <div className="mt-3 h-1 w-9 rounded-full bg-gradient-to-r from-[#3a74e0] to-[#5a63e6]" />
-          <p className={`mt-4 ${T.body} text-mute`}>현재 진행 중인 멘토링 현황이 궁금하다면 신청한 이메일을 적어 로그인 링크를 받아 보세요. 멘토링 현황과 자료를 확인할 수 있습니다. 별도의 비밀번호는 없습니다.</p>
-          {expired && <p role="alert" className={`mt-3 rounded-xl bg-[#fdecec] px-3.5 py-2.5 ${T.small} text-[#9a3030]`}>링크가 만료되었거나 올바르지 않습니다. 새 링크를 받아 주세요.</p>}
-          {store ? <CompanyLinkForm /> : <p className={`mt-4 ${T.small} text-mute`}>지금은 준비 중입니다.</p>}
-        </section>
-      </main>
-    );
-  }
+  if (!email || !store) redirect((await searchParams).expired ? "/mentoring/login?expired=1" : "/mentoring/login");
 
   await mentorsReady();
   const [profile, overview] = await Promise.all([companyProfile(store, email), companyOverview(store, email)]);
@@ -144,7 +137,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Prom
 
   return (
     <main className="mx-auto max-w-5xl px-5 pt-6 md:px-8">
-      <Band word="MY MENTORING" />
+      <Band word="WORKSPACE" />
       <div className="mt-6 flex flex-wrap items-end justify-between gap-4 px-1">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2"><Tag>COMPANY</Tag><Pill>{email}</Pill></div>
@@ -156,7 +149,21 @@ export default async function CompanyPage({ searchParams }: { searchParams: Prom
         </form>
       </div>
 
-      <section aria-labelledby="company-projects" className="mt-10">
+      <section aria-labelledby="company-services" className="mt-10">
+        <SectionLabel id="company-services" en="SERVICES" ko="기업 서비스" />
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {SERVICES.map((x) => (
+            <Link key={x.href} href={x.href} className="motion-surface group block p-5 transition hover:-translate-y-0.5">
+              <span aria-hidden="true" className="block size-2.5 rounded-full" style={{ background: x.tone, boxShadow: `0 0 12px ${x.tone}` }} />
+              <span className={`mt-3 block ${T.heading}`}>{x.name}</span>
+              <span className={`mt-1 block ${T.small} text-mute`}>{x.note}</span>
+              <span className={`mt-4 block ${T.strong} text-planet-ink`}>{x.go} <span aria-hidden="true" className="inline-block transition group-hover:translate-x-1">→</span></span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="company-projects" className="mt-12">
         <SectionLabel id="company-projects" en="PROJECTS" ko="참여한 멘토링" aside={<Pill>{overview.projects.length + (overview.single.length ? 1 : 0)}건</Pill>} />
         <div className="mt-4 grid gap-4">
           {overview.projects.map((p) => <ProjectCard key={p.id} p={p} />)}

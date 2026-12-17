@@ -84,6 +84,13 @@
   border-radius: 14px; background: #e9f3ff; color: #0b1530; font-size: 15px; font-weight: 800;
 }
 .consult:hover { background: #fff; }
+.account { display: flex; gap: 6px; margin: 4px 2px 2px; }
+.account > * { flex: 1; margin: 0; }
+.signin {
+  display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 14px;
+  border: 1px solid #d8f4ff40; color: #e7f1ff; font-size: 15px; font-weight: 700;
+}
+.signin:hover { border-color: #d8f4ffa0; }
 .flat {
   flex: none; margin-right: 10px; padding: 5px 9px; border-radius: 999px; border: 1px solid #b9d3f040;
   font-size: 11px; font-weight: 650; color: #b7c8e2; white-space: nowrap; transition: border-color .2s, color .2s;

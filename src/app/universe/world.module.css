@@ -192,7 +192,7 @@
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   width: 100%; min-height: 48px; margin-top: 12px; padding: 0 20px; border-radius: 16px;
   background: linear-gradient(110deg, #c4e2ff, #ecdcff 48%, #9af8ea);
-  color: #0d1a33; font-size: 15px; font-weight: 760;
+  color: #0d1a33; font-size: 15px; font-weight: 760; border: 0; cursor: pointer; font-family: inherit; text-align: left;
 }
 .cta:hover { box-shadow: 0 0 28px color-mix(in srgb, var(--tone) 55%, transparent); }
 .cta[aria-disabled=true] { opacity: .45; pointer-events: none; }
