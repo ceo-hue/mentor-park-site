@@ -1,11 +1,11 @@
 import "server-only";
 import { mentors, defaultMentor } from "@/content/mentors";
-import { eventName, eventPath, todayKST } from "@/content/events";
+import { eventName, eventPath, todayKST, type MentorEvent } from "@/content/events";
 import { mentorActivities } from "@/content/site";
 import { getStore, mentorsReady } from "@/lib/mentoring/store";
 import { siteSettings } from "@/lib/site/settings";
 import { eventHidden, mentorHidden } from "@/lib/site/overrides";
-import { allEvents } from "@/lib/site/custom-events";
+import { allEvents, publicFeaturedEvents } from "@/lib/site/custom-events";
 import { eventWhen } from "@/app/mentoring/events/format";
 import { bySchedule, indexCatalog, koreaMinute, type Program } from "@/app/support/catalog";
 import programs from "../../../public/support/programs.json";
@@ -50,6 +50,8 @@ export type Plaza = {
   stats: { mentors: number; requestsWeek: number | null; activeProjects: number | null; openPrograms: number; eventsHeld: number };
   events: PlazaEvent[];
   mentors: PlazaMentor[];
+  /** 위쪽 행사 배너: 지금 열렸거나 다가오거나 안내 기간 안인 행사 (서버에서만 쓴다) */
+  banners: MentorEvent[];
 };
 
 const DAY = 86_400_000;
@@ -113,6 +115,9 @@ export async function plaza(now = Date.now()): Promise<Plaza> {
   ]);
 
   const events = [...siteEvents, ...records];
+  const featured = new Set(publicFeaturedEvents(today, settings).map((e) => e.slug));
+  const banners = site.filter((e, i) => featured.has(e.slug) || siteEvents[i].state !== "past")
+    .sort((a, b) => a.date.localeCompare(b.date));
   return {
     today,
     stats: {
@@ -124,5 +129,6 @@ export async function plaza(now = Date.now()): Promise<Plaza> {
     },
     events,
     mentors: shownMentors.map((m) => ({ slug: m.slug, name: m.name, title: m.title, photo: m.photo, tags: m.tags.slice(0, 3) })),
+    banners,
   };
 }
