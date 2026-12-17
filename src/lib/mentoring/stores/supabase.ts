@@ -1,6 +1,6 @@
 import type { Booking } from "../config";
 import { DEFAULT_MAIL_SETTINGS, QUEUE_ROW_COLUMNS } from "../mailQueue";
-import { SlotTakenError, SlotChangedError, GroupSignupError, groupProblem, type Store, newToken, withDetails, newProjectId } from "./shared";
+import { SlotTakenError, SlotChangedError, GroupSignupError, groupProblem, type Store, type SupportFeed, newToken, withDetails, newProjectId } from "./shared";
 import { isPaperId, PAPER_BY, type FormAnswers } from "../../site/survey-form";
 
 /** 운영 저장소: Supabase(PostgREST) */
@@ -296,6 +296,14 @@ export function supabaseStore(url: string, key: string): Store {
         if (!rows || rows.length < 1000) break;
       }
       return out;
+    },
+    async getSupportFeed() {
+      const rows: { data: Omit<SupportFeed, "updated_at">; updated_at: string }[] = await req(`/support_feed?id=eq.current&select=data,updated_at`);
+      return rows[0] ? { ...rows[0].data, updated_at: rows[0].updated_at } : null;
+    },
+    async saveSupportFeed(feed) {
+      await req(`/support_feed?on_conflict=id`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" },
+        body: JSON.stringify({ id: "current", data: feed, updated_at: new Date().toISOString() }) });
     },
     async listPlazaKeys(owner) {
       const prefix = encodeURIComponent("plaza:" + owner + ":*");

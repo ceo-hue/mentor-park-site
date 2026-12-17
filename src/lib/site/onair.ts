@@ -8,7 +8,7 @@ import { eventHidden, mentorHidden } from "@/lib/site/overrides";
 import { allEvents, publicFeaturedEvents } from "@/lib/site/custom-events";
 import { eventWhen, lastDay } from "@/app/mentoring/events/format";
 import { getStatus, koreaMinute, type Program } from "@/app/support/catalog";
-import programs from "../../../public/support/programs.json";
+import { supportCatalog } from "@/lib/support/catalog-server";
 
 /**
  * ON AIR 광장: 지금 온에어플래닛에서 열려 있는 일을 한 화면에 모은다.
@@ -105,11 +105,12 @@ export async function plaza(): Promise<Plaza> {
   }));
 
   const minute = koreaMinute();
+  const { programs } = await supportCatalog();
   return {
     minute,
     events: [...siteEvents, ...records],
     mentors: shownMentors.map(({ slug, name, title, photo, tags }) => ({ slug, name, title, photo, tags: tags.slice(0, 3) })),
-    programs: (programs as Program[]).filter(p => getStatus(p, minute) === "접수 중")
+    programs: programs.filter(p => getStatus(p, minute) === "접수 중")
       .sort((a, b) => a.end!.localeCompare(b.end!)),
   };
 }

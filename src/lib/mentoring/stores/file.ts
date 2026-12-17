@@ -23,6 +23,8 @@ import type { StoredMentorPassword } from "../mentor-passwords";
 
 type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; personalEvents?: PersonalEvent[]; pushSubscriptions?: PushSubscriptionRow[]; calendarKeys?: Record<string, string>; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }>; companies?: Record<string, CompanyProfile> ; siteVisits?: SiteVisit[]; siteOverrides?: SiteOverride[]; surveyResponses?: (SurveyResponse & { visitor: string; created_at: string })[]; mentorPasswords?: StoredMentorPassword[]; networkLinks?: NetworkLink[] };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
+/** 정부지원사업 자동 수집 묶음 (멘토링 자료와 따로 둔다) */
+const FEED_FILE = path.join(process.cwd(), ".data", "support-feed.json");
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
 const defaultsFile = (mentor: string) => path.join(path.dirname(FILE), "mentor-meeting-defaults", `${encodeURIComponent(mentor)}.json`);
@@ -514,6 +516,13 @@ export function fileStore(): Store {
     },
     async listVisits(since, max = 20000) {
       return (readFile().siteVisits ?? []).filter((v) => v.created_at >= since).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, max);
+    },
+    async getSupportFeed() {
+      const stored = readPrivateFile(FEED_FILE);
+      return stored === null ? null : JSON.parse(stored);
+    },
+    async saveSupportFeed(feed) {
+      await writePrivateFile(FEED_FILE, JSON.stringify({ ...feed, updated_at: new Date().toISOString() }));
     },
     async listPlazaKeys(owner) {
       return (readFile().siteOverrides ?? []).filter(x => x.kind === "company" && x.key.startsWith("plaza:"+owner+":")).map(x=>x.key);

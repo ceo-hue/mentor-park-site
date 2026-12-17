@@ -156,7 +156,7 @@ export default function SupportBrain() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/support/programs.json", { signal: controller.signal })
+    fetch("/support/programs", { signal: controller.signal })
       .then(response => {
         if (!response.ok) throw Error();
         return response.json();

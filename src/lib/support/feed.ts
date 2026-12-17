@@ -1,0 +1,165 @@
+import type { Program } from "@/app/support/catalog";
+
+/**
+ * 정부지원사업 자동 갱신: 기업마당·K-Startup 공고를 지원사업 목록 형식으로 바꾸고,
+ * 원장님이 정리한 기본 목록(programs.json)에 없는 공고만 더한다.
+ * 이 파일은 바깥 통신 없이 바꾸기만 한다 (테스트 가능).
+ */
+
+/** 자동 수집한 공고: 마지막으로 본 날(YYYYMMDD)을 함께 둔다 */
+export type FeedProgram = Program & { seen?: string };
+
+const BIZINFO_ID = 100_000_000;
+const KSTARTUP_ID = 200_000_000;
+const REGIONS = ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원",
+  "충북", "충남", "전북", "전남", "경북", "경남", "제주"];
+const FORMS: Record<string, string> = {
+  금융: "정책자금·보증", 기술: "R&D", 인력: "인력양성", 수출: "글로벌진출",
+  내수: "마케팅·판로", 창업: "사업화패키지", 경영: "멘토링·교육", 기타: "기타",
+};
+
+type Raw = Record<string, unknown>;
+const text = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "")
+  .replace(/<\/?(?:p|div|br|li|ul|ol|tr|td|h\d)\b[^>]*>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<")
+  .replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
+const pick = (raw: Raw, ...keys: string[]) => keys.map(k => text(raw[k])).find(Boolean) ?? "";
+const clip = (v: string, max: number) => (v.length > max ? v.slice(0, max - 1) + "…" : v);
+
+/** 같은 공고인지 알아보는 열쇠 (공고 주소의 공고번호) */
+export function sourceKey(url: string) {
+  const biz = url.match(/pblancId=PBLN_0*(\d+)/);
+  if (biz) return "bizinfo:" + biz[1];
+  const ks = url.match(/pbancSn=(\d+)/);
+  return ks ? "kstartup:" + ks[1] : "";
+}
+
+/** "20260105 ~ 20260130", "2026-01-05 ~ 2026-01-30" → 시작·마감 분 단위 */
+export function periodOf(raw: string) {
+  const m = raw.match(/(\d{4})[.-]?(\d{2})[.-]?(\d{2})\s*~\s*(\d{4})[.-]?(\d{2})[.-]?(\d{2})/);
+  if (!m) return { period: raw || "일정 확인" };
+  const [, y1, m1, d1, y2, m2, d2] = m;
+  const start = y1 + m1 + d1, end = y2 + m2 + d2;
+  if (start > end) return { period: raw };
+  return { period: `${y1}.${m1}.${d1} ~ ${y2}.${m2}.${d2}`, start: start + "0000", end: end + "2359" };
+}
+
+/** 지원대상·공고명 문구로 창업 단계를 고른다 (원장님 목록과 같은 이름) */
+export function stageOf(words: string) {
+  const s = words.replace(/\s/g, "");
+  const found = [
+    /예비창업|창업예정|예비창업자/.test(s) && "예비",
+    /초기|창업3년이내|3년이내|3년미만|업력3년/.test(s) && "초기",
+    /도약|창업3년초과|3년이상|7년이내|업력7년|성장단계|스케일업/.test(s) && "도약",
+    /재창업|재도전|재기/.test(s) && "재도전",
+  ].filter(Boolean);
+  return found.length ? found.join(" · ") : "공통·전단계";
+}
+
+function regionOf(tags: string, host: string) {
+  const list = tags.split(",").map(t => t.trim()).map(t => (t === "전남광주" ? "전남" : t));
+  const regions = [...new Set(list.filter(t => REGIONS.includes(t)))];
+  if (regions.length === 1) return regions[0];
+  if (regions.length > 1) return "전국";
+  return REGIONS.find(r => host.startsWith(r)) ?? "전국";
+}
+
+function districtOf(host: string) {
+  const m = host.match(/^\S+\s+(\S+?[시군구])(?:청)?(?:$|\s|\/)/);
+  return m ? m[1] : "";
+}
+
+function formOf(category: string, name: string) {
+  const s = name.replace(/\s/g, "");
+  if (/입주|보육센터|창업공간|사무공간/.test(s)) return "보육·입주공간";
+  if (/박람회|전시회|데모데이|네트워킹|경진대회|페스티벌/.test(s)) return "행사·네트워크";
+  if (/특허|지식재산|IP/.test(s)) return "IP·특허";
+  if (/교육|아카데미|멘토링|컨설팅/.test(s)) return "멘토링·교육";
+  return FORMS[category] ?? "기타";
+}
+
+/** 기업마당 응답(dataType=json): { jsonArray: [...] } 또는 { jsonArray: { item: [...] } } */
+export function bizinfoItems(data: unknown): Raw[] {
+  const root = (data ?? {}) as Raw;
+  const list = (root.jsonArray ?? root.item ?? data) as unknown;
+  const inner = Array.isArray(list) ? list : (list as Raw | null)?.item;
+  return (Array.isArray(inner) ? inner : inner ? [inner] : []).filter((x): x is Raw => !!x && typeof x === "object");
+}
+
+export function fromBizinfo(raw: Raw, day: string): FeedProgram | null {
+  const name = pick(raw, "pblancNm", "title");
+  let url = pick(raw, "pblancUrl", "link");
+  if (url.startsWith("/")) url = "https://www.bizinfo.go.kr" + url;
+  const no = (pick(raw, "pblancId", "seq").match(/(\d+)$/) ?? [])[1] ?? (sourceKey(url).split(":")[1] ?? "");
+  if (!name || !no || !/^https?:\/\//.test(url)) return null;
+  const host = pick(raw, "jrsdInsttNm", "author");
+  const target = pick(raw, "trgetNm");
+  const benefit = clip(pick(raw, "bsnsSumryCn", "description"), 400);
+  return {
+    id: BIZINFO_ID + Number(no), name: clip(name, 200),
+    region: regionOf(pick(raw, "hashTags"), host), district: districtOf(host),
+    stage: stageOf([target, name, benefit].join(" ")),
+    form: formOf(pick(raw, "pldirSportRealmLclasCodeNm", "lcategory"), name),
+    host, agency: pick(raw, "excInsttNm"), contact: clip(pick(raw, "refrncNm"), 200),
+    target: clip(target, 300), benefit, url,
+    source: "기업마당 (자동 수집 " + day.slice(0, 4) + "-" + day.slice(4, 6) + "-" + day.slice(6) + ")",
+    ...periodOf(pick(raw, "reqstBeginEndDe", "reqstDt")), seen: day,
+  };
+}
+
+/** K-Startup(공공데이터포털) 응답: { data: [...] }. 항목 이름은 첫 실제 응답으로 다시 확인한다. */
+export function kstartupItems(data: unknown): Raw[] {
+  const list = ((data ?? {}) as Raw).data;
+  return Array.isArray(list) ? list.filter((x): x is Raw => !!x && typeof x === "object") : [];
+}
+
+export function fromKstartup(raw: Raw, day: string): FeedProgram | null {
+  const name = pick(raw, "biz_pbanc_nm", "intg_pbanc_biz_nm");
+  const no = pick(raw, "pbanc_sn").replace(/\D/g, "");
+  if (!name || !no) return null;
+  let url = pick(raw, "detl_pg_url");
+  if (!/^https?:\/\//.test(url)) url = "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=" + no;
+  const host = pick(raw, "pbanc_ntrp_nm", "sprv_inst");
+  const target = pick(raw, "aply_trgt_ctnt", "aply_trgt");
+  const benefit = clip(pick(raw, "pbanc_ctnt"), 400);
+  const start = pick(raw, "pbanc_rcpt_bgng_dt"), end = pick(raw, "pbanc_rcpt_end_dt");
+  const region = pick(raw, "supt_regin").split(/[,\s]+/).map(r => r.replace(/특별자치도|특별자치시|광역시|특별시|도$/, "")).find(r => REGIONS.includes(r));
+  return {
+    id: KSTARTUP_ID + Number(no), name: clip(name, 200),
+    region: region ?? "전국", district: "",
+    stage: stageOf([target, pick(raw, "biz_enyy"), name].join(" ")),
+    form: formOf(pick(raw, "supt_biz_clsfc"), name),
+    host, agency: pick(raw, "biz_prch_dprt_nm"), contact: clip(pick(raw, "prch_cnpl_no"), 200),
+    target: clip(target, 300), benefit, url,
+    source: "K-Startup (자동 수집 " + day.slice(0, 4) + "-" + day.slice(4, 6) + "-" + day.slice(6) + ")",
+    ...periodOf(start && end ? start + " ~ " + end : ""), seen: day,
+  };
+}
+
+const daysBefore = (day: string, days: number) => {
+  const d = new Date(Date.UTC(+day.slice(0, 4), +day.slice(4, 6) - 1, +day.slice(6, 8)) - days * 86_400_000);
+  return d.toISOString().slice(0, 10).replace(/-/g, "");
+};
+
+/**
+ * 어제까지 모은 공고 + 오늘 받은 공고 → 새 묶음.
+ * 기본 목록에 이미 있는 공고는 빼고, 마감 후 60일이 지났거나 30일째 보이지 않는 공고는 지운다.
+ */
+export function mergeFeed(previous: FeedProgram[], fresh: FeedProgram[], master: Program[], day: string, max = 5000) {
+  const masterKeys = new Set(master.map(p => sourceKey(p.url)).filter(Boolean));
+  const masterIds = new Set(master.map(p => p.id));
+  const byId = new Map<number, FeedProgram>();
+  for (const p of [...previous, ...fresh]) byId.set(p.id, p);
+  const endCut = daysBefore(day, 60), seenCut = daysBefore(day, 30);
+  return [...byId.values()]
+    .filter(p => !masterIds.has(p.id) && !masterKeys.has(sourceKey(p.url)))
+    .filter(p => (p.end ? p.end.slice(0, 8) >= endCut : (p.seen ?? day) >= seenCut))
+    .sort((a, b) => (b.seen ?? "").localeCompare(a.seen ?? "") || b.id - a.id)
+    .slice(0, max);
+}
+
+/** 화면에 내보내는 전체 목록: 기본 목록 뒤에 자동 수집 공고 */
+export function catalogOf(master: Program[], feed: FeedProgram[]): Program[] {
+  const masterKeys = new Set(master.map(p => sourceKey(p.url)).filter(Boolean));
+  const masterIds = new Set(master.map(p => p.id));
+  return [...master, ...feed.filter(p => !masterIds.has(p.id) && !masterKeys.has(sourceKey(p.url)))];
+}

@@ -2,5 +2,13 @@
   "framework": "nextjs",
   "buildCommand": "next build",
   "outputDirectory": ".next",
-  "regions": ["icn1"]
+  "regions": [
+    "icn1"
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/support",
+      "schedule": "0 21 * * *"
+    }
+  ]
 }

@@ -144,7 +144,7 @@ export function useAllNotices(needed:boolean) {
   useEffect(()=>{
     if (!needed || extra) return;
     const controller=new AbortController();
-    fetch("/support/programs.json",{signal:controller.signal})
+    fetch("/support/programs",{signal:controller.signal})
       .then(r=>{if(!r.ok) throw Error();return r.json();})
       .then(data=>{if(!Array.isArray(data)) throw Error();setExtra(data);setFailed(false);})
       .catch(()=>{if(!controller.signal.aborted) setFailed(true);});

@@ -1191,4 +1191,15 @@ grant select, insert, update, delete on table public.mentor_network_links to ser
 -- 회원끼리 연결 기록을 보여 줄지 (본인이 켠다, 처음에는 끔)
 alter table public.mentor_pmf_members add column if not exists share_history boolean not null default false;
 
+-- 정부지원사업 자동 갱신 (supabase/support_feed.sql)
+create table if not exists public.support_feed (
+  id text primary key check (id = 'current'),
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.support_feed enable row level security;
+revoke all on table public.support_feed from public, anon, authenticated;
+grant select, insert, update, delete on table public.support_feed to service_role;
+
 notify pgrst, 'reload schema';

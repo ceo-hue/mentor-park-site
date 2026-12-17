@@ -1,3 +1,4 @@
+import type { FeedProgram } from "@/lib/support/feed";
 import { randomBytes } from "node:crypto";
 import type { Booking, BookingStatus, GroupSignup, MeetingDefaults, MeetingMode, Project, Proposal } from "../config";
 import type { AvailabilityChange } from "../availability";
@@ -65,7 +66,12 @@ export type MemberActivity = {
   requests: Pick<MentoringInquiry,"email"|"mentor"|"status"|"details"|"note">[];
 };
 
+/** 정부지원사업 자동 갱신: 매일 받아 온 공고 묶음과 마지막 수집 결과 */
+export type SupportFeed = { items: FeedProgram[]; report: Record<string, { ok: boolean; count: number; error?: string }>; updated_at: string };
+
 export type Store = {
+  getSupportFeed(): Promise<SupportFeed | null>;
+  saveSupportFeed(feed: Omit<SupportFeed, "updated_at">): Promise<void>;
   listPlazaKeys(owner: string): Promise<string[]>;
   memberActivity(email: string): Promise<MemberActivity>;
   allowMentorLoginAttempt(mentor: string, valid: boolean): Promise<boolean>;
