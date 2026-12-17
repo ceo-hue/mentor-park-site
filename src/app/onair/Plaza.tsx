@@ -91,19 +91,20 @@ export default function Plaza({data}:{data:Data}) {
 
   const crew=lookup?data.mentors.filter(m=>matches([m.name,m.title,...m.tags,"멘토링"].join(" "),query)):data.mentors;
   const showCrew=!!crew.length&&(lookup||tab==="mentor"||(home&&(group==="home"||group==="mentor")));
-  const showRecords=!!lists.past.length&&(tab==="event"||home&&(group==="home"||group==="event"));
   const eventList=lists.events;
+  // 행사·교육: 열린 행사 → 교육 자료 → 지난 행사
+  const eventsTab=[...eventList,...lists.guides,...lists.past];
   const mentorEvents=eventList.filter(i=>i.event?.tickets?.open);
   const items=(()=>{
     switch(tab){
-      case "home": return group==="home"?lists.home:group==="event"?[...eventList,...lists.guides]:group==="mentor"?[...mentorEvents,...lists.mentoring]:lists[group];
+      case "home": return group==="home"?lists.home:group==="event"?eventsTab:group==="mentor"?[...mentorEvents,...lists.mentoring]:lists[group];
       case "search": return searchable.filter(i=>matches([i.title, i.date,i.place,i.kind,sections[i.group],i.body,
         i.notice?.target,i.notice?.agency,i.notice?.host,i.notice?.stage,i.notice?.form,
         i.event?.mentors.map(slug=>data.mentors.find(m=>m.slug===slug)?.name).join(" ")].join(" "),query));
       case "saved": return searchable.filter(i=>liked.includes(i.id));
       case "calendar": return !ready?[]:searchable.filter(i=>schedule.includes(i.id)&&!appointments.some(a=>a.event===i.event?.key&&a.event))
         .sort((a,b)=>dateOf(a).localeCompare(dateOf(b)));
-      case "event": return [...eventList,...lists.guides];
+      case "event": return eventsTab;
       case "mentor": return mentorEvents;
       default: return lists[tab];
     }
@@ -190,19 +191,12 @@ export default function Plaza({data}:{data:Data}) {
           </article>)}
         </div>
         {shown!==4&&more&&<div className={s.load}>{more}</div>}
-        {!items.length&&!showCrew&&showRecords&&<p className={s.note}>현재 예정된 행사가 없습니다. 지난 행사에서 연사와 멘토를 만나보세요.</p>}
-        {!items.length&&!bookingsCount&&ready&&!showCrew&&!showRecords&&!loading&&<div className={s.empty}>
+        {!items.length&&!bookingsCount&&ready&&!showCrew&&!loading&&<div className={s.empty}>
           <p>{tab==="calendar"?"아직 담은 일정이 없어요.":tab==="saved"?"관심 있는 프로그램의 하트를 눌러 보세요.":lookup?"검색어와 일치하는 결과가 없어요.":"현재 진행 중이거나 예정된 행사가 없습니다."}</p>
           <button className={s.cta} onClick={()=>navigate("home")}>프로그램 둘러보기</button>
         </div>}
       </section>
       {showCrew&&<People key={tab+query} data={data} people={crew} pick={pick} select={setPick}/>}
-      {showRecords&&<section className={s.block} id="record-title">
-        <div className={s.heading}><h2>지난 행사와 강의</h2><Link href="/onair?tab=mentor#crew" className={s.more}>멘토 찾기 <Icon name="next" size={16}/></Link></div>
-        {lists.past.map(i=><button className={s.record} key={i.id} onClick={()=>open(i)}>
-          <span>{i.date}</span><strong>{i.event?.poster&&<i style={{backgroundImage:`url("${i.event.poster}")`}}/>}{i.title}</strong><span>{i.event?.mentors.length?i.event.mentors.length+"명 참여":""} <Icon name="next" size={16}/></span>
-        </button>)}
-      </section>}
       <footer className={s.foot}>© 온에어플래닛
         <Link href="/mentoring/inquiry">프로젝트 의뢰</Link>
         <Link href={workspace}>{member?"내 워크스페이스":"로그인"}</Link>
