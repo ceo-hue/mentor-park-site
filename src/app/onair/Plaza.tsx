@@ -115,7 +115,9 @@ export default function Plaza({data}:{data:Data}) {
   const scheduled=detail&&schedule.includes(detail.id);
   const mine=personal.map(({id,icon})=><button key={id} onClick={()=>navigate(id)} aria-pressed={tab===id}>
     <Icon name={icon}/>{tabs[id]}{(id==="saved"?liked.length:schedule.length+appointments.length)>0&&<i/>}</button>);
-  const my=<button className={s.my} onClick={()=>open()}><Icon name="user"/>MY</button>;
+  // Guests go straight to the login page; members get their MY panel.
+  const my=member===null?<Link className={s.my} href={loginHref}><Icon name="user"/>MY</Link>:
+    <button className={s.my} onClick={()=>open()}><Icon name="user"/>MY</button>;
   function changePage(){
     if(shown===4) history.replaceState(null,"","/onair?more=1");
     else setLimit(v=>v+pageSize);

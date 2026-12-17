@@ -6,7 +6,7 @@
 .plaza button,.plaza a{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .plaza button:focus-visible,.plaza a:focus-visible{outline:3px solid #448be9;outline-offset:2px}
 .header{background:#fff;border-bottom:1px solid var(--line)}
-.top,.menu,.tools,.tools button,.menu nav,.menu button,.menu a,.search,.search button,.heading,.more,.filters,.links,.links>a,.links>button,.when,.eyebrow,.controls,.controls button,.heart,.cta,.actions,.close,.person,.foot{display:flex;align-items:center}
+.top,.menu,.tools,.tools button,.tools .my,.menu nav,.menu button,.menu a,.search,.search button,.heading,.more,.filters,.links,.links>a,.links>button,.when,.eyebrow,.controls,.controls button,.heart,.cta,.actions,.close,.person,.foot{display:flex;align-items:center}
 .top,.menu,.foot{justify-content:space-between}
 .top{height:81px;gap:5%}
 .logo{width:132px;vertical-align:middle}
@@ -16,7 +16,7 @@
 .search input::placeholder{color:#6b7890}
 .search button{height:100%;padding:0 18px 0 12px;color:var(--blue)}
 .tools{gap:26px;font-size:15px;font-weight:600}
-.tools button,.dock button{position:relative;gap:7px;white-space:nowrap}
+.tools button,.dock button,.tools .my,.dock .my{position:relative;gap:7px;white-space:nowrap}
 .tools button:hover,.menu button:hover,.more:hover,.menu a:hover,.tools button[aria-pressed=true],.dock button[aria-pressed=true]{color:var(--blue)}
 .tools button i,.dock button i{position:absolute;top:-1px;left:16px;background:#fc486a;width:7px;height:7px;border-radius:50%}
 .tools .my{border-radius:24px;background:#eaf2ff;color:var(--blue);padding:9px 15px;font-weight:750}
@@ -118,7 +118,7 @@
 @media(max-width:860px){
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.menu a{display:none}
   .menu nav{width:100%;justify-content:space-between;gap:10px}
-  .logo{width:110px}.tools button{font-size:13px}.search input{font-size:13px;padding-left:15px}
+  .logo{width:110px}.tools button,.tools .my{font-size:13px}.search input{font-size:13px;padding-left:15px}
   .tools{gap:10px}.tools .my{padding:8px 10px}.search button{padding:0 10px 0 2px}
   .line{font-size:14px}.copy h1{font-size:34px}.art{width:53%}.ticket{width:78%}
   .heading{gap:15px}.filters{order:3;flex-basis:100%}.person{flex-wrap:nowrap}
@@ -167,8 +167,8 @@
   .person p{font-size:12px}
   .foot{font-size:12px;margin-top:26px}
   .dock{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fffffff5;backdrop-filter:blur(16px);border-top:1px solid var(--line);box-shadow:0 -5px 20px #19346808;padding:0 5px env(safe-area-inset-bottom);z-index:9}
-  .dock button{height:65px;flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:11px;color:var(--sub);font-weight:650}
-  .dock button svg{width:22px;height:22px}.dock button i{left:calc(50% + 7px);top:10px}
+  .dock button,.dock .my{height:65px;flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:11px;color:var(--sub);font-weight:650}
+  .dock button svg,.dock .my svg{width:22px;height:22px}.dock button i{left:calc(50% + 7px);top:10px}
   .dock button[aria-pressed=true]{font-weight:800}
   .dock button[aria-pressed=true] svg{fill:#e2ecff}
 }
