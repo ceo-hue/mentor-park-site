@@ -1,0 +1,77 @@
+import { createHash } from "node:crypto";
+import { bookingTimeLabel, meetingModeLabel, teamKey, type Project } from "./config";
+import { WAITLIST_NOTE } from "./inquiries";
+import type { MemberActivity, Store } from "./stores/shared";
+
+export type Appointment = {
+  date: string;
+  time: string;
+  title: string;
+  status: string;
+  mentor: string;
+  event?: string;
+};
+
+export type Choice = "liked" | "schedule";
+export const ownerOf = (identity:string) => createHash("sha256").update("plaza:v1:"+identity).digest("hex");
+
+// One private key per choice avoids lost updates when two devices edit different items.
+// Keys use no emails, cannot be company addresses and are excluded from public site settings.
+export function choiceKey(owner:string, kind:Choice, id:string) {
+  return "plaza:"+owner+":"+kind+":"+id;
+}
+
+export function validChoice(kind:unknown, id:unknown) {
+  if(typeof id!=="string"||id.length>75||(kind!=="liked"&&kind!=="schedule")) return false;
+  if (/^(support:\d{1,10}|event:[a-z0-9-]{1,55})$/.test(id)) return true;
+  return kind==="liked"&&/^(diagnosis|interview|magazine|crew|guide:(ir|vibe-coding|pmf|business-plan))$/.test(id);
+}
+
+export function choices(owner:string, keys:string[]) {
+  const result:Record<Choice,string[]>={liked:[],schedule:[]};
+  for (const key of keys) {
+    const [prefix,account,kind,...parts]=key.split(":");
+    const id=parts.join(":");
+    if(prefix!=="plaza"||account!==owner||!validChoice(kind,id)) continue;
+    result[kind as Choice].push(id);
+  }
+  return result;
+}
+
+export async function appointments(store:Pick<Store,"memberActivity"|"getProject">, email:string) {
+  const account=teamKey(email);
+  const {bookings,groups,requests}:MemberActivity=await store.memberActivity(account);
+  const mine=(r:{email:string})=>teamKey(r.email)===account;
+  const active=bookings.filter(b=>mine(b)&&(b.status==="confirmed"||b.status==="requested"));
+  const signed=groups.filter(g=>mine(g)&&g.status==="confirmed");
+  const projectIds=new Set([...signed,...active].flatMap(x=>x.project?[x.project]:[]));
+  const projects=new Map<string,Project>();
+  await Promise.all([...projectIds].map(async id=>{
+    const p=await store.getProject(id);
+    if(p) projects.set(id,p);
+  }));
+
+  // Never return contact data, notes, booking tokens or other attendees.
+  const result:Appointment[]=active.map(b=>{
+    const project=b.project?projects.get(b.project):null;
+    return {
+      date:b.date, time:bookingTimeLabel(b), mentor:b.mentor,
+      title:[project?.name||"1:1 멘토링",b.session_no&&b.session_no+"회차",meetingModeLabel(b.meeting_mode)].filter(Boolean).join(" · "),
+      status:b.session_done?"완료":b.status==="confirmed"?"예약 확정":"예약 신청",
+    };
+  });
+  for (const g of signed) {
+    const p=projects.get(g.project);
+    const session=p?.groups?.find(x=>x.id===g.group_id);
+    if(!p||!session) continue;
+    result.push({mentor:g.mentor,date:session.date||"",time:[session.start,session.end].filter(Boolean).join(" ~ "),
+      title:p.name+" · "+session.name,status:"그룹 신청 확정"});
+  }
+  for(const q of requests.filter(mine)) {
+    const event=q.details?.event;
+    if(!event||result.some(a=>a.event===event)) continue;
+    result.push({event,mentor:q.mentor,date:"",time:"",title:"행사 멘토링",
+      status:q.note===WAITLIST_NOTE?"대기":q.status==="done"?"완료":q.status==="reviewed"?"멘토 확인":"요청 접수"});
+  }
+  return result;
+}

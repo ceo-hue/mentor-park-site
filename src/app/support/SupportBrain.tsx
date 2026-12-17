@@ -17,10 +17,10 @@ import styles from "./support.module.css";
 import BackToSpace from "@/app/universe/BackToSpace";
 import Link from "next/link";
 import SupportTabs from "./SupportTabs";
-import { loginHref, useMember } from "@/components/member/useMember";
+import { useCollections } from "@/app/onair/collections";
+import { loginHref } from "@/components/member/useMember";
 import { regions } from "./investors/finder";
 
-const savedKey = "onairplanet.support.saved.v1";
 type Journey = {
   notice?: string;
   filters: typeof initial;
@@ -91,10 +91,8 @@ export default function SupportBrain() {
   const [filters, setFilters] = useState(initial);
   const [selected, setSelected] = useState<number>();
   const [hover, setHover] = useState<number>();
-  const [saved, setSaved] = useState<number[]>([]);
-  const [temporary, setTemporary] = useState(false);
-  // 관심사업 저장은 기업 회원 서비스: 로그인 전에 누르면 안내를 띄운다
-  const member = useMember();
+  const { liked, member, toggle, busy, ready, error: syncError, refresh } = useCollections();
+  const saved = useMemo(() => liked.filter(id => id.startsWith("support:")).map(id => Number(id.slice(8))), [liked]);
   const [askLogin, setAskLogin] = useState(false);
   const [limit, setLimit] = useState(30);
   const panel = useRef<HTMLElement>(null);
@@ -107,8 +105,8 @@ export default function SupportBrain() {
   const lastFocus = useRef<HTMLButtonElement | null>(null);
   const offset = useRef(0);
   const scene = useRef<ReturnType<typeof createScene>>(null);
-  const [universe, setUniverse] = useState(false);
-  const dismiss = useCallback(() => setUniverse(false), []);
+  const [universe, setUniverse] = useState<ReturnType<typeof createScene> | null>(null);
+  const dismiss = useCallback(() => setUniverse(null), []);
   useEffect(() => {
     if (!data.length || new URLSearchParams(location.search).get("view") !== "universe") return;
     const frame = requestAnimationFrame(() => {
@@ -116,7 +114,7 @@ export default function SupportBrain() {
         const url = new URL(location.href);
         url.searchParams.delete("view");
         window.history.replaceState(null, "", url);
-        setUniverse(true);
+        setUniverse(scene.current);
       }
     });
     return () => cancelAnimationFrame(frame);
@@ -130,7 +128,7 @@ export default function SupportBrain() {
     } catch { /* Browser storage may be disabled. */ }
   }
 
-  useEffect(() => {
+  function restoreJourney() {
     try {
       const journey: Journey = JSON.parse(sessionStorage.getItem(journeyKey) || "null");
       const f = journey?.filters;
@@ -143,7 +141,7 @@ export default function SupportBrain() {
       setLimit(journey.limit);
       offset.current = journey.previousY;
     } catch { /* Fall back to a fresh search. */ }
-  }, []);
+  }
 
   useEffect(() => {
     const journey = resume.current;
@@ -158,7 +156,6 @@ export default function SupportBrain() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setError(false);
     fetch("/support/programs.json", { signal: controller.signal })
       .then(response => {
         if (!response.ok) throw Error();
@@ -170,7 +167,15 @@ export default function SupportBrain() {
         const params = new URLSearchParams(location.search);
         const topic = topics.findIndex(t => t.label === params.get("topic"));
         const query = params.get("q")?.trim().slice(0, 40);
-        if (topic >= 0 || query) {
+        const notice = items.find((p: Program) => String(p.id) === params.get("notice"));
+        if (notice) {
+          resume.current = null;
+          setFilters(initial);
+          setSelected(notice.id);
+          requestAnimationFrame(() => {
+            if (matchMedia("(max-width: 900px)").matches) panel.current?.scrollIntoView({block:"start"});
+          });
+        } else if (topic >= 0 || query) {
           resume.current = null;
           setFilters({ ...initial, topics: topic >= 0 ? [topic] : [], query: query ?? "" });
           setSelected(undefined);
@@ -178,7 +183,10 @@ export default function SupportBrain() {
           url.searchParams.delete("topic");
           url.searchParams.delete("q");
           window.history.replaceState(null, "", url);
+        } else {
+          restoreJourney();
         }
+        setMinute(koreaMinute());
         setData(items);
       })
       .catch(() => { if (!controller.signal.aborted) setError(true); });
@@ -187,12 +195,7 @@ export default function SupportBrain() {
 
   useEffect(() => {
     const updateTime = () => setMinute(koreaMinute());
-    updateTime();
     const timer = setInterval(updateTime, 30000);
-    try {
-      const ids = JSON.parse(localStorage.getItem(savedKey) || "[]");
-      if (Array.isArray(ids)) setSaved(ids.filter(Number.isInteger));
-    } catch { setTemporary(true); }
     return () => clearInterval(timer);
   }, []);
 
@@ -208,10 +211,11 @@ export default function SupportBrain() {
     suggestService(detail.name) ?? suggestService(detail.links.map(i => topics[i].label).join(" "))));
   function explore() {
     setHover(undefined);
-    if (scene.current) setUniverse(true);
+    if (scene.current) setUniverse(scene.current);
   }
 
   function update(changes: Partial<typeof initial>) {
+    clearNotice();
     setFilters(prev => ({ ...prev, ...changes }));
     setSelected(undefined);
     setHover(undefined);
@@ -234,12 +238,9 @@ export default function SupportBrain() {
 
   function save(entry: Entry) {
     if (member === null) { setAskLogin(true); return; }
-    const next = saved.includes(entry.id) ? saved.filter(id => id !== entry.id) : [...saved, entry.id];
-    setSaved(next);
-    if (filters.savedOnly && !next.includes(entry.id)) setSelected(undefined);
-    try {
-      localStorage.setItem(savedKey, JSON.stringify(next));
-    } catch { setTemporary(true); }
+    if (!member) return;
+    if (filters.savedOnly && saved.includes(entry.id)) setSelected(undefined);
+    void toggle("support:" + entry.id);
   }
 
   function open(entry: Entry, trigger?: HTMLButtonElement) {
@@ -254,7 +255,16 @@ export default function SupportBrain() {
     });
   }
 
+  function clearNotice() {
+    const url = new URL(location.href);
+    if (url.searchParams.has("notice")) {
+      url.searchParams.delete("notice");
+      window.history.replaceState(null, "", url);
+    }
+  }
+
   function close() {
+    clearNotice();
     setSelected(undefined);
     requestAnimationFrame(() => {
       if (list.current) list.current.scrollTop = offset.current;
@@ -264,7 +274,7 @@ export default function SupportBrain() {
 
   function saveButton(entry: Entry) {
     const on = saved.includes(entry.id);
-    return <button className={styles.save} onClick={() => save(entry)} aria-pressed={on}
+    return <button className={styles.save} disabled={!ready || busy} onClick={() => save(entry)} aria-pressed={on}
       aria-label={entry.name + (on ? " 관심 해제" : " 관심사업 저장")}><Bookmark on={on} /></button>;
   }
 
@@ -295,7 +305,7 @@ export default function SupportBrain() {
   return (
     <main ref={page} className={styles.page} onKeyDown={e => { if (e.key === "Escape" && detail && !universe) close(); }}>
       <header ref={head} className={styles.header}>
-        <a className={styles.logo} href="/" aria-label="온에어플래닛 홈"><BrandLogo className="w-full" /></a>
+        <Link className={styles.logo} href="/" aria-label="온에어플래닛 홈"><BrandLogo className="w-full" /></Link>
         <SupportTabs current="programs" />
         <h1 className="sr-only">정부지원사업 찾기</h1>
         <div className={styles.search}>
@@ -358,13 +368,17 @@ export default function SupportBrain() {
           </div>}
           <div className={styles.list} ref={list}>
             {detail ? <>
+              <div className="flex flex-wrap gap-x-4 gap-y-2 py-3 text-sm font-bold">
+                <Link href="/onair?tab=support">← 광장 지원사업</Link>
+                <Link href="/onair?tab=mentor#crew">사업계획서 상담 →</Link>
+              </div>
               <Detail entry={detail} />
               <button className={styles.nextStep} onClick={explore} aria-haspopup="dialog">
                 <b>{suggestion ? worlds[suggestion.id].name + " 추천" : "온에어플래닛 서비스"} ↗</b>
                 <span>{suggestion?.reason ?? "멘토링, PMF 매거진, 행사·교육과 프로젝트를 살펴보세요."}</span>
               </button>
             </> : loading ? <p role="status">지원사업을 불러오고 있어요.</p> : error ?
-              <div role="alert">자료를 불러오지 못했습니다.<button onClick={() => setRetry(n => n + 1)}>다시 시도</button></div>
+              <div role="alert">자료를 불러오지 못했습니다.<button onClick={() => { setError(false); setRetry(n => n + 1); }}>다시 시도</button></div>
               : !results.length ?
                 <div>{filters.savedOnly && !saved.length ? "관심사업이 없습니다. 목록에서 책갈피를 눌러 저장하세요." : "선택한 조건에 맞는 사업이 없습니다."}
                   <button onClick={() => update(initial)}>전체 사업 보기</button></div>
@@ -389,10 +403,10 @@ export default function SupportBrain() {
             <span><Link href={loginHref}>로그인</Link>
               <button type="button" aria-label="안내 닫기" onClick={() => setAskLogin(false)}>×</button></span>
           </div>}
-          <footer>{temporary ? "현재 창에서만 관심사업이 유지됩니다." : "2026. 12. 14. 수집 자료 기준 · 신청 전 공고를 확인하세요."}</footer>
+          <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> : "2026. 12. 14. 수집 자료 기준 · 신청 전 공고를 확인하세요."}</footer>
         </section>
       </div>
-      {universe && scene.current && <Universe brain={scene.current} suggestion={suggestion}
+      {universe && <Universe brain={universe} suggestion={suggestion}
         subject={detail?.name || interest} dismiss={dismiss} remember={remember} />}
       <BackToSpace show={rise > .6} className={styles.backTo} label="브레인 보기" />
     </main>

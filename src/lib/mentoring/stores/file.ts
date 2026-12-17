@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, promises as fs, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { allowsMeetingMode, slotCapacity, slotSplit, splitStarts, SEED_DATES, SEED_HOURS, type Booking, type GroupSignup, type MeetingDefaults, type Project, type Proposal } from "../config";
+import { teamKey, allowsMeetingMode, slotCapacity, slotSplit, splitStarts, SEED_DATES, SEED_HOURS, type Booking, type GroupSignup, type MeetingDefaults, type Project, type Proposal } from "../config";
 import { availabilityKey, availabilitySettings, sameAvailability } from "../availability";
 import type { MentoringInquiry } from "../inquiries";
 import type { StoredContact } from "../contacts";
@@ -515,8 +515,20 @@ export function fileStore(): Store {
     async listVisits(since, max = 20000) {
       return (readFile().siteVisits ?? []).filter((v) => v.created_at >= since).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, max);
     },
+    async listPlazaKeys(owner) {
+      return (readFile().siteOverrides ?? []).filter(x => x.kind === "company" && x.key.startsWith("plaza:"+owner+":")).map(x=>x.key);
+    },
+    async memberActivity(email) {
+      const db = readFile();
+      const mine = (row:{email:string}) => teamKey(row.email) === email;
+      return {
+        bookings: db.bookings.filter(mine),
+        groups: (db.groupSignups ?? []).filter(mine),
+        requests: (db.inquiries ?? []).filter(q => q.details?.event && mine(q)),
+      };
+    },
     async listSiteOverrides() {
-      return (readFile().siteOverrides ?? []).filter((x) => !x.key.startsWith("survey:") && !x.key.startsWith("poster:"));
+      return (readFile().siteOverrides ?? []).filter((x) => !x.key.startsWith("plaza:") && !x.key.startsWith("survey:") && !x.key.startsWith("poster:"));
     },
     async listSurveys() {
       return (readFile().siteOverrides ?? []).filter((x) => x.kind === "event" && x.key.startsWith("survey:"));

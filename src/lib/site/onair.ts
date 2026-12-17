@@ -1,13 +1,13 @@
 import "server-only";
 import { mentors, defaultMentor } from "@/content/mentors";
-import { eventName, eventPath, todayKST, type MentorEvent } from "@/content/events";
+import { eventName, eventPath, todayKST } from "@/content/events";
 import { mentorActivities } from "@/content/site";
 import { getStore, mentorsReady } from "@/lib/mentoring/store";
 import { siteSettings } from "@/lib/site/settings";
 import { eventHidden, mentorHidden } from "@/lib/site/overrides";
 import { allEvents, publicFeaturedEvents } from "@/lib/site/custom-events";
-import { eventWhen } from "@/app/mentoring/events/format";
-import { bySchedule, indexCatalog, koreaMinute, type Program } from "@/app/support/catalog";
+import { eventWhen, lastDay } from "@/app/mentoring/events/format";
+import { getStatus, koreaMinute, type Program } from "@/app/support/catalog";
 import programs from "../../../public/support/programs.json";
 
 /**
@@ -27,6 +27,8 @@ export type PlazaEvent = {
   /** 정렬용 YYYY-MM-DD 또는 YYYY */
   date: string;
   state: PlazaState;
+  ended: boolean;
+  featured: boolean;
   href: string;
   external: boolean;
   poster: string;
@@ -46,23 +48,13 @@ export type PlazaMentor = {
 };
 
 export type Plaza = {
-  today: string;
-  stats: { mentors: number; requestsWeek: number | null; activeProjects: number | null; openPrograms: number; eventsHeld: number };
+  minute: string;
   events: PlazaEvent[];
   mentors: PlazaMentor[];
-  /** 위쪽 행사 배너: 지금 열렸거나 다가오거나 안내 기간 안인 행사 (서버에서만 쓴다) */
-  banners: MentorEvent[];
+  programs: Program[];
 };
 
-const DAY = 86_400_000;
-
-/** 지금 접수 중인 지원사업 공고 수 (지원사업 찾기와 같은 기준) */
-export function openPrograms(minute = koreaMinute()) {
-  return bySchedule(indexCatalog(programs as Program[]), minute).filter((p) => p.status === "접수 중").length;
-}
-
-
-export async function plaza(now = Date.now()): Promise<Plaza> {
+export async function plaza(): Promise<Plaza> {
   const [, settings] = await Promise.all([mentorsReady(), siteSettings()]);
   const store = getStore();
   const today = todayKST();
@@ -73,14 +65,17 @@ export async function plaza(now = Date.now()): Promise<Plaza> {
   const used = await Promise.all(site.map((e) =>
     e.tickets ? (store?.listEventRequests(e.slug).then((r) => r.length).catch(() => null) ?? Promise.resolve(null)) : Promise.resolve(null)));
 
+  const featured = new Set(publicFeaturedEvents(today, settings).map(e => e.slug));
   const siteEvents: PlazaEvent[] = site.map((e, i) => {
     const left = e.tickets && used[i] !== null ? Math.max(0, e.tickets.total - (used[i] as number)) : null;
     return {
       key: e.slug,
-      name: eventName(e),
+      name: [eventName(e), e.subtitle].filter(Boolean).join(" · "),
       line: e.tagline || e.subtitle,
       when: eventWhen(e),
       date: e.date,
+      ended: today > lastDay(e),
+      featured: featured.has(e.slug),
       state: plazaState(e, today, left),
       href: eventPath(e.slug),
       external: false,
@@ -99,6 +94,8 @@ export async function plaza(now = Date.now()): Promise<Plaza> {
     when: r.year ?? "온라인",
     date: r.year ?? "",
     state: "past",
+    ended: true,
+    featured: false,
     href: r.url,
     external: true,
     poster: "",
@@ -107,28 +104,12 @@ export async function plaza(now = Date.now()): Promise<Plaza> {
     mentors: known.has(defaultMentor.slug) ? [defaultMentor.slug] : [],
   }));
 
-  // 숫자: 못 읽으면 null (화면에서 숨긴다)
-  const weekAgo = new Date(now - 7 * DAY).toISOString();
-  const [requestsWeek, activeProjects] = await Promise.all([
-    store?.listAllInquiries().then((all) => all.filter((q) => q.created_at >= weekAgo).length).catch(() => null) ?? null,
-    store?.listProjects().then((all) => all.filter((p) => p.status === "active").length).catch(() => null) ?? null,
-  ]);
-
-  const events = [...siteEvents, ...records];
-  const featured = new Set(publicFeaturedEvents(today, settings).map((e) => e.slug));
-  const banners = site.filter((e, i) => featured.has(e.slug) || siteEvents[i].state !== "past")
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const minute = koreaMinute();
   return {
-    today,
-    stats: {
-      mentors: shownMentors.length,
-      requestsWeek,
-      activeProjects,
-      openPrograms: openPrograms(),
-      eventsHeld: events.filter((e) => e.state === "past").length,
-    },
-    events,
-    mentors: shownMentors.map((m) => ({ slug: m.slug, name: m.name, title: m.title, photo: m.photo, tags: m.tags.slice(0, 3) })),
-    banners,
+    minute,
+    events: [...siteEvents, ...records],
+    mentors: shownMentors.map(({ slug, name, title, photo, tags }) => ({ slug, name, title, photo, tags: tags.slice(0, 3) })),
+    programs: (programs as Program[]).filter(p => getStatus(p, minute) === "접수 중")
+      .sort((a, b) => a.end!.localeCompare(b.end!)),
   };
 }

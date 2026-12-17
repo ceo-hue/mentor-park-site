@@ -297,10 +297,29 @@ export function supabaseStore(url: string, key: string): Store {
       }
       return out;
     },
+    async listPlazaKeys(owner) {
+      const prefix = encodeURIComponent("plaza:" + owner + ":*");
+      const keys: string[] = [];
+      for (;;) {
+        const rows: { key:string }[] = await req(`/site_overrides?select=key&kind=eq.company&key=like.${prefix}&order=key.asc&limit=500&offset=${keys.length}`);
+        keys.push(...rows.map(row=>row.key));
+        if (rows.length<500) return keys;
+      }
+    },
+    async memberActivity(email) {
+      // Filter at the database, then check exact normalized equality again before projection.
+      const filter = "email=ilike." + encodeURIComponent(email.replace(/[\\%_]/g, ch => "\\" + ch));
+      const [bookings,groups,requests] = await Promise.all([
+        req(`/bookings?select=email,mentor,date,hour,minute,minutes,status,meeting_mode,session_done,project,session_no&${filter}&status=in.(requested,confirmed)`),
+        req(`/mentor_group_signups?select=email,project,mentor,group_id,status&${filter}&status=eq.confirmed`),
+        req(`/mentor_inquiries?select=email,mentor,status,details,note&${filter}&details->>event=not.is.null`),
+      ]);
+      return {bookings,groups,requests};
+    },
     async listSiteOverrides() {
       // 설문 요약은 크고 공개 화면에는 필요 없으니 빼고 읽는다
       // 행사 포스터 그림도 크니 뺀다 (포스터 주소로 따로 읽는다)
-      return (await req(`/site_overrides?select=kind,key,data,updated_at&key=not.like.${encodeURIComponent("survey:*")}&key=not.like.${encodeURIComponent("poster:*")}`)) ?? [];
+      return (await req(`/site_overrides?select=kind,key,data,updated_at&key=not.like.${encodeURIComponent("plaza:*")}&key=not.like.${encodeURIComponent("survey:*")}&key=not.like.${encodeURIComponent("poster:*")}`)) ?? [];
     },
     async listSurveys() {
       return (await req(`/site_overrides?select=kind,key,data,updated_at&kind=eq.event&key=like.${encodeURIComponent("survey:*")}`)) ?? [];

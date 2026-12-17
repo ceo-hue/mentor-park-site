@@ -4,7 +4,7 @@ import { services, type Service } from "./worlds";
 export const pages: Record<Service, { label: string; href: string }[]> = {
   support: [{ label: "정부지원사업", href: "/support" }, { label: "투자자 찾기", href: "/support/investors" }],
   mentor: [{ label: "멘토단", href: "/onair#crew" }, { label: "내 멘토링", href: "/mentoring/company" }],
-  event: [{ label: "행사", href: "/events" }, { label: "교육 자료", href: "/events/learn" }],
+  event: [{ label: "행사 은하", href: "/universe/event" }, { label: "교육 자료", href: "/events/learn" }],
   pmf: [{ label: "자가 진단", href: "/universe/pmf" }, { label: "매거진", href: "/pmf/magazine" }, { label: "인터뷰 네트워크", href: "/mentoring/pmf" }],
 };
 

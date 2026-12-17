@@ -1,3 +1,5 @@
+export const savedKey = "onairplanet.support.saved.v1";
+
 export type Program = {
   id: number;
   name: string;
@@ -47,7 +49,7 @@ export function koreaMinute() {
   return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16).replace(/\D/g, "");
 }
 
-function getStatus(program: Program, minute: string) {
+export function getStatus(program: Program, minute: string) {
   if (program.start && program.end) {
     if (minute < program.start) return statuses[1];
     if (minute > program.end) return statuses[4];

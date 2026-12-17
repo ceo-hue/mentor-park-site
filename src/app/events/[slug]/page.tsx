@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
@@ -10,7 +11,7 @@ import { getStore, mentorsReady } from "@/lib/mentoring/store";
 import { siteSettings } from "@/lib/site/settings";
 import QRCode from "qrcode";
 import { site } from "@/lib/mentoring/mails/layout";
-import { eventHidden, siteSurveyPath, surveyModeOf } from "@/lib/site/overrides";
+import { mentorHidden, eventHidden, siteSurveyPath, surveyModeOf } from "@/lib/site/overrides";
 import { eventDate, eventDates, eventStatus, eventWhen, lastDay, liveSession } from "../../mentoring/events/format";
 import { EventRequest } from "./EventRequest";
 import { EventTicker, LiveStatus } from "../EventTicker";
@@ -50,7 +51,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   if (!e || eventHidden(e.slug, settings)) notFound();
   const status = eventStatus(e);
   const live = liveSession(e);
-  const people = (slugs: string[]) => slugs.map((s) => findMentor(s)).filter((m): m is Mentor => Boolean(m));
+  const people = (slugs: string[]) => slugs.filter(s => !mentorHidden(s, settings)).map((s) => findMentor(s)).filter((m): m is Mentor => Boolean(m));
   const speakers = people(e.speakers);
   const crew = people(e.mentors);
   // 여러 날 행사는 기간 안이면 오늘을 '행사 날'로 (실시간 시계가 켜진다)
@@ -101,6 +102,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
         {/* 맨 위 작은 줄: 주최 · 행사 상태 (사이트 머리글 대신) */}
         <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-5 pt-[2.2svh] md:px-8">
+          <Link href="/onair?tab=event" className="shrink-0 rounded-full bg-white/10 px-3 py-2 text-sm font-bold text-white hover:bg-white/20">← 온에어광장</Link>
           <p className="truncate whitespace-nowrap text-xs font-bold tracking-tight text-white/70 sm:text-[13px]">{e.hosts.join(" × ")}</p>
           <LiveStatus date={liveDate} label={status.label} />
         </header>

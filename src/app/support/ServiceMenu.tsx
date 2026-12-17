@@ -14,7 +14,7 @@ const hints: Record<World, string> = {
   support: "조건을 말하면 맞는 공고가 빛나요",
   mentor: "고민을 고르면 맞는 멘토가 밝아져요",
   pmf: "세 질문으로 고객과 제품의 공명 진단",
-  event: "창업 행사와 강의를 은하로 둘러보기",
+  event: "다가오는 행사와 지난 강의 보기",
   investor: "투자 단계와 분야로 투자사 찾기",
   project: "필요한 일을 골라 프로젝트 설계하기",
 };
@@ -88,7 +88,7 @@ export default function ServiceMenu({ dark = false, sections }: {
             const current = pages[id].filter(page => path === page.href || path.startsWith(page.href + "/"))
               .sort((a, b) => b.href.length - a.href.length)[0];
             return <div key={id} className={styles.row} style={{ "--color": world.tone } as CSSProperties} data-here={here || !!current}>
-              <Link href={id === "support" ? resumeSupport : spaceOf(id)} onClick={close} aria-current={here ? "location" : undefined}>
+              <Link href={id === "support" ? resumeSupport : id === "event" ? world.href : spaceOf(id)} onClick={close} aria-current={here ? "location" : undefined}>
                 <Symbol id={id} />
                 <span><b>{world.name}</b><small>{id === "support" && notice ? notice : hints[id]}</small></span>
                 <em>{here ? "현재 위치" : <span aria-hidden="true">→</span>}</em>

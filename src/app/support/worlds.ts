@@ -5,7 +5,7 @@ export const worlds = {
     description: "조건에 맞는 정부지원사업을 찾고, 투자 단계에 맞는 투자사를 살펴보세요." },
   mentor: { name: "멘토링", label: "SYNAPSE", tone: "#6fffe1", href: "/onair#crew", action: "3D 멘토 연결망 들어가기",
     description: "사업계획서부터 투자 발표까지, 지금 막힌 부분을 멘토단과 상의하세요." },
-  event: { name: "행사·교육", label: "GALAXY", tone: "#ffd7a2", href: "/events", action: "3D 행사 은하 들어가기",
+  event: { name: "행사·교육", label: "GALAXY", tone: "#ffd7a2", href: "/onair?tab=event", action: "3D 행사 은하 들어가기",
     description: "창업 행사에 참여하고, 강의와 실무 가이드로 직접 준비해 보세요." },
   pmf: { name: "PMF 참여", label: "RESONANCE", tone: "#e1b4ff", href: "/pmf", action: "3D 공명 진단 시작하기",
     description: "고객은 어떤 순간에 제품을 선택할까요? 자가 진단과 매거진으로 확인해 보세요." },
@@ -25,8 +25,8 @@ export const parents: Partial<Record<World, Service>> = { investor: "support", p
 export const mapIds: World[] = ["support", "mentor", "event", "pmf", "investor"];
 /** the 3D view of each world (support and investors draw their 3D on the page itself) */
 export const spaceOf = (id: World) => (id === "support" || id === "investor" ? worlds[id].href : `/universe/${id}`);
-/** 맨 위 메뉴의 도착지: 지원사업 · 멘토링 · 행사·교육은 3D 공간, PMF 참여는 자가 진단과 매거진이 함께 있는 첫 화면 */
-export const navHref = (id: World) => (id === "pmf" ? worlds.pmf.href : spaceOf(id));
+/** 맨 위 메뉴의 도착지: 지원사업 · 멘토링은 3D 공간, 행사는 광장, PMF 참여는 자가 진단과 매거진이 함께 있는 첫 화면 */
+export const navHref = (id: World) => (id === "pmf" || id === "event" ? worlds[id].href : spaceOf(id));
 export type Suggestion = { id: World; reason: string };
 
 export function suggestService(subject: string): Suggestion | undefined {

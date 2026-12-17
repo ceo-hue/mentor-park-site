@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { INQUIRY_FIELDS, INQUIRY_MESSAGE_LIMIT } from "@/lib/mentoring/inquiries";
@@ -25,7 +27,8 @@ const fieldClass = "mt-1.5 w-full rounded-xl border border-white/15 bg-white/[0.
 const FIELDS = INQUIRY_FIELDS.map((f) =>
   f.name === "organization"
     ? { ...f, label: "소속", required: true, placeholder: "예: 예비창업자 또는 ○○주식회사", hint: "예비창업자는 ‘예비창업자’, 이미 창업했다면 기업명을 적어 주세요." }
-    : { ...f, placeholder: f.name === "phone" ? "010-0000-0000" : "", hint: "" },
+    : { ...f, placeholder: f.name === "phone" ? "010-0000-0000" : "",
+        hint: f.name === "email" ? "로그인할 때 쓰는 이메일을 입력하면 ‘내 일정’에 신청 내역이 표시됩니다." : "" },
 );
 
 /**
@@ -134,6 +137,8 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
             {doneMentor ? `${doneMentor.name} 멘토` : "고른 멘토"}가 요청을 확인한 뒤, 남겨 주신 연락처로 비대면 멘토링 일정을 안내드립니다.
             {done.waitlist && " 자리가 생기면 먼저 연락드립니다."}
           </p>
+          <Link className="mt-4 inline-flex rounded-full bg-white px-4 py-2 text-sm font-bold text-[#16134d]" href="/onair?tab=calendar">내 일정 보기 →</Link>
+          <p className="mt-2 text-xs text-white/75">신청한 이메일로 로그인하면 요청 내역을 볼 수 있습니다.</p>
           </div>
         </div>
       ) : (

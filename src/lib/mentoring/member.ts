@@ -45,20 +45,33 @@ export async function rolesForEmail(rawEmail: string) {
 }
 
 /** 지금 로그인한 회원 (한 브라우저에서 여러 역할이면 관리자 > 멘토 > 기관 > 기업) */
-export async function currentMember(): Promise<{ role: MemberRole; name: string; home: string } | null> {
+type Member = { role: MemberRole; name: string; home: string };
+type Session = { member: Member; identity: string; email: string | null };
+
+/** Server only. The account identity never comes from a browser-supplied form field. */
+export async function memberSession(): Promise<Session | null> {
   const access = await managementAccess();
-  if (access?.role === "admin") return { role: "admin", name: access.self?.name ?? "관리자", home: MEMBER_HOME.admin };
-  if (access?.role === "mentor") return { role: "mentor", name: access.mentor.name, home: `${MEMBER_HOME.mentor}?mentor=${encodeURIComponent(access.mentor.slug)}` };
+  if (access) {
+    const person = access.role === "admin" ? access.self : access.mentor;
+    const member = access.role === "admin"
+      ? { role: access.role, name: person?.name ?? "관리자", home: MEMBER_HOME.admin }
+      : { role: access.role, name: access.mentor.name, home: `${MEMBER_HOME.mentor}?mentor=${encodeURIComponent(access.mentor.slug)}` };
+    return { member, identity: person ? "mentor:" + person.slug : "admin", email: person ? mentorLoginEmail(person) : null };
+  }
   const org = await orgSession();
   if (org) {
     const list = await orgProjects(org);
-    if (list.length) return { role: "org", name: list[0].manager.name, home: MEMBER_HOME.org };
+    if (list.length) return { member: { role: "org", name: list[0].manager.name, home: MEMBER_HOME.org }, identity: "org:"+teamKey(org), email: teamKey(org) };
   }
   const company = await companySession();
   if (company) {
     const store = getStore();
     const saved = store ? await store.getCompany(company).catch(ifMissing(null)) : null;
-    return { role: "company", name: saved?.company || saved?.person || "", home: MEMBER_HOME.company };
+    return { member: { role: "company", name: saved?.company || saved?.person || "", home: MEMBER_HOME.company }, identity: "company:"+teamKey(company), email: teamKey(company) };
   }
   return null;
+}
+
+export async function currentMember(): Promise<Member | null> {
+  return (await memberSession())?.member ?? null;
 }

@@ -59,7 +59,15 @@ export const groupProblem = (text: string): GroupSignupProblem | null => {
 /** place: 멘토가 이 시간에 정한 대면 장소 (없으면 회차·참가자 선택을 따른다) */
 export type Avail = { mentor: string; date: string; hour: number; project?: string | null; capacity?: number | null; split?: number | null; place?: string | null } & Partial<Record<MeetingMode, boolean>>;
 
+export type MemberActivity = {
+  bookings: Pick<Booking,"email"|"mentor"|"date"|"hour"|"minute"|"minutes"|"status"|"meeting_mode"|"session_done"|"project"|"session_no">[];
+  groups: Pick<GroupSignup,"project"|"mentor"|"group_id"|"email"|"status">[];
+  requests: Pick<MentoringInquiry,"email"|"mentor"|"status"|"details"|"note">[];
+};
+
 export type Store = {
+  listPlazaKeys(owner: string): Promise<string[]>;
+  memberActivity(email: string): Promise<MemberActivity>;
   allowMentorLoginAttempt(mentor: string, valid: boolean): Promise<boolean>;
   getSchedulePasswordHash(mentor: string): Promise<string | null>;
   getMeetingDefaults(mentor: string): Promise<MeetingDefaults>;
