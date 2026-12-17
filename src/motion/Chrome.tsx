@@ -84,7 +84,7 @@ export function Chrome() {
             정부지원사업
           </a>
           <Link
-            href="/mentoring/mentors"
+            href="/onair#crew"
             className={`rounded-full border px-2 py-1.5 text-[13px] font-bold transition-colors sm:px-3.5 sm:text-sm ${dark ? "border-white/30 text-white hover:border-white" : "border-planet-ink/30 text-planet-ink hover:border-planet-ink"}`}
           >
             멘토링

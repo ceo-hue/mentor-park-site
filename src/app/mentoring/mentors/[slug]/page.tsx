@@ -81,7 +81,7 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
   return (
     <main className="mx-auto max-w-6xl px-5 pt-6 md:px-8">
       <Link
-        href="/mentoring/mentors"
+        href="/onair#crew"
         className="inline-flex items-baseline gap-2 rounded-full border border-ink/10 bg-white px-5 py-2.5 text-[15px] font-bold text-mute shadow-sm transition-colors hover:border-ink hover:bg-ink hover:text-white"
       >
         <span aria-hidden="true">←</span>

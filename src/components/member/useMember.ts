@@ -28,6 +28,9 @@ export function useMember() {
   return member;
 }
 
+/** 광장(ON AIR)에서 부르는 역할 이름 */
+export const PLAZA_ROLE: Record<Member["role"], string> = { company: "참여 기업", mentor: "멘토단", org: "함께하는 기관", admin: "운영" };
+
 /** 로그인 화면으로 보내는 주소 */
 export const loginHref = "/mentoring/login";
 export const signupHref = "/mentoring/signup";

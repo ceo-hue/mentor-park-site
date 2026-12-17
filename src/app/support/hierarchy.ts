@@ -3,15 +3,15 @@ import { services, type Service } from "./worlds";
 /** level-2 pages of each service, as the menus list them */
 export const pages: Record<Service, { label: string; href: string }[]> = {
   support: [{ label: "정부지원사업", href: "/support" }, { label: "투자자 찾기", href: "/support/investors" }],
-  mentor: [{ label: "멘토단", href: "/mentoring/mentors" }, { label: "내 멘토링", href: "/mentoring/company" }],
+  mentor: [{ label: "멘토단", href: "/onair#crew" }, { label: "내 멘토링", href: "/mentoring/company" }],
   event: [{ label: "행사", href: "/events" }, { label: "교육 자료", href: "/events/learn" }],
   pmf: [{ label: "자가 진단", href: "/universe/pmf" }, { label: "매거진", href: "/pmf/magazine" }, { label: "인터뷰 네트워크", href: "/mentoring/pmf" }],
 };
 
 /** the one action of the site header: a consultation with the mentors */
-export const consult = { label: "상담 신청", href: "/mentoring/mentors#apply" };
+export const consult = { label: "상담 신청", href: "/onair#crew" };
 
-export type Place = { service: Service | "home"; level: number; space: boolean };
+export type Place = { service: Service | "home" | "onair"; level: number; space: boolean };
 
 /**
  * Where a path sits in the hierarchy. Level 0 is the home and the universe map,
@@ -22,6 +22,8 @@ export function placeOf(path: string): Place | undefined {
   const p = path.replace(/[?#].*$/, "").replace(/\/$/, "") || "/";
   if (p === "/") return { service: "home", level: 0, space: false };
   if (p === "/universe") return { service: "home", level: 0, space: true };
+  // ON AIR 광장: 홈과 같은 높이의 입구 (여기서 서비스로 내려간다)
+  if (p === "/onair") return { service: "onair", level: 0, space: false };
   const space = p.startsWith("/universe/");
   const rules: [RegExp, Service, number][] = [
     [/^\/support$/, "support", 1],
@@ -46,6 +48,6 @@ export function moveBetween(from: string, to: string): Move | undefined {
   if (b.level > a.level) return "down";
   if (b.level < a.level) return "up";
   if (a.service === b.service) return a.space !== b.space ? "view" : "side-next";
-  const order = ["home", ...services];
+  const order = ["home", "onair", ...services];
   return order.indexOf(b.service) >= order.indexOf(a.service) ? "side-next" : "side-back";
 }

@@ -21,7 +21,7 @@ export function ProjectInquiryForm({ submissionId }: { submissionId: string }) {
         <p className="mt-2 text-sm leading-relaxed text-mute">내용을 확인한 뒤 남겨 주신 연락처로 안내드리겠습니다. 입력하신 이메일로 접수 확인 메일이 발송됩니다.</p>
         <div className="mt-5 flex flex-wrap gap-2">
           <Link href="/" className="inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white hover:bg-planet-ink">홈으로</Link>
-          <Link href="/mentoring/mentors" className="inline-flex rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-bold hover:border-planet-ink">멘토 소개 보기</Link>
+          <Link href="/onair#crew" className="inline-flex rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-bold hover:border-planet-ink">멘토 소개 보기</Link>
         </div>
       </div>
     );

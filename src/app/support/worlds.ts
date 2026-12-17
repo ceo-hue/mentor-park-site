@@ -3,7 +3,7 @@
 export const worlds = {
   support: { name: "지원사업", label: "SUPPORT BRAIN", tone: "#9eeaff", href: "/support", action: "검색으로 돌아가기",
     description: "조건에 맞는 정부지원사업을 찾고, 투자 단계에 맞는 투자사를 살펴보세요." },
-  mentor: { name: "멘토링", label: "SYNAPSE", tone: "#6fffe1", href: "/mentoring/mentors", action: "3D 멘토 연결망 들어가기",
+  mentor: { name: "멘토링", label: "SYNAPSE", tone: "#6fffe1", href: "/onair#crew", action: "3D 멘토 연결망 들어가기",
     description: "사업계획서부터 투자 발표까지, 지금 막힌 부분을 멘토단과 상의하세요." },
   event: { name: "행사·교육", label: "GALAXY", tone: "#ffd7a2", href: "/events", action: "3D 행사 은하 들어가기",
     description: "창업 행사에 참여하고, 강의와 실무 가이드로 직접 준비해 보세요." },

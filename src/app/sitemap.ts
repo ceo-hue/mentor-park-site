@@ -16,7 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/pmf", 0.8),
     page("/pmf/magazine", 0.6, "monthly"),
     ...["mentor", "pmf", "event", "project"].map((w) => page(`/universe/${w}`, 0.5, "monthly")),
-    page("/mentoring/mentors", 0.9),
+    page("/onair", 0.9),
     ...mentors.flatMap((m) => [page(`/mentoring/mentors/${m.slug}`, 0.9), page(`/mentoring/mentors/${m.slug}/inquiry`, 0.6, "monthly")]),
     page("/mentoring/inquiry", 0.7, "monthly"),
     page("/mentoring/pmf", 0.6, "monthly"),

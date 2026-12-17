@@ -43,6 +43,18 @@
 .top strong { font: 400 20px/1.1 var(--font-display); letter-spacing: .035em; }
 .top strong span { color: #96f8e6; }
 .top button { font-size: 25px; width: 44px; height: 44px; cursor: pointer; }
+.onair {
+  display: flex; align-items: center; gap: 12px; margin: 8px 0 0; padding: 13px 14px; border-radius: 16px;
+  border: 1px solid #ff5a6e70; background: linear-gradient(115deg, #ff5a6e26, #ff5a6e08); color: #fff;
+}
+.onair:hover { border-color: #ff8a98; }
+.onair > i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #ff5a6e; box-shadow: 0 0 0 4px #ff5a6e33; animation: onair 1.6s ease-in-out infinite; }
+.onair > span { display: grid; flex: 1; min-width: 0; }
+.onair b { font-size: 15px; }
+.onair small { font-size: 12px; color: #ffd3d9; }
+.onair em { font-style: normal; font-size: 12px; color: #ffd3d9; white-space: nowrap; }
+@keyframes onair { 50% { box-shadow: 0 0 0 7px #ff5a6e00; } }
+@media (prefers-reduced-motion: reduce) { .onair > i { animation: none; } }
 .enter {
   position: relative; gap: 14px; margin: 8px 0 4px; padding: 16px 16px 16px 14px; border-radius: 18px; overflow: hidden;
   color: #0b1530; background: linear-gradient(115deg, #bdd6ff, #ead8ff 48%, #94fbeb);

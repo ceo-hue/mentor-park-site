@@ -71,7 +71,7 @@ export function pageLabel(path: string): string {
     return `멘토 · ${x?.name ?? m[1]}`;
   }
   const fixed: [string, string][] = [
-    ["/mentoring/mentors", "멘토 소개"],
+    ["/onair", "ON AIR 광장"],
     ["/mentoring/admin", "멘토 관리페이지"],
     ["/mentoring/site", "사이트 관리"],
     ["/mentoring/company", "기업 화면 (내 멘토링)"],

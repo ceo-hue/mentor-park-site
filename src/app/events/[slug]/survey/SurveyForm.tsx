@@ -77,7 +77,7 @@ export function SurveyForm({ slug, eventName, questions }: { slug: string; event
           <Link href={`/events/${encodeURIComponent(slug)}`} className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-black ring-1 ring-white/25 hover:bg-white/10">
             행사 안내로
           </Link>
-          <Link href="/mentoring/mentors" className="inline-flex min-h-11 items-center rounded-full bg-[#3fc8f4] px-5 text-sm font-black text-[#16134d] hover:brightness-110">
+          <Link href="/onair#crew" className="inline-flex min-h-11 items-center rounded-full bg-[#3fc8f4] px-5 text-sm font-black text-[#16134d] hover:brightness-110">
             멘토 둘러보기 <span aria-hidden="true">→</span>
           </Link>
         </div>

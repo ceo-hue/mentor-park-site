@@ -16,5 +16,5 @@ export async function adminLogin(_prev: FormState, form: FormData): Promise<Form
 export async function managementLogout() {
   await clearAdminCookie();
   await clearMentorSession();
-  redirect("/mentoring/mentors");
+  redirect("/onair#crew");
 }

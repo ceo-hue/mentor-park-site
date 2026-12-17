@@ -31,7 +31,7 @@ export function MentoringNav() {
       <>
         <Link href="/" className={item(false)}>홈</Link>
         {admin ? (
-          <Link href="/mentoring/mentors" className={item(false)}>멘토 보기</Link>
+          <Link href="/onair#crew" className={item(false)}>멘토 보기</Link>
         ) : (
           <Link href="/mentoring/admin" className={item(false)}>관리페이지</Link>
         )}
@@ -47,7 +47,7 @@ export function MentoringNav() {
         <Link href="/" className={`hidden sm:inline ${item(false)}`}>홈</Link>
       </SupportReturn>
       <PrimaryNav action={false} />
-      <Link href="/mentoring/mentors" className={`lg:hidden ${item(false)}`}>멘토링</Link>
+      <Link href="/onair" className={`lg:hidden ${item(false)}`}>ON AIR</Link>
       <AccountLinks pillClass="whitespace-nowrap rounded-full bg-planet-ink px-4 py-2 text-sm font-bold text-white transition hover:brightness-110" />
     </>
   );

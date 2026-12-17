@@ -18,7 +18,7 @@ export default function ProjectInquiryPage() {
   return (
     <main className="mx-auto max-w-3xl px-5 py-8 md:px-8">
       <nav aria-label="현재 위치" className="mb-4 text-sm font-semibold text-mute">
-        <Link href="/mentoring/mentors" className="hover:text-planet-ink">멘토링</Link>
+        <Link href="/onair#crew" className="hover:text-planet-ink">멘토링</Link>
         <span aria-hidden="true" className="mx-2">›</span>
         <Link href={`/mentoring/mentors/${defaultMentor.slug}#project`} className="hover:text-planet-ink">{defaultMentor.name} 대표 멘토</Link>
         <span aria-hidden="true" className="mx-2">›</span>

@@ -24,7 +24,7 @@ export default async function MentoringInquiryPage({ params }: { params: Promise
 
   return (
     <main className="mx-auto max-w-3xl px-5 py-8 md:px-8">
-      <Link href="/mentoring/mentors" className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white px-5 py-2.5 text-sm font-bold hover:border-ink">
+      <Link href="/onair#crew" className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white px-5 py-2.5 text-sm font-bold hover:border-ink">
         <span aria-hidden="true">←</span> 멘토 목록
       </Link>
       <section className="motion-surface mt-5 overflow-hidden" aria-labelledby="inquiry-heading">

@@ -33,6 +33,10 @@
   font-size: 14px; color: #c0d8f4; font-weight: 630;
 }
 .universe svg { width: 18px; transform: rotate(-42deg); }
+.live, .onair > i { width: 8px; height: 8px; border-radius: 50%; background: #ff5a6e; box-shadow: 0 0 0 3px #ff5a6e40; animation: live 1.6s ease-in-out infinite; }
+.onair { display: inline-flex; align-items: center; gap: 7px; font-weight: 750; letter-spacing: .04em; }
+@keyframes live { 50% { box-shadow: 0 0 0 6px #ff5a6e00; } }
+@media (prefers-reduced-motion: reduce) { .live, .onair > i { animation: none; } }
 .universe:hover { color: var(--focus); }
 .horizon {
   position: relative;

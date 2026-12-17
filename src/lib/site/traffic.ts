@@ -156,7 +156,7 @@ export function summarize(visits: readonly SiteVisit[], today: string, days: num
     if (u.days.size >= 2) revisit.again++;
     else revisit.once++;
     const paths = [...u.paths.keys()];
-    const sawList = paths.some((p) => p === "/mentoring/mentors" || p.startsWith("/mentoring/mentors/"));
+    const sawList = paths.some((p) => p === "/onair" || p === "/mentoring/mentors" || p.startsWith("/mentoring/mentors/"));
     const sawProfile = paths.some((p) => p.startsWith("/mentoring/mentors/"));
     const sawEvent = paths.some((p) => p.startsWith("/events/"));
     flowAll[0]++;

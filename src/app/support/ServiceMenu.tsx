@@ -67,6 +67,11 @@ export default function ServiceMenu({ dark = false, sections }: {
       <div>
         <div className={styles.top}><strong>ONAIR PLANET <span>UNIVERSE</span></strong>
           <button aria-label="메뉴 닫기" type="button" onClick={close}>×</button></div>
+        <Link className={styles.onair} href="/onair" onClick={close} aria-current={path === "/onair" ? "location" : undefined}>
+          <i aria-hidden="true" />
+          <span><b>ON AIR 광장</b><small>지금 열린 행사와 멘토단, 다가올 일정</small></span>
+          <em aria-hidden="true">{path === "/onair" ? "현재 위치" : "→"}</em>
+        </Link>
         <Link className={styles.enter} href={universeHref} onClick={close}>
           {/* the same four planet dots as the menu button, orbiting the universe */}
           <i aria-hidden="true"><s />
