@@ -25,7 +25,7 @@ export default function LearnPage() {
       <div className={s.shell}>
         <Link href="/" aria-label="온에어플래닛 홈"><BrandLogo className={s.logo}/></Link>
         <GuideNav topics={lessons.map(({id,title})=>({id,title}))} />
-        <Link href="/onair?tab=guides" className={s.back}>← 실무 자료</Link>
+        <Link href="/onair?tab=event" className={s.back}>← 행사·교육</Link>
         <ServiceMenu dark />
       </div>
     </header>
@@ -48,7 +48,7 @@ export default function LearnPage() {
     })}
     <div className={s.shell}><Lectures /></div>
     <nav className={s.end + " " + s.shell} aria-label="교육 자료 다음 단계">
-      <Link href="/onair?tab=guides">← 실무 자료</Link>
+      <Link href="/onair?tab=event">← 행사·교육</Link>
       <Link href={consult.href}>{consult.label} →</Link>
     </nav>
   </main>;

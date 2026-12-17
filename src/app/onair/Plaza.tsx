@@ -96,14 +96,14 @@ export default function Plaza({data}:{data:Data}) {
   const mentorEvents=eventList.filter(i=>i.event?.tickets?.open);
   const items=(()=>{
     switch(tab){
-      case "home": return group==="home"?lists.home:group==="event"?eventList:group==="mentor"?[...mentorEvents,...lists.mentoring]:lists[group];
+      case "home": return group==="home"?lists.home:group==="event"?[...eventList,...lists.guides]:group==="mentor"?[...mentorEvents,...lists.mentoring]:lists[group];
       case "search": return searchable.filter(i=>matches([i.title, i.date,i.place,i.kind,sections[i.group],i.body,
         i.notice?.target,i.notice?.agency,i.notice?.host,i.notice?.stage,i.notice?.form,
         i.event?.mentors.map(slug=>data.mentors.find(m=>m.slug===slug)?.name).join(" ")].join(" "),query));
       case "saved": return searchable.filter(i=>liked.includes(i.id));
       case "calendar": return !ready?[]:searchable.filter(i=>schedule.includes(i.id)&&!appointments.some(a=>a.event===i.event?.key&&a.event))
         .sort((a,b)=>dateOf(a).localeCompare(dateOf(b)));
-      case "event": return eventList;
+      case "event": return [...eventList,...lists.guides];
       case "mentor": return mentorEvents;
       default: return lists[tab];
     }

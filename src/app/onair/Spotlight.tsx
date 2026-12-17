@@ -25,8 +25,8 @@ export default function Spotlight({ event, count, mentors }: { event?:Item; coun
       title:"내게 맞는\n창업 멘토 찾기", badge:"멘토링", line:"사업계획서부터 투자 발표까지 멘토와 상의하세요.",
       info:"활동 멘토 "+mentors+"명", href:"/onair?tab=mentor#crew", action:"멘토 보기", shape:"mentor"
     } : {
-      title:"창업 실무\n가이드", badge:"실무 자료", line:"사업계획서와 IR 덱을 직접 작성해 보세요.",
-      info:"분야별 워크북",href:"/onair?tab=guides",action:"자료 보기"
+      title:"창업 실무\n가이드", badge:"교육 자료", line:"사업계획서와 IR 덱을 직접 작성해 보세요.",
+      info:"분야별 워크북",href:"/events/learn",action:"자료 보기"
     },
     {title:"우리 제품의\nPMF 자가 진단", badge:"PMF 참여", line:"고객이 우리 제품을 선택할 이유를 점검하세요.",
       info:"고객 검증 · 세 가지 질문",href:"/universe/pmf",action:"진단 시작",shape:"pmf"},

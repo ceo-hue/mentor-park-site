@@ -2,7 +2,7 @@ import type { Plaza, PlazaEvent } from "@/lib/site/onair";
 import { getStatus, type Program } from "@/app/support/catalog";
 
 export const sections = {
-  home: "광장", event: "행사·교육", mentor: "멘토링", support: "지원사업", pmf: "PMF 참여", guides: "실무 자료",
+  home: "광장", event: "행사·교육", mentor: "멘토링", support: "지원사업", pmf: "PMF 참여",
 } as const;
 export type Section = keyof typeof sections;
 export const tabs = {...sections, saved: "관심", calendar: "내 일정", search: "검색"};
@@ -14,7 +14,7 @@ export type Item = {
   event?: PlazaEvent; notice?: Program; shape?: "pmf" | "mentor";
 };
 export const links: Partial<Record<Tab, [string,string][]>> = {
-  event: [["3D 행사 은하", "/universe/event"], ["실무 자료", "/onair?tab=guides"]],
+  event: [["3D 행사 은하", "/universe/event"], ["교육 자료", "/events/learn"]],
   mentor: [["멘토 찾기", "#crew"], ["내 멘토링", "/mentoring/company"], ["프로젝트 의뢰", "/mentoring/inquiry"]],
   support: [["지원사업 브레인", "/support"], ["투자자 찾기", "/support/investors"], ["사업계획서 상담", "/onair?tab=mentor#crew"]],
   pmf: [["자가 진단", "/universe/pmf"], ["인터뷰 네트워크", "/mentoring/pmf"], ["매거진", "/pmf/magazine"]],
@@ -27,7 +27,7 @@ const guides: Item[] = [
   ["business-plan","사업계획서 작성법","정부지원사업","문제 인식부터 실현 가능성, 성장 전략, 팀 구성까지 정리하세요."],
   ["pmf","고객 검증 실험 설계하기","PMF 검증","제품이 고객의 선택을 받는지 확인할 실험을 설계하세요."],
 ].map(([id,title,date,body],i)=>({
-  id:"guide:"+id, group:"guides", kind:"실무 자료", title, date, body, photo:photos[i], place:"워크북",
+  id:"guide:"+id, group:"event", kind:"교육 자료", title, date, body, photo:photos[i], place:"워크북",
   action:"워크북 열기", href:"/events/learn#"+id,
 }));
 const pmf: Item[] = [
