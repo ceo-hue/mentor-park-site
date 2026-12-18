@@ -36,7 +36,7 @@ describe("광장",()=>{
     const later=noticeCard({...data.programs[0],id:18,start:"202701050900",end:"202701201800"},data.minute);
     const all=[...d.all,later];
     const ids=(f:Parameters<typeof byStatus>[1])=>byStatus(all,f,data.minute).map(i=>i.id);
-    expect(ids("open")).toEqual(["support:17","event:on","crew","diagnosis","interview"]);
+    expect(ids("open")).toEqual(["support:17","event:on","crew","diagnosis"]);
     expect(ids("closing")).toEqual(["support:17"]);
     expect(ids("soon")).toEqual(["support:18","event:up"]);
   });

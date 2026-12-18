@@ -24,7 +24,7 @@ export function choiceKey(owner:string, kind:Choice, id:string) {
 export function validChoice(kind:unknown, id:unknown) {
   if(typeof id!=="string"||id.length>75||(kind!=="liked"&&kind!=="schedule")) return false;
   if (/^(support:\d{1,10}|event:[a-z0-9-]{1,55})$/.test(id)) return true;
-  return kind==="liked"&&/^(diagnosis|interview|magazine|crew)$/.test(id);
+  return kind==="liked"&&/^(diagnosis|crew)$/.test(id);
 }
 
 export function choices(owner:string, keys:string[]) {

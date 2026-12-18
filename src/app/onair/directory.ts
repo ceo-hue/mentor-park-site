@@ -17,15 +17,13 @@ export const links: Partial<Record<Tab, [string,string][]>> = {
   event: [["3D 행사 은하", "/universe/event"]],
   mentor: [["멘토 찾기", "#crew"], ["내 멘토링", "/mentoring/company"], ["프로젝트 의뢰", "/mentoring/inquiry"]],
   support: [["지원사업 브레인", "/support"], ["투자자 찾기", "/support/investors"], ["사업계획서 상담", "/onair?tab=mentor#crew"]],
-  pmf: [["자가 진단", "/universe/pmf"], ["인터뷰 네트워크", "/mentoring/pmf"], ["매거진", "/pmf/magazine"]],
+  pmf: [["자가 진단", "/universe/pmf"]],
 };
 
 // 카드 그림 (포스터가 없는 행사는 포스터 스킨이 덮는다)
 const photos = ["/guides/ir/opening.webp","/guides/ir/team.webp","/orbit/dawn.webp"];
 const pmf: Item[] = [
   {id:"diagnosis", group:"pmf", kind:"PMF", title:"우리 제품의 PMF 자가 진단", date:"고객 검증", place:"세 가지 질문", body:"고객은 어떤 상황에서 제품을 선택할까요? 지금 검증할 가설을 정리하세요.",action:"진단 시작", href:"/universe/pmf",shape:"pmf",photo:"/orbit/sky.webp"},
-  {id:"interview",group:"pmf",kind:"PMF",title:"고객 인터뷰 네트워크",date:"고객 인터뷰",place:"참여 안내",body:"창업자의 고객 검증을 위한 인터뷰 네트워크를 살펴보세요.",action:"참여 방법 보기",href:"/mentoring/pmf",photo:"/guides/ir/interview.webp"},
-  {id:"magazine",group:"pmf",kind:"매거진",title:"제품·시장 적합성 이해하기",date:"PMF",place:"매거진",body:"고객이 원하는 결과를 얻는 데 내 제품은 얼마나 도움이 될까요?",action:"매거진 읽기",href:"/pmf/magazine",photo:"/guides/ir/closing.webp"},
 ];
 
 export function noticeCard(p:Program, minute:string):Item {
@@ -79,7 +77,7 @@ export function relatedMentors(data:Plaza,item:Item) {
 export const statusFilters = { home: "전체", open: "지금 신청 가능", closing: "마감 임박", soon: "곧 열림" } as const;
 export type StatusFilter = keyof typeof statusFilters;
 // 날짜 없이 언제든 신청할 수 있는 것
-const always = new Set(["crew", "diagnosis", "interview"]);
+const always = new Set(["crew", "diagnosis"]);
 
 /** 신청 마감 시각 YYYYMMDDHHmm (없으면 "") */
 function deadline(i: Item) {

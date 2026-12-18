@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { context, pmfQuestions, reading } from "@/app/support/journey";
+import { context, pmfQuestions } from "@/app/support/journey";
 import WorldFrame from "./WorldFrame";
 import { seeded, type Frame, type Space, type V3 } from "./space";
 import styles from "./world.module.css";
@@ -10,12 +10,6 @@ import own from "./resonance.module.css";
 
 const levels = ["아직 모름", "짐작만 있어요", "몇 명에게 들었어요", "반복해서 확인했어요"];
 const short = ["상황과 원하는 결과", "지금 쓰는 방법", "바꿀 이유"];
-/** magazine spread that answers each question (MOMENTUM 04) */
-const chapters = [
-  { spread: 2, title: "고객이 원하는 결과에서 시장을 읽는다" },
-  { spread: 3, title: "고객이 기존 선택을 바꾸는 이유" },
-  { spread: 4, title: "제품의 쓸모는 고객의 선택에서 드러난다" },
-];
 const advice = [
   "최근에 그 문제를 겪은 고객 5명에게, 그 순간 무엇을 하려 했고 무엇을 얻고 싶었는지 구체적으로 물어보세요.",
   "고객이 지금 쓰는 방법과 거기에 드는 시간·비용을 기록해 보세요. 바꿀 이유는 그 불편에서 나옵니다.",
@@ -150,7 +144,6 @@ export default function Resonance({ mentor }: { mentor: string }) {
     </button>)}
   </>;
 
-  const chapter = chapters[weakest];
   const panel = <>
     <div className={styles.section}>
       <p className={styles.eyebrow}>RESONANCE · PMF 자가 진단</p>
@@ -180,10 +173,7 @@ export default function Resonance({ mentor }: { mentor: string }) {
       </div>
       {done === 3 && <>
         <p className={own.tip}><b>다음 한 걸음 · {short[weakest]}</b>{advice[weakest]}</p>
-        <Link className={styles.cta} href="/pmf/magazine" onClick={() => Object.assign(reading, { spread: chapter.spread, paged: true, y: 0 })}>
-          매거진 「{chapter.title}」 읽기 <span aria-hidden="true">→</span>
-        </Link>
-        <Link className={styles.ghost} href={`/mentoring/mentors/${mentor}/inquiry`} onClick={() => { context.question = weakest; }}>
+        <Link className={styles.cta} href={`/mentoring/mentors/${mentor}/inquiry`} onClick={() => { context.question = weakest; }}>
           이 질문으로 멘토와 상의하기 <span aria-hidden="true">→</span>
         </Link>
       </>}

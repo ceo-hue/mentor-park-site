@@ -32,11 +32,11 @@ export default function PmfPage() {
           <p className="font-mono text-xs tracking-[.25em]" style={{ color: tone }}>RESONANCE</p>
           <h1 className="mt-3 text-4xl font-bold tracking-tight md:text-6xl">PMF 참여</h1>
           <p className="mt-5 max-w-2xl break-keep text-sm leading-relaxed text-[#c9cfe6] md:text-lg">
-            고객은 어떤 순간에 제품을 선택할까요? 세 가지 질문으로 고객과 제품이 얼마나 맞물리는지 확인하고, 매거진에서 사례를 살펴보세요.
+            고객은 어떤 순간에 제품을 선택할까요? 세 가지 질문으로 고객과 제품이 얼마나 맞물리는지 확인해 보세요.
           </p>
         </section>
 
-        <section aria-labelledby="pmf-open" className="grid gap-5 md:grid-cols-2">
+        <section aria-labelledby="pmf-open" className="grid gap-5 md:max-w-xl">
           <h2 id="pmf-open" className="sr-only">누구나 참여</h2>
           <article className="flex flex-col rounded-3xl border border-white/15 bg-white/[.04] p-6 md:p-8">
             <p className="text-xs font-bold" style={{ color: tone }}>누구나 · 3분</p>
@@ -47,29 +47,6 @@ export default function PmfPage() {
             <p className="mt-4 text-xs text-[#a9b2cf]">답은 어디에도 저장되지 않아요.</p>
             <SpaceLink to="pmf" label="3D로 진단 시작하기" dark className="mt-6 self-start" />
           </article>
-          <article className="flex flex-col rounded-3xl border border-white/15 bg-white/[.04] p-6 md:p-8">
-            <p className="text-xs font-bold" style={{ color: tone }}>누구나 · 읽기</p>
-            <h3 className="mt-2 text-2xl font-black">PMF 매거진 MOMENTUM</h3>
-            <p className="mt-4 text-sm leading-relaxed text-[#d5dbef]">
-              고객이 원하는 결과에서 제품의 쓰임을 찾는 방법을 사례와 함께 정리했습니다. 진단에서 가장 약했던 질문의 장부터 읽어 보세요.
-            </p>
-            <Link href="/pmf/magazine" className="mt-auto inline-flex min-h-10 items-center gap-2 self-start rounded-full border border-white/25 px-4 text-sm font-bold hover:border-white">
-              매거진 읽기 <span aria-hidden="true">→</span>
-            </Link>
-          </article>
-        </section>
-
-        <section aria-labelledby="pmf-network" className="mt-5 rounded-3xl border border-dashed border-white/25 p-6 md:flex md:items-center md:justify-between md:gap-8 md:p-8">
-          <div>
-            <p className="text-xs font-bold text-[#94f4e3]">멘토링 참여자 전용</p>
-            <h2 id="pmf-network" className="mt-2 text-xl font-black md:text-2xl">PMF 인터뷰 네트워크</h2>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#c9cfe6]">
-              멘토링에 참여한 멘토와 멘티끼리 서로의 경력과 아이템을 보고 PMF 인터뷰를 요청해요. 신청이나 참가 때 쓴 이메일로 들어갈 수 있어요.
-            </p>
-          </div>
-          <Link href="/mentoring/pmf" className="mt-5 inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-[#94f4e3] px-5 text-sm font-bold text-[#060b18] md:mt-0">
-            네트워크 들어가기 <span aria-hidden="true">→</span>
-          </Link>
         </section>
 
         <nav aria-label="PMF 참여 이후" className="mt-10 flex flex-wrap gap-3 text-sm font-bold">

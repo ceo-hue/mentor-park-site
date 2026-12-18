@@ -21,5 +21,4 @@ export const pmfQuestions = [
 // In-memory only. Internal Next links keep these alive without writing contact
 // details, draft messages or permission checkboxes to browser storage.
 export const drafts = new Map<string, Map<string, string[]>>();
-export const reading = { spread: 1, paged: false, dark: false, y: 0 };
 export const context = { question: -1 };
