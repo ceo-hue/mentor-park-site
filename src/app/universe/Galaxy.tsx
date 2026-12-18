@@ -5,10 +5,13 @@ import Link from "next/link";
 import WorldFrame from "./WorldFrame";
 import { easer, seeded, type Frame, type Space, type V3 } from "./space";
 import type { EventStar } from "./data";
+import { useCollections } from "@/app/onair/collections";
+import { loginHref } from "@/components/member/useMember";
 import styles from "./world.module.css";
 import own from "./galaxy.module.css";
 
 const filters = [
+  { id: "mine", label: "내 행사" },
   { id: "all", label: "전체" },
   { id: "upcoming", label: "다가오는 행사" },
   { id: "past", label: "지난 행사" },
@@ -16,9 +19,14 @@ const filters = [
 ] as const;
 type Filter = (typeof filters)[number]["id"];
 const tone = { upcoming: "#ffd27a", site: "#ffe7db", record: "#cd9cff" };
+const MINE = "#ff8fb1"; // 내 행사 표시 (광장의 하트 색)
 const LEAN = .9; // galaxy disc tilt toward the viewer
 
-function matches(s: EventStar, f: Filter) {
+/** 내 행사: 광장에서 하트 · 일정에 담았거나 멘토를 요청한 행사 */
+type Mine = Map<string, { liked: boolean; planned: boolean; request?: string }>;
+
+function matches(s: EventStar, f: Filter, mine: Mine) {
+  if (f === "mine") return mine.has(s.key);
   return f === "all" || (f === "upcoming" ? s.when === "upcoming" : f === "past" ? s.when === "past" && !s.lecture : s.lecture);
 }
 
@@ -40,10 +48,23 @@ type Placed = { star: EventStar; at: V3; color: string };
 
 export default function Galaxy({ stars, today }: { stars: EventStar[]; today: string }) {
   const space = useRef<Space | null>(null);
-  const [filter, setFilter] = useState<Filter>("all");
+  // 개인 공간: 광장에서 한 활동(하트 · 일정 · 멘토 요청)을 같은 계정 저장소에서 읽는다
+  const { member, liked, schedule, activity, toggle, busy, ready } = useCollections(true);
+  const mine = useMemo<Mine>(() => {
+    const map: Mine = new Map();
+    for (const s of stars) {
+      const request = activity.find(a => a.event === s.key)?.status;
+      const isLiked = liked.includes("event:" + s.key), planned = schedule.includes("event:" + s.key);
+      if (isLiked || planned || request) map.set(s.key, { liked: isLiked, planned, request });
+    }
+    return map;
+  }, [stars, liked, schedule, activity]);
+  const [chosen, setChosen] = useState<Filter>();
+  // 로그인한 사람은 처음에 내 행사부터 (고르기 전까지)
+  const filter: Filter = chosen ?? (member ? "mine" : "all");
   const [picked, setPicked] = useState<string>();
-  const live = useRef({ filter, picked });
-  useLayoutEffect(() => { live.current = { filter, picked }; });
+  const live = useRef({ filter, picked, mine });
+  useLayoutEffect(() => { live.current = { filter, picked, mine }; });
   const spin = useRef({ angle: 0, speed: 1 });
   const [lit] = useState(() => easer(.4));
 
@@ -70,7 +91,7 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
   }, []);
   const colors = ["#eda16c", "#ffce87", "#fff0e2", "#b98cff"];
 
-  const shown = ordered.filter(s => matches(s, filter));
+  const shown = ordered.filter(s => matches(s, filter, mine));
   const current = placed.find(p => p.star.key === picked);
   const years = [...new Set(shown.map(s => s.date.slice(0, 4) || "상시"))];
 
@@ -90,7 +111,7 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
   }
 
   function draw(f: Frame) {
-    const { filter: flt, picked: sel } = live.current;
+    const { filter: flt, picked: sel, mine: own } = live.current;
     const ctx = f.ctx;
     const sp = spin.current;
     // arms wind outward with increasing angle, so the disc turns the other way: the tips trail
@@ -113,7 +134,7 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
 
     const k = f.reduced ? 1 : 1 - Math.exp(-f.dt / .3);
     for (const p of placed) {
-      const on = matches(p.star, flt);
+      const on = matches(p.star, flt, own);
       const goal = sel === p.star.key ? 1.2 : !on ? .08 : sel ? .35 : p.star.when === "upcoming" ? .95 : .6;
       const glow = lit.to(p.star.key, goal, k);
       const q = f.project(world(p.at, angle));
@@ -128,6 +149,17 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
         ctx.beginPath();
         ctx.arc(q.x, q.y, (8 + 30 * wave) * q.scale, 0, Math.PI * 2);
         ctx.stroke();
+      }
+      // 내 행사: 별 둘레에 하트 색 고리
+      if (own.has(p.star.key) && on) {
+        ctx.globalAlpha = .9;
+        ctx.strokeStyle = MINE;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, 17 * q.scale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
       }
       if (sel === p.star.key) {
         ctx.globalAlpha = .8;
@@ -144,7 +176,7 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
   const pins = <>
     <div data-pin="now" className={own.now} aria-hidden="true"><span>지금</span></div>
     {placed.map(p => <button key={p.star.key} type="button" data-pin={p.star.key} className={styles.pin}
-      aria-pressed={picked === p.star.key} data-dim={!matches(p.star, filter)} data-hot={p.star.when === "upcoming"}
+      aria-pressed={picked === p.star.key} data-dim={!matches(p.star, filter, mine)} data-hot={p.star.when === "upcoming"}
       style={{ "--tone": p.color } as React.CSSProperties}
       aria-label={`${p.star.name} · ${when(p.star, today)}`} onClick={() => pick(picked === p.star.key ? undefined : p.star.key)}>
       <span>{p.star.name}<small>{dday(p.star, today) || when(p.star, today)}</small></span>
@@ -162,6 +194,7 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
         {current.star.when === "upcoming" ? `다가오는 행사 ${dday(current.star, today)}` : current.star.kind === "record" ? (current.star.lecture ? "강의·강연 기록" : "참여 기록") : "지난 행사"}
       </p>
       <h2 className={styles.heading}>{current.star.name}</h2>
+      {mine.get(current.star.key)?.request && <p className={own.mine}>멘토 요청 · {mine.get(current.star.key)!.request}</p>}
       <dl className={own.facts}>
         <div><dt>일시</dt><dd>{when(current.star, today)}</dd></div>
         {current.star.place && <div><dt>장소</dt><dd>{current.star.place}</dd></div>}
@@ -171,23 +204,32 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
       {current.star.external
         ? <a className={styles.cta} href={current.star.href} target="_blank" rel="noopener noreferrer">{current.star.linkLabel} <span aria-hidden="true">↗</span></a>
         : <Link className={styles.cta} href={current.star.href}>{current.star.linkLabel} <span aria-hidden="true">→</span></Link>}
-      <Link className={styles.ghost} href="/universe/mentor">이 행사의 멘토를 3D로 만나기 <span aria-hidden="true">→</span></Link>
+      <button type="button" className={styles.ghost} disabled={!ready || busy} aria-pressed={!!mine.get(current.star.key)?.liked}
+        onClick={() => toggle("event:" + current.star.key)}>
+        {mine.get(current.star.key)?.liked ? "♥ 관심 행사에서 빼기" : "♡ 관심 행사에 담기"}
+      </button>
+      {member === null && <p className={styles.lead}>로그인하면 관심 행사가 계정에 저장되어 광장과 다른 기기에서도 함께 보여요.</p>}
     </div>
   ) : (
     <>
       <div className={styles.section}>
-        <p className={styles.eyebrow}>GALAXY · 행사·교육</p>
-        <h2 className={styles.heading}>가운데가 지금, 바깥으로 갈수록 지난 기록이에요</h2>
-        <p className={styles.lead}>금빛으로 맥박치는 별이 다가오는 행사예요. 별을 누르면 행사 내용을 볼 수 있어요.</p>
+        <p className={styles.eyebrow}>{filter === "mine" ? "MY GALAXY · 내 행사" : "GALAXY · 행사·교육"}</p>
+        <h2 className={styles.heading}>{filter === "mine" ? "광장에서 담고 신청한 행사가 모여요" : "가운데가 지금, 바깥으로 갈수록 지난 기록이에요"}</h2>
+        <p className={styles.lead}>{filter === "mine" ? "분홍 고리가 둘린 별이 내 행사예요. 관심을 담거나 멘토를 요청하면 여기에 바로 나타나요." : "금빛으로 맥박치는 별이 다가오는 행사예요. 별을 누르면 행사 내용을 볼 수 있어요."}</p>
         <div className={styles.chips} role="group" aria-label="행사 거르기">
           {filters.map(x => <button key={x.id} type="button" className={styles.chip} aria-pressed={filter === x.id}
-            onClick={() => { setFilter(x.id); space.current?.touch(); }}>
-            {x.label} <i>{ordered.filter(s => matches(s, x.id)).length}</i>
+            onClick={() => { setChosen(x.id); space.current?.touch(); }}>
+            {x.label} <i>{ordered.filter(s => matches(s, x.id, mine)).length}</i>
           </button>)}
         </div>
       </div>
       <div className={styles.section}>
-        {!shown.length && <p className={styles.lead}>아직 이 분류의 행사가 없어요. 새 행사가 열리면 이곳에 별이 생겨요.</p>}
+        {!shown.length && (filter === "mine"
+          ? <div className={own.empty}>
+              <p className={styles.lead}>{member ? "아직 담은 행사가 없어요. 광장에서 행사의 하트를 누르거나 멘토를 요청하면 여기에 모여요." : "로그인하면 광장에서 담고 신청한 행사가 여기에 모여요."}</p>
+              <Link className={styles.ghost} href={member === null ? loginHref : "/onair?tab=event"}>{member === null ? "로그인" : "광장에서 행사 둘러보기"} <span aria-hidden="true">→</span></Link>
+            </div>
+          : <p className={styles.lead}>아직 이 분류의 행사가 없어요. 새 행사가 열리면 이곳에 별이 생겨요.</p>)}
         {years.map(y => <div key={y} className={own.year}>
           <p className={own.yearLabel}>{y}</p>
           <div className={styles.list}>
@@ -197,7 +239,8 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
                 style={{ "--tone": color } as React.CSSProperties}>
                 <span className={own.dot} aria-hidden="true" />
                 <span><b>{s.name}</b><small>{when(s, today)} · {s.line}</small></span>
-                <em>{dday(s, today) || (s.kind === "record" ? "기록" : "→")}</em>
+                <em className={mine.has(s.key) ? own.mineTag : undefined}>{mine.get(s.key)?.request ? "신청 · " + mine.get(s.key)!.request
+                  : mine.get(s.key)?.liked ? "♥ 관심" : mine.get(s.key)?.planned ? "일정" : dday(s, today) || (s.kind === "record" ? "기록" : "→")}</em>
               </button>;
             })}
           </div>

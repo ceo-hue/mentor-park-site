@@ -20,3 +20,8 @@
 .facts div { display: grid; grid-template-columns: 74px 1fr; gap: 10px; }
 .facts dt { color: #9fb0cc; }
 .facts dd { color: #eef4ff; font-weight: 600; word-break: keep-all; }
+
+/* 내 행사 (개인 공간) */
+.mine { display: inline-block; margin: 0 0 8px; padding: 4px 11px; border-radius: 20px; font-size: 12px; font-weight: 750; color: #2a0c18; background: #ff8fb1; }
+.empty { display: grid; gap: 12px; justify-items: start; }
+.mineTag { color: #ff8fb1 !important; font-weight: 750; }
