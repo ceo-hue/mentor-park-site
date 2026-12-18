@@ -6,7 +6,7 @@ import { companyOverview, companyProfile, companySession, type CompanyGroup, typ
 import { canPreviewMaterial } from "@/lib/mentoring/participants";
 import { getStore, mentorsReady } from "@/lib/mentoring/store";
 import { companyLogout } from "./actions";
-import { CompanyInfoForm, JoinProjectCard } from "./CompanyForms";
+import { CompanyInfoForm, JoinProjectCard, RoleApply } from "./CompanyForms";
 import { CardLabel, Pill, SectionLabel, T, Tag } from "../ui";
 
 export const dynamic = "force-dynamic";
@@ -184,6 +184,12 @@ export default async function CompanyPage({ searchParams }: { searchParams: Prom
         <div className="motion-surface mt-4 p-4 sm:p-6">
           <CompanyInfoForm initial={fields} />
         </div>
+      </section>
+
+      <section aria-labelledby="company-apply" className="mt-12">
+        <SectionLabel id="company-apply" en="APPLY" ko="멘토 · 기관 신청" />
+        <p className={`mt-1 ${T.small} text-mute`}>멘토나 기관 담당자로 함께하실 분은 여기서 신청해 주세요. 운영자가 승인하면 오피스가 열려요.</p>
+        <div className="mt-4"><RoleApply /></div>
       </section>
     </main>
   );

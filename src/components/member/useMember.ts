@@ -33,4 +33,4 @@ export const PLAZA_ROLE: Record<Member["role"], string> = { company: "참여 기
 
 /** 로그인 화면으로 보내는 주소 */
 export const loginHref = "/mentoring/login";
-export const signupHref = "/mentoring/signup";
+export const signupHref = "/mentoring/login?join=1";

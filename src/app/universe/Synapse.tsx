@@ -5,7 +5,7 @@ import Link from "next/link";
 import { drafts } from "@/app/support/journey";
 import { MentorLoginForm } from "@/app/mentoring/MentorLoginForm";
 import { LoginForm } from "@/app/mentoring/MemberForms";
-import { signupHref, useMember } from "@/components/member/useMember";
+import { useMember } from "@/components/member/useMember";
 import { useCollections } from "@/app/onair/collections";
 import WorldFrame from "./WorldFrame";
 import { easer, seeded, sphere, type Frame, type Space, type V3 } from "./space";
@@ -316,7 +316,6 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
         name={login === "*" ? undefined : login ? logins.find(x => x.slug === login)?.name : undefined} member={login === "*"}>
         {login === "*" ? <>
           <LoginForm />
-          <p className="mt-5 border-t border-ink/10 pt-4 text-xs text-mute">아직 회원이 아니신가요? <Link href={signupHref} className="font-bold text-planet-ink">회원가입 →</Link></p>
           <button type="button" onClick={() => setLogin(picked ?? "")} className="mt-3 text-xs font-bold text-mute underline underline-offset-4 hover:text-planet-ink">멘토 비밀번호로 로그인</button>
         </> : <>
           <MentorLoginForm key={login} mentors={login ? logins.filter(x => x.slug === login) : logins} selectedMentor={login || undefined} />

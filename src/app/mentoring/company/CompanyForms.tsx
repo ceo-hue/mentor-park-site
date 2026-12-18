@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { COMPANY_LIMITS, type CompanyFields } from "@/lib/mentoring/company";
 import { joinWithPassword, requestCompanyLink, saveCompanyInfo, type CompanyState } from "./actions";
+import { signupApplication, type MemberState } from "../member-actions";
 import { T, Tag } from "../ui";
 
 const INPUT = "w-full rounded-xl border border-ink/15 bg-white px-3.5 py-2.5 text-base leading-snug outline-none focus:border-planet-ink";
@@ -78,6 +79,64 @@ export function JoinProjectCard() {
       </label>
       <button type="submit" disabled={pending} className={PRIMARY}>{pending ? "확인 중…" : "참가하기"}</button>
       <div className="basis-full empty:hidden"><Message state={state} /></div>
+    </form>
+  );
+}
+
+const ROLES = [
+  { id: "mentor", label: "멘토 신청", note: "멘토단으로 활동하고 멘토 오피스를 써요" },
+  { id: "org", label: "기관 담당자 신청", note: "맡은 사업의 진행 현황과 보고서를 봐요" },
+] as const;
+
+/** 멘토·기관 신청: 가입한 이메일 그대로 신청하고, 운영자가 승인하면 오피스가 열린다 */
+export function RoleApply() {
+  const [kind, setKind] = useState<"mentor" | "org" | null>(null);
+  return (
+    <div className="motion-surface p-4 sm:p-6">
+      <div className="grid gap-2 sm:grid-cols-2">
+        {ROLES.map((r) => (
+          <button key={r.id} type="button" aria-pressed={kind === r.id} onClick={() => setKind(kind === r.id ? null : r.id)}
+            className={`rounded-2xl border px-4 py-3 text-left transition ${kind === r.id ? "border-planet-ink bg-[#eef3ff]" : "border-ink/12 bg-white hover:border-ink/30"}`}>
+            <span className={`block ${T.strong}`}>{r.label} →</span>
+            <span className={`mt-0.5 block ${T.small} text-mute`}>{r.note}</span>
+          </button>
+        ))}
+      </div>
+      {kind && <RoleForm key={kind} kind={kind} />}
+    </div>
+  );
+}
+
+function RoleForm({ kind }: { kind: "mentor" | "org" }) {
+  const [state, action, pending] = useActionState<MemberState, FormData>(signupApplication, {});
+  const mentor = kind === "mentor";
+  const field = (name: string, en: string, label: string, max: number, required = false) => (
+    <label className="block">
+      <span className="flex items-baseline gap-2"><Tag>{en}</Tag><span className={`${T.small} text-mute`}>{label}{required ? "" : " (선택)"}</span></span>
+      <input name={name} maxLength={max} required={required} className={`mt-2 ${INPUT}`} />
+    </label>
+  );
+  return (
+    <form action={action} className="mt-5 grid gap-4 border-t border-ink/10 pt-5 sm:grid-cols-2">
+      <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+      <input type="hidden" name="kind" value={kind} />
+      {field("name", "NAME", "이름", 40, true)}
+      {field("phone", "PHONE", "휴대폰", 30)}
+      {field("org", mentor ? "COMPANY" : "AGENCY", mentor ? "소속" : "기관명", 80, true)}
+      {field("title", "TITLE", "직책", 40)}
+      <label className="block sm:col-span-2">
+        <span className="flex items-baseline gap-2"><Tag>{mentor ? "EXPERTISE" : "PROGRAM"}</Tag><span className={`${T.small} text-mute`}>{mentor ? "전문 분야와 간단한 소개" : "맡고 계신 사업·프로그램"} (선택)</span></span>
+        <textarea name="note" rows={4} maxLength={1000} className={`mt-2 ${INPUT}`} />
+      </label>
+      <div className="grid gap-3 sm:col-span-2">
+        <p className={`${T.small} text-mute`}>가입한 이메일로 신청돼요. 운영자가 확인하고 승인하면 메일로 알려 드리고, 그다음 로그인하면 {mentor ? "멘토" : "기관"} 오피스가 열려요.</p>
+        <label className={`flex items-start gap-2 ${T.small} text-mute`}>
+          <input type="checkbox" name="agree" required className="mt-0.5 size-4 accent-[#3a74e0]" />
+          <span>이름·연락처·소속을 신청 확인과 안내에만 쓰는 데 동의합니다.</span>
+        </label>
+        <div><button type="submit" disabled={pending} className={PRIMARY}>{pending ? "보내는 중…" : mentor ? "멘토 신청하기" : "기관 담당자 신청하기"}</button></div>
+        <Message state={state} />
+      </div>
     </form>
   );
 }
