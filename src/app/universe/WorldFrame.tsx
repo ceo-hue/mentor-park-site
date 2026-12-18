@@ -52,7 +52,7 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
   const moved = useRef(false);
   const [hint, setHint] = useState(true);
   /** phones: how far the info card has been pulled up over the 3D (0 resting, 1 at the top) */
-  const [rise, setRise] = useState(0);
+  const [level, setLevel] = useState(0);
 
   useLayoutEffect(() => { painter.current = draw; tell.current = onSpace; });
 
@@ -93,15 +93,16 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
       const box = panelEl.getBoundingClientRect();
       const head = top.getBoundingClientRect().bottom;
       panelEl.style.setProperty("--head", head + "px");
+      const rise = wide ? 0 : Math.min(1, Math.max(0, scrollY / Math.max(1, panelEl.offsetTop - head)));
+      panelEl.parentElement!.style.setProperty("--rise", String(rise));
+      setLevel(rise > .6 ? 3 : rise > .5 ? 2 : rise > .04 ? 1 : 0);
+      space.current?.setCovered(!wide && box.top <= head);
       if (wide) {
         space.current?.setInset(innerWidth - box.left, 0, head);
-        setRise(0);
         return;
       }
-      const rest = panelEl.offsetTop;                      // where the card sits before any scroll
       const covered = Math.max(0, innerHeight - box.top);
       space.current?.setInset(0, Math.min(covered, innerHeight - head - 240), head);
-      setRise(Math.min(1, Math.max(0, scrollY / Math.max(1, rest - head))));
     };
     const soon = () => { if (!frame) frame = requestAnimationFrame(measure); };
     const observer = new ResizeObserver(soon);
@@ -142,7 +143,7 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
   }, []);
 
   return (
-    <main className={styles.world} style={{ "--tone": world.tone, "--rise": rise } as CSSProperties}>
+    <main className={styles.world} style={{ "--tone": world.tone } as CSSProperties}>
       <ScrollUnlock />
       <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
       <div ref={stage} className={styles.stage}
@@ -194,7 +195,7 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
         </nav>
       </header>
 
-      <p className={styles.intro} data-quiet={!hint || rise > .04}>{intro}</p>
+      <p className={styles.intro} data-quiet={!hint || level >= 1}>{intro}</p>
 
       <div className={styles.tools} role="group" aria-label="시점 조절">
         <button type="button" aria-label="가까이" onClick={() => space.current?.zoomBy(1.25)}>＋</button>
@@ -205,11 +206,11 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
 
       <aside ref={aside} className={styles.panel} aria-label={world.name + " 안내"}>
         <button type="button" className={styles.handle} onClick={slide}>
-          <span>{peek}</span><b aria-hidden="true">{rise > .5 ? "3D 보기 ▾" : "위로 올려 보기 ▴"}</b>
+          <span>{peek}</span><b aria-hidden="true">{level >= 2 ? "3D 보기 ▾" : "위로 올려 보기 ▴"}</b>
         </button>
         <div className={styles.panelBody}>{panel}</div>
       </aside>
-      <BackToSpace show={rise > .6} className={styles.backTo} />
+      <BackToSpace show={level >= 3} className={styles.backTo} />
     </main>
   );
 }

@@ -868,6 +868,16 @@ html.lenis body {
   html[data-camera="side-back"]::view-transition-new(.camera) { animation-name: camera-left-in; }
   html[data-camera="view"]::view-transition-old(.camera) { animation-name: camera-view-out; }
   html[data-camera="view"]::view-transition-new(.camera) { animation-name: camera-view-in; }
+  /* The live canvas takes over at the planet's center. Only fade the old
+     snapshot, so the new camera never pauses behind a second page fade. */
+  html[data-camera="space"]::view-transition-old(.camera) {
+    z-index: 1;
+    animation: camera-fade-out .38s ease-in-out both;
+  }
+  html[data-camera="space"]::view-transition-new(.camera) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
   /* Back and forward skip view transitions: the arriving page fades in instead. */
   html[data-arrive] body {
     animation: camera-fade-in 0.45s ease both;

@@ -1,9 +1,6 @@
 export const journeyKey = "onairplanet.support.journey.v1";
 export const resumeSupport = "/support?resume=1";
 export const universeHref = "/universe";
-/** where the map actually opens: over the Support Brain */
-export const universeOpen = resumeSupport + "&view=universe";
-
 export function lastNotice(): string {
   try {
     const journey = JSON.parse(sessionStorage.getItem(journeyKey) || "null");

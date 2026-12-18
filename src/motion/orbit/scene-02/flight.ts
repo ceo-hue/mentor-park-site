@@ -1,8 +1,10 @@
+import { createLayer, gpuFor } from "./gpu/layer";
 import type { Framing } from "../scene-03/system";
 import type Lenis from "lenis";
 import { approach } from "./approach";
 import type { Anchor, Model } from "./constellation";
-import { lightSprite, seeded } from "@/app/support/sculptures";
+import { starfield } from "./starfield";
+import { mobileRenderer } from "./mobileRenderer";
 import { worlds, type World } from "@/app/support/worlds";
 import { passage, ease, mix, type Center } from "./passage";
 import { discovery, fieldModels } from "./discovery";
@@ -31,6 +33,7 @@ export const fly = (canvas: HTMLCanvasElement) => {
   const first=[intro,info,menu,footer,hint];
   const buttons=Array.from(menu.querySelectorAll<HTMLElement>('[data-world]'));
   const globe=new Image();
+  const gpu=createLayer(ctx,globe);
   const camera=approach(ctx);
   const drawOrbit=passage(ctx,globe);
   const drawField=fieldModels(ctx,camera.drawModel);
@@ -47,31 +50,48 @@ export const fly = (canvas: HTMLCanvasElement) => {
   let flight:{id:Model;anchor?:string;navigate:()=>void;start:number;arrived:boolean}|null=null;
   let port=1,arrivalLight=0;
   const reduce=matchMedia("(prefers-reduced-motion: reduce)");
-  const random=seeded(4964);
-  const spark=lightSprite("#91ccff");
-  const stars=Array.from({length:1150},()=>({
-    x:random(),y:random(),z:random(),power:random()**6,
-  }));
-  const fragments=buttons.flatMap((_,i)=>Array.from({length:50},()=>({
-    i,x:random()-.5,y:random()-.5,delay:random()*.03,d:random()*1.5+.55,
-  })));
+  const drawStars=starfield(ctx,buttons.length);
+  const mobile=mobileRenderer(ctx,globe);
   let w=0,h=0,range=0,frame=0,previous=0,t=0,progress=0,target=0,velocity=0;
   let mx=0,my=0,px=0,py=0, current:World="support", paused=false, disposed=false;
   let tour:number|null=null, lastUI=-1;
   let origin:Center={x:0,y:0,r:0};
   let anchors:Anchor[]=[],centers:Center[]=[];
-  const set=(prop:string,n:number)=>stage.style.setProperty("--"+prop,n.toFixed(5));
+  // Limit inherited properties to their consumers. Changing them on the sticky
+  // stage invalidates the styles of every later chapter during a swipe.
+  const sky = stage.querySelector<HTMLElement>("[data-orbit-sky]")!;
+  const bar = tools.querySelector("i")!;
+  const targets = { departure: hint, tools, remaining: narration, question: caption,
+    scale: caption, exit: caption, answer, finish: tools };
+  const values = new Map<string, string>();
+  function set(prop: keyof typeof targets | "drift" | "dusk" | "progress", n: number) {
+    const value = n.toFixed(5);
+    if (values.get(prop) === value) return;
+    values.set(prop, value);
+    if (prop === "drift") sky.style.transform = `translateX(${4*n}%) scale(${1+.37*n})`;
+    else if (prop === "dusk") sky.style.opacity = String(1-.69*n);
+    else if (prop === "progress") bar.style.transform = `scaleX(${value})`;
+    else {
+      targets[prop].style.setProperty("--"+prop, value);
+      if (prop === "finish") jump.style.setProperty("--finish", value);
+    }
+  }
+  function inert(el: HTMLElement, value: boolean) {
+    if (el.inert !== value) el.inert = value;
+  }
+  let trackTop=0, trackHeight=0;
   let inView=true, returnHeader=0;
   function updateHeader(p:number) {
     const opacity=Math.max(returnHeader,1-ease(.005,.123,p),ease(.82,.98,arrivalLight));
     header.style.opacity=String(opacity);
-    header.inert=opacity<.45;
+    inert(header,opacity<.45);
   }
   function read() {
-    const rect=track.getBoundingClientRect();
-    const returning=ease(.65,.91,1-rect.bottom/h);
-    const visible=rect.bottom>0 && rect.top<h;
+    const top=trackTop-window.scrollY, bottom=top+trackHeight;
+    const returning=ease(.65,.91,1-bottom/h);
+    const visible=bottom>0 && top<h;
     if(visible!==inView) {
+      if(!visible)mobile.invalidate();
       inView=visible;
       stage.inert=!visible;
     }
@@ -82,18 +102,21 @@ export const fly = (canvas: HTMLCanvasElement) => {
     if(!inView) {
       // A navigation link can jump entirely over the sticky scene.
       // Re-enter on the correct frame without rendering under later sections.
-      progress=rect.bottom<=0 ? (method ? 3 : 1) : 0;
+      progress=bottom<=0 ? (method ? 3 : 1) : 0;
       velocity=0;
       lastUI=-1;
       tour=null;
     }
-    return Math.max(0,Math.min(1,-rect.top/range))+(method?.fraction(-rect.top)??0)+(voyage?.fraction(-rect.top)??0);
+    return Math.max(0,Math.min(1,-top/range))+(method?.fraction(-top)??0)+(voyage?.fraction(-top)??0);
   }
   function request() { if(inView && !disposed && !frame && !document.hidden) frame=requestAnimationFrame(render); }
   function measure() {
     const view=stage.getBoundingClientRect();
     // Next can hide the outgoing tree before the effect cleanup runs.
     if(!view.width||!view.height)return;
+    const bounds=track.getBoundingClientRect();
+    trackTop=bounds.top+window.scrollY;
+    trackHeight=bounds.height;
     w=view.width; h=view.height;
     range=Math.max(1,arrival.offsetTop);
     method?.measure(view);
@@ -106,8 +129,10 @@ export const fly = (canvas: HTMLCanvasElement) => {
     const field=space.getBoundingClientRect();
     const dpi=Math.min(2,devicePixelRatio,2150/Math.max(w,h));
     Object.assign(canvas.style,{left:view.left-field.left+"px",top:view.top-field.top+"px",width:w+"px",height:h+"px"});
+    mobile.invalidate();
     canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi);
     ctx.setTransform(dpi,0,0,dpi,0,0);
+    gpu?.resize();
     origin={
       x:field.left-view.left+field.width*.5, y:field.top-view.top+field.height*.494,
       r:Math.min(field.width*(field.width<450 ? .204:.221),field.height*.286),
@@ -192,8 +217,10 @@ export const fly = (canvas: HTMLCanvasElement) => {
       if(tour===1) tour=null;
     }
     const tracking=Math.abs(progress-target)>.00012 || Math.abs(velocity)>.001;
-    const interval=flight || (progress<.128 && camera.busy) ? 14 : 29;
-    if(!tracking && moving && now-previous<interval) { request(); return; }
+    // Leave headroom on high-refresh displays without running an idle scene
+    // at 120/165 Hz. Never slow down interactive camera movement.
+    const interval=flight || (progress<.128 && camera.busy) ? 14 : gpu?.available ? 22 : 29;
+    if(moving && tour===null && now-previous<(tracking ? 14 : interval)) { request(); return; }
     previous=now;
     // Exact critically damped step. Limit speed when a wheel or scrollbar
     // jumps a long way, without hijacking the native scroll position.
@@ -244,13 +271,24 @@ export const fly = (canvas: HTMLCanvasElement) => {
       }
     }
     if(arrivalLight>=.99) {
+      mobile.invalidate();
       if(tracking || progress!==target)request();
       return;
     }
-    ctx.clearRect(0,0,w,h);
     const travel=voyage?.shot.travel??0;
     const advance=reduce.matches?0:ease(.07,.585,p)-.68*ease(.01,.18,q)+.13*Math.sin(q*7)-.32*ease(.815,.97,q)+.33*travel;
     const factor=1-ease(.41,.52,p)*.38;
+    // Keep the same camera, input clock and UI in all renderers. The worker
+    // is only needed on the fallback path for non-interactive opening shots.
+    gpu?.begin(moving);
+    if(!gpu?.available && w<=900 && moving && !flight && !camera.busy && q===0 && mobile.paint({
+      w,h,origin,anchors,centers,p,t,advance,factor,tone:worlds[current].tone,px,py,
+    })) {
+      request();
+      return;
+    }
+    mobile.invalidate();
+    ctx.clearRect(0,0,w,h);
     const source=flight && anchors.find(a=>a.id===flight?.id);
     let destination:Framing|undefined=source?.id==="mentor" && synapse
       ? {...synapse,bank:0,turn:0,tilt:0}:undefined;
@@ -258,7 +296,7 @@ export const fly = (canvas: HTMLCanvasElement) => {
       if(!source){
         ctx.save();
         ctx.globalCompositeOperation="lighter";
-        drawStars(p,advance,factor);
+        drawStars(p,advance,factor,w,h,t,px,py,origin,anchors,reduce.matches);
         ctx.restore();
       }
       drawOrbit(w,h,origin,p,t,worlds[current].tone,px,py);
@@ -290,13 +328,18 @@ export const fly = (canvas: HTMLCanvasElement) => {
       const drift=phase<.5?mid*depart:mix(mid,.21+.22*travel,arrive);
       set("drift",drift);
       set("dusk",phase<.5?.54*depart:mix(.54,1-.36*ease(.015,.19,q),arrive));
+      const fx=gpuFor(ctx);
+      fx?.cut(ctx.getTransform(),transit);
       ctx.globalCompositeOperation="destination-over";
-      drawStars(0,phase<.5?.58*depart:mix(.58,advance,arrive),mix(1,.62,ease(0,.9,phase)));
+      drawStars(0,phase<.5?.58*depart:mix(.58,advance,arrive),mix(1,.62,ease(0,.9,phase)),w,h,t,px,py,origin,anchors,reduce.matches);
       ctx.restore();
+      fx?.foreground(ctx.getTransform(),flight.anchor?0:depart);
       if(!flight.anchor){
+        ctx.save();
+        if(fx)ctx.globalCompositeOperation="destination-out";
         ctx.globalAlpha=depart;
         ctx.fillStyle="#040919";ctx.fillRect(0,0,w,h);
-        ctx.globalAlpha=1;
+        ctx.restore();
       }
       camera.follow(w,h,source,t,phase,destination);
     }
@@ -312,7 +355,6 @@ export const fly = (canvas: HTMLCanvasElement) => {
     const third=q>=.06;
     const remaining=1-ease(0,.058,q);
     set("remaining",remaining);
-    set("journey-progress",q);
     set("progress",third?q:Math.min(1,progress));set("departure",departure);set("tools",controls);
     if(fields && next && fields.hidden===third) {
       fields.hidden=!third;
@@ -331,43 +373,22 @@ export const fly = (canvas: HTMLCanvasElement) => {
     set("dusk",ease(.23,.58,p)-.36*ease(.015,.19,q));
     set("drift",reduce.matches?0:ease(.05,.56,p)-.79*ease(0,.98,q)+.22*(voyage?.shot.travel??0));
     updateHeader(p);
-    for(const el of first) el.inert=departure<.45;
-    for(const el of [intro,info,footer]) el.style.opacity=String(departure);
-    intro.style.transform="translateY("+(-25*(1-departure))+"px)";
-    info.style.transform="translateY("+(28*(1-departure))+"px)";
-    menu.style.opacity=String(1-ease(.008,.09,p));
-    tools.inert=controls<.5;
-    narration.inert=remaining<.6;
-    jump.inert=finish<.6;
-    if(next) next.inert=finish<.6;
-    caption.setAttribute("aria-hidden",String(question<.2));
-    answer.setAttribute("aria-hidden",String(p<.72));
-    labels.forEach((el,i)=>el.style.setProperty("--show",String(ease(.805+.033*i,.89+.033*i,p))));
+    if (p < .128 || lastUI < .128 || flight) {
+      for(const el of first) inert(el,departure<.45);
+      for(const el of [intro,info,footer]) el.style.opacity=String(departure);
+      intro.style.transform="translateY("+(-25*(1-departure))+"px)";
+      info.style.transform="translateY("+(28*(1-departure))+"px)";
+      menu.style.opacity=String(1-ease(.008,.09,p));
+    }
+    inert(tools,controls<.5);
+    inert(narration,remaining<.6);
+    inert(jump,finish<.6);
+    if(next) inert(next,finish<.6);
+    if(caption.ariaHidden!==String(question<.2))caption.ariaHidden=String(question<.2);
+    if(answer.ariaHidden!==String(p<.72))answer.ariaHidden=String(p<.72);
+    if (p>.805 || lastUI>.805 || lastUI<0) labels.forEach((el,i)=>el.style.setProperty("--show",String(ease(.805+.033*i,.89+.033*i,p))));
   }
 
-  function drawStars(p:number,advance:number,factor:number){
-    for(const star of stars){
-      const k=1+advance*star.z*1.48;
-      const x=w*(.5+(star.x-.5)*k)+star.z*px*15;
-      const y=h*(.5+(star.y-.5)*k)+star.z*py*15;
-      if(x<0||x>w||y<0||y>h)continue;
-      const size=.5+star.power*1.31;
-      ctx.globalAlpha=(.25+.49*star.power+.13*Math.sin(t*.8+star.x*75))*factor;
-      ctx.fillStyle="#bedbff";ctx.fillRect(x,y,size,size);
-      if(star.power>.89)ctx.drawImage(spark,x-6,y-6,13,13);
-    }
-    if(!reduce.matches&&p>.006&&p<.2){
-      for(const f of fragments) {
-        const a=anchors[f.i];
-        const k=ease(.006+f.delay,.163+f.delay,p);
-        const x=mix(a.x+f.x*100,origin.x,k)+f.y*k*190;
-        const y=mix(a.y+f.y*40,origin.y,k)+f.x*k*230;
-        ctx.globalAlpha=Math.sin(k*Math.PI)*.88;
-        ctx.fillStyle=worlds[a.id].tone;
-        ctx.fillRect(x,y,f.d,f.d);
-      }
-    }
-  }
   function startTour(){tour=target;request();}
   function stopTour(e:Event){
     tour=null;
@@ -394,6 +415,8 @@ export const fly = (canvas: HTMLCanvasElement) => {
     select(id:World,_bar:boolean,stop:boolean){current=id;paused=stop;request();},
     dispose(){
       disposed=true;globe.onload=null;
+      gpu?.dispose();
+      mobile.dispose();
       voyage?.dispose();
       observer.disconnect();cancelAnimationFrame(frame);
       window.removeEventListener("scroll",scroll);

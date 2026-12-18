@@ -1,3 +1,4 @@
+import { sceneLoop } from "./sceneLoop";
 // A small canvas-2D camera for the service worlds. Every world draws points,
 // fibres and light sprites through `Frame`; the camera turns, zooms and glides
 // to a focus point. HTML buttons ride on top of the points (see `place`) so
@@ -86,7 +87,7 @@ export function createSpace(canvas: HTMLCanvasElement, overlay: HTMLElement, opt
     cam.yaw += start.yaw;
   }
   const inset = { right: 0, bottom: 0, top: 0 };
-  let width = 0, height = 0, frame = 0, last = 0, clock = 0, idleSince = 0, alive = true;
+  let width = 0, height = 0, last = 0, clock = 0, idleSince = 0;
 
   function look(name: string) {
     let image = sprites.get(name);
@@ -112,8 +113,11 @@ export function createSpace(canvas: HTMLCanvasElement, overlay: HTMLElement, opt
   }
 
   function paint(now: number) {
-    frame = 0;
-    if (!alive) return;
+    // High-refresh phones don't need 120+ renders per second during idle spin.
+    if (!reduce.matches && width < 901 && now - last < 15) {
+      wake();
+      return;
+    }
     const reduced = reduce.matches;
     const dt = last ? Math.min(.06, (now - last) / 1000) : 0;
     last = now;
@@ -199,9 +203,8 @@ export function createSpace(canvas: HTMLCanvasElement, overlay: HTMLElement, opt
     if (!reduced || moving) wake();
   }
 
-  function wake() {
-    if (!frame && alive) frame = requestAnimationFrame(paint);
-  }
+  const loop = sceneLoop(canvas, paint);
+  const wake = loop.wake;
   function touch() {
     idleSince = performance.now();
     wake();
@@ -216,6 +219,7 @@ export function createSpace(canvas: HTMLCanvasElement, overlay: HTMLElement, opt
   return {
     rebind,
     wake,
+    setCovered: loop.setCovered,
     rotate(dx: number, dy: number) {
       goal.yaw += dx * .0075;
       goal.pitch = clamp(goal.pitch + dy * .006, -1.2, 1.2);
@@ -242,8 +246,7 @@ export function createSpace(canvas: HTMLCanvasElement, overlay: HTMLElement, opt
     },
     touch,
     dispose() {
-      alive = false;
-      cancelAnimationFrame(frame);
+      loop.dispose();
       observer.disconnect();
       reduce.removeEventListener("change", wake);
     },

@@ -1,11 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+"use client";
+
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { aim } from "@/app/RouteMotion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogoMark } from "@/components/ui/LogoMark";
 import { useMember } from "@/components/member/useMember";
 import { SiteNav, officesOf } from "./SiteNav";
-import type { createScene } from "./scene";
+import { journeyKey, resumeSupport } from "./journey";
 import { exploreSpace } from "./universeScene";
 import { mapIds, parents, spaceOf, worlds, type World, type Suggestion } from "./worlds";
 import styles from "./universe.module.css";
@@ -41,19 +43,28 @@ function todo(mine: Mine | null, today: string, role: string) {
   return "예정된 일정이 없어요. 관심 있는 공간을 골라 시작해 보세요.";
 }
 
-/** 멘토는 멘토 오피스, 운영 관리자는 멘토 오피스와 관리자 오피스로 바로 간다 (지금 쓰는 관리 화면) */
+// A visit from the finder may carry a recommendation, but opening the map
+// never needs to reconstruct the search or download the catalog.
+const noSubscribe = () => () => {};
+function savedJourney() {
+  try { return sessionStorage.getItem(journeyKey); } catch { return null; }
+}
+function recommendation(raw: string | null): { subject?: string; suggestion?: Suggestion } {
+  if (!raw) return {};
+  try {
+    const { subject, suggestion } = JSON.parse(raw);
+    return {
+      subject: typeof subject === "string" ? subject : undefined,
+      suggestion: suggestion && Object.hasOwn(worlds, suggestion.id) && typeof suggestion.reason === "string"
+        ? suggestion : undefined,
+    };
+  } catch { return {}; }
+}
 
-type Props = {
-  brain: ReturnType<typeof createScene>;
-  suggestion?: Suggestion;
-  subject: string;
-  dismiss: () => void;
-  remember: () => void;
-};
-
-export default function Universe({ brain, suggestion, subject, dismiss, remember }: Props) {
+export default function Universe({ links }: { links: number[][] }) {
   const router = useRouter();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const journey = useSyncExternalStore(noSubscribe, savedJourney, () => null);
+  const { subject, suggestion } = useMemo(() => recommendation(journey), [journey]);
   const field = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<ReturnType<typeof exploreSpace>>(null);
@@ -81,22 +92,15 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
   const offices = officesOf(member);
 
   useLayoutEffect(() => {
-    const element = dialog.current!;
-    element.showModal();
-    const graph = exploreSpace(canvas.current!, brain, field.current!, suggested);
+    const graph = exploreSpace(canvas.current!, links, field.current!);
     scene.current = graph;
-    const before = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
-    // A back-forward cache hit restores the live dialog at its last frame.
-    function resume(e: PageTransitionEvent) { if (e.persisted) dismiss(); }
-    window.addEventListener("pageshow", resume);
     return () => {
-      window.removeEventListener("pageshow", resume);
-      document.documentElement.style.overflow = before;
       graph.dispose();
-      element.close();
+      scene.current = null;
     };
-  }, [brain, suggested, dismiss]);
+  }, [links]);
+
+  useEffect(() => { scene.current?.recommend(suggested); }, [suggested]);
 
   function choose(id: World) {
     if (leaving) return;
@@ -107,21 +111,16 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
   function travel(id: World) {
     if (leaving) return;
     setLeaving(id);
+    const href = id === "support" && journey ? resumeSupport : spaceOf(id);
+    router.prefetch(href);
     scene.current?.depart(id, () => {
-      if (id === "support") dismiss();
-      else {
-        remember();
-        // The map already flew to the world; the page change keeps dollying in.
-        aim("down", innerWidth / 2, innerHeight / 2, spaceOf(id));
-        router.push(spaceOf(id));
-      }
+      aim("down", innerWidth / 2, innerHeight / 2, spaceOf(id));
+      router.push(href);
     });
   }
 
   return (
-    <dialog ref={dialog} className={styles.space} aria-label="온에어플래닛 서비스 탐색"
-      data-exit={leaving} onCancel={e => { e.preventDefault(); travel("support"); }}
-      onKeyDown={e => e.stopPropagation()}
+    <main className={styles.space} aria-label="온에어플래닛 서비스 탐색" data-exit={leaving}
       onPointerMove={e => {
         const start = drag.current;
         if (start && start.id === e.pointerId) {
@@ -138,8 +137,8 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
         <canvas ref={canvas} aria-hidden="true" />
         <header>
           <div className={styles.title}><LogoMark />
-            {member ? <h2>MY <span>UNIVERSE</span></h2> : <h2>ONAIR PLANET <span>UNIVERSE</span></h2>}</div>
-          <SiteNav member={member} remember={remember} />
+            {member ? <h1>MY <span>UNIVERSE</span></h1> : <h1>ONAIR PLANET <span>UNIVERSE</span></h1>}</div>
+          <SiteNav member={member} />
         </header>
         <div ref={field} className={styles.field} role="group" aria-label="서비스 선택"
           onPointerDown={e => {
@@ -179,11 +178,11 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
           </div>
           {selected && target ?
             <button className={styles.go} onClick={() => travel(selected)}>{target.action} <span>→</span></button>
-            : offices[0] ? <Link className={styles.go} href={offices[0].href} onClick={remember}>{offices[0].name} 들어가기 <span>→</span></Link>
+            : offices[0] ? <Link className={styles.go} href={offices[0].href}>{offices[0].name} 들어가기 <span>→</span></Link>
             : member ? <Link className={styles.go} href={member.home}>내 작업 공간 <span>→</span></Link>
             : <button className={styles.go} onClick={() => choose("mentor")}>멘토링 살펴보기 <span>→</span></button>}
         </footer>
       </div>
-    </dialog>
+    </main>
   );
 }

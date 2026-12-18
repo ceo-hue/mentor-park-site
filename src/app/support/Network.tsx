@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
+import Link from "next/link";
+import { universeHref } from "./journey";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { LogoMark } from "@/components/ui/LogoMark";
 import { createScene } from "./scene";
 import { formatCount, topics, type Entry, type IndexedProgram } from "./catalog";
@@ -13,16 +15,18 @@ type Props = {
   toggle: (topic: number) => void;
   select: (entry: Entry) => void;
   conditions: ReactNode;
-  scene: RefObject<ReturnType<typeof createScene> | null>;
-  explore: () => void;
+  covered: boolean;
+  remember: () => void;
 };
 
-export default function Network({ catalog, results, active, counts, focus, toggle, select, conditions, scene, explore }: Props) {
+export default function Network({ catalog, results, active, counts, focus, toggle, select, conditions, covered, remember }: Props) {
+  const scene = useRef<ReturnType<typeof createScene> | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; yaw: number; pitch: number; moved: boolean } | null>(null);
-  const [tip, setTip] = useState<{ x: number; y: number; entry: Entry }>();
+  const [hover, setTip] = useState<{ x: number; y: number; entry: Entry; results: Entry[]; active: number[] }>();
+  const tip = hover?.results === results && hover.active === active ? hover : undefined;
   const [zoom, setZoom] = useState(1);
 
   useEffect(() => {
@@ -39,11 +43,12 @@ export default function Network({ catalog, results, active, counts, focus, toggl
       graph.dispose();
       scene.current = null;
     };
-  }, [catalog, scene]);
+  }, [catalog]);
+
+  useEffect(() => { scene.current?.setCovered(covered); }, [covered, catalog]);
 
   useEffect(() => {
     scene.current?.filter(results, active);
-    setTip(undefined);
   }, [results, active, catalog]);
 
   useEffect(() => {
@@ -60,7 +65,7 @@ export default function Network({ catalog, results, active, counts, focus, toggl
     const id = scene.current?.hit(x, y, event.pointerType === "mouse" ? 8 : 18);
     const entry = results.find(p => p.id === id);
     if (!entry) return;
-    return { x: Math.min(rect.width - 120, Math.max(120, x)), y: y < 100 ? y + 90 : y, entry };
+    return { x: Math.min(rect.width - 120, Math.max(120, x)), y: y < 100 ? y + 90 : y, entry, results, active };
   }
 
   function move(event: PointerEvent<HTMLCanvasElement>) {
@@ -101,11 +106,10 @@ export default function Network({ catalog, results, active, counts, focus, toggl
         onPointerCancel={() => { drag.current = null; }}
         onPointerLeave={() => setTip(undefined)}
       />
-      <button className={styles.core} aria-label="온에어플래닛 서비스 탐색" aria-haspopup="dialog"
-        onClick={explore}>
+      <Link className={styles.core} aria-label="온에어플래닛 서비스 탐색" href={universeHref} onClick={remember}>
         <LogoMark className={styles.planet} />
         <span>온에어 스페이스 ↗</span>
-      </button>
+      </Link>
       <dialog className={styles.conditions} ref={dialog} aria-label="내 창업 조건"
         onKeyDown={event => event.stopPropagation()}
         onClick={event => { if (event.target === dialog.current) dialog.current.close(); }}>

@@ -1,13 +1,14 @@
-import type { createScene } from "./scene";
+import { createBrain } from "./brain";
 import { mapIds as ids, worlds, type World } from "./worlds";
 import { lightSprite, sculptures, seeded } from "./sculptures";
 
-type Brain = ReturnType<typeof createScene>;
 const smooth = (p: number) => p * p * p * (10 + p * (6 * p - 15));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
-export function exploreSpace(canvas: HTMLCanvasElement, brain: Brain, field: HTMLElement, recommended?: World) {
+export function exploreSpace(canvas: HTMLCanvasElement, links: number[][], field: HTMLElement) {
+  const { drawBrain } = createBrain(links.map((links, id) => ({ id, links })));
+  let recommended: World | undefined;
   const ctx = canvas.getContext("2d")!;
   const drawWorld = sculptures(ctx);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -25,8 +26,13 @@ export function exploreSpace(canvas: HTMLCanvasElement, brain: Brain, field: HTM
   const mouse = { x: 0, y: 0, turn: 0, tilt: 0 };
   const view = { ...mouse };
   const nodes = ids.map((id, i) => ({ id, x: 0, y: 0, r: 0, hot: 0, label: labels[i] }));
-  let origin = brain.origin();
-  brain.explore(true);
+  const root = document.documentElement;
+  const fromHome = root.dataset.camera === "space";
+  const origin = fromHome ? {
+    x: parseFloat(root.style.getPropertyValue("--camera-x")),
+    y: parseFloat(root.style.getPropertyValue("--camera-new-y")),
+    radius: parseFloat(root.style.getPropertyValue("--planet-radius")),
+  } : null;
 
   function resize() {
     const bounds = canvas.getBoundingClientRect();
@@ -39,10 +45,6 @@ export function exploreSpace(canvas: HTMLCanvasElement, brain: Brain, field: HTM
     ctx.setTransform(dpi, 0, 0, dpi, 0, 0);
     centerX = rect.left - bounds.left + rect.width * .5;
     centerY = rect.top - bounds.top + rect.height * .47;
-    origin = brain.origin();
-    origin.x -= bounds.left;
-    origin.y -= bounds.top;
-    if (origin.y < 0 || origin.y > height || origin.radius <= 0) origin = { x: centerX, y: centerY, radius: rect.height * .4 };
     const compact = rect.width < 650 && rect.height > rect.width * .8;
     const dx = Math.min(rect.width * (compact ? .283 : .305), rect.height * .78);
     const dy = rect.height * (compact && rect.height > 410 ? .292 : .253);
@@ -67,14 +69,16 @@ export function exploreSpace(canvas: HTMLCanvasElement, brain: Brain, field: HTM
     const blend = reduce.matches ? 1 : 1 - Math.exp(-delta / 165);
     if (!reduce.matches) clock += delta / 1000;
     const exit = !departure ? 0 : reduce.matches ? 1 : smooth(clamp((now - departure.start) / (departure.id === "support" ? 780 : 870)));
-    reveal = departure?.id === "support" ? departure.from * (1 - exit) : reduce.matches ? 1 : smooth(clamp((now - start) / 1450));
+    // The page transition and the pullback share a single timeline.
+    const entry = reduce.matches ? 1 : smooth(clamp((now - start) / 930));
+    reveal = departure?.id === "support" ? departure.from * (1 - exit) : entry;
     const fade = smooth(clamp((reveal - .08) / .82));
     const through = departure?.id === "support" ? 0 : exit;
     const dest = nodes.find(n => n.id === departure?.id);
     const scale = 1 + through ** 3 * 11;
-    const zoom = 1 + (1 - reveal) * 2.4;
-    const cx = mix(origin.x, centerX, reveal);
-    const cy = mix(origin.y, centerY, reveal);
+    const zoom = 1 + (1 - reveal) * (origin ? .82 : 1.45);
+    const cx = mix(origin?.x ?? centerX, centerX, reveal);
+    const cy = mix(origin?.y ?? centerY, centerY, reveal);
     const panX = dest ? (centerX - dest.x) * through : 0;
     const panY = dest ? (centerY - dest.y) * through : 0;
     view.x = mix(view.x, mouse.x, blend);
@@ -104,7 +108,8 @@ export function exploreSpace(canvas: HTMLCanvasElement, brain: Brain, field: HTM
       const px = view.x * (i === 0 ? 4 : 11), py = view.y * (i === 0 ? 4 : 11);
       const x = cx + (node.x - centerX) * zoom + px * reveal;
       const y = cy + (node.y - centerY) * zoom + py * reveal;
-      const r = mix(origin.radius, node.r * (1 + .075 * node.hot), reveal);
+      const initialRadius = i === 0 ? origin?.radius ?? node.r * 1.65 : node.r * 1.35;
+      const r = mix(initialRadius, node.r * (1 + .075 * node.hot), reveal);
       label.style.translate = px + "px " + py + "px";
       label.style.opacity = String(smooth(clamp((reveal - .52) / .48)) * (1 - through));
       if (i !== 0 && (!fade || through > .66 && departure?.id !== id)) return;
@@ -137,7 +142,7 @@ export function exploreSpace(canvas: HTMLCanvasElement, brain: Brain, field: HTM
       ctx.fillStyle = halo;
       ctx.fillRect(x - r * 2, y - r * 2, 4 * r, 4 * r);
       if (id === "support") {
-        if (through < .65) brain.renderInSpace(ctx, x, y, r, clock);
+        if (through < .65) drawBrain(ctx, x, y, r, clock);
       } else {
         drawWorld(id, x, y, id === "project" ? r * .91 : r, clock, view.turn + view.x * .17, view.tilt + view.y * .18, opacity);
       }
@@ -162,6 +167,7 @@ export function exploreSpace(canvas: HTMLCanvasElement, brain: Brain, field: HTM
   reduce.addEventListener("change", refresh);
   resize();
   return {
+    recommend(id?: World) { recommended = id; refresh(); },
     highlight(id?: World) { active = id; refresh(); },
     move(x: number, y: number) {
       if (reduce.matches) return;
@@ -180,7 +186,6 @@ export function exploreSpace(canvas: HTMLCanvasElement, brain: Brain, field: HTM
       cancelAnimationFrame(frame);
       observer.disconnect();
       reduce.removeEventListener("change", refresh);
-      brain.explore(false);
     },
   };
 }

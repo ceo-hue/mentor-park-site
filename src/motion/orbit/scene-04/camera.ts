@@ -45,11 +45,12 @@ export function voyageCamera(track:HTMLElement) {
     const arrival=to===legs ? blend : from===legs ? 1-blend : 0;
     const readable=1-ease(.04,.48,Math.min(blend,1-blend));
     messages.style.opacity=String(ease(.09,.55,1-port)*(1-ease(.15,.56,arrival)));
-    messages.inert=port>.58 || arrival>.39;
+    const inactive=port>.58 || arrival>.39;
+    if(messages.inert!==inactive)messages.inert=inactive;
     landing.style.opacity=String(ease(.59,.94,arrival));
     landing.style.setProperty("--arrived",String(ease(.75,.985,arrival)));
     landing.style.setProperty("--rise",24*(1-arrival)+"px");
-    landing.inert=arrival<.84;
+    if(landing.inert!==(arrival<.84))landing.inert=arrival<.84;
     if (current!==active) {
       current=active;
       messages.style.setProperty("--side",active>0 && (active-1)%2===1?"-1":"1");
@@ -61,7 +62,7 @@ export function voyageCamera(track:HTMLElement) {
     }
     scenes.forEach((scene,i)=>{
       scene.style.opacity=active===i+1 ? String(readable) : "0";
-      scene.style.setProperty("--offset",(blend<.5 ? -1:1)*(1-readable)*18+"px");
+      if(active===i+1)scene.style.setProperty("--offset",(blend<.5 ? -1:1)*(1-readable)*18+"px");
     });
     return {port,arrival};
   }

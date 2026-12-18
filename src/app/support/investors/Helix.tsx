@@ -35,6 +35,7 @@ function primary(f: Firm) {
 type Props = {
   firms: Firm[];
   shown: Set<number>;
+  covered: boolean;
   kind: Kind | "";
   field: string;
   recent: boolean;
@@ -46,7 +47,7 @@ type Props = {
   className?: string;
 };
 
-export default function Helix({ firms, shown, kind, field, recent, since, selected, counts, pick, chooseKind, className }: Props) {
+export default function Helix({ firms, shown, covered, kind, field, recent, since, selected, counts, pick, chooseKind, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const space = useRef<Space | null>(null);
@@ -189,6 +190,8 @@ export default function Helix({ firms, shown, kind, field, recent, since, select
     space.current = scene;
     return () => { scene.dispose(); space.current = null; };
   }, []);
+
+  useEffect(() => { space.current?.setCovered(covered); }, [covered]);
 
   // A pick stops the twist and glides to the pair; letting go lets the helix turn again.
   useEffect(() => {

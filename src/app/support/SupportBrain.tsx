@@ -1,11 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchSheet } from "./useSearchSheet";
 import Network from "./Network";
-import Universe from "./Universe";
-import type { createScene } from "./scene";
 import { suggestService, worlds } from "./worlds";
-import { journeyKey } from "./journey";
+import { journeyKey, universeHref } from "./journey";
 import ClaudeSearch from "./ClaudeSearch";
 import { Discovery, LocationFields, Suggestions } from "./Discovery";
 import {
@@ -27,6 +26,8 @@ import { regions } from "./investors/finder";
 
 type Journey = {
   notice?: string;
+  subject?: string;
+  suggestion?: ReturnType<typeof suggestService>;
   filters: typeof initial;
   selected?: number;
   limit: number;
@@ -87,14 +88,7 @@ function options(values: readonly string[]) {
   return values.map(v => <option value={v} key={v}>{v}</option>);
 }
 
-export default function SupportBrain({ opening = false }: { opening?: boolean }) {
-  // 창업자 공간으로 바로 들어올 때: 우주 지도가 열릴 때까지 브레인 화면을 우주 배경으로 가린다
-  const [curtain, setCurtain] = useState(opening);
-  useEffect(() => {
-    if (!curtain) return;
-    const stop = setTimeout(() => setCurtain(false), 8000); // 못 열리면 막을 걷는다
-    return () => clearTimeout(stop);
-  }, [curtain]);
+export default function SupportBrain() {
   const [data, setData] = useState<Program[]>([]);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -109,32 +103,15 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
   const panel = useRef<HTMLElement>(null);
   const page = useRef<HTMLElement>(null);
   const head = useRef<HTMLElement>(null);
-  /** phones: how far the results card has been pulled up over the fixed brain (0 resting, 1 at the top) */
-  const [rise, setRise] = useState(0);
+  const { edge, showBack, covered } = useSearchSheet(page, head, .62);
   const list = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const discovery = useRef<{ open: () => void }>(null);
   const lastFocus = useRef<HTMLButtonElement | null>(null);
   const offset = useRef(0);
-  const scene = useRef<ReturnType<typeof createScene>>(null);
-  const [universe, setUniverse] = useState<ReturnType<typeof createScene> | null>(null);
-  const dismiss = useCallback(() => setUniverse(null), []);
-  useEffect(() => {
-    if (!data.length || new URLSearchParams(location.search).get("view") !== "universe") return;
-    const frame = requestAnimationFrame(() => {
-      if (scene.current) {
-        const url = new URL(location.href);
-        url.searchParams.delete("view");
-        window.history.replaceState(null, "", url);
-        setUniverse(scene.current);
-      }
-      setCurtain(false);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [data]);
   const resume = useRef<Journey | null>(null);
   function remember() {
-    const journey: Journey = { filters, selected, notice: detail?.name, limit, listY: list.current?.scrollTop ?? 0,
+    const journey: Journey = { filters, selected, notice: detail?.name, subject: detail?.name || interest, suggestion, limit, listY: list.current?.scrollTop ?? 0,
       pageY: window.scrollY, previousY: offset.current };
     try {
       sessionStorage.setItem(journeyKey, JSON.stringify(journey));
@@ -222,11 +199,6 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
     filters.query].filter(Boolean).join(" · ");
   const suggestion = suggestService(interest) ?? (detail && (
     suggestService(detail.name) ?? suggestService(detail.links.map(i => topics[i].label).join(" "))));
-  function explore() {
-    setHover(undefined);
-    if (scene.current) setUniverse(scene.current);
-  }
-
   function update(changes: Partial<typeof initial>) {
     clearNotice();
     setFilters(prev => ({ ...prev, ...changes }));
@@ -293,28 +265,6 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
 
   const conditions = <LocationFields entries={scheduled} filters={filters} update={update} />;
 
-  // Phones: the brain stays fixed under the header and the search card scrolls up over it.
-  useEffect(() => {
-    const root = page.current!, top = head.current!;
-    let frame = 0;
-    const measure = () => {
-      frame = 0;
-      const height = top.getBoundingClientRect().height;
-      root.style.setProperty("--head", height + "px");
-      const rest = innerHeight * .62 - height;
-      const value = matchMedia("(max-width: 900px)").matches ? Math.min(1, Math.max(0, scrollY / Math.max(1, rest))) : 0;
-      root.style.setProperty("--rise", String(value));
-      setRise(value);
-    };
-    const soon = () => { if (!frame) frame = requestAnimationFrame(measure); };
-    const observer = new ResizeObserver(soon);
-    observer.observe(top);
-    observer.observe(document.documentElement);
-    addEventListener("scroll", soon, { passive: true });
-    measure();
-    return () => { observer.disconnect(); removeEventListener("scroll", soon); cancelAnimationFrame(frame); };
-  }, []);
-
   /** 관심사업만 보기 (책갈피). 넓은 화면은 머리, 휴대폰은 결과 건수 줄 오른쪽 끝 */
   function savedToggle(place: string) {
     return <button className={`${styles.saved} ${place}`} aria-pressed={filters.savedOnly} onClick={() => update({ savedOnly: !filters.savedOnly })}
@@ -324,21 +274,21 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
   }
 
   return (
-    <main ref={page} className={styles.page} onKeyDown={e => { if (e.key === "Escape" && detail && !universe) close(); }}>
+    <main ref={page} className={styles.page} onKeyDown={e => { if (e.key === "Escape" && detail) close(); }}>
       <header ref={head} className={styles.header}>
         <SubBrand name="SUPPORT BRAIN" />
         <h1 className="sr-only">정부지원사업 찾기</h1>
         {savedToggle(styles.savedHead)}
-        <SiteNav member={member} remember={remember} compact className={styles.nav} space={data.length ? explore : undefined} />
+        <SiteNav member={member} remember={remember} compact className={styles.nav} space={universeHref} />
       </header>
 
       <div className={styles.workspace}>
         <section className={styles.explorer} aria-label="지원사업 연결망">
           {/* 휴대폰에서 위로 끌어올리는 손잡이 (이름은 머리 로고 자리, 상황별 찾기는 검색 조건 창 안) */}
-          <div className={styles.heading} aria-hidden="true" />
+          <div ref={edge} className={styles.heading} aria-hidden="true" />
           {!!data.length && <Discovery ref={discovery} entries={scheduled} filters={filters} apply={showSearch} />}
           {!!data.length && <Network catalog={catalog} results={results} counts={counts} active={filters.topics}
-            focus={focused} toggle={toggleTopic} select={open} conditions={conditions} scene={scene} explore={explore} />}
+            focus={focused} toggle={toggleTopic} select={open} conditions={conditions} covered={covered} remember={remember} />}
           {/* 검색이 이 화면의 중심이라 AI 검색처럼 아래에 둔다 (휴대폰은 화면 맨 아래에 고정) */}
           <div className={`${styles.search} ${styles.composer}`} role="search">
             {/* 지역 · 단계 · 모집 상태 · 추천 키워드는 검색창 안 조건 버튼에서 */}
@@ -402,10 +352,10 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
                 <Link href="/onair?tab=mentor#crew">사업계획서 상담 →</Link>
               </div>
               <Detail entry={detail} />
-              <button className={styles.nextStep} onClick={explore} aria-haspopup="dialog">
+              <Link className={styles.nextStep} href={universeHref} onClick={remember}>
                 <b>{suggestion ? worlds[suggestion.id].name + " 추천" : "온에어플래닛 서비스"} ↗</b>
                 <span>{suggestion?.reason ?? "멘토링, PMF 매거진, 행사·교육과 프로젝트를 살펴보세요."}</span>
-              </button>
+              </Link>
             </> : loading ? <p role="status">지원사업을 불러오고 있어요.</p> : error ?
               <div role="alert">자료를 불러오지 못했습니다.<button onClick={() => { setError(false); setRetry(n => n + 1); }}>다시 시도</button></div>
               : !results.length ?
@@ -435,10 +385,7 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
           <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> : "2026. 12. 14. 수집 자료 기준 · 신청 전 공고를 확인하세요."}</footer>
         </section>
       </div>
-      {curtain && !error && <div className={styles.curtain} role="status" aria-label="온에어 스페이스를 여는 중" />}
-      {universe && <Universe brain={universe} suggestion={suggestion}
-        subject={detail?.name || interest} dismiss={dismiss} remember={remember} />}
-      <BackToSpace show={rise > .6} className={styles.backTo} label="브레인 보기" />
+      <BackToSpace show={showBack} className={styles.backTo} label="브레인 보기" />
     </main>
   );
 }

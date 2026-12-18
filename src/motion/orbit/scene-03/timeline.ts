@@ -41,7 +41,8 @@ export function methodTimeline(track:HTMLElement, ctx:CanvasRenderingContext2D, 
   function update(q:number,port:number) {
     if(q!==previous || port!==previousPort) {
       fields.style.opacity=String(ease(.874,.974,q)*ease(.52,1,port));
-      fields.inert=q<.927 || port<.74;
+      const inactive=q<.927 || port<.74;
+      if(fields.inert!==inactive)fields.inert=inactive;
       previousPort=port;
     }
     if (q===previous) return;
@@ -52,7 +53,7 @@ export function methodTimeline(track:HTMLElement, ctx:CanvasRenderingContext2D, 
     target={...focus,x:mix(width*.5,focus.x,move),y:mix(height*.48,focus.y,move)};
     team.style.transform="translate("+(target.x-focus.x)+"px,"+(target.y-focus.y)+"px)";
     process.style.opacity=String(visibility);
-    process.inert=visibility<.42;
+    if(process.inert!==(visibility<.42))process.inert=visibility<.42;
     team.style.opacity=String(1-ease(.79,.835,q));
     const active=Math.min(3,stops.filter(stop=>q>=stop+.09).length);
     if(active===lastStep) return;

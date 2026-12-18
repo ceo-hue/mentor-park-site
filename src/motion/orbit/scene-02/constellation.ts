@@ -1,7 +1,8 @@
+import { gpuFor } from "./gpu/layer";
 import { buildSculptures, lightSprite, seeded, type Shape } from "@/app/support/sculptures";
 import { cortex } from "@/app/support/cortex";
 import { worlds, type World } from "@/app/support/worlds";
-import { ease, mix, type Center } from "./passage";
+import { mix, type Center, type Paint } from "./passage";
 
 /** the worlds drawn as sculptures (the investor DNA lives on its own page) */
 export type Model = Exclude<World, "investor">;
@@ -45,8 +46,10 @@ function models() {
   return shapes;
 }
 
-export function constellation(ctx:CanvasRenderingContext2D) {
+export function constellation(ctx:Paint) {
   const shapes=models();
+  const gpu=gpuFor(ctx);
+  if(gpu)for(const id of ids)gpu.models.prepare(id,shapes[id]);
   const sprites=Object.fromEntries(ids.map(id=>[id,lightSprite(worlds[id].tone)]));
   const glow=lightSprite("#d5edff");
   const energy:Record<Model,number>={support:0,mentor:0,pmf:0,event:0,project:0};
@@ -128,32 +131,40 @@ export function constellation(ctx:CanvasRenderingContext2D) {
       syScreen=y+(sr*dx+cr*dy)*scale;
       return true;
     }
-    ctx.lineWidth=Math.max(.52,Math.min(1.45,r/111));
     const strength={support:.32,mentor:.49,event:0,project:.22,pmf:.53}[id];
-    const stride=id==="mentor"?2:1;
-    for(const line of shape.strands){
-      ctx.beginPath();
-      let move=true;
-      for(let i=0;i<line.length;i+=stride){
-        if(!project(line[i])) {move=true;continue;}
-        if(move)ctx.moveTo(sx,syScreen);
-        else ctx.lineTo(sx,syScreen);
-        move=false;
+    const renderer=gpuFor(ctx);
+    if(renderer) {
+      renderer.models.draw(ctx.getTransform(), {
+        id, tone: worlds[id].tone, x, y, r, t, energy: e, dive, gap,
+        cy, sy, cp, sp, cr, sr, ct, st, alpha, strength,
+      });
+    } else {
+      ctx.lineWidth=Math.max(.52,Math.min(1.45,r/111));
+      const stride=id==="mentor"?2:1;
+      for(const line of shape.strands){
+        ctx.beginPath();
+        let move=true;
+        for(let i=0;i<line.length;i+=stride){
+          if(!project(line[i])) {move=true;continue;}
+          if(move)ctx.moveTo(sx,syScreen);
+          else ctx.lineTo(sx,syScreen);
+          move=false;
+        }
+        ctx.globalAlpha=Math.min(1,alpha*strength*(.81+.59*z));
+        ctx.strokeStyle=shape.colors[line[0].color];ctx.stroke();
       }
-      ctx.globalAlpha=Math.min(1,alpha*strength*(.81+.59*z));
-      ctx.strokeStyle=shape.colors[line[0].color];ctx.stroke();
-    }
-    for(const p of shape.dust) {
-      if(!project(p))continue;
-      const pulse=id==="support"? Math.max(0,cos(5*p.x+3*p.y-t*3))**6 : 0;
-      const size=p.size*(id==="event"?Math.sqrt(unit):unit);
-      ctx.globalAlpha=Math.min(1,alpha*(.76+.47*z+pulse*.47)*(id==="event"?.78:1));
-      if(p.size>2.65) {
-        const s=size*(2.7+e*.6+pulse*1.9);
-        ctx.drawImage(sprites[id],sx-s,syScreen-s,s*2,s*2);
-      } else {
-        ctx.fillStyle=shape.colors[p.color];
-        ctx.fillRect(sx,syScreen,size,size);
+      for(const p of shape.dust) {
+        if(!project(p))continue;
+        const pulse=id==="support"? Math.max(0,cos(5*p.x+3*p.y-t*3))**6 : 0;
+        const size=p.size*(id==="event"?Math.sqrt(unit):unit);
+        ctx.globalAlpha=Math.min(1,alpha*(.76+.47*z+pulse*.47)*(id==="event"?.78:1));
+        if(p.size>2.65) {
+          const s=size*(2.7+e*.6+pulse*1.9);
+          ctx.drawImage(sprites[id],sx-s,syScreen-s,s*2,s*2);
+        } else {
+          ctx.fillStyle=shape.colors[p.color];
+          ctx.fillRect(sx,syScreen,size,size);
+        }
       }
     }
     if(id==="mentor"||id==="pmf"||id==="event") {

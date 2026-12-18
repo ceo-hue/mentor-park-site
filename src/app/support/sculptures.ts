@@ -11,7 +11,7 @@ export function seeded(seed: number) {
 }
 
 export function lightSprite(color: string) {
-  const image = document.createElement("canvas");
+  const image = typeof document === "undefined" ? new OffscreenCanvas(96, 96) : document.createElement("canvas");
   image.width = image.height = 96;
   const ctx = image.getContext("2d")!;
   const halo = ctx.createRadialGradient(48, 48, 0, 48, 48, 48);
@@ -150,7 +150,7 @@ export function buildSculptures(): Record<ObjectId, Shape> {
 
 export function sculptures(ctx: CanvasRenderingContext2D) {
   const models = buildSculptures();
-  const lights = new Map<string, HTMLCanvasElement>();
+  const lights = new Map<string, CanvasImageSource>();
   for (const model of Object.values(models)) for (const color of model.colors) lights.set(color, lightSprite(color));
   return (id: ObjectId, x: number, y: number, radius: number, t: number, turn: number, tilt: number, opacity: number) => {
     const shape = models[id];

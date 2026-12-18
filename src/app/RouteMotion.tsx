@@ -49,6 +49,17 @@ export default function RouteMotion({ children }: { children: React.ReactNode })
       if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
       const url = new URL(link.href, location.href);
       if (url.origin !== location.origin || url.pathname === location.pathname) return;
+      if (location.pathname === "/" && url.pathname === "/universe") {
+        // Continue from the planet itself, not the top-right account button.
+        const box = document.querySelector("[data-home-planet]")?.getBoundingClientRect();
+        if (box && box.width && box.height && scrollY < innerHeight * .1) {
+          aim("view", box.left + box.width * .5, box.top + box.height * .494, url.pathname);
+          const root = document.documentElement;
+          root.dataset.camera = "space";
+          root.style.setProperty("--planet-radius", Math.min(box.width * (box.width < 450 ? .204 : .221), box.height * .286) + "px");
+          return;
+        }
+      }
       aim(moveBetween(location.pathname, url.pathname), e.clientX || innerWidth / 2, e.clientY || innerHeight / 2, url.pathname);
     }
     function history() {

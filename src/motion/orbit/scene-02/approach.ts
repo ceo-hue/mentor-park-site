@@ -2,9 +2,9 @@ import type { Framing } from "../scene-03/system";
 import { worlds } from "@/app/support/worlds";
 import { seeded } from "@/app/support/sculptures";
 import { constellation, type Anchor, type Model } from "./constellation";
-import { ease, mix, type Center } from "./passage";
+import { ease, mix, type Center, type Paint } from "./passage";
 
-export function approach(ctx:CanvasRenderingContext2D) {
+export function approach(ctx:Paint) {
   const models=constellation(ctx);
   const random=seeded(1382);
   const sparks=Array.from({length:245},()=>{

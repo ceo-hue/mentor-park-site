@@ -1,3 +1,4 @@
+import { gpuFor } from "./gpu/layer";
 import { lightSprite, seeded } from "@/app/support/sculptures";
 
 export const mix = (a: number, b: number, t: number) => a+(b-a)*t;
@@ -5,11 +6,12 @@ export function ease(a: number, b: number, x: number) {
   const t = Math.max(0,Math.min(1,(x-a)/(b-a)));
   return t*t*t*(10+t*(6*t-15));
 }
+export type Paint = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 export type Center = { x: number; y: number; r: number };
 const {PI, sin, cos, sqrt, min, max} = Math;
 const tau = PI*2;
 
-export function passage(ctx: CanvasRenderingContext2D, globe: HTMLImageElement) {
+export function passage(ctx: Paint, globe: HTMLImageElement | ImageBitmap) {
   const random = seeded(6762);
   const sparks = [lightSprite("#80faff"),lightSprite("#d6abff"),lightSprite("#7aa1ff")];
   const bands = [1.47,1.51,1.685,1.72,1.85];
@@ -26,6 +28,18 @@ export function passage(ctx: CanvasRenderingContext2D, globe: HTMLImageElement) 
     ring:i===0 ? 1.687 : i===1 ? 1.87 : 1.39+i*.014,
     power:i<2 ? .8 : .035+.075*random(),
   }));
+
+  gpuFor(ctx)?.orbit.prepare(rocks,lines);
+
+  // The angular grid is fixed. Reuse its samples across all 34 bands.
+  function grid(n: number) {
+    return Array.from({length:n+1},(_,i)=>({s:sin(PI*i/n), c:cos(PI*i/n)}));
+  }
+  const distant=grid(84), near=grid(180);
+  // During the entire shot drift / ring lies in [-.05, .15]. Only rocks
+  // near the horizon can change sides. Keep the original order and seed.
+  const frontRocks=rocks.filter(r=>r.a<=PI+.05 || r.a>=tau-.15);
+  const backRocks=rocks.filter(r=>r.a>=PI-.15 || r.a<=.05);
 
   return function draw(w:number, h:number, home:Center, p:number, t:number,
     color:string, mx:number, my:number) {
@@ -60,9 +74,8 @@ export function passage(ctx: CanvasRenderingContext2D, globe: HTMLImageElement) 
     ctx.globalCompositeOperation="lighter";
 
     function ring(front:boolean) {
-      const start = front ? 0 : PI;
-      const end = start+PI;
-      const segments = p<.18 ? 84 : 180;
+      const samples=p<.18 ? distant : near;
+      const sign=front?1:-1;
       const side = front ? 1 : 1-ease(.24,.355,p);
       if(!side) return;
       const fade = (1-ease(.276,.424,p))*side;
@@ -70,12 +83,12 @@ export function passage(ctx: CanvasRenderingContext2D, globe: HTMLImageElement) 
         for(const line of lines) {
           ctx.beginPath();
           let first=true;
-          for(let i=0;i<=segments;i++) {
-            const a=mix(start,end,i/segments);
-            const v = sin(a)*line.ring;
+          const ringRadius=line.ring*sign;
+          for(const sample of samples) {
+            const v = sample.s*ringRadius;
             const d = distance-v*perspective*depth;
             if(d<.07) { first=true; continue; }
-            const x=(cos(a)*line.ring-camX)*focal/d;
+            const x=(sample.c*ringRadius-camX)*focal/d;
             const y=(v*incline-camY)*focal/d;
             if(first) ctx.moveTo(x,y); else ctx.lineTo(x,y);
             first=false;
@@ -88,8 +101,9 @@ export function passage(ctx: CanvasRenderingContext2D, globe: HTMLImageElement) 
       }
       const dense = ease(.185,.354,p)*.74;
       const extent = Math.hypot(w,h);
-      for(const rock of rocks) {
-        if(rock.close && !dense) continue;
+      const rollCos=cos(roll), rollSin=sin(roll);
+      for(const rock of front ? frontRocks : backRocks) {
+        if(rock.close && !dense) break;
         const a=rock.a+drift/rock.ring;
         const v=sin(a)*rock.ring;
         if((v>=0)!==front) continue;
@@ -99,23 +113,30 @@ export function passage(ctx: CanvasRenderingContext2D, globe: HTMLImageElement) 
         const x=(cos(a)*rock.ring-camX)*home.r*magnify;
         const y=(v*incline+rock.lift*depth-camY)*home.r*magnify;
         if(Math.abs(x)>extent || Math.abs(y)>extent) continue;
+        // Reject offscreen grains before changing paint state. Allow for
+        // the glow, trailing streak and camera pan during the approach.
+        if(p>=.128) {
+          const screenX=x*rollCos-y*rollSin+cx, screenY=x*rollSin+y*rollCos+cy;
+          const pad=magnify>6?70+extent*.19:26;
+          if(screenX < -pad || screenX>w+pad || screenY < -pad || screenY>h+pad)continue;
+        }
         const size=min(16,(.55+1.65*rock.power)*magnify**.54);
         ctx.globalAlpha=opacity*side*exposure*(rock.close?dense:1)*(.35+.54*rock.power)*min(1,d*6);
-        ctx.fillStyle=rock.color===1 ? "#c1a3ff" : color;
+        const tint=rock.color===1 ? "#c1a3ff" : color;
         if (magnify>6) {
           // Short projected trails grow with proximity, not scroll velocity.
           const trail=min(.19,(magnify-6)*.004);
           ctx.beginPath();
           ctx.moveTo(x*(1-trail),y*(1-trail));
           ctx.lineTo(x,y);
-          ctx.strokeStyle=ctx.fillStyle;
+          ctx.strokeStyle=tint;
           ctx.lineWidth=size*.48;
           ctx.stroke();
         }
         if(rock.power>.77 || magnify>13) {
           const r=size*4.1;
           ctx.drawImage(sparks[rock.color],x-r,y-r,2*r,2*r);
-        } else ctx.fillRect(x,y,size,size);
+        } else {ctx.fillStyle=tint;ctx.fillRect(x,y,size,size);}
       }
       for(let i=0;i<4 && fade>0;i++) {
         const a=t*.39+i*1.57;
@@ -130,27 +151,36 @@ export function passage(ctx: CanvasRenderingContext2D, globe: HTMLImageElement) 
         ctx.drawImage(sparks[i%2],x-b,y-b,b*2,b*2);
       }
     }
-    ring(false);
-    if(distance>.01 && p<.49) {
-      ctx.save();
-      ctx.translate(x0,y0);
-      ctx.rotate(.39);
-      const a=1-ease(.32,.476,p);
-      ctx.globalAlpha=a;
-      const halo=ctx.createRadialGradient(0,0,radius*.93,0,0,radius*1.9);
-      halo.addColorStop(0,color+"84");
-      halo.addColorStop(.13,color+"32");
-      halo.addColorStop(1,"#2552ab00");
-      ctx.fillStyle=halo;
-      ctx.fillRect(-radius*2,-radius*2,radius*4,radius*4);
-      ctx.globalCompositeOperation="source-over";
-      if(globe.naturalWidth) ctx.drawImage(globe,-radius,-radius,radius*2,radius*2);
-      ctx.strokeStyle=color;
-      ctx.beginPath(); ctx.arc(0,0,radius,0,tau);
-      ctx.lineWidth=1.3;ctx.stroke();
-      ctx.restore();
+    const gpu=gpuFor(ctx);
+    if(gpu) {
+      gpu.orbit.draw(ctx.getTransform(),{
+        camX,camY,distance,focal,incline,depth,perspective,drift,opacity,exposure,
+        dense:ease(.185,.354,p)*.74,back:1-ease(.24,.355,p),fade:1-ease(.276,.424,p),
+        globe:{x:x0,y:y0,r:radius},alpha:1-ease(.32,.476,p),color,p,t,
+      });
+    } else {
+      ring(false);
+      if(distance>.01 && p<.49) {
+        ctx.save();
+        ctx.translate(x0,y0);
+        ctx.rotate(.39);
+        const a=1-ease(.32,.476,p);
+        ctx.globalAlpha=a;
+        const halo=ctx.createRadialGradient(0,0,radius*.93,0,0,radius*1.9);
+        halo.addColorStop(0,color+"84");
+        halo.addColorStop(.13,color+"32");
+        halo.addColorStop(1,"#2552ab00");
+        ctx.fillStyle=halo;
+        ctx.fillRect(-radius*2,-radius*2,radius*4,radius*4);
+        ctx.globalCompositeOperation="source-over";
+        if("naturalWidth" in globe ? globe.naturalWidth : globe.width) ctx.drawImage(globe,-radius,-radius,radius*2,radius*2);
+        ctx.strokeStyle=color;
+        ctx.beginPath(); ctx.arc(0,0,radius,0,tau);
+        ctx.lineWidth=1.3;ctx.stroke();
+        ctx.restore();
+      }
+      ring(true);
     }
-    ring(true);
     ctx.restore();
 
     // The two small moons belong to the planet, independent of service links.

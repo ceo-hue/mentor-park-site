@@ -1,3 +1,4 @@
+import { gpuFor } from "../scene-02/gpu/layer";
 import type { FieldModels } from "../scene-02/discovery";
 import { lightSprite, seeded } from "@/app/support/sculptures";
 import { ease, mix, type Center } from "../scene-02/passage";
@@ -29,6 +30,7 @@ export function solarSystem(ctx:CanvasRenderingContext2D, globe:HTMLImageElement
   const dust=radii.map(()=>Array.from({length:670},()=>({
     angle:rnd()*tau, offset:(rnd()-.5)**3*.45, power:rnd()**5, speed:rnd()*.045,
   })));
+  gpuFor(ctx)?.bands.prepare(dust);
   const data=Array.from({length:220},()=>({
     a:rnd()*tau,phase:rnd(), speed:.12+rnd()*.17, power:rnd()**3
   }));
@@ -117,6 +119,7 @@ export function solarSystem(ctx:CanvasRenderingContext2D, globe:HTMLImageElement
 
   return (focus:Center,worlds:Center[],q:number,t:number,mx:number,my:number,width:number,height:number,hover:number[],voyage?:Shot,followPmf=false)=>{
     let framing:Framing|undefined;
+    const gpu=gpuFor(ctx);
     const assembled=ease(.075,.166,q);
     const retreat=ease(.8,.957,q);
     const opacity=assembled*(1-ease(.861,.953,q));
@@ -150,26 +153,33 @@ export function solarSystem(ctx:CanvasRenderingContext2D, globe:HTMLImageElement
         if(end<=start)return;
         const power=opacity*(front?1:.66);
         const tone=colors[i];
-        ctx.strokeStyle=tone;
-        for(let j=-2;j<=2;j++) {
-          ctx.beginPath();
-          for(let s=0;s<=94;s++){
-            const p=point(mix(start,end,s/94),j*.021);
-            ctx.lineTo(p.x,p.y);
+        // The foreground arcs cross the opaque globe on the 2D layer.
+        if (gpu && !front) {
+          const matrix=ctx.getTransform().rotateSelf(a*180/PI);
+          gpu.bands.draw(matrix,{ service:false,index:i,t,start,end,radius:r,tilt:incline,
+            orbit:radii[i],phase:shot*.85,power,color:tone,emphasis:active });
+        } else {
+          ctx.strokeStyle=tone;
+          for(let j=-2;j<=2;j++) {
+            ctx.beginPath();
+            for(let s=0;s<=94;s++){
+              const p=point(mix(start,end,s/94),j*.021);
+              ctx.lineTo(p.x,p.y);
+            }
+            ctx.globalAlpha=power*(j===0?.46+.44*active:.06+.07*active);
+            ctx.lineWidth=j===0?1.22:.75;
+            ctx.stroke();
           }
-          ctx.globalAlpha=power*(j===0?.46+.44*active:.06+.07*active);
-          ctx.lineWidth=j===0?1.22:.75;
-          ctx.stroke();
-        }
-        ctx.fillStyle=tone;
-        for(const d of dust[i]){
-          const angle=(d.angle+t*(.062+d.speed)+shot*.85)%tau;
-          if(angle<start||angle>end)continue;
-          const p=point(angle,d.offset);
-          const size=(.6+1.3*d.power)*p.k*min(1.3,r/62);
-          ctx.globalAlpha=power*(.22+.55*d.power)*(.54+.46*active);
-          ctx.fillRect(p.x,p.y,size,size);
-          if(d.power>.82)flare(i,p.x,p.y,size*4,power*(.3+.5*active));
+          ctx.fillStyle=tone;
+          for(const d of dust[i]){
+            const angle=(d.angle+t*(.062+d.speed)+shot*.85)%tau;
+            if(angle<start||angle>end)continue;
+            const p=point(angle,d.offset);
+            const size=(.6+1.3*d.power)*p.k*min(1.3,r/62);
+            ctx.globalAlpha=power*(.22+.55*d.power)*(.54+.46*active);
+            ctx.fillRect(p.x,p.y,size,size);
+            if(d.power>.82)flare(i,p.x,p.y,size*4,power*(.3+.5*active));
+          }
         }
         const edge=point(end);
         flare(i,edge.x,edge.y,r*.44,power*sin(amount*PI));
@@ -317,23 +327,28 @@ export function solarSystem(ctx:CanvasRenderingContext2D, globe:HTMLImageElement
               const size=radius*(1.52+layer*.155+drift)*k;
               return {x:cos(a)*size,y:depth*size*tilt,k};
             }
-            ctx.beginPath();
-            for(let n=0;n<=116;n++){
-              const p=project(a+PI*n/116);
-              ctx.lineTo(p.x,p.y);
-            }
-            ctx.strokeStyle=fieldTones[i];ctx.lineWidth=.85;
-            ctx.globalAlpha=power*(front?.24:.13);
-            ctx.stroke();
-            for(const particle of dust[layer]){
-              const rad=(particle.angle+t*(.054+particle.speed)+layer)%tau;
-              if((sin(rad)>0)!==front)continue;
-              const p=project(rad,particle.offset*3);
-              const size=(.57+particle.power*1.4)*p.k;
-              ctx.globalAlpha=power*(.13+.36*particle.power);
-              ctx.fillStyle=fieldTones[i];
-              ctx.fillRect(p.x,p.y,size,size);
-              if(particle.power>.88)flare(i,p.x,p.y,size*4,power*.5,true);
+            if (gpu) {
+              gpu.bands.draw(ctx.getTransform(),{ service:true,index:layer,t,start:a,end:a+PI,
+                radius,tilt,orbit:1.52+layer*.155,phase:layer,power,color:fieldTones[i],emphasis:0 });
+            } else {
+              ctx.beginPath();
+              for(let n=0;n<=116;n++){
+                const p=project(a+PI*n/116);
+                ctx.lineTo(p.x,p.y);
+              }
+              ctx.strokeStyle=fieldTones[i];ctx.lineWidth=.85;
+              ctx.globalAlpha=power*(front?.24:.13);
+              ctx.stroke();
+              for(const particle of dust[layer]){
+                const rad=(particle.angle+t*(.054+particle.speed)+layer)%tau;
+                if((sin(rad)>0)!==front)continue;
+                const p=project(rad,particle.offset*3);
+                const size=(.57+particle.power*1.4)*p.k;
+                ctx.globalAlpha=power*(.13+.36*particle.power);
+                ctx.fillStyle=fieldTones[i];
+                ctx.fillRect(p.x,p.y,size,size);
+                if(particle.power>.88)flare(i,p.x,p.y,size*4,power*.5,true);
+              }
             }
             const azimuth=(t*.135+1+layer*2.38)%tau;
             if((sin(azimuth)>0)===front) {

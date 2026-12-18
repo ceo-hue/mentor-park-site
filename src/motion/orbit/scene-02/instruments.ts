@@ -1,9 +1,10 @@
+import { gpuFor } from "./gpu/layer";
 import { lightSprite, seeded } from "@/app/support/sculptures";
-import { ease, type Center } from "./passage";
+import { ease, type Center, type Paint } from "./passage";
 import { tracks } from "./tracks";
 
 type V = [number,number,number];
-const {sin,cos,PI} = Math;
+const {sin,cos} = Math;
 const lerp=(a:V,b:V,u:number):V=>[a[0]+u*(b[0]-a[0]),a[1]+u*(b[1]-a[1]),a[2]+u*(b[2]-a[2])];
 
 function projection(c:Center,yaw:number,pitch:number,roll:number) {
@@ -16,11 +17,11 @@ function projection(c:Center,yaw:number,pitch:number,roll:number) {
   };
 }
 
-export function instruments(ctx:CanvasRenderingContext2D) {
+export function instruments(ctx:Paint) {
   const rand=seeded(27182);
   const rose=lightSprite(tracks[1].tone),blue=lightSprite(tracks[2].tone);
   const pearl=lightSprite("#fff4e6");
-  function light(p:V,r:number,sprite:HTMLCanvasElement,power:number){
+  function light(p:V,r:number,sprite:CanvasImageSource,power:number){
     ctx.globalAlpha=Math.min(1,power);
     ctx.drawImage(sprite,p[0]-r,p[1]-r,2*r,2*r);
   }
@@ -113,17 +114,22 @@ export function instruments(ctx:CanvasRenderingContext2D) {
     }
     return {samples,edges};
   });
+  gpuFor(ctx)?.particles.prepareCode(strips.flatMap(strip=>strip.samples));
   function code(c:Center,t:number,alpha:number,active:number,turn:number,tilt:number){
-    const project=projection(c,.33+.19*sin(.57*t)+turn-.24*active,-.23+tilt+.11*cos(t*.51),-.12);
+    const yaw=.33+.19*sin(.57*t)+turn-.24*active, pitch=-.23+tilt+.11*cos(t*.51);
+    const project=projection(c,yaw,pitch,-.12);
     const unit=Math.max(.57,Math.min(1.9,c.r/90));
     const scan=2.8*((t*.26+.21*active)%1)-1.4;
     light(project([0,0,0]),c.r*1.58,blue,alpha*.35);
+    const gpu=gpuFor(ctx);
+    gpu?.particles.code(ctx.getTransform(),c,yaw,pitch,unit,t,alpha,active,scan);
     for(const {samples,edges} of strips){
       for(const [a,b] of edges){
         const p=project(a),q=project(b);
         line(p,q,"#80ceff",.87*unit,alpha*(.48+p[2]*.38));
         light(p,unit*6,blue,alpha*.7);
       }
+      if(gpu)continue;
       for(const {p,seed,size} of samples){
         const dx=p[0]-scan;
         const hot=1-ease(.01,.24,Math.abs(dx));

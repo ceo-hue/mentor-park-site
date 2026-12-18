@@ -1,4 +1,9 @@
 .space {
+  --gutter: clamp(24px, 3.3vw, 72px);
+  --ice: #78eee0;
+  color-scheme: dark;
+  letter-spacing: -.025em;
+  overflow: auto;
   position: fixed;
   inset: 0;
   width: 100%;
@@ -10,9 +15,12 @@
   border: 0;
   overscroll-behavior: contain;
   color: #f5faff;
-  background: transparent;
+  background: #030817;
 }
-.space::backdrop { background: transparent; }
+.space button { cursor: pointer; }
+.space :focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
+@media(max-width: 900px) { .space { --gutter: 20px; } }
+@media(max-width: 540px) { .space { --gutter: 14px; } }
 .viewport {
   isolation: isolate;
   position: relative;
@@ -37,7 +45,7 @@
 .title { gap: 14px; }
 .title img, .field img { filter: brightness(0) invert(1) drop-shadow(0 0 12px #6be9ff96); }
 .title img { width: 53px; }
-.title h2 { font: 400 clamp(21px, 2vw, 34px)/1.1 var(--font-display); letter-spacing: .03em; }
+.title h1 { font: 400 clamp(21px, 2vw, 34px)/1.1 var(--font-display); letter-spacing: .03em; }
 .title span { color: #97f3e7; }
 .viewport nav { gap: 26px; font-size: 14px; color: #c0d2ee; font-weight: 550; }
 .viewport nav a { padding: 12px 0; }
@@ -102,10 +110,8 @@
 .go:hover { box-shadow: 0 0 30px #85fcff55; }
 @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
 @media(prefers-reduced-motion: no-preference) {
-  .space[open] { animation: appear .34s both; }
-  .viewport header, .viewport footer { animation: appear .52s .44s both; }
+  .viewport header, .viewport footer { animation: appear .38s .22s both; }
   .space[data-exit] :is(header,footer) { animation: none; opacity: 0; pointer-events: none; }
-  .space[data-exit=support] { animation: appear .33s .45s reverse forwards; }
   .space[data-exit]:not([data-exit=support]) .viewport::after {
     content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse, #a3f3ff, #c8caff 35%, #e9efff);
     animation: appear .33s .53s both;
@@ -118,7 +124,7 @@
 @media(max-width: 650px) {
   .title { gap: 9px; }
   .title img { width: 41px; }
-  .title h2 { font-size: clamp(16px, 5vw, 23px); }
+  .title h1 { font-size: clamp(16px, 5vw, 23px); }
   .close { padding: 0; width: 44px; justify-content: center; }
   .close span { display: none; }
   .viewport { min-height: 650px; }
@@ -144,7 +150,7 @@
 @media(orientation: landscape) and (max-height: 500px) {
   .viewport { min-height: 320px; grid-template-columns: 1fr min(32%, 260px); grid-template-rows: auto 1fr; }
   .viewport header { grid-column: 1 / -1; padding-block: 4px; }
-  .title h2 { font-size: 18px; }
+  .title h1 { font-size: 18px; }
   .viewport footer { display: flex; align-self: center; flex-direction: column; align-items: stretch; margin: 0; padding: 12px; width: calc(100% - 12px); gap: 10px; }
   .viewport p { font-size: 13px; }
   .eyebrow span { display: none; }

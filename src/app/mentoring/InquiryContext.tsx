@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { context, drafts, lastNotice, pmfQuestions } from "../support/journey";
 
@@ -48,14 +48,12 @@ export function useInquiryDraft(sent?: boolean) {
   return ref;
 }
 
+const noSubscribe = () => () => {};
 export function InquiryContext() {
-  const [items, setItems] = useState<string[]>([]);
   const [feedback, setFeedback] = useState("");
-  useLayoutEffect(() => {
-    const question = pmfQuestions[context.question];
-    const notice = lastNotice();
-    setItems([question && "PMF 질문 · " + question, notice && "관심 공고 · " + notice].filter(Boolean));
-  }, []);
+  const question = useSyncExternalStore(noSubscribe, () => pmfQuestions[context.question] ?? "", () => "");
+  const notice = useSyncExternalStore(noSubscribe, lastNotice, () => "");
+  const items = [question && "PMF 질문 · " + question, notice && "관심 공고 · " + notice].filter(Boolean);
   if (!items.length) return null;
   return <div className="grid gap-2 rounded-2xl bg-sky-1 p-4 text-sm">
     <p className="font-bold text-planet-ink">문의에 함께 남길 내용</p>

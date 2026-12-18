@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchSheet } from "../useSearchSheet";
 import SupportTabs from "../SupportTabs";
 import BackToSpace from "@/app/universe/BackToSpace";
 import Helix from "./Helix";
@@ -95,7 +96,7 @@ export default function Investors() {
   const page = useRef<HTMLElement>(null);
   const head = useRef<HTMLElement>(null);
   /** phones: how far the card has been pulled up over the fixed DNA (0 resting, 1 at the top) */
-  const [rise, setRise] = useState(0);
+  const { edge, showBack, covered } = useSearchSheet(page, head, .58);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -117,31 +118,23 @@ export default function Investors() {
   const firms = useMemo(() => data?.firms ?? [], [data]);
   const since = data ? sinceOf(data.meta.built) : "9999";
   const texts = useMemo(() => new Map(firms.map(f => [f.id, searchText(f)])), [firms]);
-  const pass = (f: Firm, skip?: "kind" | "field" | "region") => matches(f, filters, since, texts.get(f.id) ?? "", skip);
-  const results = order(firms.filter(f => pass(f) && (!mineOnly || saved.has(f.id))), filters, since);
-  const shown = new Set(results.map(f => f.id));
-  const count = (skip: "kind" | "field", test: (f: Firm) => boolean) =>
-    firms.reduce((n, f) => n + (test(f) && pass(f, skip) ? 1 : 0), 0);
+  const { results, shown, bandCounts, kindCounts, fieldCounts } = useMemo(() => {
+    const pass = (f: Firm, skip?: "kind" | "field") => matches(f, filters, since, texts.get(f.id) ?? "", skip);
+    const results = order(firms.filter(f => pass(f) && (!mineOnly || saved.has(f.id))), filters, since);
+    const bandCounts = { ac: 0, tips: 0, vc: 0 };
+    for (const f of results) for (const k of f.kinds) bandCounts[k]++;
+    const kindCounts = { ac: 0, tips: 0, vc: 0 };
+    const fieldCounts = new Map<string, number>();
+    for (const f of firms) {
+      if (pass(f, "kind")) for (const k of kinds) if (f.kinds.includes(k.id)) kindCounts[k.id]++;
+      if (!pass(f, "field")) continue;
+      for (const field of fields) {
+        if (f.fields?.some(v => v === field || v === "전분야")) fieldCounts.set(field, (fieldCounts.get(field) ?? 0) + 1);
+      }
+    }
+    return { results, shown: new Set(results.map(f => f.id)), bandCounts, kindCounts, fieldCounts };
+  }, [firms, filters, since, texts, mineOnly, saved]);
   const detail = firms.find(f => f.id === selected);
-
-  // Phones: the header and the DNA stay put; the conditions and list scroll up over the DNA.
-  useEffect(() => {
-    const root = page.current!, top = head.current!;
-    let frame = 0;
-    const measure = () => {
-      frame = 0;
-      const height = top.getBoundingClientRect().height;
-      root.style.setProperty("--head", `${height}px`);
-      setRise(innerWidth < 901 ? Math.min(1, scrollY / Math.max(1, innerHeight * .58 - height)) : 0);
-    };
-    const soon = () => { if (!frame) frame = requestAnimationFrame(measure); };
-    const observer = new ResizeObserver(soon);
-    observer.observe(top);
-    observer.observe(document.documentElement);
-    addEventListener("scroll", soon, { passive: true });
-    soon();
-    return () => { observer.disconnect(); removeEventListener("scroll", soon); cancelAnimationFrame(frame); };
-  }, []);
 
   function update(change: Partial<Filters>) {
     setFilters(f => ({ ...f, ...change }));
@@ -166,10 +159,6 @@ export default function Investors() {
     requestAnimationFrame(() => lastFocus.current?.focus({ preventScroll: innerWidth < 901 }));
   }
 
-  const kindCount = (k: Kind) => count("kind", f => f.kinds.includes(k));
-  const fieldCount = (field: string) => count("field", f => !!f.fields?.some(v => v === field || v === "전분야"));
-  const bandCounts = { ac: 0, tips: 0, vc: 0 };
-  for (const f of results) for (const k of f.kinds) bandCounts[k]++;
   const dirty = JSON.stringify({ ...filters, sort: "" }) !== JSON.stringify({ ...initial, sort: "" });
 
   /** 투자사 유형 카드 세 장. 넓은 화면은 DNA 위, 휴대폰은 결과 건수 옆(extra) */
@@ -178,7 +167,7 @@ export default function Investors() {
       <div className={`${styles.kinds} ${extra ?? ""}`} role="group" aria-label="투자사 유형">
         {kinds.map(k => <button key={k.id} aria-pressed={filters.kind === k.id} data-kind={k.id}
           onClick={() => update({ kind: filters.kind === k.id ? "" : k.id })} disabled={!data}>
-          <span><b>{k.label}</b><em>{data ? kindCount(k.id).toLocaleString("ko-KR") : "–"}</em></span>
+          <span><b>{k.label}</b><em>{data ? kindCounts[k.id].toLocaleString("ko-KR") : "–"}</em></span>
           <small>{k.hint}</small>
         </button>)}
       </div>
@@ -186,7 +175,7 @@ export default function Investors() {
   }
 
   return (
-    <main ref={page} className={styles.page} style={{ "--rise": rise } as CSSProperties}
+    <main ref={page} className={styles.page}
       onKeyDown={e => { if (e.key === "Escape" && detail) close(); }}>
       <header ref={head} className={styles.header}>
         <SubBrand name="INVESTOR DNA" />
@@ -200,14 +189,14 @@ export default function Investors() {
 
       <div className={styles.workspace}>
         <section className={styles.explorer} aria-label="투자사 DNA와 조건">
-          <div className={styles.heading}>
+          <div ref={edge} className={styles.heading}>
             <p>투자사 가닥과 우리 회사 가닥이 맞물린 나선이에요. 분야를 고르면 단계마다 맞는 투자사가 빛나요.</p>
           </div>
 
           {kindCards()}
 
 
-          {data && <Helix className={styles.dna} firms={firms} shown={shown} kind={filters.kind} field={filters.field}
+          {data && <Helix covered={covered} className={styles.dna} firms={firms} shown={shown} kind={filters.kind} field={filters.field}
             recent={filters.recent} since={since} selected={selected} counts={bandCounts}
             pick={id => id === undefined ? setSelected(undefined) : show(id)}
             chooseKind={k => update({ kind: filters.kind === k ? "" : k })} />}
@@ -221,7 +210,7 @@ export default function Investors() {
               <div className={styles.chips} role="group" aria-label="투자 분야">
                 {fields.map(field => <button key={field} aria-pressed={filters.field === field} disabled={!data}
                   onClick={() => update({ field: filters.field === field ? "" : field })}>
-                  {field} <span>{data ? fieldCount(field) : ""}</span>
+                  {field} <span>{data ? (fieldCounts.get(field) ?? 0) : ""}</span>
                 </button>)}
               </div>
               <h3>지역 · 정렬 · 특화 조건</h3>
@@ -307,7 +296,7 @@ export default function Investors() {
           <footer>창업진흥원·한국벤처투자 공개 자료 기준 · 투자 문의 전에 최신 정보를 확인하세요.</footer>
         </section>
       </div>
-      <BackToSpace show={rise > .6} className={styles.backTo} label="DNA 보기" />
+      <BackToSpace show={showBack} className={styles.backTo} label="DNA 보기" />
     </main>
   );
 }

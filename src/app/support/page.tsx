@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { universeHref } from "./journey";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
 import SupportBrain from "./SupportBrain";
 
@@ -12,13 +14,13 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description },
 };
 
-/** 창업자 공간(/universe)으로 들어올 때는 브레인 화면을 보이지 않고 바로 우주 지도를 연다 */
+// Keep bookmarks made before the map had its own route.
 export default async function SupportPage({ searchParams }: { searchParams: Promise<{ view?: string | string[] }> }) {
-  const opening = (await searchParams).view === "universe";
+  if ((await searchParams).view === "universe") redirect(universeHref);
   return (
     <>
       <ScrollUnlock />
-      <SupportBrain opening={opening} />
+      <SupportBrain />
     </>
   );
 }

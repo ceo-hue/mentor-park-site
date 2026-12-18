@@ -1,12 +1,13 @@
+import { gpuFor } from "./gpu/layer";
 import { lightSprite, seeded } from "@/app/support/sculptures";
 import { tracks, trackTones as colors } from "./tracks";
 import { instruments } from "./instruments";
 import type { constellation } from "./constellation";
-import { ease, mix, type Center } from "./passage";
+import { ease, mix, type Center, type Paint } from "./passage";
 
 const tau = 2 * Math.PI;
 const { sin, cos, min, max } = Math;
-export function fieldModels(ctx:CanvasRenderingContext2D,drawModel:ReturnType<typeof constellation>["drawModel"]) {
+export function fieldModels(ctx:Paint,drawModel:ReturnType<typeof constellation>["drawModel"]) {
   const tools=instruments(ctx);
   return (index:number,c:Center,t:number,opacity:number,activity=0,turn=0,tilt=0)=>{
     const model=tracks[index].model;
@@ -17,14 +18,15 @@ export function fieldModels(ctx:CanvasRenderingContext2D,drawModel:ReturnType<ty
 
 export type FieldModels = ReturnType<typeof fieldModels>;
 
-export function discovery(ctx: CanvasRenderingContext2D, drawField:FieldModels) {
+export function discovery(ctx: Paint, drawField:FieldModels) {
   const random=seeded(1213);
   const lights=colors.map(lightSprite);
   const particles=Array.from({length:2220},(_,i)=>{
     const id=i%3, angle=tau*random(), b=Math.acos(2*random()-1);
     const x=sin(b)*cos(angle),y=sin(b)*sin(angle),z=cos(b);
-    return { id, x, y, z, angle, u:random(), v:random(), speed:.35+random()*.65, power:random()**5 };
+    return { id, x, y, z, angle, ca:cos(angle), sa:sin(angle), u:random(), v:random(), speed:.35+random()*.65, power:random()**5 };
   });
+  gpuFor(ctx)?.particles.prepareCloud(particles);
   return (w:number,h:number,centers:Center[],p:number,t:number,q=0,focus?:Center) => {
     if(p<.286 || q>=.175) return;
     const dissolve=1-ease(.004,.08,q);
@@ -59,27 +61,33 @@ export function discovery(ctx: CanvasRenderingContext2D, drawField:FieldModels) 
       ctx.globalAlpha=reveal;ctx.fillStyle=glow;
       ctx.fillRect(center.x-r,center.y-r,r*2,r*2);
     });
-    for(const dot of particles){
+    const zoomScale=approach**1.8, cy=cos(t*.14), syaw=sin(t*.14);
+    const alpha=1-ease(.119,.175,q), scale=min(1.2,w/740+.32);
+    const gpu=gpuFor(ctx);
+    if(flight>0 && gpu) {
+      gpu.particles.cloud(ctx.getTransform(), {
+        w, h, p, q, t, centers, focus, approach, flight, flash, dissolve, veil, alpha, scale,
+      });
+    } else if(flight>0) for(const dot of particles){
       const k=dot.id;
       const dest=centers[k];
       const lock=ease(.63+.045*dot.speed+.015*k,.828+.08*dot.speed+.02*k,p);
       // Fly out of the ring, drift, then converge into a fixed local model.
       // Every sample has a stable destination for a reversible scroll.
-      const zoom=.16+approach**1.8*(.48+.76*dot.speed);
+      const zoom=.16+zoomScale*(.48+.76*dot.speed);
       const spin=(1-approach)*.36+sin(t*.19+dot.angle)*.025;
       const a=(dot.u-.5)*w*1.25;
       const b=(dot.v-.5)*h*1.23;
       const sx=startX+(a*cos(spin)-b*sin(spin))*zoom+sin(t*.31+dot.angle)*9;
       const sy=startY+(b*cos(spin)+a*sin(spin))*zoom+cos(t*.24+dot.angle)*9;
-      const yaw=t*.14;
-      const u=dot.x*cos(yaw)+dot.z*sin(yaw);
-      const v=dot.z*cos(yaw)-dot.x*sin(yaw);
+      const u=dot.x*cy+dot.z*syaw;
+      const v=dot.z*cy-dot.x*syaw;
       const size=dest.r*.9;
       const dx=dest.x+size*u;
       const dy=dest.y+size*(dot.y*.8+v*.15);
       const bend=sin(lock*Math.PI)*min(w,h)*.16;
-      let x=mix(sx,dx,lock)+bend*cos(dot.angle);
-      let y=mix(sy,dy,lock)+bend*sin(dot.angle);
+      let x=mix(sx,dx,lock)+bend*dot.ca;
+      let y=mix(sy,dy,lock)+bend*dot.sa;
       if(q>0 && focus) {
         // Keep the same grain as it leaves its sculpture and spirals onto the globe.
         const f=ease(.006+.032*dot.u,.115+.051*dot.speed,q);
@@ -91,8 +99,8 @@ export function discovery(ctx: CanvasRenderingContext2D, drawField:FieldModels) 
       }
       if(x<0||x>w||y<0||y>h) continue;
       const value=(.35+dot.power*.8)*flight*(1-veil*.67)*(1-lock*.93);
-      const diameter=(.5+dot.power*1.65)*(1+flash*1.5)*min(1.2,w/740+.32);
-      ctx.globalAlpha=min(1,value*(1+2.3*(1-dissolve)))*(1-ease(.119,.175,q));
+      const diameter=(.5+dot.power*1.65)*(1+flash*1.5)*scale;
+      ctx.globalAlpha=min(1,value*(1+2.3*(1-dissolve)))*alpha;
       if(flash>.035){
         const trail=flash*dot.speed**3*.11;
         ctx.beginPath();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/ui/LogoMark";
@@ -76,12 +76,25 @@ type Controller = ReturnType<typeof makePlanet> & {
   enter?(id: World, anchor: string | undefined, navigate: () => void): void;
 };
 
+const noSubscribe = () => () => {};
+const initialService = (): HomeService => "support";
+function rememberedService(): HomeService {
+  try {
+    const previous = sessionStorage.getItem("onairplanet.home.service");
+    return ids.find(id => id === previous) ?? initialService();
+  } catch {
+    return initialService();
+  }
+}
+
 export default function OrbitHero({ preview = false, rehearsal = false, planetRenderer = makePlanet }: {
   preview?: boolean;
   rehearsal?: boolean;
   planetRenderer?: (canvas: HTMLCanvasElement) => Controller;
 }) {
-  const [selected, setSelected] = useState<HomeService>("support");
+  const restored = useSyncExternalStore(noSubscribe, preview || rehearsal ? initialService : rememberedService, initialService);
+  const [choice, setSelected] = useState<HomeService>();
+  const selected = choice ?? restored;
   const [bar, setBar] = useState(false);
   const [paused, setPaused] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -112,14 +125,6 @@ export default function OrbitHero({ preview = false, rehearsal = false, planetRe
   const index = ids.indexOf(selected);
   const copy = content[selected];
 
-  useEffect(() => {
-    if (preview || rehearsal) return;
-    try {
-      const previous = sessionStorage.getItem("onairplanet.home.service");
-      const service = ids.find(id => id === previous);
-      if (service) setSelected(service);
-    } catch { /* Private browsing may block storage. */ }
-  }, [preview, rehearsal]);
   function select(id: HomeService) {
     setSelected(id);
     if (!preview && !rehearsal) {
@@ -144,7 +149,7 @@ export default function OrbitHero({ preview = false, rehearsal = false, planetRe
         <p className={styles.eyebrow}>극초기 스타트업 멘토링</p>
         <h1>스타트업의 시작을<br/><span>돕는 파트너</span></h1>
       </div>
-      <div className={styles.space}>
+      <div className={styles.space} data-home-planet="">
         <canvas ref={canvas} aria-hidden="true" />
         <div role="group" aria-label="서비스 선택" className={styles.nodes} data-sculptures={sculpted}>
           {ids.map(id => {
@@ -178,6 +183,7 @@ export default function OrbitHero({ preview = false, rehearsal = false, planetRe
           : <Link href={worlds[selected].href} className={styles.action} onClick={follow}>{copy.action}<Arrow /></Link>}
       </div>
     </div>
+    {sculpted && <span data-orbit-sky="" aria-hidden="true" />}
     <div className={styles.bottom}>
       <div className={styles.pager}>
         <button aria-label="이전 서비스" onClick={() => select(ids[(index + ids.length - 1) % ids.length])}><Arrow /></button>
