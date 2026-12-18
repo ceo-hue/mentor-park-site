@@ -20,7 +20,7 @@ const SIGNUP = [
 /** 하나의 로그인 문: 기업 · 멘토 · 기관 모두 이메일로 들어온다. 로그인한 사람은 자기 워크스페이스로 간다 */
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ expired?: string }> }) {
   const member = await currentMember();
-  if (member) redirect(member.home);
+  if (member) redirect("/universe");
   const expired = (await searchParams).expired;
   await mentorsReady();
   return (

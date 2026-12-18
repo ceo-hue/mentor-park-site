@@ -5,5 +5,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   const email = orgLinkEmail((await params).token);
   if (!email) return Response.redirect(new URL("/mentoring/login?expired=1", request.url), 303);
   await setOrgSession(email);
-  return Response.redirect(new URL("/mentoring/org", request.url), 303);
+  return Response.redirect(new URL("/universe", request.url), 303);
 }

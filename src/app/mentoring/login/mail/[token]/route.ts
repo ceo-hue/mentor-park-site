@@ -18,6 +18,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   if (next) {
     const wanted = new URL(next, request.url);
     if (wanted.origin === to.origin && wanted.pathname === "/mentoring/admin") to.search = wanted.search;
+    // 로그인 화면에서 받은 링크는 나의 우주로
+    else if (wanted.origin === to.origin && wanted.pathname === "/universe") return Response.redirect(new URL("/universe", request.url), 303);
   }
   return Response.redirect(to, 303);
 }

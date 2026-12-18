@@ -47,7 +47,7 @@ export async function requestLogin(_prev: MemberState, form: FormData): Promise<
     const site = await siteUrl();
     const sent: string[] = [];
     if (roles.mentor && mentorLoginConfigured()) {
-      const path = mentorMailLinkPath(roles.mentor, MENTOR_LINK_MINUTES * 60, `/mentoring/admin?tab=inquiries&mentor=${encodeURIComponent(roles.mentor.slug)}`);
+      const path = mentorMailLinkPath(roles.mentor, MENTOR_LINK_MINUTES * 60, "/universe");
       if (path) {
         await mailMentorLogin({ to: email, mentor: roles.mentor.slug, name: roles.mentor.name, url: `${site}${path}`, minutes: MENTOR_LINK_MINUTES });
         sent.push("멘토");
