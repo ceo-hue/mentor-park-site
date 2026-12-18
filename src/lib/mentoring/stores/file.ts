@@ -14,6 +14,7 @@ import { DEFAULT_MAIL_SETTINGS, type MailSettings, type QueuedMail } from "../ma
 import type { ProfileData } from "../profileData";
 import type { CompanyProfile } from "../company";
 import { SlotTakenError, SlotChangedError, GroupSignupError, type Avail, type Store, type PushSubscriptionRow, SEED_MENTOR, newToken, active, newProjectId } from "./shared";
+import type { ShowPost, ShowResponse } from "../../pmf/showroom";
 import type { SiteVisit } from "../../site/visits";
 import type { SiteOverride } from "../../site/overrides";
 import { isPaperId, PAPER_BY, type SurveyResponse } from "../../site/survey-form";
@@ -25,6 +26,9 @@ type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Propos
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 /** 정부지원사업 자동 수집 묶음 (멘토링 자료와 따로 둔다) */
 const FEED_FILE = path.join(process.cwd(), ".data", "support-feed.json");
+const SHOW_FILE = path.join(process.cwd(), ".data", "pmf-showroom.json");
+type ShowFile = { posts: ShowPost[]; responses: ShowResponse[] };
+const readShow = (): ShowFile => { const s = readPrivateFile(SHOW_FILE); return s === null ? { posts: [], responses: [] } : JSON.parse(s); };
 const PASSWORD_DIR = path.join(path.dirname(FILE), "mentor-schedule-passwords");
 const passwordFile = (mentor: string) => path.join(PASSWORD_DIR, `${encodeURIComponent(mentor)}.txt`);
 const defaultsFile = (mentor: string) => path.join(path.dirname(FILE), "mentor-meeting-defaults", `${encodeURIComponent(mentor)}.json`);
@@ -516,6 +520,25 @@ export function fileStore(): Store {
     },
     async listVisits(since, max = 20000) {
       return (readFile().siteVisits ?? []).filter((v) => v.created_at >= since).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, max);
+    },
+    async listShowPosts() {
+      return readShow().posts.sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+    async getShowPost(id) {
+      return readShow().posts.find(p => p.id === id) ?? null;
+    },
+    async saveShowPost(post) {
+      const db = readShow();
+      db.posts = [...db.posts.filter(p => p.id !== post.id), post];
+      await writePrivateFile(SHOW_FILE, JSON.stringify(db));
+    },
+    async listShowResponses(post) {
+      return readShow().responses.filter(r => !post || r.post === post);
+    },
+    async saveShowResponse(response) {
+      const db = readShow();
+      db.responses = [...db.responses.filter(r => !(r.post === response.post && r.owner === response.owner)), response];
+      await writePrivateFile(SHOW_FILE, JSON.stringify(db));
     },
     async getSupportFeed() {
       const stored = readPrivateFile(FEED_FILE);

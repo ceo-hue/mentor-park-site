@@ -15,6 +15,8 @@ import { MentorsPanel } from "./MentorsPanel";
 import { EventsPanel } from "./EventsPanel";
 import { CompaniesPanel } from "./CompaniesPanel";
 import { NetworkPanel } from "./NetworkPanel";
+import { ShowroomPanel } from "./ShowroomPanel";
+import { allPosts } from "@/lib/pmf/showroom-server";
 import { loadNetwork } from "@/lib/mentoring/network-data";
 
 /**
@@ -88,12 +90,13 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
 
   const tab: SiteTab = isSiteTab(sp.tab) ? sp.tab : "overview";
   const period: Period = PERIODS.find((p) => String(p) === sp.period) ?? 7;
-  const [base, profiles, surveys, responses, network] = await Promise.all([
+  const [base, profiles, surveys, responses, network, showroom] = await Promise.all([
     loadBase(store, { groups: tab === "companies" || tab === "overview" }),
     tab === "mentors" ? store.listProfiles().catch(ifMissing(null)) : Promise.resolve(null),
     tab === "events" ? store.listSurveys().catch(ifMissing([])) : Promise.resolve([]),
     tab === "events" ? store.listSurveyResponses().catch(ifMissing(null)) : Promise.resolve(null),
     tab === "network" ? loadNetwork(store) : Promise.resolve(null),
+    tab === "pmf" ? allPosts().catch(() => ({ posts: [], ready: false })) : Promise.resolve(null),
   ]);
   // 멘토 요청 티켓을 받는 행사의 요청 (문의함에 들어간 것). 못 읽으면 그 행사만 null
   const requests = new Map(
@@ -122,6 +125,7 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
         {tab === "events" && <EventsPanel data={eventsData(base, surveys, responses, requests)} />}
         {tab === "companies" && <CompaniesPanel data={companiesData(base)} query={(sp.q ?? "").slice(0, 120)} />}
         {tab === "network" && network && <NetworkPanel net={network} query={(sp.q ?? "").slice(0, 120)} selected={sp.person} />}
+        {tab === "pmf" && showroom && <ShowroomPanel posts={showroom.posts} ready={showroom.ready} />}
       </SiteTabs>
     </Shell>
   );

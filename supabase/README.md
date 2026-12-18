@@ -41,6 +41,7 @@
    - 한 시간을 30분×2 · 20분×3 · 15분×4로 나눠 한 사람씩 받는 **1:1 시간 나누기**를 쓰려면 새 앱 버전을 배포하기 전에 `supabase/mentor_slot_split.sql`을 실행합니다 (`mentor_slot_capacity.sql` 다음). 멘토는 일정 탭에서 시간 칸마다 '진행'을 1:1 · 1:1 나누기 · 그룹(동시 진행) 중에서 고릅니다.
    - 일정 탭에서 시간마다 **대면 장소**를 고르려면 새 앱 버전을 배포하기 전에 `supabase/mentor_slot_place.sql`을 실행합니다 (`mentor_slot_split.sql` 다음). 장소를 정한 시간은 참가자가 고르지 않고 그 장소로 안내받습니다.
    - 정부지원사업 자동 갱신(매일 새벽 6시, 기업마당·K-Startup)을 쓰려면 `supabase/support_feed.sql`을 실행하고 Vercel 환경 변수 `BIZINFO_API_KEY`(기업마당 정책정보 API 인증키), `KSTARTUP_API_KEY`(공공데이터포털 K-Startup 조회서비스 인증키)를 넣습니다. 키가 없거나 표가 없으면 기본 목록(`public/support/programs.json`)만 보입니다.
+   - PMF 쇼룸(아이디어 상세페이지·경험 응답)을 쓰려면 `supabase/pmf_showroom.sql`을 실행합니다.
    - 사이트 관리(/mentoring/site: 현황판·트래픽·멘토·행사·기업)의 방문 기록과 멘토·행사 공개 설정을 쓰려면 `supabase/site_admin.sql`을 실행합니다. 실행 전에는 트래픽이 비어 있고 공개 설정을 저장할 수 없습니다. 사이트 관리에는 관리자 비밀번호 또는 사이트 관리자 멘토(환경 변수 `SITE_ADMIN_MENTORS`, 기본 박용근 멘토)로 들어갑니다.
    - 멘토 카드의 멘토링 요청과 사이트의 프로젝트 문의를 저장하려면 `supabase/mentor_inquiries.sql`을 실행합니다 (예전에 실행했어도 다시 실행하면 새 열이 더해집니다). 멘토는 **멘토링 관리 → 문의**에서 확인하고 상태와 메모를 관리합니다.
 3. **Project Settings → API**에서 두 값을 복사합니다.

@@ -14,6 +14,7 @@ import type { ProfileData } from "../profileData";
 import type { CompanyProfile } from "../company";
 import type { SiteVisit } from "../../site/visits";
 import type { SiteOverride, SiteOverrideKind, SiteOverrideData } from "../../site/overrides";
+import type { ShowPost, ShowResponse } from "../../pmf/showroom";
 import type { FormAnswers, SurveyResponse } from "../../site/survey-form";
 import type { StoredMentorPassword } from "../mentor-passwords";
 
@@ -70,6 +71,12 @@ export type MemberActivity = {
 export type SupportFeed = { items: FeedProgram[]; report: Record<string, { ok: boolean; count: number; error?: string }>; updated_at: string };
 
 export type Store = {
+  /** PMF 쇼룸: 아이디어 상세페이지와 경험 응답 */
+  listShowPosts(): Promise<ShowPost[]>;
+  getShowPost(id: string): Promise<ShowPost | null>;
+  saveShowPost(post: ShowPost): Promise<void>;
+  listShowResponses(post?: string): Promise<ShowResponse[]>;
+  saveShowResponse(response: ShowResponse): Promise<void>;
   getSupportFeed(): Promise<SupportFeed | null>;
   saveSupportFeed(feed: Omit<SupportFeed, "updated_at">): Promise<void>;
   listPlazaKeys(owner: string): Promise<string[]>;

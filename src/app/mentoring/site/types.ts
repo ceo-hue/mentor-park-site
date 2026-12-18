@@ -16,6 +16,7 @@ export const SITE_TABS = [
   ["events", "행사"],
   ["companies", "기업"],
   ["network", "연결"],
+  ["pmf", "PMF 쇼룸"],
 ] as const;
 export type SiteTab = (typeof SITE_TABS)[number][0];
 export const isSiteTab = (x: unknown): x is SiteTab => SITE_TABS.some(([id]) => id === x);

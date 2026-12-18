@@ -1,6 +1,7 @@
 import type { Booking } from "../config";
 import { DEFAULT_MAIL_SETTINGS, QUEUE_ROW_COLUMNS } from "../mailQueue";
 import { SlotTakenError, SlotChangedError, GroupSignupError, groupProblem, type Store, type SupportFeed, newToken, withDetails, newProjectId } from "./shared";
+import type { ShowPost, ShowResponse } from "../../pmf/showroom";
 import { isPaperId, PAPER_BY, type FormAnswers } from "../../site/survey-form";
 
 /** 운영 저장소: Supabase(PostgREST) */
@@ -296,6 +297,27 @@ export function supabaseStore(url: string, key: string): Store {
         if (!rows || rows.length < 1000) break;
       }
       return out;
+    },
+    async listShowPosts() {
+      const rows: { data: ShowPost }[] = await req(`/pmf_show_posts?select=data&order=created_at.desc&limit=1000`);
+      return rows.map(r => r.data);
+    },
+    async getShowPost(id) {
+      const rows: { data: ShowPost }[] = await req(`/pmf_show_posts?select=data&id=eq.${encodeURIComponent(id)}&limit=1`);
+      return rows[0]?.data ?? null;
+    },
+    async saveShowPost(post) {
+      await req(`/pmf_show_posts?on_conflict=id`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" },
+        body: JSON.stringify({ id: post.id, owner: post.owner, status: post.status, data: post, created_at: post.created_at, updated_at: post.updated_at }) });
+    },
+    async listShowResponses(post) {
+      const filter = post ? `&post=eq.${encodeURIComponent(post)}` : "";
+      const rows: { data: ShowResponse }[] = await req(`/pmf_show_responses?select=data${filter}&limit=10000`);
+      return rows.map(r => r.data);
+    },
+    async saveShowResponse(response) {
+      await req(`/pmf_show_responses?on_conflict=post,owner`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" },
+        body: JSON.stringify({ post: response.post, owner: response.owner, data: response, updated_at: new Date().toISOString() }) });
     },
     async getSupportFeed() {
       const rows: { data: Omit<SupportFeed, "updated_at">; updated_at: string }[] = await req(`/support_feed?id=eq.current&select=data,updated_at`);

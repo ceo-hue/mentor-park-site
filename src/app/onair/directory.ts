@@ -17,7 +17,7 @@ export const links: Partial<Record<Tab, [string,string][]>> = {
   event: [["3D 행사 은하", "/universe/event"]],
   mentor: [["멘토 찾기", "#crew"], ["내 멘토링", "/mentoring/company"], ["프로젝트 의뢰", "/mentoring/inquiry"]],
   support: [["지원사업 브레인", "/support"], ["투자자 찾기", "/support/investors"], ["사업계획서 상담", "/onair?tab=mentor#crew"]],
-  pmf: [["자가 진단", "/universe/pmf"]],
+  pmf: [["PMF 쇼룸", "/pmf"], ["자가 진단", "/universe/pmf"]],
 };
 
 // 카드 그림 (포스터가 없는 행사는 포스터 스킨이 덮는다)
