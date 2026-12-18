@@ -53,7 +53,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </div>
         <details className="mt-4">
           <summary className={`w-fit cursor-pointer ${T.small} font-bold text-mute`}>멘토 비밀번호로 로그인</summary>
-          <div className="mt-4"><MentorLoginForm mentors={mentorLoginOptions} /></div>
+          <div className="mt-4"><MentorLoginForm mentors={mentorLoginOptions} space /></div>
         </details>
       </section>
     </main>

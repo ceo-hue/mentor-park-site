@@ -34,7 +34,8 @@ export async function mentorLogin(_previous: FormState, form: FormData): Promise
 
   await setMentorSession(mentor);
   await clearAdminCookie();
-  redirect("/mentoring/admin");
+  // 로그인 화면에서 들어오면 다른 회원처럼 창업자 공간으로
+  redirect(form.get("next") === "/universe" ? "/universe" : "/mentoring/admin");
 }
 
 /** 메일로 받는 로그인 링크는 30분 동안 쓸 수 있다 */
@@ -65,7 +66,7 @@ export async function requestMentorLoginLink(_previous: FormState & { message?: 
     if (!(await store.allowPmfLink(`mentor-login:${mentor.slug}`, 120))) {
       return { message: `방금 ${masked(email)} 주소로 링크를 보냈습니다. 메일함을 확인해 주세요. 2분 뒤에 다시 요청할 수 있습니다.` };
     }
-    const path = mentorMailLinkPath(mentor, LINK_MINUTES * 60, `/mentoring/admin?tab=inquiries&mentor=${encodeURIComponent(mentor.slug)}`);
+    const path = mentorMailLinkPath(mentor, LINK_MINUTES * 60, form.get("next") === "/universe" ? "/universe" : `/mentoring/admin?tab=inquiries&mentor=${encodeURIComponent(mentor.slug)}`);
     if (!path) return { error: "지금은 로그인 메일을 보낼 수 없습니다. 운영자에게 문의해 주세요." };
     await mailMentorLogin({ to: email, mentor: mentor.slug, name: mentor.name, url: `${await siteUrl()}${path}`, minutes: LINK_MINUTES });
   } catch (error) {
