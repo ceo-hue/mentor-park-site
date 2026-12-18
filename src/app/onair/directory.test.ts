@@ -37,7 +37,7 @@ describe("광장",()=>{
     const later=noticeCard({...data.programs[0],id:18,start:"202701050900",end:"202701201800"},data.minute);
     const all=[...d.all,later];
     const ids=(f:Parameters<typeof byStatus>[1])=>byStatus(all,f,data.minute).map(i=>i.id);
-    expect(ids("open")).toEqual(["support:17","event:on","crew","diagnosis"]);
+    expect(ids("open")).toEqual(["support:17","event:on","crew"]);
     expect(ids("closing")).toEqual(["support:17"]);
     expect(ids("soon")).toEqual(["support:18","event:up"]);
   });
@@ -52,9 +52,9 @@ describe("광장",()=>{
 });
 
 describe("PMF 참여 = 쇼룸", () => {
-  it("lists public ideas before the self-diagnosis", () => {
+  it("lists public ideas", () => {
     const d = directory(data, data.minute);
-    expect(d.pmf.map(i => i.id)).toEqual(["idea:abcd1", "diagnosis"]);
+    expect(d.pmf.map(i => i.id)).toEqual(["idea:abcd1"]);
     expect(d.pmf[0]).toMatchObject({ href: "/pmf/abcd1", date: "공명 63%", kind: "아이디어" });
   });
 });

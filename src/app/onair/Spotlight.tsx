@@ -25,8 +25,8 @@ export default function Spotlight({ event, count, mentors }: { event?:Item; coun
       title:"내게 맞는\n창업 멘토 찾기", badge:"멘토링", line:"사업계획서부터 투자 발표까지 멘토와 상의하세요.",
       info:mentors?"활동 멘토 "+mentors+"명":"분야별 멘토단", href:"/onair?tab=mentor#crew", action:"멘토 보기", shape:"mentor"
     },
-    {title:"우리 제품의\nPMF 자가 진단", badge:"PMF 참여", line:"고객이 우리 제품을 선택할 이유를 점검하세요.",
-      info:"고객 검증 · 세 가지 질문",href:"/universe/pmf",action:"진단 시작",shape:"pmf"},
+    {title:"아이디어를\n상세페이지로", badge:"PMF 참여", line:"겪어 본 사람들의 경험으로 아이디어의 방향을 잡으세요.",
+      info:"경험 응답 · 공명 점수",href:"/onair?tab=pmf",action:"아이디어 보기",shape:"pmf"},
   ];
   const current=slides[index];
   const change=(by:number)=>setIndex(i=>(i+by+slides.length)%slides.length);

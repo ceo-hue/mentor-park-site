@@ -30,7 +30,6 @@ export default function People({data,people,member,pick,select}:{data:Plaza;peop
   return <section id="crew" className={s.block}>
     <div className={s.heading}>
       <h2>{event?"참여 멘토·연사":field?field+" 멘토":"분야별 멘토"}<small>{shown.length}명</small></h2>
-      <Link className={s.more} href="/universe/mentor"><Icon name="cube" size={16}/>3D 멘토 찾기</Link>
     </div>
     {fields.length>1&&<div className={s.filters} role="group" aria-label="분야로 멘토 찾기">
       {["",...fields].map(f=><button key={f||"all"} aria-pressed={field===f} onClick={()=>setField(f)}>{f||"전체 분야"}</button>)}

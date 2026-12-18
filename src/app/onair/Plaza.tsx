@@ -169,7 +169,7 @@ export default function Plaza({data}:{data:Data}) {
         </div>
         {currentLinks&&<nav aria-label="관련 서비스" className={s.links}>{currentLinks.map(([label,url])=><Link key={label} href={url}>{label}<Icon name="arrow" size={16}/></Link>)}</nav>}
         {tab==="pmf"&&<>
-          <p className="mb-5 break-keep text-sm text-mute">{data.ideas.length?"창업자가 아이디어를 상품 상세페이지처럼 올리면, 그 상황을 겪어 본 사람들이 자기 경험으로 답해요. 공명이 높을수록 시장이 반응한다는 뜻이에요.":"아직 공개된 아이디어가 없어요. 아이디어를 상품 상세페이지처럼 올리면, 겪어 본 사람들이 경험으로 답해 방향을 잡아 줘요."}</p>
+          <p className="mb-5 break-keep text-sm text-mute">{data.ideas.length?"창업자가 아이디어를 상품 상세페이지처럼 올리면, 그 상황을 겪어 본 사람들이 자기 경험으로 답해요. 공명이 높을수록 시장이 반응한다는 뜻이에요.":"아이디어를 상품 상세페이지처럼 올리면, 그 상황을 겪어 본 사람들이 자기 경험으로 답해 방향을 잡아 줘요."}</p>
           <MyPosts/>
         </>}
         {(tab==="saved"||tab==="calendar")&&ready&&<div className={s.links}>
@@ -210,8 +210,8 @@ export default function Plaza({data}:{data:Data}) {
         </div>
         {shown!==4&&more&&<div className={s.load}>{more}</div>}
         {!items.length&&!bookingsCount&&ready&&!showCrew&&!loading&&<div className={s.empty}>
-          <p>{tab==="calendar"?"아직 담은 일정이 없어요.":tab==="saved"?"관심 있는 프로그램의 하트를 눌러 보세요.":lookup?"검색어와 일치하는 결과가 없어요.":home&&group!=="home"?emptyStatus[group]:"현재 진행 중이거나 예정된 행사가 없습니다."}</p>
-          <button className={s.cta} onClick={()=>navigate("home")}>프로그램 둘러보기</button>
+          <p>{tab==="calendar"?"아직 담은 일정이 없어요.":tab==="saved"?"관심 있는 프로그램의 하트를 눌러 보세요.":lookup?"검색어와 일치하는 결과가 없어요.":home&&group!=="home"?emptyStatus[group]:tab==="pmf"?"첫 아이디어를 올려 보세요.":"현재 진행 중이거나 예정된 행사가 없습니다."}</p>
+          {tab==="pmf"?<Link className={s.cta} href="/pmf/new">아이디어 올리기</Link>:<button className={s.cta} onClick={()=>navigate("home")}>프로그램 둘러보기</button>}
         </div>}
       </section>
       {showCrew&&<People key={tab+query} data={data} people={crew} member={member} pick={pick} select={setPick}/>}
