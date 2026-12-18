@@ -16,9 +16,9 @@ export function officesOf(member: { role: string; home: string } | null | undefi
 }
 
 /** 오른쪽 위 바로가기: ON AIR 광장 · 오피스 · 로그인/회원. 창업자 공간과 지원사업 · 투자자 화면이 같이 쓴다 */
-export function SiteNav({ member, remember, compact }: { member: Member | null | undefined; remember?: () => void; compact?: boolean }) {
+export function SiteNav({ member, remember, compact, className }: { member: Member | null | undefined; remember?: () => void; compact?: boolean; className?: string }) {
   return (
-    <div className={styles.side} data-compact={compact || undefined}>
+    <div className={`${styles.side} ${className ?? ""}`} data-compact={compact || undefined}>
       <Link className={styles.chip} data-tone="onair" href="/onair" onClick={remember} aria-label="ON AIR 광장" title="ON AIR 광장">
         <i aria-hidden="true" /><span><b>ON AIR</b><small>광장</small></span>
       </Link>

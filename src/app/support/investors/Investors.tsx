@@ -170,14 +170,7 @@ export default function Investors() {
         <Link className={styles.logo} href="/" aria-label="온에어플래닛 홈"><BrandLogo className="w-full" /></Link>
         <SupportTabs current="investors" />
         <h1 className="sr-only">투자자 찾기</h1>
-        <label className={styles.search}>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
-          </svg>
-          <input type="search" value={filters.query} aria-label="회사 이름, 분야, 펀드 이름 검색"
-            onChange={e => update({ query: e.target.value })} placeholder="회사 이름, 분야, 펀드 이름 검색" />
-        </label>
-        <SiteNav member={member} compact />
+        <SiteNav member={member} compact className={styles.nav} />
       </header>
 
       <div className={styles.workspace}>
@@ -232,6 +225,14 @@ export default function Investors() {
             recent={filters.recent} since={since} selected={selected} counts={bandCounts}
             pick={id => id === undefined ? setSelected(undefined) : show(id)}
             chooseKind={k => update({ kind: filters.kind === k ? "" : k })} />}
+          {/* 검색이 이 화면의 중심이라 AI 검색처럼 아래에 둔다 (휴대폰은 화면 맨 아래에 고정) */}
+          <label className={`${styles.search} ${styles.composer}`} role="search">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
+            </svg>
+            <input type="search" value={filters.query} aria-label="회사 이름, 분야, 펀드 이름 검색"
+              onChange={e => update({ query: e.target.value })} placeholder="회사 이름, 분야, 펀드 이름 검색" />
+          </label>
         </section>
 
         <section ref={panel} className={styles.panel} aria-label="투자사 목록">

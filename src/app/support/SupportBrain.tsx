@@ -317,22 +317,10 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
         <Link className={styles.logo} href="/" aria-label="온에어플래닛 홈"><BrandLogo className="w-full" /></Link>
         <SupportTabs current="programs" />
         <h1 className="sr-only">정부지원사업 찾기</h1>
-        <div className={styles.search}>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
-          </svg>
-          <input type="search" value={filters.query} aria-label="사업명, 지역, 기관, 지원 내용 검색"
-            onChange={e => update({ query: e.target.value, keywords: [], recommended: false })}
-            placeholder="사업명, 지역, 지원 내용 검색" />
-          {!!data.length && <ClaudeSearch
-            apply={intent => showSearch(intentFilters(intent, catalog))}
-            choose={topic => showSearch({ ...initial, region: filters.region, district: filters.district,
-              includeWider: filters.includeWider, stage: filters.stage, topics: [topic] })} />}
-        </div>
         <button className={styles.saved} aria-pressed={filters.savedOnly} onClick={() => update({ savedOnly: !filters.savedOnly })}>
           <Bookmark on={filters.savedOnly} />관심사업 <b>{saved.length}</b>
         </button>
-        <SiteNav member={member} remember={remember} compact />
+        <SiteNav member={member} remember={remember} compact className={styles.nav} />
       </header>
 
       <div className={styles.workspace}>
@@ -357,6 +345,19 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
           <Suggestions results={results} filters={filters} update={update} />
           {!!data.length && <Network catalog={catalog} results={results} counts={counts} active={filters.topics}
             focus={focused} toggle={toggleTopic} select={open} conditions={conditions} scene={scene} explore={explore} />}
+          {/* 검색이 이 화면의 중심이라 AI 검색처럼 아래에 둔다 (휴대폰은 화면 맨 아래에 고정) */}
+          <div className={`${styles.search} ${styles.composer}`} role="search">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
+            </svg>
+            <input type="search" value={filters.query} aria-label="사업명, 지역, 기관, 지원 내용 검색"
+              onChange={e => update({ query: e.target.value, keywords: [], recommended: false })}
+              placeholder="사업명, 지역, 지원 내용 검색" />
+            {!!data.length && <ClaudeSearch
+              apply={intent => showSearch(intentFilters(intent, catalog))}
+              choose={topic => showSearch({ ...initial, region: filters.region, district: filters.district,
+                includeWider: filters.includeWider, stage: filters.stage, topics: [topic] })} />}
+          </div>
         </section>
 
         <section ref={panel} className={styles.panel} aria-label="검색 결과">

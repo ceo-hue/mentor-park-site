@@ -510,3 +510,26 @@
     radial-gradient(ellipse at 81% 18%, #5c328b3b, transparent 37%),
     radial-gradient(ellipse at 52% 48%, #162d59ad, transparent 45%), #030817;
 }
+
+/* 검색: AI 검색처럼 브레인 아래 가운데 (휴대폰은 화면 맨 아래 고정) */
+.header .saved { margin-left: auto; }
+.header .nav { margin-left: 0; }
+.explorer { position: relative; }
+.composer {
+  position: absolute; z-index: 3; left: 50%; bottom: 14px; translate: -50% 0;
+  width: min(640px, calc(100% - 2 * max(170px, var(--gutter) + 130px))); margin: 0;
+  background: #161f34f2; box-shadow: 0 14px 40px #01040d99, 0 0 0 1px #8faeff1f; backdrop-filter: blur(10px);
+}
+.composer input { height: 50px; }
+@media(min-width: 901px) {
+  .explorer .mapTools > span { display: none; }
+}
+@media(max-width: 900px) {
+  .composer {
+    position: fixed; z-index: 44; left: var(--gutter); right: var(--gutter); bottom: calc(12px + env(safe-area-inset-bottom));
+    translate: none; width: auto;
+  }
+  .composer input { height: 46px; }
+  .panel { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .backTo { bottom: calc(78px + env(safe-area-inset-bottom)); }
+}

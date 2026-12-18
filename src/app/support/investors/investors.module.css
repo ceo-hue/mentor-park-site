@@ -374,3 +374,24 @@
 .heart[aria-pressed="true"] { background: #ff8fb11f; }
 .heart:hover { border-color: #ff8fb1; }
 .saved { color: #ff8fb1; }
+
+/* 검색: AI 검색처럼 DNA 아래 가운데 (휴대폰은 화면 맨 아래 고정) */
+.header .nav { margin-left: auto; }
+.explorer { position: relative; }
+.explorer > .dna { margin-bottom: 76px; }
+.composer {
+  position: absolute; z-index: 3; left: 50%; bottom: 14px; translate: -50% 0;
+  width: min(640px, calc(100% - 2 * var(--gutter))); max-width: none !important; margin: 0;
+  background: #161f34f2; box-shadow: 0 14px 40px #01040d99, 0 0 0 1px #8faeff1f; backdrop-filter: blur(10px);
+}
+.composer input { height: 50px; }
+@media(max-width: 900px) {
+  .explorer > .dna { margin-bottom: 0; }
+  .composer {
+    position: fixed; z-index: 44; left: var(--gutter); right: var(--gutter); bottom: calc(12px + env(safe-area-inset-bottom));
+    translate: none; width: auto;
+  }
+  .composer input { height: 46px; }
+  .panel footer { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .backTo { bottom: calc(78px + env(safe-area-inset-bottom)); }
+}

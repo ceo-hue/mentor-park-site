@@ -219,7 +219,7 @@
 }
 
 /* 지원사업 · 투자자 화면 머리: 자리가 좁으면 한 줄 이름만, 휴대폰은 아이콘만 */
-.side[data-compact] { flex: none; margin-left: 0; }
+.side[data-compact] { flex: none; }
 @media(max-width: 1560px) {
   .side[data-compact] .chip { height: 42px; gap: 7px; padding: 0 14px 0 6px; }
   .side[data-compact] .chip small { display: none; }
