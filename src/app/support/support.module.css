@@ -23,7 +23,7 @@
   border-bottom: 1px solid var(--line);
   background: #090f20;
 }
-.logo { width: 118px; line-height: 0; }
+.logo { width: 118px; line-height: 0; flex: none; }
 .logo img:last-child { filter: brightness(0) invert(1); }
 .header h1 { font-size: 17px; font-weight: 700; border-left: 1px solid #b7d4ff3b; padding-left: 22px; }
 .search {

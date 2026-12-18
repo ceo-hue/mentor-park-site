@@ -8,6 +8,7 @@ import BackToSpace from "@/app/universe/BackToSpace";
 import Helix from "./Helix";
 import { useCollections } from "@/app/onair/collections";
 import { loginHref } from "@/components/member/useMember";
+import { SiteNav } from "../SiteNav";
 import styles from "./investors.module.css";
 import { fields, flags, fromParams, initial, kindLabel, kinds, matches, money, order, regions, searchText, sinceOf, sorts,
   type Data, type Filters, type Firm, type Kind } from "./finder";
@@ -176,6 +177,7 @@ export default function Investors() {
           <input type="search" value={filters.query} aria-label="회사 이름, 분야, 펀드 이름 검색"
             onChange={e => update({ query: e.target.value })} placeholder="회사 이름, 분야, 펀드 이름 검색" />
         </label>
+        <SiteNav member={member} compact />
       </header>
 
       <div className={styles.workspace}>

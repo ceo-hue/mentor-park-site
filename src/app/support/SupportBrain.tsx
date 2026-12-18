@@ -19,6 +19,7 @@ import Link from "next/link";
 import SupportTabs from "./SupportTabs";
 import { useCollections } from "@/app/onair/collections";
 import { loginHref } from "@/components/member/useMember";
+import { SiteNav } from "./SiteNav";
 import { regions } from "./investors/finder";
 
 type Journey = {
@@ -331,6 +332,7 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
         <button className={styles.saved} aria-pressed={filters.savedOnly} onClick={() => update({ savedOnly: !filters.savedOnly })}>
           <Bookmark on={filters.savedOnly} />관심사업 <b>{saved.length}</b>
         </button>
+        <SiteNav member={member} remember={remember} compact />
       </header>
 
       <div className={styles.workspace}>

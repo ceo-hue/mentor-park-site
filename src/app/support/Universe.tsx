@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogoMark } from "@/components/ui/LogoMark";
 import { useMember } from "@/components/member/useMember";
-import { Account } from "./Account";
+import { SiteNav, officesOf } from "./SiteNav";
 import type { createScene } from "./scene";
 import { exploreSpace } from "./universeScene";
 import { mapIds, parents, spaceOf, worlds, type World, type Suggestion } from "./worlds";
@@ -42,14 +42,6 @@ function todo(mine: Mine | null, today: string, role: string) {
 }
 
 /** 멘토는 멘토 오피스, 운영 관리자는 멘토 오피스와 관리자 오피스로 바로 간다 (지금 쓰는 관리 화면) */
-function officesOf(member: { role: string; home: string } | null | undefined) {
-  if (member?.role === "mentor") return [{ id: "mentor", label: "MENTOR OFFICE", name: "멘토 오피스", href: member.home }];
-  if (member?.role === "admin") return [
-    { id: "mentor", label: "MENTOR OFFICE", name: "멘토 오피스", href: "/mentoring/admin" },
-    { id: "admin", label: "ADMIN OFFICE", name: "관리자 오피스", href: "/mentoring/site" },
-  ];
-  return [];
-}
 
 type Props = {
   brain: ReturnType<typeof createScene>;
@@ -147,15 +139,7 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
         <header>
           <div className={styles.title}><LogoMark />
             {member ? <h2>MY <span>UNIVERSE</span></h2> : <h2>ONAIR PLANET <span>UNIVERSE</span></h2>}</div>
-          <div className={styles.side}>
-            <Link className={styles.chip} data-tone="onair" href="/onair" onClick={remember} aria-label="ON AIR 광장" title="ON AIR 광장">
-              <i aria-hidden="true" /><span><b>ON AIR</b><small>광장</small></span>
-            </Link>
-            {offices.map(o => <Link key={o.id} className={styles.chip} data-tone={o.id} href={o.href} onClick={remember} aria-label={o.name} title={o.name}>
-              <i aria-hidden="true" /><span><b>{o.name}</b><small>{o.label}</small></span>
-            </Link>)}
-            <Account member={member} />
-          </div>
+          <SiteNav member={member} remember={remember} />
         </header>
         <div ref={field} className={styles.field} role="group" aria-label="서비스 선택"
           onPointerDown={e => {
