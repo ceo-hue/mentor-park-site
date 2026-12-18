@@ -17,12 +17,15 @@ export function AccountLinks({ pillClass }: { pillClass: string }) {
   const myDialog = useRef<HTMLDialogElement>(null);
   const [panel, setPanel] = useState<PersonalTab | null>(null);
   const cls = `inline-flex items-center gap-1.5 ${pillClass}`;
+  // 회원인지 확인하는 동안은 같은 모양만 둔다 (로그인한 사람에게 로그인 링크가 깜박이지 않게)
+  if (member === undefined) return <span className={cls} aria-hidden="true"><Icon name="user" size={17} />MY</span>;
   if (!member) {
     return <Link href={loginHref} className={cls} aria-label="MY · 로그인"><Icon name="user" size={17} />MY</Link>;
   }
   return <>
     <MyButton className={cls} dialog={myDialog} />
-    <MyMenu member={member} dialog={myDialog} onPersonal={setPanel} />
+    <MyMenu member={member} dialog={myDialog} onPersonal={setPanel}
+      account={{ saved: false, calendar: false, onToggle: () => {} }} />
     {panel && <WorkspaceDialog initial={panel} onClose={() => setPanel(null)} />}
   </>;
 }
