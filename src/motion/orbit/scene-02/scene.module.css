@@ -159,3 +159,7 @@
   .tracks { top:22%; }
   .action { height: 36px; bottom:13%; }
 }
+
+/* 홈 첫 화면 아래 막대(이전·다음, 01/04, 다음 장면 보기, 지금 ON AIR 보기, 일시 정지)는 쓰지 않는다.
+   모션 스크립트가 두 요소를 찾아 쓰므로 지우지 않고 숨긴다 */
+.stage > section[id] > div:last-child, .start { visibility: hidden !important; pointer-events: none !important; }

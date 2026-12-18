@@ -4,7 +4,6 @@ import { brand } from "../../content";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { destinations, finish, legs, route } from "./route";
 import { tones } from "../scene-03/timeline";
-import { universeHref } from "@/app/support/journey";
 import s from "./voyage.module.css";
 
 export function VoyageAnchors() {
@@ -41,9 +40,7 @@ export function Voyage() {
         <small>© {new Date().getFullYear()} {brand.nameEn}</small>
         <a href={"tel:"+brand.phone.replaceAll(".","")}>{brand.phone}</a>
         <a href={"mailto:"+brand.email}>{brand.email}</a>
-        <Link href={universeHref}>우주 지도 ✦</Link>
         <Link href="/mentoring/inquiry" prefetch={false}>프로젝트 의뢰</Link>
-        <a href="#m-fields">행성으로 ↑</a>
       </div>
     </footer>
   </>;
