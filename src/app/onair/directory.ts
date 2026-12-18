@@ -14,7 +14,7 @@ export type Item = {
   event?: PlazaEvent; notice?: Program; shape?: "pmf" | "mentor";
 };
 export const links: Partial<Record<Tab, [string,string][]>> = {
-  event: [["3D 행사 은하", "/universe/event"], ["교육 자료", "/events/learn"]],
+  event: [["3D 행사 은하", "/universe/event"]],
   mentor: [["멘토 찾기", "#crew"], ["내 멘토링", "/mentoring/company"], ["프로젝트 의뢰", "/mentoring/inquiry"]],
   support: [["지원사업 브레인", "/support"], ["투자자 찾기", "/support/investors"], ["사업계획서 상담", "/onair?tab=mentor#crew"]],
   pmf: [["자가 진단", "/universe/pmf"], ["인터뷰 네트워크", "/mentoring/pmf"], ["매거진", "/pmf/magazine"]],

@@ -17,6 +17,9 @@ import s from "./plaza.module.css";
 const personal = [{id:"saved",icon:"heart"},{id:"calendar",icon:"calendar"}] as const;
 const filters = Object.keys(statusFilters) as StatusFilter[];
 const pageSize=12;
+// 행사·교육 탭 안의 선택지
+const eventViews={home:"전체",request:"멘토링 접수",upcoming:"예정 행사",past:"지난 행사"} as const;
+type EventView=keyof typeof eventViews;
 const emptyStatus:Record<StatusFilter,string>={home:"",open:"지금 신청할 수 있는 프로그램이 없어요.",
   closing:"7일 안에 마감되는 프로그램이 없어요.",soon:"곧 열리는 프로그램이 없어요. 새 공고가 올라오면 여기에 보여요."};
 
@@ -94,9 +97,11 @@ export default function Plaza({data}:{data:Data}) {
   const crew=lookup?data.mentors.filter(m=>matches([m.name,m.title,...m.tags,"멘토링"].join(" "),query)):data.mentors;
   const showCrew=!!crew.length&&(lookup||tab==="mentor"||(home&&group==="home"));
   const eventList=lists.events;
-  // 행사·교육: 열린 행사 → 교육 자료 → 지난 행사
-  const eventsTab=[...eventList,...lists.guides,...lists.past];
   const mentorEvents=eventList.filter(i=>i.event?.tickets?.open);
+  const view=(Object.keys(eventViews) as EventView[]).find(v=>v===params.get("group"))??"home";
+  // 행사·교육: 멘토링 접수 → 예정 행사 → 지난 행사 (교육 자료는 넣지 않는다)
+  const eventsTab=view==="request"?mentorEvents:view==="upcoming"?eventList.filter(i=>!i.event?.tickets?.open):
+    view==="past"?lists.past:[...eventList,...lists.past];
   const items=(()=>{
     switch(tab){
       case "home": return group==="home"?lists.home:byStatus(searchable,group,minute);
@@ -153,9 +158,11 @@ export default function Plaza({data}:{data:Data}) {
       <section className={s.block} id="live">
         <div className={s.heading}>
           <h2 aria-live="polite">{home?"프로그램 찾기":lookup?(query?"‘"+query+"’ 검색 결과":"전체 탐색"):tabs[tab]}
-            {(!home||group!=="home")&&tab!=="mentor"&&tab!=="event"&&<small>{items.length+bookingsCount+(lookup?crew.length:0)}</small>}</h2>
+            {(!home||group!=="home")&&tab!=="mentor"&&<small>{items.length+bookingsCount+(lookup?crew.length:0)}</small>}</h2>
           {home&&<div className={s.filters}>{filters.map(g=>
             <button key={g} aria-pressed={group===g} onClick={()=>navigate("home","",g)}>{statusFilters[g]}</button>)}</div>}
+          {tab==="event"&&<div className={s.filters}>{(Object.keys(eventViews) as EventView[]).map(v=>
+            <button key={v} aria-pressed={view===v} onClick={()=>navigate("event","",v)}>{eventViews[v]}</button>)}</div>}
           {shown===4&&more}
         </div>
         {currentLinks&&<nav aria-label="관련 서비스" className={s.links}>{currentLinks.map(([label,url])=><Link key={label} href={url}>{label}<Icon name="arrow" size={16}/></Link>)}</nav>}
