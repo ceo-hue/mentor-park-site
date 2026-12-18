@@ -47,7 +47,7 @@ export function Voyage() {
     <footer data-landing="" className={s.landing} inert>
       <div className={s.city} aria-hidden="true"/>
       <div className={s.approach}>
-        <h2>지금, 무엇부터 시작할까요?</h2>
+        <h2>스타트업의 시작, 지금 바로 <Link href="/onair" prefetch={false} className={s.onair}><i aria-hidden="true"/>ON AIR</Link></h2>
         <nav aria-label="서비스와 상담 신청" className={s.actions}>
           {services.map(({label,href,icon})=>
             <Link key={label} href={href} prefetch={false}>
