@@ -104,7 +104,7 @@ export default function Network({ catalog, results, active, counts, focus, toggl
       <button className={styles.core} aria-label="온에어플래닛 서비스 탐색" aria-haspopup="dialog"
         onClick={explore}>
         <LogoMark className={styles.planet} />
-        <span>전체 서비스 ↗</span>
+        <span>창업자 공간 ↗</span>
       </button>
       <dialog className={styles.conditions} ref={dialog} aria-label="내 창업 조건"
         onKeyDown={event => event.stopPropagation()}

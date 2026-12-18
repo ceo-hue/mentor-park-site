@@ -6,13 +6,12 @@ import { managementLogout } from "./auth-actions";
 import { useSignedIn } from "./useSignedIn";
 import SupportReturn from "@/app/support/SupportReturn";
 import PrimaryNav from "@/app/support/PrimaryNav";
-import { AccountLinks } from "@/components/member/AccountLinks";
 
 /**
  * 멘토링 머리 메뉴: 지금 보는 곳에 밑줄. 보는 사람에 따라 바뀐다.
  * - 관리 화면: 홈 · 멘토 보기 · 로그아웃 (방문자용 '내 멘토링'·'프로젝트 문의'는 뺀다)
  * - 로그인한 채 다른 멘토링 화면: 홈 · 관리페이지 · 로그아웃
- * - 그 밖: 사이트 주 메뉴 4개(넓은 화면) · 로그인 (로그인하면 내 워크스페이스)
+ * - 그 밖: ON AIR · 로그인 (로그인하면 창업자 공간)
  * (메인 페이지 머리 메뉴도 같은 이름: motion/Chrome.tsx. 메인은 관리페이지만 더하고 로그아웃은 관리페이지 안에서)
  */
 export function MentoringNav() {
@@ -41,14 +40,9 @@ export function MentoringNav() {
   }
   return (
     <>
-      {/* 휴대폰에서는 로고가 홈으로 가므로 숨긴다 */}
-      {/* 지원사업 화면에서 왔으면 홈 대신 '← 지원사업' */}
-      <SupportReturn className="hidden whitespace-nowrap text-planet-ink hover:underline sm:inline">
-        <Link href="/" className={`hidden sm:inline ${item(false)}`}>홈</Link>
-      </SupportReturn>
-      <PrimaryNav action={false} />
-      <Link href="/onair" className={`lg:hidden ${item(false)}`}>ON AIR</Link>
-      <AccountLinks role={path === "/onair"} pillClass="whitespace-nowrap rounded-full bg-planet-ink px-4 py-2 text-sm font-bold text-white transition hover:brightness-110" />
+      {/* 홈은 로고로 간다. 지원사업 화면에서 왔으면 '← 지원사업' */}
+      <SupportReturn className="hidden whitespace-nowrap text-planet-ink hover:underline sm:inline">{null}</SupportReturn>
+      <PrimaryNav role={path === "/onair"} />
     </>
   );
 }

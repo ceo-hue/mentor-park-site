@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/ui/LogoMark";
-import ServiceMenu from "@/app/support/ServiceMenu";
 import { brand, chapters } from "./content";
 import { ScrollTrigger } from "./engine";
 import { useSignedIn } from "@/app/mentoring/useSignedIn";
@@ -99,7 +98,6 @@ export function Chrome() {
           <a href="#m-contact" className={`rounded-full px-3 py-2 text-[13px] font-bold transition-colors sm:px-4 sm:text-sm ${dark ? "bg-white text-ink hover:bg-planet-soft" : "bg-ink text-white hover:bg-planet-ink"}`}>
             <span className="hidden sm:inline">프로젝트 </span>문의
           </a>
-          <ServiceMenu dark={dark} />
         </nav>
       </header>
     </>

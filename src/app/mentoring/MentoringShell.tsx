@@ -3,7 +3,6 @@ import { BrandLogo } from "@/components/ui/LogoMark";
 import { brand } from "@/content/site";
 import { ScrollUnlock } from "./ScrollUnlock";
 import { MentoringNav } from "./MentoringNav";
-import ServiceMenu from "@/app/support/ServiceMenu";
 
 /** 멘토링 화면의 밝은 틀 (머리 메뉴 · 바닥글). ON AIR 광장도 같은 틀을 쓴다 */
 export function MentoringShell({ children }: { children: React.ReactNode }) {
@@ -17,7 +16,6 @@ export function MentoringShell({ children }: { children: React.ReactNode }) {
           </Link>
           <nav className="flex items-center gap-2.5 whitespace-nowrap text-xs font-semibold min-[400px]:gap-4 min-[400px]:text-[13px] md:gap-6" aria-label="주 메뉴">
             <MentoringNav />
-            <ServiceMenu />
           </nav>
         </div>
       </header>

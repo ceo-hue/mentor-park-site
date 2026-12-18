@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
-import ServiceMenu from "@/app/support/ServiceMenu";
+import PrimaryNav from "@/app/support/PrimaryNav";
 import { consult } from "@/app/support/hierarchy";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { specialties } from "@/content/site";
@@ -26,7 +26,7 @@ export default function LearnPage() {
         <Link href="/" aria-label="온에어플래닛 홈"><BrandLogo className={s.logo}/></Link>
         <GuideNav topics={lessons.map(({id,title})=>({id,title}))} />
         <Link href="/onair?tab=event" className={s.back}>← 행사·교육</Link>
-        <ServiceMenu dark />
+        <PrimaryNav dark />
       </div>
     </header>
     {lessons.map((lesson, index) => {

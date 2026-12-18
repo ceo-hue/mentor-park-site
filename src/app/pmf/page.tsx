@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
-import ServiceMenu from "@/app/support/ServiceMenu";
 import PrimaryNav from "@/app/support/PrimaryNav";
 import SpaceLink from "@/app/universe/SpaceLink";
 import { consult } from "@/app/support/hierarchy";
@@ -26,7 +25,6 @@ export default function PmfPage() {
           <Link href="/" className="flex items-center gap-2 font-display text-base sm:text-xl"><LogoMark className="w-8 brightness-0 invert sm:w-11" />ONAIR PLANET</Link>
           <div className="flex items-center gap-3 sm:gap-5">
             <PrimaryNav dark />
-            <ServiceMenu dark />
           </div>
         </header>
 

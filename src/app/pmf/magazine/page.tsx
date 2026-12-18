@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import SupportReturn from "@/app/support/SupportReturn";
-import ServiceMenu from "@/app/support/ServiceMenu";
+import PrimaryNav from "@/app/support/PrimaryNav";
 import { defaultMentor } from "@/content/mentors";
 import Edition from "./Edition";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
@@ -27,9 +27,12 @@ export default function MomentumReader() {
           </Link>
         </SupportReturn>
         <div className="ml-auto flex items-center gap-3 sm:gap-5">
-          <Link href="/universe/pmf" className={styles.returnLink}>3D 자가 진단 ✦</Link>
-          <Link href={consult.href} className={`${styles.returnLink} hidden sm:inline-flex`}>{consult.label} →</Link>
-          <ServiceMenu dark />
+          {/* 휴대폰에서는 ON AIR · 로그인만 */}
+          <span className="hidden items-center gap-5 sm:flex">
+            <Link href="/universe/pmf" className={styles.returnLink}>3D 자가 진단 ✦</Link>
+            <Link href={consult.href} className={styles.returnLink}>{consult.label} →</Link>
+          </span>
+          <PrimaryNav dark />
         </div>
       </div>
       <div className={styles.binding}>
