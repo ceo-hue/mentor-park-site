@@ -21,7 +21,7 @@ export default async function IdeaPage({ params }: { params: Promise<{ id: strin
   const hue = hueOf(post.id);
   const share = (n: number) => (s.responses ? Math.round((n / s.responses) * 100) : 0);
   return (
-    <Shell back={{ href: "/pmf", label: "PMF 쇼룸" }}>
+    <Shell back={{ href: "/onair?tab=pmf", label: "PMF 참여" }}>
       <article className="py-10">
         <Cover id={post.id} stage={post.stage} region={post.region} title={post.title} big />
         <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,.8fr)]">

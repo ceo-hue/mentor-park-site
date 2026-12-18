@@ -46,10 +46,11 @@ const nextConfig: NextConfig = {
       { source: "/support/events", destination: "/events", permanent: true },
       { source: "/guides", destination: "/onair", permanent: true },
       { source: "/events/learn", destination: "/onair?tab=event", permanent: true },
-      { source: "/guides/pmf", destination: "/pmf", permanent: true },
-      { source: "/pmf/magazine", destination: "/pmf", permanent: true },
-      { source: "/mentoring/pmf/:path*", destination: "/pmf", permanent: false },
-      { source: "/mentoring/pmf", destination: "/pmf", permanent: false },
+      { source: "/guides/pmf", destination: "/onair?tab=pmf", permanent: true },
+      { source: "/pmf", destination: "/onair?tab=pmf", permanent: false },
+      { source: "/pmf/magazine", destination: "/onair?tab=pmf", permanent: true },
+      { source: "/mentoring/pmf/:path*", destination: "/onair?tab=pmf", permanent: false },
+      { source: "/mentoring/pmf", destination: "/onair?tab=pmf", permanent: false },
     ];
   },
 };

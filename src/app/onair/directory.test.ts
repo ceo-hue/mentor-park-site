@@ -8,6 +8,7 @@ const event:PlazaEvent = {
 };
 const data:Plaza = {
   minute:"202612170900", events:[event],
+  ideas:[{id:"abcd1",title:"예약 비서",tagline:"노쇼를 줄여요",stage:"idea",region:"",resonance:63,responses:4,buy:2,created_at:"2026-12-18"}],
   mentors:["one","two"].map(slug=>({slug,name:slug,title:"멘토",summary:"창업 멘토",tags:["IR"],photo:""})),
   programs:[{id:17,name:"입주 지원",start:"202612010900",end:"202612171800",region:"서울",district:"중랑구",form:"입주",target:"청년",stage:"예비",benefit:"",period:"",contact:"",agency:"",host:"",source:"",url:""}],
 };
@@ -47,5 +48,13 @@ describe("광장",()=>{
   it("공백과 대소문자에 관계없이 검색어를 모두 확인한다",()=>{
     expect(matches("서울 IR 피칭","ir피칭 서울")).toBe(true);
     expect(matches("IR 피칭","투자 서울")).toBe(false);
+  });
+});
+
+describe("PMF 참여 = 쇼룸", () => {
+  it("lists public ideas before the self-diagnosis", () => {
+    const d = directory(data, data.minute);
+    expect(d.pmf.map(i => i.id)).toEqual(["idea:abcd1", "diagnosis"]);
+    expect(d.pmf[0]).toMatchObject({ href: "/pmf/abcd1", date: "공명 63%", kind: "아이디어" });
   });
 });

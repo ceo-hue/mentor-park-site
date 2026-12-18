@@ -1,5 +1,11 @@
 import { hueOf, STAGES, type Stage } from "@/lib/pmf/showroom";
 
+/** 카드용 표지 배경 (요소 없이 배경만: 광장 카드에 쓴다) */
+export function coverBackground(id: string) {
+  const hue = hueOf(id);
+  return `radial-gradient(circle at 78% 62%, hsl(${hue + 20} 80% 72%) 0, hsl(${hue} 60% 34%) 23%, transparent 24%), radial-gradient(120% 90% at 85% 0%, hsl(${hue + 40} 90% 70% / .55), transparent 60%), linear-gradient(160deg, hsl(${hue} 60% 30%), hsl(${hue + 25} 65% 12%))`;
+}
+
 /** 아이디어 대표 그림: 이름으로 정해지는 색의 행성 표지 (사진을 올리지 않아도 상세페이지처럼 보인다) */
 export function Cover({ id, stage, region, title, big = false }: { id: string; stage: Stage; region?: string; title?: string; big?: boolean }) {
   const hue = hueOf(id);

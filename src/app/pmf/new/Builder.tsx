@@ -47,7 +47,7 @@ function Form({ editing }: { editing?: MinePost }) {
       <p className="mt-3 text-sm text-mute">{editing ? "내용이 바뀌었으면 새 버전으로 응답을 다시 모아요. 이전 버전 점수와 비교할 수 있어요." : "운영자가 확인하면 쇼룸에 공개되고, 회원들의 경험 응답이 모이기 시작해요."}</p>
       <div className="mt-6 flex justify-center gap-3">
         {editing?.status === "public" && <Link href={`/pmf/${done}`} className="rounded-full px-5 py-2.5 text-sm font-bold text-white" style={{ background: tone }}>상세페이지 보기</Link>}
-        <Link href="/pmf" className="rounded-full border border-ink/15 px-5 py-2.5 text-sm font-bold">쇼룸으로</Link>
+        <Link href="/onair?tab=pmf" className="rounded-full border border-ink/15 px-5 py-2.5 text-sm font-bold">PMF 참여로</Link>
       </div>
     </div>
   );

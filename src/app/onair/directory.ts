@@ -1,4 +1,5 @@
-import type { Plaza, PlazaEvent } from "@/lib/site/onair";
+import type { Plaza, PlazaEvent, PlazaIdea } from "@/lib/site/onair";
+import { STAGES } from "@/lib/pmf/showroom";
 import { getStatus, type Program } from "@/app/support/catalog";
 
 export const sections = {
@@ -11,18 +12,18 @@ export const categories = Object.keys(sections) as Section[];
 export type Item = {
   id: string; group: Section; kind: string; title: string; photo: string;
   date: string; place: string; body: string; action: string; href: string;
-  event?: PlazaEvent; notice?: Program; shape?: "pmf" | "mentor";
+  event?: PlazaEvent; notice?: Program; shape?: "pmf" | "mentor"; idea?: PlazaIdea;
 };
 export const links: Partial<Record<Tab, [string,string][]>> = {
   event: [["3D 행사 은하", "/universe/event"]],
   mentor: [["멘토 찾기", "#crew"], ["내 멘토링", "/mentoring/company"], ["프로젝트 의뢰", "/mentoring/inquiry"]],
   support: [["지원사업 브레인", "/support"], ["투자자 찾기", "/support/investors"], ["사업계획서 상담", "/onair?tab=mentor#crew"]],
-  pmf: [["PMF 쇼룸", "/pmf"], ["자가 진단", "/universe/pmf"]],
+  pmf: [["아이디어 올리기", "/pmf/new"], ["자가 진단", "/universe/pmf"]],
 };
 
 // 카드 그림 (포스터가 없는 행사는 포스터 스킨이 덮는다)
 const photos = ["/guides/ir/opening.webp","/guides/ir/team.webp","/orbit/dawn.webp"];
-const pmf: Item[] = [
+const diagnosis: Item[] = [
   {id:"diagnosis", group:"pmf", kind:"PMF", title:"우리 제품의 PMF 자가 진단", date:"고객 검증", place:"세 가지 질문", body:"고객은 어떤 상황에서 제품을 선택할까요? 지금 검증할 가설을 정리하세요.",action:"진단 시작", href:"/universe/pmf",shape:"pmf",photo:"/orbit/sky.webp"},
 ];
 
@@ -32,6 +33,12 @@ export function noticeCard(p:Program, minute:string):Item {
   return {id:"support:"+p.id,group:"support",kind:"지원사업",title:p.name,photo:photos[2],
     date,place:[p.region,p.district].filter(Boolean).join(" "),body:p.benefit||p.form,notice:p,
     action:"공고 상세 보기",href:"/support?notice="+p.id};
+}
+
+export function ideaCard(d:PlazaIdea):Item {
+  return {id:"idea:"+d.id,group:"pmf",kind:STAGES[d.stage],title:d.title,photo:"",idea:d,
+    date:d.responses?`공명 ${d.resonance}%`:"응답 모으는 중",place:`경험 ${d.responses} · 살래요 ${d.buy}`,
+    body:d.tagline,action:"상세페이지에서 경험 남기기",href:"/pmf/"+d.id};
 }
 
 export function eventCard(e:PlazaEvent):Item {
@@ -51,6 +58,7 @@ export function directory(data:Plaza, minute:string) {
     body:"사업계획서, IR 피칭, 제품 개발 등 분야별 멘토의 이력을 확인하고 상담을 요청하세요.",
     photo:photos[1],action:"멘토 선택하기",href:"/onair?tab=mentor#crew"
   }] : [];
+  const pmf = [...data.ideas.map(ideaCard), ...diagnosis];
   const support = data.programs.filter(p=>getStatus(p,minute)==="접수 중").map(p=>noticeCard(p,minute));
   const first = [events[0],mentoring[0],support[0],pmf[0]].filter(Boolean);
   const more = [...events,...pmf,...support.slice(1,4)].filter(i=>!first.includes(i));

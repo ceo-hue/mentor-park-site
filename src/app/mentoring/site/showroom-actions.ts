@@ -21,6 +21,6 @@ export async function setShowStatus(id: string, status: Status): Promise<SiteAct
     return { error: "저장하지 못했습니다. 잠시 뒤 다시 해 주세요." };
   }
   revalidatePath("/mentoring/site");
-  revalidatePath("/pmf");
+  revalidatePath("/onair");
   return { ok: true, message: status === "public" ? "공개했습니다." : status === "hidden" ? "숨겼습니다." : "확인 중으로 돌렸습니다." };
 }

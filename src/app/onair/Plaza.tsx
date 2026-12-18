@@ -12,6 +12,8 @@ import { useAllNotices, useCollections } from "./collections";
 import Spotlight from "./Spotlight";
 import People, { EventCrew, Profile } from "./People";
 import { Shape, Icon, PosterSkin } from "./Art";
+import { coverBackground } from "@/app/pmf/_ui/Cover";
+import { MyPosts } from "@/app/pmf/MyPosts";
 import s from "./plaza.module.css";
 
 const personal = [{id:"saved",icon:"heart"},{id:"calendar",icon:"calendar"}] as const;
@@ -167,6 +169,10 @@ export default function Plaza({data}:{data:Data}) {
           {shown===4&&more}
         </div>
         {currentLinks&&<nav aria-label="관련 서비스" className={s.links}>{currentLinks.map(([label,url])=><Link key={label} href={url}>{label}<Icon name="arrow" size={16}/></Link>)}</nav>}
+        {tab==="pmf"&&<>
+          <p className="mb-5 break-keep text-sm text-mute">{data.ideas.length?"창업자가 아이디어를 상품 상세페이지처럼 올리면, 그 상황을 겪어 본 사람들이 자기 경험으로 답해요. 공명이 높을수록 시장이 반응한다는 뜻이에요.":"아직 공개된 아이디어가 없어요. 아이디어를 상품 상세페이지처럼 올리면, 겪어 본 사람들이 경험으로 답해 방향을 잡아 줘요."}</p>
+          <MyPosts/>
+        </>}
         {(tab==="saved"||tab==="calendar")&&ready&&<div className={s.links}>
           <p>{member?tab==="calendar"?"가입한 이메일로 신청한 행사와 멘토링 예약을 자동으로 보여드립니다.":"로그인한 계정에 저장되어 다른 기기에서도 볼 수 있습니다.":"로그인하면 다른 기기에서도 관심과 일정을 확인할 수 있습니다."}</p>
           {(!member||tab==="calendar")&&<Link href={workspace}>{member?"워크스페이스":"로그인"} →</Link>}
@@ -190,7 +196,7 @@ export default function Plaza({data}:{data:Data}) {
           {items.slice(0,shown).map(i=><article key={i.id} className={s.card}>
             <button className={s.cardBody} onClick={()=>open(i)}>
               <div className={s.photo} data-poster={!!i.event?.poster} data-notice={!!i.notice&&!(home&&group==="home")}
-                style={i.event&&!i.event.poster?undefined:{backgroundImage:i.notice&&!(home&&group==="home")?noticeBackground(i.notice.id):`url("${i.photo}")`}}>
+                style={i.event&&!i.event.poster?undefined:i.idea?{backgroundImage:coverBackground(i.idea.id)}:{backgroundImage:i.notice&&!(home&&group==="home")?noticeBackground(i.notice.id):`url("${i.photo}")`}}>
                 {i.event&&!i.event.poster&&<PosterSkin event={i.event}/>}
                 {i.shape&&<Shape id={i.shape}/>}
                 <span>{i.notice&&!(home&&group==="home")?i.notice.form.split(" · ")[0]||i.kind:i.kind}</span>

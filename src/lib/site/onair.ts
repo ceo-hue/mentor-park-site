@@ -1,3 +1,5 @@
+import { publicPosts } from "@/lib/pmf/showroom-server";
+import type { Stage } from "@/lib/pmf/showroom";
 import "server-only";
 import { mentors, defaultMentor } from "@/content/mentors";
 import { eventName, eventPath, todayKST } from "@/content/events";
@@ -48,7 +50,11 @@ export type PlazaMentor = {
   tags: string[];
 };
 
+/** PMF 참여(쇼룸)에 공개된 아이디어 */
+export type PlazaIdea = { id: string; title: string; tagline: string; stage: Stage; region: string; resonance: number; responses: number; buy: number; created_at: string };
+
 export type Plaza = {
+  ideas: PlazaIdea[];
   minute: string;
   events: PlazaEvent[];
   mentors: PlazaMentor[];
@@ -106,8 +112,13 @@ export async function plaza(): Promise<Plaza> {
   }));
 
   const minute = koreaMinute();
-  const { programs } = await supportCatalog();
+  const [{ programs }, shown] = await Promise.all([supportCatalog(), publicPosts().catch(() => ({ posts: [] }))]);
+  const ideas: PlazaIdea[] = shown.posts.sort((a, b) => b.created_at.localeCompare(a.created_at)).map(p => ({
+    id: p.id, title: p.title, tagline: p.tagline, stage: p.stage, region: p.region ?? "", created_at: p.created_at,
+    resonance: p.summary.resonance, responses: p.summary.responses, buy: p.summary.switch.buy,
+  }));
   return {
+    ideas,
     minute,
     events: [...siteEvents, ...records],
     mentors: shownMentors.map(({ slug, name, title, photo, summary, tags }) => ({ slug, name, title, photo, summary, tags: tags.slice(0, 3) })),
