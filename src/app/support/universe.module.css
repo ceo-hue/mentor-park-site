@@ -214,3 +214,9 @@
   .chip i { width: 20px; }
   .chip[data-wait] { width: 60px; }
 }
+
+/* MY UNIVERSE: 아래 소개 카드 없이 조형물만. 누르면 바로 들어간다 */
+.viewport { grid-template-rows: auto 1fr; }
+@media(orientation: landscape) and (max-height: 500px) {
+  .viewport { grid-template-columns: 1fr; }
+}
