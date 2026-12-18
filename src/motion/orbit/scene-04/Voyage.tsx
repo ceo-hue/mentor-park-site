@@ -4,6 +4,7 @@ import { brand } from "../../content";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { destinations, finish, legs, route } from "./route";
 import { tones } from "../scene-03/timeline";
+import { SpaceLink } from "./SpaceLink";
 import s from "./voyage.module.css";
 
 export function VoyageAnchors() {
@@ -15,18 +16,18 @@ export function VoyageAnchors() {
 export function Voyage() {
   return <>
     <div data-messages="" className={s.messages} inert>
-      {destinations.map(({id,label,name,lines,href,action},i)=>
+      {destinations.map(({id,world,label,name,lines,action},i)=>
         <section key={id} className={s.scene} style={{"--tone":tones[i]} as CSSProperties} inert>
           <p>{label}<i/>{name}</p>
           <h2>{lines.map(line=><span key={line}>{line}</span>)}</h2>
-          <Link className={s.go} href={href} prefetch={false}>{action} <span aria-hidden="true">→</span></Link>
+          <SpaceLink world={world} className={s.go}>{action} <span aria-hidden="true">→</span></SpaceLink>
         </section>)}
       <nav className={s.selector} aria-label="여정 이동">
         <a href="#m-fields" aria-label="네 행성으로 돌아가기">
           <svg width="21" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6" fill="none" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
         </a>
-        {destinations.map(({id,label,short},i)=>
-          <a href={"#"+id} key={id} aria-label={label} style={{"--tone":tones[i]} as CSSProperties}>{short}</a>)}
+        {destinations.map(({id,world,label,short},i)=>
+          <SpaceLink key={id} world={world} label={`${label} 3D 들어가기`} style={{"--tone":tones[i]} as CSSProperties}>{short}</SpaceLink>)}
         <a href={"#"+finish}>시작하기 ↗</a>
       </nav>
     </div>

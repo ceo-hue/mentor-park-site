@@ -16,6 +16,9 @@ function load() {
   return pending;
 }
 
+/** 회원 여부를 기다려서 받는다 (클릭 순간에 아직 모를 때) */
+export const memberReady = () => (known !== undefined ? Promise.resolve(known) : load());
+
 /** undefined = 아직 모름, null = 로그인 안 함 */
 export function useMember() {
   const [member, setMember] = useState<Member | null | undefined>(known);

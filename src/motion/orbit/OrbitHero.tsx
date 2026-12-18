@@ -46,8 +46,9 @@ function Arrow() {
 }
 
 /** mentor and PMF fly into the home journey; support and events fly to their pages */
+// 히어로의 네 행성은 아래 여정의 각 서비스 장면으로 데려간다 (3D 공간은 그 장면에서 들어간다)
 const journeyLinks: Partial<Record<HomeService,string>> = {
-  pmf: "m-pmf", mentor: "m-method",
+  support: "m-support", mentor: "m-mentor", event: "m-event", pmf: "m-pmf",
 };
 
 export function OrbitHeader({ preview = false, rehearsal = false, flight = false }: {
