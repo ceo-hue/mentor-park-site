@@ -68,6 +68,13 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
   );
 }
 
+function HeartIcon({ on }: { on: boolean }) {
+  return <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7"
+    fill={on ? "currentColor" : "none"} strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 20.5s-7.5-4.6-9.2-9.4C1.7 7.8 3.9 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.4 0 5.6 3.3 4.5 6.6-1.7 4.8-9.2 9.4-9.2 9.4Z" />
+  </svg>;
+}
+
 export default function Investors() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState(false);
@@ -184,7 +191,7 @@ export default function Investors() {
       <header ref={head} className={styles.header}>
         <SubBrand name="INVESTOR DNA" />
         <h1 className="sr-only">투자자 찾기</h1>
-        {member && <button type="button" className={styles.mine} aria-pressed={mineOnly}
+        {member && <button type="button" className={`${styles.mine} ${styles.mineHead}`} aria-pressed={mineOnly}
           onClick={() => { setMineChoice(!mineOnly); setSelected(undefined); setLimit(40); }}>
           ♥<span className={styles.mineText}> 내 투자사</span> <b>{saved.size}</b>
         </button>}
@@ -251,6 +258,15 @@ export default function Investors() {
               {/* 휴대폰: 유형 카드를 건수 옆에 나란히 */}
               {kindCards(styles.kindsTop)}
               <SupportTabs current="investors" small />
+              {/* 휴대폰: 관심 투자사만 보기 (지원사업 화면의 책갈피와 같은 자리) */}
+              {member ? <button type="button" className={styles.mineTop} aria-pressed={mineOnly}
+                onClick={() => { setMineChoice(!mineOnly); setSelected(undefined); setLimit(40); }}
+                aria-label={`관심 투자사 ${saved.size}곳만 보기`} title="관심 투자사">
+                <HeartIcon on={mineOnly} /><b>{saved.size}</b>
+              </button> : member === null && <Link className={styles.mineTop} href={loginHref}
+                aria-label="로그인하고 관심 투자사 모아 보기" title="로그인하면 관심 투자사를 모아 볼 수 있어요">
+                <HeartIcon on={false} /><b>0</b>
+              </Link>}
             </>}
           </div>
           <div className={styles.list} ref={list}>

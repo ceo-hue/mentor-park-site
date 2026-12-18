@@ -428,3 +428,16 @@
   .kindsTop em { font-size: 15px; }
   .kindsTop small { display: none; }
 }
+
+/* 관심 투자사 하트: 휴대폰에서는 머리 대신 결과 건수 줄 오른쪽 끝 */
+.mineTop { display: none; }
+@media(max-width: 900px) {
+  .header .mineHead { display: none; }
+  .header .nav { margin-left: auto !important; }
+  .mineTop { display: flex; flex: none; align-items: center; gap: 3px; margin-right: -4px; padding: 8px 4px; font-size: 14px; font-weight: 650; color: #ffc2d4; }
+  .mineTop b { color: #ff8fb1; }
+  .mineTop[aria-pressed="true"] { color: #ff8fb1; }
+  .panelTop { gap: 8px; }
+  .kindsTop { gap: 4px; }
+  .kindsTop button { padding: 7px 6px; }
+}

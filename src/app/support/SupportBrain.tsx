@@ -315,15 +315,20 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
     return () => { observer.disconnect(); removeEventListener("scroll", soon); cancelAnimationFrame(frame); };
   }, []);
 
+  /** 관심사업만 보기 (책갈피). 넓은 화면은 머리, 휴대폰은 결과 건수 줄 오른쪽 끝 */
+  function savedToggle(place: string) {
+    return <button className={`${styles.saved} ${place}`} aria-pressed={filters.savedOnly} onClick={() => update({ savedOnly: !filters.savedOnly })}
+      aria-label={`관심사업 ${saved.length}개만 보기`} title="관심사업">
+      <Bookmark on={filters.savedOnly} /><span className={styles.savedText}>관심사업</span> <b>{saved.length}</b>
+    </button>;
+  }
+
   return (
     <main ref={page} className={styles.page} onKeyDown={e => { if (e.key === "Escape" && detail && !universe) close(); }}>
       <header ref={head} className={styles.header}>
         <SubBrand name="SUPPORT BRAIN" />
         <h1 className="sr-only">정부지원사업 찾기</h1>
-        <button className={styles.saved} aria-pressed={filters.savedOnly} onClick={() => update({ savedOnly: !filters.savedOnly })}
-          aria-label={`관심사업 ${saved.length}개만 보기`} title="관심사업">
-          <Bookmark on={filters.savedOnly} /><span className={styles.savedText}>관심사업</span> <b>{saved.length}</b>
-        </button>
+        {savedToggle(styles.savedHead)}
         <SiteNav member={member} remember={remember} compact className={styles.nav} space={data.length ? explore : undefined} />
       </header>
 
@@ -379,6 +384,8 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
             </> : <>
               <h2 aria-live="polite">{filters.savedOnly ? "관심사업" : "검색 결과"} <strong>{formatCount(results.length)}</strong>건</h2>
               <SupportTabs current="programs" small />
+              {/* 휴대폰: 관심사업 책갈피는 목록의 책갈피와 같은 줄 끝 */}
+              {savedToggle(styles.savedTop)}
             </>}
           </div>
           {!detail && filters.recommended && <div className={styles.applied}>

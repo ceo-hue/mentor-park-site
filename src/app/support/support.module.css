@@ -547,3 +547,12 @@
 
 /* 휴대폰 머리 한 줄: 이름 · (관심) · 심볼 3개 */
 @media(max-width: 650px) { .header { flex-wrap: nowrap; } .header .nav { margin-left: 0; } }
+
+/* 관심사업 책갈피: 휴대폰에서는 머리 대신 결과 건수 줄 오른쪽 끝 (목록 책갈피와 같은 세로줄) */
+.savedTop { display: none; }
+@media(max-width: 900px) {
+  .header .savedHead { display: none; }
+  .header .nav { margin-left: auto; }
+  .panelTop .savedTop { display: flex; margin: 0 -9px 0 auto; padding: 8px 6px; gap: 4px; }
+  .savedTop .savedText { display: none; }
+}
