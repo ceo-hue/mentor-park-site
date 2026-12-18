@@ -83,7 +83,14 @@ function options(values: readonly string[]) {
   return values.map(v => <option value={v} key={v}>{v}</option>);
 }
 
-export default function SupportBrain() {
+export default function SupportBrain({ opening = false }: { opening?: boolean }) {
+  // 창업자 공간으로 바로 들어올 때: 우주 지도가 열릴 때까지 브레인 화면을 우주 배경으로 가린다
+  const [curtain, setCurtain] = useState(opening);
+  useEffect(() => {
+    if (!curtain) return;
+    const stop = setTimeout(() => setCurtain(false), 8000); // 못 열리면 막을 걷는다
+    return () => clearTimeout(stop);
+  }, [curtain]);
   const [data, setData] = useState<Program[]>([]);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -116,6 +123,7 @@ export default function SupportBrain() {
         window.history.replaceState(null, "", url);
         setUniverse(scene.current);
       }
+      setCurtain(false);
     });
     return () => cancelAnimationFrame(frame);
   }, [data]);
@@ -406,6 +414,7 @@ export default function SupportBrain() {
           <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> : "2026. 12. 14. 수집 자료 기준 · 신청 전 공고를 확인하세요."}</footer>
         </section>
       </div>
+      {curtain && !error && <div className={styles.curtain} role="status" aria-label="창업자 공간을 여는 중" />}
       {universe && <Universe brain={universe} suggestion={suggestion}
         subject={detail?.name || interest} dismiss={dismiss} remember={remember} />}
       <BackToSpace show={rise > .6} className={styles.backTo} label="브레인 보기" />

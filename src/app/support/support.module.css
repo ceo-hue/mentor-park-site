@@ -502,3 +502,11 @@
   background: transparent; color: var(--ice); border: 1px solid #78eee066; margin-top: 10px;
 }
 .detail a.investorLink:hover { background: #78eee014; }
+
+/* 창업자 공간으로 바로 들어올 때 우주 지도가 열리기 전까지 덮는 막 (우주 지도와 같은 배경) */
+.curtain {
+  position: fixed; inset: 0; z-index: 1000;
+  background:
+    radial-gradient(ellipse at 81% 18%, #5c328b3b, transparent 37%),
+    radial-gradient(ellipse at 52% 48%, #162d59ad, transparent 45%), #030817;
+}
