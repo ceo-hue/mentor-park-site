@@ -7,7 +7,7 @@ import { BrandLogo } from "@/components/ui/LogoMark";
 import { loginHref, PLAZA_ROLE } from "@/components/member/useMember";
 import { koreaMinute } from "@/app/support/catalog";
 import type { Plaza as Data } from "@/lib/site/onair";
-import { categories, directory, links, matches, noticeCard, relatedMentors, sections, tabs, type Item, type Tab } from "./directory";
+import { byStatus, categories, directory, links, matches, statusFilters, type StatusFilter, noticeCard, relatedMentors, sections, tabs, type Item, type Tab } from "./directory";
 import { useAllNotices, useCollections } from "./collections";
 import Spotlight from "./Spotlight";
 import People, { Profile } from "./People";
@@ -15,8 +15,10 @@ import { Shape, Icon } from "./Art";
 import s from "./plaza.module.css";
 
 const personal = [{id:"saved",icon:"heart"},{id:"calendar",icon:"calendar"}] as const;
-const filters = ["home","event","mentor","support","pmf"] as const;
+const filters = Object.keys(statusFilters) as StatusFilter[];
 const pageSize=12;
+const emptyStatus:Record<StatusFilter,string>={home:"",open:"지금 신청할 수 있는 프로그램이 없어요.",
+  closing:"7일 안에 마감되는 프로그램이 없어요.",soon:"곧 열리는 프로그램이 없어요. 새 공고가 올라오면 여기에 보여요."};
 
 export default function Plaza({data}:{data:Data}) {
   const params=useSearchParams();
@@ -46,7 +48,7 @@ export default function Plaza({data}:{data:Data}) {
   });
   const bookingsCount=tab==="calendar"?appointments.length:0;
   const lists=useMemo(()=>directory(data,minute),[data,minute]);
-  const {extra,loading,failed}=useAllNotices(lookup||tab==="saved"||tab==="calendar");
+  const {extra,loading,failed}=useAllNotices(lookup||tab==="saved"||tab==="calendar"||(home&&group!=="home"));
   const searchable=useMemo(()=>{
     if(!extra) return lists.all;
     const current=new Set(lists.support.map(i=>i.notice!.id));
@@ -90,14 +92,14 @@ export default function Plaza({data}:{data:Data}) {
   }
 
   const crew=lookup?data.mentors.filter(m=>matches([m.name,m.title,...m.tags,"멘토링"].join(" "),query)):data.mentors;
-  const showCrew=!!crew.length&&(lookup||tab==="mentor"||(home&&(group==="home"||group==="mentor")));
+  const showCrew=!!crew.length&&(lookup||tab==="mentor"||(home&&group==="home"));
   const eventList=lists.events;
   // 행사·교육: 열린 행사 → 교육 자료 → 지난 행사
   const eventsTab=[...eventList,...lists.guides,...lists.past];
   const mentorEvents=eventList.filter(i=>i.event?.tickets?.open);
   const items=(()=>{
     switch(tab){
-      case "home": return group==="home"?lists.home:group==="event"?eventsTab:group==="mentor"?[...mentorEvents,...lists.mentoring]:lists[group];
+      case "home": return group==="home"?lists.home:byStatus(searchable,group,minute);
       case "search": return searchable.filter(i=>matches([i.title, i.date,i.place,i.kind,sections[i.group],i.body,
         i.notice?.target,i.notice?.agency,i.notice?.host,i.notice?.stage,i.notice?.form,
         i.event?.mentors.map(slug=>data.mentors.find(m=>m.slug===slug)?.name).join(" ")].join(" "),query));
@@ -110,7 +112,7 @@ export default function Plaza({data}:{data:Data}) {
     }
   })();
   const shown=home&&group==="home"&&!params.has("more")?4:limit;
-  const currentLinks=links[home?group:tab];
+  const currentLinks=home?undefined:links[tab];
   const dated=detail && (detail.notice?.end ? detail.notice.end >= minute : !!dateOf(detail));
   const related=detail?relatedMentors(data,detail):[];
   const scheduled=detail&&schedule.includes(detail.id);
@@ -151,9 +153,9 @@ export default function Plaza({data}:{data:Data}) {
       <section className={s.block} id="live">
         <div className={s.heading}>
           <h2 aria-live="polite">{home?"프로그램 찾기":lookup?(query?"‘"+query+"’ 검색 결과":"전체 탐색"):tabs[tab]}
-            {!home&&tab!=="mentor"&&tab!=="event"&&<small>{items.length+bookingsCount+(lookup?crew.length:0)}</small>}</h2>
+            {(!home||group!=="home")&&tab!=="mentor"&&tab!=="event"&&<small>{items.length+bookingsCount+(lookup?crew.length:0)}</small>}</h2>
           {home&&<div className={s.filters}>{filters.map(g=>
-            <button key={g} aria-pressed={group===g} onClick={()=>navigate("home","",g)}>{g==="home"?"전체":sections[g]}</button>)}</div>}
+            <button key={g} aria-pressed={group===g} onClick={()=>navigate("home","",g)}>{statusFilters[g]}</button>)}</div>}
           {shown===4&&more}
         </div>
         {currentLinks&&<nav aria-label="관련 서비스" className={s.links}>{currentLinks.map(([label,url])=><Link key={label} href={url}>{label}<Icon name="arrow" size={16}/></Link>)}</nav>}
@@ -192,11 +194,11 @@ export default function Plaza({data}:{data:Data}) {
         </div>
         {shown!==4&&more&&<div className={s.load}>{more}</div>}
         {!items.length&&!bookingsCount&&ready&&!showCrew&&!loading&&<div className={s.empty}>
-          <p>{tab==="calendar"?"아직 담은 일정이 없어요.":tab==="saved"?"관심 있는 프로그램의 하트를 눌러 보세요.":lookup?"검색어와 일치하는 결과가 없어요.":"현재 진행 중이거나 예정된 행사가 없습니다."}</p>
+          <p>{tab==="calendar"?"아직 담은 일정이 없어요.":tab==="saved"?"관심 있는 프로그램의 하트를 눌러 보세요.":lookup?"검색어와 일치하는 결과가 없어요.":home&&group!=="home"?emptyStatus[group]:"현재 진행 중이거나 예정된 행사가 없습니다."}</p>
           <button className={s.cta} onClick={()=>navigate("home")}>프로그램 둘러보기</button>
         </div>}
       </section>
-      {showCrew&&<People key={tab+query} data={data} people={crew} pick={pick} select={setPick}/>}
+      {showCrew&&<People key={tab+query} data={data} people={crew} member={member} pick={pick} select={setPick}/>}
       <footer className={s.foot}>© 온에어플래닛
         <Link href="/mentoring/inquiry">프로젝트 의뢰</Link>
         <Link href={workspace}>{member?"내 워크스페이스":"로그인"}</Link>

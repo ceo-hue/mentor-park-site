@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Plaza, PlazaEvent } from "@/lib/site/onair";
-import { directory, matches, relatedMentors } from "./directory";
+import { byStatus, directory, fieldsOf, matches, noticeCard, relatedMentors } from "./directory";
 
 const event:PlazaEvent = {
   key:"test",name:"창업 특강",when:"12월 9일",date:"2026-12-09",ended:true,featured:true,
@@ -8,7 +8,7 @@ const event:PlazaEvent = {
 };
 const data:Plaza = {
   minute:"202612170900", events:[event],
-  mentors:["one","two"].map(slug=>({slug,name:slug,title:"멘토",tags:["IR"],photo:""})),
+  mentors:["one","two"].map(slug=>({slug,name:slug,title:"멘토",summary:"창업 멘토",tags:["IR"],photo:""})),
   programs:[{id:17,name:"입주 지원",start:"202612010900",end:"202612171800",region:"서울",district:"중랑구",form:"입주",target:"청년",stage:"예비",benefit:"",period:"",contact:"",agency:"",host:"",source:"",url:""}],
 };
 
@@ -28,6 +28,21 @@ describe("광장",()=>{
   it("브레인 공고 ID를 유지하고 신청 마감 분이 지나면 추천에서 뺀다",()=>{
     expect(directory(data,"202612171800").support[0].href).toBe("/support?notice=17");
     expect(directory(data,"202612171801").support).toHaveLength(0);
+  });
+  it("상태 버튼은 지금 신청 가능 · 마감 임박 · 곧 열림으로 나눈다",()=>{
+    const ongoing:PlazaEvent={...event,key:"on",state:"live",ended:false,tickets:{open:true,total:8,left:2,until:"2026-12-30"}};
+    const upcoming:PlazaEvent={...event,key:"up",state:"upcoming",ended:false,date:"2027-01-10"};
+    const d=directory({...data,events:[ongoing,upcoming]},data.minute);
+    const later=noticeCard({...data.programs[0],id:18,start:"202701050900",end:"202701201800"},data.minute);
+    const all=[...d.all,later];
+    const ids=(f:Parameters<typeof byStatus>[1])=>byStatus(all,f,data.minute).map(i=>i.id);
+    expect(ids("open")).toEqual(["support:17","event:on","crew","diagnosis","interview"]);
+    expect(ids("closing")).toEqual(["support:17"]);
+    expect(ids("soon")).toEqual(["support:18","event:up"]);
+  });
+  it("멘토 전문 분야를 분야 버튼으로 묶는다",()=>{
+    expect(fieldsOf(["투자유치·IR","투자심사","ESG 경영"])).toEqual(["투자·IR","창업 보육·컨설팅"]);
+    expect(fieldsOf(["PMF 검증"])).toEqual(["고객 검증·PMF"]);
   });
   it("공백과 대소문자에 관계없이 검색어를 모두 확인한다",()=>{
     expect(matches("서울 IR 피칭","ir피칭 서울")).toBe(true);

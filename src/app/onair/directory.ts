@@ -82,3 +82,53 @@ export function relatedMentors(data:Plaza,item:Item) {
     /MVP|개발|시제품/.test(text) ? /개발|시제품|코딩/ : /사업계획서/;
   return data.mentors.filter(m=>interests.test(m.tags.join(" "))).slice(0,2);
 }
+
+/** 프로그램 찾기: 위쪽 메뉴(분야)와 겹치지 않게 '지금 상태'로 고른다 */
+export const statusFilters = { home: "전체", open: "지금 신청 가능", closing: "마감 임박", soon: "곧 열림" } as const;
+export type StatusFilter = keyof typeof statusFilters;
+// 날짜 없이 언제든 신청할 수 있는 것
+const always = new Set(["crew", "diagnosis", "interview"]);
+
+/** 신청 마감 시각 YYYYMMDDHHmm (없으면 "") */
+function deadline(i: Item) {
+  if (i.notice) return i.notice.end ?? "";
+  if (i.event?.tickets?.open) return i.event.tickets.until.replaceAll("-", "") + "2359";
+  return "";
+}
+function startOf(i: Item) {
+  return i.notice?.start ?? (i.event ? i.event.date.replaceAll("-", "") : "");
+}
+function plusDays(minute: string, days: number) {
+  const at = Date.UTC(+minute.slice(0, 4), +minute.slice(4, 6) - 1, +minute.slice(6, 8), +minute.slice(8, 10), +minute.slice(10, 12));
+  return new Date(at + days * 86_400_000).toISOString().slice(0, 16).replace(/\D/g, "");
+}
+const openNow = (i: Item, minute: string) =>
+  i.notice ? getStatus(i.notice, minute) === "접수 중"
+  : i.event ? Boolean(i.event.tickets?.open) || (i.event.state === "live" && !i.event.ended)
+  : always.has(i.id);
+const byDeadline = (a: Item, b: Item) => (deadline(a) || "9").localeCompare(deadline(b) || "9");
+
+export function byStatus(items: Item[], filter: StatusFilter, minute: string) {
+  if (filter === "open") return items.filter(i => openNow(i, minute)).sort(byDeadline);
+  if (filter === "closing") {
+    const limit = plusDays(minute, 7);
+    return items.filter(i => openNow(i, minute) && deadline(i) && deadline(i) <= limit).sort(byDeadline);
+  }
+  if (filter === "soon") {
+    return items.filter(i => i.notice ? getStatus(i.notice, minute) === "접수 예정"
+      : i.event ? i.event.state === "upcoming" && !i.event.tickets?.open : false)
+      .sort((a, b) => startOf(a).localeCompare(startOf(b)));
+  }
+  return items;
+}
+
+/** 분야별 멘토: 멘토의 전문 분야 태그로 묶는다 */
+export const mentorFields = [
+  { label: "사업계획서", pattern: /사업계획서|창업지원사업|정부지원/ },
+  { label: "투자·IR", pattern: /IR|투자|피치|팁스|액셀러/i },
+  { label: "기술·제품", pattern: /기술|반도체|소부장|AI|시제품|코딩|MVP|개발/i },
+  { label: "마케팅·브랜딩", pattern: /마케팅|브랜딩|소비재|콘텐츠|시장 진입/ },
+  { label: "고객 검증·PMF", pattern: /PMF|소비자 조사|고객|검증/i },
+  { label: "창업 보육·컨설팅", pattern: /창업 멘토링|창업 역량|보육|재창업|컨설팅|ESG/ },
+] as const;
+export const fieldsOf = (tags: string[]): string[] => mentorFields.filter(f => f.pattern.test(tags.join(" "))).map(f => f.label);

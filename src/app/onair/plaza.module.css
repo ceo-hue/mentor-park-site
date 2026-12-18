@@ -197,14 +197,11 @@
 .links p{flex-basis:100%}
 .load{display:flex;margin:22px auto}
 .load button{margin:auto;padding:10px 27px;background:white;border:1px solid var(--line);border-radius:30px}
-.mentor{background:white;border-radius:17px;overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column}
-.mentor .person{border:none;flex:1}
-.mentor:hover{border-color:#669aea}
-.mentor>div{display:flex;margin:0 12px 12px;gap:7px}
-.mentor>div a,.meet{border-radius:20px;color:var(--blue);font-size:13px;font-weight:680;padding:9px 2px;text-align:center}
-.mentor>div a{flex:1;background:#edf3ff}
-.mentor>div a:last-child{color:white;background:var(--blue)}
-.mentor .meet{padding-inline:10px}
+.mentorGrid{grid-template-columns:repeat(3,minmax(0,1fr));overflow-wrap:anywhere}
+.mentorGrid>article:hover{border-color:#669aea}
+.meet{display:block;border-radius:14px;background:#edf3ff;color:var(--blue);font-size:13px;font-weight:680;padding:9px 12px;word-break:keep-all}
+.meet:hover{text-decoration:underline}
+@media(max-width:1060px){.mentorGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .selector{margin:-4px 0 17px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--blue);font-weight:600}
 .selector select{max-width:100%;background:white;border:1px solid var(--line);padding:10px;border-radius:12px;color:var(--ink)}
 .record{display:grid;align-items:center;grid-template-columns:28% minmax(0,1fr) auto;text-align:left;width:100%;padding:17px 6px;border-top:1px solid var(--line);gap:12px}
@@ -235,8 +232,7 @@
 .empty .links{justify-content:center;margin:0}
 @media(max-width:700px){
   .copy h1,.copy .when{max-width:75%}
-  .mentor>div{flex-wrap:wrap;margin:0 8px 10px}
-  .mentor>div a{font-size:12px;min-width:58px}
+  .mentorGrid{grid-template-columns:minmax(0,1fr)}
   .selector select{font-size:16px}
   .record{grid-template-columns:minmax(0,1fr) auto;gap:5px}
   .record span:first-child{grid-column:1/-1}
@@ -249,3 +245,4 @@
   .photo em{font-size:11px}
   .foot{padding-bottom:16px}
 }
+.block>.filters{margin:-4px 0 14px}

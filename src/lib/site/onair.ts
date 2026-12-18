@@ -44,6 +44,7 @@ export type PlazaMentor = {
   name: string;
   title: string;
   photo: string;
+  summary: string;
   tags: string[];
 };
 
@@ -109,7 +110,7 @@ export async function plaza(): Promise<Plaza> {
   return {
     minute,
     events: [...siteEvents, ...records],
-    mentors: shownMentors.map(({ slug, name, title, photo, tags }) => ({ slug, name, title, photo, tags: tags.slice(0, 3) })),
+    mentors: shownMentors.map(({ slug, name, title, photo, summary, tags }) => ({ slug, name, title, photo, summary, tags: tags.slice(0, 3) })),
     programs: programs.filter(p => getStatus(p, minute) === "접수 중")
       .sort((a, b) => a.end!.localeCompare(b.end!)),
   };

@@ -2,13 +2,16 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Mentor } from "@/content/mentors";
 
+type PublicMentor = Pick<Mentor, "slug" | "name" | "photo" | "title" | "summary" | "tags">;
+
 /**
  * 멘토 카드 하나 (멘토 목록과 행사 페이지가 함께 쓴다).
  * - label: 머리 띠의 큰 영문 단어 (MENTOR · SPEAKER)
- * - corner: 머리 띠 오른쪽에 둘 것 (멘토 로그인·관리 바로 가기)
- * - note: 이름 아래 한 줄 (행사에서 맡은 순서 등)
+ * - corner: 머리 띠 오른쪽에 둘 것 (멘토 관리 바로 가기)
+ * - note: 소개 아래 행사 안내
  */
-export function MentorCard({ m, label = "MENTOR", corner, note }: { m: Mentor; label?: string; corner?: ReactNode; note?: ReactNode }) {
+export function MentorCard({ m, label = "MENTOR", corner, note }: { m: PublicMentor; label?: string; corner?: ReactNode; note?: ReactNode }) {
+  const profile = `/mentoring/mentors/${m.slug}`;
   return (
     <article className="motion-surface relative flex flex-col overflow-hidden has-[details[open]]:overflow-visible">
       <div className="holo relative flex h-16 items-end justify-between rounded-t-[inherit] px-5 pb-1.5">
@@ -17,16 +20,16 @@ export function MentorCard({ m, label = "MENTOR", corner, note }: { m: Mentor; l
         {corner}
       </div>
       <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-center gap-4">
+        <Link prefetch={false} href={profile} className="flex items-center gap-4 rounded-xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={m.photo} alt={`${m.name} 멘토 사진`} width={600} height={800} className="h-24 w-[4.5rem] shrink-0 rounded-xl object-cover shadow-md" />
           <div className="min-w-0">
             <p className="text-2xl font-black tracking-tight">{m.name}</p>
             <p className="mt-0.5 text-sm font-bold text-planet-ink">{m.title}</p>
           </div>
-        </div>
-        {note && <div className="mt-4">{note}</div>}
-        <p className="mt-4 text-sm leading-relaxed text-mute">{m.summary}</p>
+        </Link>
+        <p className="mt-4 mb-auto break-keep text-sm leading-relaxed text-mute">{m.summary}</p>
+        {note && <div className="pt-4">{note}</div>}
         <ul className="mt-3 flex flex-wrap gap-1.5">
           {m.tags.map((t) => (
             <li key={t} className="rounded-full border border-ink/10 bg-sky-0 px-2.5 py-0.5 text-xs font-bold">
@@ -34,11 +37,11 @@ export function MentorCard({ m, label = "MENTOR", corner, note }: { m: Mentor; l
             </li>
           ))}
         </ul>
-        <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
-          <Link href={`/mentoring/mentors/${m.slug}`} className="inline-flex min-h-11 items-center justify-center rounded-full bg-planet-ink px-2 text-center text-sm font-bold text-white hover:brightness-110">
+        <div className="grid grid-cols-2 gap-2 pt-5">
+          <Link prefetch={false} href={profile} className="inline-flex min-h-11 items-center justify-center rounded-full bg-planet-ink px-2 text-center text-sm font-bold text-white hover:brightness-110">
             프로필 보기 →
           </Link>
-          <Link href={`/mentoring/mentors/${m.slug}/inquiry`} className="inline-flex min-h-11 items-center justify-center rounded-full border border-planet-ink/25 bg-sky-1 px-2 text-center text-sm font-bold text-planet-ink hover:border-planet-ink hover:bg-sky-2">
+          <Link prefetch={false} href={`${profile}/inquiry`} className="inline-flex min-h-11 items-center justify-center rounded-full border border-planet-ink/25 bg-sky-1 px-2 text-center text-sm font-bold text-planet-ink hover:border-planet-ink hover:bg-sky-2">
             상담 신청
           </Link>
         </div>
