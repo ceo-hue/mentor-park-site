@@ -246,3 +246,23 @@
   .foot{padding-bottom:16px}
 }
 .block>.filters{margin:-4px 0 14px}
+/* 행사 포스터: 행사·교육 탭은 세로 포스터 칸, 포스터 전체가 보이게 (빈 곳은 같은 그림을 흐리게) */
+.photo[data-poster=true]:before{content:"";position:absolute;inset:-24px;z-index:-2;background:inherit;background-size:cover;filter:blur(18px) brightness(.55)}
+.photo[data-poster=true]:after{content:"";position:absolute;inset:0;z-index:-1;background:inherit;background-size:contain;background-repeat:no-repeat;background-position:center}
+.grid[data-posters] .photo{aspect-ratio:.72}
+.grid[data-posters] .card .heart{top:calc(100cqw / .72 - 46px)}
+/* 포스터가 없는 행사의 포스터 스킨 */
+.skin{position:absolute;inset:0;z-index:-1;display:flex;flex-direction:column;padding:19cqw 9cqw 8cqw;color:white;text-align:left;overflow:hidden;
+  background:radial-gradient(1.4px 1.4px at 18% 22%,#fff9,transparent),radial-gradient(1.2px 1.2px at 72% 14%,#fff8,transparent),radial-gradient(1px 1px at 86% 48%,#fff7,transparent),radial-gradient(1.3px 1.3px at 30% 64%,#fff6,transparent),
+  radial-gradient(110% 60% at 92% 4%,hsl(calc(var(--hue) + 46) 95% 72% / .6),transparent 62%),radial-gradient(90% 55% at 0% 100%,hsl(calc(var(--hue) - 20) 90% 60% / .45),transparent 65%),
+  linear-gradient(165deg,hsl(var(--hue) 62% 24%),hsl(calc(var(--hue) + 28) 70% 11%))}
+.skin:before{content:"";position:absolute;width:150%;aspect-ratio:1;right:-78%;top:20%;border-radius:50%;border:1px solid #ffffff55;box-shadow:0 0 0 9px #ffffff0d,0 0 0 20px #ffffff0a;transform:rotate(-24deg) scaleY(.42)}
+.skin strong{position:relative;font-size:clamp(17px,11cqw,34px);font-weight:860;line-height:1.12;letter-spacing:-.045em;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.skin em{position:relative;margin-top:3cqw;font-style:normal;font-size:clamp(12px,5.6cqw,17px);font-weight:650;opacity:.85;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.skin p{position:relative;margin-top:auto;padding-top:4cqw;border-top:1px solid #ffffff4d;font-size:clamp(11px,4.6cqw,14px);font-weight:600;line-height:1.45;color:#ffffffd9}
+.skin small{position:relative;margin-top:3cqw;font-size:clamp(9px,3.4cqw,11px);font-weight:800;letter-spacing:.22em;color:#ffffffb3}
+/* 가로 카드(광장 첫 화면·검색)에서는 이름만 크게 */
+.grid:not([data-posters]) .skin{padding:16cqw 8cqw 6cqw}
+.grid:not([data-posters]) .skin em,.grid:not([data-posters]) .skin p{display:none}
+.grid:not([data-posters]) .skin small{margin-top:auto}
+@media(max-width:700px){.grid[data-posters] .card .heart{top:calc(100cqw / .72 - 37px)}}

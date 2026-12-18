@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { sculptures } from "@/app/support/sculptures";
+import s from "./plaza.module.css";
 
 
 export function Shape({ id }: { id: "event" | "mentor" | "pmf" }) {
@@ -28,4 +29,18 @@ const paths = {
 };
 export function Icon({name, size=20, filled=false}:{name:keyof typeof paths; size?:number;filled?:boolean}) {
   return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill={filled?"currentColor":"none"} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8"><path d={paths[name]} /></svg>;
+}
+
+/** 포스터가 없는 행사: 행사 이름·일시·장소로 포스터 모양을 그린다 (색은 행사마다 고정) */
+export function PosterSkin({ event }: { event: { key: string; name: string; when: string; place: string } }) {
+  const [main, ...rest] = event.name.split(" · ");
+  const hue = [226, 258, 204, 284, 214, 240][[...event.key].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 6];
+  return (
+    <div className={s.skin} style={{ "--hue": hue } as CSSProperties} aria-hidden="true">
+      <strong>{main}</strong>
+      {rest.length > 0 && <em>{rest.join(" · ")}</em>}
+      <p>{event.when}{event.place && <><br />{event.place}</>}</p>
+      <small>ONAIR PLANET</small>
+    </div>
+  );
 }

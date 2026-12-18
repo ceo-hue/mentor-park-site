@@ -11,7 +11,7 @@ import { byStatus, categories, directory, links, matches, statusFilters, type St
 import { useAllNotices, useCollections } from "./collections";
 import Spotlight from "./Spotlight";
 import People, { Profile } from "./People";
-import { Shape, Icon } from "./Art";
+import { Shape, Icon, PosterSkin } from "./Art";
 import s from "./plaza.module.css";
 
 const personal = [{id:"saved",icon:"heart"},{id:"calendar",icon:"calendar"}] as const;
@@ -186,10 +186,12 @@ export default function Plaza({data}:{data:Data}) {
         </section>}
         {(!ready&&!error&&(tab==="calendar"||tab==="saved"))?<p role="status">{tabs[tab]} 불러오는 중…</p>:loading&&<p role="status">전체 지원사업을 불러오고 있어요.</p>}
         {failed&&<Link href="/support">일부 공고를 불러오지 못했습니다. 지원사업에서 확인하기 →</Link>}
-        <div className={s.grid}>
+        <div className={s.grid} data-posters={tab==="event"||undefined}>
           {items.slice(0,shown).map(i=><article key={i.id} className={s.card}>
             <button className={s.cardBody} onClick={()=>open(i)}>
-              <div className={s.photo} data-poster={!!i.event?.poster} data-notice={!!i.notice&&!(home&&group==="home")} style={{backgroundImage:i.notice&&!(home&&group==="home")?noticeBackground(i.notice.id):`url("${i.photo}")`}}>
+              <div className={s.photo} data-poster={!!i.event?.poster} data-notice={!!i.notice&&!(home&&group==="home")}
+                style={i.event&&!i.event.poster?undefined:{backgroundImage:i.notice&&!(home&&group==="home")?noticeBackground(i.notice.id):`url("${i.photo}")`}}>
+                {i.event&&!i.event.poster&&<PosterSkin event={i.event}/>}
                 {i.shape&&<Shape id={i.shape}/>}
                 <span>{i.notice&&!(home&&group==="home")?i.notice.form.split(" · ")[0]||i.kind:i.kind}</span>
                 {i.notice&&!(home&&group==="home")&&<b>{i.notice.district||i.notice.region}<em>{i.notice.agency||i.notice.host}</em></b>}
