@@ -69,7 +69,9 @@
 .nav { margin-left: auto; gap: clamp(22px, 2.6vw, 55px); font-weight: 580; font-size: clamp(14px, 1.04vw, 18px); color: #d2daef; }
 .nav a:hover { color: #96fff0; }
 .contact { white-space: nowrap; gap: 15px; border: 1px solid #d8f4ff52; border-radius: 32px; padding: 11px 19px; color: white; }
-a.contact svg { transform: rotate(-40deg); width: 17px; }
+.contact svg { width: 17px; }
+a.contact { gap: 7px; font-weight: 750; }
+a.contact:hover { color: #96fff0; border-color: currentColor; }
 button.contact { gap: 7px; cursor: pointer; font-weight: 750; }
 button.contact:hover { color: #96fff0; border-color: currentColor; }
 button.contact:focus-visible { outline: 2px solid #96fff0; outline-offset: 3px; }

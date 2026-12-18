@@ -5,7 +5,9 @@ import { arrival } from "@/app/RouteMotion";
 import Link from "next/link";
 import { LogoMark } from "@/components/ui/LogoMark";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
-import { universeHref } from "@/app/support/journey";
+import { SiteNav } from "@/app/support/SiteNav";
+import { useAccountMenu } from "@/app/support/Account";
+import { useMember } from "@/components/member/useMember";
 import { worlds, type World } from "@/app/support/worlds";
 import { createSpace, type Frame, type Space } from "./space";
 import BackToSpace from "./BackToSpace";
@@ -35,10 +37,11 @@ type Props = {
   pitch?: number;
   yaw?: number;
   /** extra buttons at the start of the header nav (the mentor space puts its mentor login here) */
-  actions?: ReactNode;
 };
 
-export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, panel, peek, onBackground, focus, fit, fitX, spin = .05, pitch, yaw, actions }: Props) {
+export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, panel, peek, onBackground, focus, fit, fitX, spin = .05, pitch, yaw }: Props) {
+  const member = useMember();
+  const { myDialog, dialogs } = useAccountMenu(member);
   const world = worlds[id];
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
@@ -188,12 +191,10 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
           <small>{world.label}</small>
           <h1>{world.name}</h1>
         </div>
-        <nav className={styles.nav} aria-label="공간 이동">
-          {actions}
-          <Link href={universeHref} aria-label="우주 지도"><span aria-hidden="true">✦</span><em>우주 지도</em></Link>
-          <Link href={world.href} className={styles.plain}>기본 화면으로</Link>
-        </nav>
+        {/* 다른 3D 화면과 같은 머리 메뉴: ON AIR · MY */}
+        <SiteNav member={member} myDialog={myDialog} />
       </header>
+      {dialogs}
 
       <p className={styles.intro} data-quiet={!hint || level >= 1}>{intro}</p>
 
