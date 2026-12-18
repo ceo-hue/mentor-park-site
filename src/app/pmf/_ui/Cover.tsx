@@ -20,8 +20,8 @@ export function Cover({ id, stage, region, title, big = false }: { id: string; s
 /** 공명 막대 */
 export function Gauge({ value, hue }: { value: number; hue: number }) {
   return (
-    <div className="h-1.5 overflow-hidden rounded-full bg-white/10" role="img" aria-label={`공명 ${value}%`}>
-      <i className="block h-full rounded-full" style={{ width: `${Math.max(value, 2)}%`, background: `hsl(${hue + 30} 85% 72%)` }} />
+    <div className="h-1.5 overflow-hidden rounded-full bg-ink/10" role="img" aria-label={`공명 ${value}%`}>
+      <i className="block h-full rounded-full" style={{ width: `${Math.max(value, 2)}%`, background: `hsl(${hue + 30} 65% 52%)` }} />
     </div>
   );
 }

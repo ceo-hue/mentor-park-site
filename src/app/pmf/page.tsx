@@ -26,23 +26,23 @@ export default async function PmfPage({ searchParams }: { searchParams: Promise<
         <div>
           <p className="font-mono text-xs tracking-[.25em]" style={{ color: tone }}>RESONANCE · PMF SHOWROOM</p>
           <h1 className="mt-3 text-4xl font-bold tracking-tight md:text-6xl">PMF 쇼룸</h1>
-          <p className="mt-5 max-w-2xl break-keep text-sm leading-relaxed text-[#c9cfe6] md:text-lg">
+          <p className="mt-5 max-w-2xl break-keep text-sm leading-relaxed text-mute md:text-lg">
             아이디어를 상품 상세페이지처럼 올리면, 실제로 그 상황을 겪어 본 사람들이 자기 경험으로 답해요. 사는 대신 공감과 바꿀 이유로 방향을 잡아 보세요.
           </p>
         </div>
-        <Link href="/pmf/new" className="inline-flex min-h-12 shrink-0 items-center gap-2 self-start rounded-full px-6 text-sm font-bold text-[#0b0820] md:self-auto" style={{ background: tone }}>
+        <Link href="/pmf/new" className="inline-flex min-h-12 shrink-0 items-center gap-2 self-start rounded-full px-6 text-sm font-bold text-white md:self-auto" style={{ background: tone }}>
           내 아이디어 올리기 <span aria-hidden="true">→</span>
         </Link>
       </section>
 
       <MyPosts />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/15 pb-4">
         <h2 className="text-lg font-bold">아이디어 {list.length}개</h2>
         <nav aria-label="정렬" className="flex flex-wrap gap-1.5 text-sm">
           {(Object.keys(SORTS) as Sort[]).map(key => (
             <Link key={key} href={key === "new" ? "/pmf" : `/pmf?sort=${key}`} aria-current={sort === key ? "page" : undefined}
-              className={`rounded-full px-3.5 py-1.5 font-semibold ${sort === key ? "bg-white text-[#0b0820]" : "border border-white/20 text-[#c9cfe6] hover:border-white/50"}`}>
+              className={`rounded-full px-3.5 py-1.5 font-semibold ${sort === key ? "bg-ink text-white" : "border border-ink/15 text-mute hover:border-ink/40"}`}>
               {SORTS[key]}
             </Link>
           ))}
@@ -56,8 +56,8 @@ export default async function PmfPage({ searchParams }: { searchParams: Promise<
               <Link href={`/pmf/${p.id}`} className="group block">
                 <div className="transition group-hover:-translate-y-1"><Cover id={p.id} stage={p.stage} region={p.region} /></div>
                 <h3 className="mt-3 text-lg font-bold leading-snug">{p.title}</h3>
-                <p className="mt-1 line-clamp-2 text-sm text-[#b8c0dc]">{p.tagline}</p>
-                <div className="mt-3 flex items-center justify-between text-xs text-[#a9b2cf]">
+                <p className="mt-1 line-clamp-2 text-sm text-mute">{p.tagline}</p>
+                <div className="mt-3 flex items-center justify-between text-xs text-mute">
                   <span className="font-bold" style={{ color: tone }}>공명 {p.summary.responses ? `${p.summary.resonance}%` : "–"}</span>
                   <span>경험 {p.summary.responses} · 살래요 {p.summary.switch.buy}</span>
                 </div>
@@ -67,20 +67,20 @@ export default async function PmfPage({ searchParams }: { searchParams: Promise<
           ))}
         </ul>
       ) : (
-        <div className="mt-6 rounded-3xl border border-dashed border-white/25 p-8 text-center">
+        <div className="mt-6 rounded-3xl border border-dashed border-ink/20 p-8 text-center">
           <p className="text-lg font-bold">첫 아이디어를 올려 보세요</p>
-          <p className="mt-2 text-sm text-[#b8c0dc]">빈칸을 채우면 상세페이지가 만들어지고, 운영자가 확인하면 공개돼요.</p>
-          <Link href="/pmf/new" className="mt-5 inline-flex min-h-10 items-center rounded-full border border-white/30 px-5 text-sm font-bold hover:border-white">아이디어 올리기 →</Link>
+          <p className="mt-2 text-sm text-mute">빈칸을 채우면 상세페이지가 만들어지고, 운영자가 확인하면 공개돼요.</p>
+          <Link href="/pmf/new" className="mt-5 inline-flex min-h-10 items-center rounded-full border border-ink/15 px-5 text-sm font-bold hover:border-ink/40">아이디어 올리기 →</Link>
         </div>
       )}
 
-      <section aria-labelledby="pmf-self" className="mt-16 flex flex-col gap-4 rounded-3xl border border-white/15 bg-white/[.04] p-6 md:flex-row md:items-center md:justify-between md:p-8">
+      <section aria-labelledby="pmf-self" className="mt-16 flex flex-col gap-4 rounded-3xl border border-ink/15 bg-white p-6 md:flex-row md:items-center md:justify-between md:p-8">
         <div>
           <p className="text-xs font-bold" style={{ color: tone }}>올리기 전에 · 3분</p>
           <h2 id="pmf-self" className="mt-1 text-xl font-black">PMF 자가 진단</h2>
-          <p className="mt-1 text-sm text-[#c9cfe6]">세 질문으로 내 아이디어가 어디까지 확인됐는지 먼저 짚어 보세요. 답은 저장되지 않아요.</p>
+          <p className="mt-1 text-sm text-mute">세 질문으로 내 아이디어가 어디까지 확인됐는지 먼저 짚어 보세요. 답은 저장되지 않아요.</p>
         </div>
-        <SpaceLink to="pmf" label="3D로 진단하기" dark className="self-start md:self-auto" />
+        <SpaceLink to="pmf" label="3D로 진단하기" className="self-start md:self-auto" />
       </section>
     </Shell>
   );
