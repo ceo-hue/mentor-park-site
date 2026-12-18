@@ -149,7 +149,7 @@
   }
   .universe { font-size: 13px; }
   .page, .header { --gutter: 6vw; --head: 70px; }
-  .nav > a:not(.contact) { display:none; }
+  .nav > a:not(.contact):not(.onair) { display:none; }
   .hero { display:flex; flex-direction:column; align-items:stretch; justify-content:center; min-height:0; }
   .intro,.discover { align-self:stretch; text-align:center; }
   .intro { padding-top:24px; }

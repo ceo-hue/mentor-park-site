@@ -4,10 +4,9 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/ui/LogoMark";
-import { navHref, services as ids, worlds, type Service, type World } from "@/app/support/worlds";
+import { services as ids, worlds, type Service, type World } from "@/app/support/worlds";
 import { AccountLinks } from "@/components/member/AccountLinks";
 import { makePlanet } from "./planet";
-import ServiceMenu from "@/app/support/ServiceMenu";
 import styles from "./orbit.module.css";
 
 type HomeService = Service;
@@ -43,9 +42,6 @@ function Arrow() {
   return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>;
 }
 
-/** in-page chapters of the home, listed in the full-service menu on phones */
-const sections = [{ id: "m-method", label: "진행 과정" }, { id: "m-fields", label: "서비스 여정" }];
-
 /** mentor and PMF fly into the home journey; support and events fly to their pages */
 const journeyLinks: Partial<Record<HomeService,string>> = {
   pmf: "m-pmf", mentor: "m-method",
@@ -70,10 +66,8 @@ export function OrbitHeader({ preview = false, rehearsal = false, flight = false
     <a href={preview || rehearsal ? "/" : "#m-intro"} aria-label="온에어플래닛 처음으로"><BrandLogo className={styles.logo} /></a>
     <nav className={styles.nav} aria-label="주 메뉴">
       <Link href="/onair" className={styles.onair}><i aria-hidden="true" />ON AIR</Link>
-      {ids.map(id => <Link key={id} href={navHref(id)}>{worlds[id].name}</Link>)}
-      <AccountLinks pillClass={styles.contact} after={<> <Arrow /></>} />
+      <AccountLinks pillClass={styles.contact} after={<> <Arrow /></>} space />
     </nav>
-    {!preview && <ServiceMenu dark sections={sections} />}
   </header>;
 }
 

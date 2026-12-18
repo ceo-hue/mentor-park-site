@@ -77,7 +77,7 @@ export default function ServiceMenu({ dark = false, sections }: {
           <i aria-hidden="true"><s />
             {services.map((id, n) => <u key={id} style={{ "--tone": worlds[id].tone, "--n": n } as CSSProperties} />)}
           </i>
-          <span><b>우주로 들어가기</b><small>네 가지 서비스를 3D로 둘러보세요</small></span>
+          <span><b>창업자 공간</b><small>네 가지 서비스를 3D로 둘러보세요</small></span>
           <em aria-hidden="true">✦</em>
         </Link>
         <p className={styles.label}>서비스 <span>누르면 3D로</span></p>
