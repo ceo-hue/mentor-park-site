@@ -50,7 +50,7 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
           </div>
           <div className="p-6">
             <h1 className="text-xl font-black">사이트 관리 로그인</h1>
-            <p className="mt-1 text-sm text-mute">사이트 관리자 멘토로 로그인한 뒤 관리페이지 위의 &lsquo;사이트 관리&rsquo;를 누릅니다.</p>
+            <p className="mt-1 text-sm text-mute">사이트 관리자 멘토로 로그인한 뒤 위쪽 MY 메뉴에서 &lsquo;사이트 관리&rsquo;를 누릅니다.</p>
             <div className="mt-5"><MentorLoginForm mentors={mentorLoginOptions} selectedMentor="park-yonggeun" /></div>
             {adminEnabled() && (
               <details className="mt-6 border-t border-ink/10 pt-4">
@@ -113,9 +113,6 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
           <span className="title-gradient">사이트 관리</span>
         </h1>
         <p className="pb-1 text-sm font-bold text-mute">{who}</p>
-        <Link href="/mentoring/admin" className="mb-1 ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 text-sm font-bold text-ink hover:border-planet-ink hover:text-planet-ink">
-          멘토 관리페이지 <span aria-hidden="true">→</span>
-        </Link>
       </div>
 
       <SiteTabs tabs={SITE_TABS} current={tab}>
