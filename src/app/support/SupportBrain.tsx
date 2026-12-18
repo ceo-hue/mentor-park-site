@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BrandLogo } from "@/components/ui/LogoMark";
 import Network from "./Network";
 import Universe from "./Universe";
 import type { createScene } from "./scene";
@@ -21,6 +20,8 @@ import { useCollections } from "@/app/onair/collections";
 import { loginHref } from "@/components/member/useMember";
 import { SiteNav } from "./SiteNav";
 import { Tune } from "./Tune";
+import tune from "./tune.module.css";
+import { SubBrand } from "./SubBrand";
 import { regions } from "./investors/finder";
 
 type Journey = {
@@ -111,6 +112,7 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
   const [rise, setRise] = useState(0);
   const list = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
+  const discovery = useRef<{ open: () => void }>(null);
   const lastFocus = useRef<HTMLButtonElement | null>(null);
   const offset = useRef(0);
   const scene = useRef<ReturnType<typeof createScene>>(null);
@@ -315,27 +317,21 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
   return (
     <main ref={page} className={styles.page} onKeyDown={e => { if (e.key === "Escape" && detail && !universe) close(); }}>
       <header ref={head} className={styles.header}>
-        <Link className={styles.logo} href="/" aria-label="온에어플래닛 홈"><BrandLogo className="w-full" /></Link>
+        <SubBrand name="SUPPORT BRAIN" />
         <SupportTabs current="programs" />
         <h1 className="sr-only">정부지원사업 찾기</h1>
-        <button className={styles.saved} aria-pressed={filters.savedOnly} onClick={() => update({ savedOnly: !filters.savedOnly })}>
-          <Bookmark on={filters.savedOnly} />관심사업 <b>{saved.length}</b>
+        <button className={styles.saved} aria-pressed={filters.savedOnly} onClick={() => update({ savedOnly: !filters.savedOnly })}
+          aria-label={`관심사업 ${saved.length}개만 보기`} title="관심사업">
+          <Bookmark on={filters.savedOnly} /><span className={styles.savedText}>관심사업</span> <b>{saved.length}</b>
         </button>
-        <SiteNav member={member} remember={remember} compact className={styles.nav} />
+        <SiteNav member={member} remember={remember} compact className={styles.nav} space={data.length ? explore : undefined} />
       </header>
 
       <div className={styles.workspace}>
         <section className={styles.explorer} aria-label="지원사업 연결망">
-          <div className={styles.heading}>
-            <h2>SUPPORT BRAIN</h2>
-            {!!data.length && <Discovery entries={scheduled} filters={filters} apply={showSearch} />}
-            {!!data.length && <button className={styles.explore} aria-haspopup="dialog" onClick={explore}>
-              <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" aria-hidden="true">
-                <circle cx="12" cy="12" r="7" /><ellipse cx="12" cy="12" rx="11.5" ry="3.5" transform="rotate(-30 12 12)" />
-                <circle cx="18" cy="5" r="2" fill="currentColor" />
-              </svg>창업자 공간
-            </button>}
-          </div>
+          {/* 휴대폰에서 위로 끌어올리는 손잡이 (이름은 머리 로고 자리, 상황별 찾기는 검색 조건 창 안) */}
+          <div className={styles.heading} aria-hidden="true" />
+          {!!data.length && <Discovery ref={discovery} entries={scheduled} filters={filters} apply={showSearch} />}
           {!!data.length && <Network catalog={catalog} results={results} counts={counts} active={filters.topics}
             focus={focused} toggle={toggleTopic} select={open} conditions={conditions} scene={scene} explore={explore} />}
           {/* 검색이 이 화면의 중심이라 AI 검색처럼 아래에 둔다 (휴대폰은 화면 맨 아래에 고정) */}
@@ -344,6 +340,12 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
             <Tune title="검색 조건" count={[filters.region, filters.stage, filters.status].filter(Boolean).length + filters.tags.length}
               done={`결과 ${formatCount(results.length)}건 보기`}
               reset={() => update({ ...initial, query: filters.query, topics: filters.topics, savedOnly: filters.savedOnly })}>
+              {close => <>
+              {!!data.length && <button type="button" className={tune.ask} aria-haspopup="dialog"
+                onClick={() => { close(); discovery.current?.open(); }}>
+                <span><b>상황별 찾기</b><small>몇 가지 질문에 답하면 맞는 사업을 골라 드려요</small></span>
+                <i aria-hidden="true">→</i>
+              </button>}
               <h3>지역 · 창업 단계 · 모집 상태</h3>
               <div className={styles.controls}>
                 {conditions}
@@ -353,6 +355,7 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
               </div>
               <h3>추천 키워드</h3>
               <Suggestions results={results} filters={filters} update={update} />
+              </>}
             </Tune>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
@@ -424,7 +427,7 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
           <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> : "2026. 12. 14. 수집 자료 기준 · 신청 전 공고를 확인하세요."}</footer>
         </section>
       </div>
-      {curtain && !error && <div className={styles.curtain} role="status" aria-label="창업자 공간을 여는 중" />}
+      {curtain && !error && <div className={styles.curtain} role="status" aria-label="온에어 스페이스를 여는 중" />}
       {universe && <Universe brain={universe} suggestion={suggestion}
         subject={detail?.name || interest} dismiss={dismiss} remember={remember} />}
       <BackToSpace show={rise > .6} className={styles.backTo} label="브레인 보기" />

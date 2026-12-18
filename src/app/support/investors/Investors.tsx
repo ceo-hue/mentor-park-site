@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { BrandLogo } from "@/components/ui/LogoMark";
 import SupportTabs from "../SupportTabs";
 import BackToSpace from "@/app/universe/BackToSpace";
 import Helix from "./Helix";
@@ -10,6 +9,7 @@ import { useCollections } from "@/app/onair/collections";
 import { loginHref } from "@/components/member/useMember";
 import { SiteNav } from "../SiteNav";
 import { Tune } from "../Tune";
+import { SubBrand } from "../SubBrand";
 import styles from "./investors.module.css";
 import { fields, flags, fromParams, initial, kindLabel, kinds, matches, money, order, regions, searchText, sinceOf, sorts,
   type Data, type Filters, type Firm, type Kind } from "./finder";
@@ -168,16 +168,15 @@ export default function Investors() {
     <main ref={page} className={styles.page} style={{ "--rise": rise } as CSSProperties}
       onKeyDown={e => { if (e.key === "Escape" && detail) close(); }}>
       <header ref={head} className={styles.header}>
-        <Link className={styles.logo} href="/" aria-label="온에어플래닛 홈"><BrandLogo className="w-full" /></Link>
+        <SubBrand name="INVESTOR DNA" />
         <SupportTabs current="investors" />
         <h1 className="sr-only">투자자 찾기</h1>
-        <SiteNav member={member} compact className={styles.nav} />
+        <SiteNav member={member} compact className={styles.nav} space="/universe" />
       </header>
 
       <div className={styles.workspace}>
         <section className={styles.explorer} aria-label="투자사 DNA와 조건">
           <div className={styles.heading}>
-            <h2>INVESTOR DNA</h2>
             <p>투자사 가닥과 우리 회사 가닥이 맞물린 나선이에요. 분야를 고르면 단계마다 맞는 투자사가 빛나요.</p>
           </div>
 

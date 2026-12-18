@@ -8,7 +8,7 @@ import styles from "./tune.module.css";
  * count: 지금 걸린 조건 수 · done: 아래 버튼 글자 (예: "결과 421건 보기") · reset: 조건 초기화
  */
 export function Tune({ count, title, done, reset, children }: {
-  count: number; title: string; done: string; reset?: () => void; children: ReactNode;
+  count: number; title: string; done: string; reset?: () => void; children: ReactNode | ((close: () => void) => ReactNode);
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -36,7 +36,7 @@ export function Tune({ count, title, done, reset, children }: {
           <p>{title}</p>
           {reset && count > 0 && <button type="button" onClick={reset}><span aria-hidden="true">↺</span> 초기화</button>}
         </div>
-        <div className={styles.body}>{children}</div>
+        <div className={styles.body}>{typeof children === "function" ? children(() => setOpen(false)) : children}</div>
         <button type="button" className={styles.done} onClick={() => setOpen(false)}>{done}</button>
       </div>}
     </div>

@@ -28,3 +28,14 @@
   color: #071225; background: linear-gradient(90deg, #b7d5ff, #8bf9e9);
 }
 .done:hover { filter: brightness(1.06); }
+/* 조건 창 맨 위: 질문으로 찾기 (상황별 찾기) */
+.ask {
+  display: flex; align-items: center; gap: 12px; width: 100%; margin: 4px 0 6px; padding: 12px 14px; border-radius: 16px;
+  text-align: left; border: 1px solid #8bf9e94d; background: linear-gradient(135deg, #8bf9e914, #b7d5ff0d);
+  transition: border-color .2s, background .2s;
+}
+.ask:hover { border-color: #8bf9e9a6; background: linear-gradient(135deg, #8bf9e924, #b7d5ff14); }
+.ask span { display: grid; gap: 3px; flex: 1; }
+.ask b { font-size: 14px; font-weight: 750; color: #fff; }
+.ask small { font-size: 12px; color: #9fb2d3; }
+.ask i { font-style: normal; font-size: 18px; color: #8bf9e9; }

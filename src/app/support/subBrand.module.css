@@ -1,0 +1,16 @@
+.brand { display: flex; align-items: center; gap: 10px; flex: none; line-height: 1; }
+.mark { width: 44px; height: auto; flex: none; }
+.brand b {
+  font-family: var(--font-display); font-size: 25px; font-weight: 400; letter-spacing: .012em; white-space: nowrap;
+  background: linear-gradient(108deg,#f1f6ff 8%,#c0cbff 36%,#eddfff 52%,#82fff4 96%);
+  background-clip: text; color: transparent;
+}
+@media(max-width: 900px) {
+  .mark { width: 36px; }
+  .brand b { font-size: 20px; }
+}
+@media(max-width: 540px) {
+  .brand { gap: 7px; }
+  .mark { width: 30px; }
+  .brand b { font-size: 17px; }
+}

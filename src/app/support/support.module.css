@@ -539,3 +539,8 @@
 .composer .suggestions { margin: 0; padding: 0; min-height: 0; background: none; flex-wrap: wrap; }
 .composer .tagStrip { flex-wrap: wrap; overflow: visible; }
 .composer .controls, .composer .suggestions { background: none; position: static; }
+
+/* 이름은 머리 로고 자리로 옮겼다: 넓은 화면에서는 빈 제목 줄을 접고, 휴대폰에서는 끌어올리는 손잡이로만 쓴다 */
+@media(min-width: 901px) { .explorer > .heading:empty { display: none; } .network { margin-top: 14px; } }
+@media(max-width: 900px) { .explorer > .heading:empty { min-height: 22px; padding-top: 0; } }
+@media(max-width: 540px) { .savedText { display: none; } }

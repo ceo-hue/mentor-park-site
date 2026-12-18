@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import { filterCatalog, formatCount, initial, relatedTags, stages, topics, type Entry } from "./catalog";
 import styles from "./support.module.css";
 
@@ -80,8 +80,9 @@ export function Suggestions({ results, filters, update }: {
   </div>;
 }
 
-export function Discovery({ entries, filters, apply }: {
-  entries: Entry[]; filters: Filters; apply: (next: Filters) => void;
+/** 상황별 찾기 질문 창. 여는 버튼은 검색창의 조건 창 안에 있다 (ref.open) */
+export function Discovery({ entries, filters, apply, ref }: {
+  entries: Entry[]; filters: Filters; apply: (next: Filters) => void; ref?: Ref<{ open: () => void }>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState(0);
@@ -100,6 +101,8 @@ export function Discovery({ entries, filters, apply }: {
     dialog.current?.showModal();
   }
 
+  useImperativeHandle(ref, () => ({ open }));
+
   function next() {
     if (!last) {
       setStep(step + 1);
@@ -110,9 +113,6 @@ export function Discovery({ entries, filters, apply }: {
   }
 
   return <>
-    <button type="button" className={styles.discover} aria-haspopup="dialog" onClick={open}>
-      상황별 찾기 <span aria-hidden="true">→</span>
-    </button>
     <dialog className={styles.advisor} ref={dialog} aria-labelledby="discovery-title"
       onKeyDown={e => e.stopPropagation()} onClick={e => { if (e.target === dialog.current) dialog.current.close(); }}>
       <div className={styles.guide}>

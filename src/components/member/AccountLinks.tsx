@@ -12,7 +12,7 @@ import { loginHref, PLAZA_ROLE, useMember } from "./useMember";
 export function AccountLinks({ pillClass, after, role = false, space = false }: { pillClass: string; after?: ReactNode; role?: boolean; space?: boolean }) {
   const member = useMember();
   // 홈: 로그인한 사람은 바로 창업자 공간(나의 우주)으로
-  if (member && space) return <Link href="/universe" className={pillClass} title={`${member.label}${member.name ? ` · ${member.name}` : ""}`}>창업자 공간{after}</Link>;
+  if (member && space) return <Link href="/universe" className={pillClass} title={`${member.label}${member.name ? ` · ${member.name}` : ""}`}>온에어 스페이스{after}</Link>;
   if (member) {
     return (
       <Link href={member.home} className={pillClass} title={`${member.label}${member.name ? ` · ${member.name}` : ""}`}>
