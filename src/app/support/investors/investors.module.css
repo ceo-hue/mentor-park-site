@@ -402,3 +402,7 @@
 .composer .chips { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
 .composer .controls, .composer .hint, .composer .chips { background: none; padding-inline: 0; position: static; }
 .composer .controls { padding-block: 0; }
+
+/* 내 투자사: 지원사업 화면의 관심사업 자리 */
+.header .mine { margin-left: auto; flex: none; }
+.header .mine ~ .nav { margin-left: 0; }

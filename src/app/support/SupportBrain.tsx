@@ -318,7 +318,6 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
     <main ref={page} className={styles.page} onKeyDown={e => { if (e.key === "Escape" && detail && !universe) close(); }}>
       <header ref={head} className={styles.header}>
         <SubBrand name="SUPPORT BRAIN" />
-        <SupportTabs current="programs" />
         <h1 className="sr-only">정부지원사업 찾기</h1>
         <button className={styles.saved} aria-pressed={filters.savedOnly} onClick={() => update({ savedOnly: !filters.savedOnly })}
           aria-label={`관심사업 ${saved.length}개만 보기`} title="관심사업">
@@ -377,7 +376,7 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
               {saveButton(detail)}
             </> : <>
               <h2 aria-live="polite">{filters.savedOnly ? "관심사업" : "검색 결과"} <strong>{formatCount(results.length)}</strong>건</h2>
-              <span>{filters.recommended ? "추천순" : "접수 중 우선"}</span>
+              <SupportTabs current="programs" small />
             </>}
           </div>
           {!detail && filters.recommended && <div className={styles.applied}>

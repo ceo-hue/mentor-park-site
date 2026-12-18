@@ -169,8 +169,11 @@ export default function Investors() {
       onKeyDown={e => { if (e.key === "Escape" && detail) close(); }}>
       <header ref={head} className={styles.header}>
         <SubBrand name="INVESTOR DNA" />
-        <SupportTabs current="investors" />
         <h1 className="sr-only">투자자 찾기</h1>
+        {member && <button type="button" className={styles.mine} aria-pressed={mineOnly}
+          onClick={() => { setMineChoice(!mineOnly); setSelected(undefined); setLimit(40); }}>
+          ♥ 내 투자사 <b>{saved.size}</b>
+        </button>}
         <SiteNav member={member} compact className={styles.nav} space="/universe" />
       </header>
 
@@ -236,10 +239,7 @@ export default function Investors() {
           <div className={styles.panelTop}>
             {detail ? <button ref={back} className={styles.back} onClick={close}>← 목록으로</button> : <>
               <h2 aria-live="polite">투자사 <strong>{data ? results.length.toLocaleString("ko-KR") : "–"}</strong>곳</h2>
-              {member ? <button type="button" className={styles.mine} aria-pressed={mineOnly}
-                onClick={() => { setMineChoice(!mineOnly); setSelected(undefined); setLimit(40); }}>
-                ♥ 내 투자사 <b>{saved.size}</b>
-              </button> : <span>{filters.sort}</span>}
+              <SupportTabs current="investors" small />
             </>}
           </div>
           <div className={styles.list} ref={list}>

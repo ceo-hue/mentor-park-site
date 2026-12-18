@@ -29,3 +29,7 @@
   .tabs a { padding: 0 10px; font-size: 13px; }
   .tabs a span { display: none; }
 }
+
+/* 오른쪽 결과 창 머리 (검색 결과 건수 옆) */
+.tabs[data-small] a { min-height: 32px; padding: 0 13px; font-size: 13.5px; }
+@media (min-width: 901px) and (max-width: 1350px) { .tabs[data-small] a span { display: none; } }
