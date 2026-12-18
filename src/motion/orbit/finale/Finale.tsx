@@ -50,7 +50,6 @@ export function Finale() {
       </address>
       <nav aria-label="하단 메뉴">
         <Link href="/onair#crew">멘토링</Link>
-        <Link href="/events/learn">교육 자료</Link>
         <Link href="/mentoring/inquiry">프로젝트 의뢰</Link>
         <a href="#m-intro">맨 위로<Arrow/></a>
       </nav>

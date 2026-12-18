@@ -214,9 +214,6 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
                       </li>
                     ))}
                   </ul>
-                  <Link href={`/events/learn#${s.id}`} className={`mt-4 inline-flex min-h-9 items-center gap-1 ${T.small} font-bold text-planet-ink hover:underline`}>
-                    실무 가이드 보기 <span aria-hidden="true">→</span>
-                  </Link>
                 </div>
               </div>
             ))}

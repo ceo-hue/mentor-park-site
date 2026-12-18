@@ -20,16 +20,8 @@ export const links: Partial<Record<Tab, [string,string][]>> = {
   pmf: [["자가 진단", "/universe/pmf"], ["인터뷰 네트워크", "/mentoring/pmf"], ["매거진", "/pmf/magazine"]],
 };
 
-const photos = ["/guides/ir/opening.webp","/guides/ir/team.webp","/orbit/dawn.webp","/guides/ir/closing.webp"];
-const guides: Item[] = [
-  ["ir","투자자를 위한 IR 덱 구성법","IR 피칭","투자자가 궁금해하는 질문에 맞춰 IR 덱 11장을 구성해 보세요."],
-  ["vibe-coding","바이브 코딩으로 첫 MVP 만들기","MVP 개발","아이디어를 검증할 최소한의 기능을 정하고 시제품을 설계하세요."],
-  ["business-plan","사업계획서 작성법","정부지원사업","문제 인식부터 실현 가능성, 성장 전략, 팀 구성까지 정리하세요."],
-  ["pmf","고객 검증 실험 설계하기","PMF 검증","제품이 고객의 선택을 받는지 확인할 실험을 설계하세요."],
-].map(([id,title,date,body],i)=>({
-  id:"guide:"+id, group:"event", kind:"교육 자료", title, date, body, photo:photos[i], place:"워크북",
-  action:"워크북 열기", href:"/events/learn#"+id,
-}));
+// 카드 그림 (포스터가 없는 행사는 포스터 스킨이 덮는다)
+const photos = ["/guides/ir/opening.webp","/guides/ir/team.webp","/orbit/dawn.webp"];
 const pmf: Item[] = [
   {id:"diagnosis", group:"pmf", kind:"PMF", title:"우리 제품의 PMF 자가 진단", date:"고객 검증", place:"세 가지 질문", body:"고객은 어떤 상황에서 제품을 선택할까요? 지금 검증할 가설을 정리하세요.",action:"진단 시작", href:"/universe/pmf",shape:"pmf",photo:"/orbit/sky.webp"},
   {id:"interview",group:"pmf",kind:"PMF",title:"고객 인터뷰 네트워크",date:"고객 인터뷰",place:"참여 안내",body:"창업자의 고객 검증을 위한 인터뷰 네트워크를 살펴보세요.",action:"참여 방법 보기",href:"/mentoring/pmf",photo:"/guides/ir/interview.webp"},
@@ -62,10 +54,10 @@ export function directory(data:Plaza, minute:string) {
     photo:photos[1],action:"멘토 선택하기",href:"/onair?tab=mentor#crew"
   }] : [];
   const support = data.programs.filter(p=>getStatus(p,minute)==="접수 중").map(p=>noticeCard(p,minute));
-  const first = [events[0]??guides[0],mentoring[0],support[0],pmf[0]].filter(Boolean);
-  const more = [...events,...guides,...pmf,...support.slice(1,4)].filter(i=>!first.includes(i));
-  return {events,past,support,mentoring,pmf,guides,home:[...first,...more],
-    all:[...events,...mentoring,...pmf,...guides,...past,...support]};
+  const first = [events[0],mentoring[0],support[0],pmf[0]].filter(Boolean);
+  const more = [...events,...pmf,...support.slice(1,4)].filter(i=>!first.includes(i));
+  return {events,past,support,mentoring,pmf,home:[...first,...more],
+    all:[...events,...mentoring,...pmf,...past,...support]};
 }
 
 export function matches(text:string,query:string){

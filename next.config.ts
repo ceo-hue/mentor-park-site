@@ -44,7 +44,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/support/events", destination: "/events", permanent: true },
-      { source: "/guides", destination: "/events/learn", permanent: true },
+      { source: "/guides", destination: "/onair", permanent: true },
+      { source: "/events/learn", destination: "/onair?tab=event", permanent: true },
       { source: "/guides/pmf", destination: "/pmf/magazine", permanent: true },
     ];
   },
