@@ -35,9 +35,19 @@ function todo(mine: Mine | null, today: string, role: string) {
   if (next) return `${day(next.date)}${next.time ? " " + next.time : ""} · ${next.title} (${next.status})`;
   const request = mine?.activity.find(a => a.event && a.status !== "완료");
   if (request) return `행사 멘토링 요청이 ${request.status} 상태예요. 멘토가 확인하면 알려 드릴게요.`;
-  if (role === "mentor" || role === "admin") return "새 상담 요청과 일정은 내 작업 공간에서 확인하세요.";
+  if (role === "mentor" || role === "admin") return "새 상담 요청과 일정은 멘토 오피스에서 확인하세요.";
   if (role === "org") return "맡은 프로젝트의 진행 현황은 내 작업 공간에서 볼 수 있어요.";
   return "예정된 일정이 없어요. 관심 있는 공간을 골라 시작해 보세요.";
+}
+
+/** 멘토는 멘토 오피스, 운영 관리자는 멘토 오피스와 관리자 오피스로 바로 간다 (지금 쓰는 관리 화면) */
+function officesOf(member: { role: string; home: string } | null | undefined) {
+  if (member?.role === "mentor") return [{ id: "mentor", label: "MENTOR OFFICE", name: "멘토 오피스", href: member.home }];
+  if (member?.role === "admin") return [
+    { id: "mentor", label: "MENTOR OFFICE", name: "멘토 오피스", href: "/mentoring/admin" },
+    { id: "admin", label: "ADMIN OFFICE", name: "관리자 오피스", href: "/mentoring/site" },
+  ];
+  return [];
 }
 
 type Props = {
@@ -75,6 +85,7 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
     return () => { live = false; };
   }, [member]);
   const mark = member && mine ? badges(mine, today) : {};
+  const offices = officesOf(member);
 
   useLayoutEffect(() => {
     const element = dialog.current!;
@@ -140,6 +151,9 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
             {services.slice(1).map(id => <Link key={id} href={worlds[id].href} onClick={remember}>{worlds[id].name}</Link>)}
           </nav>
           {member === null && <Link className={styles.login} href={loginHref}>로그인 <small>나의 우주 열기</small></Link>}
+          {offices.length > 0 && <nav className={styles.offices} aria-label="오피스">
+            {offices.map(o => <Link key={o.id} data-office={o.id} href={o.href} onClick={remember}><small>{o.label}</small>{o.name}</Link>)}
+          </nav>}
           <button className={styles.close} onClick={() => travel("support")} aria-label="지원사업으로 돌아가기">
             <span>지원사업으로</span> ×
           </button>
@@ -182,6 +196,7 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
           </div>
           {selected && target ?
             <button className={styles.go} onClick={() => travel(selected)}>{target.action} <span>→</span></button>
+            : offices[0] ? <Link className={styles.go} href={offices[0].href} onClick={remember}>{offices[0].name} 들어가기 <span>→</span></Link>
             : member ? <Link className={styles.go} href={member.home}>내 작업 공간 <span>→</span></Link>
             : <button className={styles.go} onClick={() => choose("mentor")}>멘토링 살펴보기 <span>→</span></button>}
         </footer>

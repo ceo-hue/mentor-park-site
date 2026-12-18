@@ -166,3 +166,17 @@
   .login small { display: none; }
   .login { padding: 0 14px; }
 }
+
+/* 멘토 · 운영 관리자: 오피스로 가는 정거장 */
+.viewport nav.offices { display: flex; gap: 8px; margin-left: auto; font-size: 14px; }
+.offices a { display: flex; flex-direction: column; justify-content: center; min-height: 46px; padding: 4px 18px; border-radius: 16px; font-weight: 750; line-height: 1.25;
+  color: #eaf6ff; border: 1px solid #8bf9e973; background: linear-gradient(120deg, #0f2a43cc, #0b1a33cc); box-shadow: 0 0 18px #6fffe126, inset 0 0 12px #6fffe114; backdrop-filter: blur(10px); }
+.offices a[data-office="admin"] { border-color: #ffd7a280; box-shadow: 0 0 18px #ffd7a22b, inset 0 0 12px #ffd7a214; }
+.offices small { font: 600 10px/1.2 var(--font-mono, ui-monospace), monospace; letter-spacing: .16em; color: #8bf9e9; }
+.offices a[data-office="admin"] small { color: #ffd7a2; }
+.offices a:hover { border-color: currentColor; }
+@media(max-width: 940px) { .viewport nav.offices { display: flex; } }
+@media(max-width: 650px) {
+  .offices a { min-height: 40px; padding: 3px 11px; font-size: 12px; border-radius: 13px; }
+  .offices small { font-size: 8.5px; letter-spacing: .1em; }
+}
