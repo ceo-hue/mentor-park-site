@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 /** 지금 로그인한 회원 (서버 /mentoring/me). 한 화면에서 여러 곳이 써도 한 번만 묻는다 */
-export type Member = { role: "company" | "mentor" | "org" | "admin"; name: string; home: string; label: string };
+export type Member = { role: "company" | "mentor" | "org" | "admin"; name: string; home: string; label: string; email?: string };
 
 let pending: Promise<Member | null> | null = null;
 let known: Member | null | undefined;

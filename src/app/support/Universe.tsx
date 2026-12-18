@@ -3,10 +3,11 @@ import { aim } from "@/app/RouteMotion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogoMark } from "@/components/ui/LogoMark";
-import { loginHref, PLAZA_ROLE, useMember } from "@/components/member/useMember";
+import { useMember } from "@/components/member/useMember";
+import { Account } from "./Account";
 import type { createScene } from "./scene";
 import { exploreSpace } from "./universeScene";
-import { mapIds, parents, services, spaceOf, worlds, type World, type Suggestion } from "./worlds";
+import { mapIds, parents, spaceOf, worlds, type World, type Suggestion } from "./worlds";
 import styles from "./universe.module.css";
 
 /** 로그인한 회원의 관심 · 일정 (서버 /mentoring/me/plaza) */
@@ -145,18 +146,15 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
         <canvas ref={canvas} aria-hidden="true" />
         <header>
           <div className={styles.title}><LogoMark />
-            {member ? <h2>MY <span>UNIVERSE</span><em>{member.name || "회원"} · {PLAZA_ROLE[member.role]}</em></h2>
-              : <h2>ONAIR PLANET <span>UNIVERSE</span></h2>}</div>
-          <nav aria-label="서비스 바로가기">
-            {services.slice(1).map(id => <Link key={id} href={worlds[id].href} onClick={remember}>{worlds[id].name}</Link>)}
-          </nav>
-          {member === null && <Link className={styles.login} href={loginHref}>로그인 <small>나의 우주 열기</small></Link>}
-          {offices.length > 0 && <nav className={styles.offices} aria-label="오피스">
-            {offices.map(o => <Link key={o.id} data-office={o.id} href={o.href} onClick={remember}><small>{o.label}</small>{o.name}</Link>)}
-          </nav>}
-          <button className={styles.close} onClick={() => travel("support")} aria-label="지원사업으로 돌아가기">
-            <span>지원사업으로</span> ×
-          </button>
+            {member ? <h2>MY <span>UNIVERSE</span></h2> : <h2>ONAIR PLANET <span>UNIVERSE</span></h2>}</div>
+          <div className={styles.side}>
+            {offices.length > 0 && <nav className={styles.offices} aria-label="오피스">
+              {offices.map(o => <Link key={o.id} data-office={o.id} href={o.href} onClick={remember} aria-label={o.name} title={o.name}>
+                <i aria-hidden="true" /><span><b>{o.name}</b><small>{o.label}</small></span>
+              </Link>)}
+            </nav>}
+            <Account member={member} />
+          </div>
         </header>
         <div ref={field} className={styles.field} role="group" aria-label="서비스 선택"
           onPointerDown={e => {
