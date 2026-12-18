@@ -23,6 +23,7 @@ export function exploreSpace(canvas: HTMLCanvasElement, links: number[][], field
   let centerX = 0, centerY = 0;
   let start = 0, reveal = 0, departure: { id: World; start: number; from: number; done: () => void } | undefined;
   let active: World | undefined;
+  let paused = false;
   const mouse = { x: 0, y: 0, turn: 0, tilt: 0 };
   const view = { ...mouse };
   const nodes = ids.map((id, i) => ({ id, x: 0, y: 0, r: 0, hot: 0, label: labels[i] }));
@@ -159,7 +160,7 @@ export function exploreSpace(canvas: HTMLCanvasElement, links: number[][], field
     if (!reduce.matches) refresh();
   }
   function refresh() {
-    if (!frame) frame = requestAnimationFrame(paint);
+    if (!paused && !frame) frame = requestAnimationFrame(paint);
   }
   const observer = new ResizeObserver(resize);
   observer.observe(field);
@@ -167,6 +168,13 @@ export function exploreSpace(canvas: HTMLCanvasElement, links: number[][], field
   reduce.addEventListener("change", refresh);
   resize();
   return {
+    pause(value: boolean) {
+      paused = value;
+      if (paused) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      } else refresh();
+    },
     recommend(id?: World) { recommended = id; refresh(); },
     highlight(id?: World) { active = id; refresh(); },
     move(x: number, y: number) {

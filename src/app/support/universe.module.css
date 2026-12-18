@@ -168,94 +168,49 @@
   .mine { font-size: 10.5px; padding: 2px 8px; margin-top: 4px; }
 }
 
-/* 오른쪽 위 바로가기: ON AIR · 오피스 · 회원. 모두 같은 크기 · 같은 모양, 색만 다르다 */
-.side { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+/* MY UNIVERSE · SUPPORT BRAIN · INVESTOR DNA 공통 메뉴 */
+.side { display: flex; flex: none; align-items: center; gap: 8px; margin-left: auto; }
 .chip {
   --glow: #b7d5ff;
   display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px 0 8px; border-radius: 23px;
   color: #eef6ff; background: linear-gradient(135deg, #13254299, #0a1429d9); border: 1px solid #c6dfff29;
-  backdrop-filter: blur(14px); transition: border-color .2s, box-shadow .2s, background .2s; white-space: nowrap;
+  backdrop-filter: blur(14px); transition: border-color .2s, background .2s; white-space: nowrap;
 }
 .chip[data-tone="onair"] { --glow: #ff7896; }
-.chip[data-tone="mentor"] { --glow: #6fffe1; }
-.chip[data-tone="admin"] { --glow: #ffd7a2; }
-.chip[data-tone="member"] { --glow: #9ec9ff; }
-.chip[data-tone="space"] { --glow: #c3a6ff; }
-.side .chip:hover, .side .chip:focus-visible, .side .chip[aria-expanded="true"] {
+.chip:is(:hover, :focus-visible) {
   color: #fff;
   border-color: color-mix(in srgb, var(--glow) 60%, transparent);
   background: linear-gradient(135deg, color-mix(in srgb, var(--glow) 14%, #132542), #0a1429e6);
 }
-/* 아이콘 칸: 모두 30px 안에서 그린다 (테두리 밖으로 나가지 않게) */
-.chip i { position: relative; flex: none; width: 30px; height: 30px; display: grid; place-items: center; font-style: normal; }
-.chip i::before { content: ""; width: 20px; height: 20px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff 0, var(--glow) 38%, color-mix(in srgb, var(--glow) 35%, #061022) 85%);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--glow) 50%, transparent); }
-.chip i::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 9px; margin-top: -4.5px; border-radius: 50%;
-  border: 1.5px solid color-mix(in srgb, var(--glow) 75%, #fff); transform: rotate(-20deg); }
-/* ON AIR: 깜빡이는 방송 점 */
-.chip[data-tone="onair"] i::before { width: 10px; height: 10px; background: var(--glow); box-shadow: 0 0 0 4px color-mix(in srgb, var(--glow) 25%, transparent), 0 0 12px var(--glow); }
-.chip[data-tone="onair"] i::after { display: none; }
-@media(prefers-reduced-motion: no-preference) { .chip[data-tone="onair"] i::before { animation: onair 1.6s ease-in-out infinite; } }
+.chip i { width: 30px; display: grid; place-items: center; }
+.chip i::before {
+  content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--glow);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--glow) 25%, transparent), 0 0 12px var(--glow);
+}
+@media(prefers-reduced-motion: no-preference) { .chip i::before { animation: onair 1.6s ease-in-out infinite; } }
 @keyframes onair { 50% { opacity: .45; } }
-/* 회원: 이니셜 동그라미 (로그인 전에는 사람 모양) */
-.chip[data-tone="member"] i::after { display: none; }
-.chip[data-tone="member"] i::before { width: 28px; height: 28px; box-shadow: none; background: linear-gradient(135deg, #b7d5ff, #8bf9e9); }
-.chip[data-me] i::before { content: attr(data-initial); display: grid; place-items: center; font-size: 13px; font-weight: 800; color: #0b1530; }
 .chip span { display: flex; flex-direction: column; justify-content: center; line-height: 1.15; text-align: left; }
 .chip b { font-size: 14px; font-weight: 750; letter-spacing: -.01em; }
 .chip small { margin-top: 2px; font-size: 10px; font-weight: 700; letter-spacing: .08em; color: var(--glow); }
-.chip[data-me] b { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; }
-.chip[data-me] small { letter-spacing: 0; }
-.chip[data-wait] { width: 120px; opacity: .35; }
-.accountBox { position: relative; }
-.accountMenu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 5; min-width: 240px; padding: 8px; border-radius: 18px;
-  background: linear-gradient(160deg, #15284bf2, #0a1429f7); border: 1px solid #c6dfff33; box-shadow: 0 18px 40px #0009; backdrop-filter: blur(16px); }
-.accountMenu p { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; margin: 0 0 6px; border-bottom: 1px solid #c6dfff22; }
-.accountMenu p b { font-size: 15px; }
-.accountMenu p span { font-size: 13px; color: #c0d2ee; word-break: break-all; }
-.accountMenu p small { margin-top: 4px; font-size: 11px; color: #8bf9e9; }
-.accountMenu a, .accountMenu button { display: block; width: 100%; padding: 11px 12px; border-radius: 12px; text-align: left; font-size: 14px; font-weight: 650; color: #eef6ff; }
-.accountMenu a:hover, .accountMenu button:hover { background: #ffffff12; color: #fff; }
-.accountMenu button { color: #ffc3cc; }
+.chip[data-wait] { width: 82px; opacity: .35; }
+.my { gap: 7px; padding-inline: 16px; font-size: 14px; font-weight: 750; }
 @media(max-width: 650px) {
+  .viewport header { gap: 8px; }
   .side { gap: 6px; }
-  .chip { width: 42px; height: 42px; padding: 0; justify-content: center; border-radius: 21px; }
-  .chip span { display: none; }
-  .chip[data-wait] { width: 42px; }
+  .chip { height: 42px; gap: 5px; padding-inline: 6px 12px; }
+  .chip small { display: none; }
+  .chip b, .my { font-size: 13px; }
+  .my { padding-inline: 12px; }
+  .chip[data-wait] { width: 68px; }
 }
-
-/* 지원사업 · 투자자 화면 머리: 자리가 좁으면 한 줄 이름만, 휴대폰은 아이콘만 */
-.side[data-compact] { flex: none; }
-@media(max-width: 1560px) {
-  .side[data-compact] .chip { height: 42px; gap: 7px; padding: 0 14px 0 6px; }
-  .side[data-compact] .chip small { display: none; }
-  .side[data-compact] .chip[data-me] b { max-width: 8ch; }
+@media(max-width: 470px) {
+  .viewport .title span { display: block; }
+  .viewport .title img { width: 34px; }
 }
-@media(max-width: 1440px) {
-  /* 오피스는 색 다른 행성 아이콘만 (마우스를 올리면 이름) */
-  .side[data-compact] .chip[data-tone="mentor"], .side[data-compact] .chip[data-tone="admin"] { width: 42px; padding: 0; justify-content: center; }
-  .side[data-compact] .chip[data-tone="mentor"] span, .side[data-compact] .chip[data-tone="admin"] span { display: none; }
-}
-@media(max-width: 1300px) {
-  /* 로그인한 회원은 이름 첫 글자만 (누르면 이름 · 이메일 · 로그아웃) */
-  .side[data-compact] .chip[data-me] { width: 42px; padding: 0; justify-content: center; }
-  .side[data-compact] .chip[data-me] span { display: none; }
-}
-/* 휴대폰: ON AIR · 온에어 스페이스 · 로그인을 로고 줄에 상징 심볼만. 오피스 칩은 회원 메뉴 안으로 */
-.menuOffice { display: none !important; }
-@media(max-width: 650px) {
-  .side[data-compact] { gap: 6px; }
-  .side[data-compact] .chip { width: 38px; height: 38px; padding: 0; justify-content: center; }
-  .side[data-compact] .chip span { display: none; }
-  .side[data-compact] .chip[data-tone="mentor"], .side[data-compact] .chip[data-tone="admin"] { display: none; }
-  .side[data-compact] .chip[data-tone="member"] i::before { width: 26px; height: 26px; }
-  /* 로그인 전: 동그라미 안에 사람 모양 */
-  .side[data-compact] .chip[data-tone="member"]:not([data-me]) i::after {
-    display: block; content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border: 0; border-radius: 0; transform: none;
-    background: #0b1530;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='5' r='3.2'/%3E%3Cpath d='M1.8 15c.6-3.4 3.1-5.4 6.2-5.4s5.6 2 6.2 5.4z'/%3E%3C/svg%3E") center / contain no-repeat;
-            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='5' r='3.2'/%3E%3Cpath d='M1.8 15c.6-3.4 3.1-5.4 6.2-5.4s5.6 2 6.2 5.4z'/%3E%3C/svg%3E") center / contain no-repeat;
-  }
-  .menuOffice { display: block !important; }
+@media(max-width: 380px) {
+  .viewport .title { gap: 5px; }
+  .viewport .title img { width: 28px; }
+  .chip { padding-inline: 8px; }
+  .chip i { width: 20px; }
+  .chip[data-wait] { width: 60px; }
 }

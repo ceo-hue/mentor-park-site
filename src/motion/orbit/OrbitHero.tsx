@@ -5,7 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { services as ids, worlds, type Service, type World } from "@/app/support/worlds";
-import { AccountLinks } from "@/components/member/AccountLinks";
+import { MyButton, MyMenu } from "@/components/member/MyMenu";
+import { Icon } from "@/app/onair/Icon";
+import { loginHref, useMember, type PersonalTab } from "@/components/member/useMember";
+import { WorkspaceDialog } from "@/app/universe/WorkspaceDialog";
 import { makePlanet } from "./planet";
 import styles from "./orbit.module.css";
 
@@ -52,6 +55,9 @@ export function OrbitHeader({ preview = false, rehearsal = false, flight = false
   rehearsal?: boolean;
   flight?: boolean;
 }) {
+  const member = useMember();
+  const myDialog = useRef<HTMLDialogElement>(null);
+  const [panel, setPanel] = useState<PersonalTab | null>(null);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     if (preview || rehearsal) return;
@@ -62,13 +68,18 @@ export function OrbitHeader({ preview = false, rehearsal = false, flight = false
     return () => window.removeEventListener("scroll", onScroll);
   }, [preview, rehearsal, flight]);
 
-  return <header className={styles.header} data-fixed={!preview} data-scrolled={scrolled}>
-    <a href={preview || rehearsal ? "/" : "#m-intro"} aria-label="온에어플래닛 처음으로"><BrandLogo className={styles.logo} /></a>
-    <nav className={styles.nav} aria-label="주 메뉴">
-      <Link href="/onair" className={styles.onair}><i aria-hidden="true" />ON AIR</Link>
-      <AccountLinks pillClass={styles.contact} after={<> <Arrow /></>} space />
-    </nav>
-  </header>;
+  return <>
+    <header className={styles.header} data-fixed={!preview} data-scrolled={scrolled}>
+      <a href={preview || rehearsal ? "/" : "#m-intro"} aria-label="온에어플래닛 처음으로"><BrandLogo className={styles.logo} /></a>
+      <nav className={styles.nav} aria-label="주 메뉴">
+        <Link href="/onair" className={styles.onair}><i aria-hidden="true" />ON AIR</Link>
+        {member ? <MyButton className={styles.contact} dialog={myDialog} />
+          : <Link className={styles.contact} href={loginHref} aria-label="MY · 로그인"><Icon name="user" />MY</Link>}
+      </nav>
+    </header>
+    {member && <MyMenu member={member} dialog={myDialog} onPersonal={setPanel} />}
+    {member && panel && <WorkspaceDialog initial={panel} onClose={() => setPanel(null)} />}
+  </>;
 }
 
 type Controller = ReturnType<typeof makePlanet> & {

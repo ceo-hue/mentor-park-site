@@ -1,0 +1,59 @@
+.menu {
+  color-scheme: light;
+  width: min(92%, 455px);
+  max-height: 90dvh;
+  margin: auto;
+  border: 0;
+  padding: 0;
+  border-radius: 25px;
+  background: white;
+  color: #101c35;
+  box-shadow: 0 14px 72px #00102e41;
+  letter-spacing: -.028em;
+  overscroll-behavior: contain;
+}
+.menu::backdrop { background: #121e3f73; backdrop-filter: blur(5px); }
+.menu > div { padding: 34px 27px 25px; }
+.menu h2 { font-size: 26px; font-weight: 805; line-height: 1.3; letter-spacing: -.04em; margin: 8px 0 12px; }
+.menu p { margin-bottom: 14px; color: #56647e; font-size: 15px; font-weight: 500; line-height: 1.65; }
+.identity { overflow-wrap: anywhere; }
+.identity strong { color: #101c35; }
+.identity span { display: block; font-size: 13px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: #f15479; }
+.logout { margin: 6px auto -8px; padding: 0 18px; min-height: 42px; font-weight: 600; color: #56647e; }
+.logout:hover { background: #f3f6fc; color: #101c35; }
+.menu :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  border-radius: 50px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.menu :focus-visible { outline: 3px solid #448be9; outline-offset: 2px; }
+.close { position: absolute; right: 10px; top: 10px; width: 38px; height: 38px; }
+.close:hover { background: #e8f0ff; }
+.links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.links > * {
+  min-height: 46px;
+  gap: 8px;
+  padding: 8px 6px;
+  white-space: nowrap;
+  font-weight: 630;
+  color: #4c5a72;
+  box-shadow: inset 0 0 0 1px #e2e8f2;
+}
+.links a { background: #f1f5ff; color: #225fca; box-shadow: inset 0 0 0 1px #dbe6fc; }
+.links a:only-of-type { grid-column: 1 / -1; }
+.links > :hover { color: #225fca; background: #e8efff; }
+.personal { min-height: 44px; gap: 10px; margin: -6px 0 14px; background: #f1f5ff; color: #225fca; font-weight: 650; }
+.personal:hover { background: #e8efff; }
+.workspace { width: 100%; min-height: 48px; gap: 16px; color: white; background: #112249; font-weight: 700; }
+.workspace:hover { background: #245ccc; }
+@media (max-width: 370px) {
+  .menu > div { padding-inline: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu :is(button, a) { transition: color .2s, background .2s; }
+}

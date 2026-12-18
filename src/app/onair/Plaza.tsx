@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BrandLogo } from "@/components/ui/LogoMark";
-import { loginHref, PLAZA_ROLE } from "@/components/member/useMember";
+import { universeHref } from "@/app/support/journey";
+import { MyButton, MyMenu } from "@/components/member/MyMenu";
+import { loginHref, personalTabs } from "@/components/member/useMember";
 import { koreaMinute } from "@/app/support/catalog";
 import type { Plaza as Data } from "@/lib/site/onair";
 import { byStatus, categories, directory, links, matches, statusFilters, type StatusFilter, noticeCard, relatedMentors, sections, tabs, type Item, type Tab } from "./directory";
@@ -16,7 +18,6 @@ import { coverBackground } from "@/app/pmf/_ui/Cover";
 import { MyPosts } from "@/app/pmf/MyPosts";
 import s from "./plaza.module.css";
 
-const personal = [{id:"saved",icon:"heart"},{id:"calendar",icon:"calendar"}] as const;
 const filters = Object.keys(statusFilters) as StatusFilter[];
 const pageSize=12;
 // 행사·교육 탭 안의 선택지
@@ -37,7 +38,7 @@ export default function Plaza({data}:{data:Data}) {
   const [limit,setLimit]=useState(pageSize);
   const [pick,setPick]=useState("");
   const [detail,setDetail]=useState<Item>();
-  const [needsLogin,setNeedsLogin]=useState(false);
+  const myDialog=useRef<HTMLDialogElement>(null);
   const dialog=useRef<HTMLDialogElement>(null);
   const input=useRef<HTMLInputElement>(null);
   const {member,liked,schedule,toggle,ready,busy,refresh,error,activity,importLocal,localCount}=useCollections(tab==="calendar",tab==="saved");
@@ -83,15 +84,19 @@ export default function Plaza({data}:{data:Data}) {
     if((filter==="home"&&group==="home")||next!==tab) window.scrollTo({top:0,behavior:"instant"});
   }
 
-  function open(item?:Item,login=false){
-    setDetail(item);setNeedsLogin(login);
+  function promptLogin(){
+    dialog.current?.close();
+    myDialog.current?.showModal();
+  }
+  function open(item:Item){
+    setDetail(item);
     dialog.current?.showModal();
     if(dialog.current) dialog.current.scrollTop=0;
   }
   function heart(item:Item){
     const on=liked.includes(item.id);
     return <button className={s.heart} disabled={!ready||busy} aria-label={item.title+" 관심 저장"} aria-pressed={on}
-      onClick={()=>item.notice&&!member?open(undefined,true):toggle(item.id)}>
+      onClick={()=>item.notice&&!member?promptLogin():toggle(item.id)}>
       <Icon name="heart" size={19} filled={on}/>
     </button>;
   }
@@ -124,18 +129,18 @@ export default function Plaza({data}:{data:Data}) {
   const dated=detail && (detail.notice?.end ? detail.notice.end >= minute : !!dateOf(detail));
   const related=detail?relatedMentors(data,detail):[];
   const scheduled=detail&&schedule.includes(detail.id);
-  const mine=personal.map(({id,icon})=><button key={id} onClick={()=>navigate(id)} aria-pressed={tab===id}>
-    <Icon name={icon}/>{tabs[id]}{(id==="saved"?liked.length:schedule.length+appointments.length)>0&&<i/>}</button>);
+  const mine=personalTabs.map(({id,icon,label})=><button key={id} onClick={()=>navigate(id)} aria-pressed={tab===id}>
+    <Icon name={icon}/>{label}{(id==="saved"?liked.length:schedule.length+appointments.length)>0&&<i/>}</button>);
   // Guests go straight to the login page; members get their MY panel.
   const my=member===null?<Link className={s.my} href={loginHref}><Icon name="user"/>MY</Link>:
-    <button className={s.my} onClick={()=>open()}><Icon name="user"/>MY</button>;
+    <MyButton className={s.my} dialog={myDialog} />;
   function changePage(){
     if(shown===4) history.replaceState(null,"","/onair?more=1");
     else setLimit(v=>v+pageSize);
   }
   const more=items.length>shown&&<button className={s.more} onClick={changePage}>
     {shown===4?"전체 보기":"더 보기"}<Icon name="next" size={16}/></button>;
-  const workspace=member?.home??loginHref;
+  const workspace=member ? universeHref : loginHref;
   return <div className={s.plaza}>
     <header className={s.header}>
       <div className={s.width}>
@@ -174,13 +179,13 @@ export default function Plaza({data}:{data:Data}) {
         </>}
         {(tab==="saved"||tab==="calendar")&&ready&&<div className={s.links}>
           <p>{member?tab==="calendar"?"가입한 이메일로 신청한 행사와 멘토링 예약을 자동으로 보여드립니다.":"로그인한 계정에 저장되어 다른 기기에서도 볼 수 있습니다.":"로그인하면 다른 기기에서도 관심과 일정을 확인할 수 있습니다."}</p>
-          {(!member||tab==="calendar")&&<Link href={workspace}>{member?"워크스페이스":"로그인"} →</Link>}
+          {(!member||tab==="calendar")&&<Link href={workspace}>{member?"내 워크스페이스":"로그인"} →</Link>}
           {member&&localCount>0&&<button disabled={busy} onClick={importLocal}>이 기기에 저장한 {localCount}개 가져오기</button>}
         </div>}
         {error&&<button role="alert" className={s.request} onClick={refresh}>{error} 다시 시도</button>}
         {tab==="calendar"&&bookingsCount>0&&<section className={s.agenda}>
           <h3>신청·예약 내역</h3>
-          {appointments.map((a,index)=><Link key={index} href={a.linked?.href??workspace}>
+          {appointments.map((a,index)=><Link key={index} href={a.linked?.href??member?.home??loginHref}>
             <span>{a.status}</span>
             <div><strong>{a.linked?.name??a.title}</strong>
               <p>{a.linked?"행사 기간 "+a.linked.when:[a.date||"날짜 협의 중",a.time].join(" ")}</p>
@@ -225,12 +230,13 @@ export default function Plaza({data}:{data:Data}) {
       <button aria-pressed={lookup} onClick={()=>{navigate("search");requestAnimationFrame(()=>input.current?.focus());}}><Icon name="search"/>탐색</button>
       {mine}{my}
     </nav>
-    <dialog ref={dialog} className={s.modal} aria-label={detail?.title||"MY"} onClick={e=>{
+    <MyMenu dialog={myDialog} member={member} onPersonal={navigate} needsLogin={member===null} />
+    <dialog ref={dialog} className={s.modal} aria-label={detail?.title} onClick={e=>{
       if(e.target===dialog.current||(e.target as HTMLElement).closest("a"))dialog.current?.close();
     }}>
       <div>
         <button className={s.close} aria-label="닫기" onClick={()=>dialog.current?.close()}><Icon name="close"/></button>
-        {detail?<><p className={s.eyebrow}>{detail.kind}</p>
+        {detail&&<><p className={s.eyebrow}>{detail.kind}</p>
           <h2>{detail.title}</h2>
           <p className={s.when}>{detail.event?.when??detail.date} {detail.place}</p>
           {detail.notice?<><p>주관 기관　{detail.notice.agency||detail.notice.host}</p><p>지원 분야　{detail.notice.form}</p>
@@ -251,10 +257,7 @@ export default function Plaza({data}:{data:Data}) {
             {related.map(m=><Profile key={m.slug} m={m}/>)}
           </div>}
           {detail.event&&<Link className={s.request} href="/onair?tab=support">접수 중인 지원사업 보기 →</Link>}
-        </>:<><h2>MY</h2>
-          <p>{needsLogin?"지원사업을 관심 목록에 저장하려면 로그인해 주세요.":member?PLAZA_ROLE[member.role]:"관심 프로그램과 일정을 확인하세요."}</p>
-          <div className={s.links}>{personal.map(({id,icon})=><button key={id} onClick={()=>{dialog.current?.close(); navigate(id);}}><Icon name={icon} size={16}/>{tabs[id]}</button>)}</div>
-          <Link className={s.cta} href={workspace}>{member?"내 워크스페이스":"로그인"} <Icon name="arrow"/></Link></>}
+        </>}
       </div>
     </dialog>
   </div>;

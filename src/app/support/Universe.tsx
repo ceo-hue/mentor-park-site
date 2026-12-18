@@ -5,15 +5,14 @@ import { aim } from "@/app/RouteMotion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogoMark } from "@/components/ui/LogoMark";
-import { useMember } from "@/components/member/useMember";
-import { SiteNav, officesOf } from "./SiteNav";
+import { officesOf, useMember } from "@/components/member/useMember";
+import { SiteNav } from "./SiteNav";
+import { useAccountMenu } from "./Account";
+import type { Mine } from "../universe/WorkspaceDialog";
 import { journeyKey, resumeSupport } from "./journey";
 import { exploreSpace } from "./universeScene";
 import { mapIds, parents, spaceOf, worlds, type World, type Suggestion } from "./worlds";
 import styles from "./universe.module.css";
-
-/** 로그인한 회원의 관심 · 일정 (서버 /mentoring/me/plaza) */
-type Mine = { liked: string[]; schedule: string[]; activity: { date: string; time: string; title: string; status: string; event?: string }[] };
 
 const day = (date: string) => { const [, m, d] = date.split("-"); return m && d ? `${Number(m)}.${Number(d)}` : date; };
 
@@ -38,7 +37,7 @@ function todo(mine: Mine | null, today: string, role: string) {
   if (next) return `${day(next.date)}${next.time ? " " + next.time : ""} · ${next.title} (${next.status})`;
   const request = mine?.activity.find(a => a.event && a.status !== "완료");
   if (request) return `행사 멘토링 요청이 ${request.status} 상태예요. 멘토가 확인하면 알려 드릴게요.`;
-  if (role === "mentor" || role === "admin") return "새 상담 요청과 일정은 멘토 오피스에서 확인하세요.";
+  if (role === "mentor" || role === "admin") return "새 상담 요청과 일정은 멘토링 관리에서 확인하세요.";
   if (role === "org") return "맡은 프로젝트의 진행 현황은 내 작업 공간에서 볼 수 있어요.";
   return "예정된 일정이 없어요. 관심 있는 공간을 골라 시작해 보세요.";
 }
@@ -78,13 +77,14 @@ export default function Universe({ links }: { links: number[][] }) {
   const target = selected && worlds[selected];
   const member = useMember();
   const [mine, setMine] = useState<Mine | null>(null);
+  const { myDialog, dialogs, paused } = useAccountMenu(member, { inWorkspace: true, mine, onLoad: setMine });
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
   useEffect(() => {
     if (!member) return;
     let live = true;
     fetch("/mentoring/me/plaza?calendar=1", { credentials: "same-origin", cache: "no-store" })
       .then(r => (r.ok ? r.json() : null))
-      .then(d => { if (live && d && !d.error && d.member) setMine({ liked: d.liked ?? [], schedule: d.schedule ?? [], activity: d.activity ?? [] }); })
+      .then(d => { if (live && d && !d.error && d.member) setMine(previous => previous ?? { liked: d.liked ?? [], schedule: d.schedule ?? [], activity: d.activity ?? [] }); })
       .catch(() => {});
     return () => { live = false; };
   }, [member]);
@@ -101,6 +101,7 @@ export default function Universe({ links }: { links: number[][] }) {
   }, [links]);
 
   useEffect(() => { scene.current?.recommend(suggested); }, [suggested]);
+  useEffect(() => { scene.current?.pause(paused); }, [paused]);
 
   function choose(id: World) {
     if (leaving) return;
@@ -122,6 +123,7 @@ export default function Universe({ links }: { links: number[][] }) {
   return (
     <main className={styles.space} aria-label="온에어플래닛 서비스 탐색" data-exit={leaving}
       onPointerMove={e => {
+        if (paused) return;
         const start = drag.current;
         if (start && start.id === e.pointerId) {
           const dx = e.clientX - start.x, dy = e.clientY - start.y;
@@ -138,7 +140,7 @@ export default function Universe({ links }: { links: number[][] }) {
         <header>
           <div className={styles.title}><LogoMark />
             {member ? <h1>MY <span>UNIVERSE</span></h1> : <h1>ONAIR PLANET <span>UNIVERSE</span></h1>}</div>
-          <SiteNav member={member} />
+          <SiteNav member={member} myDialog={myDialog} />
         </header>
         <div ref={field} className={styles.field} role="group" aria-label="서비스 선택"
           onPointerDown={e => {
@@ -183,6 +185,7 @@ export default function Universe({ links }: { links: number[][] }) {
             : <button className={styles.go} onClick={() => choose("mentor")}>멘토링 살펴보기 <span>→</span></button>}
         </footer>
       </div>
+      {dialogs}
     </main>
   );
 }

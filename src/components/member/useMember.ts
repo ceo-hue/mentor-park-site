@@ -31,6 +31,22 @@ export function useMember() {
 /** 광장(ON AIR)에서 부르는 역할 이름 */
 export const PLAZA_ROLE: Record<Member["role"], string> = { company: "참여 기업", mentor: "멘토단", org: "함께하는 기관", admin: "운영" };
 
+export const personalTabs = [
+  { id: "saved", label: "관심", icon: "heart" },
+  { id: "calendar", label: "내 일정", icon: "calendar" },
+] as const;
+export type PersonalTab = (typeof personalTabs)[number]["id"];
+
+/** 홈과 광장 MY, 3D 공간에서 같은 관리 메뉴와 멘토별 주소를 사용한다. */
+export function officesOf(member: Pick<Member, "role" | "home"> | null | undefined) {
+  if (member?.role !== "mentor" && member?.role !== "admin") return [];
+  const links = [{ id: "mentor", label: "MENTOR OFFICE", name: "멘토링 관리", href: member.home }];
+  if (member.role === "admin") {
+    links.push({ id: "admin", label: "ADMIN OFFICE", name: "사이트 관리", href: "/mentoring/site" });
+  }
+  return links;
+}
+
 /** 로그인 화면으로 보내는 주소 */
 export const loginHref = "/mentoring/login";
 export const signupHref = "/mentoring/login?join=1";

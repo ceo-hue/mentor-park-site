@@ -298,7 +298,7 @@
   .page { --gutter: 20px; padding-top: var(--head, 128px); }
   .header {
     position: fixed; inset: 0 0 auto; z-index: 40;
-    height: auto; gap: 12px; padding-block: 15px; flex-wrap: wrap;
+    height: auto; gap: 12px; padding-block: 15px;
   }
   .logo { width: 95px; }
   .search { width: 100%; order: 3; }
@@ -367,16 +367,12 @@
 }
 
 /* 내 투자사 (개인 공간) */
-.mine { height: 34px; padding: 0 12px; border: 1px solid #ff8fb155; border-radius: 17px; font-size: 13px; font-weight: 700; color: #ffc2d4; }
-.mine b { margin-left: 4px; }
-.mine[aria-pressed="true"] { background: #ff8fb1; border-color: #ff8fb1; color: #2a0c18; }
 .heart { display: block; width: 100%; margin-top: 10px; padding: 12px 14px; border: 1px solid #ff8fb166; border-radius: 12px; text-align: center; font-size: 14px; font-weight: 700; color: #ffc2d4; }
 .heart[aria-pressed="true"] { background: #ff8fb11f; }
 .heart:hover { border-color: #ff8fb1; }
 .saved { color: #ff8fb1; }
 
 /* 검색: AI 검색처럼 DNA 아래 가운데 (휴대폰은 화면 맨 아래 고정) */
-.header .nav { margin-left: auto; }
 .explorer { position: relative; }
 .explorer > .dna { margin-bottom: 76px; }
 .composer {
@@ -403,14 +399,6 @@
 .composer .controls, .composer .hint, .composer .chips { background: none; padding-inline: 0; position: static; }
 .composer .controls { padding-block: 0; }
 
-/* 내 투자사: 지원사업 화면의 관심사업 자리 */
-.header .mine { margin-left: auto; flex: none; }
-.header .mine ~ .nav { margin-left: 0; }
-
-/* 휴대폰 머리 한 줄: 이름 · (관심) · 심볼 3개 */
-@media(max-width: 650px) { .header { flex-wrap: nowrap; } .header .nav { margin-left: 0; } }
-@media(max-width: 540px) { .mineText { display: none; } }
-
 /* 휴대폰: 설명 글은 빼고, 유형 카드 세 장을 결과 건수 옆에 작게 나란히 */
 .kindsTop { display: none; }
 @media(max-width: 900px) {
@@ -429,14 +417,14 @@
   .kindsTop small { display: none; }
 }
 
-/* 관심 투자사 하트: 휴대폰에서는 머리 대신 결과 건수 줄 오른쪽 끝 */
-.mineTop { display: none; }
+/* 관심 투자사 필터 */
+.mineTop { display: flex; flex: none; align-items: center; gap: 3px; margin-right: -4px; min-height: 42px; padding: 8px 4px; font-size: 14px; font-weight: 650; color: #ffc2d4; }
+.mineTop b, .mineTop[aria-pressed="true"] { color: #ff8fb1; }
+@media(min-width: 901px) {
+  .panelTop { padding-inline: 18px; gap: 7px; }
+  .panelTop h2 { font-size: 16px; }
+}
 @media(max-width: 900px) {
-  .header .mineHead { display: none; }
-  .header .nav { margin-left: auto !important; }
-  .mineTop { display: flex; flex: none; align-items: center; gap: 3px; margin-right: -4px; padding: 8px 4px; font-size: 14px; font-weight: 650; color: #ffc2d4; }
-  .mineTop b { color: #ff8fb1; }
-  .mineTop[aria-pressed="true"] { color: #ff8fb1; }
   .panelTop { gap: 8px; }
   .kindsTop { gap: 4px; }
   .kindsTop button { padding: 7px 6px; }

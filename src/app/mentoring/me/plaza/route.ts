@@ -18,14 +18,21 @@ export async function GET(request:Request) {
     const store=getStore();
     if(!store) return reply({error:"storage"},503);
     const owner=ownerOf(session.identity);
-    const calendar=new URL(request.url).searchParams.get("calendar")==="1";
+    const params = new URL(request.url).searchParams;
+    const detailed = params.get("details") === "1";
+    const calendar = detailed || params.get("calendar") === "1";
     const [keys,activity]=await Promise.all([
       store.listPlazaKeys(owner),
       calendar&&session.email?appointments(store,session.email):[],
     ]);
+    const lists = choices(owner, keys);
+    // Keep the map's badge request small. Resolve only this session's saved IDs.
+    const details = detailed
+      ? await (await import("./workspace")).workspaceItems(lists, activity)
+      : undefined;
     return reply({
       member:{...session.member,label:MEMBER_LABEL[session.member.role]},owner,
-      ...choices(owner,keys),activity,
+      ...lists, activity, details,
     });
   } catch {return reply({error:"load"},503);}
 }

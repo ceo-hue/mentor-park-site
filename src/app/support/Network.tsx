@@ -106,9 +106,9 @@ export default function Network({ catalog, results, active, counts, focus, toggl
         onPointerCancel={() => { drag.current = null; }}
         onPointerLeave={() => setTip(undefined)}
       />
-      <Link className={styles.core} aria-label="온에어플래닛 서비스 탐색" href={universeHref} onClick={remember}>
+      <Link className={styles.core} aria-label="내 워크스페이스" href={universeHref} onClick={remember}>
         <LogoMark className={styles.planet} />
-        <span>온에어 스페이스 ↗</span>
+        <span>내 워크스페이스 ↗</span>
       </Link>
       <dialog className={styles.conditions} ref={dialog} aria-label="내 창업 조건"
         onKeyDown={event => event.stopPropagation()}

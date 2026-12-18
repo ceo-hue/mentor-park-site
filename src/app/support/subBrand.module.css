@@ -14,3 +14,9 @@
   .mark { width: 30px; }
   .brand b { font-size: 17px; }
 }
+
+@media(max-width: 400px) {
+  .brand { flex: 0 1 auto; min-width: 0; gap: 6px; }
+  .mark { width: 26px; }
+  .brand b { font-size: 16px; white-space: normal; text-wrap: balance; line-height: 1.06; }
+}

@@ -6,6 +6,8 @@ import { drafts } from "@/app/support/journey";
 import { MentorLoginForm } from "@/app/mentoring/MentorLoginForm";
 import { LoginForm } from "@/app/mentoring/MemberForms";
 import { useMember } from "@/components/member/useMember";
+import { Icon } from "@/app/onair/Icon";
+import { useAccountMenu } from "@/app/support/Account";
 import { useCollections } from "@/app/onair/collections";
 import WorldFrame from "./WorldFrame";
 import { easer, seeded, sphere, type Frame, type Space, type V3 } from "./space";
@@ -89,6 +91,7 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
   // 로그인 창: undefined = 닫힘, "*" = 회원 로그인(이메일), "" = 멘토 고르기, slug = 그 멘토
   const [login, setLogin] = useState<string>();
   const member = useMember();
+  const { myDialog, dialogs } = useAccountMenu(member);
   // 멘토 로그인 쿠키는 /mentoring 아래에서만 읽혀서, 이 화면에서는 회원 확인(/mentoring/me)으로 다시 본다
   if (!manage && member && (member.role === "mentor" || member.role === "admin")) manage = { href: member.home, name: member.name };
   const neurons = useMemo(() => grow(mentors), [mentors]);
@@ -303,14 +306,16 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
     </>
   );
 
+  // MY: 회원은 MY 메뉴, 손님은 이 자리에서 바로 로그인(멘토 비밀번호 로그인도 여기서)
   const actions = member
-    ? <Link href={member.home} title={`${member.label}${member.name ? ` · ${member.name}` : ""}`}><span aria-hidden="true">🔑</span><em>내 워크스페이스</em></Link>
-    : <button type="button" onClick={() => setLogin("*")} aria-label="로그인"><span aria-hidden="true">🔒</span><em>로그인</em></button>;
+    ? <button type="button" aria-haspopup="dialog" onClick={() => myDialog.current?.showModal()}><span aria-hidden="true"><Icon name="user" size={16} /></span><em>MY</em></button>
+    : <button type="button" onClick={() => setLogin("*")} aria-label="MY · 로그인"><span aria-hidden="true"><Icon name="user" size={16} /></span><em>MY</em></button>;
 
   return <>
     <WorldFrame id="mentor" onSpace={s => { space.current = s; }} draw={draw} pins={pins} pinsKey={neurons.map(n => n.m.slug).join()}
       panel={panel} peek={peek} focus={picked} onBackground={() => picked && pick(undefined)} fit={1.08} pitch={.28} actions={actions}
       intro="가운데 빛이 당신의 고민이에요. 고민을 고르면 잘 맞는 멘토에게 신호가 이어집니다." />
+    {dialogs}
     {login !== undefined && (
       <LoginDialog onClose={() => setLogin(undefined)}
         name={login === "*" ? undefined : login ? logins.find(x => x.slug === login)?.name : undefined} member={login === "*"}>

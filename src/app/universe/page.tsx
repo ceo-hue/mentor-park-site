@@ -5,7 +5,7 @@ import { orderedNeurons } from "../support/brain";
 import Universe from "../support/Universe";
 
 export const metadata: Metadata = {
-  title: "온에어 스페이스 | 온에어플래닛",
+  title: "내 워크스페이스 | 온에어플래닛",
   alternates: { canonical: "/universe" },
 };
 

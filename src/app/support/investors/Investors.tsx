@@ -8,6 +8,7 @@ import BackToSpace from "@/app/universe/BackToSpace";
 import Helix from "./Helix";
 import { useCollections } from "@/app/onair/collections";
 import { loginHref } from "@/components/member/useMember";
+import { useAccountMenu } from "../Account";
 import { SiteNav } from "../SiteNav";
 import { Tune } from "../Tune";
 import { SubBrand } from "../SubBrand";
@@ -84,7 +85,8 @@ export default function Investors() {
   const [selected, setSelected] = useState<number>();
   const [limit, setLimit] = useState(40);
   // 개인 공간: 하트로 담은 투자사 (광장과 같은 계정 저장소)
-  const { member, liked, toggle, busy, ready } = useCollections();
+  const { member, liked, schedule, activity, toggle, busy, ready } = useCollections();
+  const { myDialog, dialogs, paused } = useAccountMenu(member, { mine: { liked, schedule, activity } });
   const saved = useMemo(() => new Set(liked.filter(id => id.startsWith("investor:")).map(id => Number(id.slice(9)))), [liked]);
   const [mineChoice, setMineChoice] = useState<boolean>();
   // 로그인했고 담은 투자사가 있으면 처음부터 내 투자사만
@@ -176,15 +178,11 @@ export default function Investors() {
 
   return (
     <main ref={page} className={styles.page}
-      onKeyDown={e => { if (e.key === "Escape" && detail) close(); }}>
+      onKeyDown={e => { if (e.key === "Escape" && detail && !paused) close(); }}>
       <header ref={head} className={styles.header}>
         <SubBrand name="INVESTOR DNA" />
         <h1 className="sr-only">투자자 찾기</h1>
-        {member && <button type="button" className={`${styles.mine} ${styles.mineHead}`} aria-pressed={mineOnly}
-          onClick={() => { setMineChoice(!mineOnly); setSelected(undefined); setLimit(40); }}>
-          ♥<span className={styles.mineText}> 내 투자사</span> <b>{saved.size}</b>
-        </button>}
-        <SiteNav member={member} compact className={styles.nav} space="/universe" />
+        <SiteNav member={member} myDialog={myDialog} />
       </header>
 
       <div className={styles.workspace}>
@@ -196,7 +194,7 @@ export default function Investors() {
           {kindCards()}
 
 
-          {data && <Helix covered={covered} className={styles.dna} firms={firms} shown={shown} kind={filters.kind} field={filters.field}
+          {data && <Helix covered={covered || paused} className={styles.dna} firms={firms} shown={shown} kind={filters.kind} field={filters.field}
             recent={filters.recent} since={since} selected={selected} counts={bandCounts}
             pick={id => id === undefined ? setSelected(undefined) : show(id)}
             chooseKind={k => update({ kind: filters.kind === k ? "" : k })} />}
@@ -247,7 +245,6 @@ export default function Investors() {
               {/* 휴대폰: 유형 카드를 건수 옆에 나란히 */}
               {kindCards(styles.kindsTop)}
               <SupportTabs current="investors" small />
-              {/* 휴대폰: 관심 투자사만 보기 (지원사업 화면의 책갈피와 같은 자리) */}
               {member ? <button type="button" className={styles.mineTop} aria-pressed={mineOnly}
                 onClick={() => { setMineChoice(!mineOnly); setSelected(undefined); setLimit(40); }}
                 aria-label={`관심 투자사 ${saved.size}곳만 보기`} title="관심 투자사">
@@ -296,6 +293,7 @@ export default function Investors() {
           <footer>창업진흥원·한국벤처투자 공개 자료 기준 · 투자 문의 전에 최신 정보를 확인하세요.</footer>
         </section>
       </div>
+      {dialogs}
       <BackToSpace show={showBack} className={styles.backTo} label="DNA 보기" />
     </main>
   );

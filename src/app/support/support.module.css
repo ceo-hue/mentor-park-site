@@ -92,7 +92,7 @@
 .applied { padding: 14px 22px; background: #15243f; color: #cedffb; font-size: 13px; }
 .applied p { margin-top: 5px; overflow-wrap: anywhere; }
 .applied button:hover { text-decoration: underline; }
-.saved { font-size: 15px; gap: 8px; font-weight: 600; }
+.saved { flex: none; min-height: 42px; padding-inline: 6px; margin-right: -9px; font-size: 14px; gap: 4px; font-weight: 600; }
 .saved b { color: var(--ice); }
 .memberAsk {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px;
@@ -436,12 +436,11 @@
 @media(min-width: 901px) { .backTo { display: none; } }
 @media(max-width: 900px) {
   .page { --gutter: 20px; }
-  .header { height: auto; gap: 12px; padding-block: 15px; flex-wrap: wrap; }
+  .header { height: auto; gap: 12px; padding-block: 15px; }
   .header h1 { font-size: 15px; padding-left: 12px; }
   .logo { width: 95px; }
   .search { width: 100%; order: 3; }
   .search input { height: 41px; font-size: 16px; }
-  .saved { margin-left: auto; font-size: 14px; gap: 5px; }
   /* phones: the header and the brain stay fixed; the search card scrolls up over the brain */
   .page { padding-top: var(--head, 128px); }
   .header { position: fixed; inset: 0 0 auto; z-index: 40; }
@@ -504,8 +503,6 @@
 .detail a.investorLink:hover { background: #78eee014; }
 
 /* 검색: AI 검색처럼 브레인 아래 가운데 (휴대폰은 화면 맨 아래 고정) */
-.header .saved { margin-left: auto; }
-.header .nav { margin-left: 0; }
 .explorer { position: relative; }
 .composer {
   position: absolute; z-index: 30; left: 50%; bottom: 14px; translate: -50% 0;
@@ -535,16 +532,7 @@
 /* 이름은 머리 로고 자리로 옮겼다: 넓은 화면에서는 빈 제목 줄을 접고, 휴대폰에서는 끌어올리는 손잡이로만 쓴다 */
 @media(min-width: 901px) { .explorer > .heading:empty { display: none; } .network { margin-top: 14px; } }
 @media(max-width: 900px) { .explorer > .heading:empty { min-height: 22px; padding-top: 0; } }
-@media(max-width: 540px) { .savedText { display: none; } }
-
-/* 휴대폰 머리 한 줄: 이름 · (관심) · 심볼 3개 */
-@media(max-width: 650px) { .header { flex-wrap: nowrap; } .header .nav { margin-left: 0; } }
-
-/* 관심사업 책갈피: 휴대폰에서는 머리 대신 결과 건수 줄 오른쪽 끝 (목록 책갈피와 같은 세로줄) */
-.savedTop { display: none; }
-@media(max-width: 900px) {
-  .header .savedHead { display: none; }
-  .header .nav { margin-left: auto; }
-  .panelTop .savedTop { display: flex; margin: 0 -9px 0 auto; padding: 8px 6px; gap: 4px; }
-  .savedTop .savedText { display: none; }
+@media(min-width: 901px) {
+  .panelTop { padding-inline: 18px; gap: 7px; }
+  .panelTop h2 { font-size: 16px; }
 }
