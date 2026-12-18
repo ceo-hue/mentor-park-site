@@ -18,7 +18,7 @@ const personal = [{id:"saved",icon:"heart"},{id:"calendar",icon:"calendar"}] as 
 const filters = Object.keys(statusFilters) as StatusFilter[];
 const pageSize=12;
 // 행사·교육 탭 안의 선택지
-const eventViews={home:"전체",request:"멘토링 접수",upcoming:"예정 행사",past:"지난 행사"} as const;
+const eventViews={home:"전체",live:"진행 중",upcoming:"예정 행사",past:"지난 행사"} as const;
 type EventView=keyof typeof eventViews;
 const emptyStatus:Record<StatusFilter,string>={home:"",open:"지금 신청할 수 있는 프로그램이 없어요.",
   closing:"7일 안에 마감되는 프로그램이 없어요.",soon:"곧 열리는 프로그램이 없어요. 새 공고가 올라오면 여기에 보여요."};
@@ -99,8 +99,9 @@ export default function Plaza({data}:{data:Data}) {
   const eventList=lists.events;
   const mentorEvents=eventList.filter(i=>i.event?.tickets?.open);
   const view=(Object.keys(eventViews) as EventView[]).find(v=>v===params.get("group"))??"home";
-  // 행사·교육: 멘토링 접수 → 예정 행사 → 지난 행사 (교육 자료는 넣지 않는다)
-  const eventsTab=view==="request"?mentorEvents:view==="upcoming"?eventList.filter(i=>!i.event?.tickets?.open):
+  // 행사·교육: 진행 중(멘토링 접수 포함) → 예정 행사 → 지난 행사 (교육 자료는 넣지 않는다)
+  const running=(i:Item)=>!!i.event?.tickets?.open||i.event?.state==="live";
+  const eventsTab=view==="live"?eventList.filter(running):view==="upcoming"?eventList.filter(i=>!running(i)):
     view==="past"?lists.past:[...eventList,...lists.past];
   const items=(()=>{
     switch(tab){
