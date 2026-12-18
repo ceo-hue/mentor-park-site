@@ -152,7 +152,6 @@ export default function Plaza({data}:{data:Data}) {
         <div className={s.menu}>
           <nav aria-label="광장 메뉴">{categories.map(t=><button key={t} aria-current={tab===t?"page":undefined} onClick={()=>navigate(t)}>
             {t==="home"&&<><i/><span>ON AIR</span></>}{sections[t]}</button>)}</nav>
-          <Link href="/universe"><Icon name="cube" size={17}/>3D로 둘러보기</Link>
         </div>
       </div>
     </header>
@@ -219,7 +218,6 @@ export default function Plaza({data}:{data:Data}) {
       <footer className={s.foot}>© 온에어플래닛
         <Link href="/mentoring/inquiry">프로젝트 의뢰</Link>
         <Link href={workspace}>{member?"내 워크스페이스":"로그인"}</Link>
-        <Link href="/universe">3D로 둘러보기 ↗</Link>
       </footer>
     </main>
     <nav className={s.dock} aria-label="바로가기">
