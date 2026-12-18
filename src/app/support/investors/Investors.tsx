@@ -165,6 +165,19 @@ export default function Investors() {
   for (const f of results) for (const k of f.kinds) bandCounts[k]++;
   const dirty = JSON.stringify({ ...filters, sort: "" }) !== JSON.stringify({ ...initial, sort: "" });
 
+  /** 투자사 유형 카드 세 장. 넓은 화면은 DNA 위, 휴대폰은 결과 건수 옆(extra) */
+  function kindCards(extra?: string) {
+    return (
+      <div className={`${styles.kinds} ${extra ?? ""}`} role="group" aria-label="투자사 유형">
+        {kinds.map(k => <button key={k.id} aria-pressed={filters.kind === k.id} data-kind={k.id}
+          onClick={() => update({ kind: filters.kind === k.id ? "" : k.id })} disabled={!data}>
+          <span><b>{k.label}</b><em>{data ? kindCount(k.id).toLocaleString("ko-KR") : "–"}</em></span>
+          <small>{k.hint}</small>
+        </button>)}
+      </div>
+    );
+  }
+
   return (
     <main ref={page} className={styles.page} style={{ "--rise": rise } as CSSProperties}
       onKeyDown={e => { if (e.key === "Escape" && detail) close(); }}>
@@ -184,13 +197,7 @@ export default function Investors() {
             <p>투자사 가닥과 우리 회사 가닥이 맞물린 나선이에요. 분야를 고르면 단계마다 맞는 투자사가 빛나요.</p>
           </div>
 
-          <div className={styles.kinds} role="group" aria-label="투자사 유형">
-            {kinds.map(k => <button key={k.id} aria-pressed={filters.kind === k.id} data-kind={k.id}
-              onClick={() => update({ kind: filters.kind === k.id ? "" : k.id })} disabled={!data}>
-              <span><b>{k.label}</b><em>{data ? kindCount(k.id).toLocaleString("ko-KR") : "–"}</em></span>
-              <small>{k.hint}</small>
-            </button>)}
-          </div>
+          {kindCards()}
 
 
           {data && <Helix className={styles.dna} firms={firms} shown={shown} kind={filters.kind} field={filters.field}
@@ -240,7 +247,9 @@ export default function Investors() {
         <section ref={panel} className={styles.panel} aria-label="투자사 목록">
           <div className={styles.panelTop}>
             {detail ? <button ref={back} className={styles.back} onClick={close}>← 목록으로</button> : <>
-              <h2 aria-live="polite">투자사 <strong>{data ? results.length.toLocaleString("ko-KR") : "–"}</strong>곳</h2>
+              <h2 aria-live="polite">투자사 <span><strong>{data ? results.length.toLocaleString("ko-KR") : "–"}</strong>곳</span></h2>
+              {/* 휴대폰: 유형 카드를 건수 옆에 나란히 */}
+              {kindCards(styles.kindsTop)}
               <SupportTabs current="investors" small />
             </>}
           </div>

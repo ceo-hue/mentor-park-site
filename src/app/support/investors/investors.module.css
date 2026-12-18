@@ -410,3 +410,21 @@
 /* 휴대폰 머리 한 줄: 이름 · (관심) · 심볼 3개 */
 @media(max-width: 650px) { .header { flex-wrap: nowrap; } .header .nav { margin-left: 0; } }
 @media(max-width: 540px) { .mineText { display: none; } }
+
+/* 휴대폰: 설명 글은 빼고, 유형 카드 세 장을 결과 건수 옆에 작게 나란히 */
+.kindsTop { display: none; }
+@media(max-width: 900px) {
+  .heading p, .explorer > .kinds { display: none; }
+  .heading { min-height: 22px; padding-top: 0 !important; }
+  .panelTop { gap: 10px; }
+  .panelTop h2 { flex: none; display: grid; font-size: 12.5px; font-weight: 650; color: var(--muted); line-height: 1.25; }
+  .panelTop h2 strong { margin: 0 1px 0 0; font-size: 21px; }
+  .panelTop h2 > span { color: #eef4ff; font-size: 15px; font-weight: 700; }
+  .kindsTop { display: grid; flex: 1; min-width: 0; margin: 0; gap: 6px; }
+  .kindsTop button { gap: 2px; padding: 7px 8px; border-radius: 12px; }
+  .kindsTop button > span { display: grid; gap: 1px; }
+  .kindsTop b { font-size: 11px; font-weight: 700; white-space: nowrap; gap: 4px; }
+  .kindsTop b::before { width: 5px; height: 5px; }
+  .kindsTop em { font-size: 15px; }
+  .kindsTop small { display: none; }
+}
