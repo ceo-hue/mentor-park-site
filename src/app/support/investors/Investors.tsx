@@ -6,6 +6,8 @@ import { BrandLogo } from "@/components/ui/LogoMark";
 import SupportTabs from "../SupportTabs";
 import BackToSpace from "@/app/universe/BackToSpace";
 import Helix from "./Helix";
+import { useCollections } from "@/app/onair/collections";
+import { loginHref } from "@/components/member/useMember";
 import styles from "./investors.module.css";
 import { fields, flags, fromParams, initial, kindLabel, kinds, matches, money, order, regions, searchText, sinceOf, sorts,
   type Data, type Filters, type Firm, type Kind } from "./finder";
@@ -19,7 +21,9 @@ function summary(f: Firm) {
   return f.fields?.slice(0, 3).join(" · ") || f.focus || "";
 }
 
-function Detail({ firm }: { firm: Firm }) {
+type Heart = { busy: boolean; on: boolean; toggle: () => void } | null;
+
+function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
   const vc = firm.vc;
   const special = vc ? [vc.early && "창업초기", vc.local && "지방", vc.women && "여성기업"].filter(Boolean).join(" · ") : "";
   const rows: [string, string][] = [
@@ -47,6 +51,11 @@ function Detail({ firm }: { firm: Firm }) {
         ? <a className={styles.primary} href={firm.home} target="_blank" rel="noopener noreferrer">홈페이지 열기 ↗</a>
         : <a className={styles.primary} href={`https://search.naver.com/search.naver?query=${encodeURIComponent(firm.name)}`}
           target="_blank" rel="noopener noreferrer">회사 이름으로 검색하기 ↗</a>}
+      {heart !== undefined && (heart
+        ? <button type="button" className={styles.heart} disabled={heart.busy} aria-pressed={heart.on} onClick={heart.toggle}>
+            {heart.on ? "♥ 관심 투자사에서 빼기" : "♡ 관심 투자사로 담기"}
+          </button>
+        : <Link className={styles.heart} href={loginHref}>로그인하고 관심 투자사로 담기</Link>)}
       <p className={styles.note}>공개 자료로 정리한 정보예요. 연락하기 전에 회사 홈페이지와 투자 공시에서 최신 정보를 확인하세요.</p>
       <div className={styles.next}>
         <Link href={`/support?topic=${encodeURIComponent("투자 유치")}`}>투자 유치 지원사업 보기 →</Link>
@@ -63,6 +72,12 @@ export default function Investors() {
   const [filters, setFilters] = useState(initial);
   const [selected, setSelected] = useState<number>();
   const [limit, setLimit] = useState(40);
+  // 개인 공간: 하트로 담은 투자사 (광장과 같은 계정 저장소)
+  const { member, liked, toggle, busy, ready } = useCollections();
+  const saved = useMemo(() => new Set(liked.filter(id => id.startsWith("investor:")).map(id => Number(id.slice(9)))), [liked]);
+  const [mineChoice, setMineChoice] = useState<boolean>();
+  // 로그인했고 담은 투자사가 있으면 처음부터 내 투자사만
+  const mineOnly = mineChoice ?? (!!member && saved.size > 0);
   const panel = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
@@ -93,7 +108,7 @@ export default function Investors() {
   const since = data ? sinceOf(data.meta.built) : "9999";
   const texts = useMemo(() => new Map(firms.map(f => [f.id, searchText(f)])), [firms]);
   const pass = (f: Firm, skip?: "kind" | "field" | "region") => matches(f, filters, since, texts.get(f.id) ?? "", skip);
-  const results = order(firms.filter(f => pass(f)), filters, since);
+  const results = order(firms.filter(f => pass(f) && (!mineOnly || saved.has(f.id))), filters, since);
   const shown = new Set(results.map(f => f.id));
   const count = (skip: "kind" | "field", test: (f: Firm) => boolean) =>
     firms.reduce((n, f) => n + (test(f) && pass(f, skip) ? 1 : 0), 0);
@@ -198,6 +213,10 @@ export default function Investors() {
             {flags.map(({ key, label }) => <label key={key}>
               <input type="checkbox" checked={filters[key]} onChange={e => update({ [key]: e.target.checked })} />{label}
             </label>)}
+            {member && <button type="button" className={styles.mine} aria-pressed={mineOnly}
+              onClick={() => { setMineChoice(!mineOnly); setSelected(undefined); setLimit(40); }}>
+              ♥ 내 투자사 <b>{saved.size}</b>
+            </button>}
             {dirty && <button className={styles.reset} onClick={() => update({ ...initial, sort: filters.sort })}>
               <span aria-hidden="true">↺</span> 초기화
             </button>}
@@ -221,17 +240,21 @@ export default function Investors() {
             </>}
           </div>
           <div className={styles.list} ref={list}>
-            {detail ? <Detail firm={detail} />
+            {detail ? <Detail firm={detail} heart={member === undefined ? undefined : member
+              ? { busy: !ready || busy, on: saved.has(detail.id), toggle: () => toggle("investor:" + detail.id) } : null} />
               : error ? <div role="alert">자료를 불러오지 못했어요.
                 <button onClick={() => { setError(false); setRetry(n => n + 1); }}>다시 시도</button></div>
                 : !data ? <p role="status">투자사 자료를 불러오고 있어요.</p>
                   : <>
-                    {!results.length && <div>조건에 맞는 투자사가 없어요.
-                      <button onClick={() => update(initial)}>전체 투자사 보기</button></div>}
+                    {!results.length && (mineOnly
+                      ? <div>아직 담은 투자사가 없어요. 투자사를 열고 하트를 누르면 여기에 모여요.
+                        <button onClick={() => setMineChoice(false)}>전체 투자사 보기</button></div>
+                      : <div>조건에 맞는 투자사가 없어요.
+                        <button onClick={() => update(initial)}>전체 투자사 보기</button></div>)}
                     {results.slice(0, limit).map(f => <article key={f.id} className={styles.row}>
                       <button className={styles.item} onClick={e => open(f, e.currentTarget)}>
                         <Badges list={f.kinds} />
-                        <strong>{f.name}</strong>
+                        <strong>{f.name}{saved.has(f.id) && <span className={styles.saved} aria-label="관심 투자사"> ♥</span>}</strong>
                         <span className={styles.caption}>{[f.region, summary(f)].filter(Boolean).join(" · ")}</span>
                         {!!f.vc?.live && <span className={styles.stat}>운용 중인 펀드 {f.vc.live}개 · {money(f.vc.liveSize)}</span>}
                       </button>

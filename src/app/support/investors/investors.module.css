@@ -365,3 +365,12 @@
   .panelTop, .detail { padding-inline: 18px; }
   .item { padding-inline: 18px; }
 }
+
+/* 내 투자사 (개인 공간) */
+.mine { height: 34px; padding: 0 12px; border: 1px solid #ff8fb155; border-radius: 17px; font-size: 13px; font-weight: 700; color: #ffc2d4; }
+.mine b { margin-left: 4px; }
+.mine[aria-pressed="true"] { background: #ff8fb1; border-color: #ff8fb1; color: #2a0c18; }
+.heart { display: block; width: 100%; margin-top: 10px; padding: 12px 14px; border: 1px solid #ff8fb166; border-radius: 12px; text-align: center; font-size: 14px; font-weight: 700; color: #ffc2d4; }
+.heart[aria-pressed="true"] { background: #ff8fb11f; }
+.heart:hover { border-color: #ff8fb1; }
+.saved { color: #ff8fb1; }

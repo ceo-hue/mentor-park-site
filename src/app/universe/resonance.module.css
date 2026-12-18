@@ -38,3 +38,6 @@
   .step { font-size: 10.5px; padding-inline: 2px; }
   .meter { width: 88px; height: 88px; }
 }
+
+/* 내 PMF (개인 공간) */
+.mineTag { color: #ff8fb1 !important; font-weight: 750; font-style: normal; white-space: nowrap; }

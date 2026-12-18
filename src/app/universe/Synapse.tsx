@@ -6,6 +6,7 @@ import { drafts } from "@/app/support/journey";
 import { MentorLoginForm } from "@/app/mentoring/MentorLoginForm";
 import { LoginForm } from "@/app/mentoring/MemberForms";
 import { signupHref, useMember } from "@/components/member/useMember";
+import { useCollections } from "@/app/onair/collections";
 import WorldFrame from "./WorldFrame";
 import { easer, seeded, sphere, type Frame, type Space, type V3 } from "./space";
 import type { MentorNode } from "./data";
@@ -75,6 +76,10 @@ function grow(list: MentorNode[]): Neuron[] {
   });
 }
 
+const MINE = "#ff8fb1"; // 내 멘토 표시 (광장의 하트 색)
+/** 내 멘토: 상담 일정 · 요청이 있거나 하트로 담은 멘토 */
+type Mine = Map<string, { liked: boolean; status?: string; date?: string; title?: string }>;
+
 /** 로그인해 있으면 그 관리페이지 */
 type Manage = { href: string; name: string } | null;
 
@@ -87,11 +92,23 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
   // 멘토 로그인 쿠키는 /mentoring 아래에서만 읽혀서, 이 화면에서는 회원 확인(/mentoring/me)으로 다시 본다
   if (!manage && member && (member.role === "mentor" || member.role === "admin")) manage = { href: member.home, name: member.name };
   const neurons = useMemo(() => grow(mentors), [mentors]);
+  // 개인 공간: 광장 · 상담에서 이어진 멘토와 하트로 담은 멘토
+  const { member: account, liked, activity, toggle, busy, ready } = useCollections(true);
+  const mine = useMemo<Mine>(() => {
+    const map: Mine = new Map();
+    for (const n of neurons) {
+      const slug = n.m.slug;
+      const next = activity.filter(a => a.mentor === slug).sort((a, b) => (a.date || "9").localeCompare(b.date || "9"))[0];
+      const isLiked = liked.includes("mentor:" + slug);
+      if (isLiked || next) map.set(slug, { liked: isLiked, status: next?.status, date: next?.date, title: next?.title });
+    }
+    return map;
+  }, [neurons, liked, activity]);
   const [lit] = useState(() => easer(.4));
   const [chosen, setChosen] = useState<Need[]>([]);
   const [picked, setPicked] = useState<string>();
-  const live = useRef({ chosen, picked });
-  useLayoutEffect(() => { live.current = { chosen, picked }; });
+  const live = useRef({ chosen, picked, mine });
+  useLayoutEffect(() => { live.current = { chosen, picked, mine }; });
 
   const score = (n: Neuron) => chosen.reduce((sum, id) => sum + n.fit[id], 0);
   const ranked = chosen.length
@@ -122,7 +139,7 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
   }
 
   function draw(f: Frame) {
-    const { chosen: need, picked: sel } = live.current;
+    const { chosen: need, picked: sel, mine: mineNow } = live.current;
     const max = need.length ? Math.max(1, ...neurons.map(n => need.reduce((s, id) => s + n.fit[id], 0))) : 1;
     const centre = f.project({ x: 0, y: 0, z: 0 });
     const k = f.reduced ? 1 : 1 - Math.exp(-f.dt / .35);
@@ -179,6 +196,17 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
       const p = pos.get(n.m.slug)!;
       const pulse = f.reduced ? 1 : 1 + .08 * Math.sin(f.t * 2.2 + n.home.z * 6);
       f.glow(n.tone, p.x, p.y, (14 + 22 * glow) * p.scale * pulse, .45 + .55 * alpha);
+      // 내 멘토: 둘레에 하트 색 점선 고리
+      if (mineNow.has(n.m.slug)) {
+        ctx.globalAlpha = .85;
+        ctx.strokeStyle = MINE;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 22 * p.scale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
       if (sel === n.m.slug && !f.reduced) {
         ctx.globalAlpha = .55 * (1 - (f.t % 1.6) / 1.6);
         ctx.strokeStyle = n.tone;
@@ -213,7 +241,8 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
   </>;
 
   const panel = current ? (
-    <MentorDetail n={current} chosen={chosen} back={() => pick(undefined)}
+    <MentorDetail n={current} chosen={chosen} back={() => pick(undefined)} mine={mine.get(current.m.slug)}
+      heart={account ? { busy: !ready || busy, on: !!mine.get(current.m.slug)?.liked, toggle: () => toggle("mentor:" + current.m.slug) } : undefined}
       onLogin={manage || member ? undefined : () => setLogin(current.m.slug)} manage={manage}
       gate={member === null ? () => setLogin("*") : undefined}
       step={d => {
@@ -223,6 +252,20 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
       }} />
   ) : (
     <>
+      {account && <div className={styles.section}>
+        <p className={styles.eyebrow} style={{ color: MINE }}>MY SYNAPSE · 내 멘토 {mine.size}</p>
+        {mine.size ? <div className={styles.list}>
+          {neurons.filter(n => mine.has(n.m.slug)).map(n => {
+            const m = mine.get(n.m.slug)!;
+            return <button key={n.m.slug} type="button" className={styles.row} onClick={() => pick(n.m.slug)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={n.m.photo} alt="" className={own.face} width={40} height={40} loading="lazy" />
+              <span><b>{n.m.name}</b><small>{m.status ? [m.title, m.date && m.date.replaceAll("-", ".")].filter(Boolean).join(" · ") : n.m.title}</small></span>
+              <em className={own.mineTag}>{m.status ?? "♥ 관심"}</em>
+            </button>;
+          })}
+        </div> : <p className={styles.lead}>상담을 요청하거나 멘토 카드의 하트를 누르면 내 멘토가 여기에 모여요.</p>}
+      </div>}
       <div className={styles.section}>
         <p className={styles.eyebrow}>SYNAPSE · 멘토 연결망</p>
         <h2 className={styles.heading}>지금 가장 막힌 고민은 무엇인가요?</h2>
@@ -246,8 +289,8 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
           {ranked.map(n => {
             const s = score(n);
             return <button key={n.m.slug} type="button" className={styles.row} onClick={() => pick(n.m.slug)}
-              onPointerEnter={() => { live.current = { chosen, picked: n.m.slug }; }}
-              onPointerLeave={() => { live.current = { chosen, picked }; }}>
+              onPointerEnter={() => { live.current = { chosen, picked: n.m.slug, mine }; }}
+              onPointerLeave={() => { live.current = { chosen, picked, mine }; }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={n.m.photo} alt="" className={own.face} width={40} height={40} loading="lazy" />
               <span><b>{n.m.name}</b><small>{n.m.title}</small></span>
@@ -305,7 +348,9 @@ function LoginDialog({ name, member, onClose, children }: { name?: string; membe
   );
 }
 
-function MentorDetail({ n, chosen, back, step, onLogin, manage, gate }: { n: Neuron; chosen: Need[]; back: () => void; step: (d: number) => void; onLogin?: () => void; manage: Manage; gate?: () => void }) {
+type Heart = { busy: boolean; on: boolean; toggle: () => void };
+function MentorDetail({ n, chosen, back, step, onLogin, manage, gate, mine, heart }: { n: Neuron; chosen: Need[]; back: () => void; step: (d: number) => void; onLogin?: () => void; manage: Manage; gate?: () => void;
+  mine?: { liked: boolean; status?: string; date?: string; title?: string }; heart?: Heart }) {
   const why = chosen.filter(id => n.fit[id] > 0).map(id => needOf[id].label);
   const inquiry = `/mentoring/mentors/${n.m.slug}/inquiry`;
   return (
@@ -326,6 +371,7 @@ function MentorDetail({ n, chosen, back, step, onLogin, manage, gate }: { n: Neu
           <p className={own.role}>{n.m.title}</p>
         </div>
       </div>
+      {mine?.status && <p className={own.mineBadge}>내 상담 · {[mine.title, mine.date && mine.date.replaceAll("-", "."), mine.status].filter(Boolean).join(" · ")}</p>}
       {why.length > 0 && <p className={own.why}><b>추천 이유</b> 고른 고민 중 <strong>{why.join(", ")}</strong>에 맞는 경험이 있어요.</p>}
       <p className={styles.lead}>{n.m.summary}</p>
       <div className={styles.tags}>
@@ -347,6 +393,9 @@ function MentorDetail({ n, chosen, back, step, onLogin, manage, gate }: { n: Neu
           if (!why.length || drafts.has(inquiry)) return;
           drafts.set(inquiry, new Map([["message", [`3D 멘토 연결망에서 고른 고민: ${why.join(", ")}\n\n`]]]));
         }}>상담 요청하기 <span aria-hidden="true">→</span></Link>}
+      {heart && <button type="button" className={styles.ghost} disabled={heart.busy} aria-pressed={heart.on} onClick={heart.toggle}>
+        {heart.on ? "♥ 관심 멘토에서 빼기" : "♡ 관심 멘토로 담기"}
+      </button>}
       <Link className={styles.ghost} href={`/mentoring/mentors/${n.m.slug}`}>멘토 소개 자세히 보기 <span aria-hidden="true">↗</span></Link>
       <p className={styles.note}>{gate
         ? "상담 요청은 기업 회원 서비스예요. 로그인 창에서 회원가입도 할 수 있어요."

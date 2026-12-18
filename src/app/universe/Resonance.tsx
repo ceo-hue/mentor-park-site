@@ -3,6 +3,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { context, pmfQuestions } from "@/app/support/journey";
+import { useCollections } from "@/app/onair/collections";
+import { useMyPosts } from "@/app/pmf/useShowroom";
+import { STATUS } from "@/lib/pmf/showroom";
 import WorldFrame from "./WorldFrame";
 import { seeded, type Frame, type Space, type V3 } from "./space";
 import styles from "./world.module.css";
@@ -42,8 +45,12 @@ function torus(seed: number): Ring {
   return { pts, strands };
 }
 
-export default function Resonance({ mentor }: { mentor: string }) {
+export default function Resonance({ mentor, ideas = [] }: { mentor: string; ideas?: { id: string; title: string }[] }) {
   const space = useRef<Space | null>(null);
+  // 개인 공간: 내가 올린 아이디어와 광장에서 하트한 아이디어
+  const myPosts = useMyPosts();
+  const { member, liked } = useCollections();
+  const hearted = ideas.filter(i => liked.includes("idea:" + i.id));
   const [answers, setAnswers] = useState<number[]>([-1, -1, -1]);
   const live = useRef({ answers, fit: 0 });
   const rings = useMemo(() => [torus(11), torus(29)], []);
@@ -145,6 +152,22 @@ export default function Resonance({ mentor }: { mentor: string }) {
   </>;
 
   const panel = <>
+    {member && <div className={styles.section}>
+      <p className={styles.eyebrow} style={{ color: "#ff8fb1" }}>MY RESONANCE · 내 PMF</p>
+      {myPosts?.posts.length || hearted.length ? <div className={styles.list}>
+        {myPosts?.posts.map(p => <Link key={p.id} className={styles.row} href={p.status === "public" ? `/pmf/${p.id}` : `/pmf/new?edit=${p.id}`}>
+          <span><b>{p.title}</b><small>내가 올린 아이디어 · v{p.version}</small></span>
+          <em className={own.mineTag}>{STATUS[p.status]}</em>
+        </Link>)}
+        {hearted.map(i => <Link key={i.id} className={styles.row} href={`/pmf/${i.id}`}>
+          <span><b>{i.title}</b><small>광장에서 담은 아이디어</small></span>
+          <em className={own.mineTag}>♥ 관심</em>
+        </Link>)}
+      </div> : <p className={styles.lead}>아이디어를 올리거나 PMF 쇼룸에서 하트를 누르면 여기에 모여요.</p>}
+      <Link className={styles.ghost} href={myPosts?.posts.length ? "/onair?tab=pmf" : "/pmf/new"}>
+        {myPosts?.posts.length ? "PMF 쇼룸 둘러보기" : "아이디어 올리기"} <span aria-hidden="true">→</span>
+      </Link>
+    </div>}
     <div className={styles.section}>
       <p className={styles.eyebrow}>RESONANCE · PMF 자가 진단</p>
       <h2 className={styles.heading}>고객과 제품은 얼마나 맞물려 있나요?</h2>

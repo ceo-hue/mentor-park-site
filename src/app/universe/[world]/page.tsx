@@ -16,6 +16,7 @@ import Synapse from "../Synapse";
 import Galaxy from "../Galaxy";
 import Resonance from "../Resonance";
 import Core from "../Core";
+import { publicPosts } from "@/lib/pmf/showroom-server";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,11 @@ export default async function WorldPage({ params }: { params: Promise<{ world: s
   if (world === "support") redirect(universeOpen);
   if (!isSpace(world)) notFound();
 
-  if (world === "pmf") return <Resonance mentor={defaultMentor.slug} />;
+  if (world === "pmf") {
+    // 광장에서 하트한 아이디어의 이름을 보여 주려고 공개된 것만 (제목만) 넘긴다
+    const { posts } = await publicPosts().catch(() => ({ posts: [] }));
+    return <Resonance mentor={defaultMentor.slug} ideas={posts.map(p => ({ id: p.id, title: p.title }))} />;
+  }
   if (world === "project") return <Core stages={[...PROJECT_STAGES]} topics={[...PROJECT_TOPICS]} />;
 
   const [, settings] = await Promise.all([mentorsReady(), siteSettings()]);

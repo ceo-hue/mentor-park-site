@@ -24,6 +24,8 @@ export function choiceKey(owner:string, kind:Choice, id:string) {
 export function validChoice(kind:unknown, id:unknown) {
   if(typeof id!=="string"||id.length>75||(kind!=="liked"&&kind!=="schedule")) return false;
   if (/^(support:\d{1,10}|event:[a-z0-9-]{1,55}|idea:[A-Za-z0-9_-]{4,20})$/.test(id)) return true;
+  // 3D 개인 공간에서 담는 관심 멘토 · 관심 투자사
+  if (kind==="liked"&&/^(mentor:[a-z0-9-]{1,40}|investor:\d{1,7})$/.test(id)) return true;
   return kind==="liked"&&/^(diagnosis|crew)$/.test(id);
 }
 

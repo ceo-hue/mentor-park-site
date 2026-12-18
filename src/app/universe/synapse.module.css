@@ -37,3 +37,7 @@
   font-size: 12px; font-weight: 650; color: #8fa2c2;
 }
 .login:hover { color: #fff; }
+
+/* 내 멘토 (개인 공간) */
+.mineTag { color: #ff8fb1 !important; font-weight: 750; font-style: normal; white-space: nowrap; }
+.mineBadge { display: inline-block; margin: 0 0 10px; padding: 4px 11px; border-radius: 20px; font-size: 12px; font-weight: 750; color: #2a0c18; background: #ff8fb1; }
