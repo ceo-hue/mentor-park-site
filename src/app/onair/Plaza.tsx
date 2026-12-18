@@ -10,7 +10,7 @@ import type { Plaza as Data } from "@/lib/site/onair";
 import { byStatus, categories, directory, links, matches, statusFilters, type StatusFilter, noticeCard, relatedMentors, sections, tabs, type Item, type Tab } from "./directory";
 import { useAllNotices, useCollections } from "./collections";
 import Spotlight from "./Spotlight";
-import People, { Profile } from "./People";
+import People, { EventCrew, Profile } from "./People";
 import { Shape, Icon, PosterSkin } from "./Art";
 import s from "./plaza.module.css";
 
@@ -199,6 +199,7 @@ export default function Plaza({data}:{data:Data}) {
               <h3>{i.title}</h3>
               <p><span>{i.date}</span>{i.place&&<><i/><span>{i.place}</span></>}</p>
             </button>
+            {i.event&&<EventCrew slugs={i.event.mentors} mentors={data.mentors}/>}
             {heart(i)}
           </article>)}
         </div>

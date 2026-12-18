@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MentorCard } from "@/app/mentoring/MentorCard";
 import type { Member } from "@/components/member/useMember";
 import type { Plaza, PlazaMentor } from "@/lib/site/onair";
@@ -52,4 +52,33 @@ export default function People({data,people,member,pick,select}:{data:Plaza;peop
     })}</div>
     {!shown.length&&<p>검색 조건에 맞는 멘토가 없습니다.</p>}
   </section>;
+}
+
+/** 행사 카드 아래: 참여 멘토 얼굴 줄. 누르면 펼쳐지고, 멘토를 누르면 멘토 페이지로 간다 */
+export function EventCrew({slugs,mentors}:{slugs:string[];mentors:PlazaMentor[]}) {
+  const [open,setOpen]=useState(false);
+  const box=useRef<HTMLDivElement>(null);
+  // 바깥을 누르거나 Esc를 누르면 닫는다
+  useEffect(()=>{
+    if(!open) return;
+    const away=(e:PointerEvent)=>{if(!box.current?.contains(e.target as Node)) setOpen(false);};
+    const esc=(e:KeyboardEvent)=>{if(e.key==="Escape") setOpen(false);};
+    document.addEventListener("pointerdown",away);
+    document.addEventListener("keydown",esc);
+    return ()=>{document.removeEventListener("pointerdown",away);document.removeEventListener("keydown",esc);};
+  },[open]);
+  const crew=slugs.flatMap(slug=>mentors.filter(m=>m.slug===slug));
+  if(!crew.length) return null;
+  return <div className={s.crew} ref={box}>
+    <button aria-expanded={open} onClick={()=>setOpen(!open)}>
+      <span className={s.faces}>{crew.slice(0,4).map(m=><i key={m.slug} style={{backgroundImage:`url("${m.photo}")`}}/>)}
+        {crew.length>4&&<b>+{crew.length-4}</b>}</span>
+      참여 멘토 {crew.length}명<Icon name="down" size={15}/>
+    </button>
+    {open&&<ul>{crew.map(m=><li key={m.slug}>
+      <Link prefetch={false} href={`/mentoring/mentors/${m.slug}`}>
+        <i style={{backgroundImage:`url("${m.photo}")`}}/><span><strong>{m.name}</strong><small>{m.title}</small></span>
+      </Link>
+    </li>)}</ul>}
+  </div>;
 }

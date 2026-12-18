@@ -72,8 +72,8 @@
 .links{margin-bottom:24px}
 .more{margin-left:auto;white-space:nowrap}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 21px}
-.card{position:relative;container-type:inline-size}
-.cardBody{text-align:left;display:flex;flex-direction:column;width:100%;height:100%}
+.card{position:relative;container-type:inline-size;display:flex;flex-direction:column}
+.cardBody{text-align:left;display:flex;flex-direction:column;width:100%;flex:1}
 .cardBody .photo{width:100%}
 .cardBody p{margin-top:auto}
 .photo{aspect-ratio:1.67;position:relative;isolation:isolate;overflow:hidden;border-radius:17px;background-color:#0d1a37;background-size:cover;background-position:center;transition:transform .22s,box-shadow .22s}
@@ -266,3 +266,19 @@
 .grid:not([data-posters]) .skin em,.grid:not([data-posters]) .skin p{display:none}
 .grid:not([data-posters]) .skin small{margin-top:auto}
 @media(max-width:700px){.grid[data-posters] .card .heart{top:calc(100cqw / .72 - 37px)}}
+/* 행사 카드: 참여 멘토 (얼굴 줄을 누르면 펼쳐진다) */
+.crew{position:relative;margin-top:10px;border-top:1px solid var(--line);padding-top:9px}
+.crew>button{display:flex;align-items:center;gap:8px;width:100%;font-size:13px;font-weight:700;color:var(--blue);text-align:left}
+.crew>button svg{margin-left:auto;transition:transform .2s}
+.crew>button[aria-expanded=true] svg{transform:rotate(180deg)}
+.faces{display:flex;align-items:center}
+.faces i,.crew li i{width:26px;height:26px;border-radius:50%;background:#dbe6fb center/cover;border:2px solid white;box-shadow:0 1px 3px #1a2b5426}
+.faces i+i{margin-left:-9px}
+.faces b{margin-left:-9px;min-width:26px;height:26px;border-radius:13px;padding:0 5px;display:grid;place-items:center;background:#e8efff;color:var(--blue);font-size:11px;border:2px solid white}
+.crew ul{position:absolute;left:-6px;right:-6px;top:calc(100% + 6px);z-index:6;display:grid;gap:2px;padding:6px;max-height:290px;overflow:auto;background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px #16295433}
+.crew li a{display:flex;align-items:center;gap:9px;padding:6px;border-radius:10px}
+.crew li a:hover{background:#edf3ff}
+.crew li i{width:32px;height:32px;flex-shrink:0}
+.crew li span{min-width:0;display:flex;flex-direction:column}
+.crew li strong{font-size:13.5px;font-weight:750}
+.crew li small{font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
