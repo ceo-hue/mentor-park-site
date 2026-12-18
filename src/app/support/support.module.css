@@ -544,3 +544,6 @@
 @media(min-width: 901px) { .explorer > .heading:empty { display: none; } .network { margin-top: 14px; } }
 @media(max-width: 900px) { .explorer > .heading:empty { min-height: 22px; padding-top: 0; } }
 @media(max-width: 540px) { .savedText { display: none; } }
+
+/* 휴대폰 머리 한 줄: 이름 · (관심) · 심볼 3개 */
+@media(max-width: 650px) { .header { flex-wrap: nowrap; } .header .nav { margin-left: 0; } }

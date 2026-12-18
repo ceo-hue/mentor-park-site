@@ -10,6 +10,7 @@ import { loginHref } from "@/components/member/useMember";
 import { SiteNav } from "../SiteNav";
 import { Tune } from "../Tune";
 import { SubBrand } from "../SubBrand";
+import { FlipSwitch } from "../FlipSwitch";
 import styles from "./investors.module.css";
 import { fields, flags, fromParams, initial, kindLabel, kinds, matches, money, order, regions, searchText, sinceOf, sorts,
   type Data, type Filters, type Firm, type Kind } from "./finder";
@@ -172,7 +173,7 @@ export default function Investors() {
         <h1 className="sr-only">투자자 찾기</h1>
         {member && <button type="button" className={styles.mine} aria-pressed={mineOnly}
           onClick={() => { setMineChoice(!mineOnly); setSelected(undefined); setLimit(40); }}>
-          ♥ 내 투자사 <b>{saved.size}</b>
+          ♥<span className={styles.mineText}> 내 투자사</span> <b>{saved.size}</b>
         </button>}
         <SiteNav member={member} compact className={styles.nav} space="/universe" />
       </header>
@@ -232,6 +233,7 @@ export default function Investors() {
             </svg>
             <input type="search" value={filters.query} aria-label="회사 이름, 분야, 펀드 이름 검색"
               onChange={e => update({ query: e.target.value })} placeholder="회사 이름, 분야, 펀드 이름 검색" />
+            <FlipSwitch current="investors" />
           </div>
         </section>
 

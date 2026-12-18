@@ -406,3 +406,7 @@
 /* 내 투자사: 지원사업 화면의 관심사업 자리 */
 .header .mine { margin-left: auto; flex: none; }
 .header .mine ~ .nav { margin-left: 0; }
+
+/* 휴대폰 머리 한 줄: 이름 · (관심) · 심볼 3개 */
+@media(max-width: 650px) { .header { flex-wrap: nowrap; } .header .nav { margin-left: 0; } }
+@media(max-width: 540px) { .mineText { display: none; } }

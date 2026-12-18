@@ -236,19 +236,20 @@
   .side[data-compact] .chip[data-me] { width: 42px; padding: 0; justify-content: center; }
   .side[data-compact] .chip[data-me] span { display: none; }
 }
+/* 휴대폰: ON AIR · 온에어 스페이스 · 로그인을 로고 줄에 상징 심볼만. 오피스 칩은 회원 메뉴 안으로 */
+.menuOffice { display: none !important; }
 @media(max-width: 650px) {
-  /* 휴대폰 머리 둘째 줄: ON AIR와 로그인은 이름까지, 오피스와 회원은 아이콘 */
-  .side[data-compact] { flex-basis: 100%; order: 2; }
-  .side[data-compact] .chip[data-tone="onair"], .side[data-compact] .chip[data-tone="member"]:not([data-me]) { width: auto; height: 40px; padding: 0 13px 0 5px; }
-  .side[data-compact] .chip[data-tone="onair"] span, .side[data-compact] .chip[data-tone="member"]:not([data-me]) span { display: flex; }
-  .side[data-compact] .chip { height: 40px; width: 40px; }
-  .side[data-compact] .accountBox { margin-left: auto; }
-  .side[data-compact] > .chip[data-tone="member"] { margin-left: auto; }
-}
-
-/* 온에어 스페이스 칩: 휴대폰에서도 이름을 보인다 */
-@media(max-width: 650px) {
-  .side[data-compact] .chip[data-tone="space"] { width: auto; height: 40px; padding: 0 13px 0 5px; }
-  .side[data-compact] .chip[data-tone="space"] span { display: flex; }
-  .side[data-compact] .chip[data-tone="space"] small { display: none; }
+  .side[data-compact] { gap: 6px; }
+  .side[data-compact] .chip { width: 38px; height: 38px; padding: 0; justify-content: center; }
+  .side[data-compact] .chip span { display: none; }
+  .side[data-compact] .chip[data-tone="mentor"], .side[data-compact] .chip[data-tone="admin"] { display: none; }
+  .side[data-compact] .chip[data-tone="member"] i::before { width: 26px; height: 26px; }
+  /* 로그인 전: 동그라미 안에 사람 모양 */
+  .side[data-compact] .chip[data-tone="member"]:not([data-me]) i::after {
+    display: block; content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border: 0; border-radius: 0; transform: none;
+    background: #0b1530;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='5' r='3.2'/%3E%3Cpath d='M1.8 15c.6-3.4 3.1-5.4 6.2-5.4s5.6 2 6.2 5.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='5' r='3.2'/%3E%3Cpath d='M1.8 15c.6-3.4 3.1-5.4 6.2-5.4s5.6 2 6.2 5.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .menuOffice { display: block !important; }
 }

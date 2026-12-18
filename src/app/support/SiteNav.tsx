@@ -32,7 +32,7 @@ export function SiteNav({ member, remember, compact, className, space }: { membe
       {typeof space === "string" && <Link className={styles.chip} data-tone="space" href={space} aria-label="온에어 스페이스" title="온에어 스페이스">
         <i aria-hidden="true" /><span><b>온에어 스페이스</b><small>MY SPACE</small></span>
       </Link>}
-      <Account member={member} />
+      <Account member={member} offices={compact ? officesOf(member) : undefined} />
     </div>
   );
 }

@@ -22,6 +22,7 @@ import { SiteNav } from "./SiteNav";
 import { Tune } from "./Tune";
 import tune from "./tune.module.css";
 import { SubBrand } from "./SubBrand";
+import { FlipSwitch } from "./FlipSwitch";
 import { regions } from "./investors/finder";
 
 type Journey = {
@@ -366,6 +367,7 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
               apply={intent => showSearch(intentFilters(intent, catalog))}
               choose={topic => showSearch({ ...initial, region: filters.region, district: filters.district,
                 includeWider: filters.includeWider, stage: filters.stage, topics: [topic] })} />}
+            <FlipSwitch current="programs" />
           </div>
         </section>
 

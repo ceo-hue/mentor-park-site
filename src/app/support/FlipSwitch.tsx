@@ -1,0 +1,36 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import styles from "./flip.module.css";
+
+const sides = {
+  programs: { face: "지원", name: "지원사업 찾기", href: "/support" },
+  investors: { face: "투자", name: "투자자 찾기", href: "/support/investors" },
+};
+
+/** 휴대폰 검색창 오른쪽 끝: 양면 동전. 누르면 뒤집히며 지원사업 찾기 ↔ 투자자 찾기로 바뀐다 */
+export function FlipSwitch({ current }: { current: keyof typeof sides }) {
+  const router = useRouter();
+  const [flipped, setFlipped] = useState(false);
+  const here = sides[current];
+  const there = sides[current === "programs" ? "investors" : "programs"];
+  useEffect(() => { router.prefetch(there.href); }, [router, there.href]);
+
+  function flip() {
+    if (flipped) return;
+    setFlipped(true);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => router.push(there.href), still ? 0 : 420);
+  }
+
+  return (
+    <button type="button" className={styles.coin} data-flipped={flipped || undefined} onClick={flip}
+      aria-label={`지금 ${here.name} · 눌러서 ${there.name}로 바꾸기`} title={`${there.name}로 바꾸기`}>
+      <span className={styles.inner} aria-hidden="true">
+        <span className={styles.face} data-side={current}>{here.face}</span>
+        <span className={styles.face} data-back data-side={current === "programs" ? "investors" : "programs"}>{there.face}</span>
+      </span>
+    </button>
+  );
+}
