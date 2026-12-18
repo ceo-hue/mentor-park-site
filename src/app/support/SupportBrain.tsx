@@ -20,6 +20,7 @@ import SupportTabs from "./SupportTabs";
 import { useCollections } from "@/app/onair/collections";
 import { loginHref } from "@/components/member/useMember";
 import { SiteNav } from "./SiteNav";
+import { Tune } from "./Tune";
 import { regions } from "./investors/finder";
 
 type Journey = {
@@ -335,18 +336,24 @@ export default function SupportBrain({ opening = false }: { opening?: boolean })
               </svg>창업자 공간
             </button>}
           </div>
-          <div className={styles.controls}>
-            {conditions}
-            <select aria-label="모집 상태" value={filters.status} onChange={e => update({ status: e.target.value })}>
-              <option value="">모집 상태</option>{options(statuses)}
-            </select>
-            <button onClick={() => update(initial)}><span aria-hidden="true">↺</span> 초기화</button>
-          </div>
-          <Suggestions results={results} filters={filters} update={update} />
           {!!data.length && <Network catalog={catalog} results={results} counts={counts} active={filters.topics}
             focus={focused} toggle={toggleTopic} select={open} conditions={conditions} scene={scene} explore={explore} />}
           {/* 검색이 이 화면의 중심이라 AI 검색처럼 아래에 둔다 (휴대폰은 화면 맨 아래에 고정) */}
           <div className={`${styles.search} ${styles.composer}`} role="search">
+            {/* 지역 · 단계 · 모집 상태 · 추천 키워드는 검색창 안 조건 버튼에서 */}
+            <Tune title="검색 조건" count={[filters.region, filters.stage, filters.status].filter(Boolean).length + filters.tags.length}
+              done={`결과 ${formatCount(results.length)}건 보기`}
+              reset={() => update({ ...initial, query: filters.query, topics: filters.topics, savedOnly: filters.savedOnly })}>
+              <h3>지역 · 창업 단계 · 모집 상태</h3>
+              <div className={styles.controls}>
+                {conditions}
+                <select aria-label="모집 상태" value={filters.status} onChange={e => update({ status: e.target.value })}>
+                  <option value="">모집 상태</option>{options(statuses)}
+                </select>
+              </div>
+              <h3>추천 키워드</h3>
+              <Suggestions results={results} filters={filters} update={update} />
+            </Tune>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
             </svg>

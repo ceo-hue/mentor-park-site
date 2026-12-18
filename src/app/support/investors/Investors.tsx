@@ -9,6 +9,7 @@ import Helix from "./Helix";
 import { useCollections } from "@/app/onair/collections";
 import { loginHref } from "@/components/member/useMember";
 import { SiteNav } from "../SiteNav";
+import { Tune } from "../Tune";
 import styles from "./investors.module.css";
 import { fields, flags, fromParams, initial, kindLabel, kinds, matches, money, order, regions, searchText, sinceOf, sorts,
   type Data, type Filters, type Firm, type Kind } from "./finder";
@@ -188,58 +189,58 @@ export default function Investors() {
             </button>)}
           </div>
 
-          <div className={styles.block}>
-            <div className={styles.chips} role="group" aria-label="투자 분야">
-              {fields.map(field => <button key={field} aria-pressed={filters.field === field} disabled={!data}
-                onClick={() => update({ field: filters.field === field ? "" : field })}>
-                {field} <span>{data ? fieldCount(field) : ""}</span>
-              </button>)}
-            </div>
-          </div>
-
-          <div className={styles.controls}>
-            <select aria-label="지역" value={filters.region} onChange={e => update({ region: e.target.value })}>
-              <option value="">전체 지역</option>
-              {regions.map(r => <option key={r} value={r}>{r}</option>)}
-            </select>
-            <select aria-label="정렬" value={filters.sort} onChange={e => update({ sort: e.target.value as Filters["sort"] })}>
-              {sorts.map(s => <option key={s}>{s}</option>)}
-            </select>
-            {flags.map(({ key, label }) => <label key={key}>
-              <input type="checkbox" checked={filters[key]} onChange={e => update({ [key]: e.target.checked })} />{label}
-            </label>)}
-            {member && <button type="button" className={styles.mine} aria-pressed={mineOnly}
-              onClick={() => { setMineChoice(!mineOnly); setSelected(undefined); setLimit(40); }}>
-              ♥ 내 투자사 <b>{saved.size}</b>
-            </button>}
-            {dirty && <button className={styles.reset} onClick={() => update({ ...initial, sort: filters.sort })}>
-              <span aria-hidden="true">↺</span> 초기화
-            </button>}
-          </div>
-          {(filters.field || filters.region) && <p className={styles.hint}>
-            {filters.field && "분야를 따로 두지 않고 모든 분야에 투자하는 곳도 함께 보여요. "}
-            {filters.region && "벤처캐피탈은 공개된 펀드 자료에 소재지가 없어서, 지역을 고르면 액셀러레이터와 TIPS 운영사만 남아요."}
-          </p>}
 
           {data && <Helix className={styles.dna} firms={firms} shown={shown} kind={filters.kind} field={filters.field}
             recent={filters.recent} since={since} selected={selected} counts={bandCounts}
             pick={id => id === undefined ? setSelected(undefined) : show(id)}
             chooseKind={k => update({ kind: filters.kind === k ? "" : k })} />}
           {/* 검색이 이 화면의 중심이라 AI 검색처럼 아래에 둔다 (휴대폰은 화면 맨 아래에 고정) */}
-          <label className={`${styles.search} ${styles.composer}`} role="search">
+          <div className={`${styles.search} ${styles.composer}`} role="search">
+            {/* 분야 · 지역 · 정렬 · 특화 조건은 검색창 안 조건 버튼에서 */}
+            <Tune title="검색 조건" count={[filters.field, filters.region].filter(Boolean).length + flags.filter(f => filters[f.key]).length}
+              done={`투자사 ${data ? results.length.toLocaleString("ko-KR") : "–"}곳 보기`}
+              reset={dirty ? () => update({ ...initial, query: filters.query, kind: filters.kind, sort: filters.sort }) : undefined}>
+              <h3>투자 분야</h3>
+              <div className={styles.chips} role="group" aria-label="투자 분야">
+                {fields.map(field => <button key={field} aria-pressed={filters.field === field} disabled={!data}
+                  onClick={() => update({ field: filters.field === field ? "" : field })}>
+                  {field} <span>{data ? fieldCount(field) : ""}</span>
+                </button>)}
+              </div>
+              <h3>지역 · 정렬 · 특화 조건</h3>
+              <div className={styles.controls}>
+                <select aria-label="지역" value={filters.region} onChange={e => update({ region: e.target.value })}>
+                  <option value="">전체 지역</option>
+                  {regions.map(r => <option key={r} value={r}>{r}</option>)}
+                </select>
+                <select aria-label="정렬" value={filters.sort} onChange={e => update({ sort: e.target.value as Filters["sort"] })}>
+                  {sorts.map(s => <option key={s}>{s}</option>)}
+                </select>
+                {flags.map(({ key, label }) => <label key={key}>
+                  <input type="checkbox" checked={filters[key]} onChange={e => update({ [key]: e.target.checked })} />{label}
+                </label>)}
+              </div>
+              {(filters.field || filters.region) && <p className={styles.hint}>
+                {filters.field && "분야를 따로 두지 않고 모든 분야에 투자하는 곳도 함께 보여요. "}
+                {filters.region && "벤처캐피탈은 공개된 펀드 자료에 소재지가 없어서, 지역을 고르면 액셀러레이터와 TIPS 운영사만 남아요."}
+              </p>}
+            </Tune>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
             </svg>
             <input type="search" value={filters.query} aria-label="회사 이름, 분야, 펀드 이름 검색"
               onChange={e => update({ query: e.target.value })} placeholder="회사 이름, 분야, 펀드 이름 검색" />
-          </label>
+          </div>
         </section>
 
         <section ref={panel} className={styles.panel} aria-label="투자사 목록">
           <div className={styles.panelTop}>
             {detail ? <button ref={back} className={styles.back} onClick={close}>← 목록으로</button> : <>
               <h2 aria-live="polite">투자사 <strong>{data ? results.length.toLocaleString("ko-KR") : "–"}</strong>곳</h2>
-              <span>{filters.sort}</span>
+              {member ? <button type="button" className={styles.mine} aria-pressed={mineOnly}
+                onClick={() => { setMineChoice(!mineOnly); setSelected(undefined); setLimit(40); }}>
+                ♥ 내 투자사 <b>{saved.size}</b>
+              </button> : <span>{filters.sort}</span>}
             </>}
           </div>
           <div className={styles.list} ref={list}>

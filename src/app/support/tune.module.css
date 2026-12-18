@@ -1,0 +1,30 @@
+/* 검색창 안 조건 버튼과 그 위로 열리는 조건 창 (지원사업 · 투자자 찾기 공통) */
+.box { position: static; display: flex; align-items: center; flex: none; }
+.toggle {
+  position: relative; display: grid; place-items: center; width: 38px; height: 38px; margin-left: -10px;
+  border-radius: 50%; color: #cfe0ff; transition: background .2s, color .2s;
+}
+.toggle:hover, .toggle[aria-expanded="true"] { background: #ffffff14; color: #fff; }
+.toggle b {
+  position: absolute; top: 1px; right: 0; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+  display: grid; place-items: center; font-size: 10.5px; font-weight: 800; color: #071225; background: #8bf9e9;
+}
+.panel {
+  position: absolute; z-index: 10; left: 0; right: 0; bottom: calc(100% + 10px);
+  display: flex; flex-direction: column; max-height: min(70svh, 560px);
+  border: 1px solid #b7d4ff2e; border-radius: 22px; background: #0d1629f7; backdrop-filter: blur(14px);
+  box-shadow: 0 -10px 50px #01040db3; color: #eef4ff; text-align: left; cursor: default;
+}
+.top { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 6px; }
+.top p { font-size: 14px; font-weight: 750; }
+.top button { display: flex; align-items: center; gap: 5px; font-size: 13px; color: #b8c5dd; }
+.top button span { font-size: 18px; }
+.top button:hover { color: #fff; }
+.body { overflow-y: auto; padding: 4px 18px 6px; scrollbar-width: thin; scrollbar-color: #354661 transparent; }
+.body h3 { margin: 14px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: #8fa3c4; }
+.body h3:first-child { margin-top: 6px; }
+.done {
+  margin: 8px 18px 16px; height: 44px; border-radius: 14px; font-size: 14px; font-weight: 750;
+  color: #071225; background: linear-gradient(90deg, #b7d5ff, #8bf9e9);
+}
+.done:hover { filter: brightness(1.06); }
