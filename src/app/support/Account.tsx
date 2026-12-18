@@ -17,14 +17,14 @@ export function Account({ member }: { member: Member | null | undefined }) {
     return () => document.removeEventListener("pointerdown", away);
   }, [open]);
 
-  if (member === undefined) return <span className={styles.account} aria-hidden="true" data-wait />;
-  if (member === null) return <Link className={styles.account} href={loginHref}><i aria-hidden="true" />로그인</Link>;
+  if (member === undefined) return <span className={styles.chip} data-tone="member" aria-hidden="true" data-wait />;
+  if (member === null) return <Link className={styles.chip} data-tone="member" href={loginHref}><i aria-hidden="true" /><span><b>로그인</b><small>회원가입</small></span></Link>;
 
   const shown = member.name || member.email || "회원";
   return (
     <div ref={box} className={styles.accountBox} onKeyDown={e => { if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); setOpen(false); } }}>
-      <button className={styles.account} aria-expanded={open} aria-haspopup="true" aria-label={`${shown} · 회원 메뉴`} onClick={() => setOpen(o => !o)}>
-        <i aria-hidden="true">{shown.slice(0, 1).toUpperCase()}</i>
+      <button className={styles.chip} data-tone="member" data-me aria-expanded={open} aria-haspopup="true" aria-label={`${shown} · 회원 메뉴`} onClick={() => setOpen(o => !o)}>
+        <i aria-hidden="true" data-initial={shown.slice(0, 1).toUpperCase()} />
         <span><b>{shown}</b><small>{PLAZA_ROLE[member.role]}</small></span>
       </button>
       {open && <div className={styles.accountMenu} role="menu">

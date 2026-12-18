@@ -148,11 +148,12 @@ export default function Universe({ brain, suggestion, subject, dismiss, remember
           <div className={styles.title}><LogoMark />
             {member ? <h2>MY <span>UNIVERSE</span></h2> : <h2>ONAIR PLANET <span>UNIVERSE</span></h2>}</div>
           <div className={styles.side}>
-            {offices.length > 0 && <nav className={styles.offices} aria-label="오피스">
-              {offices.map(o => <Link key={o.id} data-office={o.id} href={o.href} onClick={remember} aria-label={o.name} title={o.name}>
-                <i aria-hidden="true" /><span><b>{o.name}</b><small>{o.label}</small></span>
-              </Link>)}
-            </nav>}
+            <Link className={styles.chip} data-tone="onair" href="/onair" onClick={remember} aria-label="ON AIR 광장" title="ON AIR 광장">
+              <i aria-hidden="true" /><span><b>ON AIR</b><small>광장</small></span>
+            </Link>
+            {offices.map(o => <Link key={o.id} className={styles.chip} data-tone={o.id} href={o.href} onClick={remember} aria-label={o.name} title={o.name}>
+              <i aria-hidden="true" /><span><b>{o.name}</b><small>{o.label}</small></span>
+            </Link>)}
             <Account member={member} />
           </div>
         </header>
