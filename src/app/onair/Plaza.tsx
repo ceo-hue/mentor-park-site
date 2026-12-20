@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BrandLogo } from "@/components/ui/LogoMark";
+import { brand, person } from "@/content/site";
 import { universeHref } from "@/app/support/journey";
 import { CollectionLogin, MyButton, MyMenu } from "@/components/member/MyMenu";
 import { loginHref } from "@/components/member/useMember";
@@ -292,9 +293,17 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
       </section>}
       {people}
       </>}
-      <footer className={s.foot}>© 온에어플래닛
-        <Link href="/mentoring/inquiry">프로젝트 의뢰</Link>
-        <Link href={workspace}>{member?"내 워크스페이스":"로그인"}</Link>
+      {/* 회사 푸터: 지금 있는 정보만 (사업자등록번호·주소는 받으면 이 자리에 더한다) */}
+      <footer className={s.foot}>
+        <div className={s.company}>
+          <strong>{brand.nameKo}<span>{brand.nameEn}</span></strong>
+          <p>대표 {person.name}</p>
+          <p>
+            <a href={"mailto:"+brand.email}>{brand.email}</a>
+            <a href={"tel:"+brand.phone.replaceAll(".","")}>{brand.phone}</a>
+          </p>
+        </div>
+        <small>© {new Date().getFullYear()} {brand.nameEn}</small>
       </footer>
     </main>
     <PlazaDock className={s.dock} tab={tab} active={!lookup} navigate={navigate}/>

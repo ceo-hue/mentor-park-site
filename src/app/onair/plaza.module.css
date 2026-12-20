@@ -21,7 +21,7 @@
 .tools button i,.dock button i{position:absolute;top:-1px;left:16px;background:#fc486a;width:7px;height:7px;border-radius:50%}
 .tools .my{border-radius:24px;background:#eaf2ff;color:var(--blue);padding:9px 15px;font-weight:750}
 .eyebrow span{background:#f64366;width:7px;height:7px;border-radius:50%;margin-right:3px}
-.more,.foot a{font-size:14px;font-weight:650;color:var(--sub);gap:6px}
+.more{font-size:14px;font-weight:650;color:var(--sub);gap:6px}
 .hero{position:relative;isolation:isolate;margin-top:24px;overflow:hidden;border-radius:26px;background:radial-gradient(ellipse 38% 99% at 85% 92%,#99f6edaa,transparent),radial-gradient(ellipse 42% 150% at 69% -30%,#ffd9fc,transparent),linear-gradient(116deg,#d1e0ff,#e8eaff 40%,#c8ceff 66%,#c6f9fa);box-shadow:inset 0 0 0 1px #698fc11c}
 .hero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#1c4f9833 .8px,transparent 1px) 0 0/7px 7px;mask-image:linear-gradient(108deg,#0002,transparent 25%,#000a 75%,black)}
 .slide{position:relative;animation:appear .36s ease-out}
@@ -88,7 +88,16 @@
 .person>div:first-child{height:66px;width:53px;flex-shrink:0;background-size:cover;background-position:center 18%;border-radius:11px}
 .person p{font-size:13px;margin-top:3px;line-height:1.45}
 .person strong{font-weight:740}
-.foot{border-top:1px solid var(--line);margin-top:46px;padding:23px 0 36px;color:var(--sub);font-size:13px;gap:14px;flex-wrap:wrap}
+.foot{border-top:1px solid var(--line);margin-top:46px;padding:26px 0 40px;color:var(--sub);font-size:13px;gap:14px 24px;flex-wrap:wrap;align-items:flex-end}
+.company{display:grid;gap:5px;line-height:1.5}
+.company strong{display:flex;align-items:baseline;gap:8px;color:var(--ink);font-size:15px;font-weight:780;letter-spacing:-.02em}
+.company strong span{color:#8a97ad;font-size:11px;font-weight:700;letter-spacing:.08em}
+.company p{margin:0;display:flex;flex-wrap:wrap;gap:2px 14px}
+.company a{color:inherit}
+.company a+a{position:relative}
+.company a+a:before{content:"";position:absolute;left:-8px;top:50%;width:1px;height:10px;margin-top:-5px;background:#c9d3e3}
+@media(hover:hover){.company a:hover{color:var(--blue)}}
+.foot small{font-size:12px;color:#8a97ad;font-weight:600;letter-spacing:.02em}
 .empty{padding:65px 0;display:grid;justify-items:center;gap:20px}
 .dock{display:none}
 .modal{border-radius:25px;box-shadow:0 14px 72px #00102e41;margin:auto;color:var(--ink);width:min(92%,455px);max-height:90dvh}
@@ -161,7 +170,8 @@
   .cardBody>p{gap:5px;font-size:clamp(11px,3.1vw,13px);flex-wrap:wrap}
   .person{padding:12px;gap:9px;flex-wrap:wrap}.person strong{font-size:15px}
   .person p{font-size:12px}
-  .foot{font-size:12px;margin-top:26px}
+  .foot{font-size:12px;margin-top:26px;padding-bottom:28px}
+  .company strong{font-size:14px}
   .dock{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fffffff5;backdrop-filter:blur(16px);border-top:1px solid var(--line);box-shadow:0 -5px 20px #19346808;padding:0 5px env(safe-area-inset-bottom);z-index:9}
   .dock button{height:65px;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:11px;color:var(--sub);font-weight:650;letter-spacing:-.03em}
   .dock button svg{width:22px;height:22px}
