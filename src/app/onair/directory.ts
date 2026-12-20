@@ -1,6 +1,6 @@
 import type { Plaza, PlazaEvent, PlazaIdea } from "@/lib/site/onair";
 import { STAGES } from "@/lib/pmf/showroom";
-import { getStatus, type Program } from "@/app/support/catalog";
+import { getStatus } from "@/app/support/catalog";
 
 export const sections = {
   home: "광장", event: "행사·교육", mentor: "멘토링", support: "지원사업", pmf: "PMF 참여",
@@ -9,6 +9,7 @@ export type Section = keyof typeof sections;
 export const tabs = {...sections, saved: "관심", calendar: "내 일정", search: "검색"};
 export type Tab = keyof typeof tabs;
 export const categories = Object.keys(sections) as Section[];
+type Program = Plaza["programs"][number];
 export type Item = {
   id: string; group: Section; kind: string; title: string; photo: string;
   date: string; place: string; body: string; action: string; href: string;
@@ -16,7 +17,6 @@ export type Item = {
 };
 export const links: Partial<Record<Tab, [string,string][]>> = {
   mentor: [["멘토 찾기", "#crew"], ["내 멘토링", "/mentoring/company"], ["프로젝트 의뢰", "/mentoring/inquiry"]],
-  support: [["지원사업 브레인", "/support"], ["투자자 찾기", "/support/investors"], ["사업계획서 상담", "/onair?tab=mentor#crew"]],
   pmf: [["아이디어 올리기", "/pmf/new"]],
 };
 
@@ -33,7 +33,7 @@ export function noticeCard(p:Program, minute:string):Item {
 
 export function ideaCard(d:PlazaIdea):Item {
   return {id:"idea:"+d.id,group:"pmf",kind:STAGES[d.stage],title:d.title,photo:"",idea:d,
-    date:d.responses?`공명 ${d.resonance}%`:"응답 모으는 중",place:`경험 ${d.responses} · 살래요 ${d.buy}`,
+    date:d.responses>=3?`공명 ${d.resonance}%`:"응답 모으는 중",place:`경험 ${d.responses} · 살래요 ${d.buy}`,
     body:d.tagline,action:"상세페이지에서 경험 남기기",href:"/pmf/"+d.id};
 }
 

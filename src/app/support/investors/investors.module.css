@@ -426,6 +426,13 @@
 }
 @media(max-width: 900px) {
   .panelTop { gap: 8px; }
-  .kindsTop { gap: 4px; }
+  .kindsTop { gap: 4px; padding: 0; }
   .kindsTop button { padding: 7px 6px; }
 }
+@media(max-width: 380px) {
+  .panelTop:has(.kindsTop) { flex-wrap: wrap; padding-block: 6px 10px; gap: 3px; }
+  .panelTop h2 { display: flex; align-items: baseline; gap: 6px; }
+  .kindsTop { order: 3; flex: 0 0 100%; }
+}
+
+.stageSource { font-size: 13px; color: #b6dfff; text-decoration: underline; text-underline-offset: 3px; }

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupportFeed } from "@/lib/mentoring/stores/shared";
 
 vi.mock("server-only", () => ({}));
+vi.mock("./documents", () => ({ checkDocuments: async () => ({ pages:new Map(), deferred:new Set(), report:{ok:true,count:0} }) }));
 let saved: SupportFeed | null = null;
 vi.mock("@/lib/mentoring/store", () => ({
   getStore: () => ({
@@ -22,8 +23,9 @@ describe("매일 공고 받아 오기", () => {
     saved = null;
     vi.stubEnv("BIZINFO_API_KEY", KEY);
     vi.stubEnv("KSTARTUP_API_KEY", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
   });
-  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
   it("받아 온 공고를 저장하고, 20시간 안에는 다시 부르지 않는다", async () => {
     const fetch = vi.fn(async () => Response.json({ jsonArray: [item] }));
@@ -52,5 +54,75 @@ describe("매일 공고 받아 오기", () => {
     const { refreshSupportFeed } = await import("./catalog-server");
     expect(await refreshSupportFeed()).toMatchObject({ ok: false, reason: "no keys" });
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("수집에서 카드 요약까지", () => {
+  beforeEach(() => {
+    saved = null;
+    vi.stubEnv("BIZINFO_API_KEY", KEY);
+    vi.stubEnv("KSTARTUP_API_KEY", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-only");
+  });
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+  it("수집일만 바뀌면 재사용하고 자격이나 금액이 바뀐 공고만 다시 분석한다", async () => {
+    const first = { ...item, bsnsSumryCn: "시제품 제작 지원 / 기업당 최대 500만 원 지원 / 자부담 20%" };
+    const other = { ...item, pblancId: "PBLN_000000000199998", pblancUrl: item.pblancUrl.replace("199999", "199998"),
+      bsnsSumryCn: "시제품 제작 지원 / 기업당 최대 300만 원 지원" };
+    const batches: number[][] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+      if (url.includes("bizinfo.go.kr")) return Response.json({ jsonArray: [first, other] });
+      expect(url).toBe("https://api.anthropic.com/v1/messages");
+      const input = JSON.parse(JSON.parse(String(init.body)).messages[0].content);
+      expect(input[0]).not.toHaveProperty("contact");
+      batches.push(input.map((p: {id:number}) => p.id));
+      const notices = input.map((p: {id:number; benefit:string; target:string}) => ({
+        id: p.id, items: ["시제품 제작"], amounts: [p.benefit.split(" / ")[1]],
+        contribution: ["자부담 20%"], eligibility: [p.target],
+      }));
+      return Response.json({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ notices }) }] });
+    }));
+    const { refreshSupportFeed, supportCatalog } = await import("./catalog-server");
+    const now = Date.UTC(2027, 0, 4);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now);
+    await Promise.all([refreshSupportFeed(now), refreshSupportFeed(now)]);
+    expect(batches).toEqual([[100199999,100199998]]);
+    await refreshSupportFeed(now + 86400000);
+    expect(batches).toHaveLength(1);
+    expect(saved?.items[1].highlights?.contribution).toEqual([]);
+    expect(saved?.items[0].highlights?.contribution).toEqual(["자부담 20%"]);
+    first.bsnsSumryCn = first.bsnsSumryCn.replace("500", "800");
+    await refreshSupportFeed(now + 2*86400000);
+    first.trgetNm = "창업 3년 이내 기업";
+    await refreshSupportFeed(now + 3*86400000);
+    const entry = (await supportCatalog()).programs.find(p => p.id === 100199999);
+    expect(entry?.highlights).toMatchObject({ items: ["시제품 제작"], terms: ["기업당 최대 800만 원 지원"],
+      contribution: ["자부담 20%"], eligibility: ["창업 3년 이내 기업"] });
+    expect(entry).not.toHaveProperty("pendingSince");
+    expect(batches).toEqual([[100199999,100199998],[100199999],[100199999]]);
+  });
+
+  it("Claude 장애 중에도 원문을 남기고 다음 수집 때 미완료 건을 처리한다", async () => {
+    let failed = true;
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (url.includes("bizinfo.go.kr")) return Response.json({ jsonArray: [item] });
+      if (failed) return new Response("temporarily unavailable", { status: 429 });
+      return Response.json({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({
+        notices: [{ id: 100199999, items: [], amounts: [], contribution: [], eligibility: ["중소기업"] }],
+      }) }] });
+    }));
+    const { refreshSupportFeed } = await import("./catalog-server");
+    const now = Date.UTC(2027, 0, 4);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now);
+    await refreshSupportFeed(now);
+    expect(saved?.items[0].pendingSince).toBe("20270104");
+    expect(saved?.report.claude).toMatchObject({ ok: false, pending: 1 });
+    failed = false;
+    await refreshSupportFeed(now + 86400000);
+    expect(saved?.items[0].pendingSince).toBeUndefined();
+    expect(saved?.items[0].highlights?.eligibility).toEqual(["중소기업"]);
   });
 });

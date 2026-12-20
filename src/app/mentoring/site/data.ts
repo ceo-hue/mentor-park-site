@@ -291,6 +291,10 @@ export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []
                     eventName: q.details?.eventName ?? `${eventName(e)} ${e.subtitle}`.trim(),
                     status: q.status,
                     created_at: q.created_at,
+                    cancelled: q.details?.cancelled
+                      ? { at: q.details.cancelled.at, reason: q.details.cancelled.reason, mailed: q.details.cancelled.mailed, quiet: Boolean(q.details.cancelled.quiet), mentorName: findMentor(q.details.cancelled.mentor)?.name ?? q.details.cancelled.mentor }
+                      : null,
+                    movedFrom: q.details?.moved ? (findMentor(q.details.moved.from)?.name ?? q.details.moved.from) : null,
                   })) ?? null,
               }
             : null,

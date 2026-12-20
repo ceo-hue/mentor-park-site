@@ -1,3 +1,6 @@
+import { ifMissing, type Store } from "@/lib/mentoring/stores/shared";
+import { STATUS } from "@/lib/pmf/showroom";
+import { benefitOf } from "@/app/onair/benefits";
 import type { Appointment, Choice } from "@/lib/mentoring/member-plaza";
 import { eventName, eventPath, todayKST } from "@/content/events";
 import { mentors } from "@/content/mentors";
@@ -19,8 +22,8 @@ export type WorkspaceItem = {
   past?: boolean;
 };
 
-export async function workspaceItems(lists: Record<Choice, string[]>, activity: Appointment[]) {
-  const ids = new Set([...lists.liked, ...lists.schedule]);
+export async function workspaceItems(lists: Record<Choice, string[]>, activity: Appointment[], store: Store, owner: string) {
+  const ids = new Set([...lists.liked, ...lists.schedule, ...lists.recorded]);
   for (const item of activity) if (item.event) ids.add("event:" + item.event);
   const needs = (prefix: string) => [...ids].some(id => id.startsWith(prefix));
   const entries = new Map<string, WorkspaceItem>();
@@ -60,7 +63,7 @@ export async function workspaceItems(lists: Record<Choice, string[]>, activity: 
       if (!ids.has("support:" + p.id)) continue;
       const status = getStatus(p, minute);
       entries.set("support:" + p.id, {
-        kind: "지원사업", title: p.name, info: [p.agency || p.host, p.period].filter(Boolean).join(" · "),
+        kind: "지원사업", title: p.name, info: [benefitOf(p).label, p.agency || p.host, p.period].filter(Boolean).join(" · "),
         href: "/support?notice=" + p.id, status, past: status === "마감",
         date: p.end?.slice(0, 8).replace(/(....)(..)(..)/, "$1-$2-$3"),
       });
@@ -73,17 +76,30 @@ export async function workspaceItems(lists: Record<Choice, string[]>, activity: 
     for (const firm of data.firms) {
       if (ids.has("investor:" + firm.id)) entries.set("investor:" + firm.id, {
         kind: "투자사", title: firm.name, info: firm.kinds.join(" · ").toUpperCase(),
-        href: "/support/investors?q=" + encodeURIComponent(firm.name),
+        href: "/support/investors?firm=" + firm.id,
       });
     }
   }
 
+  const history: WorkspaceItem[] = [];
   async function ideas() {
-    if (!needs("idea:")) return;
-    const { publicPosts } = await import("@/lib/pmf/showroom-server");
-    for (const p of (await publicPosts()).posts) {
-      if (ids.has("idea:" + p.id)) entries.set("idea:" + p.id, {
-        kind: "아이디어", title: p.title, info: p.tagline, href: "/pmf/" + p.id,
+    const [posts, responses] = await Promise.all([
+      store.listShowPosts().catch(ifMissing([])),
+      store.listShowResponses(undefined, owner).catch(ifMissing([])),
+    ]);
+    const answered = new Map(responses.filter(r => r.owner === owner).map(r => [r.post, r.created_at]));
+    for (const p of posts) {
+      const visible = p.status === "public";
+      const row = { kind: "PMF", title: p.title, info: p.tagline, href: "/pmf/" + p.id };
+      if (visible && ids.has("idea:" + p.id)) entries.set("idea:" + p.id, row);
+      const mine = p.owner === owner;
+      const timestamp = mine ? p.created_at : answered.get(p.id);
+      if (!timestamp || (!mine && !visible)) continue;
+      const date = new Date(Date.parse(timestamp) + 9 * 3600000).toISOString().slice(0, 10);
+      history.push({
+        ...row, date, info: [date, p.tagline].filter(Boolean).join(" · "),
+        status: mine ? "내 아이디어 · " + STATUS[p.status] : "응답 완료",
+        href: visible ? row.href : "/pmf/new?edit=" + p.id,
       });
     }
   }
@@ -112,8 +128,15 @@ export async function workspaceItems(lists: Record<Choice, string[]>, activity: 
       });
     }
   }
+  // 직접 담은 일정은 신청·참여 이력에서 제외한다.
+  history.push(...calendar.map(item => item.kind === "행사·교육" ? { ...item, kind: "행사 멘토링" } : item));
+  for (const id of lists.recorded) {
+    const item = entries.get(id);
+    if (item) history.push({ ...item, status: id.startsWith("support:") ? "신청 · 직접 기록" : "참석 · 직접 기록" });
+  }
+  history.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
   for (const id of lists.schedule) if (!booked.has(id)) calendar.push(resolve(id));
   calendar.sort((a, b) => Number(!!a.past) - Number(!!b.past) ||
     ((a.date || "9999").localeCompare(b.date || "9999") || a.info.localeCompare(b.info)) * (a.past ? -1 : 1));
-  return { saved: lists.liked.map(resolve), calendar };
+  return { saved: lists.liked.map(resolve), calendar, history };
 }

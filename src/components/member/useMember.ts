@@ -38,7 +38,8 @@ export const personalTabs = [
   { id: "saved", label: "관심", icon: "heart" },
   { id: "calendar", label: "내 일정", icon: "calendar" },
 ] as const;
-export type PersonalTab = (typeof personalTabs)[number]["id"];
+export const workspaceTabs = [...personalTabs, {id:"history", label:"내 활동", icon:"check"}] as const;
+export type PersonalTab = (typeof workspaceTabs)[number]["id"];
 
 /** 홈과 광장 MY, 3D 공간에서 같은 관리 메뉴와 멘토별 주소를 사용한다. */
 export function officesOf(member: Pick<Member, "role" | "home"> | null | undefined) {

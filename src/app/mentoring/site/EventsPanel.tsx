@@ -352,6 +352,7 @@ function EventSettings({ row, settingsReady }: { row: EventRow; settingsReady: b
 /** 멘토별로 들어온 행사 요청 수 (멘토단에서 빼려는 멘토에게 요청이 남아 있는지 알리는 데 쓴다) */
 function requestCounts(row: EventRow): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const q of row.requests?.list ?? []) out[q.mentor] = (out[q.mentor] ?? 0) + 1;
+  // 취소한 요청은 멘토에게서 이미 떨어졌으니 세지 않는다
+  for (const q of row.requests?.list ?? []) if (!q.cancelled) out[q.mentor] = (out[q.mentor] ?? 0) + 1;
   return out;
 }

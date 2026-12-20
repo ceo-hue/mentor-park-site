@@ -3,7 +3,17 @@ export type InquiryKind = "mentoring" | "project";
 export type InquiryStatus = "requested" | "reviewed" | "done";
 /** 프로젝트 문의에서만 받는 내용 */
 /** 프로젝트 문의에서만 받는 내용 · 행사 멘토 요청(event: 행사 slug, ticket: 몇 번째 티켓, waitlist: 티켓이 다 나간 뒤) */
-export type InquiryDetails = { stage?: string; topics?: string[]; link?: string; event?: string; eventName?: string; ticket?: number; waitlist?: boolean };
+export type InquiryDetails = {
+  stage?: string; topics?: string[]; link?: string; event?: string; eventName?: string; ticket?: number; waitlist?: boolean;
+  /** 운영자가 취소한 행사 요청. 티켓은 그대로 잡아 두고, 같은 이메일로 다시 요청하면 그 티켓으로 멘토만 바꾼다 */
+  cancelled?: EventCancel | null;
+  /** 취소된 뒤 다시 고른 요청: 처음 멘토 (사이트 관리에 '멘토 바꿈'으로 보인다) */
+  moved?: { from: string; at: string } | null;
+};
+/** 행사 요청 취소 기록 (mailed: 재신청 안내 메일을 보낸 시각, 못 보냈으면 null) */
+export type EventCancel = { at: string; reason: string; mailed: string | null; mentor: string; /** 운영자가 메일 없이 옮김 (따로 안내함) */ quiet?: boolean };
+/** 운영자가 취소해 다시 고르기를 기다리는 행사 요청 */
+export const eventCancelled = (q: { details?: InquiryDetails | null }) => Boolean(q.details?.cancelled);
 
 export type MentoringInquiry = {
   id: string;

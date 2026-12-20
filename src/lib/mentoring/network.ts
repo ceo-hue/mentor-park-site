@@ -111,6 +111,8 @@ export function buildNetwork(src: NetworkSources): Network {
 
   for (const q of src.inquiries) {
     const at = day(q.created_at);
+    // 운영자가 취소한 행사 요청은 관계로 세지 않는다
+    if ((q.details as { cancelled?: unknown } | null | undefined)?.cancelled) continue;
     const ev = q.details?.event;
     const prog = ev ? program(eventKey(ev), q.details?.eventName || ev, "행사") : undefined;
     add({ id: `inq:${q.id}`, kind: "request", a: person(q.email, q.name, q.organization, at), b: mentorNode(q.mentor), at, program: prog });

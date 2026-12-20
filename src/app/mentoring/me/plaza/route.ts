@@ -28,7 +28,7 @@ export async function GET(request:Request) {
     const lists = choices(owner, keys);
     // Keep the map's badge request small. Resolve only this session's saved IDs.
     const details = detailed
-      ? await (await import("./workspace")).workspaceItems(lists, activity)
+      ? await (await import("./workspace")).workspaceItems(lists, activity, store, owner)
       : undefined;
     return reply({
       member:{...session.member,label:MEMBER_LABEL[session.member.role]},owner,

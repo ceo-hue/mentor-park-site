@@ -310,8 +310,9 @@ export function supabaseStore(url: string, key: string): Store {
       await req(`/pmf_show_posts?on_conflict=id`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" },
         body: JSON.stringify({ id: post.id, owner: post.owner, status: post.status, data: post, created_at: post.created_at, updated_at: post.updated_at }) });
     },
-    async listShowResponses(post) {
-      const filter = post ? `&post=eq.${encodeURIComponent(post)}` : "";
+    async listShowResponses(post, owner) {
+      const filter = (post ? "&post=eq." + encodeURIComponent(post) : "") +
+        (owner ? "&owner=eq." + encodeURIComponent(owner) : "");
       const rows: { data: ShowResponse }[] = await req(`/pmf_show_responses?select=data${filter}&limit=10000`);
       return rows.map(r => r.data);
     },
@@ -323,9 +324,21 @@ export function supabaseStore(url: string, key: string): Store {
       const rows: { data: Omit<SupportFeed, "updated_at">; updated_at: string }[] = await req(`/support_feed?id=eq.current&select=data,updated_at`);
       return rows[0] ? { ...rows[0].data, updated_at: rows[0].updated_at } : null;
     },
-    async saveSupportFeed(feed) {
-      await req(`/support_feed?on_conflict=id`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" },
-        body: JSON.stringify({ id: "current", data: feed, updated_at: new Date().toISOString() }) });
+    async saveSupportFeed(feed, expected) {
+      const body = JSON.stringify({ id: "current", data: feed, updated_at: new Date().toISOString() });
+      if (expected !== undefined) {
+        // 한 행을 처음 생성하거나, 읽었던 시각과 일치하는 경우에만 원문을 교체한다.
+        const first = expected === null;
+        const rows = await req(first ? "/support_feed?on_conflict=id&select=id"
+          : "/support_feed?id=eq.current&updated_at=eq." + encodeURIComponent(expected) + "&select=id", {
+          method: first ? "POST" : "PATCH", body,
+          headers: { Prefer: (first ? "resolution=ignore-duplicates," : "") + "return=representation" },
+        });
+        return rows.length === 1;
+      }
+      await req("/support_feed?on_conflict=id", {
+        method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body,
+      });
     },
     async listPlazaKeys(owner) {
       const prefix = encodeURIComponent("plaza:" + owner + ":*");

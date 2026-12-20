@@ -49,13 +49,14 @@ describe("정부지원사업 자동 갱신", () => {
     expect(periodOf("예산 소진 시까지")).toEqual({ period: "예산 소진 시까지" });
   });
 
-  it("기본 목록과 겹치는 공고는 빼고, 오래된 공고는 지운다", () => {
+  it("기본 목록과 겹치는 수정 공고는 기존 번호로 갱신하고 오래된 공고는 지운다", () => {
     const fresh = fromBizinfo(raw, "20261218")!;
     const dup = fromBizinfo({ ...raw, pblancId: "PBLN_000000000128347", pblancUrl: master.url }, "20261218")!;
     const old = { ...fresh, id: 1, end: "202609302359", start: undefined };
     const gone = { ...fresh, id: 2, end: undefined, start: undefined, seen: "20261001" };
     const feed = mergeFeed([old, gone], [fresh, dup], [master], "20261218");
-    expect(feed.map(p => p.id)).toEqual([fresh.id]);
+    expect(feed.map(p => p.id)).toEqual([fresh.id, master.id]);
+    expect(catalogOf([master], feed)[0]).toMatchObject({ id: master.id, name: raw.pblancNm });
     expect(catalogOf([master], [...feed, dup]).map(p => p.id)).toEqual([7, fresh.id]);
   });
 });

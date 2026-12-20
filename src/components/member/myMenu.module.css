@@ -57,3 +57,5 @@
 @media (prefers-reduced-motion: no-preference) {
   .menu :is(button, a) { transition: color .2s, background .2s; }
 }
+
+.links .history { grid-column: 1 / -1; }

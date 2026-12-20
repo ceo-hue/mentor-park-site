@@ -45,7 +45,7 @@ const CYAN = "text-[#3fc8f4]";
 /** 포스터의 점 무늬 */
 const anchor = (slug: string) => `person-${slug}`;
 
-export default async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function EventPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ redo?: string | string[] }> }) {
   const [, settings] = await Promise.all([mentorsReady(), siteSettings()]);
   const e = findEventIn((await params).slug, settings);
   if (!e || eventHidden(e.slug, settings)) notFound();
@@ -60,7 +60,15 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const multiDay = lastDay(e) !== e.date;
   // 멘토 요청 티켓: 지금까지 들어온 요청 수 (못 읽으면 null)
   const t = e.tickets;
-  const used = t ? ((await getStore()?.listEventRequests(e.slug).then((r) => r.length).catch(() => null)) ?? null) : null;
+  const requests = t ? ((await getStore()?.listEventRequests(e.slug).catch(() => null)) ?? null) : null;
+  const used = requests ? requests.length : null;
+  // 취소 메일의 '다른 멘토 고르기'로 들어온 분: 잡아 둔 티켓으로 멘토만 다시 고른다 (본인 메일에만 있는 요청 표시로 찾는다)
+  const redoId = (await searchParams).redo;
+  const redoIndex = typeof redoId === "string" && requests ? requests.findIndex((q) => q.id === redoId && q.details?.cancelled) : -1;
+  const redoRow = redoIndex >= 0 ? requests![redoIndex] : null;
+  const redo = redoRow
+    ? { id: redoRow.id, ticket: redoIndex + 1, from: findMentor(redoRow.mentor)?.name ?? "", name: redoRow.name, organization: redoRow.organization, email: redoRow.email, phone: redoRow.phone, message: redoRow.message }
+    : null;
   const ticketsLeft = t && used !== null ? Math.max(0, t.total - used) : null;
   const requestOpen = Boolean(t && today <= t.until && ticketsLeft !== 0);
   // 사이트 관리에서 올린 포스터 (코드 행사의 포스터는 지금처럼 목록에서만 쓴다)
@@ -221,6 +229,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                 education: (m.profile?.education ?? []).slice(0, 4).map((x) => ({ name: x.name, note: x.note })),
               }))}
               submissionId={randomUUID()}
+              redo={redo}
             />
           </Section>
         )}

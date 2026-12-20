@@ -56,3 +56,8 @@ a.row:is(:hover,:focus-visible) { background: #93d1ff12; border-color: #88dfec88
   .row { padding: 14px; gap: 9px; }
   .row strong { font-size: 15px; }
 }
+
+@media (max-width: 510px) {
+  .tabs button { white-space: nowrap; font-size: 13px; gap: 4px; padding-inline: 3px; }
+  .tabs svg { display: none; }
+}

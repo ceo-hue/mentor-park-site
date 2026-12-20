@@ -1,14 +1,17 @@
 import "server-only";
 import type { Program } from "@/app/support/catalog";
 import programs from "../../../public/support/programs.json";
+import { checkDocuments } from "./documents";
+import { openBudget } from "./grant-budget";
+import { analyzePending } from "./analyze-grants";
 import { getStore } from "@/lib/mentoring/store";
-import { ifMissing } from "@/lib/mentoring/stores/shared";
+import { ifMissing, type SupportFeed } from "@/lib/mentoring/stores/shared";
 import { bizinfoItems, catalogOf, fromBizinfo, fromKstartup, kstartupItems, mergeFeed, type FeedProgram } from "./feed";
 
 /** 원장님이 정리한 기본 목록 (scripts/import-support.py로 만든다) */
 const master = programs as Program[];
 const TTL = 10 * 60_000;
-let memo: { at: number; programs: Program[]; updated: string | null } | null = null;
+let memo: { at: number; programs: FeedProgram[]; updated: string | null } | null = null;
 
 /** 기본 목록 + 매일 자동 수집한 공고. 저장소를 못 읽으면 기본 목록만 */
 export async function supportCatalog() {
@@ -18,30 +21,30 @@ export async function supportCatalog() {
   return memo;
 }
 
-const koreaDay = () => new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10).replace(/-/g, "");
+const koreaDay = (now: number) => new Date(now + 9 * 3_600_000).toISOString().slice(0, 10).replace(/-/g, "");
 // 공공데이터포털은 '인코딩' 키를 주기도 한다. 한 번 풀어서 다시 감싼다.
 const plainKey = (key: string) => (key.includes("%") ? decodeURIComponent(key) : key).trim();
 
-async function getJson(url: string) {
-  const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(25_000) });
+async function getJson(url: string, signal: AbortSignal) {
+  const res = await fetch(url, { cache: "no-store", signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]) });
   if (!res.ok) throw Error("HTTP " + res.status);
   return res.json();
 }
 
-async function bizinfo(key: string, day: string) {
+async function bizinfo(key: string, day: string, signal: AbortSignal) {
   const query = new URLSearchParams({ crtfcKey: key, dataType: "json", searchCnt: "0" });
-  const data = await getJson("https://www.bizinfo.go.kr/uss/rss/bizinfoApi.do?" + query);
+  const data = await getJson("https://www.bizinfo.go.kr/uss/rss/bizinfoApi.do?" + query, signal);
   if (data?.reqErr) throw Error(String(data.reqErr));
   return bizinfoItems(data).map(r => fromBizinfo(r, day)).filter((p): p is FeedProgram => !!p);
 }
 
-async function kstartup(key: string, day: string) {
+async function kstartup(key: string, day: string, signal: AbortSignal) {
   const out: FeedProgram[] = [];
   const size = 200;
   for (let page = 1; page <= 25; page++) {
     const query = new URLSearchParams({ serviceKey: key, page: String(page), perPage: String(size), returnType: "json" });
     query.set("cond[rcrt_prgs_yn::EQ]", "Y");
-    const data = await getJson("https://apis.data.go.kr/B552735/kisedKstartupService01/getAnnouncementInformation01?" + query);
+    const data = await getJson("https://apis.data.go.kr/B552735/kisedKstartupService01/getAnnouncementInformation01?" + query, signal);
     const items = kstartupItems(data);
     out.push(...items.map(r => fromKstartup(r, day)).filter((p): p is FeedProgram => !!p));
     if (items.length < size) break;
@@ -58,7 +61,13 @@ const SOURCES = [
  * 하루 한 번 공고를 받아 와 저장한다. 20시간 안에 이미 받았으면 아무것도 하지 않는다
  * (누가 여러 번 불러도 바깥 API를 더 부르지 않는다). 두 곳 다 실패하면 어제 묶음을 그대로 둔다.
  */
-export async function refreshSupportFeed(now = Date.now()) {
+let running: ReturnType<typeof refresh> | undefined;
+export function refreshSupportFeed(now = Date.now()) {
+  return running ??= refresh(now).finally(() => { running = undefined; });
+}
+
+async function refresh(now: number) {
+  const deadline = AbortSignal.timeout(255_000);
   const store = getStore();
   if (!store) return { ok: false, reason: "storage" };
   const keys = SOURCES.flatMap(s => (process.env[s.env] ? [{ ...s, key: plainKey(process.env[s.env]!) }] : []));
@@ -68,9 +77,10 @@ export async function refreshSupportFeed(now = Date.now()) {
   if (previous && now - Date.parse(previous.updated_at) < 20 * 3_600_000) {
     return { ok: true, skipped: true, updated: previous.updated_at };
   }
-  const day = koreaDay();
-  const runs = await Promise.allSettled(keys.map(s => s.run(s.key, day)));
-  const report: Record<string, { ok: boolean; count: number; error?: string }> = {};
+  const day = koreaDay(now);
+  const collection = AbortSignal.timeout(90_000);
+  const runs = await Promise.allSettled(keys.map(s => s.run(s.key, day, collection)));
+  const report: SupportFeed["report"] = {};
   const fresh: FeedProgram[] = [];
   runs.forEach((r, i) => {
     const { id, key } = keys[i];
@@ -84,7 +94,20 @@ export async function refreshSupportFeed(now = Date.now()) {
   });
   if (!Object.values(report).some(r => r.ok)) return { ok: false, reason: "fetch", report };
   const items = mergeFeed(previous?.items ?? [], fresh, master, day);
-  await store.saveSupportFeed({ items, report });
+  // 먼저 원문과 대기 상태를 저장한다. 다른 실행이 선점했다면 과금 요청을 보내지 않는다.
+  const known = new Set(items.map(p => p.id));
+  const existing: FeedProgram[] = master.filter(p => !known.has(p.id) && p.start && p.end &&
+    p.start.slice(0,8) <= day && p.end.slice(0,8) >= day).map(p => ({...p}));
+  const budget = openBudget(previous?.usage ?? {}, day,
+    process.env.ANTHROPIC_API_KEY?.trim() ? (items.length + existing.length) * 2 : 0);
+  const claimed = await store.saveSupportFeed({ items, report, usage:budget.reserved }, previous?.updated_at ?? null);
+  if (claimed === false) return { ok: true, skipped: true };
+  memo = null;
+  const docs = await checkDocuments([...items, ...existing], day, AbortSignal.any([deadline, AbortSignal.timeout(95_000)]));
+  for (const p of existing) if (p.documents) items.push(p);
+  report.attachments = docs.report;
+  report.claude = await analyzePending(items.filter(p=>!docs.deferred.has(p.id)), day, deadline, budget, docs.pages);
+  await store.saveSupportFeed({ items, report, usage:budget.usage });
   memo = null;
   return { ok: true, added: items.length, report };
 }

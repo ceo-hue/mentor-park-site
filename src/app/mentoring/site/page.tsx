@@ -9,6 +9,7 @@ import { LoginForm } from "../admin/LoginForm";
 import { companiesData, eventsData, loadBase, mentorsData, overviewData, trafficData } from "./data";
 import { isSiteTab, PERIODS, SITE_TABS, type Period, type SiteTab } from "./types";
 import { SiteTabs } from "./SiteTabs";
+import { SupportUsage } from "./SupportUsage";
 import { OverviewPanel } from "./OverviewPanel";
 import { TrafficPanel } from "./TrafficPanel";
 import { MentorsPanel } from "./MentorsPanel";
@@ -116,6 +117,7 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
       </div>
 
       <SiteTabs tabs={SITE_TABS} current={tab}>
+        {tab === "support-ai" && <SupportUsage store={store} month={one(raw.month)} />}
         {tab === "overview" && <OverviewPanel data={overviewData(base)} />}
         {tab === "traffic" && <TrafficPanel data={trafficData(base, period, sp.user ?? null)} />}
         {tab === "mentors" && <MentorsPanel data={mentorsData(base, profiles)} />}

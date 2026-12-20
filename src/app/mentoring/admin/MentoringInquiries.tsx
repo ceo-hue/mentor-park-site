@@ -81,6 +81,8 @@ function InquiryCard({ inquiry }: { inquiry: MentoringInquiry }) {
       {details?.event && (
         <p className="mt-2 inline-flex min-h-7 items-center gap-1.5 rounded-full bg-sky-1 px-3 text-xs font-bold text-planet-ink">
           <span aria-hidden="true">🎟️</span> {details.eventName ?? details.event} 멘토 요청
+          {details.cancelled && <span className="rounded-full bg-[#fdecec] px-2 py-0.5 text-[11px] text-[#a32d2d]">운영자가 취소함</span>}
+          {details.moved && <span className="rounded-full bg-white px-2 py-0.5 text-[11px] text-planet-ink">다른 멘토 요청이 취소되어 다시 고름</span>}
         </p>
       )}
       {(details?.stage || details?.topics?.length || details?.link) && (

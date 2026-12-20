@@ -13,7 +13,7 @@ export function seeded(seed: number) {
 export function lightSprite(color: string) {
   const image = typeof document === "undefined" ? new OffscreenCanvas(96, 96) : document.createElement("canvas");
   image.width = image.height = 96;
-  const ctx = image.getContext("2d")!;
+  const ctx = image.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
   const halo = ctx.createRadialGradient(48, 48, 0, 48, 48, 48);
   halo.addColorStop(0, "#ffffff");
   halo.addColorStop(.06, color);

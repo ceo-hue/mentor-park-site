@@ -1,13 +1,20 @@
+import type { GrantHighlights } from "./grant-highlights";
 import type { Program } from "@/app/support/catalog";
 
 /**
  * 정부지원사업 자동 갱신: 기업마당·K-Startup 공고를 지원사업 목록 형식으로 바꾸고,
- * 원장님이 정리한 기본 목록(programs.json)에 없는 공고만 더한다.
+ * 기본 목록과 겹치면 기존 관심·일정의 공고 번호를 유지하며 내용을 갱신한다.
  * 이 파일은 바깥 통신 없이 바꾸기만 한다 (테스트 가능).
  */
 
 /** 자동 수집한 공고: 마지막으로 본 날(YYYYMMDD)을 함께 둔다 */
-export type FeedProgram = Program & { seen?: string };
+export type FeedProgram = Program & {
+  seen?: string;
+  pendingSince?: string;
+  documents?: { digest: string; checked: string };
+  attachmentKey?: string;
+  highlights?: GrantHighlights;
+};
 
 const BIZINFO_ID = 100_000_000;
 const KSTARTUP_ID = 200_000_000;
@@ -93,14 +100,14 @@ export function fromBizinfo(raw: Raw, day: string): FeedProgram | null {
   if (!name || !no || !/^https?:\/\//.test(url)) return null;
   const host = pick(raw, "jrsdInsttNm", "author");
   const target = pick(raw, "trgetNm");
-  const benefit = clip(pick(raw, "bsnsSumryCn", "description"), 400);
+  const benefit = clip(pick(raw, "bsnsSumryCn", "description"), 5000);
   return {
-    id: BIZINFO_ID + Number(no), name: clip(name, 200),
+    id: BIZINFO_ID + Number(no), attachmentKey: "bizinfo:" + Number(no), name: clip(name, 200),
     region: regionOf(pick(raw, "hashTags"), host), district: districtOf(host),
     stage: stageOf([target, name, benefit].join(" ")),
     form: formOf(pick(raw, "pldirSportRealmLclasCodeNm", "lcategory"), name),
     host, agency: pick(raw, "excInsttNm"), contact: clip(pick(raw, "refrncNm"), 200),
-    target: clip(target, 300), benefit, url,
+    target: clip(target, 1200), benefit, url,
     source: "기업마당 (자동 수집 " + day.slice(0, 4) + "-" + day.slice(4, 6) + "-" + day.slice(6) + ")",
     ...periodOf(pick(raw, "reqstBeginEndDe", "reqstDt")), seen: day,
   };
@@ -119,17 +126,17 @@ export function fromKstartup(raw: Raw, day: string): FeedProgram | null {
   let url = pick(raw, "detl_pg_url");
   if (!/^https?:\/\//.test(url)) url = "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=" + no;
   const host = pick(raw, "pbanc_ntrp_nm", "sprv_inst");
-  const target = pick(raw, "aply_trgt_ctnt", "aply_trgt");
-  const benefit = clip(pick(raw, "pbanc_ctnt"), 400);
+  const target = [...new Set([pick(raw, "aply_trgt_ctnt", "aply_trgt"), pick(raw, "biz_enyy")].filter(Boolean))].join(" · ");
+  const benefit = clip(pick(raw, "pbanc_ctnt"), 5000);
   const start = pick(raw, "pbanc_rcpt_bgng_dt"), end = pick(raw, "pbanc_rcpt_end_dt");
   const region = pick(raw, "supt_regin").split(/[,\s]+/).map(r => r.replace(/특별자치도|특별자치시|광역시|특별시|도$/, "")).find(r => REGIONS.includes(r));
   return {
-    id: KSTARTUP_ID + Number(no), name: clip(name, 200),
+    id: KSTARTUP_ID + Number(no), attachmentKey: "kstartup:" + Number(no), name: clip(name, 200),
     region: region ?? "전국", district: "",
     stage: stageOf([target, pick(raw, "biz_enyy"), name].join(" ")),
     form: formOf(pick(raw, "supt_biz_clsfc"), name),
     host, agency: pick(raw, "biz_prch_dprt_nm"), contact: clip(pick(raw, "prch_cnpl_no"), 200),
-    target: clip(target, 300), benefit, url,
+    target: clip(target, 1200), benefit, url,
     source: "K-Startup (자동 수집 " + day.slice(0, 4) + "-" + day.slice(4, 6) + "-" + day.slice(6) + ")",
     ...periodOf(start && end ? start + " ~ " + end : ""), seen: day,
   };
@@ -140,26 +147,72 @@ const daysBefore = (day: string, days: number) => {
   return d.toISOString().slice(0, 10).replace(/-/g, "");
 };
 
-/**
- * 어제까지 모은 공고 + 오늘 받은 공고 → 새 묶음.
- * 기본 목록에 이미 있는 공고는 빼고, 마감 후 60일이 지났거나 30일째 보이지 않는 공고는 지운다.
- */
+// 수집일, 연락처, 추적용 URL 변경은 요약에 영향을 주지 않는다.
+function sameNotice(a: Program, b: Program) {
+  return a.name === b.name && a.benefit === b.benefit && a.target === b.target &&
+    a.region === b.region && a.district === b.district && a.form === b.form &&
+    a.period === b.period && a.start === b.start && a.end === b.end;
+}
+
+function masterIndex(master: Program[]) {
+  const index = new Map<string, Program>();
+  for (const p of master) {
+    const key = sourceKey(p.url);
+    if (key) index.set(key, p);
+  }
+  return index;
+}
+
 export function mergeFeed(previous: FeedProgram[], fresh: FeedProgram[], master: Program[], day: string, max = 5000) {
-  const masterKeys = new Set(master.map(p => sourceKey(p.url)).filter(Boolean));
-  const masterIds = new Set(master.map(p => p.id));
-  const byId = new Map<number, FeedProgram>();
-  for (const p of [...previous, ...fresh]) byId.set(p.id, p);
+  const base = masterIndex(master);
+  const byId = new Map(previous.map(p => [p.id, p]));
+  for (const row of fresh) {
+    const original = base.get(row.attachmentKey || sourceKey(row.url));
+    const p = original ? { ...row, id: original.id } : { ...row };
+    const old = byId.get(p.id);
+    // 변경된 공고에 예전 금액이나 자격을 남기지 않는다.
+    delete p.highlights;
+    delete p.pendingSince;
+    p.documents = old?.documents;
+    if (old && sameNotice(old, p)) {
+      p.highlights = old.highlights;
+      p.pendingSince = old.pendingSince;
+    } else if (!original || !sameNotice(original, p)) {
+      p.pendingSince = day;
+    }
+    byId.set(p.id, p);
+  }
   const endCut = daysBefore(day, 60), seenCut = daysBefore(day, 30);
   return [...byId.values()]
-    .filter(p => !masterIds.has(p.id) && !masterKeys.has(sourceKey(p.url)))
     .filter(p => (p.end ? p.end.slice(0, 8) >= endCut : (p.seen ?? day) >= seenCut))
     .sort((a, b) => (b.seen ?? "").localeCompare(a.seen ?? "") || b.id - a.id)
     .slice(0, max);
 }
 
-/** 화면에 내보내는 전체 목록: 기본 목록 뒤에 자동 수집 공고 */
-export function catalogOf(master: Program[], feed: FeedProgram[]): Program[] {
-  const masterKeys = new Set(master.map(p => sourceKey(p.url)).filter(Boolean));
-  const masterIds = new Set(master.map(p => p.id));
-  return [...master, ...feed.filter(p => !masterIds.has(p.id) && !masterKeys.has(sourceKey(p.url)))];
+/** 새 공고는 추가하고 변경 공고는 같은 위치에 한 번만 표시한다. */
+export function catalogOf(master: Program[], feed: FeedProgram[]): FeedProgram[] {
+  const base = masterIndex(master);
+  const rows = new Map<number, FeedProgram>(master.map(p => [p.id, p]));
+  for (const p of feed) {
+    const original = base.get(p.attachmentKey || sourceKey(p.url));
+    const notice = { ...p };
+    delete notice.pendingSince;
+    delete notice.documents;
+    delete notice.seen;
+    if (!original) {
+      rows.set(p.id, notice);
+      continue;
+    }
+    // 날짜만 제공하는 API로 인해 원문에 있던 시각이 자정으로 바뀌지 않도록 한다.
+    const sameDay = (a?: string, b?: string) => a && a.slice(0, 8) === b?.slice(0, 8);
+    const start = sameDay(original.start, p.start) ? original.start : p.start ?? original.start;
+    const end = sameDay(original.end, p.end) ? original.end : p.end ?? original.end;
+    rows.set(original.id, {
+      ...notice, id: original.id, start, end,
+      period: start === original.start && end === original.end ? original.period : p.period,
+      agency: p.agency || original.agency, host: p.host || original.host,
+      district: p.district || original.district, contact: p.contact || original.contact,
+    });
+  }
+  return [...rows.values()];
 }

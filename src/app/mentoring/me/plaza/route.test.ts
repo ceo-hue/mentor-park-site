@@ -6,6 +6,7 @@ import { WAITLIST_NOTE } from "@/lib/mentoring/inquiries";
 const account = vi.hoisted(()=>({email:""}));
 const keys=new Set<string>();
 let data:MemberActivity;
+let pmfOwner = "";
 vi.mock("@/lib/mentoring/member",()=>({
   MEMBER_LABEL:{company:"기업"},
   memberSession:async()=>account.email?{
@@ -16,6 +17,15 @@ vi.mock("@/lib/mentoring/member",()=>({
 vi.mock("@/lib/mentoring/store",()=>({
   mentorsReady: async()=>{},
   getStore:()=>({
+    listShowPosts:async()=> pmfOwner ? [
+      {id:"test",owner:pmfOwner,title:"내 글",status:"pending",created_at:"2026-11-20T03:00:00Z"},
+      {id:"other",owner:"other",title:"응답한 글",status:"public"},
+      {id:"private",owner:"other",title:"숨긴 글",status:"hidden"},
+      {id:"third",owner:"other",title:"타인",status:"public"},
+    ] : [],
+    listShowResponses:async()=>["other","private","third"].map(post=>({
+      post, owner:post==="third"?"other":pmfOwner, created_at:"2026-11-18T15:00:00Z", now:"비공개 내용",
+    })),
     listPlazaKeys:async()=>[...keys],
     saveSiteOverride:async(_:string,key:string,value:unknown)=>value?keys.add(key):keys.delete(key),
     memberActivity:async()=>data,
@@ -92,6 +102,40 @@ describe("회원별 광장",()=>{
     b.status="cancelled";data.requests=[];
     expect((await read()).activity).toEqual([]);
   });
+  it("관심 투자사는 워크스페이스에서 같은 투자사 상세로 연결된다",async()=>{
+    const {owner}=await read();
+    await write(owner,"investor:1");
+    const details=async()=> (await (await GET(new Request(endpoint+"?details=1"))).json()).details;
+    expect((await details()).saved).toMatchObject([{kind:"투자사",href:"/support/investors?firm=1"}]);
+    await write(owner,"investor:1",false);
+    expect((await details()).saved).toEqual([]);
+  });
+  it("직접 기록한 사업 신청과 행사 참석은 관심, 일정, 다른 회원과 독립적으로 관리한다",async()=>{
+    const {owner} = await read();
+    const details = async () => (await (await GET(new Request(endpoint+"?details=1"))).json()).details;
+    await write(owner,"support:651",true,"recorded");
+    await write(owner,"event:record-1",true,"recorded");
+    expect((await write(owner,"mentor:park",true,"recorded")).status).toBe(400);
+    expect((await write(owner,"idea:private",true,"recorded")).status).toBe(400);
+    expect(await details()).toMatchObject({saved:[],calendar:[],history:[{status:"신청 · 직접 기록"},{status:"참석 · 직접 기록"}]});
+    await write(owner,"support:651",false,"recorded");
+    expect((await details()).history).toHaveLength(1);
+    account.email=bob;
+    expect((await details()).history).toEqual([]);
+  });
+  it("내 활동에는 본인 글과 공개 글에 남긴 응답만 담고 단순 일정 저장과 응답 본문은 제외한다",async()=>{
+    const {owner} = await read();
+    pmfOwner = owner;
+    try {
+      await write(owner,"event:spring",true,"schedule");
+      const details = async () => (await (await GET(new Request(endpoint+"?details=1"))).json()).details;
+      const result = await details();
+      expect(result.history).toMatchObject([{title:"내 글",status:"내 아이디어 · 확인 중"},{title:"응답한 글",date:"2026-11-19",status:"응답 완료"}]);
+      expect(JSON.stringify(result.history)).not.toContain("비공개 내용");
+      account.email=bob;
+      expect((await details()).history).toEqual([]);
+    } finally { pmfOwner = ""; }
+  });
   it("팝업에서 회원별 제목과 일정만 조회하고 같은 행사 신청과 저장 일정을 합친다", async () => {
     const details = async () => (await GET(new Request(endpoint+"?details=1"))).json();
     const {owner} = await read();
@@ -103,10 +147,11 @@ describe("회원별 광장",()=>{
     const result = (await details()).details;
     expect(result.saved[0]).toMatchObject({title:"시제품 지원", href:"/support?notice=651"});
     expect(result.calendar).toHaveLength(1);
+    expect(result.history).toMatchObject([{kind:"행사 멘토링",status:"요청 접수"}]);
     expect(result.calendar[0]).toMatchObject({title:"창업 행사", status:"요청 접수"});
     expect(JSON.stringify(result)).not.toMatch(/private|숨긴 행사/);
     account.email=bob;
-    expect((await details()).details).toEqual({saved:[],calendar:[]});
+    expect((await details()).details).toEqual({saved:[],calendar:[],history:[]});
     account.email="";
     expect(await details()).toEqual({member:null});
   });

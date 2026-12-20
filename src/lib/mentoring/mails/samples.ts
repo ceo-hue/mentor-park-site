@@ -101,7 +101,7 @@ export async function mailSamples(mentor: string, qrDataUrl: string): Promise<Ma
   await add("event-request-cancelled", "guide", "행사 멘토 요청 취소 · 재신청 안내", () =>
     mailEventRequestCancelled(
       { mentor, kind: "mentoring", name: "홍길동", organization: "예시 스타트업", email: "mentee@example.com", phone: "", message: "", details: { eventName: "비대면 멘토링 데이 · 12월" } },
-      { eventUrl: `${url}/events/sample`, reason: "같은 분의 요청이 두 번 들어와 하나를 정리했습니다.", until: "2026-12-24" }
+      { eventUrl: `${url}/events/sample?redo=sample#request`, reason: "멘토 일정이 바뀌어 이번 행사에서는 멘토링이 어렵습니다.", until: "2026-12-24", ticket: 3 }
     )
   );
 

@@ -19,7 +19,7 @@ import { siteSettings } from "@/lib/site/settings";
 /** 행사 멘토 요청 결과: 티켓 번호(들어온 차례), 티켓이 다 나간 뒤면 대기, 남은 티켓 */
 export type EventRequestState = {
   error?: string;
-  ok?: { ticket: number; mentor: string; waitlist: boolean; again: boolean };
+  ok?: { ticket: number; mentor: string; waitlist: boolean; again: boolean; /** 취소된 요청을 다른 멘토로 다시 고름 */ moved?: boolean };
   left?: number;
 };
 
@@ -51,6 +51,46 @@ export async function requestEventMentoring(slug: string, _state: EventRequestSt
   try {
     const before = await store.listEventRequests(e.slug);
     const mine = before.findIndex((q) => q.email.toLowerCase() === contact.email.toLowerCase());
+    // 운영자가 취소한 요청이면: 잡아 둔 티켓 그대로 고른 멘토만 바꾼다 (취소 메일의 '다른 멘토 고르기')
+    const redo = String(form.get("redo") ?? "");
+    if (redo && (mine < 0 || before[mine].id !== redo)) {
+      const held = before.find((q) => q.id === redo);
+      if (held?.details?.cancelled) return { error: "취소 안내 메일을 받은 이메일로 요청해 주세요." };
+    }
+    if (mine >= 0 && before[mine].details?.cancelled) {
+      const row = before[mine];
+      const ticket = mine + 1;
+      const waitlist = ticket > total;
+      const details = { ...row.details, cancelled: null, moved: { from: row.mentor, at: new Date().toISOString() } };
+      await store.updateMentoringInquiry(row.mentor, row.id, {
+        mentor: mentor.slug,
+        details,
+        status: "requested",
+        note: waitlist ? WAITLIST_NOTE : "",
+        name: contact.name,
+        organization: contact.organization,
+        phone: contact.phone,
+        message: contact.message,
+      });
+      const inquiry = { ...contact, id: row.id, mentor: mentor.slug, kind: "mentoring" as const, details: { ...details, ticket, waitlist } };
+      if (mailEnabled()) {
+        const adminUrl = await mentorInboxUrl(mentor.slug);
+        await mentorsReady();
+        await Promise.allSettled([mailNewInquiry(inquiry, adminUrl), mailInquiryReceived(inquiry)]);
+      }
+      after(() =>
+        pushToMentor(mentor.slug, {
+          title: `${row.details?.eventName ?? eventName(e)} 멘토 요청`,
+          body: `${waitlist ? "대기" : `티켓 ${ticket}번`} · ${contact.name}${contact.organization ? ` (${contact.organization})` : ""}`,
+          url: `/mentoring/admin?mentor=${encodeURIComponent(mentor.slug)}&tab=inquiries`,
+          tag: `inquiry-${row.id}`,
+        }),
+      );
+      revalidatePath(`/events/${e.slug}`);
+      revalidatePath("/mentoring/admin");
+      revalidatePath("/mentoring/site");
+      return { ok: { ticket, mentor: mentor.slug, waitlist, again: false, moved: true }, left: Math.max(0, total - before.length) };
+    }
     if (mine >= 0) {
       return { ok: { ticket: mine + 1, mentor: before[mine].mentor, waitlist: mine >= total, again: true }, left: Math.max(0, total - before.length) };
     }

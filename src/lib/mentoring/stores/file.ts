@@ -532,8 +532,8 @@ export function fileStore(): Store {
       db.posts = [...db.posts.filter(p => p.id !== post.id), post];
       await writePrivateFile(SHOW_FILE, JSON.stringify(db));
     },
-    async listShowResponses(post) {
-      return readShow().responses.filter(r => !post || r.post === post);
+    async listShowResponses(post, owner) {
+      return readShow().responses.filter(r => (!post || r.post === post) && (!owner || r.owner === owner));
     },
     async saveShowResponse(response) {
       const db = readShow();

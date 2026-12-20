@@ -8,7 +8,7 @@ const hearts="onairplanet.plaza.hearts.v1";
 const dates="onairplanet.plaza.dates.v1";
 type Lists=Record<Choice,string[]>;
 type Snapshot=Lists & {member:Member|null;owner?:string;activity:Appointment[]};
-const empty:Lists={liked:[],schedule:[]};
+const empty:Lists={liked:[],schedule:[],recorded:[]};
 
 function read(key:string):string[]{
   const raw:unknown=JSON.parse(localStorage.getItem(key)||"[]");
@@ -16,7 +16,7 @@ function read(key:string):string[]{
   return key===savedKey?raw.filter(Number.isInteger).map(n=>"support:"+n):raw.filter(v=>typeof v==="string");
 }
 function guest():Lists {
-  try{return {liked:[...read(hearts),...read(savedKey)],schedule:read(dates)};}
+  try{return {liked:[...read(hearts),...read(savedKey)],schedule:read(dates),recorded:[]};}
   catch{return empty;}
 }
 async function write(owner:string,kind:Choice,id:string,on:boolean){
@@ -85,10 +85,11 @@ export function useCollections(calendar=false,watchSaved=false) {
     void next?.();
   }
 
-  async function toggle(id:string,calendarItem=false){
+  async function toggle(id:string,kind:Choice="liked"){
     if(!state||writing.current)return;
-    const kind=calendarItem?"schedule":"liked";
-    const before=state[kind],on=!before.includes(id);
+    if(kind==="recorded"&&!state.owner)return;
+    const calendarItem=kind==="schedule";
+    const before=state[kind]??[],on=!before.includes(id);
     const next=on?[...before,id]:before.filter(v=>v!==id);
     writing.current=true;
     pending.current?.abort();
@@ -133,7 +134,7 @@ export function useCollections(calendar=false,watchSaved=false) {
   }
 
   return {member:state?.member,liked:state?.liked??empty.liked,schedule:state?.schedule??empty.schedule,
-    activity:state?.activity??[],toggle,busy,ready:!!state&&(!calendar||!state.member||!!state.hasCalendar),error,refresh,importLocal,
+    recorded:state?.recorded??[],activity:state?.activity??[],toggle,busy,ready:!!state&&(!calendar||!state.member||!!state.hasCalendar),error,refresh,importLocal,
     localCount:imports.liked.length+imports.schedule.length};
 }
 

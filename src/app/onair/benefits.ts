@@ -1,0 +1,89 @@
+import type { Program } from "../support/catalog";
+
+export const benefits = {
+  grant: "지원금·비용", space: "입주 공간", investment: "투자·IR", loan: "융자·보증",
+  training: "교육·상담", market: "판로·홍보", tech: "기술·제작", other: "기타 지원",
+};
+export type Benefit = keyof typeof benefits;
+
+const money=/\d[\d,.]*\s*(?:천|백|만|억|천만|백만)?\s*원/;
+
+export function deadlineLabel(end: string | undefined, minute: string) {
+  if (!end) return "일정 확인";
+  const day = (s: string) => Date.UTC(+s.slice(0,4), +s.slice(4,6)-1, +s.slice(6,8));
+  const days = (day(end)-day(minute))/86400000;
+  return end < minute ? "마감" : days === 0 ? "오늘 마감" : "D-"+days;
+}
+
+// 공고의 혜택 본문을 우선한다. 자격 요건·사업 배경에 쓰인 금액은 혜택으로 쓰지 않는다.
+export function benefitOf(p: Pick<Program,"name"|"form"|"benefit">) {
+  const source = (p.benefit || "").split(/\s*\|\s*개요|※|신청\s*(?:방법|기간|대상|자격)/)[0].trim();
+  const text = [p.name,source].join(" ").replace(/\s/g,"");
+  const form = (p.form || "").replace(/\s/g,"");
+  let type: Benefit = "other";
+  let label = "";
+  const loan = /특례보증|융자|대출|이차보전|이자차액|신용보증|정책자금/;
+  const subsidy = /지원금|보조금|사업화자금|사업화비|제작비지원|비용지원|비용의\d+%|바우처|장려금|수수료지원|보증료지원|임[차대]료(?:지원|최대|월?\d)|정착금|창업자금지원/;
+  const space = /입주기업|입주자|입주공간|사무공간|공유오피스|입주모집|입주지원|입주사|공간제공|코워킹|창업공간/;
+  const ir = /투자유치|투자연계|투자지원|투자상담|투자자매칭|데모데이|IR피칭|IR역량|IR컨설팅|투자펀드/i;
+  if (/보증기금연계|특례보증및보증료|보증\(대출\)/.test(text)) type="loan";
+  else if (/보증료지원|보증수수료지원|투자유치보조금/.test(text)) type="grant";
+  else if (loan.test(text)) type="loan";
+  else if (subsidy.test(text)) type="grant";
+  else if (space.test(text)) type="space";
+  else if (/직접투자/.test(text) || ir.test(text)) type="investment";
+  else if (loan.test(form)) type="loan";
+  else if (/멘토링|교육|컨설팅|아카데미|상담/.test(text+form)) type="training";
+  else if (/마케팅|판로|홍보|전시회|수출/.test(text+form)) type="market";
+  else if (/시제품|기술개발|특허|장비|R&D/i.test(text+form)) type="tech";
+  else if (space.test(form)) type="space";
+  else if (ir.test(form) || /직접투자/.test(form)) type="investment";
+  if (type==="investment") {
+    if (/직접투자/.test(source.replace(/\s/g,""))) label=/직접투자(검토|가능|심사|기회)/.test(text)?"직접투자 검토":"직접투자";
+    else label=/투자상담/.test(text)?"IR·투자 상담":/IR|데모데이/i.test(text)?"IR·데모데이":"투자 연계";
+  }
+  if (type==="grant") {
+    if (/임[차대]료/.test(text) && /경영환경개선/.test(text)) label="창업 비용 지원";
+    else if (/바우처/.test(text)) label="바우처";
+    else if (/보증료|보증수수료/.test(text)) label="보증료 지원";
+    else if (/보조금/.test(text)) label="보조금";
+    else if (/임[차대]료/.test(text)) label="임대료 지원";
+    else if (/정착지원금/.test(text)) label="정착지원금";
+    else if (/비용/.test(text)) label="비용 지원";
+    else if (/창업자금지원/.test(text)) label="창업자금";
+  }
+  if (type==="loan") {
+    if (/보증기금연계/.test(text)) label="융자·이자 지원";
+    else if (/특례보증및(?:보증료|수수료)|특례보증.*및특례보증수수료/.test(text)) label="보증·수수료 지원";
+    else if (/보증/.test(text)) label=/이차보전/.test(text)?"보증·이자 지원":"보증 지원";
+    else label=/이차보전|이자차액|이자지원/.test(text)?"대출이자 지원":"융자 지원";
+  }
+  if (type==="space" && /공유오피스/.test(text)) label="공유오피스";
+  if (type==="tech" && /시설하우스/.test(text)) label="시설·장비 지원";
+  if (type==="other") label=p.form?.split(" · ")[0] || benefits.other;
+  // 요약에는 한도와 자부담 조건을 함께 남긴다. 상세 화면에는 공고 원문을 사용한다.
+  const parts=source.split(/\s+(?:\/\s*)?[-·]\s+|\s+\/\s+/).map(s=>s.trim()).filter(Boolean);
+  const eligibleParts=parts.filter(s=>!/매출|자본금|등록비|납입|참가비|이상인|가입비|예산총액|총사업비|자격|공고일|등록증|신청일|대상자|신청자|공고문|참조|(?:자부담|본인\s*부담)(?!.*지원)|분야$/.test(s));
+  const amount=eligibleParts.find(s=>money.test(s));
+  const concrete=eligibleParts.find(s=>s.length>=5);
+  const specific=eligibleParts.find(s=>/시설하우스|사용용도|임대료\(|계약 후/.test(s));
+  const detail = (((type==="grant" || type==="loan") && amount) || specific || concrete || "세부 혜택은 공고문에서 확인하세요.")
+    .replace(/^-\s*/, "").replace(/^지원자금 사용용도\s*:\s*/, "")
+    .replace(/(?<![\d,.])(\d{1,5})\s*백만원/g, (_, n) => (Number(n)*100).toLocaleString("ko-KR")+"만 원")
+    .replace(/,\s*[^,]*\d+$/, "").replace(/\s*\/\s*$/, "");
+  return { type, label:label||benefits[type], detail:detail===label?"":detail };
+}
+
+/** 혜택이 구체적인 공고를 종류별로 한 건씩 고른다. 같은 조건에서는 마감이 빠른 공고가 먼저다. */
+export function curate<T extends {type:Benefit;detail?:string}>(rows:T[], limit=6) {
+  const best=new Map<Benefit,T>();
+  const score=(s="")=>money.test(s)||/\d+%/.test(s)?2:s.startsWith("세부 혜택")?0:1;
+  for (const row of rows) {
+    if(row.type==="other") continue;
+    const current=best.get(row.type);
+    if (!current || score(row.detail)>score(current.detail)) best.set(row.type,row);
+  }
+  const first=(Object.keys(benefits) as Benefit[]).flatMap(k=>best.has(k)?[best.get(k)!]:[]);
+  const rest=rows.filter(r=>best.get(r.type)!==r);
+  return [...first,...rest].slice(0,limit);
+}

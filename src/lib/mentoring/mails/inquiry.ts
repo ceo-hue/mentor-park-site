@@ -61,15 +61,15 @@ export function mailInquiryReceived(q: InquiryMail) {
 }
 
 /**
- * 행사 멘토 요청을 운영자가 정리(삭제)할 때 → 요청한 분에게. 운영자가 적은 삭제 사유와 다시 신청하는 길을 알린다.
- * until은 요청 마감일 (YYYY-MM-DD)
+ * 행사 멘토 요청을 운영자가 취소할 때 → 요청한 분에게. 운영자가 적은 사유와, 잡아 둔 티켓으로 다른 멘토를 고르는 길을 알린다.
+ * eventUrl은 다른 멘토를 고르는 주소 (행사 페이지 + 이 요청 표시), until은 요청 마감일 (YYYY-MM-DD), ticket은 잡아 둔 티켓 번호
  */
-export function mailEventRequestCancelled(q: InquiryMail, t: { eventUrl: string; reason: string; until?: string }) {
+export function mailEventRequestCancelled(q: InquiryMail, t: { eventUrl: string; reason: string; until?: string; ticket?: number }) {
   const m = mentorOf(q);
   const event = q.details?.eventName ?? "행사";
   const hello = lead(
     `${q.name} 대표님, 안녕하세요.`,
-    `${event}에 보내 주신 멘토 요청이 아래 사유로 취소되어 신청 목록에서 정리되었습니다.\n\n멘토링을 원하시면 아래 버튼으로 행사 페이지에서 멘토를 다시 골라 요청해 주세요.`
+    `${event}에 보내 주신 멘토 요청이 아래 사유로 취소되었습니다.\n\n${t.ticket ? `받으신 티켓 ${t.ticket}번은 그대로 남겨 두었습니다. ` : ""}아래 버튼을 누르면 행사 페이지에서 다른 멘토를 골라 다시 요청하실 수 있어요.`
   );
   const card = `${sectionLabel("취소된 요청")}${infoCard([
     ["행사", chips([chip(event, "remote")])],
@@ -83,10 +83,10 @@ export function mailEventRequestCancelled(q: InquiryMail, t: { eventUrl: string;
     brandSubject(`${event} 멘토 요청이 취소되었습니다 · 다시 신청해 주세요`),
     wrap(
       q,
-      `${hello}${noteBox(t.reason, "취소 사유")}${card}${button(t.eventUrl, "멘토 다시 요청하기")}${hint(
-        `${until ? `요청은 ${esc(until)}까지, ` : ""}티켓이 남아 있는 동안 다시 할 수 있습니다. 같은 이메일로 다시 요청하셔도 됩니다.`
+      `${hello}${noteBox(t.reason, "취소 사유")}${card}${button(t.eventUrl, "다른 멘토 고르기")}${hint(
+        `${until ? `${esc(until)}까지 ` : ""}다시 고르실 수 있습니다. 티켓이 모두 나갔어도 이 버튼으로 들어오시면 고르실 수 있어요. 같은 이메일로 요청해 주세요.`
       )}`,
-      { title: "멘토 요청이 취소되었습니다", sub: "다시 신청하실 수 있어요" }
+      { title: "멘토 요청이 취소되었습니다", sub: "다른 멘토를 고르실 수 있어요" }
     ),
     [],
     m.email

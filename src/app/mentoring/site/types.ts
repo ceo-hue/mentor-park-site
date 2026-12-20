@@ -17,6 +17,7 @@ export const SITE_TABS = [
   ["companies", "기업"],
   ["network", "연결"],
   ["pmf", "PMF 쇼룸"],
+  ["support-ai", "지원사업 AI"],
 ] as const;
 export type SiteTab = (typeof SITE_TABS)[number][0];
 export const isSiteTab = (x: unknown): x is SiteTab => SITE_TABS.some(([id]) => id === x);
@@ -175,6 +176,10 @@ export type EventRequestRow = {
   eventName: string;
   status: InquiryStatus;
   created_at: string;
+  /** 운영자가 취소해 다른 멘토를 다시 고르기를 기다림 (티켓은 잡아 둔다). mailed: 안내 메일 보낸 시각 */
+  cancelled: { at: string; reason: string; mailed: string | null; quiet: boolean; mentorName: string } | null;
+  /** 취소된 뒤 다시 고른 요청: 처음 멘토 이름 */
+  movedFrom: string | null;
 };
 export type EventsData = { rows: EventRow[]; today: string; settingsReady: boolean; trafficReady: boolean; /** 연사 · 멘토로 고를 멘토 */ mentorOptions: { slug: string; name: string }[] };
 

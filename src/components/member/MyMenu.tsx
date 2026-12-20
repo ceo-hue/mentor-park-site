@@ -21,7 +21,7 @@ type Props = {
   member: Member | null | undefined;
   onPersonal: (tab: PersonalTab) => void;
   needsLogin?: boolean;
-  account?: Record<PersonalTab, boolean> & {
+  account?: Partial<Record<PersonalTab, boolean>> & {
     inWorkspace?: boolean;
     onToggle: (open: boolean) => void;
     onNavigate?: () => void;
@@ -54,6 +54,9 @@ export function MyMenu({ dialog, member, onPersonal, needsLogin = false, account
               {account?.[id] && <i className={styles.dot} aria-hidden="true" />}
             </button>
           ))}
+          {member && <button className={styles.history} type="button" onClick={() => { close(); onPersonal("history"); }}>
+            <Icon name="check" size={17} />내 활동
+          </button>}
           {offices.map(office => (
             <Link key={office.id} href={office.href} prefetch={false} onClick={navigate}>
               <Icon name={office.id === "mentor" ? "mentor" : "settings"} size={17} />{office.name}

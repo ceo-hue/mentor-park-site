@@ -6,6 +6,8 @@ import { useSearchSheet } from "../useSearchSheet";
 import SupportTabs from "../SupportTabs";
 import BackToSpace from "@/app/universe/BackToSpace";
 import Helix from "./Helix";
+import { FirmPrograms, useFirmPrograms } from "./FirmPrograms";
+import { opportunities, stageOf } from "./profile";
 import { useCollections } from "@/app/onair/collections";
 import { loginHref } from "@/components/member/useMember";
 import { useAccountMenu } from "../Account";
@@ -29,6 +31,9 @@ function summary(f: Firm) {
 type Heart = { busy: boolean; on: boolean; toggle: () => void } | null;
 
 function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
+  const {index, failed, retry}=useFirmPrograms(true);
+  const programs=opportunities(firm,index??{});
+  const stage=stageOf(firm);
   const vc = firm.vc;
   const special = vc ? [vc.early && "창업초기", vc.local && "지방", vc.women && "여성기업"].filter(Boolean).join(" · ") : "";
   const rows: [string, string][] = [
@@ -44,6 +49,17 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
       <Badges list={firm.kinds} />
       <h2>{firm.name}</h2>
       {!!firm.fields?.length && <div className={styles.fieldTags}>{firm.fields.map(f => <span key={f}>{f}</span>)}</div>}
+      <dl><dt>투자 단계</dt><dd>{stage.label} {stage.url
+        ? <a href={stage.url} target="_blank" rel="noopener noreferrer" className={styles.stageSource}>{stage.source} ↗</a>
+        : stage.source&&<small>· {stage.source}</small>}</dd></dl>
+      {!!programs.length&&<section className={styles.funds} aria-label="투자사 프로그램">
+        <h3>운영 프로그램 · {programs.length}</h3>
+        <FirmPrograms items={programs} dark/>
+      </section>}
+      {firm.kinds.includes("tips")&&<div className={styles.next}>
+        <a href="https://jointips.or.kr/intro/support-process" target="_blank" rel="noopener noreferrer">TIPS 운영사 추천과 기술개발 지원 절차 ↗</a>
+      </div>}
+      {failed&&<button className={styles.stageSource} onClick={retry}>연계 공고 다시 불러오기</button>}
       <dl>{rows.filter(([, value]) => value).map(([label, value]) =>
         <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       {!!vc?.recent.length && <section className={styles.funds} aria-label="최근 결성한 펀드">
@@ -111,6 +127,11 @@ export default function Investors() {
         if (!Array.isArray(json?.firms) || !json.firms.length) throw Error();
         const linked = fromParams(location.search);
         if (linked) setFilters(linked);
+        const firmId = Number(new URLSearchParams(location.search).get("firm"));
+        if (firmId && json.firms.some(f => f.id === firmId)) {
+          setMineChoice(false);
+          show(firmId);
+        }
         setData(json);
       })
       .catch(() => { if (!controller.signal.aborted) setError(true); });

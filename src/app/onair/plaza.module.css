@@ -36,7 +36,7 @@
 .copy h1{font-size:clamp(38px,3.65vw,52px);line-height:1.09;letter-spacing:-.052em;font-weight:870;margin:12px 0}
 .line{font-size:17px;font-weight:610}
 .when{font-weight:540;font-size:15px;color:#3e5274;margin-top:4px;gap:10px}
-.when i,.card p i{width:1px;height:.78em;background:currentColor;opacity:.46}
+.when i,.cardBody>p i{width:1px;height:.78em;background:currentColor;opacity:.46}
 .cta{width:fit-content;justify-content:center;gap:16px;color:white;background:#112249;border-radius:30px;min-height:43px;padding:0 21px;font-size:14px;font-weight:700;transition:background .2s}
 .cta:hover{background:#245ccc}
 .copy .cta{margin-top:21px}
@@ -75,7 +75,7 @@
 .card{position:relative;container-type:inline-size;display:flex;flex-direction:column}
 .cardBody{text-align:left;display:flex;flex-direction:column;width:100%;flex:1}
 .cardBody .photo{width:100%}
-.cardBody p{margin-top:auto}
+.cardBody>p{margin-top:auto}
 .photo{aspect-ratio:1.67;position:relative;isolation:isolate;overflow:hidden;border-radius:17px;background-color:#0d1a37;background-size:cover;background-position:center;transition:transform .22s,box-shadow .22s}
 .photo canvas{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
 .photo span{position:absolute;left:13px;top:13px;background:#0c142fb8;color:white;border:1px solid #ffffff47;backdrop-filter:blur(8px);padding:4px 10px;font-size:12px;border-radius:8px;font-weight:680}
@@ -86,8 +86,8 @@
 .heart:hover{transform:scale(1.09)}
 .cardBody:hover .photo{box-shadow:0 8px 20px #16295424;transform:translateY(-3px)}
 .card h3{text-wrap:balance;margin:13px 0 5px;font-size:18px;font-weight:740;line-height:1.35;letter-spacing:-.035em}
-.card p,.person p,.modal p{color:var(--sub);font-size:14px;font-weight:500}
-.card p{display:flex;align-items:center;gap:8px}
+.cardBody>p,.person p,.modal p{color:var(--sub);font-size:14px;font-weight:500}
+.cardBody>p{display:flex;align-items:center;gap:8px}
 .person{padding:15px;background:white;gap:13px;border-radius:17px;border:1px solid var(--line)}
 .person:hover{border-color:#669aea}
 .person>div:first-child{height:66px;width:53px;flex-shrink:0;background-size:cover;background-position:center 18%;border-radius:11px}
@@ -110,7 +110,7 @@
 .modal small{font-size:12px;text-align:center;color:var(--sub);display:block;margin-top:13px}
 @media(max-width:1080px){
   .width{width:94%}.tools{gap:14px}.search{margin:0;width:40%}.top{gap:2%}
-  .grid{gap:22px 15px}.card h3{font-size:16px}.card p{font-size:13px}
+  .grid{gap:22px 15px}.card h3{font-size:16px}.cardBody>p{font-size:13px}
   .ticket{width:68%}.art{width:55%}.menu nav{gap:24px}.heading{gap:14px}
   .heading h2{font-size:23px}.filters button{padding:7px 12px;font-size:13px}
   .person{flex-wrap:wrap}.menu button{font-size:16px}
@@ -162,7 +162,7 @@
   .card .heart:after{content:"";position:absolute;inset:-7px}
   .card .heart svg{width:16px}
   .card h3{margin:9px 0 6px;font-size:15px;line-height:1.36}
-  .card p{gap:5px;font-size:clamp(11px,3.1vw,13px);flex-wrap:wrap}
+  .cardBody>p{gap:5px;font-size:clamp(11px,3.1vw,13px);flex-wrap:wrap}
   .person{padding:12px;gap:9px;flex-wrap:wrap}.person strong{font-size:15px}
   .person p{font-size:12px}
   .foot{font-size:12px;margin-top:26px}
@@ -199,6 +199,9 @@
 .load button{margin:auto;padding:10px 27px;background:white;border:1px solid var(--line);border-radius:30px}
 .mentorGrid{grid-template-columns:repeat(3,minmax(0,1fr));overflow-wrap:anywhere}
 .mentorGrid>article:hover{border-color:#669aea}
+.mentorGrid .heart{position:relative;align-self:center;flex:none;margin-top:6px;background:#fffffff0}
+.mentorGrid .heart:after{content:"";position:absolute;inset:-4px}
+.mentorGrid .heart[aria-pressed=true]{background:#fff4f7}
 .meet{display:block;border-radius:14px;background:#edf3ff;color:var(--blue);font-size:13px;font-weight:680;padding:9px 12px;word-break:keep-all}
 .meet:hover{text-decoration:underline}
 @media(max-width:1060px){.mentorGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -238,19 +241,19 @@
   .record span:first-child{grid-column:1/-1}
   .record span{font-size:12px}
   .record strong{font-size:15px}
-  .card p i{display:none}
-  .card p{gap:1px 6px}
-  .card p span{display:inline-block}
+  .cardBody>p i{display:none}
+  .cardBody>p{gap:1px 6px}
+  .cardBody>p span{display:inline-block}
   .photo b{bottom:12%}
   .photo em{font-size:11px}
   .foot{padding-bottom:16px}
 }
 .block>.filters{margin:-4px 0 14px}
-/* 행사 포스터: 행사·교육 탭은 세로 포스터 칸, 포스터 전체가 보이게 (빈 곳은 같은 그림을 흐리게) */
+/* 프로그램 첫 줄과 행사·교육 카드는 세로형으로, 포스터는 원본 비율로 표시한다. */
 .photo[data-poster=true]:before{content:"";position:absolute;inset:-24px;z-index:-2;background:inherit;background-size:cover;filter:blur(18px) brightness(.55)}
 .photo[data-poster=true]:after{content:"";position:absolute;inset:0;z-index:-1;background:inherit;background-size:contain;background-repeat:no-repeat;background-position:center}
-.grid[data-posters] .photo{aspect-ratio:.72}
-.grid[data-posters] .card .heart{top:calc(100cqw / .72 - 46px)}
+.card[data-portrait] .photo{aspect-ratio:.72}
+.card[data-portrait] .heart{top:calc(100cqw / .72 - 46px)}
 /* 포스터가 없는 행사의 포스터 스킨 */
 .skin{position:absolute;inset:0;z-index:-1;display:flex;flex-direction:column;padding:19cqw 9cqw 8cqw;color:white;text-align:left;overflow:hidden;
   background:radial-gradient(1.4px 1.4px at 18% 22%,#fff9,transparent),radial-gradient(1.2px 1.2px at 72% 14%,#fff8,transparent),radial-gradient(1px 1px at 86% 48%,#fff7,transparent),radial-gradient(1.3px 1.3px at 30% 64%,#fff6,transparent),
@@ -261,11 +264,7 @@
 .skin em{position:relative;margin-top:3cqw;font-style:normal;font-size:clamp(12px,5.6cqw,17px);font-weight:650;opacity:.85;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .skin p{position:relative;margin-top:auto;padding-top:4cqw;border-top:1px solid #ffffff4d;font-size:clamp(11px,4.6cqw,14px);font-weight:600;line-height:1.45;color:#ffffffd9}
 .skin small{position:relative;margin-top:3cqw;font-size:clamp(9px,3.4cqw,11px);font-weight:800;letter-spacing:.22em;color:#ffffffb3}
-/* 가로 카드(광장 첫 화면·검색)에서는 이름만 크게 */
-.grid:not([data-posters]) .skin{padding:16cqw 8cqw 6cqw}
-.grid:not([data-posters]) .skin em,.grid:not([data-posters]) .skin p{display:none}
-.grid:not([data-posters]) .skin small{margin-top:auto}
-@media(max-width:700px){.grid[data-posters] .card .heart{top:calc(100cqw / .72 - 37px)}}
+@media(max-width:700px){.card[data-portrait] .heart{top:calc(100cqw / .72 - 37px)}}
 /* 행사 카드: 참여 멘토 (얼굴 줄을 누르면 펼쳐진다) */
 .crew{position:relative;margin-top:10px;border-top:1px solid var(--line);padding-top:9px}
 .crew>button{display:flex;align-items:center;gap:8px;width:100%;font-size:13px;font-weight:700;color:var(--blue);text-align:left}

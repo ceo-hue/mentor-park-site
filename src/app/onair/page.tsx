@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { plaza } from "@/lib/site/onair";
 import Plaza from "./Plaza";
+import investors from "../../../public/support/investors.json";
 
 export const dynamic = "force-dynamic";
 
@@ -12,5 +13,5 @@ export const metadata: Metadata = {
 };
 
 export default async function OnAirPage() {
-  return <Plaza data={await plaza()} />;
+  return <Plaza data={await plaza()} investorCount={investors.firms.length} />;
 }

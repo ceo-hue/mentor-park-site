@@ -12,7 +12,7 @@ export type Appointment = {
   event?: string;
 };
 
-export type Choice = "liked" | "schedule";
+export type Choice = "liked" | "schedule" | "recorded";
 export const ownerOf = (identity:string) => createHash("sha256").update("plaza:v1:"+identity).digest("hex");
 
 // One private key per choice avoids lost updates when two devices edit different items.
@@ -22,7 +22,9 @@ export function choiceKey(owner:string, kind:Choice, id:string) {
 }
 
 export function validChoice(kind:unknown, id:unknown) {
-  if(typeof id!=="string"||id.length>75||(kind!=="liked"&&kind!=="schedule")) return false;
+  if(typeof id!=="string"||id.length>75) return false;
+  if(kind==="recorded") return /^(support:\d{1,10}|event:[a-z0-9-]{1,55})$/.test(id);
+  if(kind!=="liked"&&kind!=="schedule") return false;
   if (/^(support:\d{1,10}|event:[a-z0-9-]{1,55}|idea:[A-Za-z0-9_-]{4,20})$/.test(id)) return true;
   // 3D 개인 공간에서 담는 관심 멘토 · 관심 투자사
   if (kind==="liked"&&/^(mentor:[a-z0-9-]{1,40}|investor:\d{1,7})$/.test(id)) return true;
@@ -30,7 +32,7 @@ export function validChoice(kind:unknown, id:unknown) {
 }
 
 export function choices(owner:string, keys:string[]) {
-  const result:Record<Choice,string[]>={liked:[],schedule:[]};
+  const result:Record<Choice,string[]>={liked:[],schedule:[],recorded:[]};
   for (const key of keys) {
     const [prefix,account,kind,...parts]=key.split(":");
     const id=parts.join(":");
@@ -73,7 +75,7 @@ export async function appointments(store:Pick<Store,"memberActivity"|"getProject
     const event=q.details?.event;
     if(!event||result.some(a=>a.event===event)) continue;
     result.push({event,mentor:q.mentor,date:"",time:"",title:"행사 멘토링",
-      status:q.note===WAITLIST_NOTE?"대기":q.status==="done"?"완료":q.status==="reviewed"?"멘토 확인":"요청 접수"});
+      status:q.details?.cancelled?"취소됨 · 다른 멘토 고르기":q.note===WAITLIST_NOTE?"대기":q.status==="done"?"완료":q.status==="reviewed"?"멘토 확인":"요청 접수"});
   }
   return result;
 }

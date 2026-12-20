@@ -1,3 +1,4 @@
+import type { GrantUsage } from "@/lib/support/grant-budget";
 import type { FeedProgram } from "@/lib/support/feed";
 import { randomBytes } from "node:crypto";
 import type { Booking, BookingStatus, GroupSignup, MeetingDefaults, MeetingMode, Project, Proposal } from "../config";
@@ -68,17 +69,17 @@ export type MemberActivity = {
 };
 
 /** 정부지원사업 자동 갱신: 매일 받아 온 공고 묶음과 마지막 수집 결과 */
-export type SupportFeed = { items: FeedProgram[]; report: Record<string, { ok: boolean; count: number; error?: string }>; updated_at: string };
+export type SupportFeed = { usage?: GrantUsage; items: FeedProgram[]; report: Record<string, { ok: boolean; count: number; error?: string; pending?: number; rejected?: number }>; updated_at: string };
 
 export type Store = {
   /** PMF 쇼룸: 아이디어 상세페이지와 경험 응답 */
   listShowPosts(): Promise<ShowPost[]>;
   getShowPost(id: string): Promise<ShowPost | null>;
   saveShowPost(post: ShowPost): Promise<void>;
-  listShowResponses(post?: string): Promise<ShowResponse[]>;
+  listShowResponses(post?: string, owner?: string): Promise<ShowResponse[]>;
   saveShowResponse(response: ShowResponse): Promise<void>;
   getSupportFeed(): Promise<SupportFeed | null>;
-  saveSupportFeed(feed: Omit<SupportFeed, "updated_at">): Promise<void>;
+  saveSupportFeed(feed: Omit<SupportFeed, "updated_at">, expected?: string | null): Promise<boolean | void>;
   listPlazaKeys(owner: string): Promise<string[]>;
   memberActivity(email: string): Promise<MemberActivity>;
   allowMentorLoginAttempt(mentor: string, valid: boolean): Promise<boolean>;
@@ -104,7 +105,8 @@ export type Store = {
   listProposals(mentor?: string): Promise<Proposal[]>;
   listMentoringInquiries(mentor: string): Promise<MentoringInquiry[]>;
   createMentoringInquiry(input: Omit<MentoringInquiry, "status" | "created_at" | "note">): Promise<boolean>;
-  updateMentoringInquiry(mentor: string, id: string, patch: Partial<Pick<MentoringInquiry, "status" | "note">>): Promise<void>;
+  /** 행사 요청 취소 · 다시 고르기는 details와 mentor도 바꾼다 */
+  updateMentoringInquiry(mentor: string, id: string, patch: Partial<Pick<MentoringInquiry, "status" | "note" | "details" | "mentor" | "name" | "organization" | "phone" | "message">>): Promise<void>;
   /** 행사 멘토 요청 (문의함에 details.event로 들어간 것), 들어온 차례대로 */
   listEventRequests(event: string): Promise<MentoringInquiry[]>;
   /** 문의 한 건을 지운다 (행사 멘토 요청 정리: 재신청 안내 메일을 보낸 뒤에만 부른다) */
