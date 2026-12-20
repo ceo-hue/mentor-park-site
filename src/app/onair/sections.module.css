@@ -94,30 +94,38 @@
   mask-image: linear-gradient(100deg,black,transparent 85%); -webkit-mask-image: linear-gradient(100deg,black,transparent 85%);
   pointer-events: none;
 }
-.headLeft { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px 16px; min-width: 0; }
-.holoTitle { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0; }
-.holoTitle > span:last-child { font-size: 17px; font-weight: 760; color: var(--ink); letter-spacing: -.04em; white-space: nowrap; }
+.holoTitle { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 4px 12px; margin: 0; min-width: 0; }
 .holoEn {
   font-family: var(--font-display); font-weight: 400; font-size: 42px; line-height: .95; letter-spacing: .01em;
   background: var(--holo-ink); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.lensWrap { position: relative; margin-bottom: 2px; }
-.lens {
-  display: inline-flex; padding: 1.5px; border-radius: 30px;
-  background: conic-gradient(from 120deg,#b9a6ff,#8fe7ff,#ffd6f3,#fff1b8,#b9a6ff);
+/* 한글 제목 = 토글. 밑줄 홀로그램 선과 둥근 화살표가 '열 수 있음'을 알린다. */
+.titleToggle {
+  position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 2px 0 5px;
+  color: var(--ink); font-size: 18px; font-weight: 780; letter-spacing: -.04em; white-space: nowrap;
 }
-.lens > span {
-  display: inline-flex; align-items: center; gap: 7px; min-height: 33px; padding: 5px 11px 5px 12px;
-  border-radius: 30px; background: white; color: var(--ink); font-size: 14px; font-weight: 680; white-space: nowrap;
+.titleToggle::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px;
+  background: var(--holo-ink); opacity: .35; transform-origin: left;
 }
-.lens i { width: 7px; height: 7px; border-radius: 50%; background: var(--holo-ink); box-shadow: 0 0 0 3px #225fca14; }
-.lens b { color: var(--blue); font-weight: 700; font-variant-numeric: tabular-nums; }
-.lens svg { color: #677e9f; }
-.lens[aria-expanded=true] svg { transform: rotate(180deg); }
-.lens[aria-expanded=true] > span { background: #f3f7ff; }
-.lensWrap .filters:not([hidden]) { left: 0; top: calc(100% + 8px); }
-@media (hover:hover) { .lens:hover > span { background: #f3f7ff; } }
-@media (prefers-reduced-motion:no-preference) { .lens svg { transition: transform .18s; } }
+.titleToggle small { display: inline-flex; gap: 5px; font-size: 14px; font-weight: 700; color: var(--blue); font-variant-numeric: tabular-nums; }
+.titleToggle em { font-style: normal; color: var(--ink); }
+.titleToggle i {
+  display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: #eaf1ff; color: var(--blue);
+}
+.titleToggle[aria-expanded=true]::after { opacity: 1; }
+.titleToggle[aria-expanded=true] i { background: var(--blue); color: white; }
+.titleToggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.filterHeading .filters:not([hidden]) { left: 0; top: calc(100% + 8px); }
+@media (hover:hover) {
+  .titleToggle:hover::after { opacity: 1; }
+  .titleToggle:hover i { background: #dce8ff; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .titleToggle svg { transition: transform .18s; }
+  .titleToggle::after, .titleToggle i { transition: opacity .18s, background-color .18s; }
+}
 .filterHeading .viewAll { flex-shrink: 0; margin-bottom: 2px; }
 .viewAll {
   display: inline-flex; justify-content: center; align-items: center; gap: 10px;
@@ -330,11 +338,11 @@
   .switcher span { font-size: 13px; }
   .filterWrap { width: 100%; margin-bottom: 14px; }
   .filterHeading { margin-bottom: 16px; align-items: flex-start; }
-  .headLeft { flex-direction: column; align-items: flex-start; gap: 8px; }
   .holoEn { font-size: 32px; }
-  .holoTitle > span:last-child { font-size: 15px; }
+  .titleToggle { font-size: 16px; gap: 6px; }
+  .titleToggle small { font-size: 13px; }
   .filterHeading::before { width: 100%; }
-  .lensWrap .filters:not([hidden]) {
+  .filterHeading .filters:not([hidden]) {
     position: absolute; width: min(396px, calc(100vw - 32px)); padding: 10px;
     border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 12px 32px #18396b1a;
   }
