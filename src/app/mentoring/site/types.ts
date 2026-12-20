@@ -10,15 +10,15 @@ import type { FormQuestion } from "@/lib/site/survey-form";
 import type { Count, TrafficSummary, UserKind } from "@/lib/site/traffic";
 
 export const SITE_TABS = [
+  ["events", "프로그램"],
+  ["mentors", "멘토"],
+  ["orgs", "기관"],
+  ["companies", "기업"],
+  ["pmf", "PMF 쇼룸"],
+  ["network", "연결"],
+  ["support-ai", "지원사업 AI"],
   ["overview", "현황판"],
   ["traffic", "트래픽"],
-  ["mentors", "멘토"],
-  ["events", "프로그램"],
-  ["companies", "기업"],
-  ["orgs", "기관"],
-  ["network", "연결"],
-  ["pmf", "PMF 쇼룸"],
-  ["support-ai", "지원사업 AI"],
 ] as const;
 export type SiteTab = (typeof SITE_TABS)[number][0];
 export const isSiteTab = (x: unknown): x is SiteTab => SITE_TABS.some(([id]) => id === x);
