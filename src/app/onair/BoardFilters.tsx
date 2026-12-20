@@ -46,16 +46,16 @@ export function BoardFilters<T extends string>({label, title, en, all, unit, opt
   </div>;
   const keys = (e: React.KeyboardEvent) => { if (e.key==="Escape" && expanded) close(); };
   if (title) {
-    // 왼쪽은 홀로그램 영문 + 한글 제목, 오른쪽 끝은 분류 토글 (누르면 목록이 열린다).
+    // 왼쪽은 홀로그램 영문, 오른쪽 끝 토글이 한글 제목과 지금 고른 분류를 함께 보여 준다 (누르면 목록이 열린다).
     return <div ref={box} className={c.filterHeading} onKeyDown={keys}>
       <h2 className={c.holoTitle}>
-        {en && <span className={c.holoEn} aria-hidden="true">{en}</span>}
-        <span>{title}</span>
+        {en ? <><span className={c.holoEn} aria-hidden="true">{en}</span><span className={c.srOnly}>{title}</span></> : <span>{title}</span>}
       </h2>
       <div className={c.menuWrap}>
         <button className={c.menuToggle} type="button" ref={trigger} aria-controls={id} aria-expanded={expanded}
-          aria-label={`${label}: ${selected?.label ?? ""} ${selected?.count ?? 0}${unit}`} onClick={()=>setExpanded(!expanded)}>
-          <span>{selected?.label}</span><b>{selected?.count}{unit}</b>
+          aria-label={`${title} ${label}: ${selected?.label ?? ""} ${selected?.count ?? 0}${unit}`} onClick={()=>setExpanded(!expanded)}>
+          <span className={c.menuName}>{title}</span>
+          <span className={c.menuSel}>{selected?.label} <b>{selected?.count}{unit}</b></span>
           <i aria-hidden="true"><Icon name="down" size={16}/></i>
         </button>
         {panel}

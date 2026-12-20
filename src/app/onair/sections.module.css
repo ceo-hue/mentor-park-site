@@ -82,41 +82,52 @@
 @media (prefers-reduced-motion:no-preference) {
   .hamburger svg:last-child { transition: transform .18s; }
 }
-/* 섹션 제목: 홀로그램 영문 + 한글 제목, 바로 옆 렌즈 칩이 필터를 연다. 오른쪽 끝은 전체 보기. */
+/* 섹션 제목: 왼쪽 홀로그램 영문, 오른쪽 홀로그램 테두리 토글(한글 제목 + 고른 분류). 망점은 둘을 잇는다. */
 .filterHeading {
   --holo-ink: linear-gradient(110deg,#7c5cff,#225fca 34%,#13b7c9 64%,#ff7ad9);
-  position: relative; z-index: 6; display: flex; align-items: flex-end; justify-content: space-between;
-  gap: 12px 16px; margin-bottom: 22px; padding-top: 6px;
+  position: relative; z-index: 6; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px 16px; margin-bottom: 22px; padding-block: 8px;
 }
+/* 망점 농도: 영문 뒤가 가장 진하고, 가운데서 옅어졌다가, 토글 뒤에서 다시 살짝 짙어진다. 위아래 끝은 흐리게. */
 .filterHeading::before {
-  content: ""; position: absolute; z-index: -1; left: -14px; top: -10px; width: min(560px,80%); height: calc(100% + 18px);
-  background: radial-gradient(#1c4f9830 .8px,transparent 1px) 0 0/7px 7px;
-  mask-image: linear-gradient(100deg,black,transparent 85%); -webkit-mask-image: linear-gradient(100deg,black,transparent 85%);
+  content: ""; position: absolute; z-index: -1; inset: -8px -16px;
+  background: radial-gradient(#1c4f9838 .85px,transparent 1.1px) 0 0/7px 7px;
+  --fade-x: linear-gradient(90deg,black,#000d 16%,#0005 38%,#0002 55%,#0004 74%,#000b 92%,#000d);
+  --fade-y: linear-gradient(transparent,black 26%,black 74%,transparent);
+  mask-image: var(--fade-x), var(--fade-y); mask-composite: intersect;
+  -webkit-mask-image: var(--fade-x), var(--fade-y); -webkit-mask-composite: source-in;
   pointer-events: none;
 }
-.holoTitle { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 4px 12px; margin: 0; min-width: 0; }
+.holoTitle { display: flex; align-items: flex-end; margin: 0; min-width: 0; }
 .holoEn {
   font-family: var(--font-display); font-weight: 400; font-size: 42px; line-height: .95; letter-spacing: .01em;
   background: var(--holo-ink); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.holoTitle > span:last-child { font-size: 18px; font-weight: 780; color: var(--ink); letter-spacing: -.04em; white-space: nowrap; padding-bottom: 3px; }
-/* 오른쪽 분류 토글: 예전 '전체 보기'와 같은 알약 모양, 원 안 화살표가 열림을 알린다. */
-.menuWrap { position: relative; flex-shrink: 0; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.menuWrap { position: relative; flex-shrink: 0; margin-left: auto; }
 .menuToggle {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 7px 6px 17px;
-  border-radius: 30px; background: #e8f0ff; color: #1a50ab;
-  font-size: 15px; font-weight: 720; letter-spacing: -.025em; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 5px 6px 5px 17px;
+  border: 1.5px solid transparent; border-radius: 30px;
+  background: linear-gradient(#ffffffee,#ffffffee) padding-box, var(--holo-ink) border-box;
+  box-shadow: 0 8px 20px -12px #5b4fd866; color: var(--ink); white-space: nowrap; letter-spacing: -.03em;
 }
-.menuToggle b { font-weight: 720; color: var(--blue); font-variant-numeric: tabular-nums; }
+.menuName { font-size: 16px; font-weight: 780; }
+.menuSel { display: inline-flex; align-items: center; gap: 5px; padding-left: 10px; border-left: 1px solid #dbe2f0; color: #56647e; font-size: 14px; font-weight: 650; }
+.menuSel b { color: var(--blue); font-weight: 760; font-variant-numeric: tabular-nums; }
 .menuToggle i {
-  display: grid; place-items: center; width: 30px; height: 30px; margin-left: 2px;
-  border-radius: 50%; background: var(--blue); color: white;
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--holo-ink); color: white; box-shadow: inset 0 0 0 1px #ffffff40;
 }
-.menuToggle[aria-expanded=true] { color: white; background: var(--blue); }
-.menuToggle[aria-expanded=true] b { color: white; }
-.menuToggle[aria-expanded=true] i { background: white; color: var(--blue); }
+.menuToggle[aria-expanded=true] { background: linear-gradient(#f3f4ff,#f3f4ff) padding-box, var(--holo-ink) border-box; box-shadow: 0 0 0 4px #7c5cff14, 0 8px 20px -12px #5b4fd866; }
 .menuToggle[aria-expanded=true] svg { transform: rotate(180deg); }
 .menuWrap .filters:not([hidden]) { left: auto; right: 0; top: calc(100% + 8px); }
+@media (hover:hover) {
+  .menuToggle:hover { background: linear-gradient(#f7f6ff,#f7f6ff) padding-box, var(--holo-ink) border-box; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .menuToggle { transition: box-shadow .18s; }
+  .menuToggle svg { transition: transform .18s; }
+}
 /* 목록 맨 아래: 전체 보기 (전체 목록 화면으로 이동) */
 .panelAll { grid-column: 1 / -1; padding-top: 7px; margin-top: 3px; border-top: 1px solid var(--line); }
 .panelAll .viewAll { display: flex; width: 100%; justify-content: space-between; margin: 0; min-height: 44px; border-radius: 11px; }
@@ -129,7 +140,6 @@
   .menuToggle, .menuToggle i { transition: color .18s, background-color .18s; }
   .menuToggle svg { transition: transform .18s; }
 }
-.filterHeading .viewAll { flex-shrink: 0; margin-bottom: 2px; }
 .viewAll {
   display: inline-flex; justify-content: center; align-items: center; gap: 10px;
   margin-left: auto; min-height: 44px; padding: 6px 7px 6px 17px;
@@ -340,13 +350,12 @@
   .switcher button { font-size: 17px; min-height: 43px; gap: 7px; }
   .switcher span { font-size: 13px; }
   .filterWrap { width: 100%; margin-bottom: 14px; }
-  .filterHeading { margin-bottom: 16px; align-items: flex-end; }
+  .filterHeading { margin-bottom: 16px; flex-wrap: wrap; }
   .holoEn { font-size: 32px; }
-  .holoTitle { flex-direction: column; align-items: flex-start; gap: 2px; }
-  .holoTitle > span:last-child { font-size: 15px; }
-  .menuToggle { min-height: 38px; font-size: 13px; gap: 6px; padding: 5px 5px 5px 13px; }
+  .menuToggle { min-height: 40px; gap: 7px; padding: 4px 4px 4px 13px; }
+  .menuName { font-size: 14px; }
+  .menuSel { font-size: 12px; padding-left: 7px; gap: 4px; }
   .menuToggle i { width: 26px; height: 26px; }
-  .filterHeading::before { width: 100%; }
   .menuWrap .filters:not([hidden]) {
     position: absolute; width: min(396px, calc(100vw - 32px)); padding: 10px;
     border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 12px 32px #18396b1a;
