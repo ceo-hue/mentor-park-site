@@ -16,7 +16,7 @@ export const POSTER_KEY = "poster:";
 export const posterKey = (slug: string) => `${POSTER_KEY}${slug}`;
 /** 멘토 채널 배경 그림도 같은 방식으로 둔다 (kind "mentor", key "poster:mentor:<멘토>") — 공개 설정을 읽을 때 함께 빠진다 */
 export const channelImageKey = (slug: string) => `${POSTER_KEY}mentor:${slug}`;
-export type SiteOverrideData = { custom?: CustomEventRecord; image?: StoredImage; hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null; survey?: SurveySummary; survey_mode?: SurveyMode; attendance?: Attendance };
+export type SiteOverrideData = { custom?: CustomEventRecord; image?: StoredImage; hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null; survey?: SurveySummary; survey_mode?: SurveyMode; attendance?: Attendance; /** 행사에서 잠깐 숨긴 멘토 (멘토단에는 남고, 다시 켜면 요청을 받는다) */ paused_mentors?: string[] };
 
 /** 행사 실제 참석 인원. 누가 언제 적었는지와 지난 기록을 함께 둔다 (by: 멘토 slug 또는 "admin") */
 export type AttendanceEntry = { count: number | null; by: string; at: string };
@@ -68,4 +68,11 @@ export const siteSurveyPath = (slug: string) => `/events/${encodeURIComponent(sl
 
 export const eventHidden = (slug: string, s: SiteSettings) => Boolean(s.events.get(slug)?.hidden);
 export const mentorHidden = (slug: string, s: SiteSettings) => Boolean(s.mentors.get(slug)?.hidden);
+/** 이 행사에서 잠깐 숨긴 멘토 */
+export const pausedMentorsOf = (event: string, s: SiteSettings): string[] => s.events.get(event)?.paused_mentors ?? [];
+/** 이 행사 화면에 보이고 요청을 받는 멘토단 (사이트에서 숨긴 멘토 · 행사에서 잠깐 숨긴 멘토를 뺀다) */
+export const openCrew = (e: Pick<MentorEvent, "slug" | "mentors">, s: SiteSettings) => {
+  const paused = pausedMentorsOf(e.slug, s);
+  return e.mentors.filter((m) => !paused.includes(m) && !mentorHidden(m, s));
+};
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { events } from "@/content/events";
-import { companyWroteLast, eventHidden, featuredUntilOf, isDate, mentorHidden, settingsOf, type SiteOverride } from "./overrides";
+import { companyWroteLast, eventHidden, featuredUntilOf, isDate, mentorHidden, openCrew, pausedMentorsOf, settingsOf, type SiteOverride } from "./overrides";
 import { publicFeaturedEvents } from "./custom-events";
 
 const row = (kind: SiteOverride["kind"], key: string, data: SiteOverride["data"]): SiteOverride => ({ kind, key, data, updated_at: "2026-12-01T00:00:00Z" });
@@ -38,5 +38,21 @@ describe("site overrides", () => {
     expect(companyWroteLast("2026-12-10T00:00:00Z", mark)).toBe(false);
     expect(companyWroteLast("2026-12-11T00:00:00Z", mark)).toBe(true);
     expect(companyWroteLast("2026-12-01T00:00:00Z", undefined)).toBe(true);
+  });
+});
+
+describe("행사에서 잠깐 숨긴 멘토", () => {
+  const e = { slug: "demo", mentors: ["a", "b", "c"] };
+
+  it("숨긴 멘토는 행사 멘토단 화면에서 빠지고, 다시 켜면 돌아온다", () => {
+    const off = settingsOf([row("event", "demo", { paused_mentors: ["b"] })]);
+    expect(openCrew(e, off)).toEqual(["a", "c"]);
+    expect(pausedMentorsOf("demo", off)).toEqual(["b"]);
+    expect(openCrew(e, settingsOf([]))).toEqual(["a", "b", "c"]);
+  });
+
+  it("사이트에서 숨긴 멘토도 함께 빠진다", () => {
+    const s = settingsOf([row("mentor", "c", { hidden: true }), row("event", "demo", { paused_mentors: ["a"] })]);
+    expect(openCrew(e, s)).toEqual(["b"]);
   });
 });

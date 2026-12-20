@@ -6,7 +6,7 @@ import { eventName, eventPath, todayKST } from "@/content/events";
 import { mentorActivities } from "@/content/site";
 import { getStore, mentorsReady } from "@/lib/mentoring/store";
 import { siteSettings } from "@/lib/site/settings";
-import { eventHidden, mentorHidden } from "@/lib/site/overrides";
+import { eventHidden, mentorHidden, openCrew } from "@/lib/site/overrides";
 import { allEvents, publicFeaturedEvents } from "@/lib/site/custom-events";
 import { eventWhen, lastDay } from "@/app/mentoring/events/format";
 import { getStatus, koreaMinute, type Program } from "@/app/support/catalog";
@@ -90,7 +90,8 @@ export async function plaza(): Promise<Plaza> {
       poster: e.poster,
       place: e.online ? "비대면 온라인" : e.venue?.name ?? "",
       tickets: e.tickets ? { left, total: e.tickets.total, until: e.tickets.until, open: today <= e.tickets.until && left !== 0 } : null,
-      mentors: [...new Set([...e.speakers, ...e.mentors])].filter((s) => known.has(s)),
+      // 행사에서 잠깐 숨긴 멘토는 빼고 (연사는 그대로)
+      mentors: [...new Set([...e.speakers, ...openCrew(e, settings)])].filter((s) => known.has(s)),
     };
   });
 

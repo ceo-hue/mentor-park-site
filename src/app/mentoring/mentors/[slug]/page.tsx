@@ -17,7 +17,7 @@ import { PROFILE_TONE, projectTone } from "@/lib/mentoring/palette";
 import { hasGroups, hasOneOnOne, type Project } from "@/lib/mentoring/config";
 import { CardLabel, Num, Pill, SectionLabel, T, Tag } from "../../ui";
 import { siteSettings } from "@/lib/site/settings";
-import { eventHidden } from "@/lib/site/overrides";
+import { eventHidden, openCrew } from "@/lib/site/overrides";
 import SpaceLink from "@/app/universe/SpaceLink";
 
 /** 프로필 정보 줄 이름 → 영문 꼬리표 */
@@ -134,10 +134,10 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
             </h1>
             <p className={`mt-2 ${T.heading}`}>{m.title}</p>
             {/* 함께하는 행사: 누르면 행사 페이지로 */}
-            {eventsOfIn(m.slug, settings).filter((ev) => !eventHidden(ev.slug, settings)).map((ev) => (
+            {eventsOfIn(m.slug, settings).filter((ev) => !eventHidden(ev.slug, settings) && (ev.speakers.includes(m.slug) || openCrew(ev, settings).includes(m.slug))).map((ev) => (
               <Link key={ev.slug} href={eventPath(ev.slug)} className="holo mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-[13px] font-bold text-planet-ink hover:brightness-105">
                 <span aria-hidden="true">🎟️</span>
-                {eventName(ev)} {[ev.speakers.includes(m.slug) && "연사", ev.mentors.includes(m.slug) && "멘토"].filter(Boolean).join("·")} <span aria-hidden="true">→</span>
+                {eventName(ev)} {[ev.speakers.includes(m.slug) && "연사", openCrew(ev, settings).includes(m.slug) && "멘토"].filter(Boolean).join("·")} <span aria-hidden="true">→</span>
               </Link>
             ))}
             <p className={`mt-3 ${T.body} text-mute`}>{m.summary}</p>

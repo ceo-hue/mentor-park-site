@@ -6,7 +6,7 @@ import { eventName, eventPath, todayKST } from "@/content/events";
 import { mentorActivities } from "@/content/site";
 import { mentorsReady } from "@/lib/mentoring/store";
 import { siteSettings } from "@/lib/site/settings";
-import { eventHidden, mentorHidden } from "@/lib/site/overrides";
+import { eventHidden, mentorHidden, openCrew } from "@/lib/site/overrides";
 import { allEvents } from "@/lib/site/custom-events";
 import { PROJECT_STAGES, PROJECT_TOPICS } from "@/lib/mentoring/inquiries";
 import { universeHref } from "@/app/support/journey";
@@ -70,7 +70,7 @@ export default async function WorldPage({ params }: { params: Promise<{ world: s
         summary: m.summary,
         tags: m.tags,
         events: shown
-          .filter((e) => e.speakers.includes(m.slug) || e.mentors.includes(m.slug))
+          .filter((e) => e.speakers.includes(m.slug) || openCrew(e, settings).includes(m.slug))
           .map((e) => ({ slug: e.slug, name: eventName(e) })),
       }));
     // 멘토 로그인: 이미 들어와 있으면 그 멘토의 관리페이지로 바로 간다
@@ -94,7 +94,7 @@ export default async function WorldPage({ params }: { params: Promise<{ world: s
     linkLabel: (e.until ?? e.date) >= today ? "행사 안내·신청 보기" : "행사 기록 보기",
     poster: e.poster,
     place: e.online ? "비대면 온라인" : e.venue?.name,
-    mentors: [...new Set([...e.speakers, ...e.mentors])].map((s) => names.get(s)).filter((n): n is string => !!n),
+    mentors: [...new Set([...e.speakers, ...openCrew(e, settings)])].map((s) => names.get(s)).filter((n): n is string => !!n),
   }));
   const { pmf, workshop, ir, lecture } = mentorActivities;
   const records: EventStar[] = [pmf, workshop, ir, lecture].map((r, i) => ({

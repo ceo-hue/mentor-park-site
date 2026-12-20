@@ -6,7 +6,7 @@ import { mentorPasswordEnvName, mentorPasswordSources, siteAdminMentors, type Me
 import { teamKey, todayKST, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
 import type { CompanyProfile } from "@/lib/mentoring/company";
 import { ifMissing, type AnyStore } from "@/lib/mentoring/store";
-import { companyWroteLast, defaultSurveyMode, eventHidden, featuredUntilOf, mentorHidden, settingsOf, siteSurveyPath, surveyKey, surveyModeOf, EMPTY_SETTINGS, type SiteOverride, type SiteSettings } from "@/lib/site/overrides";
+import { companyWroteLast, defaultSurveyMode, eventHidden, pausedMentorsOf, featuredUntilOf, mentorHidden, settingsOf, siteSurveyPath, surveyKey, surveyModeOf, EMPTY_SETTINGS, type SiteOverride, type SiteSettings } from "@/lib/site/overrides";
 import { summarizeResponses, surveyQuestions, type SurveyResponse } from "@/lib/site/survey-form";
 import { kindOfKey, kstDate, lastSeen, pathCount, periodStart, summarize, userDaily, userVisits } from "@/lib/site/traffic";
 import type { SiteVisit } from "@/lib/site/visits";
@@ -254,7 +254,7 @@ export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []
           featuredDefault: e.featuredUntil,
           featuredNow: !hidden && today <= until,
           speakers: e.speakers.map(person).filter((x): x is EventPerson => Boolean(x)),
-          mentors: e.mentors.map(person).filter((x): x is EventPerson => Boolean(x)),
+          mentors: e.mentors.map(person).filter((x): x is EventPerson => Boolean(x)).map((p) => ({ ...p, paused: pausedMentorsOf(e.slug, settings).includes(p.slug) })),
           sessions: e.sessions.length,
           views: pathCount(visits ?? [], `/events/${e.slug}`),
           survey: surveys.find((s) => s.key === surveyKey(e.slug))?.data?.survey ?? null,

@@ -111,7 +111,7 @@ export type MentorRow = {
 };
 export type MentorsData = { rows: MentorRow[]; settingsReady: boolean; trafficReady: boolean };
 
-export type EventPerson = { slug: string; name: string; photo: string };
+export type EventPerson = { slug: string; name: string; photo: string; /** 이 행사에서 잠깐 숨김 (멘토단만) */ paused?: boolean };
 export type EventRow = {
   slug: string;
   /** 목록에 쓰는 한 줄 일시 (하루 행사는 시간까지, 여러 날 행사는 기간) */

@@ -168,6 +168,29 @@ export async function releaseEventTicket(slug: string, id: string): Promise<Site
   }
 }
 
+/** 행사 멘토단에서 한 멘토를 잠깐 숨기거나 다시 보인다 (멘토단에는 남는다. 숨긴 동안은 행사 화면에 없고 요청을 받지 않는다) */
+export async function setEventMentorPaused(slug: string, mentor: string, paused: boolean): Promise<SiteActionResult> {
+  const r = await ready();
+  if ("denied" in r) return r.denied;
+  const settings = await siteSettings(true);
+  const e = findEventIn(String(slug ?? ""), settings);
+  if (!e) return { error: "없는 행사입니다." };
+  if (!e.mentors.includes(mentor)) return { error: "이 행사 멘토단에 없는 멘토입니다. 새로고침해 주세요." };
+  const name = findMentor(mentor)?.name ?? mentor;
+  const before = settings.events.get(e.slug) ?? {};
+  const list = new Set(before.paused_mentors ?? []);
+  if (paused) list.add(mentor);
+  else list.delete(mentor);
+  const { paused_mentors: _old, ...rest } = before;
+  void _old;
+  const data: SiteOverrideData = list.size ? { ...rest, paused_mentors: [...list] } : rest;
+  const empty = !Object.keys(data).length;
+  return saving(
+    () => r.store.saveSiteOverride("event", e.slug, empty ? null : data),
+    paused ? `${name} 멘토를 이 행사에서 잠깐 숨겼습니다. 다시 켜면 요청을 받습니다.` : `${name} 멘토를 이 행사에 다시 보입니다. 요청을 받습니다.`,
+  );
+}
+
 /** 멘토를 멘토 소개 목록에서 숨기거나 다시 보인다 */
 export async function setMentorHidden(slug: string, hidden: boolean): Promise<SiteActionResult> {
   const r = await ready();
@@ -188,11 +211,14 @@ export async function setEventSettings(slug: string, input: { hidden: boolean; f
   if (!e) return { error: "없는 행사입니다." };
   if (input.featuredUntil !== null && !isDate(input.featuredUntil)) return { error: "안내 마지막 날을 날짜로 골라 주세요." };
   const data: SiteOverrideData = {};
+  // 행사에서 잠깐 숨긴 멘토는 공개 설정을 저장해도 그대로 둔다
+  const paused = (await siteSettings(true)).events.get(e.slug)?.paused_mentors;
+  if (paused?.length) data.paused_mentors = paused;
   if (input.hidden) data.hidden = true;
   if (input.featuredUntil && input.featuredUntil !== e.featuredUntil) data.featured_until = input.featuredUntil;
   if (input.surveyMode === "link" && !(e.wrapUp?.survey && e.wrapUp.surveyQr)) return { error: "이 행사에는 구글 · 네이버 설문 링크가 없습니다." };
   if ((input.surveyMode === "site" || input.surveyMode === "link") && input.surveyMode !== defaultSurveyMode(e)) data.survey_mode = input.surveyMode;
-  const empty = !data.hidden && !data.featured_until && !data.survey_mode;
+  const empty = !data.hidden && !data.featured_until && !data.survey_mode && !data.paused_mentors;
   return saving(() => r.store.saveSiteOverride("event", e.slug, empty ? null : data), input.hidden ? "행사를 닫았습니다. 행사 페이지와 안내가 보이지 않습니다." : "행사 설정을 저장했습니다.");
 }
 

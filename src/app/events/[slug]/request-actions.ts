@@ -15,7 +15,7 @@ import { findEventIn } from "@/lib/site/custom-events";
 import { eventHidden } from "@/lib/site/overrides";
 import { clientIp, rateLimiter } from "@/lib/site/rate-limit";
 import { siteSettings } from "@/lib/site/settings";
-import { mentorHidden } from "@/lib/site/overrides";
+import { mentorHidden, pausedMentorsOf } from "@/lib/site/overrides";
 
 /** 행사 멘토 요청 결과: 티켓 번호(들어온 차례), 티켓이 다 나간 뒤면 대기, 남은 티켓 */
 export type EventRequestState = {
@@ -42,7 +42,7 @@ export async function requestEventMentoring(slug: string, _state: EventRequestSt
   const mentor = e.mentors.includes(mentorSlug) ? findMentor(mentorSlug) : undefined;
   if (!mentor) return { error: "요청할 멘토를 골라 주세요." };
   // 사이트 관리에서 숨긴 멘토는 행사 화면에 없고 요청도 받지 않는다
-  if (mentorHidden(mentor.slug, settings)) return { error: "지금은 요청을 받지 않는 멘토입니다. 다른 멘토를 골라 주세요." };
+  if (mentorHidden(mentor.slug, settings) || pausedMentorsOf(e.slug, settings).includes(mentor.slug)) return { error: "지금은 요청을 받지 않는 멘토입니다. 다른 멘토를 골라 주세요." };
   const contact = readContact(form);
   if ("error" in contact) return { error: contact.error };
   // 행사 요청은 소속이 꼭 있어야 한다 (예비창업자는 '예비창업자', 창업했다면 기업명)

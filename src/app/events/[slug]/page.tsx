@@ -11,7 +11,7 @@ import { getStore, mentorsReady } from "@/lib/mentoring/store";
 import { siteSettings } from "@/lib/site/settings";
 import QRCode from "qrcode";
 import { site } from "@/lib/mentoring/mails/layout";
-import { mentorHidden, eventHidden, siteSurveyPath, surveyModeOf } from "@/lib/site/overrides";
+import { mentorHidden, eventHidden, openCrew, siteSurveyPath, surveyModeOf } from "@/lib/site/overrides";
 import { eventDate, eventDates, eventStatus, eventWhen, lastDay, liveSession } from "../../mentoring/events/format";
 import { EventRequest } from "./EventRequest";
 import { EventTicker, LiveStatus } from "../EventTicker";
@@ -53,7 +53,8 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   const live = liveSession(e);
   const people = (slugs: string[]) => slugs.filter(s => !mentorHidden(s, settings)).map((s) => findMentor(s)).filter((m): m is Mentor => Boolean(m));
   const speakers = people(e.speakers);
-  const crew = people(e.mentors);
+  // 행사에서 잠깐 숨긴 멘토는 화면에서 뺀다 (다시 켜면 보인다)
+  const crew = people(openCrew(e, settings));
   // 여러 날 행사는 기간 안이면 오늘을 '행사 날'로 (실시간 시계가 켜진다)
   const today = todayKST();
   const liveDate = today >= e.date && today <= lastDay(e) ? today : e.date;

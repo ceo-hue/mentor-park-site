@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
-import { setEventSettings, type SiteActionResult } from "./actions";
+import { setEventMentorPaused, setEventSettings, type SiteActionResult } from "./actions";
 import { DeleteEventButton, EventEditor } from "./EventEditor";
 import { EventRequests } from "./EventRequests";
 import { PosterTile } from "@/app/mentoring/events/PosterTile";
@@ -137,7 +137,7 @@ function EventCard({ row, settingsReady, trafficReady, onEdit, onDeleted }: { ro
 
           <div className="mt-4 grid gap-4 border-t border-ink/10 pt-4 sm:grid-cols-2">
             <People label="연사" people={row.speakers} />
-            <People label="멘토" people={row.mentors} />
+            <Crew event={row.slug} people={row.mentors} disabled={!settingsReady} />
           </div>
 
           <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-t border-ink/10 pt-4">
@@ -184,6 +184,79 @@ function People({ label, people }: { label: string; people: EventPerson[] }) {
             </li>
           ))}
         </ul>
+      ) : (
+        <p className={`mt-1 ${T.small} text-mute`}>아직 없습니다</p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 멘토단: 멘토마다 이 행사에서 잠깐 숨기기 스위치. 숨긴 동안은 행사 페이지 · 광장에 없고 요청을 받지 않는다.
+ * 멘토단에서 빼는 것이 아니라 다시 켜면 그대로 요청을 받는다 (이미 받은 요청은 그대로).
+ */
+function Crew({ event, people, disabled }: { event: string; people: EventPerson[]; disabled: boolean }) {
+  const [paused, setPaused] = useState<Record<string, boolean>>(() => Object.fromEntries(people.map((p) => [p.slug, Boolean(p.paused)])));
+  const [result, setResult] = useState<SiteActionResult | null>(null);
+  const [pending, start] = useTransition();
+  const shown = people.filter((p) => !paused[p.slug]).length;
+  const toggle = (p: EventPerson) => {
+    const next = !paused[p.slug];
+    setPaused((s) => ({ ...s, [p.slug]: next }));
+    setResult(null);
+    start(async () => {
+      const r = await setEventMentorPaused(event, p.slug, next);
+      setResult(r);
+      if (r.error) setPaused((s) => ({ ...s, [p.slug]: !next }));
+    });
+  };
+  return (
+    <div className="min-w-0">
+      <p className="text-[13px] font-bold leading-relaxed text-mute">
+        멘토 {people.length > 0 && <span className="tabular-nums">{num(people.length)}명</span>}
+        {people.length > 0 && shown < people.length && <span className="ml-1 font-semibold text-[#865510]">· 숨김 {num(people.length - shown)}명</span>}
+      </p>
+      {people.length > 0 ? (
+        <>
+          <ul className="mt-1.5 flex flex-wrap gap-1.5">
+            {people.map((p) => {
+              const off = paused[p.slug];
+              return (
+                <li key={p.slug}>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={!off}
+                    aria-label={`${p.name} 멘토 이 행사에 보이기`}
+                    disabled={disabled || pending}
+                    onClick={() => toggle(p)}
+                    title={off ? "숨김 · 누르면 다시 보이고 요청을 받습니다" : "보임 · 누르면 이 행사에서 잠깐 숨깁니다"}
+                    className={`inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border py-0.5 pl-0.5 pr-2 disabled:cursor-not-allowed ${off ? "border-dashed border-ink/25 bg-white opacity-60" : "border-ink/10 bg-sky-0 hover:border-planet-ink"}`}
+                  >
+                    {p.photo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={p.photo} alt="" width={600} height={800} className={`size-7 shrink-0 rounded-full object-cover object-top ${off ? "grayscale" : ""}`} />
+                    ) : (
+                      <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-sky-1 text-xs font-bold text-planet-ink">
+                        {p.name.slice(0, 1)}
+                      </span>
+                    )}
+                    <span className={`min-w-0 truncate ${T.small} ${off ? "line-through" : ""}`}>{p.name}</span>
+                    <span aria-hidden="true" className={`relative inline-flex h-4 w-7 shrink-0 rounded-full transition-colors ${off ? "bg-ink/25" : "bg-planet-ink"}`}>
+                      <span className={`absolute top-0.5 size-3 rounded-full bg-white transition-transform ${off ? "left-0.5" : "left-3.5"}`} />
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className={`mt-1.5 ${T.caption} text-mute`}>스위치를 끄면 이 행사에서 잠깐 숨겨져 요청을 받지 않아요. 다시 켜면 바로 요청을 받아요.</p>
+          {result && (
+            <p role="status" className={`mt-1 ${T.small} ${result.error ? "text-[#b33d3d]" : "text-planet-ink"}`}>
+              {result.error ?? result.message}
+            </p>
+          )}
+        </>
       ) : (
         <p className={`mt-1 ${T.small} text-mute`}>아직 없습니다</p>
       )}
