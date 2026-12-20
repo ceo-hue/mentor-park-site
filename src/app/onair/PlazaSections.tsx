@@ -38,16 +38,8 @@ export function All({tab, navigate}: {tab: Destination; navigate: Navigate}) {
   </a>;
 }
 
-export function PlazaIndex({tab, navigate, events, past, mentors, grants, firms, ideas}: {
-  tab: Tab; navigate: (tab: Tab) => void;
-  events: number; past: number; mentors: number; grants: number; firms: number; ideas: number;
-}) {
-  const info = {
-    event: events ? "진행·예정 " + events + "건" : "지난 프로그램 " + past + "건",
-    mentor: mentors + "명",
-    support: "공고 " + grants + " · 투자사 " + firms,
-    pmf: ideas ? "아이디어 " + ideas + "개" : "아이디어 등록",
-  };
+/** 광장 메뉴: 메뉴 이름만 (건수 같은 아랫줄 설명 없이). */
+export function PlazaIndex({tab, navigate}: { tab: Tab; navigate: (tab: Tab) => void }) {
   return <div className={c.menuBar}>
     <nav className={s.width + " " + c.index} aria-label="광장 메뉴">
       <a className={c.plazaHome} aria-label="ON AIR 광장" aria-current={tab==="home"?"page":undefined} {...pageLink("home",navigate)}>
@@ -57,7 +49,7 @@ export function PlazaIndex({tab, navigate, events, past, mentors, grants, firms,
       {destinations.map(d => (
         <a key={d.tab} data-tab={d.tab} aria-current={tab===d.tab?"page":undefined} {...pageLink(d.tab,navigate)}>
           <Icon name={d.icon} size={21}/>
-          <span>{d.title}<small>{info[d.tab]}</small></span>
+          <span>{d.title}</span>
           <Icon name="next" size={15}/>
         </a>
       ))}

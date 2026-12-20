@@ -25,7 +25,6 @@
 .index [data-tab="pmf"] { --accent: #4852cd; }
 .index svg:first-child { color: var(--accent, var(--blue)); flex-shrink: 0; }
 .index svg:last-child { margin-left: auto; color: #78869e; }
-.index small { display: block; margin-top: 2px; font-size: 13px; font-weight: 540; color: var(--sub); }
 .index [aria-current] { color: var(--accent, var(--blue)); background: color-mix(in srgb,currentColor 7%,white); }
 .index [aria-current]::before, .index [aria-current] + *::before { visibility: hidden; }
 .index [aria-current] svg:last-child { color: inherit; }

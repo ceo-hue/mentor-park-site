@@ -225,8 +225,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
         </div>
       </div>
     </header>
-    <PlazaIndex tab={tab} navigate={navigate} events={eventList.length} past={lists.past.length}
-      mentors={data.mentors.length} grants={lists.support.length} firms={investorCount} ideas={lists.pmf.length}/>
+    <PlazaIndex tab={tab} navigate={navigate}/>
     <main className={s.width}>
       {error&&<button role="alert" className={s.request} onClick={refresh}>{error} 다시 시도</button>}
       {home?<div className={c.square}>
