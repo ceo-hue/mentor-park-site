@@ -106,10 +106,10 @@
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .menuWrap { position: relative; flex-shrink: 0; margin-left: auto; }
 .menuToggle {
-  display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 5px 6px 5px 17px;
+  display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 5px 0 5px 6px;
   border-radius: 30px; color: var(--ink); white-space: nowrap; letter-spacing: -.03em;
-  /* 테두리·망점 없이 옅은 단색 알약: 오른쪽 홀로그램 원이 '열 수 있음'을 알린다. */
-  background: #eaf0fc;
+  /* 배경·테두리 없이 글자만: 오른쪽 홀로그램 원이 '열 수 있음'을 알린다. */
+  background: transparent;
 }
 .menuName { font-size: 16px; font-weight: 780; }
 .menuSel { display: inline-flex; align-items: center; gap: 5px; padding-left: 10px; border-left: 1px solid #c9d3e8; color: #56647e; font-size: 14px; font-weight: 650; }
@@ -118,14 +118,14 @@
   display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
   background: var(--holo-ink); color: white; box-shadow: inset 0 0 0 1px #ffffff40;
 }
-.menuToggle[aria-expanded=true] { background: #e3e6fb; }
+.menuToggle[aria-expanded=true] .menuName { color: var(--blue); }
 .menuToggle[aria-expanded=true] svg { transform: rotate(180deg); }
 .menuWrap .filters:not([hidden]) { left: auto; right: 0; top: calc(100% + 8px); }
 @media (hover:hover) {
-  .menuToggle:hover { background: #e3e9fa; }
+  .menuToggle:hover .menuName { color: var(--blue); }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .menuToggle { transition: background-color .18s; }
+  .menuName { transition: color .18s; }
   .menuToggle svg { transition: transform .18s; }
 }
 /* 목록 맨 아래: 전체 보기 (전체 목록 화면으로 이동) */
@@ -352,7 +352,7 @@
   .filterWrap { width: 100%; margin-bottom: 14px; }
   .filterHeading { margin-bottom: 16px; flex-wrap: wrap; }
   .holoEn { font-size: 32px; }
-  .menuToggle { min-height: 40px; gap: 7px; padding: 4px 4px 4px 13px; }
+  .menuToggle { min-height: 40px; gap: 7px; padding: 4px 0 4px 4px; }
   .menuName { font-size: 14px; }
   .menuSel { font-size: 12px; padding-left: 7px; gap: 4px; }
   .menuToggle i { width: 26px; height: 26px; }
