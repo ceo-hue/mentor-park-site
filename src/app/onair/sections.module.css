@@ -355,7 +355,11 @@
   .switcher button { font-size: 13px; min-height: 34px; padding: 0 10px; gap: 4px; }
   .switcher span { font-size: 11px; padding: 1px 5px; }
   .filterWrap { width: 100%; margin-bottom: 14px; }
-  .filterHeading { margin-bottom: 16px; flex-wrap: wrap; }
+  /* 휴대폰: 제목과 토글을 한 줄에. 토글의 한글 이름은 줄이고 '전체 0개 + 원'만 보인다 (이름은 화면 읽기용 라벨에 있다). */
+  .filterHeading { margin-bottom: 16px; gap: 10px; }
+  .filterHeading .menuName { display: none; }
+  .filterHeading .menuSel { padding-left: 2px; border-left: 0; }
+  .holoEn { white-space: nowrap; }
   .holoEn { font-size: 32px; }
   .menuToggle { min-height: 40px; gap: 7px; padding: 4px 0 4px 4px; }
   .menuName { font-size: 14px; }
