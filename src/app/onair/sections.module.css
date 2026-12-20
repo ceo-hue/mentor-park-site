@@ -99,32 +99,32 @@
   font-family: var(--font-display); font-weight: 400; font-size: 42px; line-height: .95; letter-spacing: .01em;
   background: var(--holo-ink); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-/* 한글 제목 = 토글. 밑줄 홀로그램 선과 둥근 화살표가 '열 수 있음'을 알린다. */
-.titleToggle {
-  position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 2px 0 5px;
-  color: var(--ink); font-size: 18px; font-weight: 780; letter-spacing: -.04em; white-space: nowrap;
+.holoTitle > span:last-child { font-size: 18px; font-weight: 780; color: var(--ink); letter-spacing: -.04em; white-space: nowrap; padding-bottom: 3px; }
+/* 오른쪽 분류 토글: 예전 '전체 보기'와 같은 알약 모양, 원 안 화살표가 열림을 알린다. */
+.menuWrap { position: relative; flex-shrink: 0; }
+.menuToggle {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 7px 6px 17px;
+  border-radius: 30px; background: #e8f0ff; color: #1a50ab;
+  font-size: 15px; font-weight: 720; letter-spacing: -.025em; white-space: nowrap;
 }
-.titleToggle::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px;
-  background: var(--holo-ink); opacity: .35; transform-origin: left;
+.menuToggle b { font-weight: 720; color: var(--blue); font-variant-numeric: tabular-nums; }
+.menuToggle i {
+  display: grid; place-items: center; width: 30px; height: 30px; margin-left: 2px;
+  border-radius: 50%; background: var(--blue); color: white;
 }
-.titleToggle small { display: inline-flex; gap: 5px; font-size: 14px; font-weight: 700; color: var(--blue); font-variant-numeric: tabular-nums; }
-.titleToggle em { font-style: normal; color: var(--ink); }
-.titleToggle i {
-  display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
-  background: #eaf1ff; color: var(--blue);
-}
-.titleToggle[aria-expanded=true]::after { opacity: 1; }
-.titleToggle[aria-expanded=true] i { background: var(--blue); color: white; }
-.titleToggle[aria-expanded=true] svg { transform: rotate(180deg); }
-.filterHeading .filters:not([hidden]) { left: 0; top: calc(100% + 8px); }
+.menuToggle[aria-expanded=true] { color: white; background: var(--blue); }
+.menuToggle[aria-expanded=true] b { color: white; }
+.menuToggle[aria-expanded=true] i { background: white; color: var(--blue); }
+.menuToggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.menuWrap .filters:not([hidden]) { left: auto; right: 0; top: calc(100% + 8px); }
 @media (hover:hover) {
-  .titleToggle:hover::after { opacity: 1; }
-  .titleToggle:hover i { background: #dce8ff; }
+  .menuToggle:hover { color: white; background: var(--blue); }
+  .menuToggle:hover b { color: white; }
+  .menuToggle:hover i { background: white; color: var(--blue); }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .titleToggle svg { transition: transform .18s; }
-  .titleToggle::after, .titleToggle i { transition: opacity .18s, background-color .18s; }
+  .menuToggle, .menuToggle i { transition: color .18s, background-color .18s; }
+  .menuToggle svg { transition: transform .18s; }
 }
 .filterHeading .viewAll { flex-shrink: 0; margin-bottom: 2px; }
 .viewAll {
@@ -337,12 +337,14 @@
   .switcher button { font-size: 17px; min-height: 43px; gap: 7px; }
   .switcher span { font-size: 13px; }
   .filterWrap { width: 100%; margin-bottom: 14px; }
-  .filterHeading { margin-bottom: 16px; align-items: flex-start; }
+  .filterHeading { margin-bottom: 16px; align-items: flex-end; }
   .holoEn { font-size: 32px; }
-  .titleToggle { font-size: 16px; gap: 6px; }
-  .titleToggle small { font-size: 13px; }
+  .holoTitle { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .holoTitle > span:last-child { font-size: 15px; }
+  .menuToggle { min-height: 38px; font-size: 13px; gap: 6px; padding: 5px 5px 5px 13px; }
+  .menuToggle i { width: 26px; height: 26px; }
   .filterHeading::before { width: 100%; }
-  .filterHeading .filters:not([hidden]) {
+  .menuWrap .filters:not([hidden]) {
     position: absolute; width: min(396px, calc(100vw - 32px)); padding: 10px;
     border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 12px 32px #18396b1a;
   }
