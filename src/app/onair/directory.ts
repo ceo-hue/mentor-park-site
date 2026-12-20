@@ -15,7 +15,6 @@ export type Item = {
   event?: PlazaEvent; notice?: Program; shape?: "pmf" | "mentor"; idea?: PlazaIdea;
 };
 export const links: Partial<Record<Tab, [string,string][]>> = {
-  mentor: [["멘토 찾기", "#crew"], ["내 멘토링", "/mentoring/company"], ["프로젝트 의뢰", "/mentoring/inquiry"]],
   pmf: [["아이디어 올리기", "/pmf/new"]],
 };
 

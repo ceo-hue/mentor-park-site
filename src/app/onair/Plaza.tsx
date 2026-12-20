@@ -128,7 +128,6 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
     :lookup?data.mentors.filter(m=>matches([m.name,m.title,...m.tags,"멘토링"].join(" "),query)):data.mentors;
   const showCrew=!!crew.length&&(lookup||tab==="saved"||tab==="mentor"||home);
   const eventList=lists.events;
-  const mentorEvents=eventList.filter(i=>i.event?.tickets?.open);
   const view=home?previewEvent:eventKeys.find(v=>v===group)??"home";
   const stage=home?previewStage:pmfKeys.find(v=>v===group)??"home";
   // 프로그램: 진행 중(멘토링 접수 포함) → 예정 → 지난 프로그램 (교육 자료는 넣지 않는다)
@@ -162,7 +161,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
       case "saved": return searchable.filter(i=>liked.includes(i.id));
       case "calendar": return !ready?[]:searchable.filter(i=>schedule.includes(i.id)&&!appointments.some(a=>a.event===i.event?.key&&a.event))
         .sort((a,b)=>dateOf(a).localeCompare(dateOf(b)));
-      case "mentor": return mentorEvents;
+      case "mentor": return [];
       default: return lists[tab];
     }
   })();
@@ -238,14 +237,15 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
           <Showroom key={stage} items={pmfItems.slice(0,4)} heart={heart} preview filtered={stage!=="home"}/>
         </section>
       </div>:<>
-      <section className={s.block} id="live">
+      {/* 멘토 탭은 멘토 목록만: 멘토링을 받는 프로그램은 프로그램 탭에 있다. */}
+      {tab!=="mentor"&&<section className={s.block} id="live">
         {tab==="support"?<SupportSwitch investors={investors} programs={lists.support.length} firms={investorCount}
           change={show=>navigate("support","",show?"investors":"home")}/>
         :tab==="event"?programTitle
         :tab==="pmf"?pmfTitle
         :<div className={s.heading}>
           <h2 aria-live="polite">{lookup?(query?"‘"+query+"’ 검색 결과":"전체 탐색"):tabs[tab]}
-            {tab!=="mentor"&&<small>{items.length+bookingsCount+savedInvestors.length+(showCrew?crew.length:0)}</small>}</h2>
+            <small>{items.length+bookingsCount+savedInvestors.length+(showCrew?crew.length:0)}</small></h2>
         </div>}
         {currentLinks&&<nav aria-label="관련 서비스" className={s.links}>{currentLinks.map(([label,url])=><Link key={label} href={url}>{label}<Icon name="arrow" size={16}/></Link>)}</nav>}
         {tab==="pmf"&&<MyPosts/>}
@@ -282,7 +282,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
           <p>{tab==="calendar"?"아직 담은 일정이 없어요.":tab==="saved"?"관심 있는 항목의 하트를 눌러 보세요.":lookup?"검색어와 일치하는 결과가 없어요.":"해당하는 프로그램이 없습니다."}</p>
           <button className={s.cta} onClick={()=>navigate("home")}>광장 둘러보기</button>
         </div>}
-      </section>
+      </section>}
       {people}
       </>}
       <footer className={s.foot}>© 온에어플래닛
