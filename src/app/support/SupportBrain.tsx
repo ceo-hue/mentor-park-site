@@ -37,10 +37,11 @@ type Journey = {
   previousY: number;
 };
 
-function Bookmark({ on }: { on: boolean }) {
+/** 관심 표시: 투자자 찾기 · 광장과 같은 하트 */
+function Heart({ on }: { on: boolean }) {
   return <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7"
     fill={on ? "currentColor" : "none"} strokeLinejoin="round" aria-hidden="true">
-    <path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1Z" />
+    <path d="M12 20.5s-7.5-4.6-9.2-9.4C1.7 7.8 3.9 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.4 0 5.6 3.3 4.5 6.6-1.7 4.8-9.2 9.4-9.2 9.4Z" />
   </svg>;
 }
 
@@ -259,7 +260,7 @@ export default function SupportBrain() {
   function saveButton(entry: Entry) {
     const on = saved.includes(entry.id);
     return <button className={styles.save} disabled={!ready || busy} onClick={() => save(entry)} aria-pressed={on}
-      aria-label={entry.name + (on ? " 관심 해제" : " 관심사업 저장")}><Bookmark on={on} /></button>;
+      aria-label={entry.name + (on ? " 관심 해제" : " 관심사업 저장")}><Heart on={on} /></button>;
   }
 
   const conditions = <LocationFields entries={scheduled} filters={filters} update={update} />;
@@ -278,7 +279,7 @@ export default function SupportBrain() {
           <div ref={edge} className={styles.heading} aria-hidden="true" />
           {!!data.length && <Discovery ref={discovery} entries={scheduled} filters={filters} apply={showSearch} />}
           {!!data.length && <Network catalog={catalog} results={results} counts={counts} active={filters.topics}
-            focus={focused} toggle={toggleTopic} select={open} conditions={conditions} covered={covered || paused || loginRequired} remember={remember} />}
+            focus={focused} toggle={toggleTopic} select={open} conditions={conditions} covered={covered || paused || loginRequired} />}
           {/* 검색이 이 화면의 중심이라 AI 검색처럼 아래에 둔다 (휴대폰은 화면 맨 아래에 고정) */}
           <div className={`${styles.search} ${styles.composer}`} role="search">
             {/* 지역 · 단계 · 모집 상태 · 추천 키워드는 검색창 안 조건 버튼에서 */}
@@ -326,7 +327,7 @@ export default function SupportBrain() {
               <SupportTabs current="programs" small />
               <button className={styles.saved} aria-pressed={filters.savedOnly} disabled={!ready} onClick={() => member ? update({ savedOnly: !filters.savedOnly }) : setLoginRequired(true)}
                 aria-label={`관심사업 ${saved.length}개만 보기`} title="관심사업">
-                <Bookmark on={filters.savedOnly} /><b>{saved.length}</b>
+                <Heart on={filters.savedOnly} /><b>{saved.length}</b>
               </button>
             </>}
           </div>
@@ -351,7 +352,7 @@ export default function SupportBrain() {
             </> : loading ? <p role="status">지원사업을 불러오고 있어요.</p> : error ?
               <div role="alert">자료를 불러오지 못했습니다.<button onClick={() => { setError(false); setRetry(n => n + 1); }}>다시 시도</button></div>
               : !results.length ?
-                <div>{filters.savedOnly && !saved.length ? "관심사업이 없습니다. 목록에서 책갈피를 눌러 저장하세요." : "선택한 조건에 맞는 사업이 없습니다."}
+                <div>{filters.savedOnly && !saved.length ? "관심사업이 없습니다. 목록에서 하트를 눌러 담으세요." : "선택한 조건에 맞는 사업이 없습니다."}
                   <button onClick={() => update(initial)}>전체 사업 보기</button></div>
                 : <>
                   {results.slice(0, limit).map(entry =>

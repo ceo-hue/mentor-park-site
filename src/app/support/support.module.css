@@ -224,54 +224,6 @@
 .network canvas { width: 100%; height: 100%; position: absolute; inset: 0; touch-action: pan-y; cursor: grab; }
 .network .pointing { cursor: pointer; }
 .network canvas:active { cursor: grabbing; }
-.core {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: clamp(52px, 13cqmin, 86px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle, #071836 25%, #0a213def 49%, #19437544 70%, transparent 72%);
-  box-shadow: 0 0 34px #68beff42;
-}
-.planet {
-  width: 90%;
-  filter: brightness(0) invert(1) drop-shadow(0 0 4px #88fcff) drop-shadow(0 0 11px #3fafff);
-  transition: transform .35s;
-}
-.core::before, .core::after {
-  content: "";
-  position: absolute;
-  inset: -7%;
-  border: 1px solid #b7efff45;
-  border-radius: 50%;
-  border-top-color: #bbfaff;
-  border-bottom-color: #bb9bff;
-  pointer-events: none;
-}
-.core::after { inset: -17%; opacity: .55; border-left-color: #87d9ff; }
-@keyframes orbit { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: no-preference) {
-  .core::before { animation: orbit 16s linear infinite; }
-  .core::after { animation: orbit 26s linear infinite reverse; }
-  .core:is(:hover,:focus-visible) .planet { transform: scale(1.12); }
-}
-.core span {
-  position: absolute;
-  top: 124%;
-  white-space: nowrap;
-  font-size: 13px;
-  font-weight: 600;
-  pointer-events: none;
-  padding: 5px 10px;
-  border-radius: 6px;
-  background: #081329eb;
-  visibility: hidden;
-}
-.core:is(:hover,:focus-visible) span { visibility: visible; }
 @media(max-width: 1120px) {
   .heading { column-gap: 10px; }
   .heading > h2 { font-size: 30px; }
@@ -411,6 +363,7 @@
 .meta time { font-size: 12px; color: #99add1; }
 .caption { color: var(--muted); font-size: 13px; }
 .save { width: 44px; height: 44px; display: grid; place-items: center; flex: none; color: #9aacc9; }
+.save:hover, .save[aria-pressed=true] { color: #ff8fb1 !important; }
 .row .save { margin: 9px 9px 0 0; }
 .panelTop .save { margin-right: -12px; }
 .detail { padding: 26px 24px; overflow-wrap: anywhere; }
@@ -526,4 +479,14 @@
 @media(min-width: 901px) {
   .panelTop { padding-inline: 18px; gap: 7px; }
   .panelTop h2 { font-size: 16px; }
+}
+
+/* 넓은 화면: 검색은 로고가 있는 맨 위 줄 가운데. 조건 창은 아래로 열린다 (휴대폰은 화면 맨 아래 그대로) */
+@media(min-width: 901px) {
+  .composer {
+    position: fixed; z-index: 45; top: 16px; bottom: auto; left: 50%; translate: -50% 0;
+    width: min(620px, calc(100vw - 2 * (var(--gutter) + 270px)));
+    background: #161f34; box-shadow: 0 0 0 1px #8faeff1f;
+  }
+  .composer input { height: 48px; }
 }

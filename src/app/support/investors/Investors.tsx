@@ -179,6 +179,13 @@ export default function Investors() {
     setSelected(undefined);
     requestAnimationFrame(() => lastFocus.current?.focus({ preventScroll: innerWidth < 901 }));
   }
+  /** 목록 줄 끝과 상세 위의 하트: 관심 투자사로 담기 (로그인하지 않았으면 로그인 창) */
+  function heartButton(f: Firm) {
+    const on = saved.has(f.id);
+    return <button type="button" className={styles.save} disabled={!ready || busy} aria-pressed={on}
+      onClick={() => { if (mineOnly && on && selected === f.id) setSelected(undefined); void toggle("investor:" + f.id); }}
+      aria-label={f.name + (on ? " 관심 해제" : " 관심 투자사로 담기")}><HeartIcon on={on} /></button>;
+  }
 
   const dirty = JSON.stringify({ ...filters, sort: "" }) !== JSON.stringify({ ...initial, sort: "" });
 
@@ -259,7 +266,10 @@ export default function Investors() {
 
         <section ref={panel} className={styles.panel} aria-label="투자사 목록">
           <div className={styles.panelTop}>
-            {detail ? <button ref={back} className={styles.back} onClick={close}>← 목록으로</button> : <>
+            {detail ? <>
+              <button ref={back} className={styles.back} onClick={close}>← 목록으로</button>
+              {heartButton(detail)}
+            </> : <>
               <h2 aria-live="polite">투자사 <span><strong>{data ? results.length.toLocaleString("ko-KR") : "–"}</strong>곳</span></h2>
               {/* 휴대폰: 유형 카드를 건수 옆에 나란히 */}
               {kindCards(styles.kindsTop)}
@@ -285,10 +295,11 @@ export default function Investors() {
                     {results.slice(0, limit).map(f => <article key={f.id} className={styles.row}>
                       <button className={styles.item} onClick={e => open(f, e.currentTarget)}>
                         <Badges list={f.kinds} />
-                        <strong>{f.name}{saved.has(f.id) && <span className={styles.saved} aria-label="관심 투자사"> ♥</span>}</strong>
+                        <strong>{f.name}</strong>
                         <span className={styles.caption}>{[f.region, summary(f)].filter(Boolean).join(" · ")}</span>
                         {!!f.vc?.live && <span className={styles.stat}>운용 중인 펀드 {f.vc.live}개 · {money(f.vc.liveSize)}</span>}
                       </button>
+                      {heartButton(f)}
                     </article>)}
                     {limit < results.length && <button className={styles.more} onClick={() => setLimit(n => n + 40)}>더 보기 ↓</button>}
                     <aside className={styles.angel}>

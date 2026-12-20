@@ -1,7 +1,4 @@
-import Link from "next/link";
-import { universeHref } from "./journey";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
-import { LogoMark } from "@/components/ui/LogoMark";
 import { createScene } from "./scene";
 import { formatCount, topics, type Entry, type IndexedProgram } from "./catalog";
 import styles from "./support.module.css";
@@ -16,10 +13,9 @@ type Props = {
   select: (entry: Entry) => void;
   conditions: ReactNode;
   covered: boolean;
-  remember: () => void;
 };
 
-export default function Network({ catalog, results, active, counts, focus, toggle, select, conditions, covered, remember }: Props) {
+export default function Network({ catalog, results, active, counts, focus, toggle, select, conditions, covered }: Props) {
   const scene = useRef<ReturnType<typeof createScene> | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const labels = useRef<HTMLDivElement>(null);
@@ -106,10 +102,6 @@ export default function Network({ catalog, results, active, counts, focus, toggl
         onPointerCancel={() => { drag.current = null; }}
         onPointerLeave={() => setTip(undefined)}
       />
-      <Link className={styles.core} aria-label="내 워크스페이스" href={universeHref} onClick={remember}>
-        <LogoMark className={styles.planet} />
-        <span>내 워크스페이스 ↗</span>
-      </Link>
       <dialog className={styles.conditions} ref={dialog} aria-label="내 창업 조건"
         onKeyDown={event => event.stopPropagation()}
         onClick={event => { if (event.target === dialog.current) dialog.current.close(); }}>

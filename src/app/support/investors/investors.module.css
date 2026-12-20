@@ -226,9 +226,14 @@
 .list { overflow: auto; flex: 1; scrollbar-color: #354661 transparent; scrollbar-width: thin; }
 .list > div, .list > p { padding: 32px 24px; color: #c9d4ea; }
 .list > div button, .more { color: var(--ice); display: block; margin: 18px auto; }
-.row { border-bottom: 1px solid var(--line); transition: background .2s; }
+.row { display: flex; align-items: flex-start; border-bottom: 1px solid var(--line); transition: background .2s; }
+/* 관심 투자사 하트 (목록 줄 끝 · 상세 위) */
+.save { width: 44px; height: 44px; display: grid; place-items: center; flex: none; color: #9aacc9; }
+.save:hover, .save[aria-pressed=true] { color: #ff8fb1; }
+.row .save { margin: 9px 9px 0 0; }
+.panelTop .save { margin-right: -12px; }
 .row:hover, .row:focus-within { background: #14233c; }
-.item { display: block; width: 100%; padding: 19px 24px; text-align: left; }
+.item { display: block; flex: 1; min-width: 0; width: 100%; padding: 19px 24px; text-align: left; }
 .item strong { display: block; font-size: 17px; line-height: 1.42; margin: 8px 0 4px; font-weight: 650; overflow-wrap: anywhere; }
 .caption { display: block; font-size: 13.5px; color: #aebcd6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stat { display: block; margin-top: 5px; font-size: 12.5px; font-weight: 600; color: #cbbfff; }
@@ -436,3 +441,14 @@
 }
 
 .stageSource { font-size: 13px; color: #b6dfff; text-decoration: underline; text-underline-offset: 3px; }
+
+/* 넓은 화면: 검색은 로고가 있는 맨 위 줄 가운데 (지원사업 찾기와 같은 자리). 휴대폰은 화면 맨 아래 그대로 */
+@media(min-width: 901px) {
+  .explorer > .dna { margin-bottom: 0; }
+  .composer {
+    position: fixed; z-index: 45; top: 16px; bottom: auto; left: 50%; translate: -50% 0;
+    width: min(620px, calc(100vw - 2 * (var(--gutter) + 270px)));
+    background: #161f34; box-shadow: 0 0 0 1px #8faeff1f;
+  }
+  .composer input { height: 48px; }
+}
