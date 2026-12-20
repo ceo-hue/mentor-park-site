@@ -22,19 +22,19 @@ import type { MentorDocument } from "@/lib/mentoring/documents";
 
 type Records = { mentoring: ProfileRecord[]; lecture: ProfileRecord[] };
 
-/** 프로젝트별 팀 진행 현황: 팀마다 회차를 칸으로 보여 주고, 멘토가 진행 완료를 체크한다 */
-export function ProjectsPanel({ mentor, mentorName, mentorPool = [], projects, bookings, groupSignups, records, openProject, places = [], documents = null }: { mentor: string; mentorName: string; /** 멘토진에 고를 수 있는 등록 멘토 */ mentorPool?: PoolMentor[]; projects: Project[]; bookings: Booking[]; groupSignups: GroupSignup[]; records: Records; /** 일정 탭 '설정 ›'에서 온 프로젝트: 펼친 채로 연다 */ openProject?: string; /** 멘토의 대면 장소 목록 */ places?: string[]; /** 설정 → 자료함 (참가자 안내 메일에 함께 보낼 자료) */ documents?: MentorDocument[] | null }) {
+/** 멘토링별 팀 진행 현황: 팀마다 회차를 칸으로 보여 주고, 멘토가 진행 완료를 체크한다 */
+export function ProjectsPanel({ mentor, mentorName, mentorPool = [], projects, bookings, groupSignups, records, openProject, places = [], documents = null }: { mentor: string; mentorName: string; /** 멘토진에 고를 수 있는 등록 멘토 */ mentorPool?: PoolMentor[]; projects: Project[]; bookings: Booking[]; groupSignups: GroupSignup[]; records: Records; /** 일정 탭 '설정 ›'에서 온 멘토링: 펼친 채로 연다 */ openProject?: string; /** 멘토의 대면 장소 목록 */ places?: string[]; /** 설정 → 자료함 (참가자 안내 메일에 함께 보낼 자료) */ documents?: MentorDocument[] | null }) {
   const card = (x: Project) => (
     <ProjectCard key={x.id} open={x.id === openProject} mentorPool={mentorPool} places={places} project={x} mentorName={mentorName} records={records} bookings={bookings.filter((b) => b.project === x.id)} signups={groupSignups.filter((s) => s.project === x.id && s.status === "confirmed")} documents={documents} />
   );
-  // 진행 중은 만든 순서대로 위에, 종료된 프로젝트는 최근에 끝난 것부터 아래에 따로
+  // 진행 중은 만든 순서대로 위에, 종료된 멘토링은 최근에 끝난 것부터 아래에 따로
   const active = projects.filter((x) => x.status !== "completed");
   const ended = projects.filter((x) => x.status === "completed").sort((a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? ""));
   return (
     <section id="projects" aria-labelledby="projects-heading" className="scroll-mt-24">
-      {/* 제목은 화면 읽기용으로만 (탭 이름이 이미 알려 준다). 프로젝트 추가 칸은 진행 중인 목록 맨 아래 */}
-      <h2 id="projects-heading" className="sr-only">{mentorName} 멘토 프로젝트</h2>
-      {/* 진행 중인 프로젝트 아래에 같은 모양의 '프로젝트 추가' 칸 */}
+      {/* 제목은 화면 읽기용으로만 (탭 이름이 이미 알려 준다). 멘토링 추가 칸은 진행 중인 목록 맨 아래 */}
+      <h2 id="projects-heading" className="sr-only">{mentorName} 멘토 멘토링</h2>
+      {/* 진행 중인 멘토링 아래에 같은 모양의 '멘토링 추가' 칸 */}
       <div className="grid gap-3">
         {active.map(card)}
         <CreateProjectForm mentor={mentor} />
@@ -43,7 +43,7 @@ export function ProjectsPanel({ mentor, mentorName, mentorPool = [], projects, b
       {ended.length > 0 && (
         <div className="mt-8">
           <h3 className="flex items-center gap-2 text-sm font-black text-mute">
-            완료 프로젝트 <span className="rounded-full bg-sky-1 px-2 py-0.5 text-xs text-planet-ink">{ended.length}</span>
+            완료 멘토링 <span className="rounded-full bg-sky-1 px-2 py-0.5 text-xs text-planet-ink">{ended.length}</span>
           </h3>
           <div className="mt-3 grid gap-3">{ended.map(card)}</div>
         </div>
@@ -65,7 +65,7 @@ function ProjectCard({ open, mentorPool, places, project, mentorName, records, b
   // 비밀번호를 바꿀 때마다 함께 저장하므로 지금 비밀번호와 같다 (메일을 보낼 때 서버가 한 번 더 확인)
   const sheetPassword = readSheetPassword(project);
   const mailPassword = sheetPassword.inMail ? (sheetPassword.password ?? "") : "";
-  // 자료 보내기 · 참가자 안내 메일: 프로젝트 탭 칸과 참가자 보드(체크한 사람)가 같은 값을 쓴다
+  // 자료 보내기 · 참가자 안내 메일: 멘토링 탭 칸과 참가자 보드(체크한 사람)가 같은 값을 쓴다
   const filesKit = project.roster?.length ? { mentor: project.mentor, projectId: project.id, projectName: project.name, people: project.roster.map((r) => ({ name: r.name, email: r.email, org: r.item })), documents, mailReady: ready, active: project.status === "active" } : null;
   const inviteKit = !done && project.roster?.length
     ? { mailPassword, projectId: project.id, projectName: project.name, sessions: project.sessions, path: sheet, people: project.roster.map((r) => ({ name: r.name, email: r.email, rounds: roundsByEmail.get(teamKey(r.email)) ?? [] })), mentorEmail, mailReady: ready, documents, mentor: project.mentor }
@@ -73,7 +73,7 @@ function ProjectCard({ open, mentorPool, places, project, mentorName, records, b
   const managers = (project.managers ?? []).map((m) => ({ name: m.name, title: m.title ?? "", org: m.org ?? "", email: m.email, path: reportPath(project, m) }));
   // 그룹 멘토링
   const oneOnOne = hasOneOnOne(project);
-  // 회차별 형태를 정한 프로젝트는 그룹 회차도 회차 칸으로 센다
+  // 회차별 형태를 정한 멘토링은 그룹 회차도 회차 칸으로 센다
   const showRounds = oneOnOne || usesRoundKinds(project);
   const grouped = hasGroups(project);
   const crew = new Map((project.crew ?? []).map((c) => [c.id, c]));
@@ -98,17 +98,17 @@ function ProjectCard({ open, mentorPool, places, project, mentorName, records, b
   const barDone = showRounds ? finished : signups.length;
   const barTotal = showRounds ? total : groupCap;
   const barPercent = barTotal ? Math.round((barDone / barTotal) * 100) : 0;
-  // 프로필 '기관 멘토링 이력'에 올릴 때 미리 채울 값: 시작한 달 · 담당자 기관 · 프로젝트 이름
+  // 프로필 '기관 멘토링 이력'에 올릴 때 미리 채울 값: 시작한 달 · 담당자 기관 · 멘토링 이름
   const startedOn = [...(project.plan ?? []).map((p) => p.from ?? ""), ...bookings.map((b) => b.date)].filter(Boolean).sort()[0] ?? project.created_at.slice(0, 10);
   const recordDraft = { date: recordMonth(startedOn), org: managers.find((m) => m.org)?.org ?? "", program: project.name, role: "멘토" };
 
   return (
     <details id={`project-${project.id}`} open={open} className={`motion-surface group/project scroll-mt-24 overflow-hidden border-t-4 ${tone.line}`}>
-      {/* 진행 중인 프로젝트는 제목 줄에 '내 명함 QR'과 같은 홀로 배경, 완료한 프로젝트는 배경 없이 아래 '완료 프로젝트'로 */}
+      {/* 진행 중인 멘토링은 제목 줄에 '내 명함 QR'과 같은 홀로 배경, 완료한 멘토링은 배경 없이 아래 '완료 멘토링'로 */}
       <summary className={`flex list-none cursor-pointer flex-wrap items-center justify-between gap-3 p-4 sm:px-5 [&::-webkit-details-marker]:hidden ${done ? "hover:bg-sky-0" : "holo hover:brightness-105"}`}>
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           <span className={`max-w-full rounded-full ${tone.solid} px-3 py-1 text-sm font-black wrap-anywhere text-white`}>{project.name}</span>
-          <DialogButton label="설정" heading="프로젝트 설정" icon="✎" hint="프로젝트 정보·참가 방식·운영 방식, 멘토진, 메일 문구, 링크·QR, 시트 비밀번호를 정합니다. 참가자는 보드의 참가자 카드에서 고치고 더합니다." className="inline-flex min-h-8 items-center gap-1 rounded-full border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">
+          <DialogButton label="설정" heading="멘토링 설정" icon="✎" hint="멘토링 정보·참가 방식·운영 방식, 멘토진, 메일 문구, 링크·QR, 시트 비밀번호를 정합니다. 참가자는 보드의 참가자 카드에서 고치고 더합니다." className="inline-flex min-h-8 items-center gap-1 rounded-full border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">
 
                   <ProjectEditor
                     embedded
@@ -166,14 +166,14 @@ function ProjectCard({ open, mentorPool, places, project, mentorName, records, b
       </summary>
 
       <div className="border-t border-ink/10 bg-white/60 p-4 sm:px-5">
-        {/* 마무리: 1:1 프로젝트는 회차가 모두 끝나야(100%) 나타난다. 완료한 프로젝트는 이력·다시 진행 */}
+        {/* 마무리: 1:1 멘토링은 회차가 모두 끝나야(100%) 나타난다. 완료한 멘토링은 이력·다시 진행 */}
         {(done || !showRounds || (barTotal > 0 && barDone >= barTotal)) && (
           <div className={`mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 ${done ? "border border-ink/10 bg-white" : "border border-[#bfe3cd] bg-[#eef9f2]"}`}>
-            <p className="text-sm font-black">{done ? "완료한 프로젝트입니다" : showRounds ? "🎉 모든 회차가 끝났습니다" : "프로젝트 마무리"} {!done && <span className="text-xs font-semibold text-mute">· 이력에 올리고 프로젝트를 완료하세요</span>}</p>
+            <p className="text-sm font-black">{done ? "완료한 멘토링입니다" : showRounds ? "🎉 모든 회차가 끝났습니다" : "멘토링 마무리"} {!done && <span className="text-xs font-semibold text-mute">· 이력에 올리고 멘토링을 완료하세요</span>}</p>
             <span className="flex flex-wrap items-center justify-end gap-2">
               <RecordButton mentor={project.mentor} kinds={["mentoring"]} draft={recordDraft} records={records} />
               <PendingButton action={setProjectStatus} fields={{ id: project.id, status: done ? "active" : "completed" }} pendingText="저장 중…" className={`rounded-full px-4 py-2 text-xs font-bold disabled:opacity-60 ${done ? "border border-ink/15 bg-white text-mute hover:text-ink" : "bg-planet-ink text-white hover:brightness-110"}`}>
-                {done ? "다시 진행" : "프로젝트 완료"}
+                {done ? "다시 진행" : "멘토링 완료"}
               </PendingButton>
             </span>
           </div>
@@ -197,7 +197,7 @@ function ProjectCard({ open, mentorPool, places, project, mentorName, records, b
             <GroupBoard projectId={project.id} modeLabel={usesRoundKinds(project) ? "회차별 그룹" : GROUP_MODE_LABEL[project.group_mode!]} groups={board} roster={(project.roster ?? []).map((r) => r.name)} waiting={waiting} mailReady={ready} done={done} title={oneOnOne} />
           </div>
         )}
-        {!oneOnOne && !grouped && <p className="mt-3 text-sm text-mute">프로젝트 설정 → 프로젝트 정보의 운영 방식·그룹에서 그룹을 만들어 주세요.</p>}
+        {!oneOnOne && !grouped && <p className="mt-3 text-sm text-mute">멘토링 설정 → 멘토링 정보의 운영 방식·그룹에서 그룹을 만들어 주세요.</p>}
       </div>
     </details>
   );

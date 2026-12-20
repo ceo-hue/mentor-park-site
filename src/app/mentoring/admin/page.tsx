@@ -118,7 +118,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     store.listContacts(mentor.slug).catch(ifMissing([])),
     // 고객 탭을 열 때만: 영업 카드
     tab(view === "contacts", () => store.listDeals(mentor.slug), []),
-    // 고객·프로젝트 탭: 그룹 신청 (그룹이 없는 멘토는 빈 목록이 바로 온다)
+    // 고객·멘토링 탭: 그룹 신청 (그룹이 없는 멘토는 빈 목록이 바로 온다)
     tab(view === "contacts" || view === "projects", () => store.listGroupSignups(mentor.slug), []),
     // 예약 메일: 탭 숫자(보낼 예정)와 예약 메일 탭. 표가 아직 없으면 null
     store.listMailQueue(mentor.slug).catch(ifMissing(null)),
@@ -128,13 +128,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     // 프로필 탭: 저장한 프로필이 있는지 (표가 아직 없으면 null)
     tab(settingsTab === "profile" || settingsTab === "channel", () => store.listProfiles().catch(ifMissing(null)), null),
     // 설정 탭(올리기)과 고객 탭(서류 보내기): 보낼 서류 (표가 아직 없으면 null)
-    // 프로젝트·일정 탭(참가자 안내 메일에 자료 넣기)도
+    // 멘토링·일정 탭(참가자 안내 메일에 자료 넣기)도
     tab<MentorDocument[] | null>(settingsTab === "meeting" || view === "contacts" || view === "projects" || view === "schedule", () => listDocuments(mentor.slug).catch(ifMissing(null)), []),
     // 일정 탭: 개인 일정 (표가 아직 없으면 null)
     tab<PersonalEvent[] | null>(view === "schedule", () => store.listPersonalEvents(mentor.slug).catch(ifMissing(null)), []),
   ]);
   const savedProfile = profiles?.find((x) => x.mentor === mentor.slug);
-  // 일정 탭 회차 카드에서 바로 보낼 안내 메일 재료 (진행 중이고 명단이 있는 프로젝트만)
+  // 일정 탭 회차 카드에서 바로 보낼 안내 메일 재료 (진행 중이고 명단이 있는 멘토링만)
   const inviteKits = view === "schedule"
     ? Object.fromEntries(projects.filter((p) => p.status === "active" && p.roster?.length).map((p) => {
         const rounds = new Map(projectParticipants(p, bookings).map((person) => [person.email, person.rounds.map((r) => r.session_no ?? 0).filter(Boolean)]));
@@ -308,14 +308,14 @@ function MeetingSettings({ mentor, defaults, documents }: { mentor: string; defa
   );
 }
 
-/** 프로젝트 멘토진에 고를 수 있는 멘토단: 사이트에 등록한 멘토 전체 (지금 보는 멘토가 맨 앞) */
+/** 멘토링 멘토단에 고를 수 있는 멘토단: 사이트에 등록한 멘토 전체 (지금 보는 멘토가 맨 앞) */
 function mentorPool(self: string, projects: { crew?: ProjectMentor[] | null; updated_at?: string; created_at: string }[]): PoolMentor[] {
   // 운영 메일처럼 여러 멘토가 함께 쓰는 이메일·전화는 그 사람 것이 아니므로 처음 쓴 멘토에게만 남긴다
   const owner = (pick: (m: (typeof mentors)[number]) => string | undefined, m: (typeof mentors)[number]) => {
     const v = pick(m) ?? "";
     return v && mentors.find((x) => pick(x) === v) === m ? v : "";
   };
-  // 등록 정보에 개인 연락처가 없는 멘토(행사 멘토)는 다른 프로젝트 멘토진에 적어 둔 개인 이메일·전화를 이어 쓴다 (최근 프로젝트부터)
+  // 등록 정보에 개인 연락처가 없는 멘토(행사 멘토)는 다른 멘토링의 멘토진에 적어 둔 개인 이메일·전화를 이어 쓴다 (최근 멘토링부터)
   const shared = new Set(mentors.map((m) => m.email.toLowerCase()).filter((e, i, all) => all.indexOf(e) !== i));
   const recent = [...projects].sort((a, b) => (b.updated_at ?? b.created_at).localeCompare(a.updated_at ?? a.created_at)).flatMap((p) => p.crew ?? []);
   const typed = (name: string, field: "email" | "phone") => recent.find((c) => c.name.trim() === name && c[field] && !(field === "email" && shared.has(String(c.email).toLowerCase())))?.[field] ?? "";

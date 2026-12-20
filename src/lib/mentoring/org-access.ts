@@ -5,7 +5,7 @@ import { reportPath } from "./report";
 import { getStore } from "./store";
 
 /**
- * 기관 워크스페이스 로그인: 프로젝트 담당자(기관·운영사)로 등록된 이메일만 들어온다.
+ * 기관 워크스페이스 로그인: 멘토링 담당자(기관·운영사)로 등록된 이메일만 들어온다.
  * 기업 화면과 같은 방식이다. 메일 링크(24시간)를 열면 서명한 쿠키(30일)로 로그인해 둔다.
  */
 
@@ -55,7 +55,7 @@ export async function orgSession() {
 
 export type OrgProject = { project: Project; manager: ProjectManager; report: string };
 
-/** 이 이메일이 담당자로 등록된 프로젝트들과 담당자별 보고서 주소 */
+/** 이 이메일이 담당자로 등록된 멘토링들과 담당자별 보고서 주소 */
 export async function orgProjects(rawEmail: string): Promise<OrgProject[]> {
   const email = teamKey(rawEmail);
   const store = getStore();

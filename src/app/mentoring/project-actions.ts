@@ -16,13 +16,13 @@ import { str, type FormState } from "@/lib/mentoring/form";
 import { revalidateMentoring, siteUrl } from "@/lib/mentoring/site";
 import { logMail, managedProject } from "./action-helpers";
 
-/** 멘토 관리: 프로젝트 만들기·완료, 시트 비밀번호, 회차 완료, 프로젝트 정보·메일 문구·명단 */
+/** 멘토 관리: 멘토링 만들기·완료, 시트 비밀번호, 회차 완료, 멘토링 정보·메일 문구·명단 */
 
-/** 멘토 관리: 새 프로젝트 (이름, 팀당 회차, 시트 비밀번호) */
+/** 멘토 관리: 새 멘토링 (이름, 팀당 회차, 시트 비밀번호) */
 export async function createProject(_prev: FormState, form: FormData): Promise<FormState> {
   const mentor = findMentor(str(form, "mentor", 60));
   if (!mentor) return { error: "멘토를 다시 선택해 주세요." };
-  if (!(await canManageMentor(mentor.slug))) return { error: "이 멘토의 프로젝트를 만들 권한이 없습니다." };
+  if (!(await canManageMentor(mentor.slug))) return { error: "이 멘토의 멘토링을 만들 권한이 없습니다." };
   const store = getStore();
   if (!store) return { error: "예약 저장소가 연결되지 않았습니다." };
   const name = str(form, "name", 60);
@@ -32,9 +32,9 @@ export async function createProject(_prev: FormState, form: FormData): Promise<F
   const groupMode: GroupMode | null = method === "one" ? null : str(form, "group_mode", 10) === "session" ? "session" : "team";
   const sessions = oneOnOne ? Number(form.get("sessions")) : 1;
   const password = String(form.get("password") ?? "");
-  if (!name) return { error: "프로젝트 이름을 입력해 주세요." };
+  if (!name) return { error: "멘토링 이름을 입력해 주세요." };
   if (!Number.isInteger(sessions) || sessions < 1 || sessions > MAX_PROJECT_SESSIONS) return { error: `팀당 회차는 1~${MAX_PROJECT_SESSIONS}회로 정해 주세요.` };
-  // 그룹은 그룹 A 하나로 시작한다 (정원은 프로젝트 설정 → 그룹에서 바꾼다)
+  // 그룹은 그룹 A 하나로 시작한다 (정원은 멘토링 설정 → 그룹에서 바꾼다)
   const groupFields = groupMode
     ? { one_on_one: oneOnOne, group_mode: groupMode, groups: [{ id: `g${Date.now().toString(36)}`, name: "그룹 A", capacity: 10, mentors: [] }], group_pick: 1 }
     : {};
@@ -46,13 +46,13 @@ export async function createProject(_prev: FormState, form: FormData): Promise<F
     await store.createProject({ mentor: mentor.slug, name, sessions, color: count, password_hash: await hashSchedulePassword(password), mail_password: sealSheetPassword(password, true), ...groupFields });
   } catch (e) {
     console.error(e);
-    return { error: groupMode ? "프로젝트를 만들지 못했습니다. 그룹 멘토링은 Supabase에서 mentor_group_mentoring.sql을 먼저 실행해야 합니다." : "프로젝트를 만들지 못했습니다. 잠시 후 다시 시도해 주세요." };
+    return { error: groupMode ? "멘토링을 만들지 못했습니다. 그룹 멘토링은 Supabase에서 mentor_group_mentoring.sql을 먼저 실행해야 합니다." : "멘토링을 만들지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
   revalidateMentoring();
   return { ok: true };
 }
 
-/** 멘토 관리: 프로젝트 완료 / 다시 진행 */
+/** 멘토 관리: 멘토링 완료 / 다시 진행 */
 export async function setProjectStatus(form: FormData) {
   const access = await managementAccess();
   const store = getStore();
@@ -66,7 +66,7 @@ export async function setProjectStatus(form: FormData) {
   revalidateMentoring();
 }
 
-/** 멘토 관리: 프로젝트 시트 비밀번호 변경 */
+/** 멘토 관리: 멘토링 시트 비밀번호 변경 */
 export async function resetProjectPassword(_prev: FormState, form: FormData): Promise<FormState> {
   const access = await managementAccess();
   const store = getStore();
@@ -81,7 +81,7 @@ export async function resetProjectPassword(_prev: FormState, form: FormData): Pr
     { password_hash: await hashSchedulePassword(password), mail_password: sealSheetPassword(password, inMail) },
     access.role === "mentor" ? access.mentor.slug : undefined
   );
-  if (!updated) return { error: "프로젝트를 찾지 못했습니다." };
+  if (!updated) return { error: "멘토링을 찾지 못했습니다." };
   revalidateMentoring();
   return { ok: true };
 }
@@ -93,7 +93,7 @@ export async function setPasswordInMail(id: string, inMail: boolean): Promise<Fo
   if (!access || !store || typeof inMail !== "boolean") return { error: "권한이 없습니다." };
   const scope = access.role === "mentor" ? access.mentor.slug : undefined;
   const project = (await store.listProjects(scope)).find((x) => x.id === String(id).slice(0, 40));
-  if (!project) return { error: "프로젝트를 찾지 못했습니다." };
+  if (!project) return { error: "멘토링을 찾지 못했습니다." };
   const { password } = readSheetPassword(project);
   if (!password) return { error: "먼저 비밀번호를 입력해 저장해 주세요." };
   await store.updateProject(project.id, { mail_password: sealSheetPassword(password, inMail) }, scope);
@@ -135,7 +135,7 @@ export type BookForInput = {
 };
 export async function bookForParticipant(input: BookForInput): Promise<{ ok?: true; mailed?: boolean; error?: string }> {
   const found = await managedProject(String(input.project ?? "").slice(0, 40));
-  if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
+  if (!found) return { error: "권한이 없거나 멘토링을 찾지 못했습니다." };
   const { store, project } = found;
   const mentor = project.mentor;
   const date = String(input.date ?? "");
@@ -156,7 +156,7 @@ export async function bookForParticipant(input: BookForInput): Promise<{ ok?: tr
   const name = person?.name ?? old?.name ?? mine[0]?.name ?? "";
   if (!name || !email) return { error: "참가자 정보를 찾지 못했습니다." };
 
-  // 그 시간이 아직 열려 있지 않으면 이 프로젝트 시트에 연다 (다른 시트의 시간이면 그대로 둔다)
+  // 그 시간이 아직 열려 있지 않으면 이 멘토링 시트에 연다 (다른 시트의 시간이면 그대로 둔다)
   let slot = (await store.listAvailability(mentor)).find((a) => a.date === date && a.hour === hour);
   if (slot && (slot.project ?? null) !== project.id) return { error: "그 시간은 다른 일정 시트에 열려 있습니다. 다른 시간을 골라 주세요." };
   if (!slot) {
@@ -231,7 +231,7 @@ const isMailKind = (v: unknown): v is MailKind => MAIL_KINDS.some((k) => k.kind 
 /** 멘토 관리: 메일 종류별 문구 저장 (기본 문구와 같은 칸은 저장하지 않는다) */
 export async function saveMailText(_prev: FormState, form: FormData): Promise<FormState> {
   const found = await managedProject(str(form, "id", 40));
-  if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
+  if (!found) return { error: "권한이 없거나 멘토링을 찾지 못했습니다." };
   const kind = form.get("kind");
   if (!isMailKind(kind)) return { error: "메일 종류를 다시 골라 주세요." };
   const { store, project, scope } = found;
@@ -251,7 +251,7 @@ export async function saveMailText(_prev: FormState, form: FormData): Promise<Fo
 /** 멘토 관리: 저장 전 문구로 메일 미리보기 */
 export async function previewMailText(_prev: { html?: string; subject?: string; error?: string }, form: FormData): Promise<{ html?: string; subject?: string; error?: string }> {
   const found = await managedProject(str(form, "id", 40));
-  if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
+  if (!found) return { error: "권한이 없거나 멘토링을 찾지 못했습니다." };
   const kind = form.get("kind");
   if (!isMailKind(kind)) return { error: "메일 종류를 다시 골라 주세요." };
   const { project } = found;
@@ -290,7 +290,7 @@ const cleanParticipant = (x: ParticipantInput) => ({
  */
 async function changeRoster(id: string, change: (roster: RosterEntry[]) => RosterEntry[] | string): Promise<FormState> {
   const found = await managedProject(String(id).slice(0, 40));
-  if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
+  if (!found) return { error: "권한이 없거나 멘토링을 찾지 못했습니다." };
   const { store, project, scope } = found;
   const next = change((project.roster ?? []).map((r) => ({ ...r })));
   if (typeof next === "string") return { error: next };
@@ -351,7 +351,7 @@ export async function removeParticipant(id: string, email: string): Promise<Form
 export async function setJoinMode(id: string, mode: JoinMode): Promise<FormState> {
   if (mode !== "roster" && mode !== "open") return { error: "참가 방식을 다시 골라 주세요." };
   const found = await managedProject(String(id).slice(0, 40));
-  if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
+  if (!found) return { error: "권한이 없거나 멘토링을 찾지 못했습니다." };
   try {
     await found.store.updateProject(found.project.id, { join_mode: mode }, found.scope);
   } catch (e) {

@@ -9,7 +9,7 @@ import type { MentorDocument } from "@/lib/mentoring/documents";
 
 const pill = "rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink disabled:opacity-50";
 
-/** 프로젝트: 명단에서 체크한 참가자(전체 선택 가능)에게 자료함 자료를 메일로 보낸다 (다운로드 버튼) */
+/** 멘토링: 명단에서 체크한 참가자(전체 선택 가능)에게 자료함 자료를 메일로 보낸다 (다운로드 버튼) */
 /** active: 진행 중 (일정 페이지 버튼을 넣을 수 있다) */
 export type FilesMailProps = { mentor: string; projectId: string; projectName: string; people: { name: string; email: string; org?: string }[]; documents: MentorDocument[] | null; mailReady: boolean; active?: boolean };
 

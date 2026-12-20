@@ -70,7 +70,7 @@ export type Booking = {
   meeting_place: string;
   /** 비대면: 멘토가 등록한 접속 링크 */
   meeting_link: string;
-  /** 프로젝트 일정으로 잡힌 예약이면 프로젝트 id (기본 멘토링 일정이면 null) */
+  /** 멘토링 일정으로 잡힌 예약이면 멘토링 id (기본 멘토링 일정이면 null) */
   project: string | null;
   /** 그 팀의 몇 회차인지 */
   session_no: number | null;
@@ -104,7 +104,7 @@ export const MAIL_LOG_LABEL: Record<MailLogKind, string> = {
   reminder: "전날 알림",
 };
 
-/** 멘토링 프로젝트: 팀마다 정해진 회차를 진행하고, 멘토가 끝나면 완료한다 */
+/** 멘토링: 팀마다 정해진 회차를 진행하고, 멘토가 끝나면 완료한다 */
 export type ProjectStatus = "active" | "completed";
 export type Project = {
   id: string;
@@ -115,7 +115,7 @@ export type Project = {
   /** 시트·달력 색 번호 */
   color: number;
   status: ProjectStatus;
-  /** 이 프로젝트 시트를 여는 비밀번호 (해시) */
+  /** 이 멘토링 시트를 여는 비밀번호 (해시) */
   password_hash: string;
   created_at: string;
   completed_at: string | null;
@@ -133,32 +133,32 @@ export type Project = {
   managers?: ProjectManager[] | null;
   /** 안내 메일에 넣을 시트 비밀번호 (서버 비밀값으로 암호화, 서버 전용). 없으면 메일에 넣지 않는다 */
   mail_password?: string | null;
-  /** 1:1 회차 예약도 받는지 (false면 그룹 멘토링만). 예전 프로젝트는 null = 받음 */
+  /** 1:1 회차 예약도 받는지 (false면 그룹 멘토링만). 예전 멘토링은 null = 받음 */
   one_on_one?: boolean | null;
   /** 그룹 방식. null이면 그룹 멘토링 없음 */
   group_mode?: GroupMode | null;
   groups?: ProjectGroup[] | null;
   /** 한 사람이 신청할 수 있는 그룹 수 (기본 1) */
   group_pick?: number | null;
-  /** 프로젝트 멘토진: 그룹마다 이 중에서 담당 멘토를 배정한다 */
+  /** 멘토링 멘토단: 그룹마다 이 중에서 담당 멘토를 배정한다 */
   crew?: ProjectMentor[] | null;
   /** 참가 방식. roster: 명단에 있는 사람만 / open: 비밀번호를 아는 누구나 참가 등록 (명단에 자동 추가). null이면 joinModeOf 참고 */
   join_mode?: JoinMode | null;
 };
 
 export type JoinMode = "roster" | "open";
-/** 참가 방식: 정하지 않은 예전 프로젝트는 명단이 있으면 명단 전용, 없으면 공개 참가 */
+/** 참가 방식: 정하지 않은 예전 멘토링은 명단이 있으면 명단 전용, 없으면 공개 참가 */
 export const joinModeOf = (p: Pick<Project, "join_mode" | "roster">): JoinMode => p.join_mode ?? (p.roster?.length ? "roster" : "open");
 export const JOIN_MODE_LABEL: Record<JoinMode, string> = { roster: "명단 전용", open: "공개 참가" };
 
 /* ---------- 그룹 멘토링 ---------- */
 
-/** session: 그룹마다 날짜·시간이 정해진 한 번의 모임 / team: 프로젝트 내내 같은 팀으로 진행 */
+/** session: 그룹마다 날짜·시간이 정해진 한 번의 모임 / team: 멘토링 내내 같은 팀으로 진행 */
 export type GroupMode = "session" | "team";
 export const GROUP_MODE_LABEL: Record<GroupMode, string> = { session: "세션형", team: "팀형" };
 export const GROUP_MODE_HINT: Record<GroupMode, string> = {
   session: "그룹마다 날짜·시간·장소가 정해진 모임입니다. 참가자는 원하는 시간대 그룹을 고릅니다.",
-  team: "프로젝트 내내 같은 그룹으로 진행합니다. 참가자는 들어갈 팀을 고릅니다.",
+  team: "멘토링 내내 같은 그룹으로 진행합니다. 참가자는 들어갈 팀을 고릅니다.",
 };
 export const isGroupMode = (v: unknown): v is GroupMode => v === "session" || v === "team";
 export const MAX_GROUPS = 30;
@@ -170,7 +170,7 @@ export type ProjectGroup = {
   name: string;
   /** 정원 */
   capacity: number;
-  /** 담당 멘토 (프로젝트 멘토진 id) */
+  /** 담당 멘토 (멘토링 멘토단 id) */
   mentors: string[];
   /** 세션형: 날짜 YYYY-MM-DD, 시각 HH:MM */
   date?: string;
@@ -181,7 +181,7 @@ export type ProjectGroup = {
   place?: string;
   /** 참가자에게 보일 안내 (주제·준비물 등) */
   note?: string;
-  /** 시간대 그룹이 속한 회차 번호. 없으면 프로젝트 내내 함께하는 팀 */
+  /** 시간대 그룹이 속한 회차 번호. 없으면 멘토링 내내 함께하는 팀 */
   round?: number | null;
 };
 export type GroupSignupStatus = "confirmed" | "cancelled";
@@ -201,9 +201,9 @@ export type GroupSignup = {
   created_at: string;
   cancelled_at?: string | null;
 };
-/** 프로젝트가 그룹 멘토링을 쓰는지 */
+/** 멘토링이 그룹 멘토링을 쓰는지 */
 export const hasGroups = (p: Pick<Project, "group_mode" | "groups">) => Boolean(p.group_mode && p.groups?.length);
-/** 프로젝트가 1:1 회차 예약을 받는지 */
+/** 멘토링이 1:1 회차 예약을 받는지 */
 export const hasOneOnOne = (p: Pick<Project, "one_on_one">) => p.one_on_one !== false;
 /** 그룹 일정 한 줄: "12월 8일 (화) 14:00~16:00 · 대면" */
 export function groupWhen(g: Pick<ProjectGroup, "date" | "start" | "end" | "mode">) {
@@ -242,7 +242,7 @@ export type SessionPlan = {
   note?: string | null;
   /** 진행 형태. 없으면 1:1 (예전 계획) */
   kind?: RoundKind | null;
-  /** 그룹 회차의 그룹 방식: team = 프로젝트 팀이 함께, slot = 이 회차에서 시간대 그룹을 고른다 */
+  /** 그룹 회차의 그룹 방식: team = 멘토링 팀이 함께, slot = 이 회차에서 시간대 그룹을 고른다 */
   group_type?: RoundGroupType | null;
 };
 export type RoundKind = "one_on_one" | "group";
@@ -250,14 +250,14 @@ export type RoundGroupType = "team" | "slot";
 export const ROUND_KIND_LABEL: Record<RoundKind, string> = { one_on_one: "1:1", group: "그룹" };
 export const ROUND_GROUP_TYPE_LABEL: Record<RoundGroupType, string> = { team: "팀으로", slot: "이 회차 시간대 그룹" };
 export const isGroupRound = (s: Pick<SessionPlan, "kind"> | null | undefined) => s?.kind === "group";
-/** 회차마다 1:1 | 그룹을 정한 프로젝트인지 (아니면 예전 방식: 1:1 받기 + 그룹 방식) */
+/** 회차마다 1:1 | 그룹을 정한 멘토링인지 (아니면 예전 방식: 1:1 받기 + 그룹 방식) */
 export const usesRoundKinds = (p: Pick<Project, "plan">) => Boolean(p.plan?.some((x) => x.kind));
 /** 1:1로 예약하는 회차 번호. 예전 방식이면 모든 회차 */
 export function oneOnOneRoundNos(p: Pick<Project, "plan" | "sessions">) {
   const all = Array.from({ length: p.sessions }, (_, i) => i + 1);
   return usesRoundKinds(p) ? all.filter((no) => !isGroupRound(p.plan!.find((x) => x.no === no))) : all;
 }
-/** 참가자가 그룹을 고르는 묶음: 팀(프로젝트 내내) + 시간대 그룹을 받는 회차마다 하나.
+/** 참가자가 그룹을 고르는 묶음: 팀(멘토링 내내) + 시간대 그룹을 받는 회차마다 하나.
  *  예전 방식이면 모든 그룹이 한 묶음 (1인당 group_pick개) */
 export type GroupSection = { key: string; round: number | null; title: string; word: string; pick: number; groupIds: string[] };
 export function groupSections(p: Pick<Project, "plan" | "groups" | "group_mode" | "group_pick">): GroupSection[] {

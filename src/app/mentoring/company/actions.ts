@@ -104,9 +104,9 @@ export async function saveCompanyInfo(_prev: CompanyState, form: FormData): Prom
 }
 
 /**
- * 내 멘토링: 안내받은 프로젝트 비밀번호로 참가한다.
- * 이미 참가한 프로젝트면 그 시트를 열고, 공개 참가 프로젝트면 기업 정보로 명단에 넣은 뒤 연다.
- * 명단 전용 프로젝트는 멘토가 명단에 넣어야 한다.
+ * 내 멘토링: 안내받은 멘토링 비밀번호로 참가한다.
+ * 이미 참가한 멘토링면 그 시트를 열고, 공개 참가 멘토링면 기업 정보로 명단에 넣은 뒤 연다.
+ * 명단 전용 멘토링은 멘토가 명단에 넣어야 한다.
  */
 export async function joinWithPassword(_prev: CompanyState, form: FormData): Promise<CompanyState> {
   const email = await companySession();
@@ -125,14 +125,14 @@ export async function joinWithPassword(_prev: CompanyState, form: FormData): Pro
     if (p.status === "completed" || !p.password_hash) continue;
     if (!(await checkSchedulePassword(password, p.password_hash))) continue;
     const listed = (p.roster ?? []).some((r) => teamKey(r.email) === key);
-    // 같은 비밀번호의 프로젝트가 여럿이면 이미 참가한 곳, 그다음 공개 참가인 곳을 고른다
+    // 같은 비밀번호의 멘토링이 여럿이면 이미 참가한 곳, 그다음 공개 참가인 곳을 고른다
     if (!target || listed || (!mine && joinModeOf(p) === "open" && joinModeOf(target) !== "open")) {
       target = p;
       mine = listed;
       if (listed) break;
     }
   }
-  if (!target) return { error: "비밀번호가 맞는 진행 중인 프로젝트가 없습니다." };
+  if (!target) return { error: "비밀번호가 맞는 진행 중인 멘토링이 없습니다." };
 
   let index: number | null = null;
   const at = (target.roster ?? []).findIndex((r) => teamKey(r.email) === key);
@@ -145,7 +145,7 @@ export async function joinWithPassword(_prev: CompanyState, form: FormData): Pro
       if (!c.person) return { error: "아래 기업 정보에 담당자 이름을 먼저 저장해 주세요." };
       try {
         const r = await joinRoster(store, target.id, { name: c.person, email, phone: c.phone, company: c.company, item: c.item });
-        if (!r.ok) return { error: r.reason === "full" ? JOIN_FULL : r.reason === "closed" ? JOIN_CLOSED : "프로젝트를 찾지 못했습니다." };
+        if (!r.ok) return { error: r.reason === "full" ? JOIN_FULL : r.reason === "closed" ? JOIN_CLOSED : "멘토링을 찾지 못했습니다." };
         index = r.index;
       } catch (e) {
         console.error("[company join]", e);

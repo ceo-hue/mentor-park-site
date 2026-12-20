@@ -10,7 +10,7 @@ const TONE: Record<DocumentKind, string> = { personal: "bg-[#e5efff] text-[#204b
 
 /**
  * 설정 탭: 자료함. 개인자료(이력서·소개서 등)와 멘토 콘텐츠(가이드·템플릿 등)로 나눠 한 번 올려 두면
- * 고객관리 탭 '고객에게 보내기 → 서류'(기관·기업)와 프로젝트 '참가자 안내 메일'(멘티)에서 골라 보낸다.
+ * 고객관리 탭 '고객에게 보내기 → 서류'(기관·기업)와 멘토링 '참가자 안내 메일'(멘티)에서 골라 보낸다.
  */
 export function DocumentLibrary({ mentor, documents }: { mentor: string; documents: MentorDocument[] | null }) {
   const [list, setList] = useState(documents ?? []);
@@ -49,7 +49,7 @@ export function DocumentLibrary({ mentor, documents }: { mentor: string; documen
       setList((x) => [...x, ...added]);
       router.refresh();
     }
-    setMessage(error ? { error } : { text: `${added.length}개를 올렸습니다. 고객관리 탭(기관·기업)과 프로젝트의 참가자 안내 메일(멘티)에서 골라 보낼 수 있습니다.` });
+    setMessage(error ? { error } : { text: `${added.length}개를 올렸습니다. 고객관리 탭(기관·기업)과 멘토링의 참가자 안내 메일(멘티)에서 골라 보낼 수 있습니다.` });
   }
 
   async function move(doc: MentorDocument, kind: DocumentKind) {
@@ -79,7 +79,7 @@ export function DocumentLibrary({ mentor, documents }: { mentor: string; documen
     <div className="motion-surface min-w-0 p-4 sm:p-5">
       <h2 className="text-lg font-black">자료함</h2>
       <p className="mt-1 text-sm text-mute">
-        한 번 올려 두면 고객관리 탭 &lsquo;고객에게 보내기 → 서류&rsquo;(기관·기업)와 프로젝트 &lsquo;참가자 안내 메일&rsquo;(멘티)에서 골라 보낼 수 있습니다. PDF, 한글, 워드, 파워포인트, 엑셀, 마크다운(.md), 이미지 · 한 개당 4MB.
+        한 번 올려 두면 고객관리 탭 &lsquo;고객에게 보내기 → 서류&rsquo;(기관·기업)와 멘토링 &lsquo;참가자 안내 메일&rsquo;(멘티)에서 골라 보낼 수 있습니다. PDF, 한글, 워드, 파워포인트, 엑셀, 마크다운(.md), 이미지 · 한 개당 4MB.
       </p>
       {documents === null ? (
         <p className="mt-3 rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">자료를 저장할 표가 아직 없습니다. Supabase에서 mentor_documents.sql을 먼저 실행해 주세요.</p>

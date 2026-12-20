@@ -64,7 +64,7 @@ function sessionCards(project: Project) {
     : Array.from({ length: project.sessions }, (_, i) => ({ no: i + 1, mode: "in_person" as const, title: "1:1 멘토링", period: "" }));
 }
 
-/** 회차 시작 안내: 2회차부터 프로젝트 회차 수까지만. 아니면 처음 안내(전체 회차) */
+/** 회차 시작 안내: 2회차부터 멘토링 회차 수까지만. 아니면 처음 안내(전체 회차) */
 function roundOf(form: FormData, sessions: number) {
   const n = Number(form.get("round"));
   return Number.isInteger(n) && n >= 2 && n <= sessions ? n : undefined;
@@ -79,7 +79,7 @@ export async function sendInvites(_prev: InviteState, form: FormData): Promise<I
 
   const scope = access.role === "mentor" ? access.mentor.slug : undefined;
   const project = (await store.listProjects(scope)).find((x) => x.id === str(form, "project", 40));
-  if (!project?.roster?.length) return { error: "프로젝트를 찾지 못했습니다." };
+  if (!project?.roster?.length) return { error: "멘토링을 찾지 못했습니다." };
   const mentor = findMentor(project.mentor);
   if (!mentor) return { error: "멘토를 찾지 못했습니다." };
 
@@ -137,7 +137,7 @@ export async function previewInvite(_prev: { html?: string; error?: string }, fo
   const scope = access.role === "mentor" ? access.mentor.slug : undefined;
   const project = (await store.listProjects(scope)).find((x) => x.id === str(form, "project", 40));
   const mentor = project && findMentor(project.mentor);
-  if (!project?.roster?.length || !mentor) return { error: "프로젝트를 찾지 못했습니다." };
+  if (!project?.roster?.length || !mentor) return { error: "멘토링을 찾지 못했습니다." };
   const person = project.roster[Number(form.getAll("to")[0] ?? 0)] ?? project.roster[0];
   const site = await siteUrl();
   const url = `${site}${mentorSheetPath(mentor.slug, `p-${project.id}`)}`;
@@ -185,7 +185,7 @@ export async function sendProjectFiles(_prev: InviteState, form: FormData): Prom
   const scope = access.role === "mentor" ? access.mentor.slug : undefined;
   const project = (await store.listProjects(scope)).find((x) => x.id === str(form, "project", 40));
   const mentor = project && findMentor(project.mentor);
-  if (!project?.roster?.length || !mentor) return { error: "프로젝트를 찾지 못했습니다." };
+  if (!project?.roster?.length || !mentor) return { error: "멘토링을 찾지 못했습니다." };
   const picked = [...new Set(form.getAll("to").map(Number))].filter((i) => project.roster![i]);
   if (!picked.length) return { error: "받을 사람을 한 명 이상 골라 주세요." };
   const text = filesText(form);
@@ -219,7 +219,7 @@ export async function previewProjectFiles(_prev: { html?: string; error?: string
   const scope = access.role === "mentor" ? access.mentor.slug : undefined;
   const project = (await store.listProjects(scope)).find((x) => x.id === str(form, "project", 40));
   const mentor = project && findMentor(project.mentor);
-  if (!project?.roster?.length || !mentor) return { error: "프로젝트를 찾지 못했습니다." };
+  if (!project?.roster?.length || !mentor) return { error: "멘토링을 찾지 못했습니다." };
   const person = project.roster[Number(form.getAll("to")[0] ?? 0)] ?? project.roster[0];
   const site = await siteUrl();
   const docs = await inviteFiles(mentor.slug, form, site, new Date());

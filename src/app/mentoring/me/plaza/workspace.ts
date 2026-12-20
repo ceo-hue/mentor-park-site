@@ -44,7 +44,7 @@ export async function workspaceItems(lists: Record<Choice, string[]>, activity: 
     for (const e of allEvents(settings)) {
       if (!ids.has("event:" + e.slug) || eventHidden(e.slug, settings)) continue;
       entries.set("event:" + e.slug, {
-        kind: "행사·교육", title: [eventName(e), e.subtitle].filter(Boolean).join(" · "),
+        kind: "프로그램", title: [eventName(e), e.subtitle].filter(Boolean).join(" · "),
         info: [eventWhen(e), e.online ? "온라인" : e.venue?.name].filter(Boolean).join(" · "),
         date: e.date, past: lastDay(e) < today, href: eventPath(e.slug),
       });
@@ -129,7 +129,7 @@ export async function workspaceItems(lists: Record<Choice, string[]>, activity: 
     }
   }
   // 직접 담은 일정은 신청·참여 이력에서 제외한다.
-  history.push(...calendar.map(item => item.kind === "행사·교육" ? { ...item, kind: "행사 멘토링" } : item));
+  history.push(...calendar.map(item => item.kind === "프로그램" ? { ...item, kind: "행사 멘토링" } : item));
   for (const id of lists.recorded) {
     const item = entries.get(id);
     if (item) history.push({ ...item, status: id.startsWith("support:") ? "신청 · 직접 기록" : "참석 · 직접 기록" });

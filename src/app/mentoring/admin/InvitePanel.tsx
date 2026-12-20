@@ -42,7 +42,7 @@ export function InvitePanel({
   mentor?: string;
   /** 처음 고를 안내 (일정 탭 회차 카드에서 열 때 그 회차). 0이면 처음 안내 */
   initialRound?: number;
-  /** 안내 메일에 넣을 시트 비밀번호 (프로젝트 설정 → 시트 비밀번호에서 정한 값, 없으면 빈칸) */
+  /** 안내 메일에 넣을 시트 비밀번호 (멘토링 설정 → 시트 비밀번호에서 정한 값, 없으면 빈칸) */
   mailPassword?: string;
   embedded?: boolean;
   projectId: string;
@@ -170,7 +170,7 @@ export function InvitePanel({
           <p className="mt-1.5 text-xs leading-relaxed text-mute">
             {round
               ? `${round - 1}회차가 끝나고 ${round}회차를 시작한다는 안내입니다. ${round}회차 일정과 신청 링크·QR·비밀번호가 들어갑니다.`
-              : "전체 회차 일정과 신청 링크·QR·비밀번호를 처음 안내합니다. 이 메일의 문구는 '프로젝트 설정 → 메일 문구 → 신청 안내'에서 고칩니다."}
+              : "전체 회차 일정과 신청 링크·QR·비밀번호를 처음 안내합니다. 이 메일의 문구는 '멘토링 설정 → 메일 문구 → 신청 안내'에서 고칩니다."}
           </p>
         </div>
       )}
@@ -237,7 +237,7 @@ export function InvitePanel({
       </>)}
 
       <p className={`mt-3 rounded-xl px-3 py-2 text-xs font-semibold ${password ? "bg-[#edf8f1] text-[#1d6a45]" : "bg-[#fff5e4] text-[#865510]"}`}>
-        {password ? <>2단계에 들어갈 시트 비밀번호: <b className="font-mono tracking-wider">{password}</b></> : "2단계에 비밀번호가 들어가지 않고 '따로 안내드린 비밀번호를 입력해 주세요'로 나갑니다. '프로젝트 설정 → 시트 비밀번호'에서 비밀번호를 저장하고 '안내 메일에 넣기'를 체크하세요."}
+        {password ? <>2단계에 들어갈 시트 비밀번호: <b className="font-mono tracking-wider">{password}</b></> : "2단계에 비밀번호가 들어가지 않고 '따로 안내드린 비밀번호를 입력해 주세요'로 나갑니다. '멘토링 설정 → 시트 비밀번호'에서 비밀번호를 저장하고 '안내 메일에 넣기'를 체크하세요."}
       </p>
 
       {/* 자료는 맨 아래 */}

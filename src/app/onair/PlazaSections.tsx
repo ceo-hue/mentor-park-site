@@ -18,7 +18,7 @@ export function PlazaIndex({events, past, mentors, grants, ideas}: {
   events: number; past: number; mentors: number; grants: number; ideas: number;
 }) {
   const sections = [
-    {id:"live", title:"행사·교육", icon:"calendar", info:events ? "진행·예정 "+events+"건" : "지난 행사 "+past+"건", show: events+past},
+    {id:"live", title:"프로그램", icon:"calendar", info:events ? "진행·예정 "+events+"건" : "지난 프로그램 "+past+"건", show: events+past},
     {id:"crew", title:"분야별 멘토", icon:"mentor", info:mentors+"명", show: mentors},
     {id:"grants", title:"정부지원사업", icon:"cube", info:"접수 중 "+grants+"건", show:true},
     {id:"showroom", title:"PMF 참여", icon:"user", info:ideas ? "아이디어 "+ideas+"개" : "아이디어 등록", show:true},

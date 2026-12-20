@@ -68,14 +68,14 @@ export function CompanyInfoForm({ initial }: { initial: CompanyFields }) {
   );
 }
 
-/** 프로젝트 참가: 안내받은 프로젝트 비밀번호를 넣으면 그 프로젝트 신청 화면으로 간다 */
+/** 멘토링 참가: 안내받은 멘토링 비밀번호를 넣으면 그 멘토링 신청 화면으로 간다 */
 export function JoinProjectCard() {
   const [state, action, pending] = useActionState<CompanyState, FormData>(joinWithPassword, {});
   return (
     <form action={action} className="motion-surface flex flex-wrap items-end gap-3 p-4 sm:p-6">
       <label className="block min-w-0 flex-1 basis-60">
-        <span className="flex items-baseline gap-2"><Tag>JOIN</Tag><span className={`${T.small} text-mute`}>새 프로젝트 참가 · 안내받은 프로젝트 비밀번호</span></span>
-        <input name="password" type="password" required maxLength={128} autoComplete="off" placeholder="프로젝트 비밀번호" className={`mt-2 ${INPUT}`} />
+        <span className="flex items-baseline gap-2"><Tag>JOIN</Tag><span className={`${T.small} text-mute`}>새 멘토링 참가 · 안내받은 멘토링 비밀번호</span></span>
+        <input name="password" type="password" required maxLength={128} autoComplete="off" placeholder="멘토링 비밀번호" className={`mt-2 ${INPUT}`} />
       </label>
       <button type="submit" disabled={pending} className={PRIMARY}>{pending ? "확인 중…" : "참가하기"}</button>
       <div className="basis-full empty:hidden"><Message state={state} /></div>

@@ -35,7 +35,7 @@ export function NetworkPanel({ net, query, selected }: { net: Network; query: st
       <div className="rounded-2xl bg-sky-0 p-4">
         <p className={T.strong}>사람과 사람의 연결 기록</p>
         <p className={`mt-1 ${T.small} text-mute`}>
-          행사 멘토링 신청, 1:1 멘토링, 프로젝트, 멘토 고객관리, PMF 인터뷰, 직접 적은 소개를 이메일 기준으로 한 사람에게 묶었습니다. 사람 {people}명 · 멘토 {mentors.length}명 · 프로그램 {programs}개 · 기록 {net.ties.length}건.
+          행사 멘토링 신청, 1:1 멘토링, 멘토링 참가, 멘토 고객관리, PMF 인터뷰, 직접 적은 소개를 이메일 기준으로 한 사람에게 묶었습니다. 사람 {people}명 · 멘토 {mentors.length}명 · 프로그램 {programs}개 · 기록 {net.ties.length}건.
         </p>
       </div>
 

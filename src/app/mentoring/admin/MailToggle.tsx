@@ -1,6 +1,6 @@
 "use client";
 
-/** 메일 받을 사람 고르기: 속은 체크박스, 겉은 봉투. 고르면 프로젝트 머리처럼 홀로그램 바탕이 돈다. */
+/** 메일 받을 사람 고르기: 속은 체크박스, 겉은 봉투. 고르면 멘토링 머리처럼 홀로그램 바탕이 돈다. */
 export function MailToggle({ label, checked, onChange, mixed, all, disabled, className = "" }: { label: string; checked: boolean; onChange: () => void; mixed?: boolean; all?: boolean; /** 수신거부처럼 고를 수 없을 때: 봉투 대신 금지 표시 */ disabled?: boolean; className?: string }) {
   const on = checked || mixed;
   if (disabled)

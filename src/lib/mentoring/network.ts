@@ -1,5 +1,5 @@
 /**
- * 연결 기록: 사이트에 쌓인 기록(행사 멘토링 신청 · 1:1 멘토링 · 프로젝트 · 고객관리 · PMF 인터뷰 · 직접 적은 소개)을
+ * 연결 기록: 사이트에 쌓인 기록(행사 멘토링 신청 · 1:1 멘토링 · 멘토링 · 고객관리 · PMF 인터뷰 · 직접 적은 소개)을
  * 이메일 기준으로 한 사람에게 묶어, 누가 어떤 프로그램에 참여했고 어느 멘토와 만났고 누구를 통해 연결됐는지 보여 준다.
  *
  * 노드(key): 사람 = 소문자 이메일, 멘토 = "mentor:<slug>", 프로그램 = "event:<slug>" · "project:<id>"
@@ -12,7 +12,7 @@ export type TieKind = "request" | "mentoring" | "group" | "contact" | "pmf" | "i
 export const TIE_LABEL: Record<TieKind, string> = {
   request: "멘토링 신청",
   mentoring: "1:1 멘토링",
-  group: "프로젝트 참여",
+  group: "멘토링 참여",
   contact: "멘토 고객관리",
   pmf: "PMF 인터뷰",
   intro: "소개",
@@ -81,7 +81,7 @@ export function buildNetwork(src: NetworkSources): Network {
     return key;
   };
   for (const e of src.events) program(eventKey(e.slug), e.name, `행사 · ${e.date}`);
-  for (const p of src.projects) program(projectKey(p.id), p.name, `프로젝트 · ${nodes.get(mentorKey(p.mentor))?.name ?? ""} 멘토`.trim());
+  for (const p of src.projects) program(projectKey(p.id), p.name, `멘토링 · ${nodes.get(mentorKey(p.mentor))?.name ?? ""} 멘토`.trim());
 
   // 사람: 가장 최근 기록의 이름 · 소속을 쓴다
   const seen = new Map<string, Named>();
@@ -106,7 +106,7 @@ export function buildNetwork(src: NetworkSources): Network {
       add({ id: `role:${e.slug}:${slug}`, kind: "role", a: mentorNode(slug), b: eventKey(e.slug), at: e.date, program: eventKey(e.slug) });
     }
   }
-  // 프로젝트를 연 멘토
+  // 멘토링을 연 멘토
   for (const p of src.projects) add({ id: `role:${p.id}`, kind: "role", a: mentorNode(p.mentor), b: projectKey(p.id), at: day(p.created_at), program: projectKey(p.id) });
 
   for (const q of src.inquiries) {

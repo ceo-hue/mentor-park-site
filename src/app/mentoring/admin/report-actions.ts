@@ -12,7 +12,7 @@ import { getStore } from "@/lib/mentoring/store";
 import { randomUUID } from "node:crypto";
 
 type Result = { error?: string; ok?: boolean; scheduled?: string };
-const accessError = "권한이 없거나 프로젝트를 찾지 못했습니다.";
+const accessError = "권한이 없거나 멘토링을 찾지 못했습니다.";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_MANAGERS = 10;
 

@@ -39,7 +39,7 @@ export const bookingVars = (b: Booking, project: ProjectText): Vars => {
     이름: b.name,
     소속: b.org,
     멘토: m.name,
-    프로젝트: project?.name || "멘토링",
+    멘토링: project?.name || "멘토링",
     소개: project?.intro ?? "",
     일시: `${dateLabel(b.date)} ${bookingTimeLabel(b)}`,
     회차: b.session_no ? `${b.session_no}회차` : "",

@@ -151,7 +151,7 @@ const footBand = (type: MailType, unsubscribe?: string) => `<tr><td style="${HOL
 const preheaderBlock = (s: string) =>
   s ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${C.page}">${esc(s)}${"&#8199;&#847;".repeat(40)}</div>` : "";
 
-/** 본문 제목: 위에 파란 작은 줄(프로젝트·맥락), 큰 제목, 짧은 그라데이션 막대 */
+/** 본문 제목: 위에 파란 작은 줄(멘토링·맥락), 큰 제목, 짧은 그라데이션 막대 */
 const titleBlock = (title?: string, sub?: string) =>
   title
     ? `${sub ? `<p style="margin:0 0 ${SPACE.s}px">${chip(sub)}</p>` : ""}

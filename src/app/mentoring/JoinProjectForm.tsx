@@ -17,7 +17,7 @@ const FIELDS: { key: keyof JoinPrefill; en: string; label: string; type?: string
   { key: "item", en: "ITEM", label: "아이템", placeholder: "무엇을 만드는지 한 줄", max: 120 },
 ];
 
-/** 공개 참가 프로젝트: 명단에 이름이 없으면 여기서 직접 등록한다. 등록하면 명단에서 내 이름이 골라진다 */
+/** 공개 참가 멘토링: 명단에 이름이 없으면 여기서 직접 등록한다. 등록하면 명단에서 내 이름이 골라진다 */
 export function JoinProjectForm({ mentor, projectId, startOpen, prefill }: { mentor: string; projectId: string; startOpen: boolean; prefill?: JoinPrefill }) {
   const [open, setOpen] = useState(startOpen);
   const [v, setV] = useState<JoinPrefill>(prefill ?? { name: "", email: "", phone: "", company: "", item: "" });

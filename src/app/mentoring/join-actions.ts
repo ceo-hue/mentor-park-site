@@ -9,7 +9,7 @@ import { revalidateMentoring } from "@/lib/mentoring/site";
 import { getStore } from "@/lib/mentoring/store";
 import { sheetOf } from "./action-helpers";
 
-/** 공개 참가 프로젝트: 시트에서 직접 참가 등록 → 참가자 명단에 들어가고, 그 이름이 골라진 채로 신청을 이어 간다 */
+/** 공개 참가 멘토링: 시트에서 직접 참가 등록 → 참가자 명단에 들어가고, 그 이름이 골라진 채로 신청을 이어 간다 */
 
 export type JoinState = { error?: string; index?: number; added?: boolean };
 
@@ -32,7 +32,7 @@ export async function selfJoinProject(_prev: JoinState, form: FormData): Promise
   if (!EMAIL.test(person.email)) return { error: "이메일 주소를 확인해 주세요." };
   if (!PHONE.test(person.phone)) return { error: "연락처를 확인해 주세요." };
   if (form.get("consent") !== "on") return { error: "개인정보 이용에 동의해 주세요." };
-  // 같은 프로젝트에 짧은 시간에 몰아서 등록하지 못하게 (명단 저장이 겹치지 않도록)
+  // 같은 멘토링에 짧은 시간에 몰아서 등록하지 못하게 (명단 저장이 겹치지 않도록)
   if (!(await store.allowPmfLink(`join:${project.id}`, 3))) return { error: "방금 다른 분이 등록했습니다. 잠시 후 다시 눌러 주세요." };
 
   try {

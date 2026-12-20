@@ -25,8 +25,8 @@ import { benefitOf } from "./benefits";
 import c from "./sections.module.css";
 
 const pageSize=12;
-// 행사·교육 탭 안의 선택지
-const eventViews={home:"전체",live:"진행 중",upcoming:"예정 행사",past:"지난 행사"} as const;
+// 프로그램 탭 안의 선택지
+const eventViews={home:"전체",live:"진행 중",upcoming:"예정",past:"지난 프로그램"} as const;
 type EventView=keyof typeof eventViews;
 export default function Plaza({data,investorCount}:{data:Data;investorCount:number}) {
   const params=useSearchParams();
@@ -112,7 +112,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   const eventList=lists.events;
   const mentorEvents=eventList.filter(i=>i.event?.tickets?.open);
   const view=(Object.keys(eventViews) as EventView[]).find(v=>v===params.get("group"))??"home";
-  // 행사·교육: 진행 중(멘토링 접수 포함) → 예정 행사 → 지난 행사 (교육 자료는 넣지 않는다)
+  // 프로그램: 진행 중(멘토링 접수 포함) → 예정 → 지난 프로그램 (교육 자료는 넣지 않는다)
   const running=(i:Item)=>!!i.event?.tickets?.open||i.event?.state==="live";
   const eventsTab=view==="live"?eventList.filter(running):view==="upcoming"?eventList.filter(i=>!running(i)):
     view==="past"?lists.past:[...eventList,...lists.past];
@@ -197,7 +197,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
         <PlazaIndex events={eventList.length} past={lists.past.length} mentors={crew.length} grants={lists.support.length} ideas={lists.pmf.length}/>
         {!!visible.length&&<section className={s.block} id="live">
           <div className={s.heading}>
-            <h2>행사·교육<small>{eventList.length?eventList.length+"건":"지난 행사"}</small></h2>
+            <h2>프로그램<small>{eventList.length?eventList.length+"건":"지난 프로그램"}</small></h2>
             <All tab="event" navigate={navigate}/>
           </div>
           {grid}
@@ -239,7 +239,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
           {appointments.map((a,index)=><Link key={index} href={a.linked?.href??member?.home??loginHref}>
             <span>{a.status}</span>
             <div><strong>{a.linked?.name??a.title}</strong>
-              <p>{a.linked?"행사 기간 "+a.linked.when:[a.date||"날짜 협의 중",a.time].join(" ")}</p>
+              <p>{a.linked?"프로그램 기간 "+a.linked.when:[a.date||"날짜 협의 중",a.time].join(" ")}</p>
               {a.mentor&&<p>{a.mentor} 멘토{a.linked?" · 상담 일정 별도 협의":""}</p>}
             </div><Icon name="next" size={18}/>
           </Link>)}

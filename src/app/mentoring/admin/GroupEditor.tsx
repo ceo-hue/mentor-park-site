@@ -88,7 +88,7 @@ export type PoolMentor = { slug: string; name: string; org: string; email: strin
 /** 등록 멘토가 이미 멘토진에 있나: 이름으로 본다 (행사 멘토는 운영 메일을 함께 써서 이메일로는 가릴 수 없다) */
 const samePerson = (r: ProjectMentor, m: PoolMentor) => r.name.trim() === m.name;
 
-/** 프로젝트 멘토진: 등록한 멘토단에서 누르거나 직접 적는다. 그룹마다 이 명단에서 담당 멘토를 고른다 */
+/** 멘토링 멘토단: 등록한 멘토단에서 누르거나 직접 적는다. 그룹마다 이 명단에서 담당 멘토를 고른다 */
 export function CrewForm({ id, crew, pool = [], busy = {} }: { id: string; crew: ProjectMentor[]; pool?: PoolMentor[]; busy?: Record<string, string[]> }) {
   const { state, pending, send } = useKeepForm(saveCrew);
   const [ask, setAsk] = useState<{ data: FormData; lines: string[] } | null>(null);
@@ -107,7 +107,7 @@ export function CrewForm({ id, crew, pool = [], busy = {} }: { id: string; crew:
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-3">
       <input type="hidden" name="id" value={id} />
-      <p className="text-xs text-mute">이 프로젝트에 참여하는 멘토 명단입니다. 운영 방식의 팀·시간대 그룹 설정에서 그룹마다 담당 멘토를 배정하면, 신청 페이지와 확정 메일에 이름·소속이 보입니다 (연락처는 보이지 않습니다).</p>
+      <p className="text-xs text-mute">이 멘토링에 참여하는 멘토 명단입니다. 운영 방식의 팀·시간대 그룹 설정에서 그룹마다 담당 멘토를 배정하면, 신청 페이지와 확정 메일에 이름·소속이 보입니다 (연락처는 보이지 않습니다).</p>
       {pool.length > 0 && (
         <div className="rounded-2xl border border-ink/10 bg-white p-3">
           <div className="mb-2 flex flex-wrap items-baseline gap-x-2">
@@ -132,10 +132,10 @@ export function CrewForm({ id, crew, pool = [], busy = {} }: { id: string; crew:
           </div>
         </div>
       )}
-      {rows.length > 0 && <p className="pt-1 text-xs font-black">이 프로젝트 멘토진 <span className="tabular-nums text-mute">{rows.length}명</span></p>}
+      {rows.length > 0 && <p className="pt-1 text-xs font-black">이 멘토링의 멘토진 <span className="tabular-nums text-mute">{rows.length}명</span></p>}
       {rows.some((r) => r.name.trim() && !r.email) && (
         <p className="rounded-xl bg-[#fffaf4] px-3 py-2 text-[11px] font-semibold text-[#9a4b14]">
-          이메일이 빈 멘토가 있습니다. 행사 멘토는 등록 정보에 운영 메일만 있어 개인 이메일이 비어 있습니다. 칸에 적고 저장하면, 다음 프로젝트에서 같은 멘토를 고를 때 자동으로 채워집니다.
+          이메일이 빈 멘토가 있습니다. 행사 멘토는 등록 정보에 운영 메일만 있어 개인 이메일이 비어 있습니다. 칸에 적고 저장하면, 다음 멘토링에서 같은 멘토를 고를 때 자동으로 채워집니다.
         </p>
       )}
       <div className="grid gap-1.5">
@@ -180,7 +180,7 @@ export type GroupRow = ProjectGroup;
 export const roundOf = (r: Pick<GroupRow, "round">) => r.round ?? 0;
 
 /** 팀 또는 한 회차의 시간대 그룹 목록 편집 (설정 창 위에 뜨는 가운데 창 안).
- *  rows는 프로젝트의 모든 팀·그룹이고, 이 편집기는 round가 같은 줄만 보여 준다.
+ *  rows는 멘토링의 모든 팀·그룹이고, 이 편집기는 round가 같은 줄만 보여 준다.
  *  칸 이름(gid·gname…·ground)은 saveProjectSettings가 읽는다: 바깥 설정 폼 안에 있어 접혀 있거나 창이 닫혀 있어도 함께 저장된다 */
 export function GroupRowsEditor({
   round = 0,

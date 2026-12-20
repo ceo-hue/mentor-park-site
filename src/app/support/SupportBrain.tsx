@@ -349,7 +349,7 @@ export default function SupportBrain() {
               <Detail entry={detail} />
               <Link className={styles.nextStep} href={universeHref} onClick={remember}>
                 <b>{suggestion ? worlds[suggestion.id].name + " 추천" : "온에어플래닛 서비스"} ↗</b>
-                <span>{suggestion?.reason ?? "멘토링, PMF 매거진, 행사·교육과 프로젝트를 살펴보세요."}</span>
+                <span>{suggestion?.reason ?? "멘토링, 프로그램, PMF 참여를 살펴보세요."}</span>
               </Link>
             </> : loading ? <p role="status">지원사업을 불러오고 있어요.</p> : error ?
               <div role="alert">자료를 불러오지 못했습니다.<button onClick={() => { setError(false); setRetry(n => n + 1); }}>다시 시도</button></div>

@@ -9,7 +9,7 @@ type Props = {
   /** 시트 이름 (예: IR DECK 멘토링) */
   title: string;
   mentorName: string;
-  /** 프로젝트면 팀당 회차 */
+  /** 멘토링면 팀당 회차 */
   sessions?: number;
   /** 파일 이름에 쓸 짧은 이름 */
   fileName: string;
@@ -47,7 +47,7 @@ export function ShareKit({ path, title, mentorName, sessions, fileName, embedded
     }
   }
 
-  // 프로젝트 안에 붙어 있으면 열자마자 만든다
+  // 멘토링 안에 붙어 있으면 열자마자 만든다
   useEffect(() => {
     if (!embedded) return;
     let live = true;

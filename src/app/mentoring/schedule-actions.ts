@@ -28,7 +28,7 @@ export async function unlockSchedule(_prev: FormState, form: FormData): Promise<
   const store = getStore();
   if (!store) return { error: "예약 시스템을 준비하고 있습니다." };
   const { project, hash: passwordHash } = await sheetOf(store, mentor.slug, str(form, "project", 40));
-  if (!passwordHash) return { error: project ? "멘토가 아직 이 시트의 비밀번호를 설정하지 않았습니다." : "안내받은 프로젝트 링크로 접속해 주세요." };
+  if (!passwordHash) return { error: project ? "멘토가 아직 이 시트의 비밀번호를 설정하지 않았습니다." : "안내받은 멘토링 링크로 접속해 주세요." };
   if (!(await checkSchedulePassword(password, passwordHash))) return { error: "비밀번호가 맞지 않습니다." };
 
   await setScheduleAccessCookie(accessKey(mentor.slug, project?.id), passwordHash);
@@ -71,7 +71,7 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
   const part = splitPart(slot, form.get("minute"));
   if (!part) return { error: "시작 시간을 골라 주세요." };
   const sessionNo = project ? await nextSession(store, project, email) : null;
-  if (project && !sessionNo) return { error: `이 프로젝트의 1:1 회차를 이미 모두 신청했습니다.` };
+  if (project && !sessionNo) return { error: `이 멘토링의 1:1 회차를 이미 모두 신청했습니다.` };
   const selectedMode = form.get("meeting_mode");
   const meetingMode = isMeetingMode(selectedMode) ? selectedMode : null;
   if ((selectedMode && !meetingMode) || !allowsMeetingMode(slot, meetingMode)) {
@@ -96,7 +96,7 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
     return { error: "신청을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
   }
 
-  // 공개 참가 프로젝트면 신청한 사람을 참가자 명단에도 넣는다
+  // 공개 참가 멘토링면 신청한 사람을 참가자 명단에도 넣는다
   await joinIfOpen(store, project, { name, email, phone, company: org });
   const base = await siteUrl();
   const [, received] = await Promise.all([

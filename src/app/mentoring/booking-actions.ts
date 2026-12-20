@@ -42,7 +42,7 @@ async function decide(form: FormData, status: "confirmed" | "declined" | "cancel
   );
   if (updated) {
     const project = await projectFor(store, updated.mentor, updated.project);
-    // 거절·취소면 버튼이 '다른 시간 고르기'이므로 신청 시트로 보낸다 (프로젝트가 없으면 신청 상태 페이지)
+    // 거절·취소면 버튼이 '다른 시간 고르기'이므로 신청 시트로 보낸다 (멘토링이 없으면 신청 상태 페이지)
     const url = status !== "confirmed" && project
       ? `${await siteUrl()}${mentorSheetPath(updated.mentor, `p-${project.id}`)}`
       : `${await siteUrl()}/mentoring/request/${updated.token}`;

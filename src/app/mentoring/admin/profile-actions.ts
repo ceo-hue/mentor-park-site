@@ -132,7 +132,7 @@ export async function saveMentorPhoto(mentor: string, photo: string | null): Pro
 }
 
 /**
- * 프로젝트·개인 일정에서 '이력에 올리기': 프로필의 기관 멘토링 이력 또는 강의 이력에 한 줄을 더한다.
+ * 멘토링·개인 일정에서 '이력에 올리기': 프로필의 기관 멘토링 이력 또는 강의 이력에 한 줄을 더한다.
  * 프로필 탭에서 고친 다른 내용은 그대로 둔다. 같은 기관·프로그램·날짜가 이미 있으면 더하지 않는다.
  */
 export async function addProfileRecord(mentor: string, kind: RecordKind, draft: RecordDraft): Promise<ProfileResult> {

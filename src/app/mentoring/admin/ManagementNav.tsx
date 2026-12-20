@@ -6,7 +6,7 @@ import { AdminTabLink, useAdminNav } from "./AdminNavigation";
 
 const menus = [
   ["schedule", "일정"],
-  ["projects", "프로젝트"],
+  ["projects", "멘토링"],
   ["contacts", "고객관리"],
   ["mail", "예약메일"],
   ["inquiries", "문의"],

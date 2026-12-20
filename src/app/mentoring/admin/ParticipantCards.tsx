@@ -14,9 +14,9 @@ import { ScheduleFields, ScheduleToggle, sendButtonLabel } from "./SendTiming";
 import { PhoneLinks } from "./PhoneLinks";
 import { EnvelopeIcon, MailToggle } from "./MailToggle";
 
-/** 참가자 보드에서 체크한 사람에게 메일 보내기의 재료. invite가 없으면(완료한 프로젝트) 신청·회차 안내 없이 일반 안내만 */
+/** 참가자 보드에서 체크한 사람에게 메일 보내기의 재료. invite가 없으면(완료한 멘토링) 신청·회차 안내 없이 일반 안내만 */
 type BulkKit = { files: FilesMailProps; invite?: InviteKit };
-/** 보드 위 줄의 프로젝트 도구 (프로젝트 설정 · 담당자 공유): 누르면 화면 가운데 창으로 열린다 */
+/** 보드 위 줄의 멘토링 도구 (멘토링 설정 · 담당자 공유): 누르면 화면 가운데 창으로 열린다 */
 export type ProjectTool = { id: string; label: string; icon: string; hint: string; badge?: string; node: ReactNode };
 /** library: 설정 → 자료함 (참가자 자료에 가져오기), mentor: 자료함 주인 */
 type CardProject = Pick<Project, "id" | "name" | "sessions" | "status"> & { plan?: Project["plan"]; mentor?: string; library?: MentorDocument[] | null };
@@ -44,7 +44,7 @@ function dday(date: string, today: string) {
 
 /**
  * 참가자 카드 목록. 카드를 누르면 정보 수정·메모·자료·안내 메일, 끝의 '+ 참가자 추가'로 명단에 사람을 더한다.
- * showRounds=false(그룹 멘토링만 하는 프로젝트)면 회차 진행 칸을 감춘다.
+ * showRounds=false(그룹 멘토링만 하는 멘토링)면 회차 진행 칸을 감춘다.
  */
 export function ParticipantCards({ project, participants, today, mailReady, showRounds = true, bulk, tools = [] }: { project: CardProject; participants: Participant[]; today: string; mailReady: boolean; showRounds?: boolean; /** 카드를 체크해 메일 보내기 (명단이 있을 때) */ bulk?: BulkKit; tools?: ProjectTool[] }) {
   const [tool, setTool] = useState<string | null>(null);
@@ -149,7 +149,7 @@ export function ParticipantCards({ project, participants, today, mailReady, show
           {(() => {
             const onRoster = new Set(bulk.files.people.map((p) => p.email.trim().toLowerCase()));
             const off = participants.filter((p) => sending.includes(p.email) && !onRoster.has(p.email));
-            return off.length > 0 && <p className="mb-3 rounded-lg bg-[#fff5e4] px-2.5 py-1.5 text-xs font-semibold text-[#865510]">프로젝트 명단에 없는 {off.map((p) => p.name).join(", ")}은(는) 메일 받는 사람에서 빠집니다. &lsquo;+ 참가자 추가&rsquo;로 명단에 넣으면 함께 보낼 수 있습니다.</p>;
+            return off.length > 0 && <p className="mb-3 rounded-lg bg-[#fff5e4] px-2.5 py-1.5 text-xs font-semibold text-[#865510]">멘토링 명단에 없는 {off.map((p) => p.name).join(", ")}은(는) 메일 받는 사람에서 빠집니다. &lsquo;+ 참가자 추가&rsquo;로 명단에 넣으면 함께 보낼 수 있습니다.</p>;
           })()}
           <MailComposer
             files={bulk.files}
@@ -236,7 +236,7 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
           {workspace?.error && <button type="button" className={outline} onClick={() => openView("prep")}>다시 시도</button>}
         </div>}
         {workspace?.ok && <div hidden={view !== "prep"}><ParticipantPreparation project={project.id} email={person.email} note={workspace.note ?? ""} files={workspace.materials ?? []} sharePath={workspace.sharePath ?? ""} setFiles={setFiles} library={project.library ?? null} mentor={project.mentor ?? ""} /></div>}
-        {/* 명단에 있는 사람은 프로젝트 메일 보내기(이 사람만 체크)와 같은 화면, 명단 밖이면 개인 안내 메일 */}
+        {/* 명단에 있는 사람은 멘토링 메일 보내기(이 사람만 체크)와 같은 화면, 명단 밖이면 개인 안내 메일 */}
         {view === "mail" && (bulk && onRoster
           ? loading
             ? <p className="text-sm text-mute">공유 자료를 확인하는 중입니다.</p>

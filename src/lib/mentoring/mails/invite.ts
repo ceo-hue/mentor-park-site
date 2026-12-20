@@ -44,7 +44,7 @@ export function buildInvite(args: InviteArgs) {
     이름: args.name,
     소속: args.org ?? "",
     멘토: m.name,
-    프로젝트: args.projectName,
+    멘토링: args.projectName,
     소개: args.intro,
     일시: "",
     회차: `${args.sessions.length}회`,
@@ -52,7 +52,7 @@ export function buildInvite(args: InviteArgs) {
     장소: "",
     접속링크: "",
   });
-  // 회차 시작 안내: 인사말은 프로젝트 문구 그대로, 제목·부제·본문은 회차 안내로
+  // 회차 시작 안내: 인사말은 멘토링 문구 그대로, 제목·부제·본문은 회차 안내로
   const base0 = round ? roundNotice(args.projectName, round) : null;
   const notice = base0 ? { ...base0, subject: args.roundText?.subject?.trim() || base0.subject, body: args.roundText?.body?.trim() || base0.body } : null;
   const c = notice ? { ...base, subject: notice.subject, sub: notice.sub, lead: lead(`${args.name} 대표님, 안녕하세요.`, notice.body) } : base;
@@ -171,7 +171,7 @@ export function mailFiles(args: FilesMailArgs & { to: string }) {
   return send(args.to, mail.subject, mail.html, [], mail.replyTo);
 }
 
-/** 프로젝트 초대 → 참가자에게 (QR은 본문에 넣고 파일로도 첨부) */
+/** 멘토링 초대 → 참가자에게 (QR은 본문에 넣고 파일로도 첨부) */
 export function mailInvite(args: InviteArgs) {
   const mail = buildInvite(args);
   return send(args.to, mail.subject, mail.html, [{ filename: "신청페이지-QR.png", content: args.qr, cid: "signup-qr" }], mail.replyTo);

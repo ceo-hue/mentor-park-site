@@ -2,8 +2,8 @@ import { joinModeOf, teamKey, type Project, type RosterEntry } from "./config";
 import type { AnyStore } from "./store";
 
 /**
- * 공개 참가: 참가자를 프로젝트 명단에 넣는다.
- * 공개 참가 신청, 명단 없는 프로젝트의 신청·그룹 신청, 내 멘토링의 프로젝트 참가가 함께 쓴다.
+ * 공개 참가: 참가자를 멘토링 명단에 넣는다.
+ * 공개 참가 신청, 명단 없는 멘토링의 신청·그룹 신청, 내 멘토링의 멘토링 참가가 함께 쓴다.
  */
 
 export const ROSTER_MAX = 200;
@@ -36,7 +36,7 @@ export async function joinRoster(store: AnyStore, projectId: string, person: Joi
   // 방금 다른 사람이 등록했을 수 있으니 저장 직전에 다시 읽는다
   const project = await store.getProject(projectId);
   if (!project) return { ok: false, reason: "missing" };
-  // 명단이 비어 있던 프로젝트는 지금까지 신청한 사람들부터 명단에 옮겨 담는다 (명단이 생기면 시트가 이름 고르기로 바뀌므로)
+  // 명단이 비어 있던 멘토링은 지금까지 신청한 사람들부터 명단에 옮겨 담는다 (명단이 생기면 시트가 이름 고르기로 바뀌므로)
   const roster = project.roster?.length ? project.roster : joinModeOf(project) === "open" ? await earlierApplicants(store, project) : [];
   const key = teamKey(person.email);
   const at = roster.findIndex((r) => teamKey(r.email) === key);
@@ -60,13 +60,13 @@ export async function joinRoster(store: AnyStore, projectId: string, person: Joi
   return { ok: true, index: roster.length, added: true };
 }
 
-/** 명단에 있는 사람인지 (명단 전용 프로젝트의 신청을 막을 때) */
+/** 명단에 있는 사람인지 (명단 전용 멘토링의 신청을 막을 때) */
 export const onRoster = (project: Pick<Project, "roster">, email: string) => (project.roster ?? []).some((r) => teamKey(r.email) === teamKey(email));
 
-export const JOIN_CLOSED = "이 프로젝트는 명단에 있는 분만 신청할 수 있습니다. 담당 멘토에게 명단 추가를 요청해 주세요.";
+export const JOIN_CLOSED = "이 멘토링은 명단에 있는 분만 신청할 수 있습니다. 담당 멘토에게 명단 추가를 요청해 주세요.";
 export const JOIN_FULL = `명단이 가득 찼습니다(최대 ${ROSTER_MAX}명). 담당 멘토에게 문의해 주세요.`;
 
-/** 공개 참가 프로젝트에 신청이 들어오면 명단에도 넣는다. 신청은 이미 저장됐으니 실패해도 신청을 막지 않는다 */
+/** 공개 참가 멘토링에 신청이 들어오면 명단에도 넣는다. 신청은 이미 저장됐으니 실패해도 신청을 막지 않는다 */
 export async function joinIfOpen(store: AnyStore, project: Project | null | undefined, person: JoinPerson) {
   if (!project || joinModeOf(project) !== "open") return;
   try {
@@ -77,6 +77,6 @@ export async function joinIfOpen(store: AnyStore, project: Project | null | unde
   }
 }
 
-/** 명단 전용 프로젝트에 명단 밖 이메일이 신청하는지 */
+/** 명단 전용 멘토링에 명단 밖 이메일이 신청하는지 */
 export const outsideRoster = (project: Project | null | undefined, email: string) =>
   Boolean(project && joinModeOf(project) === "roster" && project.roster?.length && !onRoster(project, email));

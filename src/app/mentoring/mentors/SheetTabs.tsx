@@ -2,11 +2,11 @@ import Link from "next/link";
 import { mentorSheetPath } from "@/lib/mentoring/access";
 import type { SheetTone } from "@/lib/mentoring/palette";
 
-/** "profile" | "schedule" | "p-<프로젝트 id>" */
+/** "profile" | "schedule" | "p-<멘토링 id>" */
 export type Sheet = string;
 export type SheetInfo = { id: Sheet; label: string; tone: SheetTone; done?: boolean };
 
-/** 엑셀 시트 탭처럼 멘토 창 안에서 프로필 | 멘토링 일정 | 프로젝트 일정을 번갈아 본다 */
+/** 엑셀 시트 탭처럼 멘토 창 안에서 프로필 | 멘토링 일정 | 멘토링 일정을 번갈아 본다 */
 export function SheetTabs({ mentor, mentorName, sheets, active }: { mentor: string; mentorName: string; sheets: SheetInfo[]; active: Sheet }) {
   return (
     <div className="sticky top-16 z-30 -mx-5 bg-sky-0/90 px-5 pt-2 backdrop-blur-md md:top-20 md:-mx-8 md:px-8">

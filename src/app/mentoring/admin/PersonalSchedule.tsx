@@ -51,7 +51,7 @@ function EventLine({ e, compact }: { e: PersonalEvent; compact?: boolean }) {
   );
 }
 
-/** 전체 보기·프로젝트 시트의 하루: 그날 개인 일정을 짧게 보여 준다 (시간 편성 때 겹치지 않게) */
+/** 전체 보기·멘토링 시트의 하루: 그날 개인 일정을 짧게 보여 준다 (시간 편성 때 겹치지 않게) */
 export function PersonalStrip({ events }: { events: PersonalEvent[] }) {
   if (!events.length) return null;
   return (

@@ -121,7 +121,7 @@ describe("그룹 멘토링 전날 알림", () => {
     expect(queued[0]).toMatchObject({ to_email: "lee@example.com", send_at: KST("2026-12-09", "09:00"), dedupe: "reminder:g:s1:2026-12-10:14:30" });
   });
 
-  it("팀 운영·끝난 프로젝트·다른 그룹은 만들지 않는다", async () => {
+  it("팀 운영·끝난 멘토링·다른 그룹은 만들지 않는다", async () => {
     const { store, queued } = fakeStore({
       projects: [project({ id: "team", group_mode: "team" }), project({ id: "done", status: "completed" })],
       signups: [signup({ project: "team" }), signup({ id: "s3", project: "done" }), signup({ id: "s4", group_id: "other" })],

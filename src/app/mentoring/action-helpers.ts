@@ -35,7 +35,7 @@ export async function logMail(store: AnyStore, b: Booking, subject: string | fal
   }
 }
 
-/** 프로젝트 시트의 비밀번호 해시와 프로젝트. 일반 일정 시트는 멘토 전용이라 멘티가 열 수 없다 (hash null) */
+/** 멘토링 시트의 비밀번호 해시와 멘토링. 일반 일정 시트는 멘토 전용이라 멘티가 열 수 없다 (hash null) */
 export async function sheetOf(store: AnyStore, mentor: string, projectId: string) {
   if (!projectId) return { project: null as Project | null, hash: null as string | null };
   const project = (await store.listProjects(mentor)).find((x) => x.id === projectId) ?? null;
@@ -53,7 +53,7 @@ export async function nextSession(store: AnyStore, project: Project, email: stri
   return rounds.find((no) => !mine.some((b) => b.session_no === no)) ?? null;
 }
 
-/** 메일 문구를 가져올 프로젝트 (없으면 null) */
+/** 메일 문구를 가져올 멘토링 (없으면 null) */
 export async function projectFor(store: AnyStore, mentor: string, id: string | null | undefined) {
   return id ? (await store.listProjects(mentor)).find((x) => x.id === id) ?? null : null;
 }

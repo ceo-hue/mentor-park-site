@@ -101,12 +101,12 @@ async function notifyGroupChanges(store: AnyStore, before: Project, next: Pick<P
   return people.size;
 }
 
-/* ---------- 멘토 관리: 프로젝트 멘토진 ---------- */
+/* ---------- 멘토 관리: 멘토링 멘토단 ---------- */
 
-/** 프로젝트 멘토진 저장. 뺀 멘토는 그룹 배정에서도 빠진다 */
+/** 멘토링 멘토단 저장. 뺀 멘토는 그룹 배정에서도 빠진다 */
 export async function saveCrew(_prev: SaveState, form: FormData): Promise<SaveState> {
   const found = await managedProject(str(form, "id", 40));
-  if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
+  if (!found) return { error: "권한이 없거나 멘토링을 찾지 못했습니다." };
   const { store, project, scope } = found;
   const ids = all(form, "cid", 20);
   const names = all(form, "cname", 40);
@@ -137,16 +137,16 @@ export async function saveCrew(_prev: SaveState, form: FormData): Promise<SaveSt
 /* ---------- 멘토 관리: 그룹 설정 ---------- */
 
 /**
- * 프로젝트 설정 저장 (프로젝트 정보 탭 하나로): 이름·소개 · 회차 계획(회차마다 1:1 | 그룹, 그룹이면 팀으로 | 시간대 그룹) · 팀·시간대 그룹 · 신청 방법.
+ * 멘토링 설정 저장 (멘토링 정보 탭 하나로): 이름·소개 · 회차 계획(회차마다 1:1 | 그룹, 그룹이면 팀으로 | 시간대 그룹) · 팀·시간대 그룹 · 신청 방법.
  * 1:1을 받는지(one_on_one)와 그룹 방식(group_mode)은 회차 계획에서 정해진다.
- * keep_groups=1: 예전 방식(1:1 + 그룹)으로 만든 프로젝트를 아직 회차별로 나누지 않았을 때, 그룹 설정을 그대로 둔다
+ * keep_groups=1: 예전 방식(1:1 + 그룹)으로 만든 멘토링을 아직 회차별로 나누지 않았을 때, 그룹 설정을 그대로 둔다
  */
 export async function saveProjectSettings(_prev: SaveState, form: FormData): Promise<SaveState> {
   const found = await managedProject(str(form, "id", 40));
-  if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
+  if (!found) return { error: "권한이 없거나 멘토링을 찾지 못했습니다." };
   const { store, project, scope } = found;
   const name = str(form, "name", 60);
-  if (!name) return { error: "프로젝트 이름을 입력해 주세요." };
+  if (!name) return { error: "멘토링 이름을 입력해 주세요." };
   const intro = String(form.get("intro") ?? "").trim().slice(0, 2000);
 
   const read = readPlan(form, project.sessions);
@@ -240,7 +240,7 @@ export async function moveGroupSignup(_prev: FormState, form: FormData): Promise
 /** 멘토가 그룹에 사람을 직접 넣는다 (명단에서 고르거나 직접 입력). mail이 켜져 있으면 확정 메일을 보낸다 */
 export async function addGroupMember(_prev: FormState, form: FormData): Promise<FormState> {
   const found = await managedProject(str(form, "project", 40));
-  if (!found) return { error: "권한이 없거나 프로젝트를 찾지 못했습니다." };
+  if (!found) return { error: "권한이 없거나 멘토링을 찾지 못했습니다." };
   const { store, project } = found;
   const group = project.groups?.find((g) => g.id === str(form, "group", 20));
   if (!group || !project.group_mode) return { error: "그룹을 다시 골라 주세요." };
@@ -322,7 +322,7 @@ export async function joinGroups(_prev: GroupSignupState, form: FormData): Promi
       break;
     }
   }
-  // 명단 없이 받은 신청: 공개 참가 프로젝트면 참가자 명단에도 넣는다
+  // 명단 없이 받은 신청: 공개 참가 멘토링면 참가자 명단에도 넣는다
   if (joined.length && !project.roster?.length) await joinIfOpen(store, project, input);
   const mailed = joined.length ? await sendJoinedMail(store, project, input.name, input.email, joined) : false;
   revalidateMentoring();

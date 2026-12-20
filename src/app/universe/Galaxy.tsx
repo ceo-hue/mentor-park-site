@@ -213,7 +213,7 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
   ) : (
     <>
       <div className={styles.section}>
-        <p className={styles.eyebrow}>{filter === "mine" ? "MY GALAXY · 내 행사" : "GALAXY · 행사·교육"}</p>
+        <p className={styles.eyebrow}>{filter === "mine" ? "MY GALAXY · 내 프로그램" : "GALAXY · 프로그램"}</p>
         <h2 className={styles.heading}>{filter === "mine" ? "광장에서 담고 신청한 행사가 모여요" : "가운데가 지금, 바깥으로 갈수록 지난 기록이에요"}</h2>
         <p className={styles.lead}>{filter === "mine" ? "분홍 고리가 둘린 별이 내 행사예요. 관심을 담거나 멘토를 요청하면 여기에 바로 나타나요." : "금빛으로 맥박치는 별이 다가오는 행사예요. 별을 누르면 행사 내용을 볼 수 있어요."}</p>
         <div className={styles.chips} role="group" aria-label="행사 거르기">

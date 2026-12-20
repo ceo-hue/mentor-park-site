@@ -104,7 +104,7 @@ export function CompaniesPanel({ data, query }: { data: CompaniesData; query: st
         <div className="motion-surface px-5 py-10 text-center">
           <p className={T.heading}>아직 멘토링에 참여한 기업이 없습니다</p>
           <p className={`mx-auto mt-2 max-w-md ${T.small} text-mute`}>
-            멘토링을 예약하거나 그룹 멘토링을 신청한 기업, 프로젝트 명단에 들어간 기업이 생기면 여기에 이메일별로 모입니다.
+            멘토링을 예약하거나 그룹 멘토링을 신청한 기업, 멘토링 명단에 들어간 기업이 생기면 여기에 이메일별로 모입니다.
           </p>
         </div>
       ) : (
@@ -120,7 +120,7 @@ export function CompaniesPanel({ data, query }: { data: CompaniesData; query: st
                   setSearch(e.target.value);
                   setLimit(PAGE);
                 }}
-                placeholder="회사·담당자·이메일·아이템·멘토·프로젝트"
+                placeholder="회사·담당자·이메일·아이템·멘토·멘토링"
                 className={`${INPUT} rounded-full px-4`}
               />
             </label>
@@ -148,7 +148,7 @@ export function CompaniesPanel({ data, query }: { data: CompaniesData; query: st
           {shown.length === 0 ? (
             <div className="px-5 py-10 text-center">
               <p className={T.strong}>&lsquo;{search.trim()}&rsquo;에 맞는 기업이 없습니다</p>
-              <p className={`mt-1 ${T.small} text-mute`}>회사 이름, 담당자, 이메일, 아이템, 멘토 이름, 프로젝트 이름으로 찾을 수 있습니다.</p>
+              <p className={`mt-1 ${T.small} text-mute`}>회사 이름, 담당자, 이메일, 아이템, 멘토 이름, 멘토링 이름으로 찾을 수 있습니다.</p>
               <button type="button" onClick={() => { setSearch(""); setLimit(PAGE); }} className={`mt-4 inline-flex min-h-10 items-center rounded-full border border-ink/15 bg-white px-4 text-planet-ink hover:border-planet-ink ${T.strong}`}>
                 찾기 지우기
               </button>
@@ -209,7 +209,7 @@ function CompanyItem({ row, open, onToggle }: { row: CompanyRow; open: boolean; 
                 ))}
               </span>
             )}
-            {projectLine && <span className={`mt-1 block wrap-anywhere ${T.small} text-mute`}>프로젝트 · {projectLine}</span>}
+            {projectLine && <span className={`mt-1 block wrap-anywhere ${T.small} text-mute`}>멘토링 · {projectLine}</span>}
           </span>
 
           {/* 오른쪽: 예약과 최근 */}
@@ -305,7 +305,7 @@ function CompanyDetail({ row }: { row: CompanyRow }) {
         </div>
 
         <div>
-          <CardLabel en="PROJECTS" ko="참여한 프로젝트" />
+          <CardLabel en="PROJECTS" ko="참여한 멘토링" />
           {row.projects.length ? (
             <ul className={`mt-2 grid gap-1 ${T.body}`}>
               {row.projects.map((p) => {
@@ -319,7 +319,7 @@ function CompanyDetail({ row }: { row: CompanyRow }) {
               })}
             </ul>
           ) : (
-            <p className={`mt-2 ${T.small} text-mute`}>프로젝트 없이 멘토링만 예약했습니다.</p>
+            <p className={`mt-2 ${T.small} text-mute`}>멘토링 프로그램 없이 1:1 멘토링만 예약했습니다.</p>
           )}
         </div>
 

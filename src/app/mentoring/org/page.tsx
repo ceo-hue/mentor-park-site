@@ -11,7 +11,7 @@ import { Pill, SectionLabel, T, Tag } from "../ui";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "기관 워크스페이스 | 온에어플래닛", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
-/** 기관 워크스페이스: 담당자로 등록된 프로젝트의 진행 현황 보고서로 들어간다 */
+/** 기관 워크스페이스: 담당자로 등록된 멘토링의 진행 현황 보고서로 들어간다 */
 export default async function OrgPage() {
   const email = await orgSession();
   if (!email) redirect("/mentoring/login");
@@ -28,7 +28,7 @@ export default async function OrgPage() {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2"><Tag>AGENCY</Tag><Pill>{email}</Pill></div>
           <h1 className={`mt-2 ${T.title}`}>{me ? `${me.org ? `${me.org} · ` : ""}${me.name}${me.title ? ` ${me.title}` : ""}` : "기관 워크스페이스"}</h1>
-          <p className={`mt-1 ${T.body} text-mute`}>맡으신 프로젝트의 진행 현황, 참여 기업, 보고서와 서류를 볼 수 있습니다.</p>
+          <p className={`mt-1 ${T.body} text-mute`}>맡으신 프로그램의 진행 현황, 참여 기업, 보고서와 서류를 볼 수 있습니다.</p>
         </div>
         <form action={orgLogout}>
           <button className={`rounded-full border border-ink/15 bg-white px-4 py-2 text-mute hover:text-ink ${T.strong}`}>로그아웃</button>
@@ -36,7 +36,7 @@ export default async function OrgPage() {
       </div>
 
       <section aria-labelledby="org-projects" className="mt-10">
-        <SectionLabel id="org-projects" en="PROJECTS" ko="맡은 프로젝트" aside={<Pill>{list.length}건</Pill>} />
+        <SectionLabel id="org-projects" en="PROJECTS" ko="맡은 프로그램" aside={<Pill>{list.length}건</Pill>} />
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {list.map(({ project, report }) => (
             <Link key={project.id} href={report} className="motion-surface group block p-5 transition hover:-translate-y-0.5 sm:p-6">
@@ -50,7 +50,7 @@ export default async function OrgPage() {
           ))}
           {!list.length && (
             <p className={`motion-surface p-5 ${T.body} text-mute sm:col-span-2`}>
-              아직 담당자로 등록된 프로젝트가 없습니다. 운영자가 프로젝트 담당자로 등록하면 여기에 보입니다.
+              아직 맡은 프로그램이 없습니다. 운영자가 프로그램 보고 담당자로 초대하면 여기에 보입니다.
             </p>
           )}
         </div>
@@ -59,7 +59,7 @@ export default async function OrgPage() {
       {me && (
         <section aria-labelledby="org-info" className="mt-12 scroll-mt-6">
           <SectionLabel id="org-info" en="PROFILE" ko="내 정보" />
-          <p className={`mt-1 ${T.small} text-mute`}>맡은 프로젝트의 진행 현황 보고서와 안내 메일에 이 이름으로 나옵니다. 이메일은 아이디라 바꿀 수 없어요.</p>
+          <p className={`mt-1 ${T.small} text-mute`}>맡은 프로그램의 진행 현황 보고서와 안내 메일에 이 이름으로 나옵니다. 이메일은 아이디라 바꿀 수 없어요.</p>
           <div className="motion-surface mt-4 p-4 sm:p-6">
             <OrgInfoForm initial={{ name: me.name, org: me.org ?? "", title: me.title ?? "" }} />
           </div>

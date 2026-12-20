@@ -202,7 +202,7 @@ function DealCard({ mentor, d, contact, offers, projects, today, onOpen, onRenew
       </button>
       <div className="flex flex-wrap items-center gap-1 border-t border-ink/10 px-2 py-1.5">
         {projectDone ? (
-          <button type="button" disabled={busy} onClick={() => move("done")} className="rounded-full bg-[#e7f6ee] px-2 py-1 text-[11px] font-bold text-[#1d6a45] hover:bg-[#d5efe1]">프로젝트 완료 → 완료로</button>
+          <button type="button" disabled={busy} onClick={() => move("done")} className="rounded-full bg-[#e7f6ee] px-2 py-1 text-[11px] font-bold text-[#1d6a45] hover:bg-[#d5efe1]">멘토링 완료 → 완료로</button>
         ) : next ? (
           <button type="button" disabled={busy} onClick={() => move(next)} className="rounded-full px-2 py-1 text-[11px] font-bold text-planet-ink hover:bg-sky-1">
             {ro(DEAL_STAGE_LABEL[next])} ›
@@ -376,9 +376,9 @@ function DealForm({ mentor, deal, prefill, contacts, offers, projects, onDone }:
           {offers.map((o) => <option key={o.id} value={o.id}>{o.title}</option>)}
         </select>
       </label>
-      <label className="text-xs font-bold sm:col-span-2">이어진 프로젝트
+      <label className="text-xs font-bold sm:col-span-2">이어진 멘토링
         <select name="project" defaultValue={deal?.project ?? ""} className={input}>
-          <option value="">없음 (계약 뒤 프로젝트를 만들면 골라 주세요)</option>
+          <option value="">없음 (계약 뒤 멘토링을 만들면 골라 주세요)</option>
           {projects.map((p) => <option key={p.id} value={p.id}>{p.name}{p.status === "completed" ? " (완료)" : ""}</option>)}
         </select>
       </label>

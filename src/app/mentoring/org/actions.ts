@@ -17,7 +17,7 @@ const field = (form: FormData, name: string, max: number) => String(form.get(nam
 
 /**
  * 기관 담당자가 자기 이름 · 기관 · 직함을 고친다.
- * 담당자로 등록된 모든 프로젝트의 담당자 정보가 함께 바뀐다 (이메일은 아이디라 그대로).
+ * 담당자로 등록된 모든 멘토링의 담당자 정보가 함께 바뀐다 (이메일은 아이디라 그대로).
  */
 export async function saveOrgInfo(_prev: OrgInfoState, form: FormData): Promise<OrgInfoState> {
   const email = await orgSession();
@@ -29,7 +29,7 @@ export async function saveOrgInfo(_prev: OrgInfoState, form: FormData): Promise<
   const title = field(form, "title", 40);
   if (!name) return { error: "담당자 이름을 적어 주세요." };
   const list = await orgProjects(email);
-  if (!list.length) return { error: "담당자로 등록된 프로젝트가 없어 저장할 곳이 없습니다." };
+  if (!list.length) return { error: "맡은 프로그램이 없어 저장할 곳이 없습니다." };
   try {
     for (const { project } of list) {
       const managers = (project.managers ?? []).map((m) =>
@@ -40,5 +40,5 @@ export async function saveOrgInfo(_prev: OrgInfoState, form: FormData): Promise<
     return { error: "저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요." };
   }
   revalidatePath("/mentoring/org");
-  return { message: "내 정보를 저장했습니다. 맡은 프로젝트 보고서에도 같이 바뀝니다." };
+  return { message: "내 정보를 저장했습니다. 맡은 프로그램 보고서에도 같이 바뀝니다." };
 }

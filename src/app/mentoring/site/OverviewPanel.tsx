@@ -38,7 +38,7 @@ export function OverviewPanel({ data }: { data: OverviewData }) {
             <span className={T.strong}>방문 기록을 준비하고 있습니다</span>
           </p>
           <p className={`mt-2 ${T.small} text-mute`}>
-            방문 기록은 준비가 끝나면 그때부터 쌓입니다. 그 전까지 방문자 수와 많이 본 페이지는 0으로 보이고, 멘토·프로젝트·예약·행사 숫자는 지금도 그대로 볼 수 있습니다.
+            방문 기록은 준비가 끝나면 그때부터 쌓입니다. 그 전까지 방문자 수와 많이 본 페이지는 0으로 보이고, 멘토·멘토링·예약·행사 숫자는 지금도 그대로 볼 수 있습니다.
           </p>
         </div>
       )}
@@ -61,7 +61,7 @@ export function OverviewPanel({ data }: { data: OverviewData }) {
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-5">
           <Stat href={tabHref("mentors")} label="멘토" value={mentors.shown} total={mentors.total} unit="명" sub={`숨김 ${num(mentors.hidden)} · 로그인 설정 ${num(mentors.loginReady)}`} />
-          <Stat href={tabHref("mentors")} label="진행 중 프로젝트" value={projects.active} total={projects.total} unit="개" sub={`참가 ${num(projects.participants)}명`} />
+          <Stat href={tabHref("mentors")} label="진행 중 멘토링" value={projects.active} total={projects.total} unit="개" sub={`참가 ${num(projects.participants)}명`} />
           <Stat href={tabHref("mentors")} label="이번 달 확정 예약" value={bookings.thisMonth} unit="건" sub={`앞으로 확정 ${num(bookings.upcoming)} · 지금까지 완료 ${num(bookings.done)}`} />
           <Stat href={tabHref("companies")} label="기업" value={companies.total} unit="곳" sub={`정보 작성 ${num(companies.withProfile)}`} />
           <Stat
@@ -365,7 +365,7 @@ function Events({ list }: { list: OverviewData["events"]["list"] }) {
   return (
     <div className={CARD}>
       <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <CardLabel en="EVENTS" ko="행사" />
+        <CardLabel en="PROGRAMS" ko="프로그램" />
         <Link href={tabHref("events")} className={MORE}>
           행사 관리 <span aria-hidden="true">→</span>
         </Link>

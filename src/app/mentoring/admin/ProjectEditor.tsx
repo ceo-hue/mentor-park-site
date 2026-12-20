@@ -49,7 +49,7 @@ const FIELDS: { key: keyof MailText; label: string; rows?: number }[] = [
   { key: "body", label: "본문 (빈 줄로 문단을 나눕니다)", rows: 6 },
 ];
 
-/** 멘토 관리: 프로젝트 정보와 메일 문구를 고친다 (디자인은 그대로, 글만 바뀐다) */
+/** 멘토 관리: 멘토링 정보와 메일 문구를 고친다 (디자인은 그대로, 글만 바뀐다) */
 export function ProjectEditor(props: Props) {
   const [open, setOpen] = useState(Boolean(props.embedded));
   const [tab, setTab] = useState<string>("info");
@@ -57,17 +57,17 @@ export function ProjectEditor(props: Props) {
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 text-xs font-bold hover:border-planet-ink hover:text-planet-ink">
-        ✎ 프로젝트 정보·메일 문구
+        ✎ 멘토링 정보·메일 문구
       </button>
     );
   }
   return (
     <div className={props.embedded ? "" : "rounded-2xl border border-ink/10 bg-white p-4"}>
       <div className="flex items-end justify-between gap-2 border-b border-ink/10">
-        <div role="tablist" aria-label="프로젝트 설정" className="flex flex-wrap gap-x-5">
+        <div role="tablist" aria-label="멘토링 설정" className="flex flex-wrap gap-x-5">
           {(
             [
-              ["info", "프로젝트 정보"],
+              ["info", "멘토링 정보"],
               ["mail", "메일 문구"],
               ...(props.extraTabs ?? []).map((t) => [t.id, t.label] as const),
             ] as const
@@ -135,10 +135,10 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 /** 회차마다 [1:1 | 그룹], 그룹이면 [팀으로 | 시간대 그룹] */
 type RoundSetup = { kind: RoundKind; type: RoundGroupType };
 
-/** 처음 고를 값. 회차별 형태를 저장한 적 없는 예전 프로젝트는 예전 설정(1:1 받기, 그룹 방식)에서 옮겨 온다 */
+/** 처음 고를 값. 회차별 형태를 저장한 적 없는 예전 멘토링은 예전 설정(1:1 받기, 그룹 방식)에서 옮겨 온다 */
 function initialSetup({ sessions, plan, oneOnOne, groupMode, groups }: Pick<Props, "sessions" | "plan" | "oneOnOne" | "groupMode" | "groups">) {
   const modern = plan.some((p) => p.kind);
-  // 예전 그룹 전용 프로젝트: 모든 회차가 그룹 (세션형 그룹은 1회차의 시간대 그룹으로)
+  // 예전 그룹 전용 멘토링: 모든 회차가 그룹 (세션형 그룹은 1회차의 시간대 그룹으로)
   const allGroup = !modern && Boolean(groupMode) && !oneOnOne;
   const legacyType: RoundGroupType = groupMode === "session" ? "slot" : "team";
   const rounds: RoundSetup[] = Array.from({ length: sessions }, (_, i) => {
@@ -146,7 +146,7 @@ function initialSetup({ sessions, plan, oneOnOne, groupMode, groups }: Pick<Prop
     return { kind: p?.kind ?? (allGroup ? "group" : "one_on_one"), type: p?.group_type ?? legacyType };
   });
   const rows = groups.map((g) => (allGroup && groupMode === "session" && !g.round ? { ...g, round: 1 } : g));
-  // 예전 1:1 + 그룹 프로젝트: 그룹 회차를 정하기 전까지 그룹 설정을 그대로 둔다
+  // 예전 1:1 + 그룹 멘토링: 그룹 회차를 정하기 전까지 그룹 설정을 그대로 둔다
   const keepLegacy = !modern && Boolean(groupMode) && oneOnOne;
   return { rounds, rows, keepLegacy };
 }
@@ -173,7 +173,7 @@ function busyMentors(groups: ProjectGroup[], taken: Record<string, number>) {
   return out;
 }
 
-/** 프로젝트 정보 탭: 기본 정보 · 회차 계획(회차마다 1:1 | 그룹) · 팀 · 신청 방법을 한 폼에 담아 맨 아래 저장 하나로 저장한다 (saveProjectSettings) */
+/** 멘토링 정보 탭: 기본 정보 · 회차 계획(회차마다 1:1 | 그룹) · 팀 · 신청 방법을 한 폼에 담아 맨 아래 저장 하나로 저장한다 (saveProjectSettings) */
 function SettingsForm(props: Props) {
   const { id, name, sessions, intro, plan, places, instant: savedInstant, joinMode: savedJoin, groupPick, crew, groupTaken, mentorPool = [] } = props;
   const [init] = useState(() => initialSetup(props));
@@ -245,7 +245,7 @@ function SettingsForm(props: Props) {
 
   return (
     <div className={SIDE_GRID}>
-      <SideMenu label="프로젝트 정보" numbered value={view} onPick={setView} items={tabs.map(([k, label, count]) => ({ key: k, label, note: count }))} />
+      <SideMenu label="멘토링 정보" numbered value={view} onPick={setView} items={tabs.map(([k, label, count]) => ({ key: k, label, note: count }))} />
 
       <div className="min-w-0">
 
@@ -261,14 +261,14 @@ function SettingsForm(props: Props) {
       <div role="tabpanel" hidden={view !== "basic"}>
       <section className="rounded-2xl border border-ink/10 p-3 sm:p-4">
         <label className="block text-xs font-bold">
-          프로젝트 이름
+          멘토링 이름
           <input name="name" defaultValue={name} maxLength={60} className={INPUT} />
         </label>
         <label className="mt-3 block text-xs font-bold">
           소개 문구
           <textarea name="intro" defaultValue={intro} rows={5} maxLength={2000} className={INPUT} placeholder="운영 기관 인사, 프로그램 목적, 회차별 일정 등" />
         </label>
-        <p className="mt-1 text-[11px] text-mute">여기 적은 글이 신청 페이지 맨 위와 메일의 {"{프로젝트}"}·{"{소개}"}에 그대로 들어갑니다.</p>
+        <p className="mt-1 text-[11px] text-mute">여기 적은 글이 신청 페이지 맨 위와 메일의 {"{멘토링}"}·{"{소개}"}에 그대로 들어갑니다.</p>
       </section>
       </div>
 
@@ -276,7 +276,7 @@ function SettingsForm(props: Props) {
 
       <Card no={++no} title={`회차 계획 (팀당 ${sessions}회차)`}>
         <p className="mb-2 text-[11px] text-mute">회차마다 1:1과 그룹 중 하나를 고릅니다. 줄을 누르면 그 회차를 고칩니다.</p>
-        {keepLegacy && <p className="mb-2 rounded-xl bg-[#fff5e4] px-3 py-2 text-[11px] font-semibold text-[#865510]">이 프로젝트는 예전 방식(1:1 + {props.groupMode === "session" ? "세션형" : "팀형"} 그룹)으로 만들었습니다. 그룹으로 진행할 회차를 &lsquo;그룹&rsquo;으로 바꿔 주세요. 바꾸기 전까지 그룹 설정은 그대로 유지됩니다.</p>}
+        {keepLegacy && <p className="mb-2 rounded-xl bg-[#fff5e4] px-3 py-2 text-[11px] font-semibold text-[#865510]">이 멘토링은 예전 방식(1:1 + {props.groupMode === "session" ? "세션형" : "팀형"} 그룹)으로 만들었습니다. 그룹으로 진행할 회차를 &lsquo;그룹&rsquo;으로 바꿔 주세요. 바꾸기 전까지 그룹 설정은 그대로 유지됩니다.</p>}
         <div className="grid gap-1.5">
           {rounds.map((r, i) => (
             <RoundPlanRow
@@ -508,7 +508,7 @@ function MailForm({ id, mail }: Props) {
 }
 
 const JOIN_MODE_HINT: Record<JoinMode, string> = {
-  roster: "명단에 있는 사람만 이름을 골라 신청합니다. 명단은 프로젝트 카드 위쪽 참가자 카드의 '+ 참가자 추가'로 채웁니다.",
+  roster: "명단에 있는 사람만 이름을 골라 신청합니다. 명단은 멘토링 카드 위쪽 참가자 카드의 '+ 참가자 추가'로 채웁니다.",
   open: "비밀번호를 아는 누구나 참가 등록할 수 있고, 등록한 사람은 명단에 자동으로 들어옵니다.",
 };
 

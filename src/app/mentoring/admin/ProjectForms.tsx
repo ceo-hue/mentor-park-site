@@ -27,11 +27,11 @@ export function CreateProjectForm({ mentor }: { mentor: string }) {
   const [groupMode, setGroupMode] = useState<GroupMode>("session");
   if (!open) {
     return (
-      // 프로젝트 줄과 같은 모양의 빈 칸: 점선 테두리, 가운데 + 상자만 (글자 없음, 화면 읽기용 이름은 유지)
+      // 멘토링 줄과 같은 모양의 빈 칸: 점선 테두리, 가운데 + 상자만 (글자 없음, 화면 읽기용 이름은 유지)
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="프로젝트 추가"
+        aria-label="멘토링 추가"
         className="group/add flex min-h-[4.125rem] w-full items-center justify-center gap-3 rounded-[1.75rem] border-2 border-dashed border-planet-ink/30 bg-white/50 px-4 py-2 text-planet-ink transition-colors hover:border-planet-ink hover:bg-sky-0"
       >
         <span aria-hidden="true" className="grid size-8 place-items-center rounded-lg border-2 border-dashed border-planet-ink/40 bg-white text-xl font-black leading-none transition-colors group-hover/add:border-solid group-hover/add:border-planet-ink group-hover/add:bg-planet-ink group-hover/add:text-white">
@@ -73,12 +73,12 @@ export function CreateProjectForm({ mentor }: { mentor: string }) {
               </label>
             ))}
           </div>
-          <p className="mt-1 text-xs text-mute">만든 뒤 프로젝트 설정 → 그룹에서 그룹 수·정원·담당 멘토를 정합니다.</p>
+          <p className="mt-1 text-xs text-mute">만든 뒤 멘토링 설정 → 그룹에서 그룹 수·정원·담당 멘토를 정합니다.</p>
         </fieldset>
       )}
       <div className={`mt-3 grid gap-3 ${method === "group" ? "md:grid-cols-[1.4fr_1fr]" : "md:grid-cols-[1.4fr_0.6fr_1fr]"}`}>
         <label className="block text-sm font-bold">
-          프로젝트 이름
+          멘토링 이름
           <input name="name" required maxLength={60} placeholder="예: IR DECK 멘토링 (○○센터)" className={INPUT} />
         </label>
         {method !== "group" && (
@@ -90,12 +90,12 @@ export function CreateProjectForm({ mentor }: { mentor: string }) {
         <label className="block text-sm font-bold">
           시트 비밀번호
           <input name="password" type="password" required minLength={SCHEDULE_PASSWORD_MIN_LENGTH} autoComplete="new-password" className={INPUT} />
-          <span className="mt-1 block text-xs font-normal text-mute">이 프로젝트 멘티에게만 알려 주세요.</span>
+          <span className="mt-1 block text-xs font-normal text-mute">이 멘토링 참가자에게만 알려 주세요.</span>
         </label>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2.5 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60">
-          {pending ? "만드는 중…" : "프로젝트 만들기"}
+          {pending ? "만드는 중…" : "멘토링 만들기"}
         </button>
         <button type="button" onClick={() => setOpen(false)} className="rounded-full px-4 py-2.5 text-sm font-bold text-mute hover:text-ink">
           닫기

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 
 const outline = "inline-flex min-h-10 items-center justify-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink disabled:opacity-60";
 
-/** 메일 보내기 · 프로젝트 도구 창: 화면 가운데에 뜬다 (붙이는 순간 열리고, 닫으면 onClose) */
+/** 메일 보내기 · 멘토링 도구 창: 화면 가운데에 뜬다 (붙이는 순간 열리고, 닫으면 onClose) */
 export function CenterDialog(props: { title: ReactNode; label: string; hint?: string; wide?: boolean; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   return <KeptDialog open {...props} />;
 }
@@ -38,7 +38,7 @@ export function KeptDialog({ open, title, label, hint, wide = false, onClose, ch
   );
 }
 
-/** 누르면 화면 가운데 창을 여는 버튼 (프로젝트 제목 옆 '설정' 등). 창은 body에 열려 펼침 줄(summary) 안에서도 안전하다 */
+/** 누르면 화면 가운데 창을 여는 버튼 (멘토링 제목 옆 '설정' 등). 창은 body에 열려 펼침 줄(summary) 안에서도 안전하다 */
 export function DialogButton({ label, heading = label, icon, hint, className = "", children }: { label: string; /** 창 제목 (없으면 버튼 글자) */ heading?: string; icon?: string; hint?: string; className?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
@@ -55,7 +55,7 @@ export function DialogButton({ label, heading = label, icon, hint, className = "
         {icon && <span aria-hidden="true">{icon}</span>}
         {label}
       </button>
-      {/* 창은 body로 내보낸다: 펼침 줄(summary) 안에 두면 창 안을 누를 때 프로젝트가 접힌다 */}
+      {/* 창은 body로 내보낸다: 펼침 줄(summary) 안에 두면 창 안을 누를 때 멘토링이 접힌다 */}
       {open && createPortal(
         <CenterDialog wide label={heading} title={<>{icon && <span aria-hidden="true">{icon} </span>}{heading}</>} hint={hint} onClose={() => setOpen(false)}>
           <div className="@container">{children}</div>

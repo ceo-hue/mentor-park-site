@@ -11,8 +11,8 @@ import { AccessForm } from "./schedule/AccessForm";
 import { ProposalForm } from "./ProposalForm";
 import { Pill, T, Tag } from "./ui";
 
-/** 프로젝트 시트의 예약 일정: 비밀번호 확인 → 달력과 신청서. 일반 일정은 멘토 전용이라 여기서 다루지 않는다 */
-/** 회차마다 1:1인지 그룹인지 한눈에 (회차별 형태를 정한 프로젝트만) */
+/** 멘토링 시트의 예약 일정: 비밀번호 확인 → 달력과 신청서. 일반 일정은 멘토 전용이라 여기서 다루지 않는다 */
+/** 회차마다 1:1인지 그룹인지 한눈에 (회차별 형태를 정한 멘토링만) */
 function RoundOverview({ project }: { project: Project }) {
   if (!usesRoundKinds(project)) return null;
   const short = (d?: string) => (d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : "");
@@ -49,7 +49,7 @@ export async function ScheduleSheet({ mentor, project, me }: { mentor: Mentor; p
     return (
       <section className="rounded-3xl border border-ink/10 bg-white px-5 py-8 text-center sm:p-10">
         <Tag>PROJECT COMPLETE</Tag>
-        <h2 className="mt-2 text-2xl font-bold tracking-tight">{project.name} 프로젝트가 완료되었습니다</h2>
+        <h2 className="mt-2 text-2xl font-bold tracking-tight">{project.name} 멘토링이 완료되었습니다</h2>
         <p className={`mt-2 ${T.body} text-mute`}>{hasOneOnOne(project) ? `팀당 ${project.sessions}회차 멘토링을` : "그룹 멘토링을"} 모두 마쳤습니다. 함께해 주셔서 감사합니다.</p>
       </section>
     );
@@ -138,7 +138,7 @@ export async function ScheduleSheet({ mentor, project, me }: { mentor: Mentor; p
     ) : null;
     const [slots, { place }] = await Promise.all([publicSlots(store, mentor.slug, project?.id ?? null), store.getMeetingDefaults(mentor.slug)]);
 
-    // 참가자 명단이 있거나 공개 참가인 프로젝트: 이름을 골라 회차별로 바로 신청 (연락처는 화면에 보내지 않는다)
+    // 참가자 명단이 있거나 공개 참가인 멘토링: 이름을 골라 회차별로 바로 신청 (연락처는 화면에 보내지 않는다)
     if (namesBooking && project.plan) {
       const bookings = (await store.listBookings(mentor.slug)).filter((b) => b.project === project.id && (b.status === "requested" || b.status === "confirmed"));
       const booked = roster.map((r) =>
@@ -167,7 +167,7 @@ export async function ScheduleSheet({ mentor, project, me }: { mentor: Mentor; p
         </div>
       );
     }
-    const sessionNote = project ? `이 프로젝트는 팀당 ${project.sessions}회차입니다. 신청할 때마다 다음 회차로 자동 기록됩니다.` : "";
+    const sessionNote = project ? `이 멘토링은 팀당 ${project.sessions}회차입니다. 신청할 때마다 다음 회차로 자동 기록됩니다.` : "";
     return (
       <div className="space-y-4">
         {joinPart}
@@ -188,7 +188,7 @@ export async function ScheduleSheet({ mentor, project, me }: { mentor: Mentor; p
             <Tag>ACCESS</Tag>
             <h2 className="mt-2 text-xl font-bold tracking-tight">비밀번호 확인</h2>
             <span aria-hidden="true" className="mt-3 block h-1 w-9 rounded-full bg-gradient-to-r from-[#3a74e0] to-[#5a63e6]" />
-            <p className={`mt-3 max-w-sm ${T.body} text-mute`}>안내받은 비밀번호를 입력하면 이 프로젝트의 신청 일정이 열립니다.</p>
+            <p className={`mt-3 max-w-sm ${T.body} text-mute`}>안내받은 비밀번호를 입력하면 이 멘토링의 신청 일정이 열립니다.</p>
           </div>
           <AccessForm key={`${mentor.slug}-${project?.id ?? ""}`} mentor={mentor.slug} project={project?.id ?? ""} />
         </div>

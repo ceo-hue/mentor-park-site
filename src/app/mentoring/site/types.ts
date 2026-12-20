@@ -13,7 +13,7 @@ export const SITE_TABS = [
   ["overview", "현황판"],
   ["traffic", "트래픽"],
   ["mentors", "멘토"],
-  ["events", "행사"],
+  ["events", "프로그램"],
   ["companies", "기업"],
   ["network", "연결"],
   ["pmf", "PMF 쇼룸"],

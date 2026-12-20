@@ -132,7 +132,7 @@ export async function deleteParticipantMaterial(project: string, email: string, 
 /** 참가자를 가리키는 키 (이메일의 해시) */
 export const participantKey = (email: string) => hash(email.trim().toLowerCase());
 
-/** 프로젝트의 모든 참가자 자료 목록 (내용 없이, 참가자 키 포함). 담당자 보고에 넣을 자료를 고를 때 쓴다 */
+/** 멘토링의 모든 참가자 자료 목록 (내용 없이, 참가자 키 포함). 담당자 보고에 넣을 자료를 고를 때 쓴다 */
 export async function listProjectMaterials(project: string): Promise<(ParticipantMaterial & { participant_key: string })[]> {
   const req = supabase();
   let results: MaterialRecord[];

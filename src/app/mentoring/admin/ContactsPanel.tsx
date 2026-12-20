@@ -26,7 +26,7 @@ const input = `mt-1 w-full ${field}`;
 const todayKst = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
 const period = (from: string, until: string | null) => `${shortDate(from)} ~ ${until ? shortDate(until) : "진행 중"}`;
 const STAGE_TONE = Object.fromEntries(DEAL_STAGES.map((s) => [s.stage, s.tone])) as Record<DealStage, string>;
-/** 프로젝트 칸 아래 줄: 담당 · 1:1 회차 진행 · 그룹 */
+/** 멘토링 칸 아래 줄: 담당 · 1:1 회차 진행 · 그룹 */
 const projectLine = (p: ContactProject) =>
   p.role === "manager" ? "담당" : p.oneOnOne ? `${p.done}/${p.sessions}회 완료${p.groups.length ? ` · ${p.groups.join(", ")}` : ""}` : p.groups.join(", ") || "그룹 신청 취소";
 
@@ -35,7 +35,7 @@ type Segment = "picked" | "board" | "due" | "follow" | "active" | "managers" | "
 type Tab = "contacts" | "deals";
 type SegmentGroup = { section: string; items: { key: Segment; label: string; test: (c: Contact, today: string) => boolean }[] };
 type Sort = "recent" | "name" | "next";
-/** 목록 묶어 보기: 프로젝트별(첫 프로젝트 기준) · 구분별 */
+/** 목록 묶어 보기: 멘토링별(첫 멘토링 기준) · 구분별 */
 type GroupBy = "none" | "project" | "kind";
 type Section = { key: string; label: string; note: string; people: Contact[] };
 /** 여러 태그: 하나라도 있으면(any) · 모두 있어야(all) */
@@ -184,7 +184,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
       if (!sec) {
         sec = groupBy === "kind"
           ? { key, label: CONTACT_KIND_LABEL[c.kind], note: "", people: [] }
-          : { key, label: p ? p.name : "프로젝트 없음", note: p ? (p.status === "active" ? "진행 중" : "완료") : "", people: [] };
+          : { key, label: p ? p.name : "멘토링 없음", note: p ? (p.status === "active" ? "진행 중" : "완료") : "", people: [] };
         m.set(key, sec);
       }
       sec.people.push(c);
@@ -352,7 +352,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                   <label className="sr-only" htmlFor="contact-group">묶어 보기</label>
                   <select id="contact-group" value={groupBy} onChange={(e) => { setGroupBy(e.target.value as GroupBy); setFolds({}); }} className={`min-h-10 rounded-xl border px-2 text-xs font-bold outline-none focus:border-planet-ink ${groupBy === "none" ? "border-ink/15 bg-white" : "border-planet-ink/30 bg-sky-0 text-planet-ink"}`}>
                     <option value="none">묶지 않기</option>
-                    <option value="project">프로젝트별</option>
+                    <option value="project">멘토링별</option>
                     <option value="kind">구분별</option>
                   </select>
                   <button type="button" disabled={!shown.length} onClick={() => exportCsv(shown)} title="이 목록을 엑셀용 CSV로 내려받기" className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold text-planet-ink hover:border-planet-ink disabled:opacity-40">
@@ -381,11 +381,11 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
               {/* 칸 이름: 넓을 때만 */}
               {shown.length > 0 && (
                 <div aria-hidden="true" className="hidden border-b border-ink/10 py-1.5 pl-[3.25rem] pr-3 text-[11px] font-bold text-mute @[34rem]:grid @[34rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_3.5rem_4.5rem] @[34rem]:gap-x-3 sm:pl-[3.75rem]">
-                  <span>이름 · 소속</span><span>함께한 프로젝트</span><span>최근</span><span className="text-right">다음 연락</span>
+                  <span>이름 · 소속</span><span>함께한 멘토링</span><span>최근</span><span className="text-right">다음 연락</span>
                 </div>
               )}
               {shown.length === 0 ? (
-                <p className="px-4 py-8 text-center text-sm text-mute">{contacts.length ? "이 묶음에 맞는 고객이 없습니다." : "아직 모인 고객이 없습니다. 프로젝트 명단이나 담당자를 등록하면 자동으로 들어옵니다."}</p>
+                <p className="px-4 py-8 text-center text-sm text-mute">{contacts.length ? "이 묶음에 맞는 고객이 없습니다." : "아직 모인 고객이 없습니다. 멘토링 명단이나 담당자를 등록하면 자동으로 들어옵니다."}</p>
               ) : sections ? (
                 sections.map((sec) => {
                   const on = isOpen(sec);
@@ -745,7 +745,7 @@ function SegmentMenu({ tab, value, counts, picked, boardCount, onPick }: { tab: 
   );
 }
 
-/** 고객 한 줄: 봉투 · 이름(소속) · 함께한 프로젝트 · 최근 · 다음 연락. 누르면 상세 */
+/** 고객 한 줄: 봉투 · 이름(소속) · 함께한 멘토링 · 최근 · 다음 연락. 누르면 상세 */
 function ContactRow({ c, today, picked, current, onPick, onOpen }: { c: Contact; today: string; picked: boolean; /** 오른쪽 패널에 열려 있는 고객 */ current: boolean; onPick: () => void; onOpen: () => void }) {
   const org = contactOrg(c);
   const name = c.person || org || c.email;
@@ -848,7 +848,7 @@ function ContactDetail({ mentor, c, today, onNewDeal, onOpenDeal, narrow }: { me
             </dl>
             {c.projects.length > 0 && (
               <div>
-                <p className="text-xs font-black text-mute">함께한 프로젝트</p>
+                <p className="text-xs font-black text-mute">함께한 멘토링</p>
                 <ul className="mt-1.5 grid gap-1.5">
                   {c.projects.map((p) => (
                     <li key={`${p.id}-${p.role}`} className="rounded-xl bg-sky-0 px-3 py-2 text-sm">

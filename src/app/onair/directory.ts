@@ -3,7 +3,7 @@ import { STAGES } from "@/lib/pmf/showroom";
 import { getStatus } from "@/app/support/catalog";
 
 export const sections = {
-  home: "광장", event: "행사·교육", mentor: "멘토링", support: "지원사업", pmf: "PMF 참여",
+  home: "광장", event: "프로그램", mentor: "멘토링", support: "지원사업", pmf: "PMF 참여",
 } as const;
 export type Section = keyof typeof sections;
 export const tabs = {...sections, saved: "관심", calendar: "내 일정", search: "검색"};
@@ -39,10 +39,10 @@ export function ideaCard(d:PlazaIdea):Item {
 
 export function eventCard(e:PlazaEvent):Item {
   const request = e.tickets?.open;
-  const status = request ? "멘토링 접수" : e.ended ? "지난 행사" : e.state==="live" ? "진행 중" : "개최 예정";
+  const status = request ? "멘토링 접수" : e.ended ? "지난 프로그램" : e.state==="live" ? "진행 중" : "개최 예정";
   return {id:"event:"+e.key,group:"event",kind:status,title:e.name,photo:e.poster||photos[0],event:e,
     date:request && e.ended ? e.tickets!.until.slice(5).replace("-",".")+" 요청 마감" : e.when,
-    place:e.place,body:e.line,action:e.ended?"행사 기록 보기":"행사 안내 보기",href:e.href};
+    place:e.place,body:e.line,action:e.ended?"프로그램 기록 보기":"프로그램 안내 보기",href:e.href};
 }
 
 export function directory(data:Plaza, minute:string) {

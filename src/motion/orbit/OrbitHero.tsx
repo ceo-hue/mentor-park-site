@@ -30,7 +30,7 @@ const content: Record<HomeService, { question: string; detail: string; action: s
   event: {
     question: "사업계획서와 피칭은 어디서 배울까요?",
     detail: "창업 행사에 참여하고, 강의와 실무 가이드로 직접 준비해 보세요.",
-    action: "행사·교육 보기", position: [39, 85],
+    action: "프로그램 보기", position: [39, 85],
     icon: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4m8-4v4M8 15h2m4 0h2",
   },
   pmf: {

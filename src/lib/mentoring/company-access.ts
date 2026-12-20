@@ -104,7 +104,7 @@ export type CompanyProject = {
   name: string;
   status: Project["status"];
   mentor: { slug: string; name: string; photo: string };
-  /** 일정을 고르는 프로젝트 시트 주소 (비밀번호는 안내 메일에 있다) */
+  /** 일정을 고르는 멘토링 시트 주소 (비밀번호는 안내 메일에 있다) */
   sheet: string;
   rounds: CompanyRound[];
   groups: CompanyGroup[];
@@ -125,7 +125,7 @@ const roundOf = (b: Booking): CompanyRound["booking"] => ({
   done: b.session_done,
 });
 
-/** 기업 화면에 보일 내 멘토링: 참여한 프로젝트마다 회차·그룹·공유 자료. 멘토 쪽 메모나 다른 참가자 정보는 넣지 않는다 */
+/** 기업 화면에 보일 내 멘토링: 참여한 멘토링마다 회차·그룹·공유 자료. 멘토 쪽 메모나 다른 참가자 정보는 넣지 않는다 */
 export async function companyOverview(store: Store, rawEmail: string): Promise<{ projects: CompanyProject[]; single: (CompanyRound & { mentor: { slug: string; name: string } })[] }> {
   const email = teamKey(rawEmail);
   const [projects, bookings] = await Promise.all([store.listProjects(), store.listBookings()]);
@@ -167,7 +167,7 @@ export async function companyOverview(store: Store, rawEmail: string): Promise<{
       files,
     });
   }
-  // 진행 중인 프로젝트를 먼저
+  // 진행 중인 멘토링을 먼저
   out.sort((a, b) => Number(a.status === "completed") - Number(b.status === "completed"));
   const single = mine.filter((b) => !b.project).map((b) => ({ no: null, title: "", planMode: null, period: "", booking: roundOf(b), mentor: { slug: b.mentor, name: findMentor(b.mentor)?.name ?? "" } }));
   return { projects: out, single };

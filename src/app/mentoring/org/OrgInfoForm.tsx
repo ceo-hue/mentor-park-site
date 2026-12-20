@@ -14,7 +14,7 @@ const FIELDS: { key: keyof Fields; en: string; label: string; max: number; place
   { key: "title", en: "TITLE", label: "직함", max: 40, placeholder: "예: 팀장" },
 ];
 
-/** 기관 담당자 내 정보: 맡은 프로젝트 보고서의 담당자 이름에도 쓰인다 */
+/** 기관 담당자 내 정보: 맡은 멘토링 보고서의 담당자 이름에도 쓰인다 */
 export function OrgInfoForm({ initial }: { initial: Fields }) {
   const [state, action, pending] = useActionState<OrgInfoState, FormData>(saveOrgInfo, {});
   const [v, setV] = useState(initial);

@@ -2,7 +2,7 @@ import type { Project } from "./config";
 import { seal, unseal } from "./secretBox";
 
 /**
- * 프로젝트 시트 비밀번호의 읽을 수 있는 사본 (서버 비밀값으로 암호화해 mail_password 열에 둔다).
+ * 멘토링 시트 비밀번호의 읽을 수 있는 사본 (서버 비밀값으로 암호화해 mail_password 열에 둔다).
  * 멘토 관리 화면에 비밀번호를 보여 주고, 안내 메일에 넣을지(inMail)도 함께 기억한다.
  */
 export type SheetPassword = { password: string | null; inMail: boolean };

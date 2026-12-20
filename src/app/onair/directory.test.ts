@@ -14,7 +14,7 @@ const data:Plaza = {
 };
 
 describe("광장",()=>{
-  it("안내 기간이 남은 종료 행사는 지난 행사에서만 보여 준다",()=>{
+  it("안내 기간이 남은 종료 행사는 지난 프로그램에서만 보여 준다",()=>{
     const d=directory(data,data.minute);
     expect(d.events).toHaveLength(0);
     expect(d.home.some(i=>i.event)).toBe(false);

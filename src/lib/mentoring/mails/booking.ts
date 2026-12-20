@@ -144,7 +144,7 @@ export function mailGroupJoined(args: {
   groups: GroupInfo[];
 }): Promise<string | false> {
   const subject = brandSubject(`${args.projectName} 그룹 멘토링 신청이 확정되었습니다`);
-  const body = `${lead(`${args.name} 대표님, 안녕하세요.`, `${args.projectName} 그룹 멘토링 신청이 확정되었습니다. ${args.groupMode === "team" ? "프로젝트 동안 아래 그룹으로 함께합니다." : "아래 일정에 맞춰 참석해 주세요."}`)}
+  const body = `${lead(`${args.name} 대표님, 안녕하세요.`, `${args.projectName} 그룹 멘토링 신청이 확정되었습니다. ${args.groupMode === "team" ? "멘토링 동안 아래 그룹으로 함께합니다." : "아래 일정에 맞춰 참석해 주세요."}`)}
     ${sectionLabel(args.groupMode === "team" ? "배정된 그룹" : "신청한 그룹")}${args.groups.map((g, i) => groupCard(g, i ? 8 : 0)).join("")}
     ${hint("일정 변경이나 취소가 필요하면 이 메일에 회신해 주세요.")}`;
   return send(args.to, subject, wrap(args, body, { title: "그룹 멘토링 신청 확정", sub: args.projectName }), [], mentorOf(args).email).then(sentSubject(subject));
@@ -157,7 +157,7 @@ export const proposalVars = (p: Proposal, project: ProjectText): Vars => ({
   이름: p.name,
   소속: p.org,
   멘토: mentorOf(p).name,
-  프로젝트: project?.name || "멘토링",
+  멘토링: project?.name || "멘토링",
   소개: project?.intro ?? "",
   일시: "",
   회차: "",

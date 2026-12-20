@@ -59,10 +59,10 @@ export type ContactProject = {
   done: number;
   sessions: number;
   status: Project["status"];
-  /** 함께한 기간: 시작(프로젝트 등록일 또는 첫 예약) ~ 끝(완료일, 진행 중이면 null) */
+  /** 함께한 기간: 시작(멘토링 등록일 또는 첫 예약) ~ 끝(완료일, 진행 중이면 null) */
   from: string;
   until: string | null;
-  /** 1:1 회차 예약을 받는 프로젝트인지 (false면 그룹 멘토링만) */
+  /** 1:1 회차 예약을 받는 멘토링인지 (false면 그룹 멘토링만) */
   oneOnOne: boolean;
   /** 신청한 그룹 이름 (그룹 멘토링) */
   groups: string[];
@@ -142,7 +142,7 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
       fill(c, { org: m.org, person: m.name, title: m.title });
       c.projects.push({ id: p.id, name: p.name, role: "manager", booked: 0, done: 0, sessions: p.sessions, status: p.status, from: p.created_at, until: p.completed_at, oneOnOne: hasOneOnOne(p), groups: [] });
       event(c, p.created_at, `${p.name} 담당자로 함께 시작`);
-      if (p.completed_at) event(c, p.completed_at, `${p.name} 프로젝트 완료`);
+      if (p.completed_at) event(c, p.completed_at, `${p.name} 멘토링 완료`);
     }
     for (const r of p.roster ?? []) {
       if (!r.email) continue;
@@ -164,7 +164,7 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
         else event(c, b.created_at, `${label}예약 · ${b.date} ${b.hour}시${b.meeting_mode === "in_person" ? " 대면" : b.meeting_mode === "remote" ? " 비대면" : ""}`);
         if (b.session_done) event(c, `${b.date}T${String(b.hour).padStart(2, "0")}:00:00+09:00`, `${label}진행 완료`);
       }
-      if (p.completed_at) event(c, p.completed_at, `${p.name} 프로젝트 완료`);
+      if (p.completed_at) event(c, p.completed_at, `${p.name} 멘토링 완료`);
     }
   }
   // 명단에 없는 예약 (일반 멘토링 등)
@@ -174,7 +174,7 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
     fill(c, { org: b.org, person: b.name, phone: b.phone });
     event(c, b.created_at, `멘토링 예약 · ${b.date} ${b.hour}시${b.status === "cancelled" ? " (취소)" : b.status === "declined" ? " (조정 요청)" : ""}`);
   }
-  // 그룹 멘토링 신청: 명단에 있는 사람은 그 프로젝트 칸에 그룹을 붙이고, 없으면 참가자로 새로 넣는다
+  // 그룹 멘토링 신청: 명단에 있는 사람은 그 멘토링 칸에 그룹을 붙이고, 없으면 참가자로 새로 넣는다
   for (const g of input.groupSignups ?? []) {
     const p = input.projects.find((x) => x.id === g.project);
     if (!p) continue;

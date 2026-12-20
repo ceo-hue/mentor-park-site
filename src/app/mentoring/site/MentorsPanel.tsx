@@ -147,7 +147,7 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
 
       {/* 활동 숫자 */}
       <dl className="mt-4 grid grid-cols-2 gap-2">
-        <Stat label="진행 중 프로젝트">
+        <Stat label="진행 중 멘토링">
           <span className={T.strong}>{num(row.projects.active)}</span>
           <span className={`${T.caption} text-mute`}> / 전체 {num(row.projects.total)}</span>
         </Stat>

@@ -14,7 +14,7 @@ export default function Spotlight({ event, count, mentors }: { event?:Item; coun
     event ? {
       title:event.title.replace(" · ","\n"), badge:event.kind, line:event.body,
       info:event.event?.tickets?.open ? event.event.tickets.until.slice(5).replace("-",".")+" 멘토링 접수 마감" : event.date,
-      action:event.event?.tickets?.open?"멘토링 요청하기":"행사 안내 보기",
+      action:event.event?.tickets?.open?"멘토링 요청하기":"프로그램 안내 보기",
       href:event.href+(event.event?.tickets?.open?"#request":""),
     } : {
       title:"창업 지원사업\n한눈에 보기", badge:"정부지원사업", line:"지역과 창업 단계에 맞는 지원사업을 찾아보세요.",

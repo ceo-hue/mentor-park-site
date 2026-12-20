@@ -13,8 +13,8 @@ export const destinations: readonly (Stop & { title: string; href: string })[] =
     lines: ["지금 막힌 고민을", "함께 풀어 줄 멘토는", "누구일까요?"], action: "멘토단 만나기",
   },
   {
-    id: "m-event", world: "event", label: "행사·교육", short: "행사", name: "행사 · 교육 자료",
-    lines: ["사업계획서와 피칭을", "현장과 강의에서", "직접 배워 보세요."], action: "행사·교육 보기",
+    id: "m-event", world: "event", label: "프로그램", short: "프로그램", name: "프로그램 · 행사 · 교육 · 멘토링",
+    lines: ["사업계획서와 피칭을", "현장과 강의에서", "직접 배워 보세요."], action: "프로그램 보기",
   },
   {
     id: "m-pmf", world: "pmf", label: "PMF 참여", short: "PMF", name: "자가 진단 · 매거진",

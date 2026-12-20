@@ -44,7 +44,7 @@ type AvailabilityCalendarProps = {
   personal?: PersonalEvent[] | null;
   /** 프로필 활동 이력 (개인 일정 '이력에 올리기'에서 이미 있는지 본다) */
   records?: { mentoring: ProfileRecord[]; lecture: ProfileRecord[] };
-  /** 프로젝트별 안내 메일 재료 (명단과 회차 신청, 메일에 넣을 시트 비밀번호) */
+  /** 멘토링별 안내 메일 재료 (명단과 회차 신청, 메일에 넣을 시트 비밀번호) */
   inviteKits?: Record<string, InviteKit>;
   mentorEmail?: string;
   mailReady?: boolean;
@@ -57,13 +57,13 @@ type Focus = { kind: "booking" | "proposal" | "personal"; id: string } | null;
 /** 아래 카드의 탭: 그날 일정 · 예약 (처리할 일 → 다가오는 예약 → 지난 기록을 한 목록으로, 누르면 그 자리에 상세) */
 type PanelId = "day" | "booking";
 
-/** 시트별 색과 이름. 프로젝트가 없는 시간(예전 일반 시트)은 멘티에게 보이지 않는다 */
+/** 시트별 색과 이름. 멘토링이 없는 시간(예전 일반 시트)은 멘티에게 보이지 않는다 */
 type SheetLook = { id: string; name: string; tone: SheetTone };
 const lookOf = (projects: Project[], id: string | null | undefined): SheetLook => {
   const x = id ? projects.find((p) => p.id === id) : undefined;
-  return x ? { id: x.id, name: x.name, tone: projectTone(x.color) } : { id: "", name: "프로젝트 미지정", tone: SCHEDULE_TONE };
+  return x ? { id: x.id, name: x.name, tone: projectTone(x.color) } : { id: "", name: "멘토링 미지정", tone: SCHEDULE_TONE };
 };
-/** 멘토 전용 전체 보기: 모든 프로젝트의 시간과 예약을 한 달력에 (편성은 프로젝트 시트에서) */
+/** 멘토 전용 전체 보기: 모든 멘토링의 시간과 예약을 한 달력에 (편성은 멘토링 시트에서) */
 const OVERVIEW: SheetLook = { id: "", name: "전체 보기", tone: SCHEDULE_TONE };
 const NO_RECORDS = { mentoring: [], lecture: [] };
 /** 개인 일정 시트: 멘토링 밖의 강의·중요한 일정 (멘토만 본다) */
@@ -98,9 +98,9 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
   // 지난 날짜를 누르면 예약 탭의 지난 기록을 펼쳐 그날 기록만 본다
   const [pastDay, setPastDay] = useState<string | null>(null);
   const [pastOpen, setPastOpen] = useState(false);
-  // 처음에는 전체 보기. 주소에 프로젝트가 있으면 그 시트로 편성한다
+  // 처음에는 전체 보기. 주소에 멘토링이 있으면 그 시트로 편성한다
   const [sheet, setSheet] = useState(() => (activeProject && (activeProject === PERSONAL_ID || editable.some((x) => x.id === activeProject)) ? activeProject : ""));
-  // 달력에 기간을 칠할 회차 (프로젝트를 바꾸면 그 프로젝트의 기본 회차로 돌아간다)
+  // 달력에 기간을 칠할 회차 (멘토링을 바꾸면 그 멘토링의 기본 회차로 돌아간다)
   const [bandPick, setBandPick] = useState<{ sheet: string; no: number | null } | null>(null);
   const [draft, setDraft] = useState(() => new Map<string, AvailabilityChange>());
   const [result, setResult] = useState<FormState>({});
@@ -389,7 +389,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
           </div>
           {!overview && !personalSheet && (
             <p className="mt-3 px-1 text-xs leading-relaxed text-mute">
-              날짜를 선택해 <b className={active.tone.text}>{active.name}</b> 시간을 편성하세요. 칸 아래 색은 열린 시간의 프로젝트입니다.
+              날짜를 선택해 <b className={active.tone.text}>{active.name}</b> 시간을 편성하세요. 칸 아래 색은 열린 시간의 멘토링입니다.
             </p>
           )}
           <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-mute sm:gap-2.5">
@@ -487,7 +487,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
 
         </div>
 
-        {/* 오른쪽: 위는 탭 카드, 아래는 고른 프로젝트 요약 (보기 전용, 접었다 폈다) */}
+        {/* 오른쪽: 위는 탭 카드, 아래는 고른 멘토링 요약 (보기 전용, 접었다 폈다) */}
         <div className="grid min-w-0 content-start gap-3">
         {/* 탭으로 한 번에 하나만 (세로 자리를 아끼고 달력을 넓게) */}
         <section
@@ -832,7 +832,7 @@ function plansOnDate(project: Project | undefined, date: string) {
   return (project?.plan ?? []).filter((p) => (!p.from || date >= p.from) && (!p.until || date <= p.until));
 }
 
-/** 회차 계획이 있는 프로젝트 시트에서, 그 날짜 회차의 방식이 체크되지 않아 참가자에게 안 보이는 칸이면 필요한 방식 이름 */
+/** 회차 계획이 있는 멘토링 시트에서, 그 날짜 회차의 방식이 체크되지 않아 참가자에게 안 보이는 칸이면 필요한 방식 이름 */
 function hiddenFromRoster(projects: Project[], slot: Avail): string | null {
   const project = projects.find((x) => x.id === slot.project);
   if (!project?.plan?.length) return null;
@@ -841,8 +841,8 @@ function hiddenFromRoster(projects: Project[], slot: Avail): string | null {
   return fits.some((p) => sessionModes(p).some((m) => slot[m])) ? null : `${[...new Set(fits.flatMap((p) => sessionModes(p)).map((m) => (m === "remote" ? "비대면" : "대면")))].join("/")} 체크 필요`;
 }
 
-/** 전체 보기 · 하루: 모든 프로젝트의 시간과 예약. 예약을 누르면 처리 카드가 열리고, 프로젝트 미지정 시간만 여기서 닫을 수 있다 */
-/** 프로젝트 색으로 줄을 칠한다: 왼쪽 띠는 진하게, 바탕은 옅게 */
+/** 전체 보기 · 하루: 모든 멘토링의 시간과 예약. 예약을 누르면 처리 카드가 열리고, 멘토링 미지정 시간만 여기서 닫을 수 있다 */
+/** 멘토링 색으로 줄을 칠한다: 왼쪽 띠는 진하게, 바탕은 옅게 */
 const toneRow = (tone: SheetTone) => ({ borderLeft: `4px solid ${tone.hex}`, background: `${tone.hex}12` });
 
 function DayOverview({ date, open, busy, busyCount, bookings, personal, projects, saving, focusedId, onEdit, onOpen, onOpenPersonal }: {
@@ -868,7 +868,7 @@ function DayOverview({ date, open, busy, busyCount, bookings, personal, projects
     ...slotRows.map((x) => ({ ...x, at: x.hour * 60 + (x.booking?.minute ?? 0), event: undefined as PersonalEvent | undefined })),
     ...personal.map((e) => ({ hour: -1, slot: undefined, booking: undefined, rowKey: `p-${e.id}`, at: minuteOf(e.start_time), event: e })),
   ].sort((a, b) => a.at - b.at || (a.event ? -1 : 0) - (b.event ? -1 : 0));
-  if (!rows.length) return <p className="px-4 py-5 text-sm text-mute sm:px-5">이 날은 열린 시간이 없습니다. 시간을 열려면 위에서 프로젝트 시트를 고르세요.</p>;
+  if (!rows.length) return <p className="px-4 py-5 text-sm text-mute sm:px-5">이 날은 열린 시간이 없습니다. 시간을 열려면 위에서 멘토링 시트를 고르세요.</p>;
   return (
     <ul className="divide-y divide-ink/10 bg-white/55">
       {rows.map(({ hour, slot, booking, rowKey, event }) => {
@@ -1040,7 +1040,7 @@ const shortDate = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.s
 const SUMMARY_FOLD_KEY = "mentoring:project-summary-folded";
 const noSubscribe = () => () => {};
 
-/** 일정 탭 오른쪽 아래: 고른 프로젝트 요약. 보기 전용이고, 고치는 곳은 프로젝트 탭 하나뿐이다 */
+/** 일정 탭 오른쪽 아래: 고른 멘토링 요약. 보기 전용이고, 고치는 곳은 멘토링 탭 하나뿐이다 */
 function ProjectSummary({ project, plans, look, mentor, bookings, openSlots, bandNo, onBand, kit, mentorEmail, mailReady }: {
   project: Project; plans: SessionPlan[]; look: SheetLook; mentor: string; bookings: Booking[]; openSlots: number; bandNo: number | null; onBand: (no: number) => void;
   kit?: InviteKit; mentorEmail: string; mailReady: boolean;
@@ -1153,13 +1153,13 @@ function ProjectSummary({ project, plans, look, mentor, bookings, openSlots, ban
           <p className="border-t border-ink/10 px-4 py-2 text-[11px] font-semibold text-mute sm:px-5">회차를 누르면 달력에 그 기간이 칠해집니다 · 숫자는 신청·확정한 팀{kit ? " · ✉ 메일로 그 회차 안내를 보냅니다" : ""}</p>
         </div>
       ) : (
-        <p id="project-summary-body" className="mt-2 px-4 pb-3.5 text-xs font-semibold text-mute sm:px-5">그룹 멘토링 프로젝트입니다. 그룹 편성은 프로젝트 탭에서 합니다.</p>
+        <p id="project-summary-body" className="mt-2 px-4 pb-3.5 text-xs font-semibold text-mute sm:px-5">그룹 멘토링입니다. 그룹 편성은 멘토링 탭에서 합니다.</p>
       )}
     </section>
   );
 }
 
-/** 전체 보기 · 날짜를 고르기 전: 프로젝트별 열린 시간·예약 수와 다가오는 예약 */
+/** 전체 보기 · 날짜를 고르기 전: 멘토링별 열린 시간·예약 수와 다가오는 예약 */
 function Summary({ today, open, bookings, hasRoom, projects, editable, onOpen }: {
   today: string; open: Map<string, Avail>; bookings: Booking[]; hasRoom: (key: string) => boolean; projects: Project[]; editable: Project[]; onOpen: (booking: Booking) => void;
 }) {
@@ -1194,7 +1194,7 @@ function Summary({ today, open, bookings, hasRoom, projects, editable, onOpen }:
       )}
       {unassigned.length > 0 && (
         <p role="note" className="rounded-xl border border-[#f0dfc1] bg-[#fff5e4] px-3 py-2 text-xs font-semibold leading-relaxed text-[#865510]">
-          프로젝트가 지정되지 않은 열린 시간이 {unassigned.length}개 있습니다. 멘티에게 보이지 않으니 날짜를 눌러 닫거나, 프로젝트 시트에서 다시 여세요.
+          멘토링이 지정되지 않은 열린 시간이 {unassigned.length}개 있습니다. 멘티에게 보이지 않으니 날짜를 눌러 닫거나, 멘토링 시트에서 다시 여세요.
         </p>
       )}
       <div>

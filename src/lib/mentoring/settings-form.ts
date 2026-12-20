@@ -1,7 +1,7 @@
 import { isMeetingMode, MAX_GROUP_CAPACITY, MEETING_MODES, SESSION_NOTE_MAX, type ProjectGroup, type SessionPlan } from "./config";
 
 /**
- * 프로젝트 설정 폼 읽기 (서버 액션이 쓴다, 순수 함수라 테스트한다).
+ * 멘토링 설정 폼 읽기 (서버 액션이 쓴다, 순수 함수라 테스트한다).
  * 회차 칸: title_N · mode_N · from_N · until_N · place_N · note_N · kind_N(one_on_one|group) · gtype_N(team|slot)
  * 그룹 칸 (줄마다 같은 순서): gid · gname · gcap · gdate · gstart · gend · gmode · gplace · gnote · ground, 담당 멘토는 gmentors_<gid>
  */
@@ -47,7 +47,7 @@ export function readPlan(form: Form, sessions: number): { plan: SessionPlan[]; e
   return { plan };
 }
 
-/** 팀·시간대 그룹 목록. crew = 프로젝트 멘토진 id (그 밖의 담당 멘토는 버린다), newId = 새 그룹 번호 */
+/** 팀·시간대 그룹 목록. crew = 멘토링 멘토단 id (그 밖의 담당 멘토는 버린다), newId = 새 그룹 번호 */
 export function readGroups(form: Form, opts: { sessions: number; crew: Set<string>; newId: () => string }): { groups: ProjectGroup[]; error?: undefined } | { error: string } {
   const ids = list(form, "gid", 20);
   const names = list(form, "gname", 30);

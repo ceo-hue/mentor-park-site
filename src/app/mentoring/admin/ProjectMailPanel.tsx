@@ -19,7 +19,7 @@ export function mailChoices(invite?: InviteKit): { kind: MailKind; label: string
 }
 
 /**
- * 프로젝트 메일 보내기: 종류는 보드·카드의 버튼에서 이미 골랐고, 받는 사람은 체크한 사람으로 시작한다.
+ * 멘토링 메일 보내기: 종류는 보드·카드의 버튼에서 이미 골랐고, 받는 사람은 체크한 사람으로 시작한다.
  * 신청·회차 안내는 링크·QR·비밀번호가 들어가는 안내 메일, 일반 안내는 멘토 문구 + 자료함 자료.
  */
 export function ProjectMailPanel({ files, invite, emails, kind: asked, own }: { files: FilesMailProps; invite?: InviteKit; emails: string[]; kind: MailKind; own?: ParticipantFilesSlot }) {
@@ -27,7 +27,7 @@ export function ProjectMailPanel({ files, invite, emails, kind: asked, own }: { 
   // 신청 안내만 고칠 칸이 없어 문구를 어디서 고치는지 알린다
   return (
     <div>
-      {kind === 0 && invite && <p className="text-xs leading-relaxed text-mute">문구는 &lsquo;프로젝트 설정 → 메일 문구 → 신청 안내&rsquo;에서 고칩니다.</p>}
+      {kind === 0 && invite && <p className="text-xs leading-relaxed text-mute">문구는 &lsquo;멘토링 설정 → 메일 문구 → 신청 안내&rsquo;에서 고칩니다.</p>}
       <div className={kind === 0 && invite ? "mt-2" : ""}>
         {kind === "general" || !invite ? (
           <FilesMailPanel {...files} emails={emails} {...own} />

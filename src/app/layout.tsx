@@ -16,9 +16,9 @@ const plexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
-const title = `${brand.nameKo} | 지원사업 · 멘토링 · 행사·교육 · PMF 참여`;
+const title = `${brand.nameKo} | 지원사업 · 멘토링 · 프로그램 · PMF 참여`;
 const description =
-  "온에어플래닛(ONAIR PLANET)은 스타트업의 시작을 돕는 파트너입니다. 정부지원사업과 투자자 찾기, 멘토단 멘토링, 창업 행사·교육, PMF 자가 진단을 한곳에서 제공합니다.";
+  "온에어플래닛(ONAIR PLANET)은 스타트업의 시작을 돕는 파트너입니다. 정부지원사업과 투자자 찾기, 멘토단 멘토링, 행사·교육·멘토링이 담긴 창업 프로그램, PMF 참여를 한곳에서 제공합니다.";
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,

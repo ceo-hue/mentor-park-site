@@ -26,7 +26,7 @@ const INFO_EN: Record<string, string> = { "회사·직책": "COMPANY", 전화: "
 /** 시트 탭·머리띠에 쓰는 진행 방식: "팀당 3회차", "그룹 멘토링", "팀당 3회차 · 그룹" */
 const formatLabel = (p: Project) => [hasOneOnOne(p) ? `팀당 ${p.sessions}회차` : "", hasGroups(p) ? (hasOneOnOne(p) ? "그룹" : "그룹 멘토링") : ""].filter(Boolean).join(" · ") || `팀당 ${p.sessions}회차`;
 
-// 프로젝트 시트는 예약 상태가 바로 보여야 하므로 매번 새로 그린다.
+// 멘토링 시트는 예약 상태가 바로 보여야 하므로 매번 새로 그린다.
 // 일반 '멘토링 일정' 시트는 멘토 전용 전체 보기로 바뀌어 멘티 화면에는 없다.
 export const dynamic = "force-dynamic";
 
@@ -40,7 +40,7 @@ export async function generateMetadata({ params, searchParams }: MentorProfilePa
   const mentor = findMentor((await params).slug);
   if (!mentor) return { title: "멘토 | 온에어플래닛 멘토링" };
 
-  // 프로젝트 일정표(?sheet=p-…)는 링크로만 여는 화면이라 검색에 올리지 않는다
+  // 멘토링 일정표(?sheet=p-…)는 링크로만 여는 화면이라 검색에 올리지 않는다
   const { sheet } = await searchParams;
   if (typeof sheet === "string" && sheet.startsWith("p-")) {
     return { title: `${mentor.name} 멘토링 일정 | 온에어플래닛`, robots: { index: false, follow: false } };
@@ -96,7 +96,7 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
 
       {project ? (
         <section aria-label={`${m.name} ${project ? project.name : "멘토링 일정"}`} className={`rounded-b-3xl rounded-tr-3xl border border-t-4 border-ink/15 ${tone.line} bg-white/60 p-3 sm:p-5`}>
-          {/* 머리 띠: 큰 영문 단어 하나. 멘토는 옆 프로필 탭에 있어 카드를 따로 두지 않는다. 프로젝트 이름·진행 방식은 띠 아래 제목 줄에 한 번만 */}
+          {/* 머리 띠: 큰 영문 단어 하나. 멘토는 옆 프로필 탭에 있어 카드를 따로 두지 않는다. 멘토링 이름·진행 방식은 띠 아래 제목 줄에 한 번만 */}
           <div className="holo relative flex min-h-24 items-end overflow-hidden rounded-2xl px-5 pb-3 pt-4 md:min-h-28 md:px-7">
             <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />
             <span aria-hidden="true" className="relative font-display text-[clamp(2.75rem,7vw,5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">PROJECT</span>

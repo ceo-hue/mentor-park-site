@@ -24,7 +24,7 @@ export type Deal = {
   expected: string;
   /** 보낸 제안서 id */
   offer: string | null;
-  /** 계약 뒤 이어진 프로젝트 id */
+  /** 계약 뒤 이어진 멘토링 id */
   project: string | null;
   note: string;
   /** 무산 사유 */

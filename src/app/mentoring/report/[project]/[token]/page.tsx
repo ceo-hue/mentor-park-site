@@ -29,7 +29,7 @@ export default async function ProjectReportPage({ params }: { params: Promise<{ 
   const { totals } = report;
   // 그룹 멘토링: 그룹별 정원·신청자·담당 멘토 (연락처는 넣지 않는다)
   const p = access.project;
-  // 회차별 형태를 정한 프로젝트는 그룹 회차도 회차 표에 나온다
+  // 회차별 형태를 정한 멘토링은 그룹 회차도 회차 표에 나온다
   const oneOnOne = hasOneOnOne(p) || usesRoundKinds(p);
   const signups = hasGroups(p) ? ((await getStore()?.listGroupSignups(p.mentor)) ?? []).filter((s) => s.project === p.id && s.status === "confirmed") : [];
   const crew = new Map((p.crew ?? []).map((c) => [c.id, c]));
@@ -69,7 +69,7 @@ export default async function ProjectReportPage({ params }: { params: Promise<{ 
           <h1 className="mt-1 text-2xl font-black tracking-tight md:text-3xl">{report.name}</h1>
           <p className="mt-2 text-sm text-mute">
             {mentor ? `${mentor.name} 멘토 · ` : ""}
-            {[oneOnOne ? `팀당 ${report.sessions}회차` : "", groups.length ? `그룹 멘토링 ${groups.length}개 그룹` : ""].filter(Boolean).join(" · ")} · {report.status === "completed" ? "프로젝트 완료" : "진행 중"}
+            {[oneOnOne ? `팀당 ${report.sessions}회차` : "", groups.length ? `그룹 멘토링 ${groups.length}개 그룹` : ""].filter(Boolean).join(" · ")} · {report.status === "completed" ? "멘토링 완료" : "진행 중"}
             <span className="ml-2 whitespace-nowrap font-semibold">{asOf} 기준</span>
           </p>
           {access.manager && <p className="mt-1 text-xs text-mute">{[access.manager.org, managerCall(access.manager)].filter(Boolean).join(" · ")}께 공유된 화면입니다.</p>}

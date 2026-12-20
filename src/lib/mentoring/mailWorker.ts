@@ -195,7 +195,7 @@ async function compose(store: AnyStore, q: QueuedMail, site: string): Promise<Ou
   // 진행 현황 보고: 보내는 순간의 현황으로 만든다
   const project = await store.getProject(job.project);
   const manager = project?.managers?.find((m) => teamKey(m.email) === teamKey(job.email));
-  if (!project || !manager) return { cancel: "담당자나 프로젝트가 없어져 보내지 않았습니다." };
+  if (!project || !manager) return { cancel: "담당자나 멘토링이 없어져 보내지 않았습니다." };
   const to = q.to_email;
   const bookings = await store.listBookings(project.mentor);
   const report = buildReport(project, bookings, await store.listGroupSignups(project.mentor));

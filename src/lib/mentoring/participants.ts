@@ -40,7 +40,7 @@ export function projectParticipants(project: Project, bookings: Booking[], signu
     participant.rounds.push({ id, date, hour, status, session_no, session_done });
     participants.set(email, participant);
   }
-  // 회차별 형태를 정한 프로젝트: 그룹 신청을 그 그룹 회차의 칸으로 넣는다
+  // 회차별 형태를 정한 멘토링: 그룹 신청을 그 그룹 회차의 칸으로 넣는다
   if (usesRoundKinds(project)) {
     const rounds = (project.plan ?? []).filter(isGroupRound);
     for (const signup of signups) {

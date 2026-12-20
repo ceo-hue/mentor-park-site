@@ -5,7 +5,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
  * 링크를 아는 사람만, 기한(보낸 날 + 30일)까지 그 서류 하나를 내려받을 수 있다.
  */
 export const DOCUMENT_LINK_DAYS = 30;
-/** 멘티 안내 메일의 자료 링크는 프로젝트 기간을 넉넉히 덮도록 90일 */
+/** 멘티 안내 메일의 자료 링크는 멘토링 기간을 넉넉히 덮도록 90일 */
 export const INVITE_DOCUMENT_LINK_DAYS = 90;
 
 const local = globalThis as typeof globalThis & { onairDocumentLinkKey?: Buffer };
