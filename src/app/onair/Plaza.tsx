@@ -28,6 +28,7 @@ import c from "./sections.module.css";
 import { useStagger } from "./useStagger";
 import { useParallax } from "./useParallax";
 import { useMagnetic } from "./useMagnetic";
+import { EasterEgg } from "./EasterEgg";
 
 const pageSize=12;
 // 프로그램 탭 안의 선택지
@@ -298,6 +299,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
       </footer>
     </main>
     <PlazaDock className={s.dock} tab={tab} active={!lookup} navigate={navigate}/>
+    <EasterEgg root={root}/>
     {loginRequired&&<CollectionLogin onClose={()=>setLoginRequired(false)}/>}
     <MyMenu dialog={myDialog} member={member} onPersonal={id=>id==="history"?setHistoryOpen(true):navigate(id)}
       marks={{saved:liked.length>0,calendar:schedule.length+appointments.length>0}} />

@@ -104,6 +104,7 @@
 .holoEn {
   font-family: var(--font-display); font-weight: 400; font-size: 42px; line-height: .95; letter-spacing: .01em;
   background: var(--holo-ink); -webkit-background-clip: text; background-clip: text; color: transparent;
+  user-select: none; -webkit-tap-highlight-color: transparent; /* 여러 번 눌러도 글자가 선택되지 않게 (이스터 에그) */
 }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .menuWrap { position: relative; flex-shrink: 0; margin-left: auto; }

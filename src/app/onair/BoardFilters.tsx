@@ -49,7 +49,7 @@ export function BoardFilters<T extends string>({label, title, en, all, unit, opt
     // 왼쪽은 홀로그램 영문, 오른쪽 끝 토글이 한글 제목과 지금 고른 분류를 함께 보여 준다 (누르면 목록이 열린다).
     return <div ref={box} className={c.filterHeading} data-parallax onKeyDown={keys}>
       <h2 className={c.holoTitle}>
-        {en ? <><span className={c.holoEn} aria-hidden="true">{en}</span><span className={c.srOnly}>{title}</span></> : <span>{title}</span>}
+        {en ? <><span className={c.holoEn} aria-hidden="true" data-egg>{en}</span><span className={c.srOnly}>{title}</span></> : <span>{title}</span>}
       </h2>
       <div className={c.menuWrap}>
         <button className={c.menuToggle} type="button" ref={trigger} aria-controls={id} aria-expanded={expanded}
