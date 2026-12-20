@@ -5,7 +5,7 @@ import type { RefObject } from "react";
 import { memberLogout } from "@/app/mentoring/logout-action";
 import { Icon } from "@/app/onair/Icon";
 import { universeHref } from "@/app/support/journey";
-import { loginHref, officesOf, personalTabs, PLAZA_ROLE, type Member, type PersonalTab } from "./useMember";
+import { infoHref, loginHref, officesOf, personalTabs, PLAZA_ROLE, type Member, type PersonalTab } from "./useMember";
 import styles from "./myMenu.module.css";
 
 type DialogRef = RefObject<HTMLDialogElement | null>;
@@ -32,7 +32,7 @@ type Props = {
 };
 
 /**
- * MY 메뉴. 위에서 아래로: 누구인지 → 내 것(관심 · 내 일정 · 내 활동) → 관리(멘토 · 운영자만) → 내 워크스페이스 → 로그아웃.
+ * MY 메뉴. 위에서 아래로: 누구인지 → 내 것(관심 · 내 일정 · 내 활동 · 내 정보) → 관리(멘토 · 운영자만) → 내 워크스페이스 → 로그아웃.
  */
 export function MyMenu({ dialog, member, onPersonal, needsLogin = false, marks, account }: Props) {
   const offices = officesOf(member);
@@ -55,13 +55,16 @@ export function MyMenu({ dialog, member, onPersonal, needsLogin = false, marks, 
         </p> : <p>{needsLogin ? "지원사업을 관심 목록에 저장하려면 로그인해 주세요." : "관심 프로그램과 일정을 확인하세요."}</p>}
 
         <p className={styles.label}>내 것</p>
-        <div className={styles.mine} data-count={mine.length}>
+        <div className={styles.mine} data-count={mine.length + (member ? 1 : 0)}>
           {mine.map(({ id, icon, label }) => (
             <button type="button" key={id} onClick={() => { close(); onPersonal(id); }}>
               <Icon name={icon} size={20} />{label}
               {(account?.[id] ?? marks?.[id]) && <i className={styles.dot} aria-hidden="true" />}
             </button>
           ))}
+          {member && <Link href={infoHref(member)} prefetch={false} onClick={navigate}>
+            <Icon name="user" size={20} />내 정보
+          </Link>}
         </div>
 
         {offices.length > 0 && <>

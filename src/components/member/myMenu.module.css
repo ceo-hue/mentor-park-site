@@ -39,9 +39,10 @@
 .mine, .offices { display: grid; gap: 8px; }
 .mine { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mine[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mine[data-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .offices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .offices a:only-child { grid-column: 1 / -1; }
-.menu .mine button {
+.menu .mine :is(button, a) {
   position: relative;
   flex-direction: column;
   gap: 6px;
@@ -52,7 +53,7 @@
   color: #34425c;
   background: #f6f8fc;
 }
-.menu .mine button:hover { background: #e8efff; color: #225fca; }
+.menu .mine :is(button, a):hover { background: #e8efff; color: #225fca; }
 .mine .dot { position: absolute; top: 12px; right: calc(50% - 18px); }
 .offices a {
   min-height: 46px;
@@ -73,6 +74,7 @@
 .workspace:hover { background: #245ccc; }
 @media (max-width: 370px) {
   .menu > div { padding-inline: 16px; }
+  .mine[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .menu :is(button, a) { transition: color .2s, background .2s; }

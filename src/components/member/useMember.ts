@@ -41,6 +41,13 @@ export const personalTabs = [
 export const workspaceTabs = [...personalTabs, {id:"history", label:"내 활동", icon:"check"}] as const;
 export type PersonalTab = (typeof workspaceTabs)[number]["id"];
 
+/** 내 정보를 고치는 곳: 기업 · 기관은 워크스페이스의 정보 칸, 멘토 · 운영자는 멘토링 관리의 프로필 */
+export function infoHref(member: Pick<Member, "role" | "home">) {
+  if (member.role === "company") return `${member.home}#company-info`;
+  if (member.role === "org") return `${member.home}#org-info`;
+  return `${member.home}${member.home.includes("?") ? "&" : "?"}tab=profile`;
+}
+
 /** 홈과 광장 MY, 3D 공간에서 같은 관리 메뉴와 멘토별 주소를 사용한다. */
 export function officesOf(member: Pick<Member, "role" | "home"> | null | undefined) {
   if (member?.role !== "mentor" && member?.role !== "admin") return [];

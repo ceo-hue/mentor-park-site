@@ -178,7 +178,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Prom
         </div>
       </section>
 
-      <section aria-labelledby="company-info" className="mt-12">
+      <section aria-labelledby="company-info" className="mt-12 scroll-mt-6">
         <SectionLabel id="company-info" en="COMPANY" ko="기업 정보" />
         <p className={`mt-1 ${T.small} text-mute`}>적어 주신 정보는 담당 멘토가 멘토링을 준비할 때 봅니다.</p>
         <div className="motion-surface mt-4 p-4 sm:p-6">
