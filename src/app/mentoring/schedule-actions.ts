@@ -1,5 +1,6 @@
 "use server";
 
+import { MENTOR_CLOSED, mentorClosed } from "@/lib/site/mentor-closed";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -19,6 +20,7 @@ import { JOIN_CLOSED, joinIfOpen, outsideRoster } from "@/lib/mentoring/roster-j
 export async function unlockSchedule(_prev: FormState, form: FormData): Promise<FormState> {
   const mentor = findMentor(str(form, "mentor", 60));
   if (!mentor) return { error: "멘토를 다시 선택해 주세요." };
+  if (await mentorClosed(mentor.slug)) return { error: MENTOR_CLOSED };
   const password = form.get("password");
   if (typeof password !== "string" || password.length < SCHEDULE_PASSWORD_MIN_LENGTH || password.length > SCHEDULE_PASSWORD_MAX_LENGTH) {
     return { error: "비밀번호가 맞지 않습니다." };
@@ -41,6 +43,7 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
 
   const mentor = findMentor(str(form, "mentor", 60));
   if (!mentor) return { error: "멘토를 다시 선택해 주세요." };
+  if (await mentorClosed(mentor.slug)) return { error: MENTOR_CLOSED };
   const { project, hash: passwordHash } = await sheetOf(store, mentor.slug, str(form, "project", 40));
   if (!passwordHash || !(await hasScheduleAccess(accessKey(mentor.slug, project?.id), passwordHash))) {
     return { error: "일정 예약 페이지를 다시 열고 비밀번호를 입력해 주세요." };
@@ -121,6 +124,7 @@ export async function requestProposal(_prev: FormState, form: FormData): Promise
 
   const mentor = findMentor(str(form, "mentor", 60));
   if (!mentor) return { error: "멘토를 다시 선택해 주세요." };
+  if (await mentorClosed(mentor.slug)) return { error: MENTOR_CLOSED };
   const { project, hash: passwordHash } = await sheetOf(store, mentor.slug, str(form, "project", 40));
   if (!passwordHash || !(await hasScheduleAccess(accessKey(mentor.slug, project?.id), passwordHash))) {
     return { error: "멘토링 일정을 다시 열고 비밀번호를 입력해 주세요." };
@@ -193,6 +197,7 @@ export async function rosterBook(_prev: RosterState, form: FormData): Promise<Ro
   if (!store) return { error: "예약 시스템을 준비하고 있습니다. 잠시 후 다시 시도해 주세요." };
   const mentor = findMentor(str(form, "mentor", 60));
   if (!mentor) return { error: "멘토를 다시 선택해 주세요." };
+  if (await mentorClosed(mentor.slug)) return { error: MENTOR_CLOSED };
   const { project, hash } = await sheetOf(store, mentor.slug, str(form, "project", 40));
   if (!project?.roster?.length || !project.plan?.length) return { error: "신청 페이지를 다시 열어 주세요." };
   if (!hash || !(await hasScheduleAccess(accessKey(mentor.slug, project.id), hash))) return { error: "페이지를 다시 열고 비밀번호를 입력해 주세요." };

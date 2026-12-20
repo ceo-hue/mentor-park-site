@@ -1,5 +1,6 @@
 "use server";
 
+import { MENTOR_CLOSED, mentorClosed } from "@/lib/site/mentor-closed";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { pushToMentor } from "@/lib/mentoring/push";
@@ -59,6 +60,7 @@ async function saveInquiry(mentor: string, kind: InquiryKind, contact: Exclude<R
 export async function submitMentoringInquiry(mentorSlug: string, _state: InquiryState, form: FormData): Promise<InquiryState> {
   const mentor = findMentor(mentorSlug);
   if (!mentor) return { error: "멘토 목록에서 요청 화면을 다시 열어 주세요." };
+  if (await mentorClosed(mentor.slug)) return { error: MENTOR_CLOSED };
   const contact = readContact(form);
   if ("error" in contact) return { error: contact.error };
   return saveInquiry(mentor.slug, "mentoring", contact, null);

@@ -174,7 +174,7 @@ export async function setMentorHidden(slug: string, hidden: boolean): Promise<Si
   if ("denied" in r) return r.denied;
   const m = findMentor(slug);
   if (!m) return { error: "없는 멘토입니다." };
-  return saving(() => r.store.saveSiteOverride("mentor", m.slug, hidden ? { hidden: true } : null), hidden ? `${m.name} 멘토를 목록에서 숨겼습니다.` : `${m.name} 멘토를 다시 보입니다.`);
+  return saving(() => r.store.saveSiteOverride("mentor", m.slug, hidden ? { hidden: true } : null), hidden ? `${m.name} 멘토를 숨겼습니다. 멘토 페이지를 닫고 새 신청을 받지 않습니다.` : `${m.name} 멘토를 다시 공개했습니다. 신청을 받습니다.`);
 }
 
 /**

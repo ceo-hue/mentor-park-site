@@ -1,3 +1,4 @@
+import { mentorPageClosed } from "@/lib/site/mentor-closed";
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const mentor = findMentor((await params).slug);
-  if (!mentor) notFound();
+  if (!mentor || (await mentorPageClosed(mentor.slug))) notFound();
 
   return {
     title: `${mentor.name} 상담 신청 | 온에어플래닛`,
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function MentoringInquiryPage({ params }: { params: Promise<{ slug: string }> }) {
   const mentor = findMentor((await params).slug);
-  if (!mentor) notFound();
+  if (!mentor || (await mentorPageClosed(mentor.slug))) notFound();
 
   return (
     <main className="mx-auto max-w-3xl px-5 py-8 md:px-8">

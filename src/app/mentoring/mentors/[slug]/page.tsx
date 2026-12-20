@@ -1,3 +1,4 @@
+import { mentorPageClosed } from "@/lib/site/mentor-closed";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -55,7 +56,8 @@ export async function generateMetadata({ params, searchParams }: MentorProfilePa
 export default async function MentorProfilePage({ params, searchParams }: MentorProfilePageProps) {
   const [, settings] = await Promise.all([mentorsReady(), siteSettings()]);
   const m = findMentor((await params).slug);
-  if (!m) notFound();
+  // 사이트 관리에서 숨긴 멘토는 그 멘토와 관리자만 본다
+  if (!m || (await mentorPageClosed(m.slug))) notFound();
   const p = m.profile;
   const store = getStore();
   const projects = store ? await store.listProjects(m.slug) : [];

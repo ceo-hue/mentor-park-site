@@ -90,7 +90,7 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
       try {
         const r = await setMentorHidden(row.slug, next);
         if (r.error) setMsg({ error: r.error });
-        else setMsg({ ok: r.message ?? (next ? "멘토 목록에서 숨겼습니다." : "멘토 목록에 다시 보입니다.") });
+        else setMsg({ ok: r.message ?? (next ? "숨겼습니다. 새 신청을 받지 않습니다." : "다시 공개했습니다. 신청을 받습니다.") });
       } catch {
         setMsg({ error: FAILED });
       }
@@ -194,13 +194,13 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
           onClick={toggle}
           className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-1 text-left disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <span className={T.strong}>멘토 목록에 보이기</span>
+          <span className={T.strong}>공개하고 신청 받기</span>
           <span aria-hidden="true" className={`relative inline-flex h-7 w-12 shrink-0 rounded-full transition-colors ${shown ? "bg-planet-ink" : "bg-ink/25"}`}>
             <span className={`absolute left-0.5 top-0.5 size-6 rounded-full bg-white shadow transition-transform ${shown ? "translate-x-5" : "translate-x-0"}`} />
           </span>
         </button>
         <p id={noteId} className={`${T.caption} mt-1 px-1 text-mute`}>
-          숨겨도 멘토 페이지 주소와 예약 링크는 그대로 열립니다. 숨긴 멘토는 멘토 목록 맨 아래 &lsquo;멘토 로그인&rsquo;으로 들어옵니다.
+          끄면 광장 · 행사 · 멘토 목록에서 빠지고, 멘토 페이지는 그 멘토와 관리자만 볼 수 있어요. 새 멘토링 신청 · 일정 예약 · 행사 요청도 받지 않아요. 이미 들어온 신청과 잡힌 일정은 그대로예요. 숨긴 멘토는 멘토 목록 맨 아래 &lsquo;멘토 로그인&rsquo;으로 들어옵니다.
         </p>
         <p role="status" className={status ? `${T.small} mt-2 px-1 text-planet-ink` : ""}>
           {status}
