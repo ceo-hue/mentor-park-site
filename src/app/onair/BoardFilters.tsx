@@ -47,7 +47,7 @@ export function BoardFilters<T extends string>({label, title, en, all, unit, opt
   const keys = (e: React.KeyboardEvent) => { if (e.key==="Escape" && expanded) close(); };
   if (title) {
     // 왼쪽은 홀로그램 영문, 오른쪽 끝 토글이 한글 제목과 지금 고른 분류를 함께 보여 준다 (누르면 목록이 열린다).
-    return <div ref={box} className={c.filterHeading} onKeyDown={keys}>
+    return <div ref={box} className={c.filterHeading} data-parallax onKeyDown={keys}>
       <h2 className={c.holoTitle}>
         {en ? <><span className={c.holoEn} aria-hidden="true">{en}</span><span className={c.srOnly}>{title}</span></> : <span>{title}</span>}
       </h2>

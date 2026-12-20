@@ -462,3 +462,7 @@
 .sources { display:flex; flex-wrap:wrap; gap:6px; }
 .sources a { position:relative; z-index:1; color:#1b52aa; font-size:13px; font-weight:700; padding:5px 10px; border-radius:9px; background:#edf4ff; border:1px solid #d5e4ff; }
 .sources a:hover, .sources a:focus-visible { background:#194ea8; color:white; }
+/* 섹션 제목 뒤 망점: 스크롤에 따라 글자보다 느리게 흘러 제목이 떠 보인다 (--p는 useParallax). */
+@media (prefers-reduced-motion:no-preference) {
+  .filterHeading::before { background-position: 0 calc(var(--p,0) * -28px); }
+}

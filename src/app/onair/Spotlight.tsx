@@ -30,7 +30,7 @@ export default function Spotlight({ event, count, mentors }: { event?:Item; coun
   ];
   const current=slides[index];
   const change=(by:number)=>setIndex(i=>(i+by+slides.length)%slides.length);
-  return <section aria-label="추천 프로그램" data-dark={!!current.shape} className={s.hero}
+  return <section aria-label="추천 프로그램" data-dark={!!current.shape} data-parallax className={s.hero}
     onTouchStart={e=>{start.current=e.touches[0].clientX;}}
     onTouchEnd={e=>{const dx=e.changedTouches[0].clientX-start.current; if(Math.abs(dx)>55) change(dx>0?-1:1);}}>
     <div className={s.slide} key={index}>

@@ -280,3 +280,11 @@
   .plaza[data-reveal] main article[data-shown]{animation:rise .5s cubic-bezier(.2,.7,.2,1) var(--reveal-delay,0ms) backwards}
 }
 @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+/* 컨트롤드 패럴렉스 (useParallax가 --p를 -1~1로 적는다): 배너 그림은 글보다 느리게, 배너 망점은 반대로 흘러 깊이가 생긴다. */
+@media(prefers-reduced-motion:no-preference){
+  .hero .art,.hero .slide canvas{translate:0 calc(var(--p,0) * 34px)}
+  .hero:before{background-position:0 calc(var(--p,0) * -22px)}
+}
+@media(prefers-reduced-motion:no-preference) and (max-width:700px){
+  .hero .art,.hero .slide canvas{translate:0 calc(var(--p,0) * 20px)}
+}
