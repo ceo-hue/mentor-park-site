@@ -118,28 +118,31 @@
   display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
   background: var(--holo-ink); color: white; box-shadow: inset 0 0 0 1px #ffffff40;
 }
-.menuToggle[aria-expanded=true] .menuName { color: var(--blue); }
 .menuToggle[aria-expanded=true] svg { transform: rotate(180deg); }
 .menuWrap .filters:not([hidden]) { left: auto; right: 0; top: calc(100% + 8px); }
-@media (hover:hover) {
-  .menuToggle:hover .menuName { color: var(--blue); }
+/* 색은 그대로 두고, 오른쪽 원만 반짝인다: 빛줄기가 원을 스치고 둘레에 은은한 빛이 맥박친다. */
+.menuToggle i { position: relative; overflow: hidden; isolation: isolate; }
+.menuToggle i::after {
+  content: ""; position: absolute; inset: -40%; z-index: -1;
+  background: linear-gradient(115deg,transparent 38%,#ffffffd9 50%,transparent 62%);
+  transform: translateX(-120%);
 }
 @media (prefers-reduced-motion:no-preference) {
-  .menuName { transition: color .18s; }
   .menuToggle svg { transition: transform .18s; }
+  .menuToggle i { animation: orbGlow 2.6s ease-in-out infinite; }
+  .menuToggle i::after { animation: orbShine 2.6s ease-in-out infinite; }
+}
+@keyframes orbGlow {
+  0%, 100% { box-shadow: inset 0 0 0 1px #ffffff40, 0 0 0 0 #7c5cff00; filter: saturate(1); }
+  50% { box-shadow: inset 0 0 0 1px #ffffff80, 0 0 12px 2px #7c5cff5c; filter: saturate(1.25) brightness(1.08); }
+}
+@keyframes orbShine {
+  0%, 45% { transform: translateX(-120%); }
+  75%, 100% { transform: translateX(120%); }
 }
 /* 목록 맨 아래: 전체 보기 (전체 목록 화면으로 이동) */
 .panelAll { grid-column: 1 / -1; padding-top: 7px; margin-top: 3px; border-top: 1px solid var(--line); }
 .panelAll .viewAll { display: flex; width: 100%; justify-content: space-between; margin: 0; min-height: 44px; border-radius: 11px; }
-@media (hover:hover) {
-  .menuToggle:hover { color: white; background: var(--blue); }
-  .menuToggle:hover b { color: white; }
-  .menuToggle:hover i { background: white; color: var(--blue); }
-}
-@media (prefers-reduced-motion:no-preference) {
-  .menuToggle, .menuToggle i { transition: color .18s, background-color .18s; }
-  .menuToggle svg { transition: transform .18s; }
-}
 .viewAll {
   display: inline-flex; justify-content: center; align-items: center; gap: 10px;
   margin-left: auto; min-height: 44px; padding: 6px 7px 6px 17px;
