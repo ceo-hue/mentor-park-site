@@ -56,7 +56,7 @@ export function BoardFilters<T extends string>({label, title, en, all, unit, opt
           aria-label={`${title} ${label}: ${selected?.label ?? ""} ${selected?.count ?? 0}${unit}`} onClick={()=>setExpanded(!expanded)}>
           <span className={c.menuName}>{title}</span>
           <span className={c.menuSel}>{selected?.label} <b>{selected?.count}{unit}</b></span>
-          <i aria-hidden="true"><Icon name="down" size={16}/></i>
+          <i aria-hidden="true" data-magnetic><Icon name="down" size={16}/></i>
         </button>
         {panel}
       </div>

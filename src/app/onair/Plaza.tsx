@@ -27,6 +27,7 @@ import { benefitOf } from "./benefits";
 import c from "./sections.module.css";
 import { useStagger } from "./useStagger";
 import { useParallax } from "./useParallax";
+import { useMagnetic } from "./useMagnetic";
 
 const pageSize=12;
 // 프로그램 탭 안의 선택지
@@ -58,6 +59,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   const root=useRef<HTMLDivElement>(null);
   useStagger(root,"main article");
   useParallax(root);
+  useMagnetic(root);
   const {member,liked,schedule,recorded,toggle,ready,busy,refresh,error,activity,importLocal,localCount,loginRequired,setLoginRequired}=useCollections(tab==="calendar",tab==="saved");
   const savedInvestors=tab==="saved"?liked.filter(id=>id.startsWith("investor:")):[];
   const appointments=activity.flatMap(a=>{
