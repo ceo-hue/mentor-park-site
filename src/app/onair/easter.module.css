@@ -1,23 +1,29 @@
-/* 이스터 에그: 홀로그램 제목을 다섯 번 누르면 우주선이 왼쪽 아래에서 오른쪽 위로 날아간다. */
+/* 이스터 에그: 홀로그램 제목을 다섯 번 누르면 온에어플래닛 심볼이 혜성처럼 왼쪽 아래에서 오른쪽 위로 날아간다. */
 .layer { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
 
 .flight {
-  position: absolute; left: 0; top: 0; width: 64px; height: 64px;
-  offset-path: path("M -80 760 C 260 620, 520 520, 760 330 S 1200 40, 1600 -120");
-  offset-rotate: auto 90deg;
-  animation: fly 2.4s cubic-bezier(.45,.05,.3,1) forwards;
+  position: absolute; left: 0; top: 0; width: 96px; height: 61px;
+  offset-path: path("M -120 760 C 260 620, 520 520, 760 330 S 1200 40, 1640 -140");
+  offset-rotate: 0deg; /* 심볼은 똑바로 선 채로 난다 */
+  animation: fly 2.6s cubic-bezier(.45,.05,.3,1) forwards;
 }
-.ship { position: relative; width: 64px; height: 64px; filter: drop-shadow(0 6px 14px #3b3fae66); }
+.ship {
+  position: relative; display: block; width: 96px; height: auto;
+  filter: drop-shadow(0 0 10px #4089d8aa) drop-shadow(0 0 22px #7c5cff66);
+  animation: wobble 2.6s ease-in-out forwards;
+}
+/* 빛 꼬리: 심볼 중심에서 왼쪽 아래(날아온 쪽)로 길게 흐려진다. */
 .trail {
-  position: absolute; left: 22px; top: 52px; width: 20px; height: 120px; border-radius: 20px;
-  background: linear-gradient(#ff7ad9cc, #7c5cff66 45%, #13b7c900);
-  filter: blur(4px); transform-origin: top;
+  position: absolute; left: 48px; top: 30px; width: 190px; height: 16px; border-radius: 16px;
+  background: linear-gradient(90deg, #4089d8cc, #7c5cff77 40%, #ff7ad933 70%, transparent);
+  filter: blur(5px); transform-origin: 0 50%; rotate: 150deg; z-index: -1;
 }
 .spark {
-  position: absolute; left: calc(14px + var(--n) * 8px); top: calc(70px + var(--n) * 14px);
+  position: absolute; left: calc(20px - var(--n) * 22px); top: calc(46px + var(--n) * 13px);
   width: 6px; height: 6px; border-radius: 50%; background: #ffe17a; box-shadow: 0 0 8px 2px #ffe17aaa;
   animation: twinkle .6s calc(var(--n) * .12s) ease-in-out infinite alternate;
 }
+@keyframes wobble { 0% { rotate: -8deg; } 50% { rotate: 6deg; } 100% { rotate: -4deg; } }
 @keyframes fly {
   0% { offset-distance: 0%; opacity: 0; }
   8% { opacity: 1; }
@@ -42,8 +48,9 @@
 @keyframes toastStill { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
 
 @media (max-width: 700px) {
-  .flight { width: 48px; height: 48px; offset-path: path("M -60 720 C 120 600, 240 480, 300 330 S 420 60, 560 -100"); }
-  .ship { width: 48px; height: 48px; }
-  .trail { left: 16px; top: 40px; width: 16px; height: 90px; }
+  .flight { width: 72px; height: 46px; offset-path: path("M -90 720 C 120 600, 240 480, 300 330 S 420 60, 580 -110"); }
+  .ship { width: 72px; }
+  .trail { left: 36px; top: 23px; width: 140px; height: 12px; }
+  .spark { left: calc(14px - var(--n) * 16px); top: calc(34px + var(--n) * 10px); }
   .toast { font-size: 13px; padding: 10px 16px; }
 }
