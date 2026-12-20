@@ -18,9 +18,10 @@
 .menu p { margin-bottom: 14px; color: #56647e; font-size: 15px; font-weight: 500; line-height: 1.65; }
 .identity { overflow-wrap: anywhere; }
 .identity strong { color: #101c35; }
+.identity em { margin-left: 8px; padding: 2px 9px; border-radius: 20px; background: #eef3fb; color: #4c5a72; font-size: 12px; font-style: normal; font-weight: 650; vertical-align: 1px; }
 .identity span { display: block; font-size: 13px; }
 .dot { width: 6px; height: 6px; border-radius: 50%; background: #f15479; }
-.logout { margin: 6px auto -8px; padding: 0 18px; min-height: 42px; font-weight: 600; color: #56647e; }
+.logout { margin: 10px auto -8px; padding: 0 18px; min-height: 42px; font-weight: 600; color: #56647e; }
 .logout:hover { background: #f3f6fc; color: #101c35; }
 .menu :is(button, a) {
   display: flex;
@@ -34,20 +35,39 @@
 .menu :focus-visible { outline: 3px solid #448be9; outline-offset: 2px; }
 .close { position: absolute; right: 10px; top: 10px; width: 38px; height: 38px; }
 .close:hover { background: #e8f0ff; }
-.links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
-.links > * {
+.menu .label { margin: 18px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: #8a96ab; line-height: 1.4; }
+.mine, .offices { display: grid; gap: 8px; }
+.mine { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mine[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.offices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.offices a:only-child { grid-column: 1 / -1; }
+.menu .mine button {
+  position: relative;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 72px;
+  padding: 10px 4px;
+  border-radius: 16px;
+  font-weight: 650;
+  color: #34425c;
+  background: #f6f8fc;
+}
+.menu .mine button:hover { background: #e8efff; color: #225fca; }
+.mine .dot { position: absolute; top: 12px; right: calc(50% - 18px); }
+.offices a {
   min-height: 46px;
   gap: 8px;
   padding: 8px 6px;
   white-space: nowrap;
-  font-weight: 630;
-  color: #4c5a72;
-  box-shadow: inset 0 0 0 1px #e2e8f2;
+  font-weight: 650;
+  background: #f1f5ff;
+  color: #225fca;
+  box-shadow: inset 0 0 0 1px #dbe6fc;
 }
-.links a { background: #f1f5ff; color: #225fca; box-shadow: inset 0 0 0 1px #dbe6fc; }
-.links a:only-of-type { grid-column: 1 / -1; }
-.links > :hover { color: #225fca; background: #e8efff; }
-.personal { min-height: 44px; gap: 10px; margin: -6px 0 14px; background: #f1f5ff; color: #225fca; font-weight: 650; }
+.offices a:hover { background: #e8efff; }
+.go { display: grid; gap: 8px; margin-top: 20px; }
+.buttonDot { position: absolute; top: 4px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #fc486a; }
+.personal { min-height: 44px; gap: 10px; background: #f1f5ff; color: #225fca; font-weight: 650; }
 .personal:hover { background: #e8efff; }
 .workspace { width: 100%; min-height: 48px; gap: 16px; color: white; background: #112249; font-weight: 700; }
 .workspace:hover { background: #245ccc; }
@@ -58,4 +78,3 @@
   .menu :is(button, a) { transition: color .2s, background .2s; }
 }
 
-.links .history { grid-column: 1 / -1; }

@@ -146,7 +146,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
     <Icon name={icon}/>{label}{(id==="saved"?liked.length:schedule.length+appointments.length)>0&&<i/>}</button>);
   // Guests go straight to the login page; members get their MY panel.
   const my=member===null?<Link className={s.my} href={loginHref}><Icon name="user"/>MY</Link>:
-    <MyButton className={s.my} dialog={myDialog} />;
+    <MyButton className={s.my} dialog={myDialog} dot={liked.length+schedule.length+appointments.length>0} />;
   const more=items.length>shown&&<button className={s.more} onClick={()=>setLimit(v=>v+pageSize)}>
     더 보기<Icon name="next" size={16}/></button>;
   const workspace=member ? universeHref : loginHref;
@@ -182,7 +182,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
               onChange={e=>navigate(e.target.value?"search":"home",e.target.value)}/>
             <button aria-label="검색"><Icon name="search" size={23}/></button>
           </form>
-          <div className={s.tools}>{mine}{my}</div>
+          <div className={s.tools}>{my}</div>
         </div>
         <div className={s.menu}>
           <nav aria-label="광장 메뉴">{categories.map(t=><button key={t} aria-current={tab===t?"page":undefined} onClick={()=>navigate(t)}>
@@ -274,7 +274,8 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
       <button aria-pressed={lookup} onClick={()=>{navigate("search");requestAnimationFrame(()=>input.current?.focus());}}><Icon name="search"/>탐색</button>
       {mine}{my}
     </nav>
-    <MyMenu dialog={myDialog} member={member} onPersonal={id=>id==="history"?setHistoryOpen(true):navigate(id)} needsLogin={member===null} />
+    <MyMenu dialog={myDialog} member={member} onPersonal={id=>id==="history"?setHistoryOpen(true):navigate(id)} needsLogin={member===null}
+      marks={{saved:liked.length>0,calendar:schedule.length+appointments.length>0}} />
     {historyOpen&&member&&<WorkspaceDialog initial="history" onClose={()=>setHistoryOpen(false)}/>}
     <dialog ref={dialog} className={s.modal} aria-label={detail?.title} onClick={e=>{
       if(e.target===dialog.current||(e.target as HTMLElement).closest("a"))dialog.current?.close();
