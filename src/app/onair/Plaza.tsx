@@ -126,11 +126,11 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
     past:lists.past,
   };
   const pmfItems=stage==="home"?lists.pmf:lists.pmf.filter(i=>i.idea?.stage===stage);
-  const programTitle=<BoardFilters title="프로그램" label="진행 상태" unit="건" value={view}
+  const programTitle=<BoardFilters title="프로그램" en="PROGRAMS" label="진행 상태" unit="건" value={view}
     all={home&&<All tab="event" navigate={navigate}/>}
     options={eventKeys.map(id=>({id,label:eventViews[id],count:eventsByView[id].length}))}
     onChange={id=>home?setPreviewEvent(id):navigate("event","",id)}/>;
-  const pmfTitle=<BoardFilters title="PMF 참여" label="제품 단계" unit="개" value={stage}
+  const pmfTitle=<BoardFilters title="PMF 참여" en="PMF SHOWROOM" label="제품 단계" unit="개" value={stage}
     all={home&&<All tab="pmf" navigate={navigate}/>}
     options={pmfKeys.map(id=>({id,label:pmfViews[id],
       count:id==="home"?lists.pmf.length:lists.pmf.filter(i=>i.idea?.stage===id).length}))}

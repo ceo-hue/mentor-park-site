@@ -136,7 +136,7 @@ export function GrantBoard({items, minute, open, heart, all}: Cards & {minute:st
     count:id==="all"?rows.length:rows.filter(r=>r.type===id).length,
   })).filter(x=>x.count || x.id==="all" || x.id==="investment" || x.id===filter);
   return <>
-    <BoardFilters title={preview?"정부지원사업":undefined} all={all} label="지원 혜택" unit="건" options={choices} value={filter}
+    <BoardFilters title={preview?"정부지원사업":undefined} en="GRANTS" all={all} label="지원 혜택" unit="건" options={choices} value={filter}
       onChange={key=>{select(key);setLimit(preview?6:12);}}/>
     <div className={c.grids} aria-live="polite">
       {shown.map(({item,type,label,detail})=>{

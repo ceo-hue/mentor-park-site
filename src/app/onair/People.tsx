@@ -34,7 +34,7 @@ export default function People({data,people,corner,savedOnly,all}:PeopleProps) {
   const title=savedOnly?"관심 멘토":"분야별 멘토";
   return <section id="crew" className={s.block}>
     {fields.length>0
-      ? <BoardFilters title={title} label="전문 분야" unit="명" value={field} onChange={setField} all={all}
+      ? <BoardFilters title={title} en={savedOnly?"MY MENTORS":"MENTORS"} label="전문 분야" unit="명" value={field} onChange={setField} all={all}
           options={[{id:"",label:"전체 분야",count:people.length},...fields]}/>
       : <div className={s.heading}><h2>{title}<small>{shown.length}명</small></h2>{all}</div>}
     <div className={`${s.grid} ${s.mentorGrid}`} id="apply">{(all&&!field?shown.slice(0,3):shown).map(m=>{

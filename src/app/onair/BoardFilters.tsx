@@ -5,6 +5,8 @@ import c from "./sections.module.css";
 type Props<T extends string> = {
   label: string;
   title?: string;
+  /** 제목 위 홀로그램 영문 (예: MENTORS) */
+  en?: string;
   all?: ReactNode;
   unit: "건" | "명" | "곳" | "개";
   options: { id: T; label: string; count: number }[];
@@ -12,7 +14,7 @@ type Props<T extends string> = {
   onChange: (id: T) => void;
 };
 
-export function BoardFilters<T extends string>({label, title, all, unit, options, value, onChange}: Props<T>) {
+export function BoardFilters<T extends string>({label, title, en, all, unit, options, value, onChange}: Props<T>) {
   const [expanded, setExpanded] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -35,25 +37,39 @@ export function BoardFilters<T extends string>({label, title, all, unit, options
     setExpanded(false);
     trigger.current?.focus({preventScroll:true});
   }
-  const showSelection = !title || value !== options[0]?.id;
+  const panel = <div className={c.filters} hidden={!expanded} id={id} role="group" aria-label={label+" 선택"}>
+    {options.map(o=><button type="button" key={o.id} aria-pressed={value===o.id} onClick={()=>{
+      onChange(o.id);
+      close();
+    }}>{o.label} <span>{o.count}{unit}</span></button>)}
+  </div>;
+  const keys = (e: React.KeyboardEvent) => { if (e.key==="Escape" && expanded) close(); };
+  if (title) {
+    // 제목은 글자로 두고, 바로 옆 렌즈 칩이 필터를 연다. 오른쪽 끝은 전체 보기.
+    return <div ref={box} className={c.filterHeading} onKeyDown={keys}>
+      <div className={c.headLeft}>
+        <h2 className={c.holoTitle}>{en && <span className={c.holoEn} aria-hidden="true">{en}</span>}<span>{title}</span></h2>
+        <div className={c.lensWrap}>
+          <button className={c.lens} type="button" ref={trigger} aria-controls={id} aria-expanded={expanded}
+            aria-label={`${label}: ${selected?.label ?? ""} ${selected?.count ?? 0}${unit}`} onClick={()=>setExpanded(!expanded)}>
+            <span><i aria-hidden="true"/>{selected?.label}<b>{selected?.count}{unit}</b><Icon name="down" size={14}/></span>
+          </button>
+          {panel}
+        </div>
+      </div>
+      {all}
+    </div>;
+  }
   const toggle = <button className={c.hamburger} type="button" ref={trigger} aria-controls={id} aria-expanded={expanded}
-    data-selected={showSelection} aria-describedby={title ? id+"-hint" : undefined} onClick={()=>setExpanded(!expanded)}>
-    <Icon name={expanded?"close":"menu"} size={title?20:18}/>
-    <strong>{title || label}</strong>
-    <span>{showSelection && selected?.label} <b>{selected?.count}{unit}</b></span>
+    onClick={()=>setExpanded(!expanded)}>
+    <Icon name={expanded?"close":"menu"} size={18}/>
+    <strong>{label}</strong>
+    <span>{selected?.label} <b>{selected?.count}{unit}</b></span>
     <Icon name="down" size={16}/>
   </button>;
-  return <div ref={box} className={title?c.filterHeading:c.filterWrap} onKeyDown={e=>{
-    if (e.key==="Escape" && expanded) close();
-  }}>
-    {title && <span id={id+"-hint"} hidden>{label} 선택</span>}
-    {title?<h2>{toggle}</h2>:toggle}
-    <div className={c.filters} hidden={!expanded} id={id} role="group" aria-label={label+" 선택"}>
-      {options.map(o=><button type="button" key={o.id} aria-pressed={value===o.id} onClick={()=>{
-        onChange(o.id);
-        close();
-      }}>{o.label} <span>{o.count}{unit}</span></button>)}
-    </div>
+  return <div ref={box} className={c.filterWrap} onKeyDown={keys}>
+    {toggle}
+    {panel}
     {all}
   </div>;
 }
