@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { teamKey } from "@/lib/mentoring/config";
 import { clearOrgSession, orgPrograms, orgProjects, orgSession } from "@/lib/mentoring/org-access";
 import { siteSettings } from "@/lib/site/settings";
+import { orgAccountKey } from "@/lib/site/org-programs";
 import { getStore } from "@/lib/mentoring/store";
 
 export async function orgLogout() {
@@ -30,7 +31,8 @@ export async function saveOrgInfo(_prev: OrgInfoState, form: FormData): Promise<
   const title = field(form, "title", 40);
   if (!name) return { error: "담당자 이름을 적어 주세요." };
   const [list, programs] = await Promise.all([orgProjects(email), orgPrograms(email)]);
-  if (!list.length && !programs.length) return { error: "맡은 프로그램이 없어 저장할 곳이 없습니다." };
+  const account = (await siteSettings(true)).companies.get(orgAccountKey(email))?.org_account;
+  if (!list.length && !programs.length && !account) return { error: "맡은 프로그램이 없어 저장할 곳이 없습니다." };
   try {
     const settings = await siteSettings(true);
     for (const { event } of programs) {
@@ -38,6 +40,7 @@ export async function saveOrgInfo(_prev: OrgInfoState, form: FormData): Promise<
       const reporters = (before.reporters ?? []).map((r) => (teamKey(r.email) === teamKey(email) ? { ...r, name, org: org || undefined, title: title || undefined } : r));
       await store.saveSiteOverride("event", event.slug, { ...before, reporters });
     }
+    if (account) await store.saveSiteOverride("company", orgAccountKey(email), { org_account: { ...account, name, org, title } });
     await siteSettings(true);
     for (const { project } of list) {
       const managers = (project.managers ?? []).map((m) =>

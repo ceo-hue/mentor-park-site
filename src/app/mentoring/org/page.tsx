@@ -2,8 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { eventName, eventPath, type MentorEvent } from "@/content/events";
-import { findMentor } from "@/content/mentors";
-import { orgPrograms, orgProjects, orgSession, type OrgProject } from "@/lib/mentoring/org-access";
+import { findMentor, mentors as allMentors } from "@/content/mentors";
+import { todayKST } from "@/lib/mentoring/config";
+import { orgAccount, orgPrograms, orgProjects, orgSession, type OrgProject } from "@/lib/mentoring/org-access";
+import { customKey, draftOf } from "@/lib/site/custom-events";
+import { INVITE_LABEL, pickedOf, REVIEW_LABEL } from "@/lib/site/org-programs";
+import { eventHidden, mentorHidden } from "@/lib/site/overrides";
+import { EditProgramButton, NewProgramButton } from "./OrgProgramTools";
 import { getStore, mentorsReady } from "@/lib/mentoring/store";
 import { programMentoringsOf } from "@/lib/site/overrides";
 import { siteSettings } from "@/lib/site/settings";
@@ -39,9 +44,15 @@ export default async function OrgPage() {
   const email = await orgSession();
   if (!email) redirect("/mentoring/login");
   await mentorsReady();
-  const [list, programs, settings] = await Promise.all([orgProjects(email), orgPrograms(email), siteSettings()]);
+  const [list, programs, settings, account] = await Promise.all([orgProjects(email), orgPrograms(email), siteSettings(), orgAccount(email)]);
   const reporter = programs[0]?.reporter;
-  const me = reporter ? { name: reporter.name, org: reporter.org, title: reporter.title } : list[0]?.manager;
+  const me = account ? { name: account.name, org: account.org, title: account.title } : reporter ? { name: reporter.name, org: reporter.org, title: reporter.title } : list[0]?.manager;
+  // 이 기관이 연 프로그램 기록 (내용 고치기 · 검토 상태 · 멘토 초대)
+  const ownOf = (slug: string) => {
+    const record = settings.events.get(customKey(slug))?.custom;
+    return record?.owner && record.owner.email.toLowerCase() === email.toLowerCase() ? record : null;
+  };
+  const mentorOptions = allMentors.filter((m) => !mentorHidden(m.slug, settings)).map((m) => ({ slug: m.slug, name: m.name }));
   const summaries = await Promise.all(programs.map(({ event }) => requestSummary(event)));
   // 프로그램 안 멘토링 (내가 보고서를 볼 수 있는 것만)
   const reportOf = new Map(list.map((x) => [x.project.id, x]));
@@ -58,24 +69,34 @@ export default async function OrgPage() {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2"><Tag>AGENCY</Tag><Pill>{email}</Pill></div>
           <h1 className={`mt-2 ${T.title}`}>{me ? `${me.org ? `${me.org} · ` : ""}${me.name}${me.title ? ` ${me.title}` : ""}` : "기관 워크스페이스"}</h1>
-          <p className={`mt-1 ${T.body} text-mute`}>맡으신 프로그램의 진행 현황, 참여 기업, 보고서와 서류를 볼 수 있습니다.</p>
+          <p className={`mt-1 ${T.body} text-mute`}>{account ? "프로그램을 직접 열고, 진행 현황 · 보고서와 서류를 볼 수 있습니다." : "맡으신 프로그램의 진행 현황, 참여 기업, 보고서와 서류를 볼 수 있습니다."}</p>
         </div>
         <form action={orgLogout}>
           <button className={`rounded-full border border-ink/15 bg-white px-4 py-2 text-mute hover:text-ink ${T.strong}`}>로그아웃</button>
         </form>
       </div>
 
-      {programs.length > 0 && (
+      {(programs.length > 0 || account) && (
         <section aria-labelledby="org-programs" className="mt-10">
-          <SectionLabel id="org-programs" en="PROGRAMS" ko="초대받은 프로그램" aside={<Pill>{programs.length}건</Pill>} />
+          <SectionLabel id="org-programs" en="PROGRAMS" ko={account ? "프로그램" : "초대받은 프로그램"} aside={<Pill>{programs.length}건</Pill>} />
+          {account && (
+            <div className="mt-4">
+              <NewProgramButton today={todayKST()} mentors={mentorOptions} trusted={account.trusted} />
+            </div>
+          )}
+          {account && !programs.length && <p className={`motion-surface mt-4 p-5 ${T.body} text-mute`}>아직 프로그램이 없습니다. 행사 · 교육 · 멘토링 프로그램을 직접 열어 보세요.</p>}
           <div className="mt-4 grid gap-4">
             {programs.map(({ event }, i) => {
               const status = eventStatus(event);
               const sum = summaries[i];
               const mentorings = inPrograms[i];
+              const own = ownOf(event.slug);
+              const hidden = eventHidden(event.slug, settings);
+              const invites = own?.invites ?? [];
               return (
                 <article key={event.slug} className="motion-surface p-5 sm:p-6">
                   <div className="flex flex-wrap items-center gap-2">
+                    {own?.review && <Pill tone={own.review.status === "approved" ? "ink" : own.review.status === "rejected" ? "violet" : "soft"}>{own.review.status === "approved" && hidden ? "닫힘" : REVIEW_LABEL[own.review.status]}</Pill>}
                     <Pill tone={status.kind === "done" ? "soft" : "blue"}>{status.label}</Pill>
                     <span className={`${T.small} text-mute`}>{eventWhen(event)}</span>
                   </div>
@@ -110,7 +131,34 @@ export default async function OrgPage() {
                       ))}
                     </ul>
                   )}
-                  <p className="mt-4"><Link href={eventPath(event.slug)} className={`${T.small} font-bold text-planet-ink underline-offset-2 hover:underline`}>프로그램 페이지 보기 →</Link></p>
+                  {own?.review?.status === "rejected" && own.review.note && (
+                    <p className={`mt-3 rounded-xl border border-[#c9b8ec] bg-[#f6f0ff] px-3 py-2 ${T.small}`}><b>운영자 의견</b> · {own.review.note}<br /><span className="text-mute">내용을 고쳐 저장하면 다시 검토를 요청합니다.</span></p>
+                  )}
+                  {own?.review?.status === "pending" && <p className={`mt-3 ${T.small} text-mute`}>운영자가 검토하고 있습니다. 승인되면 프로그램 페이지가 열리고 광장에 보입니다.</p>}
+                  {invites.length > 0 && (
+                    <div className="mt-4 border-t border-ink/10 pt-4">
+                      <p className={`${T.caption} font-bold text-mute`}>멘토 초대</p>
+                      <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                        {invites.map((x) => (
+                          <li key={`${x.role}:${x.mentor}`} className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 ${T.small} ${x.status === "accepted" ? "border-[#a5c6f2] bg-[#e5efff]" : x.status === "declined" ? "border-dashed border-ink/20 text-mute" : "border-ink/10 bg-sky-0"}`}>
+                            <span className="font-semibold">{findMentor(x.mentor)?.name ?? x.mentor}</span>
+                            <span className="text-mute">{x.role === "speaker" ? "연사" : "멘토"} · {INVITE_LABEL[x.status]}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    {own && (
+                      <EditProgramButton
+                        draft={{ ...draftOf(event), mentors: pickedOf(invites, "mentor"), speakers: pickedOf(invites, "speaker") }}
+                        poster={event.poster}
+                        mentors={mentorOptions}
+                        invites={Object.fromEntries(invites.map((x) => [`${x.role}:${x.mentor}`, x.status]))}
+                      />
+                    )}
+                    {!hidden && <Link href={eventPath(event.slug)} className={`${T.small} font-bold text-planet-ink underline-offset-2 hover:underline`}>프로그램 페이지 보기 →</Link>}
+                  </div>
                 </article>
               );
             })}

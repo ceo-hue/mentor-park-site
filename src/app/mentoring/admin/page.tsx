@@ -37,6 +37,10 @@ import type { PoolMentor } from "./GroupEditor";
 import type { ProjectMentor } from "@/lib/mentoring/config";
 import { ChannelEditor } from "./ChannelEditor";
 import { ProfileEditor } from "./ProfileEditor";
+import { ProgramInvites, type PendingInvite } from "./ProgramInvites";
+import { siteSettings } from "@/lib/site/settings";
+import { CUSTOM_KEY } from "@/lib/site/custom-events";
+import { eventWhen } from "../events/format";
 import { profileOf } from "@/lib/mentoring/profileData";
 import { defaultProfile } from "@/lib/mentoring/profiles";
 import { listDocuments } from "@/lib/mentoring/document-storage";
@@ -197,6 +201,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       {/* 스마트폰: 알림 워커 등록, 홈 화면 아이콘 숫자, '홈 화면에 추가' 안내 */}
       <AppShell mentor={mentor.slug} badge={pending.length + openProposals.length + newInquiries} tip={settingsTab !== "app"} />
       <AdminBody className="mt-5 sm:mt-6">
+        <ProgramInvites key={`invites-${mentor.slug}`} mentor={mentor.slug} invites={await pendingInvites(mentor.slug)} />
         <AvailabilityCalendar
           key={`availability-${mentor.slug}`}
           visible={view === "schedule"}
@@ -321,4 +326,18 @@ function mentorPool(self: string, projects: { crew?: ProjectMentor[] | null; upd
   const typed = (name: string, field: "email" | "phone") => recent.find((c) => c.name.trim() === name && c[field] && !(field === "email" && shared.has(String(c.email).toLowerCase())))?.[field] ?? "";
   const list = mentors.map((m) => ({ slug: m.slug, name: m.name, org: m.title, email: owner((x) => x.email, m) || typed(m.name, "email"), phone: m.channel?.phone || owner((x) => x.phone, m) || typed(m.name, "phone"), photo: m.photo }));
   return [...list.filter((m) => m.slug === self), ...list.filter((m) => m.slug !== self)];
+}
+
+/** 이 멘토가 답하지 않은 기관 프로그램 초대 */
+async function pendingInvites(mentor: string): Promise<PendingInvite[]> {
+  const out: PendingInvite[] = [];
+  for (const [key, data] of (await siteSettings()).events) {
+    const r = key.startsWith(CUSTOM_KEY) ? data.custom : undefined;
+    if (!r?.invites) continue;
+    for (const x of r.invites) {
+      if (x.mentor !== mentor || x.status !== "invited") continue;
+      out.push({ slug: r.event.slug, role: x.role, title: [r.event.titleLead, r.event.title, r.event.subtitle].filter(Boolean).join(" "), org: r.owner?.org || r.owner?.name || "기관", when: eventWhen(r.event), at: x.at });
+    }
+  }
+  return out.sort((a, b) => b.at.localeCompare(a.at));
 }

@@ -8,10 +8,11 @@ import { siteAdminAccess } from "@/lib/mentoring/auth";
 import { COMPANY_LIMITS, type CompanyProfile } from "@/lib/mentoring/company";
 import { teamKey } from "@/lib/mentoring/config";
 import { CANCEL_REASON_LIMIT, WAITLIST_NOTE } from "@/lib/mentoring/inquiries";
-import { mailEnabled, mailEventRequestCancelled, mailProgramInvite } from "@/lib/mentoring/mail";
+import { mailEnabled, mailEventRequestCancelled, mailProgramInvite, mailProgramNotice } from "@/lib/mentoring/mail";
 import { orgLinkPath } from "@/lib/mentoring/org-access";
 import { newManagerKey } from "@/lib/mentoring/report";
 import { programManagers } from "@/lib/site/program";
+import { adminInvites, orgAccountKey } from "@/lib/site/org-programs";
 import { site } from "@/lib/mentoring/mails/layout";
 import { getStore, mentorsReady, missingTable } from "@/lib/mentoring/store";
 import { eventPath } from "@/content/events";
@@ -224,6 +225,12 @@ export async function setEventSettings(slug: string, input: { hidden: boolean; f
   if (input.surveyMode === "link" && !(e.wrapUp?.survey && e.wrapUp.surveyQr)) return { error: "이 행사에는 구글 · 네이버 설문 링크가 없습니다." };
   if ((input.surveyMode === "site" || input.surveyMode === "link") && input.surveyMode !== defaultSurveyMode(e)) data.survey_mode = input.surveyMode;
   const empty = !Object.keys(data).length;
+  // 검토 중인 기관 프로그램을 여기서 열면 승인한 것으로 남긴다
+  const record = (await siteSettings(true)).events.get(customKey(e.slug))?.custom;
+  if (record?.owner && !input.hidden && record.review?.status !== "approved") {
+    const access = await siteAdminAccess();
+    await r.store.saveSiteOverride("event", customKey(e.slug), { custom: { ...record, review: { status: "approved", at: new Date().toISOString(), by: access?.self?.slug ?? "admin" } } }).catch((err) => console.error("[org program open]", err));
+  }
   return saving(() => r.store.saveSiteOverride("event", e.slug, empty ? null : data), input.hidden ? "행사를 닫았습니다. 행사 페이지와 안내가 보이지 않습니다." : "행사 설정을 저장했습니다.");
 }
 
@@ -265,7 +272,7 @@ export async function saveCustomEvent(slug: string | null, draft: unknown): Prom
     const made = eventFromDraft(draft, slug);
     if ("error" in made) return made;
     const before = settings.events.get(customKey(slug))!.custom!;
-    const res = await saving(() => r.store.saveSiteOverride("event", customKey(slug), { custom: { ...before, event: { ...made.event, poster: before.event.poster }, updated_by: who, updated_at: now } }), "행사 내용을 저장했습니다.");
+    const res = await saving(() => r.store.saveSiteOverride("event", customKey(slug), { custom: { ...before, event: { ...made.event, poster: before.event.poster }, ...(before.owner ? { invites: adminInvites(before.invites ?? [], made.event, now) } : {}), updated_by: who, updated_at: now } }), "행사 내용을 저장했습니다.");
     return { ...res, slug };
   }
   const made0 = eventFromDraft(draft, "x");
@@ -478,18 +485,97 @@ export async function removeProgramReporter(slug: string, email: string): Promis
 }
 
 /** 기관 가입 신청을 승인한다: 고른 프로그램의 보고 담당자로 초대하고 신청을 처리함으로 옮긴다 */
-export async function approveOrgApplication(email: string, program: string): Promise<SiteActionResult> {
+export async function approveOrgApplication(email: string, program: string, trusted = false): Promise<SiteActionResult> {
   const r = await ready();
   if ("denied" in r) return r.denied;
   const key = applyKey("org", cleanEmail(email));
   const settings = await siteSettings(true);
   const app = settings.companies.get(key)?.application;
   if (!app) return { error: "신청을 찾지 못했습니다. 새로고침해 주세요." };
-  const res = await inviteProgramReporter(program, { name: app.name, email: app.email, org: app.org, title: app.title }, true);
-  if (res.error) return res;
-  await r.store.saveSiteOverride("company", key, { application: { ...app, done: { at: new Date().toISOString(), how: "approved", program } } }).catch(() => {});
+  const now = new Date().toISOString();
+  const acctKey = orgAccountKey(app.email);
+  const before = settings.companies.get(acctKey)?.org_account;
+  try {
+    // 기관 계정: 이제 기관 워크스페이스에서 프로그램을 직접 열 수 있다
+    await r.store.saveSiteOverride("company", acctKey, { org_account: { name: app.name, org: app.org, title: app.title, at: before?.at ?? now, trusted: Boolean(trusted), trusted_at: trusted ? now : null } });
+  } catch (e) {
+    if (missingTable(e)) return NO_TABLE;
+    console.error("[org approve]", e);
+    return FAILED;
+  }
+  await siteSettings(true);
+  let res: SiteActionResult;
+  if (program) {
+    res = await inviteProgramReporter(program, { name: app.name, email: app.email, org: app.org, title: app.title }, true);
+    if (res.error) return res;
+  } else {
+    let mailed = false;
+    if (mailEnabled()) {
+      try {
+        await mailProgramNotice({ to: app.email, name: app.name, subject: "기관 회원 승인 안내", title: "기관 승인", text: `${app.org} 기관 회원으로 승인되었습니다.\n기관 워크스페이스에서 행사 · 교육 · 멘토링 프로그램을 직접 열 수 있습니다.${trusted ? "\n신뢰 기관으로 등록되어 만든 프로그램은 바로 게시됩니다." : "\n만든 프로그램은 운영자 검토 뒤 게시됩니다."}`, url: `${site()}${orgLinkPath(app.email)}`, button: "기관 워크스페이스 열기" });
+        mailed = true;
+      } catch (e) {
+        console.error("[org approve mail]", e);
+      }
+    }
+    res = { ok: true, message: `${app.name} 님을 기관 회원으로 승인했습니다.${mailed ? " 안내 메일을 보냈습니다." : ""}` };
+  }
+  await r.store.saveSiteOverride("company", key, { application: { ...app, done: { at: now, how: "approved", ...(program ? { program } : {}) } } }).catch(() => {});
   await siteSettings(true);
   refresh();
+  return res;
+}
+
+/** 기관 계정 만들기 · 신뢰 기관 켜고 끄기 (신뢰 기관이 만든 프로그램은 검토 없이 바로 게시된다) */
+export async function setOrgAccount(email: string, change: { trusted?: boolean; create?: { name: string; org: string; title: string } }): Promise<SiteActionResult> {
+  const r = await ready();
+  if ("denied" in r) return r.denied;
+  const mail = cleanEmail(email);
+  if (!EMAIL_RE.test(mail)) return { error: "이메일을 확인해 주세요." };
+  const key = orgAccountKey(mail);
+  const before = (await siteSettings(true)).companies.get(key)?.org_account;
+  const now = new Date().toISOString();
+  const base = before ?? (change.create ? { name: cleanText(change.create.name, 40), org: cleanText(change.create.org, 80), title: cleanText(change.create.title, 40), at: now, trusted: false } : null);
+  if (!base) return { error: "기관 계정이 없습니다. 먼저 계정을 만들어 주세요." };
+  const trusted = change.trusted ?? base.trusted;
+  const next = { ...base, trusted, trusted_at: trusted ? (base.trusted ? base.trusted_at ?? now : now) : null };
+  return saving(
+    () => r.store.saveSiteOverride("company", key, { org_account: next }),
+    !before ? `${base.name} 님 기관 계정을 만들었습니다. 이제 프로그램을 직접 열 수 있습니다.` : trusted ? `${base.name} 님을 신뢰 기관으로 정했습니다. 만든 프로그램이 승인 없이 바로 게시됩니다.` : `${base.name} 님 신뢰 기관을 껐습니다. 이제 만든 프로그램은 검토 뒤 게시됩니다.`,
+  );
+}
+
+/** 기관이 연 프로그램 승인(공개) · 반려 (반려는 닫힌 채로 기관에 의견을 보낸다) */
+export async function reviewOrgProgram(slug: string, approve: boolean, note: string): Promise<SiteActionResult> {
+  const r = await ready();
+  if ("denied" in r) return r.denied;
+  const settings = await siteSettings(true);
+  const key = customKey(String(slug ?? ""));
+  const record = settings.events.get(key)?.custom;
+  if (!record?.owner) return { error: "기관이 연 프로그램이 아닙니다." };
+  const memo = cleanText(note, 300);
+  if (!approve && !memo) return { error: "반려 사유를 적어 주세요. 기관 담당자에게 전달됩니다." };
+  const access = await siteAdminAccess();
+  const now = new Date().toISOString();
+  const row = settings.events.get(record.event.slug) ?? {};
+  const { hidden: _h, ...rest } = row;
+  void _h;
+  const res = await saving(async () => {
+    await r.store.saveSiteOverride("event", key, { custom: { ...record, review: { status: approve ? "approved" : "rejected", at: now, by: access?.self?.slug ?? "admin", ...(memo ? { note: memo } : {}) } } });
+    await r.store.saveSiteOverride("event", record.event.slug, approve ? (Object.keys(rest).length ? rest : null) : { ...rest, hidden: true });
+  }, approve ? "승인했습니다. 프로그램 페이지가 열리고 광장에 보입니다." : "반려했습니다. 기관 담당자에게 사유를 보냅니다.");
+  if (res.ok && mailEnabled()) {
+    const title = [record.event.titleLead, record.event.title, record.event.subtitle].filter(Boolean).join(" ");
+    await mailProgramNotice({
+      to: record.owner.email,
+      name: record.owner.name,
+      subject: `${title} 프로그램 ${approve ? "승인" : "반려"} 안내`,
+      title: approve ? "프로그램 승인" : "프로그램 반려",
+      text: approve ? `'${title}' 프로그램이 승인되어 게시되었습니다.\n광장과 프로그램 페이지에서 볼 수 있습니다.` : `'${title}' 프로그램을 게시하기 전에 보완이 필요합니다.\n\n운영자 의견: ${memo}\n\n기관 워크스페이스에서 내용을 고쳐 저장하면 다시 검토를 요청합니다.`,
+      url: `${site()}/mentoring/org`,
+      button: "기관 워크스페이스 열기",
+    }).catch((e) => console.error("[program review mail]", e));
+  }
   return res;
 }
 

@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
-import { approveOrgApplication, dismissApplication, type SiteActionResult } from "./actions";
+import { approveOrgApplication, dismissApplication, setOrgAccount, type SiteActionResult } from "./actions";
 import { dotDate } from "./format";
-import type { ApplicationRow, OrgsData } from "./types";
+import type { ApplicationRow, OrgPersonRow, OrgsData } from "./types";
 
 /**
  * 사이트 관리 → 기관 탭.
@@ -32,7 +32,7 @@ export function OrgsPanel({ data }: { data: OrgsData }) {
       )}
 
       <h3 className={`mt-10 ${T.heading}`}>기관 담당자 <span className="tabular-nums text-mute">{data.people.length}명</span></h3>
-      <p className={`mt-1 ${T.small} text-mute`}>프로그램 보고 초대는 프로그램 탭의 각 카드 &lsquo;프로그램 구성&rsquo;에서 합니다.</p>
+      <p className={`mt-1 ${T.small} text-mute`}>기관 계정이 있으면 기관 워크스페이스에서 프로그램을 직접 엽니다. <b>신뢰 기관</b>을 켜면 그 기관이 연 프로그램은 운영자 승인 없이 바로 게시됩니다 (정부사업 운영 기관처럼 사업성 정보를 올리지 않는 곳).</p>
       {data.people.length ? (
         <ul className="mt-3 grid gap-3 md:grid-cols-2">
           {data.people.map((p) => (
@@ -42,6 +42,7 @@ export function OrgsPanel({ data }: { data: OrgsData }) {
                 <span className={`${T.small} text-mute`}>{[p.org, p.title].filter(Boolean).join(" · ")}</span>
               </p>
               <p className={`mt-0.5 truncate ${T.caption} text-mute`}>{p.email}</p>
+              <AccountControls p={p} disabled={!data.settingsReady} />
               {p.programs.length > 0 && (
                 <div className="mt-3">
                   <p className={`${T.caption} font-bold text-mute`}>보고 받는 프로그램</p>
@@ -91,15 +92,15 @@ export function OrgsPanel({ data }: { data: OrgsData }) {
 
 function Application({ a, options, disabled }: { a: ApplicationRow; options: OrgsData["programOptions"]; disabled: boolean }) {
   const open = options.filter((o) => !o.done);
-  const [program, setProgram] = useState(open[0]?.slug ?? options[0]?.slug ?? "");
+  const [program, setProgram] = useState("");
+  const [trusted, setTrusted] = useState(false);
   const [result, setResult] = useState<SiteActionResult | null>(null);
   const [pending, start] = useTransition();
   const approve = () => {
-    if (!program) return;
     const name = options.find((o) => o.slug === program)?.name ?? "";
-    if (!window.confirm(`${a.name} 님을 '${name}' 보고 담당자로 초대하고 로그인 링크 메일을 보낼까요?`)) return;
+    if (!window.confirm(`${a.name} 님을 기관 회원으로 승인할까요?${name ? ` '${name}' 보고 담당자로도 초대합니다.` : ""}${trusted ? " 신뢰 기관이라 만든 프로그램이 바로 게시됩니다." : ""} 안내 메일이 갑니다.`)) return;
     setResult(null);
-    start(async () => setResult(await approveOrgApplication(a.email, program)));
+    start(async () => setResult(await approveOrgApplication(a.email, program, trusted)));
   };
   const dismiss = () => {
     setResult(null);
@@ -121,12 +122,17 @@ function Application({ a, options, disabled }: { a: ApplicationRow; options: Org
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {a.kind === "org" ? (
           <>
-            <select value={program} onChange={(e) => setProgram(e.target.value)} disabled={disabled || pending || !options.length} aria-label="초대할 프로그램"
+            <select value={program} onChange={(e) => setProgram(e.target.value)} disabled={disabled || pending} aria-label="보고 초대할 프로그램 (선택)"
               className={`min-h-10 max-w-full rounded-xl border border-ink/15 bg-white px-3 ${T.small}`}>
-              {options.map((o) => <option key={o.slug} value={o.slug}>{o.name}{o.done ? " (지난 프로그램)" : ""}</option>)}
+              <option value="">프로그램 보고 초대 없이</option>
+              {[...open, ...options.filter((o) => o.done)].map((o) => <option key={o.slug} value={o.slug}>{o.name}{o.done ? " (지난 프로그램)" : ""}</option>)}
             </select>
-            <button type="button" onClick={approve} disabled={disabled || pending || !program} className={`${button} bg-planet-ink text-white hover:brightness-110`}>
-              {pending ? "처리 중…" : "승인하고 초대"}
+            <label className={`inline-flex min-h-10 items-center gap-2 ${T.small} font-semibold`}>
+              <input type="checkbox" checked={trusted} onChange={(e) => setTrusted(e.target.checked)} className="size-4 accent-planet-ink" />
+              신뢰 기관 (승인 없이 바로 게시)
+            </label>
+            <button type="button" onClick={approve} disabled={disabled || pending} className={`${button} bg-planet-ink text-white hover:brightness-110`}>
+              {pending ? "처리 중…" : "기관 승인"}
             </button>
           </>
         ) : (
@@ -138,5 +144,52 @@ function Application({ a, options, disabled }: { a: ApplicationRow; options: Org
       </div>
       {result && <p role={result.error ? "alert" : "status"} className={`mt-2 ${T.small} font-semibold ${result.error ? "text-[#9a3030]" : "text-[#1d6a45]"}`}>{result.error ?? result.message}</p>}
     </article>
+  );
+}
+
+/** 기관 계정 만들기 · 신뢰 기관 스위치 */
+function AccountControls({ p, disabled }: { p: OrgPersonRow; disabled: boolean }) {
+  const [trusted, setTrusted] = useState(Boolean(p.account?.trusted));
+  const [result, setResult] = useState<SiteActionResult | null>(null);
+  const [pending, start] = useTransition();
+  const create = () => {
+    if (!window.confirm(`${p.name} 님에게 기관 계정을 만들까요? 기관 워크스페이스에서 프로그램을 직접 열 수 있게 됩니다.`)) return;
+    setResult(null);
+    start(async () => setResult(await setOrgAccount(p.email, { create: { name: p.name, org: p.org, title: p.title } })));
+  };
+  const toggle = () => {
+    const next = !trusted;
+    if (next && !window.confirm(`${p.org || p.name}을 신뢰 기관으로 정할까요? 이 기관이 여는 프로그램은 운영자 승인 없이 바로 게시됩니다.`)) return;
+    setTrusted(next);
+    setResult(null);
+    start(async () => {
+      const r = await setOrgAccount(p.email, { trusted: next });
+      setResult(r);
+      if (r.error) setTrusted(!next);
+    });
+  };
+  return (
+    <div className="mt-3 rounded-xl bg-sky-0 px-3 py-2.5">
+      {p.account ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className={`${T.small}`}>
+            <b>기관 계정</b> <span className="text-mute">· 연 프로그램 {p.opened}개</span>
+          </span>
+          <button type="button" role="switch" aria-checked={trusted} disabled={disabled || pending} onClick={toggle}
+            className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 ${T.small} font-bold disabled:opacity-50 ${trusted ? "border-planet-ink bg-planet-ink text-white" : "border-ink/15 bg-white text-mute hover:text-ink"}`}>
+            <span aria-hidden="true" className={`relative inline-block h-4 w-7 rounded-full ${trusted ? "bg-white/40" : "bg-ink/15"}`}>
+              <span className={`absolute top-0.5 size-3 rounded-full bg-white shadow transition-all ${trusted ? "left-3.5" : "left-0.5"}`} />
+            </span>
+            신뢰 기관 {trusted ? "· 바로 게시" : "· 검토 후 게시"}
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className={`${T.small} text-mute`}>보고만 받는 담당자 (프로그램을 열 수 없음)</span>
+          <button type="button" disabled={disabled || pending} onClick={create} className={`inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-3 ${T.small} font-bold hover:border-planet-ink disabled:opacity-50`}>기관 계정 만들기</button>
+        </div>
+      )}
+      {result && <p role={result.error ? "alert" : "status"} className={`mt-1.5 ${T.caption} font-semibold ${result.error ? "text-[#9a3030]" : "text-[#1d6a45]"}`}>{result.error ?? result.message}</p>}
+    </div>
   );
 }

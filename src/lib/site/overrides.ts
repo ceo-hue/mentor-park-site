@@ -1,4 +1,5 @@
 import type { SurveySummary } from "./survey";
+import type { OrgAccount } from "./org-programs";
 /**
  * 사이트 관리에서 바꾸는 공개 설정 (코드에 적힌 멘토·행사 위에 덮어쓴다).
  * - 멘토: hidden이면 광장·행사·멘토 목록에서 빼고, 멘토 페이지를 닫고(그 멘토와 관리자만 본다) 새 신청·예약·행사 요청을 받지 않는다
@@ -19,7 +20,8 @@ export const channelImageKey = (slug: string) => `${POSTER_KEY}mentor:${slug}`;
 export type SiteOverrideData = { custom?: CustomEventRecord; image?: StoredImage; hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null; survey?: SurveySummary; survey_mode?: SurveyMode; attendance?: Attendance; /** 행사에서 잠깐 숨긴 멘토 (멘토단에는 남고, 다시 켜면 요청을 받는다) */ paused_mentors?: string[];
   /** 프로그램 안의 멘토링 (멘토링 id) */ mentorings?: string[];
   /** 프로그램 현황을 보는 기관 담당자 (운영자가 초대) */ reporters?: ProgramReporter[];
-  /** 멘토 · 기관 가입 신청 (kind "company", key "apply:<종류>:<이메일>") */ application?: MemberApplication };
+  /** 멘토 · 기관 가입 신청 (kind "company", key "apply:<종류>:<이메일>") */ application?: MemberApplication;
+  /** 기관 계정 (kind "company", key "orgacct:<이메일>") */ org_account?: OrgAccount };
 
 /** 프로그램 보고 담당자: 기관 워크스페이스에서 이 프로그램의 진행 현황을 본다 */
 export type ProgramReporter = { name: string; email: string; org?: string; title?: string; at: string };

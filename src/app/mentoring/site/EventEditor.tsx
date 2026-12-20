@@ -13,6 +13,13 @@ import { deleteCustomEvent, removeEventPoster, saveCustomEvent, uploadEventPoste
  * 저장하면 화면이 새 값으로 다시 그려진다. 새 행사는 '준비 중'(닫힘)으로 만들어진다.
  */
 export type MentorOption = { slug: string; name: string };
+/** 저장 · 포스터를 누가 하는지 (기본은 사이트 관리. 기관 워크스페이스는 기관 동작을 넘긴다) */
+export type EditorApi = {
+  save: (slug: string | null, draft: EventDraft) => Promise<SiteActionResult>;
+  uploadPoster: (slug: string, form: FormData) => Promise<SiteActionResult & { poster?: string }>;
+  removePoster: (slug: string) => Promise<SiteActionResult>;
+};
+const ADMIN_API: EditorApi = { save: saveCustomEvent, uploadPoster: uploadEventPoster, removePoster: removeEventPoster };
 
 const field = "mt-1 min-h-10 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-planet-ink";
 const label = "block text-xs font-bold text-ink/80";
@@ -20,7 +27,8 @@ const outline = "inline-flex min-h-10 items-center justify-center rounded-xl bor
 const primary = "inline-flex min-h-10 items-center justify-center rounded-xl bg-planet-ink px-5 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60";
 const box = "rounded-2xl border border-ink/10 bg-white p-4";
 
-export function EventEditor({ initial, isNew, poster = "", mentors, requests = {}, onClose, onSaved }: { initial: EventDraft; isNew: boolean; poster?: string; mentors: MentorOption[]; /** 멘토별 행사 요청 수 */ requests?: Record<string, number>; onClose: () => void; onSaved: (r: SiteActionResult) => void }) {
+export function EventEditor({ initial, isNew, poster = "", mentors, requests = {}, onClose, onSaved, api = ADMIN_API, invites }: { initial: EventDraft; isNew: boolean; poster?: string; mentors: MentorOption[]; /** 멘토별 행사 요청 수 */ requests?: Record<string, number>; onClose: () => void; onSaved: (r: SiteActionResult) => void; api?: EditorApi; /** 기관 프로그램: 'speaker:<멘토>' · 'mentor:<멘토>'별 초대 상태 (있으면 고른 멘토는 초대가 된다) */ invites?: Record<string, string> }) {
+  const org = Boolean(invites);
   const [d, setD] = useState<EventDraft>(initial);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -33,7 +41,7 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
     setError("");
     start(async () => {
       try {
-        const r = await saveCustomEvent(isNew ? null : initial.slug, d);
+        const r = await api.save(isNew ? null : initial.slug, d);
         if (r.error) setError(r.error);
         else onSaved(r);
       } catch {
@@ -45,15 +53,15 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
   return (
     <CenterDialog
       wide
-      label={isNew ? "새 행사 만들기" : `${initial.title} 고치기`}
-      title={<><span aria-hidden="true">🎟️ </span>{isNew ? "새 행사 만들기" : "행사 내용 고치기"}</>}
-      hint={isNew ? "만든 행사는 '준비 중'(닫힘)으로 시작합니다. 내용을 확인한 뒤 행사 카드에서 공개해 주세요." : "저장하면 행사 페이지에 바로 반영됩니다."}
+      label={isNew ? (org ? "새 프로그램 만들기" : "새 행사 만들기") : `${initial.title} 고치기`}
+      title={<><span aria-hidden="true">🎟️ </span>{isNew ? (org ? "새 프로그램 만들기" : "새 행사 만들기") : org ? "프로그램 내용 고치기" : "행사 내용 고치기"}</>}
+      hint={org ? "고른 멘토에게는 초대가 가고, 멘토가 수락하면 프로그램 페이지에 보입니다." : isNew ? "만든 행사는 '준비 중'(닫힘)으로 시작합니다. 내용을 확인한 뒤 행사 카드에서 공개해 주세요." : "저장하면 행사 페이지에 바로 반영됩니다."}
       onClose={onClose}
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2">
           {error && <p role="alert" className="mr-auto text-xs font-semibold text-[#9a3030]">{error}</p>}
           <button type="button" onClick={onClose} className={outline}>취소</button>
-          <button type="button" onClick={save} disabled={pending} className={primary}>{pending ? "저장 중…" : isNew ? "행사 만들기" : "저장"}</button>
+          <button type="button" onClick={save} disabled={pending} className={primary}>{pending ? "저장 중…" : isNew ? (org ? "프로그램 만들기" : "행사 만들기") : "저장"}</button>
         </div>
       }
     >
@@ -144,7 +152,7 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
             <span />
           </Section>
         ) : (
-          <PosterUpload slug={initial.slug} title={d.title || initial.title} date={d.date} poster={poster} />
+          <PosterUpload slug={initial.slug} title={d.title || initial.title} date={d.date} poster={poster} api={api} />
         )}
 
         <Section title="멘토 요청 티켓" hint="신청자가 멘토단에서 한 명을 골라 '요청하기'를 누르면 그 순간 티켓이 한 장 줄어듭니다. 요청은 고른 멘토의 문의함으로 갑니다.">
@@ -172,9 +180,9 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
           {d.program.length < EVENT_LIMITS.programs && <button type="button" onClick={() => set("program", [...d.program, { icon: "", label: "" }])} className={`mt-2 ${outline}`}>+ 꼬리표 추가</button>}
         </Section>
 
-        <Section title="연사 · 멘토" hint="고른 멘토의 카드가 행사 페이지에 보입니다.">
-          <PeoplePicker label="연사" mentors={mentors} picked={d.speakers} onToggle={(s) => togglePerson("speakers", s)} />
-          <PeoplePicker label="멘토단" mentors={mentors} picked={d.mentors} onToggle={(s) => togglePerson("mentors", s)} />
+        <Section title="연사 · 멘토" hint={org ? "고르면 그 멘토에게 초대 메일이 갑니다. 멘토가 수락하면 프로그램 페이지에 카드가 보이고, 멘토 요청도 수락한 멘토만 받습니다." : "고른 멘토의 카드가 행사 페이지에 보입니다."}>
+          <PeoplePicker label={org ? "초대할 연사" : "연사"} mentors={mentors} picked={d.speakers} onToggle={(s) => togglePerson("speakers", s)} status={invites && ((s) => invites[`speaker:${s}`])} />
+          <PeoplePicker label={org ? "초대할 멘토단" : "멘토단"} mentors={mentors} picked={d.mentors} onToggle={(s) => togglePerson("mentors", s)} status={invites && ((s) => invites[`mentor:${s}`])} />
           {(() => {
             // 멘토단에서 빼는 멘토에게 이미 들어온 요청: 저장해도 남으니, 요청한 분들께 안내하고 정리하도록 알린다
             const leaving = initial.mentors.filter((s) => !d.mentors.includes(s) && (requests[s] ?? 0) > 0);
@@ -255,7 +263,7 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
 }
 
 /** 포스터 올리기: 고른 그림을 화면에서 줄여(긴 변 1400px, JPG) 바로 올린다 */
-function PosterUpload({ slug, title, date, poster }: { slug: string; title: string; date: string; poster: string }) {
+function PosterUpload({ slug, title, date, poster, api }: { slug: string; title: string; date: string; poster: string; api: EditorApi }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [current, setCurrent] = useState(poster);
@@ -270,7 +278,7 @@ function PosterUpload({ slug, title, date, poster }: { slug: string; title: stri
         const blob = await shrink(file);
         const form = new FormData();
         form.append("poster", blob, "poster.jpg");
-        const r = await uploadEventPoster(slug, form);
+        const r = await api.uploadPoster(slug, form);
         if (r.poster) setCurrent(r.poster);
         setMsg(r);
         if (r.ok) router.refresh();
@@ -293,7 +301,7 @@ function PosterUpload({ slug, title, date, poster }: { slug: string; title: stri
               type="button"
               disabled={pending}
               onClick={() => start(async () => {
-                const r = await removeEventPoster(slug).catch(() => ({ error: "내리지 못했습니다. 잠시 뒤 다시 해 주세요." }) as SiteActionResult);
+                const r = await api.removePoster(slug).catch(() => ({ error: "내리지 못했습니다. 잠시 뒤 다시 해 주세요." }) as SiteActionResult);
                 if (r.ok) { setCurrent(""); router.refresh(); }
                 setMsg(r);
               })}
@@ -347,7 +355,9 @@ function RemoveButton({ label: text, onClick }: { label: string; onClick: () => 
   return <button type="button" onClick={onClick} aria-label={text} className="grid min-h-10 place-items-center rounded-xl text-lg text-mute hover:bg-white hover:text-[#b33d3d]">×</button>;
 }
 
-function PeoplePicker({ label: text, mentors, picked, onToggle }: { label: string; mentors: MentorOption[]; picked: string[]; onToggle: (slug: string) => void }) {
+const STATUS_TEXT: Record<string, string> = { invited: "수락 대기", accepted: "수락", declined: "거절함 · 저장하면 다시 초대" };
+
+function PeoplePicker({ label: text, mentors, picked, onToggle, status }: { label: string; mentors: MentorOption[]; picked: string[]; onToggle: (slug: string) => void; /** 기관 프로그램: 고른 멘토의 초대 상태 */ status?: (slug: string) => string | undefined }) {
   return (
     <fieldset className="mt-2 first:mt-0">
       <legend className="text-xs font-bold text-ink/80">{text} <span className="font-normal text-mute">{picked.length ? `${picked.length}명` : "고르지 않음"}</span></legend>
@@ -357,6 +367,7 @@ function PeoplePicker({ label: text, mentors, picked, onToggle }: { label: strin
           return (
             <button key={m.slug} type="button" aria-pressed={on} onClick={() => onToggle(m.slug)} className={`min-h-9 rounded-full border px-3 text-xs font-bold ${on ? "border-planet-ink bg-planet-ink text-white" : "border-ink/15 bg-white text-ink/70 hover:border-planet-ink"}`}>
               {on && <span aria-hidden="true">✓ </span>}{m.name}
+              {on && status && <span className="ml-1 font-normal opacity-80">· {STATUS_TEXT[status(m.slug) ?? ""] ?? "저장하면 초대"}</span>}
             </button>
           );
         })}

@@ -9,7 +9,7 @@ import { EventRequests } from "./EventRequests";
 import { PosterTile } from "@/app/mentoring/events/PosterTile";
 import { emptyDraft, type EventDraft } from "@/lib/site/custom-events";
 import { EventSurvey } from "./EventSurvey";
-import { EventProgram } from "./EventProgram";
+import { EventProgram, OrgReview } from "./EventProgram";
 import { dotDate, num } from "./format";
 import type { EventPerson, EventRow, EventsData } from "./types";
 
@@ -22,6 +22,7 @@ export function EventsPanel({ data }: { data: EventsData }) {
   const { rows, settingsReady, trafficReady } = data;
   const upcoming = rows.filter((r) => r.status.kind !== "done").length;
   const hidden = rows.filter((r) => r.hidden).length;
+  const reviewing = rows.filter((r) => r.org && (r.org.review?.status ?? "pending") === "pending").length;
   // 행사 만들기 · 고치기 창 (null이면 닫힘) · 저장하거나 지운 뒤 알림
   const [editing, setEditing] = useState<{ draft: EventDraft; isNew: boolean; poster?: string; requests?: Record<string, number> } | null>(null);
   const [notice, setNotice] = useState<SiteActionResult | null>(null);
@@ -59,6 +60,11 @@ export function EventsPanel({ data }: { data: EventsData }) {
       </div>
       {editing && <EventEditor initial={editing.draft} isNew={editing.isNew} poster={editing.poster} mentors={data.mentorOptions} requests={editing.requests} onClose={() => setEditing(null)} onSaved={done} />}
 
+      {reviewing > 0 && (
+        <p role="status" className={`mt-4 rounded-2xl border border-[#f1d9a8] bg-[#fff8ea] px-4 py-3 ${T.small} font-semibold text-[#865510]`}>
+          기관이 연 프로그램 {num(reviewing)}개가 검토를 기다립니다. 카드의 &lsquo;기관이 연 프로그램&rsquo;에서 승인하거나 반려해 주세요.
+        </p>
+      )}
       {(!settingsReady || !trafficReady) && (
         <div className="mt-4 rounded-2xl border border-[#f1d9a8] bg-[#fff8ea] px-4 py-3 text-[#865510]">
           {!settingsReady && <p className={T.small}>공개 설정 저장은 준비가 끝나면 쓸 수 있습니다. 그때까지는 처음 정해 둔 대로 행사가 보입니다.</p>}
@@ -99,7 +105,7 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
               <p className="flex flex-wrap items-center gap-1.5">
                 <Pill tone={STATUS_TONE[row.status.kind]}>{row.status.label}</Pill>
                 {row.hidden && <Pill tone="violet">{row.custom ? "준비 중 · 닫힘" : "숨김"}</Pill>}
-                {row.custom && <Pill tone="blue">여기서 만든 행사</Pill>}
+                {row.custom && (row.org ? <Pill tone="violet">{row.org.org || row.org.name}이 만든 프로그램</Pill> : <Pill tone="blue">여기서 만든 행사</Pill>)}
                 {row.featuredNow && (
                   <Pill>
                     <span aria-hidden="true" className="mr-1.5 inline-block size-1.5 -translate-y-px rounded-full bg-planet align-middle" />
@@ -157,6 +163,7 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
 
         <EventSettings row={row} settingsReady={settingsReady} />
       </div>
+      <OrgReview row={row} settingsReady={settingsReady} />
       <EventProgram row={row} options={options} settingsReady={settingsReady} />
       {row.requests && <EventRequests slug={row.slug} name={row.name} requests={row.requests} />}
       <EventSurvey row={row} settingsReady={settingsReady} />

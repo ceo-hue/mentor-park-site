@@ -162,6 +162,15 @@ export type EventRow = {
   mentorings: string[];
   /** 프로그램 현황을 보는 기관 담당자 */
   reporters: { name: string; email: string; org: string; title: string; at: string }[];
+  /** 기관이 연 프로그램이면 그 기관 · 검토 상태 · 멘토 초대 (아니면 null) */
+  org: {
+    name: string;
+    org: string;
+    email: string;
+    trusted: boolean;
+    review: { status: "pending" | "approved" | "rejected"; at: string; by: string; note: string; editedAt: string } | null;
+    invites: { mentor: string; name: string; role: "mentor" | "speaker"; status: "invited" | "accepted" | "declined" }[];
+  } | null;
 };
 /** 행사 멘토 요청 한 건 (ticket: 들어온 차례, 티켓 수를 넘으면 waitlist) */
 export type EventRequestRow = {
@@ -201,6 +210,10 @@ export type OrgPersonRow = {
   programs: { slug: string; name: string }[];
   /** 담당자로 등록된 멘토링 (프로그램 초대로 들어간 것은 via에 프로그램 이름) */
   mentorings: { id: string; name: string; mentorName: string; via: string }[];
+  /** 기관 계정 (프로그램을 직접 열 수 있다). 없으면 null */
+  account: { trusted: boolean; at: string } | null;
+  /** 이 기관이 연 프로그램 수 */
+  opened: number;
 };
 export type OrgsData = { settingsReady: boolean; applications: ApplicationRow[]; people: OrgPersonRow[]; programOptions: { slug: string; name: string; done: boolean }[] };
 

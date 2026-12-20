@@ -2,7 +2,8 @@
 
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { T, Tag } from "@/app/mentoring/ui";
-import { inviteProgramReporter, removeProgramReporter, setProgramMentorings, type SiteActionResult } from "./actions";
+import { inviteProgramReporter, removeProgramReporter, reviewOrgProgram, setProgramMentorings, type SiteActionResult } from "./actions";
+import { INVITE_LABEL, REVIEW_LABEL } from "@/lib/site/org-programs";
 import { dotDate } from "./format";
 import type { EventRow, EventsData } from "./types";
 
@@ -160,5 +161,73 @@ function Reporters({ row, disabled }: { row: EventRow; disabled: boolean }) {
       )}
       <Notice r={result} />
     </div>
+  );
+}
+
+/** 기관이 연 프로그램: 누가 열었는지 · 검토 (승인하고 게시 / 반려) · 멘토 초대 상태 */
+export function OrgReview({ row, settingsReady }: { row: EventRow; settingsReady: boolean }) {
+  const headingId = useId();
+  const [note, setNote] = useState("");
+  const [rejecting, setRejecting] = useState(false);
+  const [result, setResult] = useState<SiteActionResult | null>(null);
+  const [pending, start] = useTransition();
+  const o = row.org;
+  if (!o) return null;
+  const status = o.review?.status ?? "pending";
+  const act = (approve: boolean) => {
+    if (approve && !window.confirm(`'${row.name}'을 승인하고 게시할까요? 프로그램 페이지가 열리고 광장에 보입니다.`)) return;
+    setResult(null);
+    start(async () => {
+      const r = await reviewOrgProgram(row.slug, approve, note);
+      setResult(r);
+      if (r.ok) { setRejecting(false); setNote(""); }
+    });
+  };
+  const tone = status === "approved" ? "bg-[#e5efff] text-[#204b83] border-[#a5c6f2]" : status === "rejected" ? "bg-[#f6f0ff] text-[#59368f] border-[#c9b8ec]" : "bg-[#fff8ea] text-[#865510] border-[#f1d9a8]";
+  return (
+    <section aria-labelledby={headingId} className={`min-w-0 border-t p-4 sm:p-5 ${status === "pending" ? "border-[#f1d9a8] bg-[#fffbf2]" : "border-ink/10"}`}>
+      <h4 id={headingId} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <Tag>AGENCY</Tag>
+        <span className={T.heading}>기관이 연 프로그램</span>
+        <span className={`${T.small} text-mute`}>{o.org} · {o.name}{o.trusted ? " · 신뢰 기관" : ""}</span>
+      </h4>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <span className={`inline-flex min-h-7 items-center rounded-full border px-3 ${T.small} font-bold ${tone}`}>{REVIEW_LABEL[status]}</span>
+        {o.review && <span className={`${T.caption} text-mute`}>{dotDate(o.review.at.slice(0, 10))}{o.review.by ? ` · ${o.review.by}` : ""}</span>}
+        {o.review?.editedAt && <span className={`${T.caption} font-semibold text-[#865510]`}>승인 뒤 기관이 고침 · {dotDate(o.review.editedAt.slice(0, 10))}</span>}
+      </div>
+      {status === "rejected" && o.review?.note && <p className={`mt-2 ${T.small} text-mute`}>반려 사유: {o.review.note}</p>}
+      {o.invites.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-1.5">
+          {o.invites.map((x) => (
+            <li key={`${x.role}:${x.mentor}`} className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 ${T.small} ${x.status === "accepted" ? "border-[#a5c6f2] bg-[#e5efff]" : x.status === "declined" ? "border-dashed border-ink/20 text-mute" : "border-ink/10 bg-sky-0"}`}>
+              <span className="font-semibold">{x.name}</span>
+              <span className="text-mute">{x.role === "speaker" ? "연사" : "멘토"} · {INVITE_LABEL[x.status]}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {status !== "approved" && (
+        <div className="mt-3 flex flex-wrap items-start gap-2">
+          <button type="button" disabled={!settingsReady || pending} onClick={() => act(true)} className={`inline-flex min-h-10 items-center rounded-full bg-planet-ink px-4 ${T.small} font-bold text-white hover:brightness-110 disabled:opacity-50`}>
+            {pending ? "처리 중…" : "승인하고 게시"}
+          </button>
+          {status === "pending" && !rejecting && (
+            <button type="button" disabled={!settingsReady || pending} onClick={() => setRejecting(true)} className={`inline-flex min-h-10 items-center rounded-full border border-ink/15 bg-white px-4 ${T.small} font-bold text-mute hover:text-ink disabled:opacity-50`}>반려</button>
+          )}
+        </div>
+      )}
+      {rejecting && (
+        <div className="mt-3 grid gap-2">
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2} placeholder="기관 담당자에게 보낼 보완 의견" aria-label="반려 사유"
+            className={`w-full rounded-xl border border-ink/15 bg-white px-3 py-2 ${T.small} focus:border-planet-ink focus:outline-none`} />
+          <div className="flex gap-2">
+            <button type="button" disabled={pending || !note.trim()} onClick={() => act(false)} className={`inline-flex min-h-10 items-center rounded-full bg-[#59368f] px-4 ${T.small} font-bold text-white disabled:opacity-50`}>반려 보내기</button>
+            <button type="button" onClick={() => setRejecting(false)} className={`inline-flex min-h-10 items-center rounded-full border border-ink/15 bg-white px-4 ${T.small} font-bold text-mute`}>취소</button>
+          </div>
+        </div>
+      )}
+      <Notice r={result} />
+    </section>
   );
 }

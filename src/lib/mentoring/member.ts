@@ -2,7 +2,7 @@ import { mentors } from "@/content/mentors";
 import { managementAccess, mentorLoginEmail } from "./auth";
 import { companySession, knownCompany } from "./company-access";
 import { teamKey } from "./config";
-import { orgPrograms, orgProjects, orgSession } from "./org-access";
+import { orgAccount, orgPrograms, orgProjects, orgSession } from "./org-access";
 import { getStore, ifMissing, mentorsReady } from "./store";
 
 /**
@@ -37,11 +37,11 @@ export async function rolesForEmail(rawEmail: string) {
     const e = mentorLoginEmail(m);
     return e && teamKey(e) === email;
   });
-  const [orgs, programs] = await Promise.all([orgProjects(email), orgPrograms(email)]);
+  const [orgs, programs, account] = await Promise.all([orgProjects(email), orgPrograms(email), orgAccount(email)]);
   const store = getStore();
   const saved = store ? await store.getCompany(email).catch(ifMissing(null)) : null;
   const known = saved ?? (store ? await knownCompany(store, email) : null);
-  return { mentor: mentor ?? null, org: orgs.length > 0 || programs.length > 0, company: Boolean(known), companyName: known?.person || "" };
+  return { mentor: mentor ?? null, org: orgs.length > 0 || programs.length > 0 || Boolean(account), company: Boolean(known), companyName: known?.person || "" };
 }
 
 /** 지금 로그인한 회원 (한 브라우저에서 여러 역할이면 관리자 > 멘토 > 기관 > 기업) */
@@ -60,8 +60,8 @@ export async function memberSession(): Promise<Session | null> {
   }
   const org = await orgSession();
   if (org) {
-    const [programs, list] = await Promise.all([orgPrograms(org), orgProjects(org)]);
-    const name = programs[0]?.reporter.name ?? list[0]?.manager.name;
+    const [programs, list, account] = await Promise.all([orgPrograms(org), orgProjects(org), orgAccount(org)]);
+    const name = account?.name ?? programs[0]?.reporter.name ?? list[0]?.manager.name;
     if (name !== undefined) return { member: { role: "org", name, home: MEMBER_HOME.org }, identity: "org:"+teamKey(org), email: teamKey(org) };
   }
   const company = await companySession();

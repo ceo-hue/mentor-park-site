@@ -6,6 +6,7 @@ import { getStore } from "./store";
 import type { MentorEvent } from "@/content/events";
 import { allEvents } from "@/lib/site/custom-events";
 import { programReportersOf, type ProgramReporter } from "@/lib/site/overrides";
+import { orgAccountKey, type OrgAccount } from "@/lib/site/org-programs";
 import { siteSettings } from "@/lib/site/settings";
 
 /**
@@ -60,6 +61,11 @@ export async function orgSession() {
 export type OrgProject = { project: Project; manager: ProjectManager; report: string };
 
 export type OrgProgram = { event: MentorEvent; reporter: ProgramReporter };
+
+/** 운영자가 승인한 기관 계정 (없으면 null) */
+export async function orgAccount(rawEmail: string): Promise<OrgAccount | null> {
+  return (await siteSettings()).companies.get(orgAccountKey(teamKey(rawEmail)))?.org_account ?? null;
+}
 
 /** 이 이메일이 보고 담당자로 초대된 프로그램들 */
 export async function orgPrograms(rawEmail: string): Promise<OrgProgram[]> {

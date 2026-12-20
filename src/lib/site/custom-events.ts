@@ -1,6 +1,7 @@
 import { backdropOf, EVENT_BACKDROPS, events, type EventBackdrop, type EventSession, type MentorEvent } from "@/content/events";
 import { findMentor } from "@/content/mentors";
 import { eventHidden, featuredUntilOf, isDate, type SiteSettings } from "./overrides";
+import type { MentorInvite, ProgramOwner, ProgramReview } from "./org-programs";
 
 /**
  * 사이트 관리에서 만든 행사. 코드에 적힌 행사(content/events.ts)와 같은 모양으로 쓰고,
@@ -17,6 +18,10 @@ export type CustomEventRecord = {
   created_at: string;
   updated_by: string;
   updated_at: string;
+  /** 기관이 직접 연 프로그램이면 그 기관 · 검토 상태 · 멘토 초대 */
+  owner?: ProgramOwner;
+  review?: ProgramReview;
+  invites?: MentorInvite[];
 };
 
 /** 편집 화면과 주고받는 행사 내용 (빈 칸은 빈 글자) */

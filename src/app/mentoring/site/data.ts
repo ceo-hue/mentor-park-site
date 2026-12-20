@@ -1,6 +1,7 @@
 import type { MentoringInquiry } from "@/lib/mentoring/inquiries";
 import { eventName, type MentorEvent } from "@/content/events";
-import { allEvents, draftOf, isCustomEvent } from "@/lib/site/custom-events";
+import { allEvents, customKey, draftOf, isCustomEvent } from "@/lib/site/custom-events";
+import { ORG_ACCOUNT_KEY, orgAccountKey } from "@/lib/site/org-programs";
 import { findMentor, mentors } from "@/content/mentors";
 import { mentorPasswordEnvName, mentorPasswordSources, siteAdminMentors, type MentorPasswordSource } from "@/lib/mentoring/auth";
 import { teamKey, todayKST, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
@@ -260,6 +261,19 @@ export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []
           mentors: e.mentors.map(person).filter((x): x is EventPerson => Boolean(x)).map((p) => ({ ...p, paused: pausedMentorsOf(e.slug, settings).includes(p.slug) })),
           sessions: e.sessions.length,
           mentorings: programMentoringsOf(e.slug, settings),
+          org: (() => {
+            const rec = settings.events.get(customKey(e.slug))?.custom;
+            if (!rec?.owner) return null;
+            const rv = rec.review;
+            return {
+              name: rec.owner.name,
+              org: rec.owner.org,
+              email: rec.owner.email,
+              trusted: Boolean(settings.companies.get(orgAccountKey(rec.owner.email))?.org_account?.trusted),
+              review: rv ? { status: rv.status, at: rv.at, by: rv.by === "trusted" ? "신뢰 기관 자동 게시" : rv.by ? whoName(rv.by) : "", note: rv.note ?? "", editedAt: rv.edited_at ?? "" } : null,
+              invites: (rec.invites ?? []).map((x) => ({ mentor: x.mentor, name: findMentor(x.mentor)?.name ?? x.mentor, role: x.role, status: x.status })),
+            };
+          })(),
           reporters: programReportersOf(e.slug, settings).map((r) => ({ name: r.name, email: r.email, org: r.org ?? "", title: r.title ?? "", at: r.at })),
           views: pathCount(visits ?? [], `/events/${e.slug}`),
           survey: surveys.find((s) => s.key === surveyKey(e.slug))?.data?.survey ?? null,
@@ -410,11 +424,19 @@ export function orgsData(base: SiteBase): OrgsData {
   const people = new Map<string, OrgPersonRow>();
   const person = (email: string, info: { name: string; org?: string; title?: string }) => {
     const key = teamKey(email);
-    const row = people.get(key) ?? { email: key, name: info.name, org: info.org ?? "", title: info.title ?? "", programs: [], mentorings: [] };
+    const row = people.get(key) ?? { email: key, name: info.name, org: info.org ?? "", title: info.title ?? "", programs: [], mentorings: [], account: null, opened: 0 };
     people.set(key, row);
     return row;
   };
-  for (const e of events) for (const r of programReportersOf(e.slug, settings)) person(r.email, r).programs.push({ slug: e.slug, name: titleOf(e) });
+  for (const [key, data] of settings.companies) {
+    const a = key.startsWith(ORG_ACCOUNT_KEY) ? data.org_account : undefined;
+    if (a) person(key.slice(ORG_ACCOUNT_KEY.length), a).account = { trusted: a.trusted, at: a.at };
+  }
+  for (const e of events) {
+    for (const r of programReportersOf(e.slug, settings)) person(r.email, r).programs.push({ slug: e.slug, name: titleOf(e) });
+    const owner = settings.events.get(customKey(e.slug))?.custom?.owner;
+    if (owner) person(owner.email, owner).opened++;
+  }
   for (const p of projects) {
     for (const m of p.managers ?? []) {
       if (!m.key) continue;

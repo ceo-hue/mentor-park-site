@@ -49,6 +49,25 @@ export function mailProgramInvite(args: { to: string; name: string; program: str
   return send(args.to, mail.subject, mail.html);
 }
 
+/** 프로그램 알림 (멘토 초대 · 검토 결과 · 운영자 알림 등): 인사 + 문단 + 버튼 하나 */
+export function programNoticeMail(args: { name: string; subject: string; title: string; text: string; url: string; button: string; internal?: boolean }) {
+  const body = `${lead(`${args.name || "담당자"}님, 안녕하세요.`, args.text)}
+    ${button(args.url, args.button)}`;
+  return {
+    subject: brandSubject(args.subject),
+    html: wrap({ mentor: defaultMentor.slug }, body, { type: args.internal ? "internal" : "account", title: args.title, preheader: args.subject }),
+  };
+}
+export function mailProgramNotice(args: { to: string; name: string; subject: string; title: string; text: string; url: string; button: string }) {
+  const mail = programNoticeMail(args);
+  return send(args.to, mail.subject, mail.html);
+}
+/** 운영자에게 프로그램 알림 (검토 요청 · 신뢰 기관 게시) */
+export function mailOperatorProgramNotice(args: { subject: string; title: string; text: string; url: string; button: string }) {
+  const mail = programNoticeMail({ ...args, name: "원장", internal: true });
+  return send(process.env.SIGNUP_NOTIFY_EMAIL || brand.email, mail.subject, mail.html);
+}
+
 export type SignupRequest = { kind: "mentor" | "org"; name: string; email: string; phone: string; org: string; title: string; note: string };
 
 /** 멘토·기관 가입 신청: 운영자(원장님)에게 알린다. 승인은 기존 관리 화면에서 등록하는 것으로 한다 */
