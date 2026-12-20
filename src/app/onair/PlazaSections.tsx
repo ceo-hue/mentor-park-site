@@ -155,7 +155,7 @@ export function GrantBoard({items, minute, open, heart, all}: Cards & {minute:st
   return <>
     <BoardFilters title={preview?"정부지원사업":undefined} en="GRANTS" all={all} label="지원 혜택" unit="건" options={choices} value={filter}
       onChange={key=>{select(key);setLimit(preview?6:12);}}
-      search={preview?undefined:<ToolSearch label="지원사업 검색" placeholder="사업명, 기관, 지역, 지원 내용 검색" value={query}
+      search={preview?undefined:<ToolSearch label="지원사업 검색" placeholder="사업명·기관·지역 검색" value={query}
         onChange={v=>{search(v);setLimit(12);}}/>}/>
     <div className={c.grids} aria-live="polite">
       {shown.map(({item,type,label,detail})=>{

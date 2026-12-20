@@ -114,7 +114,7 @@ export function InvestorBoard({active, saved, heart}: Props) {
   return <>
     {!saved&&<BoardFilters label="투자사 유형" unit="곳" options={options} value={kind}
       onChange={id=>{select(id);setLimit(pageSize);}}
-      search={<ToolSearch label="투자사 검색" placeholder="투자사, 분야, 단계, 프로그램 검색" value={query}
+      search={<ToolSearch label="투자사 검색" placeholder="투자사·분야·단계 검색" value={query}
         onChange={v=>{search(v);setLimit(pageSize);}}/>}/>}
     {!saved&&<div className={c.programTools}>
       <button type="button" aria-pressed={programOnly} onClick={()=>{setProgramOnly(!programOnly);setLimit(pageSize);}}>

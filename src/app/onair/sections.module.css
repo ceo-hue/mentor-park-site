@@ -376,9 +376,12 @@
     border-radius: 0 0 15px 15px; box-shadow: none;
   }
   .filters button { padding-inline: 9px; font-size: 13px; }
-    .toolRow { flex-wrap: wrap; margin: -4px 0 12px; }
-  .toolSearch { flex-basis: 100%; max-width: none; height: 46px; }
+    /* 휴대폰: 검색창과 토글을 한 줄에. 토글은 이름을 줄이고 '전체 76건 + 원'만 보인다 (이름은 화면 읽기용 라벨에 있다). */
+  .toolRow { gap: 8px; margin: -4px 0 12px; }
+  .toolSearch { max-width: none; height: 44px; padding: 0 13px; gap: 7px; }
   .toolSearch input { font-size: 16px; }
+  .toolRow .menuName { display: none; }
+  .toolRow .menuSel { padding-left: 2px; border-left: 0; }
   .firmKinds { gap: 4px; }
   .firmKinds span { font-size: 12px; padding: 5px 7px; }
 }
