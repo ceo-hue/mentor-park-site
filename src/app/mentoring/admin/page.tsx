@@ -109,7 +109,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   // 프로필은 설정 탭 안의 '프로필 관리'로 옮겼다 (예전 tab=profile 링크도 그리로 연다)
   const view: ManagementView = sp.tab === "inquiries" || sp.tab === "projects" || sp.tab === "contacts" || sp.tab === "settings" || sp.tab === "mail" ? sp.tab : sp.tab === "profile" ? "settings" : "schedule";
   // 보낼 서류는 기본 진행 정보 안으로 옮겼다 (예전 sub=documents 링크도 그리로)
-  const settingsTab: SettingsTab | null = view !== "settings" ? null : sp.tab === "profile" ? "profile" : isSettingsTab(sp.sub) ? sp.sub : "meeting";
+  const settingsTab: SettingsTab | null = view !== "settings" ? null : sp.tab === "profile" ? "profile" : isSettingsTab(sp.sub) ? sp.sub : "channel";
   // 화면에 필요한 것을 한 번에 불러온다 (하나씩 기다리면 그만큼 느려진다)
   const tab = <T,>(on: boolean, load: () => Promise<T>, empty: T) => (on ? load() : Promise.resolve(empty));
   const [bookings, avail, defaults, proposals, projects, inquiries, stored, deals, allGroupSignups, mailQueue, mailSettings, offers, profiles, documents, personal] = await Promise.all([
@@ -268,12 +268,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   );
 }
 
-/** 설정 탭 안의 작은 탭 */
+/** 설정 탭 안의 작은 탭. 첫 탭(내 채널)이 설정의 처음 화면이다. */
 const SETTINGS_TABS = [
-  ["meeting", "기본 진행 정보"],
   ["channel", "내 채널"],
-  ["mail", "메일 견본"],
   ["profile", "프로필 관리"],
+  ["mail", "메일 견본"],
+  ["meeting", "기본 진행 정보"],
   ["app", "앱·알림·캘린더"],
 ] as const;
 type SettingsTab = (typeof SETTINGS_TABS)[number][0];

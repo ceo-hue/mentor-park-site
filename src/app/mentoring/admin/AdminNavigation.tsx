@@ -11,7 +11,7 @@ import { createContext, useContext, useRef, useState, type ComponentProps, type 
  * 탭에 마우스를 올리면 그 화면을 미리 받아 둔다 (unstable_dynamicOnHover).
  *
  * 화면 이름(where)은 "projects", "settings:mail"처럼 쓴다.
- * "settings"를 누르면 "settings:meeting"이 와도 도착으로 본다.
+ * "settings"를 누르면 "settings:channel"이 와도 도착으로 본다.
  */
 
 type Nav = { here: string; going: string | null; go: (to: string) => void };
