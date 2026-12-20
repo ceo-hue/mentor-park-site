@@ -25,6 +25,7 @@ import { InvestorBoard, SupportSwitch } from "./InvestorBoard";
 import { WorkspaceDialog } from "../universe/WorkspaceDialog";
 import { benefitOf } from "./benefits";
 import c from "./sections.module.css";
+import { useStagger } from "./useStagger";
 
 const pageSize=12;
 // 프로그램 탭 안의 선택지
@@ -53,6 +54,8 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   const myDialog=useRef<HTMLDialogElement>(null);
   const dialog=useRef<HTMLDialogElement>(null);
   const input=useRef<HTMLInputElement>(null);
+  const root=useRef<HTMLDivElement>(null);
+  useStagger(root,"main article");
   const {member,liked,schedule,recorded,toggle,ready,busy,refresh,error,activity,importLocal,localCount,loginRequired,setLoginRequired}=useCollections(tab==="calendar",tab==="saved");
   const savedInvestors=tab==="saved"?liked.filter(id=>id.startsWith("investor:")):[];
   const appointments=activity.flatMap(a=>{
@@ -200,7 +203,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
             {heart(i)}
           </article>)}
         </div>;
-  return <div className={s.plaza}>
+  return <div className={s.plaza} ref={root}>
     <header className={s.header} data-hide={headerHidden||undefined}>
       <div className={s.width}>
         <div className={s.top}>
