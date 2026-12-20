@@ -868,6 +868,9 @@ html.lenis body {
   html[data-camera="side-back"]::view-transition-new(.camera) { animation-name: camera-left-in; }
   html[data-camera="view"]::view-transition-old(.camera) { animation-name: camera-view-out; }
   html[data-camera="view"]::view-transition-new(.camera) { animation-name: camera-view-in; }
+  /* 홈 마지막 장면의 ON AIR 사인: 화면은 이미 밝게 덮였으니 광장만 살짝 떠오른다. */
+  html[data-camera="warp"]::view-transition-old(.camera) { animation: camera-fade-out .16s linear both; }
+  html[data-camera="warp"]::view-transition-new(.camera) { animation: camera-warp-in .5s cubic-bezier(.16,.8,.3,1) both; }
   /* The live canvas takes over at the planet's center. Only fade the old
      snapshot, so the new camera never pauses behind a second page fade. */
   html[data-camera="space"]::view-transition-old(.camera) {
@@ -884,6 +887,7 @@ html.lenis body {
   }
 }
 @keyframes camera-fade-out { to { opacity: 0; } }
+@keyframes camera-warp-in { from { opacity: 0; transform: scale(.94); } }
 @keyframes camera-fade-in { from { opacity: 0; } }
 @keyframes camera-down-out { to { opacity: 0; transform: scale(1.22); filter: blur(6px); } }
 @keyframes camera-down-in { from { opacity: 0; transform: scale(0.88); } }

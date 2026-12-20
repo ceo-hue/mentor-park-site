@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { brand } from "../../content";
-import { BrandLogo } from "@/components/ui/LogoMark";
 import { destinations, finish, legs, route } from "./route";
 import { tones } from "../scene-03/timeline";
 import { SpaceLink } from "./SpaceLink";
+import { OnAirMark } from "./OnAirMark";
 import s from "./voyage.module.css";
 
 export function VoyageAnchors() {
@@ -34,10 +34,10 @@ export function Voyage() {
     <footer data-landing="" className={s.landing} inert>
       <div className={s.city} aria-hidden="true"/>
       <div className={s.approach}>
-        <h2>스타트업의 시작, 지금 바로 <Link href="/onair" prefetch={false} className={s.onair}><i aria-hidden="true"/>ON AIR</Link></h2>
+        <h2>스타트업의 시작, 지금 바로</h2>
+        <OnAirMark/>
       </div>
       <div className={s.base}>
-        <a href="#m-intro" aria-label="온에어플래닛 처음으로"><BrandLogo className={s.logo}/></a>
         <small>© {new Date().getFullYear()} {brand.nameEn}</small>
         <a href={"tel:"+brand.phone.replaceAll(".","")}>{brand.phone}</a>
         <a href={"mailto:"+brand.email}>{brand.email}</a>
