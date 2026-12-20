@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { coverBackground } from "@/app/pmf/_ui/Cover";
 import { Icon, Shape } from "./Art";
-import { BoardFilters } from "./BoardFilters";
+import { BoardFilters, ToolSearch } from "./BoardFilters";
 import { benefits, benefitOf, curate, deadlineLabel, type Benefit } from "./benefits";
 import type { Item, Tab } from "./directory";
 import s from "./plaza.module.css";
@@ -13,7 +13,7 @@ type Cards = { items: Item[]; heart: (item: Item) => ReactNode; preview?: boolea
 const destinations = [
   { tab: "event", title: "프로그램", short: "프로그램", icon: "calendar" },
   { tab: "mentor", title: "분야별 멘토", short: "멘토", icon: "mentor" },
-  { tab: "support", title: "정부지원사업", short: "지원사업", icon: "cube" },
+  { tab: "support", title: "지원사업·투자사", short: "지원·투자", icon: "cube" },
   { tab: "pmf", title: "PMF 참여", short: "PMF", icon: "user" },
 ] as const;
 
@@ -38,14 +38,14 @@ export function All({tab, navigate}: {tab: Destination; navigate: Navigate}) {
   </a>;
 }
 
-export function PlazaIndex({tab, navigate, events, past, mentors, grants, ideas}: {
+export function PlazaIndex({tab, navigate, events, past, mentors, grants, firms, ideas}: {
   tab: Tab; navigate: (tab: Tab) => void;
-  events: number; past: number; mentors: number; grants: number; ideas: number;
+  events: number; past: number; mentors: number; grants: number; firms: number; ideas: number;
 }) {
   const info = {
     event: events ? "진행·예정 " + events + "건" : "지난 프로그램 " + past + "건",
     mentor: mentors + "명",
-    support: "접수 중 " + grants + "건",
+    support: "공고 " + grants + " · 투자사 " + firms,
     pmf: ideas ? "아이디어 " + ideas + "개" : "아이디어 등록",
   };
   return <div className={c.menuBar}>
@@ -136,11 +136,16 @@ export function GrantBoard({items, minute, open, heart, all}: Cards & {minute:st
   const preview=!!all;
   const [filter, select]=useState<Benefit|"all">("all");
   const [limit, setLimit]=useState(preview?6:12);
-  const rows=useMemo(()=>items.map(item=>{
+  const [query, search]=useState("");
+  const allRows=useMemo(()=>items.map(item=>{
     const notice=item.notice!;
     const benefit=benefitOf(notice);
-    return {item,...benefit,detail:notice.highlights?.terms.join(" ") || benefit.detail};
+    const detail=notice.highlights?.terms.join(" ") || benefit.detail;
+    const text=[item.title,item.place,notice.agency,notice.host,benefit.label,detail].join(" ").replace(/\s/g,"").toLowerCase();
+    return {item,...benefit,detail,text};
   }),[items]);
+  const term=preview?"":query.replace(/\s/g,"").toLowerCase();
+  const rows=term?allRows.filter(r=>r.text.includes(term)):allRows;
   const filtered=filter==="all"?rows:rows.filter(r=>r.type===filter);
   const shown=preview && filter==="all"?curate(rows,limit):filtered.slice(0,limit);
   const choices = (["all",...filters] as const).map(id=>({
@@ -149,7 +154,9 @@ export function GrantBoard({items, minute, open, heart, all}: Cards & {minute:st
   })).filter(x=>x.count || x.id==="all" || x.id==="investment" || x.id===filter);
   return <>
     <BoardFilters title={preview?"정부지원사업":undefined} en="GRANTS" all={all} label="지원 혜택" unit="건" options={choices} value={filter}
-      onChange={key=>{select(key);setLimit(preview?6:12);}}/>
+      onChange={key=>{select(key);setLimit(preview?6:12);}}
+      search={preview?undefined:<ToolSearch label="지원사업 검색" placeholder="사업명, 기관, 지역, 지원 내용 검색" value={query}
+        onChange={v=>{search(v);setLimit(12);}}/>}/>
     <div className={c.grids} aria-live="polite">
       {shown.map(({item,type,label,detail})=>{
         const p=item.notice!;
@@ -168,7 +175,7 @@ export function GrantBoard({items, minute, open, heart, all}: Cards & {minute:st
       })}
     </div>
     {!shown.length && <div className={c.none}>
-      {filter==="investment"?<>현재 접수 중인 투자·IR 공고가 없어요. <Link href="/onair?tab=support&group=investors">투자사 보기 →</Link></>:"현재 접수 중인 공고가 없어요."}
+      {term?<>검색어와 맞는 공고가 없어요. <button onClick={()=>search("")}>검색 지우기</button></>:filter==="investment"?<>현재 접수 중인 투자·IR 공고가 없어요. <Link href="/onair?tab=support&group=investors">투자사 보기 →</Link></>:"현재 접수 중인 공고가 없어요."}
     </div>}
     {filtered.length>limit && (!preview || filter!=="all") && <div className={s.load}>
       <button className={s.more} onClick={()=>setLimit(n=>n+12)}>공고 더 보기 <Icon name="down" size={16}/></button>

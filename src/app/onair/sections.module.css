@@ -85,8 +85,8 @@
   .hamburger svg:last-child { transition: transform .18s; }
 }
 /* 섹션 제목: 왼쪽 홀로그램 영문, 오른쪽 홀로그램 테두리 토글(한글 제목 + 고른 분류). 망점은 둘을 잇는다. */
+.filterHeading, .toolRow { --holo-ink: linear-gradient(110deg,#7c5cff,#225fca 34%,#13b7c9 64%,#ff7ad9); }
 .filterHeading {
-  --holo-ink: linear-gradient(110deg,#7c5cff,#225fca 34%,#13b7c9 64%,#ff7ad9);
   position: relative; z-index: 6; display: flex; align-items: center; justify-content: space-between;
   gap: 12px 16px; margin-bottom: 22px; padding-block: 8px;
 }
@@ -315,15 +315,14 @@
 .record button[aria-pressed=true] { background: #e2faf2; color: #00735f; border-color: #caeee2; }
 .record small { color: var(--sub); font-size: 12px; word-break: keep-all; }
 
-/* 지원사업과 투자사 목록을 같은 위치에서 전환한다. */
+/* 지원사업과 투자사 전환: 머리말 오른쪽의 작은 알약. 고른 쪽만 진하게 칠해진다. */
 .switcher {
-  position: relative; display: grid; grid-template-columns: 1fr 1fr; isolation: isolate;
-  width: min(100%, 412px); padding: 5px; border-radius: 32px; margin-bottom: 22px;
-  background: #e7edf9; box-shadow: inset 0 0 0 1px #dce5f5;
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; isolation: isolate; flex-shrink: 0; margin-left: auto;
+  padding: 3px; border-radius: 24px; background: #e9eef8; box-shadow: inset 0 0 0 1px #dce5f5;
 }
 .switcher::before {
-  content: ""; position: absolute; inset: 5px auto 5px 5px; width: calc(50% - 5px);
-  z-index: -1; border-radius: 28px; background: var(--blue); box-shadow: 0 3px 9px #164eae24;
+  content: ""; position: absolute; inset: 3px auto 3px 3px; width: calc(50% - 3px);
+  z-index: -1; border-radius: 20px; background: var(--blue); box-shadow: 0 2px 7px #164eae2e;
 }
 @media (prefers-reduced-motion:no-preference) {
   .switcher::before { transition: transform .22s ease, background-color .22s; }
@@ -331,20 +330,22 @@
 }
 .switcher[data-investors=true]::before { transform: translateX(100%); background: #5844bc; }
 .switcher button {
-  display: flex; gap: 9px; justify-content: center; align-items: center; min-height: 49px;
-  font-size: 20px; font-weight: 780; color: #435674; border-radius: inherit;
+  display: flex; gap: 6px; justify-content: center; align-items: center; min-height: 36px; padding: 0 14px;
+  font-size: 15px; font-weight: 760; color: #435674; border-radius: inherit; white-space: nowrap; letter-spacing: -.03em;
 }
-.switcher span { color: #405a87; font-size: 15px; font-weight: 720; border-radius: 18px; padding: 1px 9px; background: #ffffffa8; font-variant-numeric: tabular-nums; }
+.switcher span { color: #405a87; font-size: 12px; font-weight: 700; border-radius: 12px; padding: 1px 7px; background: #ffffffb0; font-variant-numeric: tabular-nums; }
 .switcher [aria-pressed=true] { color: white; }
 .switcher [aria-pressed=true] span { color: white; background: #ffffff30; }
-.firmControls { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
-.firmControls .filterWrap { margin-bottom: 0; min-width: 0; }
-.firmSearch {
-  margin-left: auto; display: flex; align-items: center; gap: 9px; padding: 0 14px;
-  min-height: 42px; border: 1px solid #d6e0f0; color: #587096; border-radius: 24px; background: white;
+/* 도구 줄: 왼쪽 검색창이 남는 폭을 쓰고, 오른쪽에 섹션 제목과 같은 홀로그램 토글. 둘 다 높이 44px. */
+.toolRow { position: relative; z-index: 6; display: flex; align-items: center; gap: 10px 18px; margin: -6px 0 18px; }
+.toolSearch {
+  flex: 1; min-width: 0; max-width: 560px; display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 16px;
+  border: 1px solid #d6e0f0; border-radius: 22px; background: white; color: #587096;
 }
-.firmSearch:focus-within { box-shadow: 0 0 0 2px #669bf0; }
-.firmSearch input { outline: 0; font-size: 15px; color: var(--ink); width: 230px; min-width: 0; }
+.toolSearch:focus-within { border-color: #8fb3ee; box-shadow: 0 0 0 3px #669bf026; }
+.toolSearch input { flex: 1; min-width: 0; outline: 0; background: transparent; font-size: 15px; color: var(--ink); }
+.toolSearch input::placeholder { color: #8796ae; }
+.toolRow .menuToggle { min-height: 44px; }
 .firmKinds { display: flex; gap: 5px; flex-wrap: wrap; padding-right: 40px; }
 .firmKinds span { padding: 5px 9px; font-weight: 720; font-size: 13px; color: #6540b4; background: #f0eaff; border-radius: 8px; }
 .firmKinds [data-kind=tips] { color: #13675f; background: #dcf8f1; }
@@ -352,9 +353,8 @@
 .firmAction { color: var(--blue); font-weight: 680; display: flex; align-items: center; gap: 4px; }
 .none button { color: var(--blue); font-weight: 700; }
 @media(max-width: 700px) {
-  .switcher { width: 100%; margin-bottom: 13px; padding: 5px; }
-  .switcher button { font-size: 17px; min-height: 43px; gap: 7px; }
-  .switcher span { font-size: 13px; }
+  .switcher button { font-size: 13px; min-height: 34px; padding: 0 10px; gap: 4px; }
+  .switcher span { font-size: 11px; padding: 1px 5px; }
   .filterWrap { width: 100%; margin-bottom: 14px; }
   .filterHeading { margin-bottom: 16px; flex-wrap: wrap; }
   .holoEn { font-size: 32px; }
@@ -376,9 +376,9 @@
     border-radius: 0 0 15px 15px; box-shadow: none;
   }
   .filters button { padding-inline: 9px; font-size: 13px; }
-  .firmControls { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; margin-bottom: 14px; }
-  .firmSearch { width: 100%; min-height: 46px; border-radius: 15px; }
-  .firmSearch input { flex: 1; font-size: 16px; }
+    .toolRow { flex-wrap: wrap; margin: -4px 0 12px; }
+  .toolSearch { flex-basis: 100%; max-width: none; height: 46px; }
+  .toolSearch input { font-size: 16px; }
   .firmKinds { gap: 4px; }
   .firmKinds span { font-size: 12px; padding: 5px 7px; }
 }

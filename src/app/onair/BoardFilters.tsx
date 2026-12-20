@@ -8,13 +8,26 @@ type Props<T extends string> = {
   /** 제목 위 홀로그램 영문 (예: MENTORS) */
   en?: string;
   all?: ReactNode;
+  /** 도구 줄: 왼쪽에 검색창, 오른쪽에 같은 홀로그램 토글 (제목 없이) */
+  search?: ReactNode;
   unit: "건" | "명" | "곳" | "개";
   options: { id: T; label: string; count: number }[];
   value: T;
   onChange: (id: T) => void;
 };
 
-export function BoardFilters<T extends string>({label, title, en, all, unit, options, value, onChange}: Props<T>) {
+/** 광장 목록 검색창: 도구 줄 왼쪽에서 남는 폭을 모두 쓴다. */
+export function ToolSearch({label, placeholder, value, onChange}: {
+  label: string; placeholder: string; value: string; onChange: (value: string) => void;
+}) {
+  return <label className={c.toolSearch}>
+    <Icon name="search" size={18}/>
+    <input type="search" aria-label={label} placeholder={placeholder} value={value} maxLength={60}
+      onChange={e=>onChange(e.target.value)}/>
+  </label>;
+}
+
+export function BoardFilters<T extends string>({label, title, en, all, search, unit, options, value, onChange}: Props<T>) {
   const [expanded, setExpanded] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -45,21 +58,26 @@ export function BoardFilters<T extends string>({label, title, en, all, unit, opt
     {title && all && <div className={c.panelAll} onClick={()=>setExpanded(false)}>{all}</div>}
   </div>;
   const keys = (e: React.KeyboardEvent) => { if (e.key==="Escape" && expanded) close(); };
+  /** 한글 이름 + 고른 분류 + 반짝이는 홀로그램 원. 누르면 목록이 열린다. */
+  const lens = (name: string) => <div className={c.menuWrap}>
+    <button className={c.menuToggle} type="button" ref={trigger} aria-controls={id} aria-expanded={expanded}
+      aria-label={`${name === label ? "" : name + " "}${label}: ${selected?.label ?? ""} ${selected?.count ?? 0}${unit}`} onClick={()=>setExpanded(!expanded)}>
+      <span className={c.menuName}>{name}</span>
+      <span className={c.menuSel}>{selected?.label} <b>{selected?.count}{unit}</b></span>
+      <i aria-hidden="true" data-magnetic><Icon name="down" size={16}/></i>
+    </button>
+    {panel}
+  </div>;
+  if (search !== undefined && !title) {
+    return <div ref={box} className={c.toolRow} onKeyDown={keys}>{search}{lens(label)}</div>;
+  }
   if (title) {
     // 왼쪽은 홀로그램 영문, 오른쪽 끝 토글이 한글 제목과 지금 고른 분류를 함께 보여 준다 (누르면 목록이 열린다).
     return <div ref={box} className={c.filterHeading} data-parallax onKeyDown={keys}>
       <h2 className={c.holoTitle}>
         {en ? <><span className={c.holoEn} aria-hidden="true" data-egg>{en}</span><span className={c.srOnly}>{title}</span></> : <span>{title}</span>}
       </h2>
-      <div className={c.menuWrap}>
-        <button className={c.menuToggle} type="button" ref={trigger} aria-controls={id} aria-expanded={expanded}
-          aria-label={`${title} ${label}: ${selected?.label ?? ""} ${selected?.count ?? 0}${unit}`} onClick={()=>setExpanded(!expanded)}>
-          <span className={c.menuName}>{title}</span>
-          <span className={c.menuSel}>{selected?.label} <b>{selected?.count}{unit}</b></span>
-          <i aria-hidden="true" data-magnetic><Icon name="down" size={16}/></i>
-        </button>
-        {panel}
-      </div>
+      {lens(title)}
     </div>;
   }
   const toggle = <button className={c.hamburger} type="button" ref={trigger} aria-controls={id} aria-expanded={expanded}

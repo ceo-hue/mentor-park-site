@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { initial, kinds, money, order, searchText, sinceOf, type Data, type Kind } from "../support/investors/finder";
 import { FirmPrograms, useFirmPrograms } from "../support/investors/FirmPrograms";
 import { opportunities, sectorsOf, stageOf, type Opportunity } from "../support/investors/profile";
-import { BoardFilters } from "./BoardFilters";
+import { BoardFilters, ToolSearch } from "./BoardFilters";
 import { Icon } from "./Icon";
 import s from "./plaza.module.css";
 import c from "./sections.module.css";
@@ -15,9 +15,13 @@ type SwitchProps = {
   change: (investors: boolean) => void;
 };
 
+/** 지원사업·투자사 머리말: 다른 섹션처럼 왼쪽 홀로그램 영문, 오른쪽에 작은 알약형 전환. */
 export function SupportSwitch({investors, programs, firms, change}: SwitchProps) {
-  return <>
-    <h2 className="sr-only">{investors?"투자사":"지원사업"}</h2>
+  return <div className={c.filterHeading} data-parallax>
+    <h2 className={c.holoTitle}>
+      <span className={c.holoEn} aria-hidden="true" data-egg>{investors?"INVESTORS":"GRANTS"}</span>
+      <span className={c.srOnly}>{investors?"투자사":"지원사업"}</span>
+    </h2>
     <div role="group" aria-label="지원사업과 투자사 전환" className={c.switcher} data-investors={investors}>
       <button type="button" aria-pressed={!investors} onClick={()=>{if(investors) change(false);}}>
         지원사업 <span>{programs}</span>
@@ -26,7 +30,7 @@ export function SupportSwitch({investors, programs, firms, change}: SwitchProps)
         투자사 <span>{firms}</span>
       </button>
     </div>
-  </>;
+  </div>;
 }
 
 type Props = {
@@ -108,15 +112,10 @@ export function InvestorBoard({active, saved, heart}: Props) {
   ];
   const results=kind==="all"?base:base.filter(({f})=>f.kinds.includes(kind));
   return <>
-    {!saved&&<div className={c.firmControls}>
-      <BoardFilters label="투자사 유형" unit="곳" options={options} value={kind}
-        onChange={id=>{select(id);setLimit(pageSize);}}/>
-      <label className={c.firmSearch}>
-        <Icon name="search" size={18}/>
-        <input type="search" aria-label="투자사 검색" placeholder="투자사, 분야, 단계, 프로그램" value={query}
-          maxLength={60} onChange={e=>{search(e.target.value);setLimit(pageSize);}}/>
-      </label>
-    </div>}
+    {!saved&&<BoardFilters label="투자사 유형" unit="곳" options={options} value={kind}
+      onChange={id=>{select(id);setLimit(pageSize);}}
+      search={<ToolSearch label="투자사 검색" placeholder="투자사, 분야, 단계, 프로그램 검색" value={query}
+        onChange={v=>{search(v);setLimit(pageSize);}}/>}/>}
     {!saved&&<div className={c.programTools}>
       <button type="button" aria-pressed={programOnly} onClick={()=>{setProgramOnly(!programOnly);setLimit(pageSize);}}>
         <Icon name="check" size={16}/> 프로그램 있는 곳만
