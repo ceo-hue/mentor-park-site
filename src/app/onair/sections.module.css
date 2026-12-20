@@ -107,25 +107,26 @@
 .menuWrap { position: relative; flex-shrink: 0; margin-left: auto; }
 .menuToggle {
   display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 5px 6px 5px 17px;
-  border: 1.5px solid transparent; border-radius: 30px;
-  background: linear-gradient(#ffffffee,#ffffffee) padding-box, var(--holo-ink) border-box;
-  box-shadow: 0 8px 20px -12px #5b4fd866; color: var(--ink); white-space: nowrap; letter-spacing: -.03em;
+  border-radius: 30px; color: var(--ink); white-space: nowrap; letter-spacing: -.03em;
+  /* 테두리 없이 망점으로 채운 알약: 헤더 망점과 같은 결, 오른쪽 홀로그램 원이 '열 수 있음'을 알린다. */
+  --dots: radial-gradient(#1c4f983d .85px,transparent 1.1px) 0 0/7px 7px;
+  background: var(--dots), #eef2fccc;
 }
 .menuName { font-size: 16px; font-weight: 780; }
-.menuSel { display: inline-flex; align-items: center; gap: 5px; padding-left: 10px; border-left: 1px solid #dbe2f0; color: #56647e; font-size: 14px; font-weight: 650; }
+.menuSel { display: inline-flex; align-items: center; gap: 5px; padding-left: 10px; border-left: 1px solid #c9d3e8; color: #56647e; font-size: 14px; font-weight: 650; }
 .menuSel b { color: var(--blue); font-weight: 760; font-variant-numeric: tabular-nums; }
 .menuToggle i {
   display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
   background: var(--holo-ink); color: white; box-shadow: inset 0 0 0 1px #ffffff40;
 }
-.menuToggle[aria-expanded=true] { background: linear-gradient(#f3f4ff,#f3f4ff) padding-box, var(--holo-ink) border-box; box-shadow: 0 0 0 4px #7c5cff14, 0 8px 20px -12px #5b4fd866; }
+.menuToggle[aria-expanded=true] { background: radial-gradient(#3b3fae55 .9px,transparent 1.15px) 0 0/7px 7px, #e6e9fb; }
 .menuToggle[aria-expanded=true] svg { transform: rotate(180deg); }
 .menuWrap .filters:not([hidden]) { left: auto; right: 0; top: calc(100% + 8px); }
 @media (hover:hover) {
-  .menuToggle:hover { background: linear-gradient(#f7f6ff,#f7f6ff) padding-box, var(--holo-ink) border-box; }
+  .menuToggle:hover { background: var(--dots), #e7ecfa; }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .menuToggle { transition: box-shadow .18s; }
+  .menuToggle { transition: background-color .18s; }
   .menuToggle svg { transition: transform .18s; }
 }
 /* 목록 맨 아래: 전체 보기 (전체 목록 화면으로 이동) */
