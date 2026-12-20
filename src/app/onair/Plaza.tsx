@@ -19,7 +19,7 @@ import { STAGES } from "@/lib/pmf/showroom";
 import { MyPosts } from "@/app/pmf/MyPosts";
 import s from "./plaza.module.css";
 
-import { All, GrantBoard, GrantSummary, PlazaIndex, Showroom } from "./PlazaSections";
+import { All, GrantBoard, GrantSummary, PlazaDock, PlazaIndex, Showroom } from "./PlazaSections";
 import { BoardFilters } from "./BoardFilters";
 import { InvestorBoard, SupportSwitch } from "./InvestorBoard";
 import { WorkspaceDialog } from "../universe/WorkspaceDialog";
@@ -74,6 +74,20 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
     const current=new Set(lists.support.map(i=>i.notice!.id));
     return [...lists.all,...extra.filter(p=>!current.has(p.id)).map(p=>noticeCard(p,minute))];
   },[extra,lists,minute]);
+  // 휴대폰: 맨 위 머리줄(로고·검색·MY)은 내려 읽을 때 숨고, 위로 올리면 다시 나온다.
+  const [headerHidden,setHeaderHidden]=useState(false);
+  useEffect(()=>{
+    const phone=window.matchMedia("(max-width:700px)");
+    let last=window.scrollY;
+    const onScroll=()=>{
+      const y=window.scrollY;
+      if(Math.abs(y-last)<8) return;
+      setHeaderHidden(phone.matches&&y>last&&y>90&&document.activeElement!==input.current);
+      last=y;
+    };
+    window.addEventListener("scroll",onScroll,{passive:true});
+    return ()=>window.removeEventListener("scroll",onScroll);
+  },[]);
 
   useEffect(()=>{
     const tick=()=>setMinute(koreaMinute());
@@ -188,7 +202,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
           </article>)}
         </div>;
   return <div className={s.plaza}>
-    <header className={s.header}>
+    <header className={s.header} data-hide={headerHidden||undefined}>
       <div className={s.width}>
         <div className={s.top}>
           <Link href="/" aria-label="온에어플래닛 홈"><BrandLogo className={s.logo}/></Link>
@@ -276,11 +290,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
         <Link href={workspace}>{member?"내 워크스페이스":"로그인"}</Link>
       </footer>
     </main>
-    <nav className={s.dock} aria-label="바로가기" data-personal={tab==="saved"||tab==="calendar"||undefined}>
-      <button aria-pressed={home} onClick={()=>navigate("home")}><Icon name="home"/>광장</button>
-      <button aria-pressed={lookup} onClick={()=>{navigate("search");requestAnimationFrame(()=>input.current?.focus());}}><Icon name="search"/>탐색</button>
-      {my}
-    </nav>
+    <PlazaDock className={s.dock} tab={tab} active={!lookup} navigate={navigate}/>
     {loginRequired&&<CollectionLogin onClose={()=>setLoginRequired(false)}/>}
     <MyMenu dialog={myDialog} member={member} onPersonal={id=>id==="history"?setHistoryOpen(true):navigate(id)}
       marks={{saved:liked.length>0,calendar:schedule.length+appointments.length>0}} />

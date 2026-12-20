@@ -121,7 +121,12 @@
   .stage iframe{height:100dvh;border-radius:0}
   .plaza{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
   .width{width:calc(100% - 32px)}
-  .tools,.line{display:none}
+  .line{display:none}
+  /* 휴대폰 머리줄: 로고 · 검색 · MY. 아래로 읽으면 숨고 위로 올리면 다시 나온다. */
+  .header{position:sticky;top:0;z-index:9;box-shadow:0 1px 0 var(--line)}
+  .header[data-hide]{transform:translateY(-100%)}
+  @media(prefers-reduced-motion:no-preference){.header{transition:transform .22s ease}}
+  .tools{gap:0}.tools .my{padding:0 12px;height:40px;font-size:13px;gap:5px}.tools .my svg{width:18px;height:18px}
   .logo{width:86px}
   .top{height:68px;gap:14px}
   .search{flex:1;min-width:0;height:40px}
@@ -158,10 +163,10 @@
   .person p{font-size:12px}
   .foot{font-size:12px;margin-top:26px}
   .dock{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fffffff5;backdrop-filter:blur(16px);border-top:1px solid var(--line);box-shadow:0 -5px 20px #19346808;padding:0 5px env(safe-area-inset-bottom);z-index:9}
-  .dock button,.dock .my{height:65px;flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:11px;color:var(--sub);font-weight:650}
-  .dock button svg,.dock .my svg{width:22px;height:22px}.dock button i{left:calc(50% + 7px);top:10px}
-  .dock button[aria-pressed=true],.dock[data-personal] .my{color:var(--blue);font-weight:800}
-  .dock button[aria-pressed=true] svg,.dock[data-personal] .my svg{fill:#e2ecff}
+  .dock button{height:65px;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:11px;color:var(--sub);font-weight:650;letter-spacing:-.03em}
+  .dock button svg{width:22px;height:22px}
+  .dock button[aria-pressed=true]{color:var(--blue);font-weight:800}
+  .dock button[aria-pressed=true] svg{fill:#e2ecff}
 }
 @media(max-width:370px){
   .width{width:calc(100% - 24px)}

@@ -11,10 +11,10 @@ import c from "./sections.module.css";
 type Cards = { items: Item[]; heart: (item: Item) => ReactNode; preview?: boolean };
 
 const destinations = [
-  { tab: "event", title: "프로그램", icon: "calendar" },
-  { tab: "mentor", title: "분야별 멘토", icon: "mentor" },
-  { tab: "support", title: "정부지원사업", icon: "cube" },
-  { tab: "pmf", title: "PMF 참여", icon: "user" },
+  { tab: "event", title: "프로그램", short: "프로그램", icon: "calendar" },
+  { tab: "mentor", title: "분야별 멘토", short: "멘토", icon: "mentor" },
+  { tab: "support", title: "정부지원사업", short: "지원사업", icon: "cube" },
+  { tab: "pmf", title: "PMF 참여", short: "PMF", icon: "user" },
 ] as const;
 
 type Destination = (typeof destinations)[number]["tab"];
@@ -63,6 +63,18 @@ export function PlazaIndex({tab, navigate, events, past, mentors, grants, ideas}
       ))}
     </nav>
   </div>;
+}
+
+/** 휴대폰 아래 탭: 광장과 네 섹션으로 바로 이동한다 (검색과 MY는 맨 위 머리줄). */
+export function PlazaDock({tab, active, navigate, className}: {
+  tab: Tab; active: boolean; navigate: (tab: Tab) => void; className: string;
+}) {
+  return <nav className={className} aria-label="광장 섹션">
+    <button aria-pressed={active && tab==="home"} onClick={()=>navigate("home")}><Icon name="home"/>광장</button>
+    {destinations.map(d => <button key={d.tab} data-tab={d.tab} aria-pressed={active && tab===d.tab} onClick={()=>navigate(d.tab)}>
+      <Icon name={d.icon}/>{d.short}
+    </button>)}
+  </nav>;
 }
 
 const symbols: Record<Benefit,string> = {
