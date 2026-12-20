@@ -15,6 +15,7 @@ export const SITE_TABS = [
   ["mentors", "멘토"],
   ["events", "프로그램"],
   ["companies", "기업"],
+  ["orgs", "기관"],
   ["network", "연결"],
   ["pmf", "PMF 쇼룸"],
   ["support-ai", "지원사업 AI"],
@@ -157,6 +158,10 @@ export type EventRow = {
   questions: FormQuestion[];
   /** 멘토 요청 티켓을 받는 행사면 티켓 수 · 마감일 · 들어온 요청 (요청을 못 읽었으면 list가 null) */
   requests: { total: number; until: string; list: EventRequestRow[] | null } | null;
+  /** 이 프로그램 안의 멘토링 (멘토링 id) */
+  mentorings: string[];
+  /** 프로그램 현황을 보는 기관 담당자 */
+  reporters: { name: string; email: string; org: string; title: string; at: string }[];
 };
 /** 행사 멘토 요청 한 건 (ticket: 들어온 차례, 티켓 수를 넘으면 waitlist) */
 export type EventRequestRow = {
@@ -181,7 +186,23 @@ export type EventRequestRow = {
   /** 취소된 뒤 다시 고른 요청: 처음 멘토 이름 */
   movedFrom: string | null;
 };
-export type EventsData = { rows: EventRow[]; today: string; settingsReady: boolean; trafficReady: boolean; /** 연사 · 멘토로 고를 멘토 */ mentorOptions: { slug: string; name: string }[] };
+export type EventsData = { rows: EventRow[]; today: string; settingsReady: boolean; trafficReady: boolean; /** 연사 · 멘토로 고를 멘토 */ mentorOptions: { slug: string; name: string }[];
+  /** 프로그램에 넣을 수 있는 멘토링 (진행 중이 먼저) */
+  mentoringOptions: { id: string; name: string; mentorName: string; active: boolean }[] };
+
+/** 사이트 관리 → 기관 탭 */
+export type ApplicationRow = { kind: "mentor" | "org"; name: string; email: string; phone: string; org: string; title: string; note: string; at: string; done: { at: string; how: "approved" | "dismissed"; program: string } | null };
+export type OrgPersonRow = {
+  email: string;
+  name: string;
+  org: string;
+  title: string;
+  /** 보고 초대받은 프로그램 */
+  programs: { slug: string; name: string }[];
+  /** 담당자로 등록된 멘토링 (프로그램 초대로 들어간 것은 via에 프로그램 이름) */
+  mentorings: { id: string; name: string; mentorName: string; via: string }[];
+};
+export type OrgsData = { settingsReady: boolean; applications: ApplicationRow[]; people: OrgPersonRow[]; programOptions: { slug: string; name: string; done: boolean }[] };
 
 export type CompanyRow = {
   /** 소문자 이메일 (기업 하나 = 이메일 하나) */

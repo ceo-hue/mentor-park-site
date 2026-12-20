@@ -9,6 +9,7 @@ import { EventRequests } from "./EventRequests";
 import { PosterTile } from "@/app/mentoring/events/PosterTile";
 import { emptyDraft, type EventDraft } from "@/lib/site/custom-events";
 import { EventSurvey } from "./EventSurvey";
+import { EventProgram } from "./EventProgram";
 import { dotDate, num } from "./format";
 import type { EventPerson, EventRow, EventsData } from "./types";
 
@@ -33,8 +34,8 @@ export function EventsPanel({ data }: { data: EventsData }) {
     <section aria-labelledby="site-events-heading">
       <SectionLabel
         id="site-events-heading"
-        en="EVENTS"
-        ko="행사 공개와 멘토 목록 위 안내 기간을 정합니다"
+        en="PROGRAMS"
+        ko="프로그램 공개와 구성, 멘토 목록 위 안내 기간을 정합니다"
         aside={
           rows.length > 0 ? (
             <p className={`${T.caption} text-mute`}>
@@ -74,7 +75,7 @@ export function EventsPanel({ data }: { data: EventsData }) {
         <ul className="mt-4 grid gap-4">
           {rows.map((row) => (
             <li key={row.slug} className="min-w-0">
-              <EventCard row={row} settingsReady={settingsReady} trafficReady={trafficReady} onEdit={(draft) => { setNotice(null); setEditing({ draft, isNew: false, poster: row.poster, requests: requestCounts(row) }); }} onDeleted={done} />
+              <EventCard row={row} options={data.mentoringOptions} settingsReady={settingsReady} trafficReady={trafficReady} onEdit={(draft) => { setNotice(null); setEditing({ draft, isNew: false, poster: row.poster, requests: requestCounts(row) }); }} onDeleted={done} />
             </li>
           ))}
         </ul>
@@ -85,7 +86,7 @@ export function EventsPanel({ data }: { data: EventsData }) {
 
 const STATUS_TONE = { soon: "blue", today: "ink", done: "soft" } as const;
 
-function EventCard({ row, settingsReady, trafficReady, onEdit, onDeleted }: { row: EventRow; settingsReady: boolean; trafficReady: boolean; onEdit: (draft: EventDraft) => void; onDeleted: (r: SiteActionResult) => void }) {
+function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDeleted }: { row: EventRow; options: EventsData["mentoringOptions"]; settingsReady: boolean; trafficReady: boolean; onEdit: (draft: EventDraft) => void; onDeleted: (r: SiteActionResult) => void }) {
   const headingId = useId();
 
   return (
@@ -156,6 +157,7 @@ function EventCard({ row, settingsReady, trafficReady, onEdit, onDeleted }: { ro
 
         <EventSettings row={row} settingsReady={settingsReady} />
       </div>
+      <EventProgram row={row} options={options} settingsReady={settingsReady} />
       {row.requests && <EventRequests slug={row.slug} name={row.name} requests={row.requests} />}
       <EventSurvey row={row} settingsReady={settingsReady} />
     </article>

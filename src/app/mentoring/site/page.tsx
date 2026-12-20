@@ -6,7 +6,7 @@ import { getStore, ifMissing } from "@/lib/mentoring/store";
 import { mentorLoginOptions } from "@/content/mentors";
 import { MentorLoginForm } from "../MentorLoginForm";
 import { LoginForm } from "../admin/LoginForm";
-import { companiesData, eventsData, loadBase, mentorsData, overviewData, trafficData } from "./data";
+import { companiesData, eventsData, loadBase, mentorsData, orgsData, overviewData, trafficData } from "./data";
 import { isSiteTab, PERIODS, SITE_TABS, type Period, type SiteTab } from "./types";
 import { SiteTabs } from "./SiteTabs";
 import { SupportUsage } from "./SupportUsage";
@@ -14,6 +14,7 @@ import { OverviewPanel } from "./OverviewPanel";
 import { TrafficPanel } from "./TrafficPanel";
 import { MentorsPanel } from "./MentorsPanel";
 import { EventsPanel } from "./EventsPanel";
+import { OrgsPanel } from "./OrgsPanel";
 import { CompaniesPanel } from "./CompaniesPanel";
 import { NetworkPanel } from "./NetworkPanel";
 import { ShowroomPanel } from "./ShowroomPanel";
@@ -123,6 +124,7 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
         {tab === "mentors" && <MentorsPanel data={mentorsData(base, profiles)} />}
         {tab === "events" && <EventsPanel data={eventsData(base, surveys, responses, requests)} />}
         {tab === "companies" && <CompaniesPanel data={companiesData(base)} query={(sp.q ?? "").slice(0, 120)} />}
+        {tab === "orgs" && <OrgsPanel data={orgsData(base)} />}
         {tab === "network" && network && <NetworkPanel net={network} query={(sp.q ?? "").slice(0, 120)} selected={sp.person} />}
         {tab === "pmf" && showroom && <ShowroomPanel posts={showroom.posts} ready={showroom.ready} />}
       </SiteTabs>

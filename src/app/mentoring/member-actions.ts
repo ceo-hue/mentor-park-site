@@ -7,7 +7,8 @@ import { teamKey } from "@/lib/mentoring/config";
 import { COMPANY_LIMITS, emptyCompany } from "@/lib/mentoring/company";
 import { mailCompanyLink, mailCompanyWelcome, mailEnabled, mailMentorLogin, mailOrgLink, mailSignupRequest } from "@/lib/mentoring/mail";
 import { rolesForEmail } from "@/lib/mentoring/member";
-import { orgLinkPath, orgProjects } from "@/lib/mentoring/org-access";
+import { orgLinkPath, orgPrograms, orgProjects } from "@/lib/mentoring/org-access";
+import { applyKey } from "@/lib/site/overrides";
 import { siteUrl } from "@/lib/mentoring/site";
 import { getStore } from "@/lib/mentoring/store";
 import { clientIp, rateLimiter } from "@/lib/site/rate-limit";
@@ -54,8 +55,8 @@ export async function requestLogin(_prev: MemberState, form: FormData): Promise<
       }
     }
     if (roles.org) {
-      const first = (await orgProjects(email))[0];
-      await mailOrgLink({ to: email, name: first?.manager.name ?? "", url: `${site}${orgLinkPath(email)}` });
+      const [first, program] = await Promise.all([orgProjects(email).then((l) => l[0]), orgPrograms(email).then((l) => l[0])]);
+      await mailOrgLink({ to: email, name: program?.reporter.name ?? first?.manager.name ?? "", url: `${site}${orgLinkPath(email)}` });
       sent.push("기관");
     }
     if (roles.company) {
@@ -128,7 +129,11 @@ export async function signupApplication(_prev: MemberState, form: FormData): Pro
       return { message: `이미 ${kind === "org" ? "기관 담당자" : "멘토"}로 등록되어 있어요. 로그아웃 후 이 이메일로 다시 로그인하면 오피스가 열립니다.` };
     }
     if (!(await store.allowPmfLink(`signup:${kind}:${email}`, 600))) return { message: "신청을 이미 받았습니다. 승인되면 메일로 알려 드릴게요." };
-    await mailSignupRequest({ kind, name, email, org, phone: text(form, "phone", 30), title: text(form, "title", 40), note: text(form, "note", 1000) });
+    const request = { kind, name, email, org, phone: text(form, "phone", 30), title: text(form, "title", 40), note: text(form, "note", 1000) } as const;
+    // 사이트 관리 → 기관 · 멘토 신청 목록에 남긴다 (표가 없어도 메일은 간다)
+    await store.saveSiteOverride("company", applyKey(kind, email), { application: { ...request, at: new Date().toISOString(), done: null } })
+      .catch((e) => console.error("[member signup save]", e));
+    await mailSignupRequest(request);
     return { message: "신청을 받았습니다. 운영자가 확인하고 승인하면 이 이메일로 알려 드려요. 그다음 로그인하면 오피스가 열립니다." };
   } catch (error) {
     console.error("[member signup request]", error);

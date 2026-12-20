@@ -3,6 +3,10 @@ import { cookies } from "next/headers";
 import { teamKey, type Project, type ProjectManager } from "./config";
 import { reportPath } from "./report";
 import { getStore } from "./store";
+import type { MentorEvent } from "@/content/events";
+import { allEvents } from "@/lib/site/custom-events";
+import { programReportersOf, type ProgramReporter } from "@/lib/site/overrides";
+import { siteSettings } from "@/lib/site/settings";
 
 /**
  * 기관 워크스페이스 로그인: 멘토링 담당자(기관·운영사)로 등록된 이메일만 들어온다.
@@ -54,6 +58,20 @@ export async function orgSession() {
 }
 
 export type OrgProject = { project: Project; manager: ProjectManager; report: string };
+
+export type OrgProgram = { event: MentorEvent; reporter: ProgramReporter };
+
+/** 이 이메일이 보고 담당자로 초대된 프로그램들 */
+export async function orgPrograms(rawEmail: string): Promise<OrgProgram[]> {
+  const email = teamKey(rawEmail);
+  const settings = await siteSettings();
+  const out: OrgProgram[] = [];
+  for (const event of allEvents(settings)) {
+    const reporter = programReportersOf(event.slug, settings).find((r) => teamKey(r.email) === email);
+    if (reporter) out.push({ event, reporter });
+  }
+  return out;
+}
 
 /** 이 이메일이 담당자로 등록된 멘토링들과 담당자별 보고서 주소 */
 export async function orgProjects(rawEmail: string): Promise<OrgProject[]> {

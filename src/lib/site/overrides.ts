@@ -16,7 +16,21 @@ export const POSTER_KEY = "poster:";
 export const posterKey = (slug: string) => `${POSTER_KEY}${slug}`;
 /** 멘토 채널 배경 그림도 같은 방식으로 둔다 (kind "mentor", key "poster:mentor:<멘토>") — 공개 설정을 읽을 때 함께 빠진다 */
 export const channelImageKey = (slug: string) => `${POSTER_KEY}mentor:${slug}`;
-export type SiteOverrideData = { custom?: CustomEventRecord; image?: StoredImage; hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null; survey?: SurveySummary; survey_mode?: SurveyMode; attendance?: Attendance; /** 행사에서 잠깐 숨긴 멘토 (멘토단에는 남고, 다시 켜면 요청을 받는다) */ paused_mentors?: string[] };
+export type SiteOverrideData = { custom?: CustomEventRecord; image?: StoredImage; hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null; survey?: SurveySummary; survey_mode?: SurveyMode; attendance?: Attendance; /** 행사에서 잠깐 숨긴 멘토 (멘토단에는 남고, 다시 켜면 요청을 받는다) */ paused_mentors?: string[];
+  /** 프로그램 안의 멘토링 (멘토링 id) */ mentorings?: string[];
+  /** 프로그램 현황을 보는 기관 담당자 (운영자가 초대) */ reporters?: ProgramReporter[];
+  /** 멘토 · 기관 가입 신청 (kind "company", key "apply:<종류>:<이메일>") */ application?: MemberApplication };
+
+/** 프로그램 보고 담당자: 기관 워크스페이스에서 이 프로그램의 진행 현황을 본다 */
+export type ProgramReporter = { name: string; email: string; org?: string; title?: string; at: string };
+/** 가입 신청 한 건. done이면 처리함(승인 또는 넘김) */
+export type MemberApplication = { kind: "mentor" | "org"; name: string; email: string; phone: string; org: string; title: string; note: string; at: string; done?: { at: string; how: "approved" | "dismissed"; program?: string } | null };
+export const APPLY_KEY = "apply:";
+export const applyKey = (kind: "mentor" | "org", email: string) => `${APPLY_KEY}${kind}:${email.trim().toLowerCase()}`;
+/** 프로그램에 연결된 멘토링 id */
+export const programMentoringsOf = (event: string, s: SiteSettings): string[] => s.events.get(event)?.mentorings ?? [];
+/** 프로그램 보고 담당자 */
+export const programReportersOf = (event: string, s: SiteSettings): ProgramReporter[] => s.events.get(event)?.reporters ?? [];
 
 /** 행사 실제 참석 인원. 누가 언제 적었는지와 지난 기록을 함께 둔다 (by: 멘토 slug 또는 "admin") */
 export type AttendanceEntry = { count: number | null; by: string; at: string };

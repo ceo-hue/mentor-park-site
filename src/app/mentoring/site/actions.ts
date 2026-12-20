@@ -8,12 +8,15 @@ import { siteAdminAccess } from "@/lib/mentoring/auth";
 import { COMPANY_LIMITS, type CompanyProfile } from "@/lib/mentoring/company";
 import { teamKey } from "@/lib/mentoring/config";
 import { CANCEL_REASON_LIMIT, WAITLIST_NOTE } from "@/lib/mentoring/inquiries";
-import { mailEnabled, mailEventRequestCancelled } from "@/lib/mentoring/mail";
+import { mailEnabled, mailEventRequestCancelled, mailProgramInvite } from "@/lib/mentoring/mail";
+import { orgLinkPath } from "@/lib/mentoring/org-access";
+import { newManagerKey } from "@/lib/mentoring/report";
+import { programManagers } from "@/lib/site/program";
 import { site } from "@/lib/mentoring/mails/layout";
 import { getStore, mentorsReady, missingTable } from "@/lib/mentoring/store";
 import { eventPath } from "@/content/events";
 import { surveyRecord } from "@/lib/site/event-records";
-import { companyWroteLast, defaultSurveyMode, isDate, posterKey, surveyKey, type SiteOverrideData, type SurveyMode } from "@/lib/site/overrides";
+import { applyKey, companyWroteLast, defaultSurveyMode, isDate, posterKey, surveyKey, type ProgramReporter, type SiteOverrideData, type SurveyMode } from "@/lib/site/overrides";
 import { imageMime, POSTER_MAX } from "@/lib/site/poster";
 import { sanitizeSurvey } from "@/lib/site/survey";
 import { siteSettings } from "@/lib/site/settings";
@@ -212,13 +215,15 @@ export async function setEventSettings(slug: string, input: { hidden: boolean; f
   if (input.featuredUntil !== null && !isDate(input.featuredUntil)) return { error: "안내 마지막 날을 날짜로 골라 주세요." };
   const data: SiteOverrideData = {};
   // 행사에서 잠깐 숨긴 멘토는 공개 설정을 저장해도 그대로 둔다
-  const paused = (await siteSettings(true)).events.get(e.slug)?.paused_mentors;
-  if (paused?.length) data.paused_mentors = paused;
+  const kept = (await siteSettings(true)).events.get(e.slug);
+  if (kept?.paused_mentors?.length) data.paused_mentors = kept.paused_mentors;
+  if (kept?.mentorings?.length) data.mentorings = kept.mentorings;
+  if (kept?.reporters?.length) data.reporters = kept.reporters;
   if (input.hidden) data.hidden = true;
   if (input.featuredUntil && input.featuredUntil !== e.featuredUntil) data.featured_until = input.featuredUntil;
   if (input.surveyMode === "link" && !(e.wrapUp?.survey && e.wrapUp.surveyQr)) return { error: "이 행사에는 구글 · 네이버 설문 링크가 없습니다." };
   if ((input.surveyMode === "site" || input.surveyMode === "link") && input.surveyMode !== defaultSurveyMode(e)) data.survey_mode = input.surveyMode;
-  const empty = !data.hidden && !data.featured_until && !data.survey_mode && !data.paused_mentors;
+  const empty = !Object.keys(data).length;
   return saving(() => r.store.saveSiteOverride("event", e.slug, empty ? null : data), input.hidden ? "행사를 닫았습니다. 행사 페이지와 안내가 보이지 않습니다." : "행사 설정을 저장했습니다.");
 }
 
@@ -289,6 +294,7 @@ export async function deleteCustomEvent(slug: string): Promise<SiteActionResult>
   return saving(async () => {
     await r.store.saveSiteOverride("event", customKey(slug), null);
     await r.store.saveSiteOverride("event", slug, null);
+    await syncProgramManagers(r.store, slug, [], []);
     await r.store.saveSiteOverride("event", surveyKey(slug), null);
     await r.store.saveSiteOverride("event", posterKey(slug), null);
   }, "행사를 지웠습니다.");
@@ -372,4 +378,127 @@ export async function saveCompanyAdmin(email: string, fields: Partial<Record<key
   revalidatePath("/mentoring/site");
   revalidatePath("/mentoring/company");
   return { ok: true, message: "기업 정보를 저장했습니다." };
+}
+
+/* ---------- 프로그램: 멘토링 연결 · 기관 보고 초대 · 가입 신청 ---------- */
+
+type Store = NonNullable<ReturnType<typeof getStore>>;
+const cleanEmail = (x: unknown) => String(x ?? "").trim().toLowerCase().slice(0, 120);
+const cleanText = (x: unknown, max: number) => String(x ?? "").trim().slice(0, max);
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * 프로그램의 보고 담당자를 그 프로그램 멘토링의 담당자로도 맞춘다 (멘토링 보고서 링크를 쓰려고).
+ * 프로그램 초대로 들어간 담당자(program 표시)만 넣고 뺀다. 멘토가 직접 넣은 담당자는 건드리지 않는다.
+ */
+async function syncProgramManagers(store: Store, slug: string, mentorings: readonly string[], reporters: readonly ProgramReporter[]) {
+  const linked = new Set(mentorings);
+  for (const p of await store.listProjects()) {
+    const next = programManagers(p, slug, linked.has(p.id), reporters, newManagerKey);
+    if (next) await store.updateProject(p.id, { managers: next.length ? next : null }, p.mentor);
+  }
+}
+
+async function saveProgram(store: Store, slug: string, patch: Pick<SiteOverrideData, "mentorings" | "reporters">) {
+  const settings = await siteSettings(true);
+  const before = settings.events.get(slug) ?? {};
+  const data: SiteOverrideData = { ...before, ...patch };
+  if (!data.mentorings?.length) delete data.mentorings;
+  if (!data.reporters?.length) delete data.reporters;
+  await store.saveSiteOverride("event", slug, Object.keys(data).length ? data : null);
+  await syncProgramManagers(store, slug, data.mentorings ?? [], data.reporters ?? []);
+}
+
+/** 프로그램 안에 들어갈 멘토링을 고른다 */
+export async function setProgramMentorings(slug: string, ids: string[]): Promise<SiteActionResult> {
+  const r = await ready();
+  if ("denied" in r) return r.denied;
+  const settings = await siteSettings(true);
+  const e = findEventIn(String(slug ?? ""), settings);
+  if (!e) return { error: "없는 프로그램입니다." };
+  const known = new Set((await r.store.listProjects()).map((p) => p.id));
+  const list = [...new Set((Array.isArray(ids) ? ids : []).map(String))].filter((id) => known.has(id)).slice(0, 30);
+  return saving(() => saveProgram(r.store, e.slug, { mentorings: list }),
+    list.length ? `멘토링 ${list.length}개를 이 프로그램에 넣었습니다.` : "이 프로그램의 멘토링 연결을 모두 뺐습니다.");
+}
+
+async function invite(store: Store, slug: string, input: { name: string; email: string; org: string; title: string }, sendMail: boolean) {
+  const settings = await siteSettings(true);
+  const e = findEventIn(slug, settings);
+  if (!e) return { error: "없는 프로그램입니다." } as const;
+  const before = settings.events.get(e.slug)?.reporters ?? [];
+  const reporter: ProgramReporter = { name: input.name, email: input.email, ...(input.org ? { org: input.org } : {}), ...(input.title ? { title: input.title } : {}), at: new Date().toISOString() };
+  const exists = before.find((x) => teamKey(x.email) === input.email);
+  const reporters = exists ? before.map((x) => (x === exists ? { ...reporter, at: exists.at } : x)) : [...before, reporter].slice(0, 20);
+  await saveProgram(store, e.slug, { reporters });
+  let mailed = false;
+  if (sendMail && mailEnabled()) {
+    try {
+      await mailProgramInvite({ to: input.email, name: input.name, program: e.title, url: `${site()}${orgLinkPath(input.email)}` });
+      mailed = true;
+    } catch (err) {
+      console.error("[program invite mail]", err);
+    }
+  }
+  return { event: e, mailed, updated: Boolean(exists) } as const;
+}
+
+function reporterInput(raw: { name?: unknown; email?: unknown; org?: unknown; title?: unknown }) {
+  const email = cleanEmail(raw.email);
+  const name = cleanText(raw.name, 40);
+  if (!name) return { error: "담당자 이름을 적어 주세요." } as const;
+  if (!EMAIL_RE.test(email)) return { error: "이메일을 확인해 주세요." } as const;
+  return { name, email, org: cleanText(raw.org, 80), title: cleanText(raw.title, 40) } as const;
+}
+
+/** 기관 담당자를 프로그램 현황 보기에 초대한다 (같은 이메일이면 이름 · 기관 · 직함만 고친다) */
+export async function inviteProgramReporter(slug: string, raw: { name?: unknown; email?: unknown; org?: unknown; title?: unknown }, sendMail: boolean): Promise<SiteActionResult> {
+  const r = await ready();
+  if ("denied" in r) return r.denied;
+  const input = reporterInput(raw);
+  if ("error" in input) return input;
+  let result: Awaited<ReturnType<typeof invite>> | null = null;
+  const saved = await saving(async () => { result = await invite(r.store, String(slug ?? ""), input, sendMail); }, "");
+  if (saved.error) return saved;
+  const done = result as Awaited<ReturnType<typeof invite>> | null;
+  if (!done || "error" in done) return { error: done?.error ?? FAILED.error };
+  return { ok: true, message: `${input.name} 님을 ${done.updated ? "다시 저장" : "초대"}했습니다.${done.mailed ? " 초대 메일을 보냈습니다." : sendMail ? " 메일은 보내지 못했습니다(메일 설정 확인)." : ""}` };
+}
+
+/** 프로그램 보고 담당자를 뺀다 (그 프로그램 멘토링의 담당자 칸에서도 빠진다) */
+export async function removeProgramReporter(slug: string, email: string): Promise<SiteActionResult> {
+  const r = await ready();
+  if ("denied" in r) return r.denied;
+  const settings = await siteSettings(true);
+  const e = findEventIn(String(slug ?? ""), settings);
+  if (!e) return { error: "없는 프로그램입니다." };
+  const key = cleanEmail(email);
+  const reporters = (settings.events.get(e.slug)?.reporters ?? []).filter((x) => teamKey(x.email) !== key);
+  return saving(() => saveProgram(r.store, e.slug, { reporters }), "보고 담당자를 뺐습니다. 이제 이 프로그램 현황을 보지 못합니다.");
+}
+
+/** 기관 가입 신청을 승인한다: 고른 프로그램의 보고 담당자로 초대하고 신청을 처리함으로 옮긴다 */
+export async function approveOrgApplication(email: string, program: string): Promise<SiteActionResult> {
+  const r = await ready();
+  if ("denied" in r) return r.denied;
+  const key = applyKey("org", cleanEmail(email));
+  const settings = await siteSettings(true);
+  const app = settings.companies.get(key)?.application;
+  if (!app) return { error: "신청을 찾지 못했습니다. 새로고침해 주세요." };
+  const res = await inviteProgramReporter(program, { name: app.name, email: app.email, org: app.org, title: app.title }, true);
+  if (res.error) return res;
+  await r.store.saveSiteOverride("company", key, { application: { ...app, done: { at: new Date().toISOString(), how: "approved", program } } }).catch(() => {});
+  await siteSettings(true);
+  refresh();
+  return res;
+}
+
+/** 가입 신청을 처리함으로 넘긴다 (메일은 보내지 않는다) */
+export async function dismissApplication(kind: "mentor" | "org", email: string): Promise<SiteActionResult> {
+  const r = await ready();
+  if ("denied" in r) return r.denied;
+  const key = applyKey(kind === "mentor" ? "mentor" : "org", cleanEmail(email));
+  const app = (await siteSettings(true)).companies.get(key)?.application;
+  if (!app) return { error: "신청을 찾지 못했습니다. 새로고침해 주세요." };
+  return saving(() => r.store.saveSiteOverride("company", key, { application: { ...app, done: { at: new Date().toISOString(), how: "dismissed" } } }), "신청을 처리함으로 옮겼습니다.");
 }

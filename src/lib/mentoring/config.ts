@@ -213,7 +213,7 @@ export function groupWhen(g: Pick<ProjectGroup, "date" | "start" | "end" | "mode
 /** 다음 그룹 이름: 그룹 A, 그룹 B … Z 다음은 그룹 27 */
 export const nextGroupName = (count: number) => `그룹 ${count < 26 ? String.fromCharCode(65 + count) : count + 1}`;
 
-export type ProjectManager = { name: string; email: string; org?: string; title?: string; key: string };
+export type ProjectManager = { name: string; email: string; org?: string; title?: string; key: string; /** 프로그램 보고 초대로 들어온 담당자면 그 프로그램 (프로그램에서 빼면 함께 빠진다) */ program?: string };
 /** 담당자 부르는 말: 이름 + 직책 + 님 (직책이 없으면 이름 + 님). 예: 양효정 팀장님 */
 export const managerCall = (m: { name: string; title?: string | null }) => `${m.name}${m.title ? ` ${m.title}` : ""}님`;
 export type RosterEntry = {

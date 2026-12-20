@@ -35,7 +35,7 @@ export async function saveManagers(_prev: Result, form: FormData): Promise<Resul
     const key = teamKey(emails[i]);
     if (seen.has(key)) return { error: `${emails[i]} 이메일이 두 번 들어 있습니다.` };
     seen.add(key);
-    managers.push({ name: names[i], email: emails[i], ...(titles[i] ? { title: titles[i] } : {}), ...(orgs[i] ? { org: orgs[i] } : {}), key: previous.get(key)?.key ?? newManagerKey() });
+    managers.push({ name: names[i], email: emails[i], ...(titles[i] ? { title: titles[i] } : {}), ...(orgs[i] ? { org: orgs[i] } : {}), key: previous.get(key)?.key ?? newManagerKey(), ...(previous.get(key)?.program ? { program: previous.get(key)!.program } : {}) });
   }
   if (managers.length > MAX_MANAGERS) return { error: `담당자는 ${MAX_MANAGERS}명까지 넣을 수 있습니다.` };
   try {

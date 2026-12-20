@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { teamKey } from "@/lib/mentoring/config";
-import { clearOrgSession, orgProjects, orgSession } from "@/lib/mentoring/org-access";
+import { clearOrgSession, orgPrograms, orgProjects, orgSession } from "@/lib/mentoring/org-access";
+import { siteSettings } from "@/lib/site/settings";
 import { getStore } from "@/lib/mentoring/store";
 
 export async function orgLogout() {
@@ -28,9 +29,16 @@ export async function saveOrgInfo(_prev: OrgInfoState, form: FormData): Promise<
   const org = field(form, "org", 80);
   const title = field(form, "title", 40);
   if (!name) return { error: "담당자 이름을 적어 주세요." };
-  const list = await orgProjects(email);
-  if (!list.length) return { error: "맡은 프로그램이 없어 저장할 곳이 없습니다." };
+  const [list, programs] = await Promise.all([orgProjects(email), orgPrograms(email)]);
+  if (!list.length && !programs.length) return { error: "맡은 프로그램이 없어 저장할 곳이 없습니다." };
   try {
+    const settings = await siteSettings(true);
+    for (const { event } of programs) {
+      const before = settings.events.get(event.slug) ?? {};
+      const reporters = (before.reporters ?? []).map((r) => (teamKey(r.email) === teamKey(email) ? { ...r, name, org: org || undefined, title: title || undefined } : r));
+      await store.saveSiteOverride("event", event.slug, { ...before, reporters });
+    }
+    await siteSettings(true);
     for (const { project } of list) {
       const managers = (project.managers ?? []).map((m) =>
         teamKey(m.email) === teamKey(email) ? { ...m, name, org: org || undefined, title: title || undefined } : m);

@@ -6,12 +6,12 @@ import { mentorPasswordEnvName, mentorPasswordSources, siteAdminMentors, type Me
 import { teamKey, todayKST, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
 import type { CompanyProfile } from "@/lib/mentoring/company";
 import { ifMissing, type AnyStore } from "@/lib/mentoring/store";
-import { companyWroteLast, defaultSurveyMode, eventHidden, pausedMentorsOf, featuredUntilOf, mentorHidden, settingsOf, siteSurveyPath, surveyKey, surveyModeOf, EMPTY_SETTINGS, type SiteOverride, type SiteSettings } from "@/lib/site/overrides";
+import { APPLY_KEY, companyWroteLast, defaultSurveyMode, eventHidden, pausedMentorsOf, programMentoringsOf, programReportersOf, featuredUntilOf, mentorHidden, settingsOf, siteSurveyPath, surveyKey, surveyModeOf, EMPTY_SETTINGS, type SiteOverride, type SiteSettings } from "@/lib/site/overrides";
 import { summarizeResponses, surveyQuestions, type SurveyResponse } from "@/lib/site/survey-form";
 import { kindOfKey, kstDate, lastSeen, pathCount, periodStart, summarize, userDaily, userVisits } from "@/lib/site/traffic";
 import type { SiteVisit } from "@/lib/site/visits";
 import { eventStatus, eventWhen } from "../events/format";
-import type { CompaniesData, CompanyRow, EventPerson, EventsData, MentorsData, OverviewData, Period, PersonLabel, TrafficData } from "./types";
+import type { ApplicationRow, CompaniesData, CompanyRow, EventPerson, EventsData, MentorsData, OrgPersonRow, OrgsData, OverviewData, Period, PersonLabel, TrafficData } from "./types";
 
 /**
  * 사이트 관리 화면의 숫자를 모은다 (서버 전용). 모든 멘토의 기록을 한꺼번에 읽는다.
@@ -232,6 +232,9 @@ export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []
     settingsReady: base.settingsReady,
     trafficReady: visits !== null,
     mentorOptions: mentors.map((m) => ({ slug: m.slug, name: m.name })),
+    mentoringOptions: [...base.projects]
+      .sort((a, b) => Number(b.status === "active") - Number(a.status === "active") || b.created_at.localeCompare(a.created_at))
+      .map((p) => ({ id: p.id, name: p.name, mentorName: findMentor(p.mentor)?.name ?? p.mentor, active: p.status === "active" })),
     rows: allEvents(settings)
       .sort((a, b) => b.date.localeCompare(a.date))
       .map((e) => {
@@ -256,6 +259,8 @@ export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []
           speakers: e.speakers.map(person).filter((x): x is EventPerson => Boolean(x)),
           mentors: e.mentors.map(person).filter((x): x is EventPerson => Boolean(x)).map((p) => ({ ...p, paused: pausedMentorsOf(e.slug, settings).includes(p.slug) })),
           sessions: e.sessions.length,
+          mentorings: programMentoringsOf(e.slug, settings),
+          reporters: programReportersOf(e.slug, settings).map((r) => ({ name: r.name, email: r.email, org: r.org ?? "", title: r.title ?? "", at: r.at })),
           views: pathCount(visits ?? [], `/events/${e.slug}`),
           survey: surveys.find((s) => s.key === surveyKey(e.slug))?.data?.survey ?? null,
           surveyMode: surveyModeOf(e, settings),
@@ -387,4 +392,39 @@ export function companyRows(base: SiteBase): CompanyRow[] {
 
 export function companiesData(base: SiteBase): CompaniesData {
   return { rows: companyRows(base), trafficReady: base.visits !== null };
+}
+
+/** 기관 탭: 멘토 · 기관 가입 신청과 기관 담당자 (프로그램 보고 초대 + 멘토링 담당자) */
+export function orgsData(base: SiteBase): OrgsData {
+  const { settings, projects, today } = base;
+  const events = allEvents(settings);
+  const titleOf = (e: MentorEvent) => `${eventName(e)} ${e.subtitle ?? ""}`.trim();
+  const nameOfEvent = new Map(events.map((e) => [e.slug, titleOf(e)]));
+  const applications: ApplicationRow[] = [];
+  for (const [key, data] of settings.companies) {
+    const a = key.startsWith(APPLY_KEY) ? data.application : undefined;
+    if (!a) continue;
+    applications.push({ kind: a.kind, name: a.name, email: a.email, phone: a.phone, org: a.org, title: a.title, note: a.note, at: a.at, done: a.done ? { at: a.done.at, how: a.done.how, program: a.done.program ? (nameOfEvent.get(a.done.program) ?? a.done.program) : "" } : null });
+  }
+  applications.sort((a, b) => Number(Boolean(a.done)) - Number(Boolean(b.done)) || b.at.localeCompare(a.at));
+  const people = new Map<string, OrgPersonRow>();
+  const person = (email: string, info: { name: string; org?: string; title?: string }) => {
+    const key = teamKey(email);
+    const row = people.get(key) ?? { email: key, name: info.name, org: info.org ?? "", title: info.title ?? "", programs: [], mentorings: [] };
+    people.set(key, row);
+    return row;
+  };
+  for (const e of events) for (const r of programReportersOf(e.slug, settings)) person(r.email, r).programs.push({ slug: e.slug, name: titleOf(e) });
+  for (const p of projects) {
+    for (const m of p.managers ?? []) {
+      if (!m.key) continue;
+      person(m.email, m).mentorings.push({ id: p.id, name: p.name, mentorName: findMentor(p.mentor)?.name ?? p.mentor, via: m.program ? (nameOfEvent.get(m.program) ?? "") : "" });
+    }
+  }
+  return {
+    settingsReady: base.settingsReady,
+    applications,
+    people: [...people.values()].sort((a, b) => a.name.localeCompare(b.name, "ko")),
+    programOptions: events.sort((a, b) => b.date.localeCompare(a.date)).map((e) => ({ slug: e.slug, name: titleOf(e), done: eventStatus(e, today).kind === "done" })),
+  };
 }

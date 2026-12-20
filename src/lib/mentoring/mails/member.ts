@@ -34,6 +34,21 @@ export function mailCompanyWelcome(args: { to: string; name: string; url: string
   return send(args.to, mail.subject, mail.html);
 }
 
+/** 프로그램 보고 초대: 운영자가 기관 담당자를 프로그램 현황 보기에 초대한다 */
+export function programInviteMail(args: { name: string; program: string; url: string }) {
+  const body = `${lead(`${args.name || "담당자"}님, 안녕하세요.`, `온에어플래닛에서 ‘${args.program}’ 프로그램의 진행 현황을 볼 수 있도록 초대해 드렸습니다.\n아래 버튼을 누르면 기관 워크스페이스에서 신청 · 멘토링 · 보고서를 한곳에서 볼 수 있습니다.`)}
+    ${button(args.url, "프로그램 현황 보기")}
+    ${hint("이 버튼은 24시간 동안 쓸 수 있습니다. 다음부터는 로그인 화면에서 이 이메일을 적으면 로그인 링크를 받을 수 있습니다.")}`;
+  return {
+    subject: brandSubject(`${args.program} 프로그램 현황 보기 초대`),
+    html: wrap({ mentor: defaultMentor.slug }, body, { type: "account", title: "프로그램 보고 초대", preheader: `${args.program} 진행 현황을 볼 수 있습니다` }),
+  };
+}
+export function mailProgramInvite(args: { to: string; name: string; program: string; url: string }) {
+  const mail = programInviteMail(args);
+  return send(args.to, mail.subject, mail.html);
+}
+
 export type SignupRequest = { kind: "mentor" | "org"; name: string; email: string; phone: string; org: string; title: string; note: string };
 
 /** 멘토·기관 가입 신청: 운영자(원장님)에게 알린다. 승인은 기존 관리 화면에서 등록하는 것으로 한다 */
@@ -41,7 +56,7 @@ export function signupRequestMail(r: SignupRequest) {
   const what = r.kind === "mentor" ? "멘토" : "기관 담당자";
   const how = r.kind === "mentor"
     ? "승인하시려면 사이트 관리에서 멘토를 등록하고 로그인 이메일을 넣어 주세요. 등록하면 이분이 로그인 화면에서 이메일로 들어올 수 있습니다."
-    : "승인하시려면 멘토링 관리의 해당 멘토링에서 이분을 담당자로 추가해 주세요. 추가하면 이분이 로그인 화면에서 이메일로 들어올 수 있습니다.";
+    : "승인하시려면 사이트 관리 → 기관 탭에서 프로그램을 골라 '승인하고 초대'를 눌러 주세요. 그러면 이분이 그 프로그램 현황을 볼 수 있습니다.";
   const body = `${lead("원장님, 새 가입 신청이 들어왔습니다.", `${what} 가입을 신청했습니다. 내용을 확인하고 승인해 주세요.`)}
     ${sectionLabel("가입 신청")}${infoCard([
       ["이름", `${esc(r.name)}${r.title ? ` · ${esc(r.title)}` : ""}`],
