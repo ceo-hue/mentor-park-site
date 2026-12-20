@@ -96,19 +96,20 @@ export async function plaza(): Promise<Plaza> {
   });
 
   const { pmf, workshop, ir, lecture } = mentorActivities;
-  const records: PlazaEvent[] = [pmf, workshop, ir, lecture].map((r, i) => ({
+  type Record = { title: string; role: string; year: string | null; url: string; when?: string; poster?: string; place?: string };
+  const records: PlazaEvent[] = ([pmf, workshop, ir, lecture] as Record[]).map((r, i) => ({
     key: `record-${i}`,
     name: r.title,
     line: r.role,
-    when: r.year ?? "온라인",
+    when: r.when || (r.year ?? "온라인"),
     date: r.year ?? "",
     state: "past",
     ended: true,
     featured: false,
     href: r.url,
     external: true,
-    poster: "",
-    place: "",
+    poster: r.poster ?? "",
+    place: r.place ?? "",
     tickets: null,
     mentors: known.has(defaultMentor.slug) ? [defaultMentor.slug] : [],
   }));

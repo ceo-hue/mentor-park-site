@@ -54,8 +54,12 @@ export const mentorActivities = {
     year: "2026",
     title: "관악S밸리 창업페스티벌",
     role: "1:1 밋업 초기 아이디어 검증·비즈니스 모델 전문가",
-    linkLabel: "공식 행사 프로그램 보기",
-    url: "https://startupfestival.kr/",
+    // 공식 홈페이지(startupfestival.kr)가 행사 뒤 닫혀, 관악구가 배포한 공식 포스터와 보도로 잇는다
+    linkLabel: "행사 보도와 포스터 보기",
+    url: "https://biz.heraldcorp.com/article/10881307",
+    poster: "/events/gwanak-svalley-2026/poster.jpg",
+    when: "2026.10.01 (목) – 10.03 (토)",
+    place: "관악구청",
   },
   ir: {
     year: "2021",
@@ -92,7 +96,7 @@ export const specialties = [
       alt: "가상 미용실 사례의 일주일 고객 검증 기록표. 가설, 인터뷰 질문, 관찰 지표와 다음 판단을 담았습니다.",
     },
     reference: {
-      label: "관악S밸리 전문가 소개",
+      label: "관악S밸리 창업페스티벌 참여",
       description: mentorActivities.pmf.role,
       url: mentorActivities.pmf.url,
     },
