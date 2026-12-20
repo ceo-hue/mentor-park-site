@@ -172,11 +172,15 @@ export type EventRow = {
     invites: { mentor: string; name: string; role: "mentor" | "speaker"; status: "invited" | "accepted" | "declined" }[];
   } | null;
 };
-/** 행사 멘토 요청 한 건 (ticket: 들어온 차례, 티켓 수를 넘으면 waitlist) */
+/** 행사 멘토 요청 한 건 (ticket은 고정 신청번호) */
 export type EventRequestRow = {
   id: string;
   ticket: number;
   waitlist: boolean;
+  position: number;
+  version: number;
+  history: import("@/lib/mentoring/inquiries").TicketLog[];
+  released: { at: string; reason: string; waitlist: boolean } | null;
   name: string;
   organization: string;
   email: string;

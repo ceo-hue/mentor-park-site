@@ -8,7 +8,6 @@ export const sections = {
 export type Section = keyof typeof sections;
 export const tabs = {...sections, saved: "관심", calendar: "내 일정", search: "검색"};
 export type Tab = keyof typeof tabs;
-export const categories = Object.keys(sections) as Section[];
 type Program = Plaza["programs"][number];
 export type Item = {
   id: string; group: Section; kind: string; title: string; photo: string;

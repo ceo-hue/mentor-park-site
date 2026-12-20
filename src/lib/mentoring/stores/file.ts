@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, promises as fs, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -242,11 +243,24 @@ export function fileStore(): Store {
         await writeFile(data);
       });
     },
-    deleteMentoringInquiry(mentor, id) {
+    commitEventRequests(event, before, after) {
       return withFileWrite(FILE, async () => {
         const data = readFile();
-        data.inquiries = (data.inquiries ?? []).filter((q) => !(q.mentor === mentor && q.id === id));
+        const all = data.inquiries ??= [];
+        const current = all.filter(q => q.details?.event === event)
+          .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+        if (!isDeepStrictEqual(current, before)) return false;
+        const changes = new Map(after.map(q => [q.id, q]));
+        if (changes.size !== after.length || after.some(q => q.details?.event !== event) ||
+            current.some(q => !changes.has(q.id)) || all.some(q => q.details?.event !== event && changes.has(q.id))) return false;
+        data.inquiries = all.map(q => {
+          const updated = changes.get(q.id);
+          changes.delete(q.id);
+          return updated ?? q;
+        });
+        data.inquiries.push(...changes.values());
         await writeFile(data);
+        return true;
       });
     },
     deleteContact(mentor, id) {
@@ -631,7 +645,7 @@ export function fileStore(): Store {
       return withFileWrite(FILE, async () => {
         const data = readFile();
         const entry = data.inquiries?.find((item) => item.id === id && item.mentor === mentor);
-        if (!entry) return;
+        if (!entry || entry.details?.cancelled || entry.details?.released) throw new Error("처리할 수 없는 문의입니다.");
         Object.assign(entry, patch);
         await writeFile(data);
       });

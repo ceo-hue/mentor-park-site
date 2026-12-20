@@ -1,3 +1,4 @@
+import { currentTickets, redoKey } from "./event-tickets";
 import { createHash } from "node:crypto";
 import { bookingTimeLabel, meetingModeLabel, teamKey, type Project } from "./config";
 import { WAITLIST_NOTE } from "./inquiries";
@@ -10,6 +11,8 @@ export type Appointment = {
   status: string;
   mentor: string;
   event?: string;
+  redo?: string;
+  cancelled?: boolean;
 };
 
 export type Choice = "liked" | "schedule" | "recorded";
@@ -42,7 +45,7 @@ export function choices(owner:string, keys:string[]) {
   return result;
 }
 
-export async function appointments(store:Pick<Store,"memberActivity"|"getProject">, email:string) {
+export async function appointments(store:Pick<Store,"memberActivity"|"getProject"|"listEventRequests">, email:string) {
   const account=teamKey(email);
   const {bookings,groups,requests}:MemberActivity=await store.memberActivity(account);
   const mine=(r:{email:string})=>teamKey(r.email)===account;
@@ -71,11 +74,23 @@ export async function appointments(store:Pick<Store,"memberActivity"|"getProject
     result.push({mentor:g.mentor,date:session.date||"",time:[session.start,session.end].filter(Boolean).join(" ~ "),
       title:p.name+" · "+session.name,status:"그룹 신청 확정"});
   }
-  for(const q of requests.filter(mine)) {
-    const event=q.details?.event;
-    if(!event||result.some(a=>a.event===event)) continue;
-    result.push({event,mentor:q.mentor,date:"",time:"",title:"행사 멘토링",
-      status:q.details?.cancelled?"취소됨 · 다른 멘토 고르기":q.note===WAITLIST_NOTE?"대기":q.status==="done"?"완료":q.status==="reviewed"?"멘토 확인":"요청 접수"});
+  const own = requests.filter(mine);
+  const tickets = await currentTickets(store, own.flatMap(q => q.id && q.details?.event ? [q.details.event] : []));
+  for (const original of own) {
+    const row = original.id ? tickets.get(original.id) : undefined;
+    const q = row?.q ?? original;
+    const d = q.details;
+    if (!d?.event || !mine(q)) continue;
+    const number = row?.ticket ?? d.ticket;
+    const prefix = number ? "신청 #" + number + " · " : "";
+    const waiting = row?.waitlist ?? d.waitlist ?? q.note === WAITLIST_NOTE;
+    const seat = waiting ? row ? "대기 " + row.position + "번" : "대기" : "";
+    const key = row ? redoKey(row) : d.redoKey;
+    const status = d.released ? d.released.waitlist ? "대기 신청 취소" : "신청 취소 · 티켓 반환"
+      : d.cancelled ? (seat || "티켓 유지") + " · 멘토 변경 대기"
+      : seat || (q.status === "done" ? "완료" : q.status === "reviewed" ? "멘토 확인" : "요청 접수");
+    result.push({ event: d.event, mentor: q.mentor, date: "", time: "", title: "행사 멘토링", status: prefix + status,
+      ...(d.released ? { cancelled: true } : d.cancelled && key ? { redo: key } : {}) });
   }
   return result;
 }

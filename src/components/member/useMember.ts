@@ -12,7 +12,8 @@ function load() {
   pending ??= fetch("/mentoring/me", { credentials: "same-origin", cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
     .then((m: Member | null) => (known = m))
-    .catch(() => (known = null));
+    .catch(() => (known = null))
+    .finally(() => { pending = null; });
   return pending;
 }
 
@@ -23,10 +24,21 @@ export const memberReady = () => (known !== undefined ? Promise.resolve(known) :
 export function useMember() {
   const [member, setMember] = useState<Member | null | undefined>(known);
   useEffect(() => {
-    if (known !== undefined) return;
     let live = true;
-    load().then((m) => { if (live) setMember(m); });
-    return () => { live = false; };
+    function refresh() {
+      if (document.hidden) return;
+      load().then(m => { if (live) setMember(m); });
+    }
+    refresh();
+    window.addEventListener("focus", refresh);
+    window.addEventListener("pageshow", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      live = false;
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
   return member;
 }

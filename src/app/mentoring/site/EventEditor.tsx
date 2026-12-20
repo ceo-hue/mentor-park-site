@@ -192,7 +192,7 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
               <p role="status" className="mt-2 rounded-xl border border-[#f0d49a] bg-[#fff8e6] px-3 py-2 text-xs leading-relaxed text-[#6b4a10]">
                 <b>멘토단에서 빠지는 멘토에게 들어온 요청이 있어요:</b> {leaving.map((s) => `${nameOf(s)} ${requests[s]}건`).join(" · ")}.
                 <br />
-                저장하면 이 멘토에게는 새 요청이 더 들어오지 않지만, 이미 받은 요청은 그대로 남습니다. 저장한 뒤 행사 카드의 &lsquo;멘토 요청&rsquo;에서 요청을 열어 &lsquo;요청 취소&rsquo;로 취소 목록에 옮겨 주세요. 티켓은 남겨 두고, 그분이 다른 멘토를 고를 수 있어요.
+                저장하면 이 멘토에게는 새 요청이 더 들어오지 않지만, 이미 받은 요청은 그대로 남습니다. 저장한 뒤 행사 카드의 &lsquo;멘토 요청&rsquo;에서 요청을 열어 &lsquo;멘토 변경 요청&rsquo;을 선택하세요. 기존 티켓이나 대기 순번을 유지한 채 다른 멘토를 고를 수 있습니다.
               </p>
             );
           })()}

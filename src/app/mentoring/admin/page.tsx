@@ -1,3 +1,4 @@
+import { mentorInbox } from "@/lib/mentoring/event-tickets";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { after } from "next/server";
@@ -117,7 +118,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     store.getMeetingDefaults(mentor.slug),
     store.listProposals(mentor.slug),
     store.listProjects(mentor.slug),
-    store.listMentoringInquiries(mentor.slug).catch(ifMissing(null)),
+    store.listMentoringInquiries(mentor.slug).then(rows => view === "inquiries"
+      ? mentorInbox(store, rows) : rows.filter(q => !q.details?.cancelled && !q.details?.released)).catch(ifMissing(null)),
     // 고객 표가 아직 없으면 직접 적은 정보 없이 자동으로 모인 사람만
     store.listContacts(mentor.slug).catch(ifMissing([])),
     // 고객 탭을 열 때만: 영업 카드

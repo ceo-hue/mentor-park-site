@@ -1,3 +1,4 @@
+import { eventTickets } from "@/lib/mentoring/event-tickets";
 import type { MentoringInquiry } from "@/lib/mentoring/inquiries";
 import { eventName, type MentorEvent } from "@/content/events";
 import { allEvents, customKey, draftOf, isCustomEvent } from "@/lib/site/custom-events";
@@ -295,10 +296,10 @@ export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []
                 total: e.tickets.total,
                 until: e.tickets.until,
                 list:
-                  requests.get(e.slug)?.map((q, i) => ({
-                    id: q.id,
-                    ticket: i + 1,
-                    waitlist: i >= e.tickets!.total,
+                  requests.get(e.slug) ? eventTickets(requests.get(e.slug)!, e.tickets.total).list.map(({ q, ticket, waitlist, position, version }) => ({
+                    id: q.id, ticket, waitlist, position, version,
+                    released: q.details?.released ?? null,
+                    history: (q.details?.history ?? []).map(h => ({ ...h, by: findMentor(h.by)?.name ?? h.by, mentor: findMentor(h.mentor)?.name ?? h.mentor })),
                     name: q.name,
                     organization: q.organization,
                     email: q.email,
@@ -314,7 +315,7 @@ export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []
                       ? { at: q.details.cancelled.at, reason: q.details.cancelled.reason, mailed: q.details.cancelled.mailed, quiet: Boolean(q.details.cancelled.quiet), mentorName: findMentor(q.details.cancelled.mentor)?.name ?? q.details.cancelled.mentor }
                       : null,
                     movedFrom: q.details?.moved ? (findMentor(q.details.moved.from)?.name ?? q.details.moved.from) : null,
-                  })) ?? null,
+                  })) : null,
               }
             : null,
         };

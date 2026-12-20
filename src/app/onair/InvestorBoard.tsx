@@ -109,7 +109,7 @@ export function InvestorBoard({active, saved, heart}: Props) {
   const results=kind==="all"?base:base.filter(({f})=>f.kinds.includes(kind));
   return <>
     {!saved&&<div className={c.firmControls}>
-      <BoardFilters label="투자사 유형" options={options} value={kind}
+      <BoardFilters label="투자사 유형" unit="곳" options={options} value={kind}
         onChange={id=>{select(id);setLimit(pageSize);}}/>
       <label className={c.firmSearch}>
         <Icon name="search" size={18}/>

@@ -7,7 +7,7 @@ import { findMentor } from "@/content/mentors";
 import { siteAdminAccess } from "@/lib/mentoring/auth";
 import { COMPANY_LIMITS, type CompanyProfile } from "@/lib/mentoring/company";
 import { teamKey } from "@/lib/mentoring/config";
-import { CANCEL_REASON_LIMIT, WAITLIST_NOTE } from "@/lib/mentoring/inquiries";
+import { CANCEL_REASON_LIMIT } from "@/lib/mentoring/inquiries";
 import { mailEnabled, mailEventRequestCancelled, mailProgramInvite, mailProgramNotice } from "@/lib/mentoring/mail";
 import { orgLinkPath } from "@/lib/mentoring/org-access";
 import { newManagerKey } from "@/lib/mentoring/report";
@@ -15,7 +15,8 @@ import { programManagers } from "@/lib/site/program";
 import { adminInvites, orgAccountKey } from "@/lib/site/org-programs";
 import { site } from "@/lib/mentoring/mails/layout";
 import { getStore, mentorsReady, missingTable } from "@/lib/mentoring/store";
-import { eventPath } from "@/content/events";
+import { TicketError, editTickets, keepLegacyHold, recordTicket, redoKey, STALE_TICKET } from "@/lib/mentoring/event-tickets";
+import { eventPath, todayKST } from "@/content/events";
 import { surveyRecord } from "@/lib/site/event-records";
 import { applyKey, companyWroteLast, defaultSurveyMode, isDate, posterKey, surveyKey, type ProgramReporter, type SiteOverrideData, type SurveyMode } from "@/lib/site/overrides";
 import { imageMime, POSTER_MAX } from "@/lib/site/poster";
@@ -61,113 +62,100 @@ async function saving(work: () => Promise<void>, message: string): Promise<SiteA
 
 /** 행사 요청을 바꾼 뒤 다시 그릴 화면 */
 function requestsChanged() {
+  revalidatePath("/mentoring/org");
   revalidatePath("/mentoring/site");
   revalidatePath("/mentoring/admin");
   revalidatePath("/events/[slug]", "page");
   revalidatePath("/onair");
 }
 
-type EventReq = Awaited<ReturnType<NonNullable<ReturnType<typeof getStore>>["listEventRequests"]>>[number];
+export type TicketAction = {
+  kind: "hold" | "release" | "resend";
+  version: number; position: number; firstWaiting?: number | null; reason: string; notify: boolean;
+};
 
-/** 취소한 요청에 재신청 안내 메일을 보낸다 (보내면 보낸 시각을 남긴다) */
-async function mailCancel(store: NonNullable<ReturnType<typeof getStore>>, e: { slug: string; tickets?: { until: string } | null }, row: EventReq, reason: string): Promise<string | null> {
-  // 답장이 요청받은 멘토의 최신 채널 이메일로 가도록 프로필을 먼저 읽는다
-  await mentorsReady();
-  const index = (await store.listEventRequests(e.slug)).findIndex((q) => q.id === row.id);
-  // 버튼은 이 요청 표시(redo)를 달고 행사 페이지의 멘토 고르기로 (티켓이 다 나갔어도 이 요청은 다시 고를 수 있다)
-  const eventUrl = `${site()}${eventPath(e.slug)}?redo=${encodeURIComponent(row.id)}#request`;
-  const sent = await mailEventRequestCancelled(row, { eventUrl, reason, until: e.tickets?.until, ticket: index >= 0 ? index + 1 : undefined });
-  if (!sent) return null;
-  const at = new Date().toISOString();
-  const cancelled = row.details?.cancelled;
-  if (cancelled) await store.updateMentoringInquiry(row.mentor, row.id, { details: { ...row.details, cancelled: { ...cancelled, mailed: at } } });
-  return at;
-}
-
-/** 지운 요청 뒤로 티켓 안에 들어온 대기 요청의 '대기' 메모를 지운다 */
-async function promoteWaitlist(store: NonNullable<ReturnType<typeof getStore>>, slug: string, total: number) {
-  const rest = await store.listEventRequests(slug);
-  await Promise.all(rest.slice(0, total).filter((q) => q.note === WAITLIST_NOTE).map((q) => store.updateMentoringInquiry(q.mentor, q.id, { note: "" })));
-}
-
-/**
- * 행사 멘토 요청 취소. notify면 취소 목록으로 옮기고(티켓은 그대로 잡아 둔다) 운영자가 적은 사유로
- * 재신청 안내 메일을 보낸다. 그분이 같은 이메일로 다시 요청하면 그 티켓으로 멘토만 바뀐다.
- * 내부 테스트 요청처럼 알릴 필요가 없으면 notify 없이 바로 지운다 (뒤 티켓 번호가 당겨진다).
- */
-export async function removeEventRequest(slug: string, id: string, input: { notify: boolean; /** 메일 없이 취소 목록으로만 옮긴다 */ keep?: boolean; reason?: string }): Promise<SiteActionResult> {
-  const r = await ready();
-  if ("denied" in r) return r.denied;
-  const e = findEventIn(String(slug ?? ""), await siteSettings());
+export async function changeEventTicket(slug: string, id: string, input: TicketAction): Promise<SiteActionResult> {
+  const access = await siteAdminAccess();
+  if (!access) return DENIED;
+  const store = getStore();
+  if (!store) return NO_STORE;
+  const e = findEventIn(slug, await siteSettings(true));
   if (!e?.tickets) return { error: "멘토 요청을 받는 행사가 아닙니다." };
+  const { total, until } = e.tickets;
+  const { kind, version, position } = input;
+  if (!["hold", "release", "resend"].includes(kind)) return FAILED;
+  const notify = kind === "resend" || input.notify === true;
   const reason = String(input.reason ?? "").trim().slice(0, CANCEL_REASON_LIMIT);
-  const keep = input.notify || Boolean(input.keep);
-  if (keep && reason.length < 2) return { error: "취소 사유를 적어 주세요." };
-  const store = r.store;
+  if (kind !== "resend" && reason.length < 2) return { error: "처리 사유를 두 글자 이상 적어 주세요." };
+  if (notify && !mailEnabled()) return { error: "메일 발송 설정을 확인하거나 안내 메일 선택을 해제해 주세요. 아직 처리되지 않았습니다." };
+  const by = access.self?.slug ?? "admin";
+  const at = new Date().toISOString();
   try {
-    const row = (await store.listEventRequests(e.slug)).find((q) => q.id === id);
-    if (!row) return { error: "이미 지워진 요청입니다. 새로고침해 주세요." };
-    if (row.details?.cancelled) return { error: "이미 취소 목록에 있는 요청입니다. 새로고침해 주세요." };
-    if (!keep) {
-      await store.deleteMentoringInquiry(row.mentor, row.id);
-      await promoteWaitlist(store, e.slug, e.tickets.total);
-      requestsChanged();
-      return { ok: true, message: `${row.name} 님 요청을 지웠습니다. 메일은 보내지 않았습니다.` };
+    const { result, next, promoted } = await editTickets(store, slug, total, ({ list }) => {
+      const row = list.find(r => r.q.id === id);
+      if (!row || row.version !== version || row.position !== position) throw new TicketError(STALE_TICKET);
+      const { q, held, released } = row;
+      const d = q.details!;
+      if (kind === "resend" ? !held && !released : released || (kind === "hold" && held)) throw new TicketError(STALE_TICKET);
+      if ((kind === "hold" || (held && kind === "resend")) && todayKST() > until)
+        throw new TicketError("멘토 변경 기한이 지났습니다. 행사 마감일을 확인해 주세요.");
+      const last = d.history?.findLast(h => !!h.mail);
+      if (last?.mail === "pending" && Date.now() - Date.parse(last.at) < 120000)
+        throw new TicketError("이미 메일을 보내고 있습니다. 잠시 후 확인해 주세요.");
+      if (kind === "release" && !row.waitlist && input.firstWaiting !== (list.find(r => r.waitlist)?.ticket ?? null))
+        throw new TicketError("대기 순서가 바뀌었습니다. 새로고침 후 배정 대상을 확인해 주세요.");
+      keepLegacyHold(q);
+      if (kind === "hold") {
+        d.cancelled = { at, reason, mailed: null, mentor: q.mentor, quiet: !notify };
+        d.redoKey = randomBytes(24).toString("hex");
+        q.status = "done";
+      } else if (kind === "release") {
+        d.released = { at, reason, waitlist: row.waitlist };
+        delete d.cancelled;
+        delete d.redoKey;
+        q.status = "done";
+      }
+      recordTicket(q, { kind, at, by, mentor: q.mentor, reason: kind === "resend" ? undefined : reason, mail: notify ? "pending" : "skip" });
+      return { index: d.history!.length - 1, wasWaiting: row.waitlist };
+    });
+    const row = next.list.find(r => r.q.id === id)!;
+    const d = row.q.details!;
+    const effect = kind === "hold" ? "멘토 변경 대기 · " + (row.waitlist ? "대기 순번 유지" : "티켓 유지")
+      : kind === "resend" ? "안내 메일" : result.wasWaiting ? "대기 신청 취소 · 반환할 티켓 없음"
+      : "신청 취소 · 티켓 1장 반환" + (promoted.length ? " · 신청 #" + promoted.join(", #") + " 배정" : " · 잔여 " + next.left + "장");
+    const message = "#" + row.ticket + " " + row.q.name + " · " + effect;
+    let mailResult = "메일 미발송";
+    if (notify) {
+      let sent = false;
+      try {
+        await mentorsReady();
+        const key = redoKey(row);
+        sent = !!await mailEventRequestCancelled(row.q, {
+          eventUrl: key ? site() + eventPath(slug) + "?redo=" + encodeURIComponent(key) + "#request" : "",
+          reason: (d.cancelled ?? d.released)!.reason, until, ticket: row.ticket, final: row.released,
+          waiting: d.released?.waitlist ?? row.waitlist,
+        });
+      } catch { /* 저장된 상태는 유지하고 실패한 안내만 다시 보낸다. */ }
+      mailResult = sent ? "메일 발송 완료" : "메일 발송 실패 · 안내 메일을 다시 보내 주세요";
+      try {
+        await editTickets(store, slug, total, ({ list }) => {
+          const current = list.find(r => r.q.id === id)?.q.details;
+          const log = current?.history?.[result.index];
+          if (!log || log.at !== at) throw new TicketError(STALE_TICKET);
+          log.mail = sent ? "sent" : "failed";
+          if (sent && current?.cancelled && current.cancelled.at === d.cancelled?.at) {
+            current.cancelled.mailed = new Date().toISOString();
+            current.cancelled.quiet = false;
+          }
+        });
+      } catch { mailResult += " · 발송 기록 저장 실패"; }
     }
-    if (input.notify && !mailEnabled()) return { error: "메일 발송이 설정되어 있지 않아 안내 메일을 보낼 수 없습니다. '메일 없이 취소 목록으로만 옮기기'를 골라 주세요." };
-    // 먼저 취소 목록으로 옮긴다 (메일이 실패해도 취소는 남고, 취소 목록에서 다시 보낼 수 있다)
-    const at = new Date().toISOString();
-    const details = { ...row.details, cancelled: { at, reason, mailed: null, mentor: row.mentor, quiet: !input.notify } };
-    await store.updateMentoringInquiry(row.mentor, row.id, { details, status: "done", note: `행사 요청 취소 · ${reason}`.slice(0, 2000) });
-    if (!input.notify) {
-      requestsChanged();
-      return { ok: true, message: `${row.name} 님 요청을 메일 없이 취소 목록으로 옮겼습니다. 티켓은 남겨 둡니다.` };
-    }
-    const mailed = await mailCancel(store, e, { ...row, details }, reason);
     requestsChanged();
-    if (!mailed) return { error: `${row.name} 님 요청을 취소 목록으로 옮겼지만 안내 메일을 보내지 못했어요. 취소 목록에서 '메일 다시 보내기'를 눌러 주세요.` };
-    return { ok: true, message: `${row.name} 님 요청을 취소하고 재신청 안내 메일을 보냈습니다. 티켓은 그분이 다른 멘토를 고를 때까지 남겨 둡니다.` };
+    return { ok: true, message: message + " · " + mailResult };
   } catch (err) {
-    console.error("[site admin cancel event request]", err);
-    return FAILED;
-  }
-}
-
-/** 취소 목록: 재신청 안내 메일을 다시 보낸다 */
-export async function resendEventCancelMail(slug: string, id: string): Promise<SiteActionResult> {
-  const r = await ready();
-  if ("denied" in r) return r.denied;
-  const e = findEventIn(String(slug ?? ""), await siteSettings());
-  if (!e?.tickets) return { error: "멘토 요청을 받는 행사가 아닙니다." };
-  if (!mailEnabled()) return { error: "메일 발송이 설정되어 있지 않습니다." };
-  try {
-    const row = (await r.store.listEventRequests(e.slug)).find((q) => q.id === id);
-    const cancelled = row?.details?.cancelled;
-    if (!row || !cancelled) return { error: "취소 목록에 없는 요청입니다. 새로고침해 주세요." };
-    const mailed = await mailCancel(r.store, e, row, cancelled.reason);
-    requestsChanged();
-    return mailed ? { ok: true, message: `${row.name} 님에게 재신청 안내 메일을 다시 보냈습니다.` } : { error: "메일을 보내지 못했습니다. 잠시 뒤 다시 해 주세요." };
-  } catch (err) {
-    console.error("[site admin resend cancel mail]", err);
-    return FAILED;
-  }
-}
-
-/** 취소 목록: 다시 고르지 않을 분의 티켓을 풀어 준다 (요청을 지우고, 대기 중인 분이 티켓을 받는다) */
-export async function releaseEventTicket(slug: string, id: string): Promise<SiteActionResult> {
-  const r = await ready();
-  if ("denied" in r) return r.denied;
-  const e = findEventIn(String(slug ?? ""), await siteSettings());
-  if (!e?.tickets) return { error: "멘토 요청을 받는 행사가 아닙니다." };
-  try {
-    const row = (await r.store.listEventRequests(e.slug)).find((q) => q.id === id);
-    if (!row?.details?.cancelled) return { error: "취소 목록에 없는 요청입니다. 새로고침해 주세요." };
-    await r.store.deleteMentoringInquiry(row.mentor, row.id);
-    await promoteWaitlist(r.store, e.slug, e.tickets.total);
-    requestsChanged();
-    return { ok: true, message: `${row.name} 님 티켓을 풀었습니다. 뒤 요청의 티켓 번호가 하나씩 당겨집니다.` };
-  } catch (err) {
-    console.error("[site admin release ticket]", err);
+    if (err instanceof TicketError) return { error: err.message };
+    if (err instanceof Error && err.message.includes("commit_event_requests"))
+      return { error: "티켓 저장 기능을 확인해 주세요. Supabase에 event_tickets.sql을 적용해야 합니다." };
     return FAILED;
   }
 }

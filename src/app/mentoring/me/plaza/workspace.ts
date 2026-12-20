@@ -116,10 +116,17 @@ export async function workspaceItems(lists: Record<Choice, string[]>, activity: 
   for (const a of activity) {
     const eventId = a.event && "event:" + a.event;
     if (eventId) {
+      const event = entries.get(eventId);
+      const item = event ? { ...event, status: a.status, href: a.redo && event.href
+        ? event.href + "?redo=" + encodeURIComponent(a.redo) + "#request" : event.href }
+        : { kind: "행사 멘토링", title: a.title, status: a.status, info: "" };
+      if (a.cancelled) {
+        history.push({ ...item, kind: "행사 멘토링", past: true });
+        continue;
+      }
       if (booked.has(eventId)) continue;
       booked.add(eventId);
-      const event = entries.get(eventId);
-      calendar.push(event ? { ...event, status: a.status } : { kind: "행사 멘토링", title: a.title, status: a.status, info: "" });
+      calendar.push(item);
     } else {
       calendar.push({
         kind: "멘토링", title: a.title, date: a.date, status: a.status,

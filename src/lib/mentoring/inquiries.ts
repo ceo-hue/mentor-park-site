@@ -1,20 +1,25 @@
 /** 문의함: 멘토링 요청(멘토 카드)과 프로젝트 문의(사이트 문의 페이지)를 한곳에 모은다 */
 export type InquiryKind = "mentoring" | "project";
 export type InquiryStatus = "requested" | "reviewed" | "done";
-/** 프로젝트 문의에서만 받는 내용 */
-/** 프로젝트 문의에서만 받는 내용 · 행사 멘토 요청(event: 행사 slug, ticket: 몇 번째 티켓, waitlist: 티켓이 다 나간 뒤) */
+export type TicketLog = {
+  kind: "hold" | "move" | "release" | "promote" | "resend";
+  at: string; by: string; mentor: string; reason?: string;
+  mail?: "pending" | "sent" | "failed" | "skip";
+};
+/** ticket은 고정 신청번호. 좌석 배정과 대기 순번은 별도로 계산한다. */
 export type InquiryDetails = {
   stage?: string; topics?: string[]; link?: string; event?: string; eventName?: string; ticket?: number; waitlist?: boolean;
-  /** 운영자가 취소한 행사 요청. 티켓은 그대로 잡아 두고, 같은 이메일로 다시 요청하면 그 티켓으로 멘토만 바꾼다 */
+  /** 기존 취소 목록은 멘토 변경 대기다. 최종 취소와 구별해 읽는다. */
   cancelled?: EventCancel | null;
-  /** 취소된 뒤 다시 고른 요청: 처음 멘토 (사이트 관리에 '멘토 바꿈'으로 보인다) */
+  released?: { at: string; reason: string; waitlist: boolean };
+  history?: TicketLog[];
+  redoKey?: string;
+  /** 이전 멘토의 메모는 새 멘토에게 공개하지 않는다. */
+  previousNotes?: { mentor: string; note: string }[];
   moved?: { from: string; at: string } | null;
 };
 /** 행사 요청 취소 기록 (mailed: 재신청 안내 메일을 보낸 시각, 못 보냈으면 null) */
 export type EventCancel = { at: string; reason: string; mailed: string | null; mentor: string; /** 운영자가 메일 없이 옮김 (따로 안내함) */ quiet?: boolean };
-/** 운영자가 취소해 다시 고르기를 기다리는 행사 요청 */
-export const eventCancelled = (q: { details?: InquiryDetails | null }) => Boolean(q.details?.cancelled);
-
 export type MentoringInquiry = {
   id: string;
   mentor: string;
@@ -49,9 +54,9 @@ export const PROJECT_TOPICS = ["PMF·고객 검증", "IR·투자 유치", "MVP·
 export const INQUIRY_MESSAGE_LIMIT = 2000;
 /** 티켓이 다 나간 뒤 들어온 행사 요청에 붙는 메모 (앞 요청이 지워져 티켓을 받으면 지운다) */
 export const WAITLIST_NOTE = "티켓이 모두 나간 뒤 들어온 요청입니다 (대기).";
-/** 행사 요청을 지울 때 안내 메일에 적는 삭제 사유 */
+/** 변경 및 취소 사유 */
 export const CANCEL_REASON_LIMIT = 500;
-/** 삭제 사유를 빠르게 고르는 예시 (누르면 글 칸에 들어가고, 고쳐 쓸 수 있다) */
+/** 처리 사유를 빠르게 고르는 예시 (누르면 글 칸에 들어가고, 고쳐 쓸 수 있다) */
 export const CANCEL_REASONS = [
   "멘토단이 바뀌어 요청하신 멘토와의 멘토링이 어려워졌습니다.",
   "같은 분의 요청이 두 번 들어와 하나를 정리했습니다.",

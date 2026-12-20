@@ -1,3 +1,4 @@
+import { eventTickets, redoKey } from "@/lib/mentoring/event-tickets";
 import Link from "next/link";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -62,16 +63,16 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   // 멘토 요청 티켓: 지금까지 들어온 요청 수 (못 읽으면 null)
   const t = e.tickets;
   const requests = t ? ((await getStore()?.listEventRequests(e.slug).catch(() => null)) ?? null) : null;
-  const used = requests ? requests.length : null;
-  // 취소 메일의 '다른 멘토 고르기'로 들어온 분: 잡아 둔 티켓으로 멘토만 다시 고른다 (본인 메일에만 있는 요청 표시로 찾는다)
+  const tickets = t && requests ? eventTickets(requests, t.total) : null;
+  const used = tickets?.used ?? null;
   const redoId = (await searchParams).redo;
-  const redoIndex = typeof redoId === "string" && requests ? requests.findIndex((q) => q.id === redoId && q.details?.cancelled) : -1;
-  const redoRow = redoIndex >= 0 ? requests![redoIndex] : null;
-  const redo = redoRow
-    ? { id: redoRow.id, ticket: redoIndex + 1, from: findMentor(redoRow.mentor)?.name ?? "", name: redoRow.name, organization: redoRow.organization, email: redoRow.email, phone: redoRow.phone, message: redoRow.message }
+  const held = typeof redoId === "string" && t && today <= t.until ? tickets?.list.find(r => redoKey(r) === redoId) : null;
+  const redo = held
+    ? { id: redoKey(held)!, ticket: held.ticket, position: held.position, from: findMentor(held.q.mentor)?.name ?? "",
+        name: held.q.name, organization: held.q.organization, email: held.q.email, phone: held.q.phone, message: held.q.message }
     : null;
-  const ticketsLeft = t && used !== null ? Math.max(0, t.total - used) : null;
-  const requestOpen = Boolean(t && today <= t.until && ticketsLeft !== 0);
+  const ticketsLeft = tickets?.left ?? null;
+  const requestOpen = Boolean(t && today <= t.until && (redoId !== undefined ? redo : ticketsLeft));
   // 사이트 관리에서 올린 포스터 (코드 행사의 포스터는 지금처럼 목록에서만 쓴다)
   const uploadedPoster = e.poster.startsWith(`/events/${e.slug}/poster`) ? e.poster : "";
   // 설문: 사이트 관리에서 고른 방식 (사이트 설문이면 QR도 여기서 만든다)
@@ -170,7 +171,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           </dl>
           {t && (
             <a href="#request" className={`mt-[3svh] inline-flex min-h-13 items-center gap-3 self-start rounded-2xl px-5 text-base font-black sm:text-lg ${requestOpen ? "bg-[#3fc8f4] text-[#16134d] shadow-[0_10px_30px_-10px_rgba(63,200,244,0.8)] hover:brightness-110" : "bg-white/10 text-white/70"}`}>
-              {requestOpen ? "멘토 고르고 요청하기" : "멘토 요청 안내"}
+              {redo ? "멘토 변경하기" : requestOpen ? "멘토 고르고 요청하기" : "멘토 요청 안내"}
               {ticketsLeft !== null && <span className={`rounded-full px-2.5 py-0.5 text-sm ${requestOpen ? "bg-[#16134d] text-[#3fc8f4]" : "bg-white/10"}`}>남은 티켓 {ticketsLeft}장</span>}
               <span aria-hidden="true">→</span>
             </a>
@@ -219,7 +220,8 @@ export default async function EventPage({ params, searchParams }: { params: Prom
               until={t.until}
               untilLabel={eventDate(t.until)}
               closed={today > t.until}
-              mentors={crew.map((m) => ({
+              invalidRedo={redoId !== undefined && !redo}
+              mentors={crew.filter(m => m.slug !== held?.q.mentor).map((m) => ({
                 slug: m.slug,
                 name: m.name,
                 title: m.title,

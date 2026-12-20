@@ -5,6 +5,7 @@ import Link from "next/link";
 import WorldFrame from "./WorldFrame";
 import { easer, seeded, type Frame, type Space, type V3 } from "./space";
 import type { EventStar } from "./data";
+import { CollectionLogin } from "@/components/member/MyMenu";
 import { useCollections } from "@/app/onair/collections";
 import { loginHref } from "@/components/member/useMember";
 import styles from "./world.module.css";
@@ -49,11 +50,11 @@ type Placed = { star: EventStar; at: V3; color: string };
 export default function Galaxy({ stars, today }: { stars: EventStar[]; today: string }) {
   const space = useRef<Space | null>(null);
   // 개인 공간: 광장에서 한 활동(하트 · 일정 · 멘토 요청)을 같은 계정 저장소에서 읽는다
-  const { member, liked, schedule, activity, toggle, busy, ready } = useCollections(true);
+  const { member, liked, schedule, activity, toggle, busy, ready, loginRequired, setLoginRequired, error: syncError, refresh } = useCollections(true);
   const mine = useMemo<Mine>(() => {
     const map: Mine = new Map();
     for (const s of stars) {
-      const request = activity.find(a => a.event === s.key)?.status;
+      const request = activity.find(a => !a.cancelled && a.event === s.key)?.status;
       const isLiked = liked.includes("event:" + s.key), planned = schedule.includes("event:" + s.key);
       if (isLiked || planned || request) map.set(s.key, { liked: isLiked, planned, request });
     }
@@ -208,7 +209,6 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
         onClick={() => toggle("event:" + current.star.key)}>
         {mine.get(current.star.key)?.liked ? "♥ 관심 행사에서 빼기" : "♡ 관심 행사에 담기"}
       </button>
-      {member === null && <p className={styles.lead}>로그인하면 관심 행사가 계정에 저장되어 광장과 다른 기기에서도 함께 보여요.</p>}
     </div>
   ) : (
     <>
@@ -250,8 +250,11 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
   );
 
   const next = ordered.find(s => s.when === "upcoming");
-  return <WorldFrame id="event" onSpace={s => { space.current = s; }} draw={draw} pins={pins} pinsKey={placed.map(p => p.star.key).join()} panel={panel}
+  return <>
+    <WorldFrame id="event" onSpace={s => { space.current = s; }} draw={draw} pins={pins} pinsKey={placed.map(p => p.star.key).join()} panel={syncError ? <>{panel}<button type="button" className={styles.ghost} onClick={refresh}>{syncError} 다시 시도</button></> : panel}
     peek={current ? current.star.name : next ? `다가오는 행사 · ${next.name} ${dday(next, today)}` : `행사·강의 ${ordered.length}개`}
     focus={picked} onBackground={() => picked && pick(undefined)} fit={.9} pitch={.62} yaw={.2} spin={.02}
-    intro="창업 행사와 강의가 별이 되어 은하를 이룹니다. 드래그하면 은하를 기울여 볼 수 있어요." />;
+    intro="창업 행사와 강의가 별이 되어 은하를 이룹니다. 드래그하면 은하를 기울여 볼 수 있어요." />
+    {loginRequired && <CollectionLogin onClose={() => setLoginRequired(false)} />}
+  </>;
 }

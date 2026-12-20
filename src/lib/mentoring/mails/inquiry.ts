@@ -28,7 +28,7 @@ function inquiryCard(q: InquiryMail, withContact: boolean) {
     ["소속", esc(q.organization)],
     ["휴대폰", withContact && q.phone ? link(`tel:${q.phone.replace(/[^\d+]/g, "")}`, q.phone) : ""],
     ["이메일", withContact ? link(`mailto:${q.email}`, q.email) : ""],
-    ["행사", d.eventName ? chips([chip(d.eventName, "remote"), d.ticket ? chip(d.waitlist ? `대기 (티켓 마감 뒤 ${d.ticket}번째)` : `티켓 ${d.ticket}번`, d.waitlist ? "wait" : "done") : ""].filter(Boolean)) : ""],
+    ["행사", d.eventName ? chips([chip(d.eventName, "remote"), d.ticket ? chip("신청 #" + d.ticket + (d.waitlist ? " · 대기" : " · 티켓 배정"), d.waitlist ? "wait" : "done") : ""].filter(Boolean)) : ""],
     ["현재 단계", d.stage ? chip(d.stage, "in_person") : ""],
     ["관심 분야", d.topics?.length ? chips(d.topics.map((t) => chip(t))) : ""],
     ["참고 링크", d.link ? link(d.link, d.link) : ""],
@@ -60,35 +60,22 @@ export function mailInquiryReceived(q: InquiryMail) {
   );
 }
 
-/**
- * 행사 멘토 요청을 운영자가 취소할 때 → 요청한 분에게. 운영자가 적은 사유와, 잡아 둔 티켓으로 다른 멘토를 고르는 길을 알린다.
- * eventUrl은 다른 멘토를 고르는 주소 (행사 페이지 + 이 요청 표시), until은 요청 마감일 (YYYY-MM-DD), ticket은 잡아 둔 티켓 번호
- */
-export function mailEventRequestCancelled(q: InquiryMail, t: { eventUrl: string; reason: string; until?: string; ticket?: number }) {
+/** 변경 안내에만 재선택 링크를 넣는다. */
+export function mailEventRequestCancelled(q: InquiryMail, t: { eventUrl: string; reason: string; until?: string; ticket?: number; final?: boolean; waiting?: boolean }) {
   const m = mentorOf(q);
   const event = q.details?.eventName ?? "행사";
-  const hello = lead(
-    `${q.name} 대표님, 안녕하세요.`,
-    `${event}에 보내 주신 멘토 요청이 아래 사유로 취소되었습니다.\n\n${t.ticket ? `받으신 티켓 ${t.ticket}번은 그대로 남겨 두었습니다. ` : ""}아래 버튼을 누르면 행사 페이지에서 다른 멘토를 골라 다시 요청하실 수 있어요.`
-  );
-  const card = `${sectionLabel("취소된 요청")}${infoCard([
-    ["행사", chips([chip(event, "remote")])],
-    ["요청한 멘토", `${esc(m.name)} 멘토`],
-    ["이름", esc(q.name)],
-    ["소속", esc(q.organization)],
-  ])}`;
-  const until = t.until ? `${Number(t.until.slice(5, 7))}월 ${Number(t.until.slice(8, 10))}일` : "";
-  return send(
-    q.email,
-    brandSubject(`${event} 멘토 요청이 취소되었습니다 · 다시 신청해 주세요`),
-    wrap(
-      q,
-      `${hello}${noteBox(t.reason, "취소 사유")}${card}${button(t.eventUrl, "다른 멘토 고르기")}${hint(
-        `${until ? `${esc(until)}까지 ` : ""}다시 고르실 수 있습니다. 티켓이 모두 나갔어도 이 버튼으로 들어오시면 고르실 수 있어요. 같은 이메일로 요청해 주세요.`
-      )}`,
-      { title: "멘토 요청이 취소되었습니다", sub: "다른 멘토를 고르실 수 있어요" }
-    ),
-    [],
-    m.email
-  );
+  const title = t.final ? "멘토링 신청이 취소되었습니다" : "다른 멘토를 선택해 주세요";
+  const effect = t.final
+    ? t.waiting ? "대기 신청이 취소되었습니다. 배정된 티켓은 없습니다." : "신청이 취소되어 티켓 1장이 반환되었습니다."
+    : t.waiting ? "대기 순번은 그대로 유지됩니다." : "배정된 티켓은 그대로 유지됩니다.";
+  const hello = lead(q.name + " 대표님, 안녕하세요.", event + " · 신청 #" + (t.ticket ?? q.details?.ticket ?? "") + "\n" + effect);
+  const card = sectionLabel("신청 정보") + infoCard([
+    ["행사", chips([chip(event, "remote")])], ["요청한 멘토", esc(m.name) + " 멘토"],
+    ["이름", esc(q.name)], ["소속", esc(q.organization)],
+  ]);
+  const until = t.until ? Number(t.until.slice(5, 7)) + "월 " + Number(t.until.slice(8, 10)) + "일까지 " : "";
+  const action = t.final ? "" : button(t.eventUrl, "다른 멘토 고르기") + hint(esc(until) + "위 버튼에서 멘토를 변경해 주세요.");
+  return send(q.email, brandSubject(event + " " + title),
+    wrap(q, hello + noteBox(t.reason, t.final ? "취소 사유" : "변경 사유") + card + action,
+      { title, sub: effect }), [], m.email);
 }

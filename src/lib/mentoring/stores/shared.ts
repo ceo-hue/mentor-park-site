@@ -65,7 +65,7 @@ export type Avail = { mentor: string; date: string; hour: number; project?: stri
 export type MemberActivity = {
   bookings: Pick<Booking,"email"|"mentor"|"date"|"hour"|"minute"|"minutes"|"status"|"meeting_mode"|"session_done"|"project"|"session_no">[];
   groups: Pick<GroupSignup,"project"|"mentor"|"group_id"|"email"|"status">[];
-  requests: Pick<MentoringInquiry,"email"|"mentor"|"status"|"details"|"note">[];
+  requests: (Pick<MentoringInquiry,"email"|"mentor"|"status"|"details"|"note"> & { id?: string })[];
 };
 
 /** 정부지원사업 자동 갱신: 매일 받아 온 공고 묶음과 마지막 수집 결과 */
@@ -105,12 +105,10 @@ export type Store = {
   listProposals(mentor?: string): Promise<Proposal[]>;
   listMentoringInquiries(mentor: string): Promise<MentoringInquiry[]>;
   createMentoringInquiry(input: Omit<MentoringInquiry, "status" | "created_at" | "note">): Promise<boolean>;
-  /** 행사 요청 취소 · 다시 고르기는 details와 mentor도 바꾼다 */
-  updateMentoringInquiry(mentor: string, id: string, patch: Partial<Pick<MentoringInquiry, "status" | "note" | "details" | "mentor" | "name" | "organization" | "phone" | "message">>): Promise<void>;
+  updateMentoringInquiry(mentor: string, id: string, patch: Partial<Pick<MentoringInquiry, "status" | "note">>): Promise<void>;
   /** 행사 멘토 요청 (문의함에 details.event로 들어간 것), 들어온 차례대로 */
   listEventRequests(event: string): Promise<MentoringInquiry[]>;
-  /** 문의 한 건을 지운다 (행사 멘토 요청 정리: 재신청 안내 메일을 보낸 뒤에만 부른다) */
-  deleteMentoringInquiry(mentor: string, id: string): Promise<void>;
+  commitEventRequests(event: string, before: MentoringInquiry[], after: MentoringInquiry[]): Promise<boolean>;
   listContacts(mentor: string): Promise<StoredContact[]>;
   /** 같은 멘토·이메일이면 준 값만 고친다 (logs를 빼면 기록은 그대로) */
   saveContact(input: Pick<StoredContact, "id" | "mentor" | "kind" | "email"> & Partial<Omit<StoredContact, "id" | "mentor" | "kind" | "email" | "created_at" | "updated_at">>): Promise<void>;

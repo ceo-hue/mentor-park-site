@@ -7,7 +7,6 @@ import { WorkspaceDialog, type Mine } from "../universe/WorkspaceDialog";
 
 type Options = {
   mine?: Mine | null;
-  onLoad?: (mine: Mine) => void;
   remember?: () => void;
   inWorkspace?: boolean;
 };
@@ -17,17 +16,17 @@ export function useAccountMenu(member: Member | null | undefined, options: Optio
   const myDialog = useRef<HTMLDialogElement>(null);
   const [myOpen, setMyOpen] = useState(false);
   const [panel, setPanel] = useState<PersonalTab | null>(null);
-  const { mine, onLoad, remember, inWorkspace } = options;
+  const { mine, remember, inWorkspace } = options;
   const dialogs = member && <>
     <MyMenu member={member} dialog={myDialog} onPersonal={setPanel}
       account={{
         inWorkspace,
         saved: !!mine?.liked.length,
-        calendar: !!(mine?.schedule.length || mine?.activity.length),
+        calendar: !!(mine?.schedule.length || mine?.activity.some(item => !item.cancelled)),
         onToggle: setMyOpen,
         onNavigate: remember,
       }} />
-    {panel && <WorkspaceDialog initial={panel} onLoad={onLoad} onNavigate={remember} onClose={() => setPanel(null)} />}
+    {panel && <WorkspaceDialog initial={panel} onNavigate={remember} onClose={() => setPanel(null)} />}
   </>;
   return { myDialog, dialogs, paused: !!member && (myOpen || !!panel) };
 }

@@ -191,6 +191,7 @@ export function buildDirectory(input: { projects: Project[]; bookings: Booking[]
     if (g.status === "cancelled") event(c, g.cancelled_at ?? g.created_at, `${p.name} ${groupName} 신청 취소`);
   }
   for (const q of input.inquiries) {
+    if (q.details?.cancelled || q.details?.released) continue;
     const existing = map.get(teamKey(moved.get(teamKey(q.email)) ?? q.email));
     const c = touch(q.email, existing?.kind ?? "company", "inquiry", q.created_at);
     fill(c, { org: q.organization, person: q.name, phone: q.phone });

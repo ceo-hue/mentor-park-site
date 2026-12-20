@@ -94,15 +94,6 @@
 .applied button:hover { text-decoration: underline; }
 .saved { flex: none; min-height: 42px; padding-inline: 6px; margin-right: -9px; font-size: 14px; gap: 4px; font-weight: 600; }
 .saved b { color: var(--ice); }
-.memberAsk {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px;
-  margin: 0 0 10px; padding: 12px 14px; border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--ice) 45%, transparent); background: #0a1630e6; font-size: 13px; line-height: 1.5;
-}
-.memberAsk > span:last-child { display: flex; align-items: center; gap: 8px; }
-.memberAsk a { padding: 5px 12px; border-radius: 999px; border: 1px solid #d8f4ff55; font-weight: 700; white-space: nowrap; }
-.memberAsk a:last-of-type { background: #e9f3ff; color: #0b1530; border-color: transparent; }
-.memberAsk button { padding: 2px 6px; font-size: 18px; color: #9fb4d3; }
 .saved[aria-pressed=true], .saved:hover, .save:hover, .save[aria-pressed=true], .back:hover { color: var(--ice); }
 .workspace {
   display: grid;

@@ -10,24 +10,59 @@ import c from "./sections.module.css";
 
 type Cards = { items: Item[]; heart: (item: Item) => ReactNode; preview?: boolean };
 
-export function All({tab, navigate}: {tab: Tab; navigate: (tab: Tab) => void}) {
-  return <button className={s.more} onClick={()=>navigate(tab)}>전체 보기<Icon name="next" size={16}/></button>;
+const destinations = [
+  { tab: "event", title: "프로그램", icon: "calendar" },
+  { tab: "mentor", title: "분야별 멘토", icon: "mentor" },
+  { tab: "support", title: "정부지원사업", icon: "cube" },
+  { tab: "pmf", title: "PMF 참여", icon: "user" },
+] as const;
+
+type Destination = (typeof destinations)[number]["tab"];
+type Navigate = (tab: Tab) => void;
+
+function pageLink(page: Tab, navigate: Navigate) {
+  return {
+    href: page === "home" ? "/onair" : "/onair?tab=" + page,
+    onClick(event: React.MouseEvent<HTMLAnchorElement>) {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      navigate(page);
+    },
+  };
 }
 
-export function PlazaIndex({events, past, mentors, grants, ideas}: {
+export function All({tab, navigate}: {tab: Destination; navigate: Navigate}) {
+  const title = destinations.find(d=>d.tab===tab)?.title;
+  return <a className={c.viewAll} aria-label={title+" 전체 보기"} {...pageLink(tab,navigate)}>
+    전체 보기 <span><Icon name="arrow" size={16}/></span>
+  </a>;
+}
+
+export function PlazaIndex({tab, navigate, events, past, mentors, grants, ideas}: {
+  tab: Tab; navigate: (tab: Tab) => void;
   events: number; past: number; mentors: number; grants: number; ideas: number;
 }) {
-  const sections = [
-    {id:"live", title:"프로그램", icon:"calendar", info:events ? "진행·예정 "+events+"건" : "지난 프로그램 "+past+"건", show: events+past},
-    {id:"crew", title:"분야별 멘토", icon:"mentor", info:mentors+"명", show: mentors},
-    {id:"grants", title:"정부지원사업", icon:"cube", info:"접수 중 "+grants+"건", show:true},
-    {id:"showroom", title:"PMF 참여", icon:"user", info:ideas ? "아이디어 "+ideas+"개" : "아이디어 등록", show:true},
-  ] as const;
-  return <nav className={c.index} aria-label="광장 바로가기">
-    {sections.filter(x=>x.show).map(x=><a key={x.id} href={"#"+x.id}>
-      <Icon name={x.icon} size={21}/><span>{x.title}<small>{x.info}</small></span><Icon name="down" size={15}/>
-    </a>)}
-  </nav>;
+  const info = {
+    event: events ? "진행·예정 " + events + "건" : "지난 프로그램 " + past + "건",
+    mentor: mentors + "명",
+    support: "접수 중 " + grants + "건",
+    pmf: ideas ? "아이디어 " + ideas + "개" : "아이디어 등록",
+  };
+  return <div className={c.menuBar}>
+    <nav className={s.width + " " + c.index} aria-label="광장 메뉴">
+      <a className={c.plazaHome} aria-label="ON AIR 광장" aria-current={tab==="home"?"page":undefined} {...pageLink("home",navigate)}>
+        <Icon name="home" size={21}/>
+        <span><i aria-hidden="true"/>ON AIR</span>광장
+      </a>
+      {destinations.map(d => (
+        <a key={d.tab} data-tab={d.tab} aria-current={tab===d.tab?"page":undefined} {...pageLink(d.tab,navigate)}>
+          <Icon name={d.icon} size={21}/>
+          <span>{d.title}<small>{info[d.tab]}</small></span>
+          <Icon name="next" size={15}/>
+        </a>
+      ))}
+    </nav>
+  </div>;
 }
 
 const symbols: Record<Benefit,string> = {
@@ -85,7 +120,8 @@ export function GrantSummary({notice, fallback}: {notice: NonNullable<Item["noti
   </div>;
 }
 
-export function GrantBoard({items, minute, open, heart, preview}: Cards & {minute:string; open:(item:Item)=>void}) {
+export function GrantBoard({items, minute, open, heart, all}: Cards & {minute:string; open:(item:Item)=>void; all?:ReactNode}) {
+  const preview=!!all;
   const [filter, select]=useState<Benefit|"all">("all");
   const [limit, setLimit]=useState(preview?6:12);
   const rows=useMemo(()=>items.map(item=>{
@@ -100,7 +136,7 @@ export function GrantBoard({items, minute, open, heart, preview}: Cards & {minut
     count:id==="all"?rows.length:rows.filter(r=>r.type===id).length,
   })).filter(x=>x.count || x.id==="all" || x.id==="investment" || x.id===filter);
   return <>
-    <BoardFilters label="지원 혜택" options={choices} value={filter}
+    <BoardFilters title={preview?"정부지원사업":undefined} all={all} label="지원 혜택" unit="건" options={choices} value={filter}
       onChange={key=>{select(key);setLimit(preview?6:12);}}/>
     <div className={c.grids} aria-live="polite">
       {shown.map(({item,type,label,detail})=>{
@@ -129,7 +165,7 @@ export function GrantBoard({items, minute, open, heart, preview}: Cards & {minut
   </>;
 }
 
-export function Showroom({items,heart,preview}:Cards) {
+export function Showroom({items,heart,preview,filtered}:Cards & {filtered:boolean}) {
   return <>
     {!!items.length && <div className={c.ideas}>
       {items.map(item=>{
@@ -151,6 +187,7 @@ export function Showroom({items,heart,preview}:Cards) {
         </article>;
       })}
     </div>}
+    {filtered&&!items.length&&<p role="status" className={c.none}>이 단계에 공개된 아이디어가 없습니다.</p>}
     {(preview || !items.length) && <div className={c.invite}>
       <Shape id="pmf"/>
       <div>

@@ -121,8 +121,11 @@ export function supabaseStore(url: string, key: string): Store {
     async saveContact(input) {
       await req("/mentor_contacts?on_conflict=mentor,email", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ ...input, updated_at: new Date().toISOString() }) });
     },
-    async deleteMentoringInquiry(mentor, id) {
-      await req(`/mentor_inquiries?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
+    async commitEventRequests(event, before, after) {
+      const old = new Map(before.map(q => [q.id, JSON.stringify(q)]));
+      const changed = after.filter(q => old.get(q.id) !== JSON.stringify(q));
+      return (await req("/rpc/commit_event_requests", { method: "POST",
+        body: JSON.stringify({ p_event: event, p_before: before, p_changes: changed }) })) === true;
     },
     async deleteContact(mentor, id) {
       await req(`/mentor_contacts?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "DELETE" });
@@ -355,7 +358,7 @@ export function supabaseStore(url: string, key: string): Store {
       const [bookings,groups,requests] = await Promise.all([
         req(`/bookings?select=email,mentor,date,hour,minute,minutes,status,meeting_mode,session_done,project,session_no&${filter}&status=in.(requested,confirmed)`),
         req(`/mentor_group_signups?select=email,project,mentor,group_id,status&${filter}&status=eq.confirmed`),
-        req(`/mentor_inquiries?select=email,mentor,status,details,note&${filter}&details->>event=not.is.null`),
+        req(`/mentor_inquiries?select=id,email,mentor,status,details,note&${filter}&details->>event=not.is.null`),
       ]);
       return {bookings,groups,requests};
     },
@@ -416,7 +419,9 @@ export function supabaseStore(url: string, key: string): Store {
       await req(`/mentor_mail_settings?on_conflict=mentor`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ mentor, ...settings, updated_at: new Date().toISOString() }) });
     },
     async updateMentoringInquiry(mentor, id, patch) {
-      await req(`/mentor_inquiries?id=eq.${encodeURIComponent(id)}${m(mentor)}`, { method: "PATCH", body: JSON.stringify(patch) });
+      const rows = await req(`/mentor_inquiries?id=eq.${encodeURIComponent(id)}${m(mentor)}&details->>cancelled=is.null&details->>released=is.null&select=id`,
+        { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch) });
+      if (rows?.length !== 1) throw new Error("처리할 수 없는 문의입니다.");
     },
     async getProposalByToken(token) {
       const rows = await req(`/mentor_proposals?select=*&token=eq.${encodeURIComponent(token)}&limit=1`);

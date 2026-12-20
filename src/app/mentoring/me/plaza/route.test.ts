@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mentors } from "@/content/mentors";
 import { GET, POST } from "./route";
 import type { MemberActivity } from "@/lib/mentoring/stores/shared";
 import { WAITLIST_NOTE } from "@/lib/mentoring/inquiries";
@@ -61,6 +62,29 @@ beforeEach(()=>{
 });
 
 describe("회원별 광장",()=>{
+  it("다섯 서비스의 관심과 일정·활동을 같은 회원의 워크스페이스에만 표시한다",async()=>{
+    const {owner}=await read();
+    const ids=["event:spring","mentor:"+mentors[0].slug,"support:651","investor:1","idea:other"];
+    const workspace=async()=> (await GET(new Request(endpoint+"?details=1"))).json();
+    pmfOwner=owner;
+    try {
+      account.email="";
+      for(const id of ids) expect((await write(owner,id)).status).toBe(401);
+      expect(keys.size).toBe(0);
+      account.email=alice;
+      for(const id of ids) expect((await write(owner,id)).ok).toBe(true);
+      await write(owner,"event:spring",true,"schedule");
+      await write(owner,"support:651",true,"recorded");
+      const {details}=await workspace();
+      expect(details.saved.map((i:{kind:string})=>i.kind)).toEqual(["프로그램","멘토","지원사업","투자사","PMF"]);
+      expect(details.calendar).toMatchObject([{title:"창업 행사"}]);
+      expect(details.history).toContainEqual(expect.objectContaining({title:"시제품 지원",status:"신청 · 직접 기록"}));
+      account.email=bob;
+      expect((await workspace()).details).toEqual({saved:[],calendar:[],history:[]});
+      account.email="";
+      expect(await workspace()).toEqual({member:null});
+    } finally { pmfOwner=""; }
+  });
   it("두 기기가 독립적으로 저장하고 한 항목을 삭제해도 다른 기록이 남는다",async()=>{
     const pc=await read(), mobile=await read();
     await Promise.all([write(pc.owner,"event:spring"),write(mobile.owner,"support:651",true,"schedule")]);

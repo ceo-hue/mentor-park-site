@@ -32,14 +32,14 @@ const FIELDS = INQUIRY_FIELDS.map((f) =>
 );
 
 /** 취소 메일의 '다른 멘토 고르기'로 들어온 분 (잡아 둔 티켓 · 처음 고른 멘토 · 적어 둔 정보) */
-export type RedoRequest = { id: string; ticket: number; from: string; name: string; organization: string; email: string; phone: string; message: string };
+export type RedoRequest = { id: string; ticket: number; position: number; from: string; name: string; organization: string; email: string; phone: string; message: string };
 
 /**
  * 행사 페이지의 멘토 고르기 · 요청.
  * 1) 멘토단 카드에서 이력을 보고 '이 멘토 선택' → 2) 아래에 신청자 정보 → 요청하기.
  * 이력은 창으로 열어 다른 카드 자리가 움직이지 않는다. 남은 티켓은 30초마다 새로 읽는다 (요청하는 순간 서버에서 센다).
  */
-export function EventRequest({ slug, title, subtitle, total, used, until, untilLabel, closed, mentors, submissionId, redo = null }: { slug: string; /** 티켓에 새길 행사 이름 · 부제 */ title: string; subtitle: string; total: number; used: number | null; until: string; untilLabel: string; closed: boolean; mentors: RequestMentor[]; submissionId: string; redo?: RedoRequest | null }) {
+export function EventRequest({ slug, title, subtitle, total, used, until, untilLabel, closed, mentors, submissionId, redo = null, invalidRedo = false }: { invalidRedo?: boolean; slug: string; /** 티켓에 새길 행사 이름 · 부제 */ title: string; subtitle: string; total: number; used: number | null; until: string; untilLabel: string; closed: boolean; mentors: RequestMentor[]; submissionId: string; redo?: RedoRequest | null }) {
   const router = useRouter();
   const [state, submit, pending] = useActionState<EventRequestState, FormData>(requestEventMentoring.bind(null, slug), {});
   const [picked, setPicked] = useState("");
@@ -49,7 +49,7 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
   const crewRef = useRef<HTMLFieldSetElement>(null);
   const infoRef = useRef<HTMLFieldSetElement>(null);
 
-  // 다른 신청자가 누른 티켓도 보이도록 30초마다 새로 (화면이 보일 때만, 이력 창을 보는 동안은 쉬었다가)
+  // 다른 신청자의 티켓도 보이도록 30초마다 새로 (화면이 보일 때만, 이력 창을 보는 동안은 쉬었다가)
   useEffect(() => {
     const id = setInterval(() => {
       if (document.visibilityState === "visible" && !dialog.current?.open) router.refresh();
@@ -61,12 +61,12 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
     if (viewing && dialog.current && !dialog.current.open) dialog.current.showModal();
   }, [viewing]);
 
-  const left = Math.max(0, Math.min(state.left ?? (used === null ? total : total - used), total));
+  const left = Math.max(0, Math.min(used === null ? 0 : total - used, total));
   const soldOut = left <= 0;
   const meta = [subtitle, `마감 ${Number(until.slice(5, 7))}.${until.slice(8, 10)}`].filter(Boolean).join(" · ");
   // 취소된 요청은 티켓을 잡아 두었으니 티켓이 다 나갔어도 다시 고를 수 있다
-  const selling = !closed && !soldOut;
-  const open = selling || (!closed && Boolean(redo));
+  const selling = !invalidRedo && !closed && !soldOut && !redo;
+  const open = selling || (!closed && !!redo && mentors.length > 0);
   const done = state.ok;
   const doneMentor = done ? mentors.find((m) => m.slug === done.mentor) : undefined;
   const pickedMentor = mentors.find((m) => m.slug === picked);
@@ -107,7 +107,7 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
                 <span className="text-base font-black text-white/60">/ {total}장</span>
               </p>
               <span className={`inline-flex min-h-8 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-black sm:min-h-9 sm:px-4 sm:text-sm ${open ? "bg-[linear-gradient(125deg,#c8961e,#f7da7a_45%,#fff1b8_60%,#d9ac3a)] text-[#3a2706]" : "bg-white/10 text-white/70"}`}>
-                {selling ? "지금 요청 가능" : open && redo ? `내 티켓 ${redo.ticket}번 · 다시 고르기` : closed ? "요청 기간 끝" : "티켓 마감"}
+                {selling ? "지금 요청 가능" : used === null ? "조회 불가" : invalidRedo && !done ? "변경 불가" : done ? "처리 완료" : redo ? "신청 #" + redo.ticket + " · 멘토 변경" : closed ? "요청 기간 끝" : "티켓 마감"}
               </span>
             </div>
             <p className="mt-2 text-[13px] font-semibold text-white/60">
@@ -116,27 +116,27 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
           </div>
         </div>
         <div className="mt-4">
-          <TicketRow left={used === null ? total : left} total={total} />
+          <TicketRow left={left} total={total} />
         </div>
-        <p className="mt-3 text-[13px] leading-relaxed text-white/60">&lsquo;요청하기&rsquo;를 누르는 순간 티켓이 한 장 줄어듭니다. 한 분(이메일)당 한 장입니다.</p>
+        <p className="mt-3 text-[13px] leading-relaxed text-white/60">{used === null ? "신청 현황을 불러오지 못했습니다. 새로고침해 주세요." : invalidRedo && !state.ok ? "이미 처리되었거나 기한이 지난 멘토 변경 링크입니다." : redo ? "기존 신청번호와 배정 상태는 유지됩니다." : "멘토링을 요청하면 티켓 한 장이 배정됩니다. 이메일 주소당 한 번만 신청할 수 있습니다."}</p>
       </div>
 
       {done ? (
         <div role="status" className="grid items-center gap-6 p-5 sm:grid-cols-[minmax(0,320px)_minmax(0,1fr)] sm:p-8">
           <GoldenTicket
             kind={done.waitlist ? "waitlist" : "issued"}
-            number={done.waitlist ? Math.max(1, done.ticket - total) : done.ticket}
+            number={done.waitlist ? done.position : done.ticket}
             total={total}
             title={title}
             meta={meta}
             issue={!done.again}
             width={320}
-            label={done.waitlist ? `대기 티켓, 대기 ${Math.max(1, done.ticket - total)}번째` : `내 티켓 ${done.ticket}번 / ${total}장`}
-          />
+            label={"신청 #" + done.ticket + (done.waitlist ? " · 대기 " + done.position + "번" : " · 티켓 배정")}
+            />
           <div>
           <p className={`text-sm font-black ${done.waitlist ? "text-[#c9d1dc]" : "text-[#ffd77a]"}`}>{done.moved ? "멘토를 다시 골랐습니다" : done.waitlist ? "대기 접수" : done.again ? "이미 요청하셨습니다" : "요청 완료"}</p>
           <p className="mt-2 text-2xl font-black leading-snug sm:text-3xl">
-            {done.waitlist ? (done.moved ? "대기 순서 그대로 다른 멘토에게 요청했습니다." : "티켓이 모두 나가 대기로 접수했습니다.") : <>티켓 <span className="text-[#ffe9a8]">{done.ticket}번</span>으로 {done.moved ? "다시 " : ""}요청했습니다.</>}
+            신청 #{done.ticket} · {done.waitlist ? "대기 " + done.position + "번" : "티켓 배정"}
           </p>
           <p className="mt-3 text-[15px] leading-relaxed text-white/75">
             {doneMentor ? `${doneMentor.name} 멘토` : "고른 멘토"}가 요청을 확인한 뒤, 남겨 주신 연락처로 비대면 멘토링 일정을 안내드립니다.
@@ -165,7 +165,8 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
           {redo && <input type="hidden" name="redo" value={redo.id} />}
           {redo && !closed && (
             <p className="rounded-2xl bg-[#ffd77a]/10 px-4 py-3 text-sm leading-relaxed text-[#ffe9a8] ring-1 ring-[#ffd77a]/35">
-              <b>{redo.name} 님, 티켓 {redo.ticket}번은 그대로 남아 있어요.</b> {redo.from ? `${redo.from} 멘토 요청이 취소되어` : "요청이 취소되어"} 다른 멘토를 골라 주세요. 적어 주셨던 정보는 아래에 미리 넣어 두었어요.
+              <b>{redo.name} 님 · 신청 #{redo.ticket} · {redo.position ? "대기 " + redo.position + "번" : "티켓 유지"}</b><br />
+              {mentors.length ? "기존 신청 정보로 다른 멘토를 선택해 주세요." : "현재 변경할 수 있는 멘토가 없습니다. 운영자에게 문의해 주세요."}
             </p>
           )}
           <div aria-hidden="true" className="absolute -left-[9999px] h-0 overflow-hidden">
@@ -227,14 +228,14 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
               {FIELDS.map(({ name, label, type, autoComplete, maxLength, required, placeholder, hint }) => (
                 <label key={name} className="text-sm font-bold">
                   {label} {!required && <span className="font-normal text-white/50">(선택)</span>}
-                  <input className={fieldClass} name={name} type={type} autoComplete={autoComplete} maxLength={maxLength} required={required} placeholder={placeholder} defaultValue={redo?.[name] ?? ""} />
+                  <input className={fieldClass} name={name} type={type} autoComplete={autoComplete} maxLength={maxLength} required={required} placeholder={placeholder} readOnly={!!redo} defaultValue={redo?.[name] ?? ""} />
                   {hint && <span className="mt-1 block text-xs font-semibold leading-snug text-white/55">{hint}</span>}
                 </label>
               ))}
             </div>
             <label className="text-sm font-bold">
               멘토링 받고 싶은 내용
-              <textarea name="message" required maxLength={INQUIRY_MESSAGE_LIMIT} rows={4} defaultValue={redo?.message ?? ""} placeholder="현재 상황과 이번 멘토링에서 함께 보고 싶은 것(사업계획서 보완, 재창업 준비 등)을 적어 주세요." className={`${fieldClass} min-h-28 resize-y`} />
+              <textarea name="message" required maxLength={INQUIRY_MESSAGE_LIMIT} rows={4} readOnly={!!redo} defaultValue={redo?.message ?? ""} placeholder="현재 상황과 이번 멘토링에서 함께 보고 싶은 것(사업계획서 보완, 재창업 준비 등)을 적어 주세요." className={`${fieldClass} min-h-28 resize-y`} />
             </label>
             <label className="flex items-start gap-2.5 text-[13px] leading-relaxed text-white/70">
               <input name="consent" type="checkbox" required className="mt-0.5 size-4 shrink-0 accent-[#3fc8f4]" />
@@ -248,7 +249,7 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
             disabled={!open || pending}
             className="inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-[#3fc8f4] px-6 text-base font-black text-[#16134d] shadow-[0_10px_30px_-10px_rgba(63,200,244,0.8)] hover:brightness-110 disabled:cursor-not-allowed disabled:bg-white/15 disabled:text-white/50 disabled:shadow-none sm:justify-self-end"
           >
-            {pending ? "요청하는 중…" : open ? <>요청하기 <span className="text-sm font-bold opacity-75">(티켓 1장)</span></> : closed ? "요청 기간이 끝났습니다" : "티켓이 모두 나갔습니다"}
+            {pending ? "요청하는 중…" : invalidRedo || used === null ? "신청 불가" : redo ? "멘토 변경하기" : open ? <>요청하기 <span className="text-sm font-bold opacity-75">(티켓 1장)</span></> : closed ? "요청 기간이 끝났습니다" : "티켓이 모두 나갔습니다"}
           </button>
           <p className="sr-only">요청 마감일 {until}</p>
         </form>

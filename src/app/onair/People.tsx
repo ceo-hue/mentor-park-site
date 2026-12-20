@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MentorCard } from "@/app/mentoring/MentorCard";
 import type { Plaza, PlazaMentor } from "@/lib/site/onair";
 import { Icon } from "./Art";
+import { BoardFilters } from "./BoardFilters";
 import { fieldsOf, mentorFields } from "./directory";
 import s from "./plaza.module.css";
 
@@ -17,36 +18,26 @@ type PeopleProps = {
   data: Plaza;
   people: PlazaMentor[];
   corner: (mentor: PlazaMentor) => ReactNode;
-  pick: string;
-  select: (key: string) => void;
   savedOnly?: boolean;
   all?: ReactNode;
 };
 
-export default function People({data,people,corner,pick,select,savedOnly,all}:PeopleProps) {
+export default function People({data,people,corner,savedOnly,all}:PeopleProps) {
   const events=data.events.filter(e=>e.mentors.length).sort((a,b)=>b.date.localeCompare(a.date));
-  const event=events.find(e=>e.key===pick);
   const [selectedField,setField]=useState("");
-  const fields=mentorFields.map(f=>f.label).filter(label=>people.some(m=>fieldsOf(m.tags).includes(label)));
-  const field=fields.find(label=>label===selectedField)??"";
-  const shown=people.filter(m=>(!event||event.mentors.includes(m.slug))&&(!field||fieldsOf(m.tags).includes(field)));
+  const tagged=people.map(mentor=>({mentor,fields:fieldsOf(mentor.tags)}));
+  const fields=mentorFields.map(({label})=>({
+    id:label, label, count:tagged.filter(row=>row.fields.includes(label)).length,
+  })).filter(option=>option.count>0);
+  const field=fields.some(option=>option.id===selectedField)?selectedField:"";
+  const shown=field?tagged.filter(row=>row.fields.includes(field)).map(row=>row.mentor):people;
+  const title=savedOnly?"관심 멘토":"분야별 멘토";
   return <section id="crew" className={s.block}>
-    <div className={s.heading}>
-      <h2>{event?"참여 멘토·연사":field?field+" 멘토":savedOnly?"관심 멘토":"분야별 멘토"}<small>{shown.length}명</small></h2>
-      {all}
-    </div>
-    {fields.length>1&&<div className={s.filters} role="group" aria-label="분야로 멘토 찾기">
-      {["",...fields].map(f=><button key={f||"all"} aria-pressed={field===f} onClick={()=>setField(f)}>{f||"전체 분야"}</button>)}
-    </div>}
-    {!savedOnly&&!!events.length&&<div className={s.selector}>
-      <select value={event?.key??""} aria-label="참여 행사로 멘토 찾기" onChange={e=>select(e.target.value)}>
-        <option value="">전체 멘토</option>
-        {events.map(e=><option value={e.key} key={e.key}>{e.name}</option>)}
-      </select>
-      {event&&<><a target={event.external?"_blank":undefined} rel="noopener noreferrer" href={event.href}>행사 보기 ↗</a>
-        <button onClick={()=>select("")}>선택 해제</button></>}
-    </div>}
-    <div className={`${s.grid} ${s.mentorGrid}`} id="apply">{(all&&!field&&!event?shown.slice(0,3):shown).map(m=>{
+    {fields.length>0
+      ? <BoardFilters title={title} label="전문 분야" unit="명" value={field} onChange={setField} all={all}
+          options={[{id:"",label:"전체 분야",count:people.length},...fields]}/>
+      : <div className={s.heading}><h2>{title}<small>{shown.length}명</small></h2>{all}</div>}
+    <div className={`${s.grid} ${s.mentorGrid}`} id="apply">{(all&&!field?shown.slice(0,3):shown).map(m=>{
       const meeting=events.find(e=>e.state!=="past"&&e.mentors.includes(m.slug));
       return <MentorCard key={m.slug} m={m}
         corner={corner(m)}

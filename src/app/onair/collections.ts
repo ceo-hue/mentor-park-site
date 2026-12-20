@@ -15,21 +15,43 @@ function read(key:string):string[]{
   if(!Array.isArray(raw))return [];
   return key===savedKey?raw.filter(Number.isInteger).map(n=>"support:"+n):raw.filter(v=>typeof v==="string");
 }
-function guest():Lists {
+function legacyLists():Lists {
   try{return {liked:[...read(hearts),...read(savedKey)],schedule:read(dates),recorded:[]};}
   catch{return empty;}
 }
+// Only notify other tabs of a change. They read their own session from the server.
+const changedKey="onairplanet.plaza.changed";
+export function watchCollections(refresh:()=>void, poll:boolean) {
+  const onStorage=(e:StorageEvent)=>{
+    if(!e.key||[changedKey,hearts,dates,savedKey].includes(e.key))refresh();
+  };
+  window.addEventListener("storage",onStorage);
+  window.addEventListener("pageshow",refresh);
+  window.addEventListener("focus",refresh);
+  document.addEventListener("visibilitychange",refresh);
+  const timer=poll?setInterval(refresh,60000):undefined;
+  return ()=>{
+    clearInterval(timer);
+    window.removeEventListener("storage",onStorage);
+    window.removeEventListener("pageshow",refresh);
+    window.removeEventListener("focus",refresh);
+    document.removeEventListener("visibilitychange",refresh);
+  };
+}
+
 async function write(owner:string,kind:Choice,id:string,on:boolean){
   const response=await fetch(endpoint,{
     method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({owner,kind,id,on}),credentials:"same-origin",cache:"no-store",
   });
-  if(!response.ok) throw Error(response.status===401||response.status===409?"session":"save");
+  if(!response.ok) throw Error(response.status===401?"login":response.status===409?"changed":"save");
+  try { localStorage.setItem(changedKey,String(Date.now())); } catch { /* focus also refreshes */ }
 }
 
 export function useCollections(calendar=false,watchSaved=false) {
   const [state,setState]=useState<Snapshot & {hasCalendar?:boolean}>();
   const [error,setError]=useState("");
+  const [loginRequired,setLoginRequired]=useState(false);
   const [busy,setBusy]=useState(false);
   const [imports,setImports]=useState<Lists>(empty);
   const pending=useRef<AbortController|null>(null);
@@ -46,9 +68,9 @@ export function useCollections(calendar=false,watchSaved=false) {
       if(!response.ok) throw Error("read");
       const current:Snapshot=await response.json();
       if(controller.signal.aborted)return;
-      const local=guest();
-      setState(current.member?{...current,hasCalendar:calendar}:{member:null,...local,activity:[]});
-      setImports(current.member?local:empty);
+      setState(current.member?{...current,hasCalendar:calendar}:{member:null,...empty,activity:[]});
+      setImports(current.member?legacyLists():empty);
+      if(current.member)setLoginRequired(false);
       setError("");
     }catch{
       if(!controller.signal.aborted){
@@ -59,21 +81,12 @@ export function useCollections(calendar=false,watchSaved=false) {
   },[calendar]);
   useEffect(()=>{
     const frame=requestAnimationFrame(()=>void refresh());
-    const onStorage=(e:StorageEvent)=>{if(!e.key||[hearts,dates,savedKey].includes(e.key))void refresh();};
-    window.addEventListener("storage",onStorage);
-    window.addEventListener("pageshow",refresh);
-    window.addEventListener("focus",refresh);
-    document.addEventListener("visibilitychange",refresh);
-    const timer=calendar||watchSaved?setInterval(refresh,60000):undefined;
+    const stop=watchCollections(refresh,calendar||watchSaved);
     return ()=>{
       cancelAnimationFrame(frame);
       queued.current=null;
       pending.current?.abort();
-      clearInterval(timer);
-      window.removeEventListener("storage",onStorage);
-      window.removeEventListener("pageshow",refresh);
-      window.removeEventListener("focus",refresh);
-      document.removeEventListener("visibilitychange",refresh);
+      stop();
     };
   },[refresh,calendar,watchSaved]);
 
@@ -85,10 +98,18 @@ export function useCollections(calendar=false,watchSaved=false) {
     void next?.();
   }
 
+  function sessionChanged(err:unknown) {
+    if(!(err instanceof Error)||!["login","changed"].includes(err.message))return false;
+    setState(undefined);
+    setImports(empty);
+    if(err.message==="login")setLoginRequired(true);
+    queued.current??=refresh;
+    return true;
+  }
+
   async function toggle(id:string,kind:Choice="liked"){
     if(!state||writing.current)return;
-    if(kind==="recorded"&&!state.owner)return;
-    const calendarItem=kind==="schedule";
+    if(!state.member||!state.owner){setLoginRequired(true);return;}
     const before=state[kind]??[],on=!before.includes(id);
     const next=on?[...before,id]:before.filter(v=>v!==id);
     writing.current=true;
@@ -97,16 +118,9 @@ export function useCollections(calendar=false,watchSaved=false) {
     setError("");
     setState({...state,[kind]:next});
     try{
-      if(state.owner) await write(state.owner,kind,id,on);
-      else {
-        const values=calendarItem?next:next.filter(v=>!v.startsWith("support:"));
-        localStorage.setItem(calendarItem?dates:hearts,JSON.stringify(values));
-      }
+      await write(state.owner,kind,id,on);
     }catch(err){
-      if(err instanceof Error&&err.message==="session"){
-        setState(undefined);
-        queued.current??=refresh;
-      }else{
+      if(!sessionChanged(err)){
         setState(state);
         setError("변경 사항을 저장하지 못했습니다. 로그인 상태와 연결을 확인해 주세요.");
       }
@@ -126,14 +140,11 @@ export function useCollections(calendar=false,watchSaved=false) {
       for(const key of [hearts,dates,savedKey])localStorage.removeItem(key);
       queued.current??=refresh;
     }catch(err){
-      if(err instanceof Error&&err.message==="session"){
-        setState(undefined);
-        queued.current??=refresh;
-      }else setError("가져오지 못한 항목이 있습니다. 다시 시도해 주세요.");
+      if(!sessionChanged(err))setError("가져오지 못한 항목이 있습니다. 다시 시도해 주세요.");
     }finally{finishWrite();}
   }
 
-  return {member:state?.member,liked:state?.liked??empty.liked,schedule:state?.schedule??empty.schedule,
+  return {loginRequired,setLoginRequired,member:state?.member,liked:state?.liked??empty.liked,schedule:state?.schedule??empty.schedule,
     recorded:state?.recorded??[],activity:state?.activity??[],toggle,busy,ready:!!state&&(!calendar||!state.member||!!state.hasCalendar),error,refresh,importLocal,
     localCount:imports.liked.length+imports.schedule.length};
 }

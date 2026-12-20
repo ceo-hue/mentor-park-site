@@ -1,3 +1,4 @@
+import { eventTickets } from "@/lib/mentoring/event-tickets";
 import { publicPosts } from "@/lib/pmf/showroom-server";
 import type { Stage } from "@/lib/pmf/showroom";
 import "server-only";
@@ -71,7 +72,7 @@ export async function plaza(): Promise<Plaza> {
   const site = allEvents(settings).filter((e) => !eventHidden(e.slug, settings));
 
   const used = await Promise.all(site.map((e) =>
-    e.tickets ? (store?.listEventRequests(e.slug).then((r) => r.length).catch(() => null) ?? Promise.resolve(null)) : Promise.resolve(null)));
+    e.tickets ? (store?.listEventRequests(e.slug).then((r) => eventTickets(r, e.tickets!.total).used).catch(() => null) ?? Promise.resolve(null)) : Promise.resolve(null)));
 
   const featured = new Set(publicFeaturedEvents(today, settings).map(e => e.slug));
   const siteEvents: PlazaEvent[] = site.map((e, i) => {
@@ -89,7 +90,7 @@ export async function plaza(): Promise<Plaza> {
       external: false,
       poster: e.poster,
       place: e.online ? "비대면 온라인" : e.venue?.name ?? "",
-      tickets: e.tickets ? { left, total: e.tickets.total, until: e.tickets.until, open: today <= e.tickets.until && left !== 0 } : null,
+      tickets: e.tickets ? { left, total: e.tickets.total, until: e.tickets.until, open: today <= e.tickets.until && left !== null && left > 0 } : null,
       // 행사에서 잠깐 숨긴 멘토는 빼고 (연사는 그대로)
       mentors: [...new Set([...e.speakers, ...openCrew(e, settings)])].filter((s) => known.has(s)),
     };

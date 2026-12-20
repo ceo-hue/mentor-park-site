@@ -1,3 +1,4 @@
+import { eventTickets } from "@/lib/mentoring/event-tickets";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -21,20 +22,23 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "기관 워크스페이스 | 온에어플래닛", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 /** 프로그램 멘토 요청 현황 (신청한 분 이름 · 연락처는 보이지 않고 수만 센다) */
-type RequestSummary = { total: number; active: number; waitlist: number; cancelled: number; byMentor: { name: string; count: number }[] };
+type RequestSummary = { total: number; active: number; held: number; left: number; waitlist: number; cancelled: number; byMentor: { name: string; count: number }[] };
 async function requestSummary(e: MentorEvent): Promise<RequestSummary | null> {
   const store = getStore();
   if (!e.tickets || !store) return null;
   const rows = await store.listEventRequests(e.slug).catch(() => null);
   if (!rows) return null;
-  const live = rows.filter((q) => !q.details?.cancelled);
+  const tickets = eventTickets(rows, e.tickets.total);
+  const live = tickets.list.filter(r => !r.held && !r.released && !r.waitlist).map(r => r.q);
   const byMentor = new Map<string, number>();
   for (const q of live) byMentor.set(q.mentor, (byMentor.get(q.mentor) ?? 0) + 1);
   return {
     total: e.tickets.total,
-    active: Math.min(live.length, e.tickets.total),
-    waitlist: Math.max(0, live.length - e.tickets.total),
-    cancelled: rows.length - live.length,
+    active: tickets.assigned,
+    held: tickets.list.filter(r => r.held && !r.waitlist).length,
+    left: tickets.left,
+    waitlist: tickets.waiting,
+    cancelled: tickets.released,
     byMentor: [...byMentor].map(([slug, count]) => ({ name: findMentor(slug)?.name ?? slug, count })).sort((a, b) => b.count - a.count),
   };
 }
@@ -105,9 +109,11 @@ export default async function OrgPage() {
                     <Stat label="멘토단" value={`${event.mentors.length}명`} />
                     {sum ? (
                       <>
-                        <Stat label="멘토 요청" value={`${sum.active} / ${sum.total}`} />
-                        <Stat label="대기" value={`${sum.waitlist}건`} />
-                        <Stat label="취소" value={`${sum.cancelled}건`} />
+                        <Stat label="멘토 배정" value={`${sum.active} / ${sum.total}`} />
+                        <Stat label="멘토 변경 대기" value={sum.held + "명"} />
+                        <Stat label="남은 티켓" value={sum.left + "장"} />
+                        <Stat label="티켓 대기" value={`${sum.waitlist}건`} />
+                        <Stat label="신청 취소" value={`${sum.cancelled}건`} />
                       </>
                     ) : (
                       <Stat label="멘토링" value={`${mentorings.length}개`} />

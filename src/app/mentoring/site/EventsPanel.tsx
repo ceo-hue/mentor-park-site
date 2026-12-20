@@ -435,6 +435,6 @@ function EventSettings({ row, settingsReady }: { row: EventRow; settingsReady: b
 function requestCounts(row: EventRow): Record<string, number> {
   const out: Record<string, number> = {};
   // 취소한 요청은 멘토에게서 이미 떨어졌으니 세지 않는다
-  for (const q of row.requests?.list ?? []) if (!q.cancelled) out[q.mentor] = (out[q.mentor] ?? 0) + 1;
+  for (const q of row.requests?.list ?? []) if (!q.cancelled && !q.released) out[q.mentor] = (out[q.mentor] ?? 0) + 1;
   return out;
 }

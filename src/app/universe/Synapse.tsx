@@ -6,6 +6,7 @@ import { drafts } from "@/app/support/journey";
 import { MentorLoginForm } from "@/app/mentoring/MentorLoginForm";
 import { LoginForm } from "@/app/mentoring/MemberForms";
 import { useMember } from "@/components/member/useMember";
+import { CollectionLogin } from "@/components/member/MyMenu";
 import { useCollections } from "@/app/onair/collections";
 import WorldFrame from "./WorldFrame";
 import { easer, seeded, sphere, type Frame, type Space, type V3 } from "./space";
@@ -93,12 +94,12 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
   if (!manage && member && (member.role === "mentor" || member.role === "admin")) manage = { href: member.home, name: member.name };
   const neurons = useMemo(() => grow(mentors), [mentors]);
   // 개인 공간: 광장 · 상담에서 이어진 멘토와 하트로 담은 멘토
-  const { member: account, liked, activity, toggle, busy, ready } = useCollections(true);
+  const { member: account, liked, activity, toggle, busy, ready, loginRequired, setLoginRequired, error: syncError, refresh } = useCollections(true);
   const mine = useMemo<Mine>(() => {
     const map: Mine = new Map();
     for (const n of neurons) {
       const slug = n.m.slug;
-      const next = activity.filter(a => a.mentor === slug).sort((a, b) => (a.date || "9").localeCompare(b.date || "9"))[0];
+      const next = activity.filter(a => !a.cancelled && a.mentor === slug).sort((a, b) => (a.date || "9").localeCompare(b.date || "9"))[0];
       const isLiked = liked.includes("mentor:" + slug);
       if (isLiked || next) map.set(slug, { liked: isLiked, status: next?.status, date: next?.date, title: next?.title });
     }
@@ -242,7 +243,7 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
 
   const panel = current ? (
     <MentorDetail n={current} chosen={chosen} back={() => pick(undefined)} mine={mine.get(current.m.slug)}
-      heart={account ? { busy: !ready || busy, on: !!mine.get(current.m.slug)?.liked, toggle: () => toggle("mentor:" + current.m.slug) } : undefined}
+      heart={{ busy: !ready || busy, on: !!mine.get(current.m.slug)?.liked, toggle: () => toggle("mentor:" + current.m.slug) }}
       onLogin={manage || member ? undefined : () => setLogin(current.m.slug)} manage={manage}
       gate={member === null ? () => setLogin("*") : undefined}
       step={d => {
@@ -306,8 +307,9 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
 
   return <>
     <WorldFrame id="mentor" onSpace={s => { space.current = s; }} draw={draw} pins={pins} pinsKey={neurons.map(n => n.m.slug).join()}
-      panel={panel} peek={peek} focus={picked} onBackground={() => picked && pick(undefined)} fit={1.08} pitch={.28}
+      panel={syncError ? <>{panel}<button type="button" className={styles.ghost} onClick={refresh}>{syncError} 다시 시도</button></> : panel} peek={peek} focus={picked} onBackground={() => picked && pick(undefined)} fit={1.08} pitch={.28}
       intro="가운데 빛이 당신의 고민이에요. 고민을 고르면 잘 맞는 멘토에게 신호가 이어집니다." />
+    {loginRequired && <CollectionLogin onClose={() => setLoginRequired(false)} />}
     {login !== undefined && (
       <LoginDialog onClose={() => setLogin(undefined)}
         name={login === "*" ? undefined : login ? logins.find(x => x.slug === login)?.name : undefined} member={login === "*"}>

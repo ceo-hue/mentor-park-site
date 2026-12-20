@@ -5,20 +5,22 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { universeHref } from "@/app/support/journey";
-import { MyButton, MyMenu } from "@/components/member/MyMenu";
-import { loginHref, personalTabs } from "@/components/member/useMember";
+import { CollectionLogin, MyButton, MyMenu } from "@/components/member/MyMenu";
+import { loginHref } from "@/components/member/useMember";
 import { koreaMinute } from "@/app/support/catalog";
 import type { Plaza as Data } from "@/lib/site/onair";
-import { categories, directory, links, matches, noticeCard, relatedMentors, sections, tabs, type Item, type Tab } from "./directory";
+import { directory, links, matches, noticeCard, relatedMentors, sections, tabs, type Item, type Tab } from "./directory";
 import { useAllNotices, useCollections } from "./collections";
 import Spotlight from "./Spotlight";
 import People, { EventCrew, Profile } from "./People";
 import { Shape, Icon, PosterSkin } from "./Art";
 import { coverBackground } from "@/app/pmf/_ui/Cover";
+import { STAGES } from "@/lib/pmf/showroom";
 import { MyPosts } from "@/app/pmf/MyPosts";
 import s from "./plaza.module.css";
 
 import { All, GrantBoard, GrantSummary, PlazaIndex, Showroom } from "./PlazaSections";
+import { BoardFilters } from "./BoardFilters";
 import { InvestorBoard, SupportSwitch } from "./InvestorBoard";
 import { WorkspaceDialog } from "../universe/WorkspaceDialog";
 import { benefitOf } from "./benefits";
@@ -28,6 +30,11 @@ const pageSize=12;
 // 프로그램 탭 안의 선택지
 const eventViews={home:"전체",live:"진행 중",upcoming:"예정",past:"지난 프로그램"} as const;
 type EventView=keyof typeof eventViews;
+const pmfViews={home:"전체",...STAGES};
+type PmfView=keyof typeof pmfViews;
+const eventKeys=Object.keys(eventViews) as EventView[];
+const pmfKeys=Object.keys(pmfViews) as PmfView[];
+
 export default function Plaza({data,investorCount}:{data:Data;investorCount:number}) {
   const params=useSearchParams();
   const selected=params.get("tab")??"home";
@@ -35,19 +42,21 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   const query=params.get("q")?.slice(0,100)??"";
   const group=params.get("group")??"home";
   const investors=tab==="support"&&group==="investors";
+  const [previewEvent,setPreviewEvent]=useState<EventView>("home");
+  const [previewStage,setPreviewStage]=useState<PmfView>("home");
   const [historyOpen,setHistoryOpen]=useState(false);
   const home=tab==="home", lookup=tab==="search";
 
   const [minute,setMinute]=useState(data.minute);
   const [limit,setLimit]=useState(pageSize);
-  const [pick,setPick]=useState("");
   const [detail,setDetail]=useState<Item>();
   const myDialog=useRef<HTMLDialogElement>(null);
   const dialog=useRef<HTMLDialogElement>(null);
   const input=useRef<HTMLInputElement>(null);
-  const {member,liked,schedule,recorded,toggle,ready,busy,refresh,error,activity,importLocal,localCount}=useCollections(tab==="calendar",tab==="saved");
+  const {member,liked,schedule,recorded,toggle,ready,busy,refresh,error,activity,importLocal,localCount,loginRequired,setLoginRequired}=useCollections(tab==="calendar",tab==="saved");
   const savedInvestors=tab==="saved"?liked.filter(id=>id.startsWith("investor:")):[];
   const appointments=activity.flatMap(a=>{
+    if(a.cancelled) return [];
     const event=a.event?data.events.find(e=>!e.external&&e.key===a.event):undefined;
     if(a.event&&!event) return [];
     const mentor=data.mentors.find(m=>m.slug===a.mentor);
@@ -59,7 +68,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   });
   const bookingsCount=tab==="calendar"?appointments.length:0;
   const lists=useMemo(()=>directory(data,minute),[data,minute]);
-  const {extra,loading,failed}=useAllNotices(lookup||tab==="saved"||tab==="calendar");
+  const {extra,loading,failed}=useAllNotices(lookup||!!member&&(tab==="saved"||tab==="calendar"));
   const searchable=useMemo(()=>{
     if(!extra) return lists.all;
     const current=new Set(lists.support.map(i=>i.notice!.id));
@@ -82,17 +91,12 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
     if(next!=="home") url.searchParams.set("tab",next);
     if(q) url.searchParams.set("q",q);
     if(filter!=="home") url.searchParams.set("group",filter);
-    if(next===tab && (lookup||(next==="event"&&filter!=="home"))) history.replaceState(null,"",url);
+    if(next===tab && (lookup||next==="event"||next==="pmf")) history.replaceState(null,"",url);
     else history.pushState(null,"",url);
     setLimit(pageSize);
-    setPick("");
     if((filter==="home"&&group==="home")||next!==tab) window.scrollTo({top:0,behavior:"instant"});
   }
 
-  function promptLogin(){
-    dialog.current?.close();
-    myDialog.current?.showModal();
-  }
   function open(item:Item){
     setDetail(item);
     dialog.current?.showModal();
@@ -101,7 +105,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   function heart(item:Pick<Item,"id"|"title"|"notice">){
     const on=liked.includes(item.id);
     return <button className={s.heart} disabled={!ready||busy} aria-label={item.title+(on?" 관심 해제":" 관심 저장")} aria-pressed={on}
-      onClick={()=>!member&&(item.notice||item.id.startsWith("investor:"))?promptLogin():toggle(item.id)}>
+      onClick={()=>toggle(item.id)}>
       <Icon name="heart" size={19} filled={on}/>
     </button>;
   }
@@ -111,14 +115,31 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   const showCrew=!!crew.length&&(lookup||tab==="saved"||tab==="mentor"||home);
   const eventList=lists.events;
   const mentorEvents=eventList.filter(i=>i.event?.tickets?.open);
-  const view=(Object.keys(eventViews) as EventView[]).find(v=>v===params.get("group"))??"home";
+  const view=home?previewEvent:eventKeys.find(v=>v===group)??"home";
+  const stage=home?previewStage:pmfKeys.find(v=>v===group)??"home";
   // 프로그램: 진행 중(멘토링 접수 포함) → 예정 → 지난 프로그램 (교육 자료는 넣지 않는다)
   const running=(i:Item)=>!!i.event?.tickets?.open||i.event?.state==="live";
-  const eventsTab=view==="live"?eventList.filter(running):view==="upcoming"?eventList.filter(i=>!running(i)):
-    view==="past"?lists.past:[...eventList,...lists.past];
+  const eventsByView={
+    home:[...eventList,...lists.past],
+    live:eventList.filter(running),
+    upcoming:eventList.filter(i=>!running(i)),
+    past:lists.past,
+  };
+  const pmfItems=stage==="home"?lists.pmf:lists.pmf.filter(i=>i.idea?.stage===stage);
+  const programTitle=<BoardFilters title="프로그램" label="진행 상태" unit="건" value={view}
+    all={home&&<All tab="event" navigate={navigate}/>}
+    options={eventKeys.map(id=>({id,label:eventViews[id],count:eventsByView[id].length}))}
+    onChange={id=>home?setPreviewEvent(id):navigate("event","",id)}/>;
+  const pmfTitle=<BoardFilters title="PMF 참여" label="제품 단계" unit="개" value={stage}
+    all={home&&<All tab="pmf" navigate={navigate}/>}
+    options={pmfKeys.map(id=>({id,label:pmfViews[id],
+      count:id==="home"?lists.pmf.length:lists.pmf.filter(i=>i.idea?.stage===id).length}))}
+    onChange={id=>home?setPreviewStage(id):navigate("pmf","",id)}/>;
   const items=(()=>{
     switch(tab){
-      case "home": return [];
+      case "home":
+      case "event": return eventsByView[view];
+      case "pmf": return pmfItems;
       case "search": return searchable.filter(i=>matches([i.title, i.date,i.place,i.kind,sections[i.group],i.body,
         i.notice?.highlights?.items.join(" "),i.notice?.highlights?.terms.join(" "),
         i.notice?.highlights?.contribution?.join(" "),i.notice?.highlights?.eligibility?.join(" "),
@@ -127,13 +148,12 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
       case "saved": return searchable.filter(i=>liked.includes(i.id));
       case "calendar": return !ready?[]:searchable.filter(i=>schedule.includes(i.id)&&!appointments.some(a=>a.event===i.event?.key&&a.event))
         .sort((a,b)=>dateOf(a).localeCompare(dateOf(b)));
-      case "event": return eventsTab;
       case "mentor": return mentorEvents;
       default: return lists[tab];
     }
   })();
   const shown=limit;
-  const visible=home?[...eventList,...lists.past].slice(0,4):items.slice(0,shown);
+  const visible=items.slice(0,home?4:shown);
   // 한 줄에 행사와 다른 프로그램이 섞여도 이미지와 제목의 시작선을 맞춘다.
   const posterRows=new Set(visible.flatMap((item,index)=>item.event?[Math.floor(index/4)]:[]));
   const currentLinks=home?undefined:links[tab];
@@ -142,17 +162,13 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   const scheduled=detail&&schedule.includes(detail.id);
   const marked=!!detail&&recorded.includes(detail.id);
   const canRecord=detail?.notice || (detail?.event && detail.event.state!=="upcoming");
-  const mine=personalTabs.map(({id,icon,label})=><button key={id} onClick={()=>navigate(id)} aria-pressed={tab===id}>
-    <Icon name={icon}/>{label}{(id==="saved"?liked.length:schedule.length+appointments.length)>0&&<i/>}</button>);
-  // Guests go straight to the login page; members get their MY panel.
-  const my=member===null?<Link className={s.my} href={loginHref}><Icon name="user"/>MY</Link>:
-    <MyButton className={s.my} dialog={myDialog} dot={liked.length+schedule.length+appointments.length>0} />;
+  const my=<MyButton className={s.my} dialog={myDialog} dot={liked.length+schedule.length+appointments.length>0} />;
   const more=items.length>shown&&<button className={s.more} onClick={()=>setLimit(v=>v+pageSize)}>
     더 보기<Icon name="next" size={16}/></button>;
   const workspace=member ? universeHref : loginHref;
-  const people=showCrew&&<People key={tab+query} data={data} people={crew} pick={pick} select={setPick}
+  const people=showCrew&&<People key={tab+query} data={data} people={crew}
         all={home?<All tab="mentor" navigate={navigate}/>:null} savedOnly={tab==="saved"} corner={m=>heart({id:"mentor:"+m.slug,title:m.name+" 멘토"})}/>;
-  const grid=tab!=="support"&&tab!=="pmf"&&<div className={home?s.grid+" "+c.rail:s.grid}>
+  const grid=tab!=="support"&&tab!=="pmf"&&<div key={view} className={home?s.grid+" "+c.rail:s.grid}>
           {visible.map((i,index)=><article key={i.id} className={s.card}
             data-portrait={posterRows.has(Math.floor(index/4)) || undefined}>
             <button className={s.cardBody} onClick={()=>open(i)}>
@@ -182,61 +198,52 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
               onChange={e=>navigate(e.target.value?"search":"home",e.target.value)}/>
             <button aria-label="검색"><Icon name="search" size={23}/></button>
           </form>
-          <div className={s.tools}>{my}</div>
-        </div>
-        <div className={s.menu}>
-          <nav aria-label="광장 메뉴">{categories.map(t=><button key={t} aria-current={tab===t?"page":undefined} onClick={()=>navigate(t)}>
-            {t==="home"&&<><i/><span>ON AIR</span></>}{sections[t]}</button>)}</nav>
+          <div className={s.tools}>
+            {member===null?<Link className={s.my} href={loginHref}><Icon name="user"/>MY</Link>:my}
+          </div>
         </div>
       </div>
     </header>
+    <PlazaIndex tab={tab} navigate={navigate} events={eventList.length} past={lists.past.length}
+      mentors={data.mentors.length} grants={lists.support.length} ideas={lists.pmf.length}/>
     <main className={s.width}>
       {error&&<button role="alert" className={s.request} onClick={refresh}>{error} 다시 시도</button>}
       {home?<div className={c.square}>
         <Spotlight event={eventList[0]} count={lists.support.length} mentors={data.mentors.length}/>
-        <PlazaIndex events={eventList.length} past={lists.past.length} mentors={crew.length} grants={lists.support.length} ideas={lists.pmf.length}/>
-        {!!visible.length&&<section className={s.block} id="live">
-          <div className={s.heading}>
-            <h2>프로그램<small>{eventList.length?eventList.length+"건":"지난 프로그램"}</small></h2>
-            <All tab="event" navigate={navigate}/>
-          </div>
-          {grid}
-        </section>}
+        <section className={s.block} id="live">
+          {programTitle}
+          {visible.length?grid:<p role="status" className={c.none}>해당하는 프로그램이 없습니다.</p>}
+        </section>
         {people}
         <section className={s.block} id="grants">
-          <div className={s.heading}>
-            <h2>정부지원사업<small>{lists.support.length}건</small></h2>
-            <All tab="support" navigate={navigate}/>
-          </div>
-          <GrantBoard items={lists.support} minute={minute} open={open} heart={heart} preview/>
+          <GrantBoard items={lists.support} minute={minute} open={open} heart={heart}
+            all={<All tab="support" navigate={navigate}/>}/>
         </section>
         <section className={s.block} id="showroom">
-          <div className={s.heading}>
-            <h2>PMF 참여{!!lists.pmf.length&&<small>{lists.pmf.length}개</small>}</h2>
-            <All tab="pmf" navigate={navigate}/>
-          </div>
-          <Showroom items={lists.pmf.slice(0,4)} heart={heart} preview/>
+          {pmfTitle}
+          <Showroom key={stage} items={pmfItems.slice(0,4)} heart={heart} preview filtered={stage!=="home"}/>
         </section>
       </div>:<>
       <section className={s.block} id="live">
         {tab==="support"?<SupportSwitch investors={investors} programs={lists.support.length} firms={investorCount}
-          change={show=>navigate("support","",show?"investors":"home")}/>:<div className={s.heading}>
+          change={show=>navigate("support","",show?"investors":"home")}/>
+        :tab==="event"?programTitle
+        :tab==="pmf"?pmfTitle
+        :<div className={s.heading}>
           <h2 aria-live="polite">{lookup?(query?"‘"+query+"’ 검색 결과":"전체 탐색"):tabs[tab]}
             {tab!=="mentor"&&<small>{items.length+bookingsCount+savedInvestors.length+(showCrew?crew.length:0)}</small>}</h2>
-          {tab==="event"&&<div className={s.filters}>{(Object.keys(eventViews) as EventView[]).map(v=>
-            <button key={v} aria-pressed={view===v} onClick={()=>navigate("event","",v)}>{eventViews[v]}</button>)}</div>}
         </div>}
         {currentLinks&&<nav aria-label="관련 서비스" className={s.links}>{currentLinks.map(([label,url])=><Link key={label} href={url}>{label}<Icon name="arrow" size={16}/></Link>)}</nav>}
         {tab==="pmf"&&<MyPosts/>}
         {(tab==="saved"||tab==="calendar")&&ready&&<div className={s.links}>
-          <p>{member?tab==="calendar"?"가입한 이메일로 신청한 행사와 멘토링 예약을 자동으로 보여드립니다.":"로그인한 계정에 저장되어 다른 기기에서도 볼 수 있습니다.":"로그인하면 다른 기기에서도 관심과 일정을 확인할 수 있습니다."}</p>
+          <p>{member?tab==="calendar"?"가입한 이메일로 신청한 행사와 멘토링 예약을 자동으로 보여드립니다.":"로그인한 계정에 저장되어 다른 기기에서도 볼 수 있습니다.":"로그인하면 내 워크스페이스에서 관심 목록과 내 일정, 내 활동을 확인할 수 있어요."}</p>
           <Link href={workspace}>{member?"내 워크스페이스":"로그인"} →</Link>
           {member&&<button onClick={()=>setHistoryOpen(true)}>내 활동 보기 <Icon name="arrow" size={16}/></button>}
           {member&&localCount>0&&<button disabled={busy} onClick={importLocal}>이 기기에 저장한 {localCount}개 가져오기</button>}
         </div>}
         {tab==="calendar"&&bookingsCount>0&&<section className={s.agenda}>
           <h3>신청·예약 내역</h3>
-          {appointments.map((a,index)=><Link key={index} href={a.linked?.href??member?.home??loginHref}>
+          {appointments.map((a,index)=><Link key={index} href={a.linked && a.redo ? a.linked.href + "?redo=" + encodeURIComponent(a.redo) + "#request" : a.linked?.href??member?.home??loginHref}>
             <span>{a.status}</span>
             <div><strong>{a.linked?.name??a.title}</strong>
               <p>{a.linked?"프로그램 기간 "+a.linked.when:[a.date||"날짜 협의 중",a.time].join(" ")}</p>
@@ -251,14 +258,14 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
           <div hidden={investors}><GrantBoard items={items} minute={minute} open={open} heart={heart}/></div>
           <InvestorBoard active={investors} heart={heart}/>
         </>:
-          tab==="pmf"?<Showroom items={visible} heart={heart}/>:grid}
+          tab==="pmf"?<Showroom items={visible} heart={heart} filtered={stage!=="home"}/>:grid}
         {!!savedInvestors.length&&<section className={s.block}>
           <div className={s.heading}><h2>관심 투자사<small>{savedInvestors.length}곳</small></h2></div>
           <InvestorBoard active saved={savedInvestors} heart={heart}/>
         </section>}
         {tab!=="support"&&more&&<div className={s.load}>{more}</div>}
-        {tab!=="support"&&tab!=="pmf"&&!items.length&&!bookingsCount&&!savedInvestors.length&&ready&&!showCrew&&!loading&&<div className={s.empty}>
-          <p>{tab==="calendar"?"아직 담은 일정이 없어요.":tab==="saved"?"관심 있는 항목의 하트를 눌러 보세요.":lookup?"검색어와 일치하는 결과가 없어요.":"현재 진행 중이거나 예정된 행사가 없습니다."}</p>
+        {(member||(tab!=="saved"&&tab!=="calendar"))&&tab!=="support"&&tab!=="pmf"&&!items.length&&!bookingsCount&&!savedInvestors.length&&ready&&!showCrew&&!loading&&<div className={s.empty}>
+          <p>{tab==="calendar"?"아직 담은 일정이 없어요.":tab==="saved"?"관심 있는 항목의 하트를 눌러 보세요.":lookup?"검색어와 일치하는 결과가 없어요.":"해당하는 프로그램이 없습니다."}</p>
           <button className={s.cta} onClick={()=>navigate("home")}>광장 둘러보기</button>
         </div>}
       </section>
@@ -269,12 +276,13 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
         <Link href={workspace}>{member?"내 워크스페이스":"로그인"}</Link>
       </footer>
     </main>
-    <nav className={s.dock} aria-label="바로가기">
+    <nav className={s.dock} aria-label="바로가기" data-personal={tab==="saved"||tab==="calendar"||undefined}>
       <button aria-pressed={home} onClick={()=>navigate("home")}><Icon name="home"/>광장</button>
       <button aria-pressed={lookup} onClick={()=>{navigate("search");requestAnimationFrame(()=>input.current?.focus());}}><Icon name="search"/>탐색</button>
-      {mine}{my}
+      {my}
     </nav>
-    <MyMenu dialog={myDialog} member={member} onPersonal={id=>id==="history"?setHistoryOpen(true):navigate(id)} needsLogin={member===null}
+    {loginRequired&&<CollectionLogin onClose={()=>setLoginRequired(false)}/>}
+    <MyMenu dialog={myDialog} member={member} onPersonal={id=>id==="history"?setHistoryOpen(true):navigate(id)}
       marks={{saved:liked.length>0,calendar:schedule.length+appointments.length>0}} />
     {historyOpen&&member&&<WorkspaceDialog initial="history" onClose={()=>setHistoryOpen(false)}/>}
     <dialog ref={dialog} className={s.modal} aria-label={detail?.title} onClick={e=>{

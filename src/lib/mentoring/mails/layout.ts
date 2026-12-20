@@ -258,7 +258,7 @@ export const sectionLabel = (s: string, en: string | undefined = SECTION_EN[s]) 
 /** 꼬리표 영문: 메모·메시지 상자 */
 const NOTE_EN: Record<string, string> = {
   "멘토 메모": "MEMO", "신청 내용": "MESSAGE", "제안 내용": "MESSAGE", "문의 내용": "MESSAGE", "요청 메시지": "MESSAGE",
-  "회신 요청": "REPLY", "남긴 말": "REPLY", "취소 사유": "REASON",
+  "회신 요청": "REPLY", "남긴 말": "REPLY", "취소 사유": "REASON", "변경 사유": "REASON",
 };
 /** 멘토 메모·신청 내용 같은 사람이 쓴 글: NOTE 상자와 같은 모양, 글은 본문 크기 */
 export const noteBox = (s: string, label = "멘토 메모") =>

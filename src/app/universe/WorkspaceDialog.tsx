@@ -3,13 +3,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { workspaceTabs, type PersonalTab } from "@/components/member/useMember";
 import type { Appointment } from "@/lib/mentoring/member-plaza";
 import type { WorkspaceItem } from "../mentoring/me/plaza/workspace";
+import { watchCollections } from "../onair/collections";
 import { Icon } from "../onair/Icon";
 import styles from "./workspaceDialog.module.css";
 
 export type Mine = { liked: string[]; schedule: string[]; activity: Appointment[] };
 export type { PersonalTab };
 type Lists = Record<PersonalTab, WorkspaceItem[]>;
-type Props = { initial: PersonalTab; onLoad?: (mine: Mine) => void; onClose: () => void; onNavigate?: () => void };
+type Props = { initial: PersonalTab; onClose: () => void; onNavigate?: () => void };
 
 function Row({ item }: { item: WorkspaceItem }) {
   const content = <>
@@ -30,7 +31,7 @@ function Row({ item }: { item: WorkspaceItem }) {
   return <a className={styles.row} href={item.href} target="_blank" rel="noopener noreferrer">{content}</a>;
 }
 
-export function WorkspaceDialog({ initial, onLoad, onClose, onNavigate }: Props) {
+export function WorkspaceDialog({ initial, onClose, onNavigate }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [tab, select] = useState(initial);
   const [lists, setLists] = useState<Lists>();
@@ -44,25 +45,36 @@ export function WorkspaceDialog({ initial, onLoad, onClose, onNavigate }: Props)
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
+    let request: AbortController | undefined;
+    async function load(controller: AbortController) {
       const result = await fetch("/mentoring/me/plaza?details=1", { cache: "no-store", signal: controller.signal });
       if (!result.ok) throw Error();
       const data = await result.json();
       if (controller.signal.aborted) return;
       if (!data.member) {
+        setLists(undefined);
         setError("로그인 후 다시 확인해 주세요.");
         return;
       }
       if (!Array.isArray(data.details?.saved) || !Array.isArray(data.details?.calendar)) throw Error();
       setLists({ ...data.details, history: data.details.history ?? [] });
-      onLoad?.({ liked: data.liked, schedule: data.schedule, activity: data.activity });
+      setError("");
     }
-    load().catch(() => {
-      if (!controller.signal.aborted) setError("목록을 불러오지 못했어요.");
-    });
-    return () => controller.abort();
-  }, [attempt, onLoad]);
+    function refresh() {
+      if (document.hidden) return;
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
+      load(controller).catch(() => {
+        if (controller.signal.aborted) return;
+        setLists(undefined);
+        setError("목록을 불러오지 못했어요.");
+      });
+    }
+    refresh();
+    const stop = watchCollections(refresh, true);
+    return () => { stop(); request?.abort(); };
+  }, [attempt]);
 
   const items = lists?.[tab];
   return (

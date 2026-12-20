@@ -4,10 +4,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { aim } from "@/app/RouteMotion";
 import { useRouter } from "next/navigation";
 import { LogoMark } from "@/components/ui/LogoMark";
-import { useMember } from "@/components/member/useMember";
+import { useCollections } from "@/app/onair/collections";
 import { SiteNav } from "./SiteNav";
 import { useAccountMenu } from "./Account";
-import type { Mine } from "../universe/WorkspaceDialog";
 import { journeyKey, resumeSupport } from "./journey";
 import { exploreSpace } from "./universeScene";
 import { mapIds, parents, spaceOf, worlds, type World, type Suggestion } from "./worlds";
@@ -45,18 +44,10 @@ export default function Universe({ links }: { links: number[][] }) {
   // A suggestion for a world that is not on the map points at its parent service.
   const suggested = suggestion && (mapIds.includes(suggestion.id) ? suggestion.id : parents[suggestion.id]);
   const selected = active ?? suggested;
-  const member = useMember();
-  const [mine, setMine] = useState<Mine | null>(null);
-  const { myDialog, dialogs, paused } = useAccountMenu(member, { inWorkspace: true, mine, onLoad: setMine });
-  useEffect(() => {
-    if (!member) return;
-    let live = true;
-    fetch("/mentoring/me/plaza?calendar=1", { credentials: "same-origin", cache: "no-store" })
-      .then(r => (r.ok ? r.json() : null))
-      .then(d => { if (live && d && !d.error && d.member) setMine(previous => previous ?? { liked: d.liked ?? [], schedule: d.schedule ?? [], activity: d.activity ?? [] }); })
-      .catch(() => {});
-    return () => { live = false; };
-  }, [member]);
+  const { member, liked, schedule, activity } = useCollections(true);
+  const { myDialog, dialogs, paused } = useAccountMenu(member, {
+    inWorkspace: true, mine: { liked, schedule, activity },
+  });
 
   useLayoutEffect(() => {
     const graph = exploreSpace(canvas.current!, links, field.current!);

@@ -15,8 +15,8 @@ import styles from "./support.module.css";
 import BackToSpace from "@/app/universe/BackToSpace";
 import Link from "next/link";
 import SupportTabs from "./SupportTabs";
+import { CollectionLogin } from "@/components/member/MyMenu";
 import { useCollections } from "@/app/onair/collections";
-import { loginHref } from "@/components/member/useMember";
 import { useAccountMenu } from "./Account";
 import { SiteNav } from "./SiteNav";
 import { Tune } from "./Tune";
@@ -97,10 +97,9 @@ export default function SupportBrain() {
   const [filters, setFilters] = useState(initial);
   const [selected, setSelected] = useState<number>();
   const [hover, setHover] = useState<number>();
-  const { member, liked, schedule, activity, toggle, busy, ready, error: syncError, refresh } = useCollections();
+  const { member, liked, schedule, activity, toggle, busy, ready, loginRequired, setLoginRequired, error: syncError, refresh } = useCollections();
   const { myDialog, dialogs, paused } = useAccountMenu(member, { mine: { liked, schedule, activity }, remember });
   const saved = useMemo(() => liked.filter(id => id.startsWith("support:")).map(id => Number(id.slice(8))), [liked]);
-  const [askLogin, setAskLogin] = useState(false);
   const [limit, setLimit] = useState(30);
   const panel = useRef<HTMLElement>(null);
   const page = useRef<HTMLElement>(null);
@@ -224,8 +223,6 @@ export default function SupportBrain() {
   }
 
   function save(entry: Entry) {
-    if (member === null) { setAskLogin(true); return; }
-    if (!member) return;
     if (filters.savedOnly && saved.includes(entry.id)) setSelected(undefined);
     void toggle("support:" + entry.id);
   }
@@ -268,7 +265,7 @@ export default function SupportBrain() {
   const conditions = <LocationFields entries={scheduled} filters={filters} update={update} />;
 
   return (
-    <main ref={page} className={styles.page} onKeyDown={e => { if (e.key === "Escape" && detail && !paused) close(); }}>
+    <main ref={page} className={styles.page} onKeyDown={e => { if (e.key === "Escape" && detail && !paused && !loginRequired) close(); }}>
       <header ref={head} className={styles.header}>
         <SubBrand name="SUPPORT BRAIN" />
         <h1 className="sr-only">정부지원사업 찾기</h1>
@@ -281,7 +278,7 @@ export default function SupportBrain() {
           <div ref={edge} className={styles.heading} aria-hidden="true" />
           {!!data.length && <Discovery ref={discovery} entries={scheduled} filters={filters} apply={showSearch} />}
           {!!data.length && <Network catalog={catalog} results={results} counts={counts} active={filters.topics}
-            focus={focused} toggle={toggleTopic} select={open} conditions={conditions} covered={covered || paused} remember={remember} />}
+            focus={focused} toggle={toggleTopic} select={open} conditions={conditions} covered={covered || paused || loginRequired} remember={remember} />}
           {/* 검색이 이 화면의 중심이라 AI 검색처럼 아래에 둔다 (휴대폰은 화면 맨 아래에 고정) */}
           <div className={`${styles.search} ${styles.composer}`} role="search">
             {/* 지역 · 단계 · 모집 상태 · 추천 키워드는 검색창 안 조건 버튼에서 */}
@@ -327,7 +324,7 @@ export default function SupportBrain() {
             </> : <>
               <h2 aria-live="polite">{filters.savedOnly ? "관심사업" : "검색 결과"} <strong>{formatCount(results.length)}</strong>건</h2>
               <SupportTabs current="programs" small />
-              <button className={styles.saved} aria-pressed={filters.savedOnly} onClick={() => update({ savedOnly: !filters.savedOnly })}
+              <button className={styles.saved} aria-pressed={filters.savedOnly} disabled={!ready} onClick={() => member ? update({ savedOnly: !filters.savedOnly }) : setLoginRequired(true)}
                 aria-label={`관심사업 ${saved.length}개만 보기`} title="관심사업">
                 <Bookmark on={filters.savedOnly} /><b>{saved.length}</b>
               </button>
@@ -372,14 +369,10 @@ export default function SupportBrain() {
                   {limit < results.length && <button className={styles.more} onClick={() => setLimit(n => n + 30)}>더 보기 ↓</button>}
                 </>}
           </div>
-          {askLogin && <div role="status" className={styles.memberAsk}>
-            <span>관심사업 저장은 기업 회원 서비스예요. 로그인하면 마음에 드는 사업을 모아 둘 수 있어요.</span>
-            <span><Link href={loginHref}>로그인</Link>
-              <button type="button" aria-label="안내 닫기" onClick={() => setAskLogin(false)}>×</button></span>
-          </div>}
           <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> : "2026. 12. 14. 수집 자료 기준 · 신청 전 공고를 확인하세요."}</footer>
         </section>
       </div>
+      {loginRequired && <CollectionLogin onClose={() => setLoginRequired(false)} remember={remember} />}
       {dialogs}
       <BackToSpace show={showBack} className={styles.backTo} label="브레인 보기" />
     </main>

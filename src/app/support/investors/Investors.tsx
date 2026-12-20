@@ -8,8 +8,8 @@ import BackToSpace from "@/app/universe/BackToSpace";
 import Helix from "./Helix";
 import { FirmPrograms, useFirmPrograms } from "./FirmPrograms";
 import { opportunities, stageOf } from "./profile";
+import { CollectionLogin } from "@/components/member/MyMenu";
 import { useCollections } from "@/app/onair/collections";
-import { loginHref } from "@/components/member/useMember";
 import { useAccountMenu } from "../Account";
 import { SiteNav } from "../SiteNav";
 import { Tune } from "../Tune";
@@ -28,7 +28,7 @@ function summary(f: Firm) {
   return f.fields?.slice(0, 3).join(" · ") || f.focus || "";
 }
 
-type Heart = { busy: boolean; on: boolean; toggle: () => void } | null;
+type Heart = { busy: boolean; on: boolean; toggle: () => void };
 
 function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
   const {index, failed, retry}=useFirmPrograms(true);
@@ -72,11 +72,9 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
         ? <a className={styles.primary} href={firm.home} target="_blank" rel="noopener noreferrer">홈페이지 열기 ↗</a>
         : <a className={styles.primary} href={`https://search.naver.com/search.naver?query=${encodeURIComponent(firm.name)}`}
           target="_blank" rel="noopener noreferrer">회사 이름으로 검색하기 ↗</a>}
-      {heart !== undefined && (heart
-        ? <button type="button" className={styles.heart} disabled={heart.busy} aria-pressed={heart.on} onClick={heart.toggle}>
-            {heart.on ? "♥ 관심 투자사에서 빼기" : "♡ 관심 투자사로 담기"}
-          </button>
-        : <Link className={styles.heart} href={loginHref}>로그인하고 관심 투자사로 담기</Link>)}
+      {heart && <button type="button" className={styles.heart} disabled={heart.busy} aria-pressed={heart.on} onClick={heart.toggle}>
+        {heart.on ? "♥ 관심 투자사에서 빼기" : "♡ 관심 투자사로 담기"}
+      </button>}
       <p className={styles.note}>공개 자료로 정리한 정보예요. 연락하기 전에 회사 홈페이지와 투자 공시에서 최신 정보를 확인하세요.</p>
       <div className={styles.next}>
         <Link href={`/support?topic=${encodeURIComponent("투자 유치")}`}>투자 유치 지원사업 보기 →</Link>
@@ -101,12 +99,12 @@ export default function Investors() {
   const [selected, setSelected] = useState<number>();
   const [limit, setLimit] = useState(40);
   // 개인 공간: 하트로 담은 투자사 (광장과 같은 계정 저장소)
-  const { member, liked, schedule, activity, toggle, busy, ready } = useCollections();
+  const { member, liked, schedule, activity, toggle, busy, ready, loginRequired, setLoginRequired, error: syncError, refresh } = useCollections();
   const { myDialog, dialogs, paused } = useAccountMenu(member, { mine: { liked, schedule, activity } });
   const saved = useMemo(() => new Set(liked.filter(id => id.startsWith("investor:")).map(id => Number(id.slice(9)))), [liked]);
   const [mineChoice, setMineChoice] = useState<boolean>();
   // 로그인했고 담은 투자사가 있으면 처음부터 내 투자사만
-  const mineOnly = mineChoice ?? (!!member && saved.size > 0);
+  const mineOnly = !!member && (mineChoice ?? saved.size > 0);
   const panel = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
@@ -199,7 +197,7 @@ export default function Investors() {
 
   return (
     <main ref={page} className={styles.page}
-      onKeyDown={e => { if (e.key === "Escape" && detail && !paused) close(); }}>
+      onKeyDown={e => { if (e.key === "Escape" && detail && !paused && !loginRequired) close(); }}>
       <header ref={head} className={styles.header}>
         <SubBrand name="INVESTOR DNA" />
         <h1 className="sr-only">투자자 찾기</h1>
@@ -215,7 +213,7 @@ export default function Investors() {
           {kindCards()}
 
 
-          {data && <Helix covered={covered || paused} className={styles.dna} firms={firms} shown={shown} kind={filters.kind} field={filters.field}
+          {data && <Helix covered={covered || paused || loginRequired} className={styles.dna} firms={firms} shown={shown} kind={filters.kind} field={filters.field}
             recent={filters.recent} since={since} selected={selected} counts={bandCounts}
             pick={id => id === undefined ? setSelected(undefined) : show(id)}
             chooseKind={k => update({ kind: filters.kind === k ? "" : k })} />}
@@ -266,19 +264,15 @@ export default function Investors() {
               {/* 휴대폰: 유형 카드를 건수 옆에 나란히 */}
               {kindCards(styles.kindsTop)}
               <SupportTabs current="investors" small />
-              {member ? <button type="button" className={styles.mineTop} aria-pressed={mineOnly}
-                onClick={() => { setMineChoice(!mineOnly); setSelected(undefined); setLimit(40); }}
+              <button type="button" disabled={!ready} className={styles.mineTop} aria-pressed={mineOnly}
+                onClick={() => { if (!member) return setLoginRequired(true); setMineChoice(!mineOnly); setSelected(undefined); setLimit(40); }}
                 aria-label={`관심 투자사 ${saved.size}곳만 보기`} title="관심 투자사">
                 <HeartIcon on={mineOnly} /><b>{saved.size}</b>
-              </button> : member === null && <Link className={styles.mineTop} href={loginHref}
-                aria-label="로그인하고 관심 투자사 모아 보기" title="로그인하면 관심 투자사를 모아 볼 수 있어요">
-                <HeartIcon on={false} /><b>0</b>
-              </Link>}
+              </button>
             </>}
           </div>
           <div className={styles.list} ref={list}>
-            {detail ? <Detail firm={detail} heart={member === undefined ? undefined : member
-              ? { busy: !ready || busy, on: saved.has(detail.id), toggle: () => toggle("investor:" + detail.id) } : null} />
+            {detail ? <Detail firm={detail} heart={{ busy: !ready || busy, on: saved.has(detail.id), toggle: () => toggle("investor:" + detail.id) }} />
               : error ? <div role="alert">자료를 불러오지 못했어요.
                 <button onClick={() => { setError(false); setRetry(n => n + 1); }}>다시 시도</button></div>
                 : !data ? <p role="status">투자사 자료를 불러오고 있어요.</p>
@@ -311,9 +305,11 @@ export default function Investors() {
                     </details>
                   </>}
           </div>
-          <footer>창업진흥원·한국벤처투자 공개 자료 기준 · 투자 문의 전에 최신 정보를 확인하세요.</footer>
+          <footer>{syncError ? <button type="button" onClick={refresh}>{syncError} 다시 시도</button>
+            : "창업진흥원·한국벤처투자 공개 자료 기준 · 투자 문의 전에 최신 정보를 확인하세요."}</footer>
         </section>
       </div>
+      {loginRequired && <CollectionLogin onClose={() => setLoginRequired(false)} />}
       {dialogs}
       <BackToSpace show={showBack} className={styles.backTo} label="DNA 보기" />
     </main>

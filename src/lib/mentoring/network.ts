@@ -48,7 +48,7 @@ export type NetworkSources = {
   mentors: { slug: string; name: string; title?: string; emails?: string[] }[];
   events: { slug: string; name: string; date: string; mentors: string[]; speakers: string[] }[];
   projects: { id: string; mentor: string; name: string; created_at: string }[];
-  inquiries: { id: string; mentor: string; name: string; organization: string; email: string; created_at: string; details?: { event?: string; eventName?: string } | null }[];
+  inquiries: { id: string; mentor: string; name: string; organization: string; email: string; created_at: string; details?: { event?: string; eventName?: string; cancelled?: unknown; released?: unknown } | null }[];
   bookings: { id: string; mentor: string; name: string; org: string; email: string; date: string; status: string; project?: string | null }[];
   groupSignups: { id: string; mentor: string; project: string; name: string; email: string; company: string; status: string; created_at: string }[];
   contacts: { id: string; mentor: string; email: string; person: string; org: string; met: string; created_at: string }[];
@@ -112,7 +112,7 @@ export function buildNetwork(src: NetworkSources): Network {
   for (const q of src.inquiries) {
     const at = day(q.created_at);
     // 운영자가 취소한 행사 요청은 관계로 세지 않는다
-    if ((q.details as { cancelled?: unknown } | null | undefined)?.cancelled) continue;
+    if (q.details?.cancelled || q.details?.released) continue;
     const ev = q.details?.event;
     const prog = ev ? program(eventKey(ev), q.details?.eventName || ev, "행사") : undefined;
     add({ id: `inq:${q.id}`, kind: "request", a: person(q.email, q.name, q.organization, at), b: mentorNode(q.mentor), at, program: prog });
