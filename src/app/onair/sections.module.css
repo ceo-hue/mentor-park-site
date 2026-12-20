@@ -73,7 +73,7 @@
   border: 1px solid transparent; color: #334b6b; text-align: left; word-break: keep-all;
   font-weight: 650; font-size: 14px;
 }
-.filters button:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.filters button[data-wide] { grid-column: 1 / -1; }
 .filters button span { opacity: .85; }
 .filters button[aria-pressed=true] { color: white; background: var(--blue); }
 @media (hover:hover) {
@@ -117,6 +117,9 @@
 .menuToggle[aria-expanded=true] i { background: white; color: var(--blue); }
 .menuToggle[aria-expanded=true] svg { transform: rotate(180deg); }
 .menuWrap .filters:not([hidden]) { left: auto; right: 0; top: calc(100% + 8px); }
+/* 목록 맨 아래: 전체 보기 (전체 목록 화면으로 이동) */
+.panelAll { grid-column: 1 / -1; padding-top: 7px; margin-top: 3px; border-top: 1px solid var(--line); }
+.panelAll .viewAll { display: flex; width: 100%; justify-content: space-between; margin: 0; min-height: 44px; border-radius: 11px; }
 @media (hover:hover) {
   .menuToggle:hover { color: white; background: var(--blue); }
   .menuToggle:hover b { color: white; }

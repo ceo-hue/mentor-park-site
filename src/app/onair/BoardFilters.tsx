@@ -38,10 +38,11 @@ export function BoardFilters<T extends string>({label, title, en, all, unit, opt
     trigger.current?.focus({preventScroll:true});
   }
   const panel = <div className={c.filters} hidden={!expanded} id={id} role="group" aria-label={label+" 선택"}>
-    {options.map(o=><button type="button" key={o.id} aria-pressed={value===o.id} onClick={()=>{
+    {options.map((o,i)=><button type="button" key={o.id} data-wide={i===0 && options.length%2===1 || undefined} aria-pressed={value===o.id} onClick={()=>{
       onChange(o.id);
       close();
     }}>{o.label} <span>{o.count}{unit}</span></button>)}
+    {title && all && <div className={c.panelAll} onClick={()=>setExpanded(false)}>{all}</div>}
   </div>;
   const keys = (e: React.KeyboardEvent) => { if (e.key==="Escape" && expanded) close(); };
   if (title) {
