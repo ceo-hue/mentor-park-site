@@ -31,7 +31,7 @@ export function SiteTabs({ tabs, current, children }: { tabs: readonly (readonly
           return (
             <Link
               key={id}
-              href={id === "overview" ? "/mentoring/site" : `/mentoring/site?tab=${id}`}
+              href={id === "events" ? "/mentoring/site" : `/mentoring/site?tab=${id}`}
               aria-current={id === current ? "page" : undefined}
               scroll={false}
               onClick={(e) => {
