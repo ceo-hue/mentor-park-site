@@ -40,6 +40,7 @@ async function ready(): Promise<{ denied: SiteActionResult } | { store: NonNulla
 
 function refresh() {
   revalidatePath("/mentoring/site");
+  revalidatePath("/mentoring/admin");
   revalidatePath("/mentoring/mentors");
   revalidatePath("/onair");
   revalidatePath("/mentoring/mentors/[slug]", "page");

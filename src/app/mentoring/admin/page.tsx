@@ -40,6 +40,8 @@ import { ChannelEditor } from "./ChannelEditor";
 import { ProfileEditor } from "./ProfileEditor";
 import { ProgramInvites, type PendingInvite } from "./ProgramInvites";
 import { siteSettings } from "@/lib/site/settings";
+import { mentorHidden } from "@/lib/site/overrides";
+import { MentorChips, type MentorChip } from "./MentorChips";
 import { CUSTOM_KEY } from "@/lib/site/custom-events";
 import { eventWhen } from "../events/format";
 import { profileOf } from "@/lib/mentoring/profileData";
@@ -149,6 +151,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       }))
     : {};
   const groupSignups = projects.some(hasGroups) ? allGroupSignups : [];
+  // 사이트 관리자: 위 멘토 줄에 멘토마다 숨김 여부와 처리할 새 신청 수
+  const chips: MentorChip[] = access.role === "admin" && mentors.length > 1 ? await mentorChips(store) : [];
   // 설정 탭: 메일 견본 (예시 값으로 그린다)
   const samples = settingsTab === "mail" ? await mailSamples(mentor.slug, await QRCode.toDataURL("https://onairplanet.com/mentoring", { width: 260, margin: 2 })) : [];
   // 관리 화면을 열 때도 때가 된 메일을 보낸다 (5분마다 도는 발송기가 멈췄을 때의 보조)
@@ -174,23 +178,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <MyCardButton path={cardPath(mentor.slug)} name={mentor.name} />
       </div>
 
-      {/* 멘토 선택: 멘토가 둘 이상일 때만 (한 명이면 제목에 이미 이름이 있다) */}
-      {access.role === "admin" && mentors.length > 1 && <nav className="mt-5 flex flex-wrap gap-2" aria-label="관리할 멘토">
-        {mentors.map((x) => {
-          const on = x.slug === mentor.slug;
-          return (
-            <a
-              key={x.slug}
-              href={`?mentor=${x.slug}${view === "schedule" ? "" : `&tab=${view}`}`}
-              className={`flex items-center gap-2.5 rounded-2xl border py-1.5 pl-1.5 pr-4 text-sm font-bold ${on ? "border-planet-ink bg-planet-ink text-white" : "border-ink/10 bg-white text-mute hover:text-ink"}`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={x.photo} alt="" width={600} height={800} className="h-9 w-7 rounded-md object-cover" />
-              {x.name} 멘토
-            </a>
-          );
-        })}
-      </nav>}
+      {/* 멘토 선택: 멘토가 둘 이상일 때만 (한 명이면 제목에 이미 이름이 있다). 숨기기 · 현황은 MentorChips */}
+      {chips.length > 0 && <MentorChips chips={chips} current={mentor.slug} tabQuery={view === "schedule" ? "" : `&tab=${view}`} />}
 
       <AdminNavProvider here={settingsTab ? `settings:${settingsTab}` : view}>
       <ManagementNav
@@ -266,6 +255,26 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </AdminNavProvider>
     </Shell>
   );
+}
+
+/** 위 멘토 줄: 사이트 관리의 공개 설정과, 멘토마다 처리할 새 신청 (예약 신청 · 시간 변경 요청 · 새 문의) */
+async function mentorChips(store: NonNullable<ReturnType<typeof getStore>>): Promise<MentorChip[]> {
+  const [settings, bookings, proposals, inquiries] = await Promise.all([
+    siteSettings(),
+    store.listBookings().catch(() => []),
+    store.listProposals().catch(() => []),
+    Promise.all(mentors.map((m) => store.listMentoringInquiries(m.slug).catch(() => []))),
+  ]);
+  return mentors.map((m, i) => ({
+    slug: m.slug,
+    name: m.name,
+    photo: m.photo,
+    hidden: mentorHidden(m.slug, settings),
+    waiting:
+      bookings.filter((b) => b.mentor === m.slug && b.status === "requested").length +
+      proposals.filter((x) => x.mentor === m.slug && x.status === "requested").length +
+      inquiries[i].filter((x) => x.status === "requested" && !x.details?.cancelled && !x.details?.released).length,
+  }));
 }
 
 /** 설정 탭 안의 작은 탭. 첫 탭(내 채널)이 설정의 처음 화면이다. */

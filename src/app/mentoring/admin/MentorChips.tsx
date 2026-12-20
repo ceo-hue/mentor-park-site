@@ -1,0 +1,101 @@
+"use client";
+
+import { useOptimistic, useState, useTransition } from "react";
+import { setMentorHidden } from "@/app/mentoring/site/actions";
+
+export type MentorChip = {
+  slug: string;
+  name: string;
+  photo: string;
+  /** 사이트 관리 → 멘토의 '멘토 목록에 보이기'를 끈 멘토 */
+  hidden: boolean;
+  /** 처리할 새 신청: 예약 신청 · 시간 변경 요청 · 새 문의 */
+  waiting: number;
+};
+
+type Change = { slug: string; hidden: boolean };
+
+/**
+ * 관리페이지 위 멘토 줄 (사이트 관리자만). 칩을 누르면 그 멘토의 관리 화면으로 간다.
+ * - 칩의 빨간 숫자: 그 멘토에게 처리할 새 신청
+ * - 숨긴 멘토: 흐리게 + '숨김'
+ * - '편집'을 누르면 칩마다 숨기기 · 다시 보이기. 사이트 관리 → 멘토의 스위치와 같은 값이다.
+ */
+export function MentorChips({ chips, current, tabQuery }: { chips: MentorChip[]; current: string; tabQuery: string }) {
+  const [editing, setEditing] = useState(false);
+  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+  const [, start] = useTransition();
+  const [hiddenNow, change] = useOptimistic<Record<string, boolean>, Change>(
+    Object.fromEntries(chips.map((c) => [c.slug, c.hidden])),
+    (state, c) => ({ ...state, [c.slug]: c.hidden }),
+  );
+  const hiddenCount = chips.filter((c) => hiddenNow[c.slug]).length;
+
+  function toggle(c: MentorChip) {
+    const hidden = !hiddenNow[c.slug];
+    if (hidden && !window.confirm(`${c.name} 멘토를 숨길까요?\n광장과 멘토 목록에서 빠지고, 창업자가 새로 신청할 수 없어요. 기록은 그대로 남고 언제든 다시 보이게 할 수 있어요.`)) return;
+    start(async () => {
+      change({ slug: c.slug, hidden });
+      const r = await setMentorHidden(c.slug, hidden);
+      setMessage(r.error ? { text: r.error, error: true } : { text: r.message ?? "저장했어요." });
+    });
+  }
+
+  return (
+    <section className="mt-5" aria-label="관리할 멘토">
+      <div className="flex flex-wrap items-center gap-2">
+        {chips.map((c) => {
+          const on = c.slug === current;
+          const hidden = hiddenNow[c.slug];
+          const look = on
+            ? "border-planet-ink bg-planet-ink text-white"
+            : hidden
+              ? "border-dashed border-ink/20 bg-white/60 text-mute/70 hover:text-ink"
+              : "border-ink/10 bg-white text-mute hover:text-ink";
+          return (
+            <div key={c.slug} className="relative">
+              <a
+                href={`?mentor=${c.slug}${tabQuery}`}
+                aria-current={on ? "page" : undefined}
+                className={`flex items-center gap-2.5 rounded-2xl border py-1.5 pl-1.5 pr-4 text-sm font-bold ${look}`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={c.photo} alt="" width={600} height={800} className={`h-9 w-7 rounded-md object-cover ${hidden ? "opacity-45 grayscale" : ""}`} />
+                <span>{c.name} 멘토</span>
+                {hidden && <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold ${on ? "bg-white/20 text-white" : "bg-ink/[.06] text-mute"}`}>숨김</span>}
+                {c.waiting > 0 && (
+                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#ff3d61] px-1.5 text-[11px] font-black text-white" aria-label={`새 신청 ${c.waiting}건`}>
+                    {c.waiting}
+                  </span>
+                )}
+              </a>
+              {editing && (
+                <button
+                  type="button"
+                  onClick={() => toggle(c)}
+                  className={`absolute -right-1.5 -top-2 rounded-full border px-2 py-0.5 text-[11px] font-black shadow-sm ${hidden ? "border-planet-ink bg-planet-ink text-white" : "border-ink/15 bg-white text-[#c8243f]"}`}
+                  aria-label={`${c.name} 멘토 ${hidden ? "다시 보이기" : "숨기기"}`}
+                >
+                  {hidden ? "보이기" : "숨기기"}
+                </button>
+              )}
+            </div>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => { setEditing((x) => !x); setMessage(null); }}
+          aria-pressed={editing}
+          className={`inline-flex min-h-12 items-center rounded-2xl border px-4 text-sm font-bold ${editing ? "border-planet-ink bg-planet-ink text-white" : "border-ink/15 bg-white text-planet-ink hover:border-planet-ink"}`}
+        >
+          {editing ? "편집 끝내기" : "편집"}
+        </button>
+      </div>
+      {(editing || message) && (
+        <p className={`mt-2 text-xs ${message?.error ? "text-[#c8243f]" : "text-mute"}`} role="status">
+          {message?.text ?? `멘토 ${chips.length}명 · 공개 ${chips.length - hiddenCount} · 숨김 ${hiddenCount}. 숨긴 멘토는 광장과 멘토 목록에서 빠지고 새 신청을 받지 않아요. 사이트 관리 → 멘토의 스위치와 같은 값이에요.`}
+        </p>
+      )}
+    </section>
+  );
+}
