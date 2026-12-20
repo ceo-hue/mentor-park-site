@@ -258,10 +258,19 @@ function RemoveRequest({ slug, row, after, promotes, onDone }: { slug: string; r
   const label = row.waitlist ? "대기" : `#${row.ticket}`;
 
   if (!asking) {
+    const open = (m: CancelMode) => {
+      setMode(m);
+      setAsking(true);
+    };
     return (
-      <button type="button" onClick={() => setAsking(true)} className="justify-self-start rounded-xl border border-[#e3b3b3] bg-white px-3 py-1.5 text-xs font-bold text-[#a32d2d] hover:border-[#a32d2d]">
-        요청 취소…
-      </button>
+      <div className="flex flex-wrap gap-1.5 justify-self-start">
+        <button type="button" onClick={() => open("mail")} className="rounded-xl border border-[#e3b3b3] bg-white px-3 py-1.5 text-xs font-bold text-[#a32d2d] hover:border-[#a32d2d]">
+          요청 취소 · 안내 메일…
+        </button>
+        <button type="button" onClick={() => open("keep")} className="rounded-xl border border-ink/15 bg-white px-3 py-1.5 text-xs font-bold text-ink/75 hover:border-planet-ink">
+          취소 목록으로 옮기기 (메일 없이)…
+        </button>
+      </div>
     );
   }
   return (
