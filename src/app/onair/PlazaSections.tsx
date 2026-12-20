@@ -121,10 +121,10 @@ export function GrantSummary({notice, fallback}: {notice: NonNullable<Item["noti
     </span>}
     {contribution && <><b>자부담</b><span className={c.share}>{contribution.replace(/^자부담(?:금)?\s*[:：]?\s*(?=\d|없음|면제)/, "")}</span></>}
     {eligibility && <><b>신청 자격</b><span className={c.eligible}>{eligibility}</span></>}
-    {!!summary?.evidence?.length && <><b>근거 자료</b><span className={c.sources}>
+    {!!summary?.evidence?.length && <><b>공고문</b><span className={c.sources}>
       {summary.evidence.map(e=><a key={e.hash+e.page} target="_blank" rel="noopener noreferrer"
         href={`/support/evidence?notice=${notice.id}&file=${e.hash}&page=${e.page}`}
-        title={e.file} aria-label={`${e.file} ${e.page}쪽 보기 (새 창)`}>
+        title={e.file} aria-label={`공고문 ${e.file} ${e.page}쪽 보기 (새 창)`}>
         {e.file.split(".").pop()?.toUpperCase()} {e.page}쪽 ↗
       </a>)}
     </span></>}
