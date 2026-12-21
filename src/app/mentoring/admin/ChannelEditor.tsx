@@ -113,6 +113,37 @@ export function ChannelEditor({ mentor, name, initial, photo, tableReady }: { me
         </section>
 
         <section className="motion-surface p-4 sm:p-5">
+          <h3 className="flex items-baseline gap-2"><Tag>CONTACT</Tag><span className={T.heading}>내 연락처</span></h3>
+          <p className={`mt-1 ${T.small} text-mute`}>새 신청 알림과 참가자 메일의 회신이 이 이메일로 옵니다. 비워 두면 운영 메일로 갑니다.</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <label className="block">
+              <span className={`${T.small} font-bold`}>이메일</span>
+              <input type="email" inputMode="email" autoComplete="off" value={c.email} maxLength={CHANNEL_LIMITS.email} placeholder="name@example.com" onChange={(e) => set("email", e.target.value)} className={`mt-1 ${INPUT}`} />
+            </label>
+            <label className="block">
+              <span className={`${T.small} font-bold`}>휴대폰</span>
+              <input type="tel" inputMode="tel" autoComplete="off" value={c.phone} maxLength={CHANNEL_LIMITS.phone} placeholder="010-1234-5678" onChange={(e) => set("phone", e.target.value)} className={`mt-1 ${INPUT}`} />
+            </label>
+          </div>
+          <fieldset className="mt-3 rounded-xl border border-ink/10 bg-sky-0 p-3">
+            <legend className={`px-1 ${T.small} font-bold`}>공개 여부</legend>
+            <div className="grid gap-2">
+              <label className={`flex items-start gap-2 ${T.small} ${c.email ? "" : "opacity-60"}`}>
+                <input type="checkbox" checked={c.showEmail} disabled={!c.email} onChange={(e) => set("showEmail", e.target.checked)} className="mt-1 h-4 w-4 accent-planet-ink" />
+                <span>이메일을 채널 · 명함에 보이기 <b className={c.showEmail ? "text-planet-ink" : "text-mute"}>· {c.showEmail ? "공개" : "비공개"}</b></span>
+              </label>
+              <label className={`flex items-start gap-2 ${T.small} ${c.phone ? "" : "opacity-60"}`}>
+                <input type="checkbox" checked={c.showPhone} disabled={!c.phone} onChange={(e) => set("showPhone", e.target.checked)} className="mt-1 h-4 w-4 accent-planet-ink" />
+                <span>휴대폰을 채널 · 명함 · 참가자 메일에 보이기 <b className={c.showPhone ? "text-planet-ink" : "text-mute"}>· {c.showPhone ? "공개" : "비공개"}</b></span>
+              </label>
+            </div>
+            <p className={`mt-2 ${T.small} text-mute`}>
+              개인정보라 처음에는 비공개입니다. 체크하고 저장하면 명함 · 채널에 보이고, 끄면 관리 화면에서만 보입니다. 비공개일 때 명함에는 온에어플래닛 문의 메일이 대신 보입니다.
+            </p>
+          </fieldset>
+        </section>
+
+        <section className="motion-surface p-4 sm:p-5">
           <h3 className="flex items-baseline gap-2"><Tag>LOOK</Tag><span className={T.heading}>대표 색 · 배경</span></h3>
           <fieldset className="mt-3">
             <legend className={`${T.small} font-bold`}>대표 색</legend>
@@ -154,37 +185,6 @@ export function ChannelEditor({ mentor, name, initial, photo, tableReady }: { me
             )}
             <span className={`${T.small} text-mute`}>가로로 긴 사진이 잘 어울립니다. 올리면 바로 저장됩니다.</span>
           </div>
-        </section>
-
-        <section className="motion-surface p-4 sm:p-5">
-          <h3 className="flex items-baseline gap-2"><Tag>CONTACT</Tag><span className={T.heading}>내 연락처</span></h3>
-          <p className={`mt-1 ${T.small} text-mute`}>새 신청 알림과 참가자 메일의 회신이 이 이메일로 옵니다. 비워 두면 운영 메일로 갑니다.</p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <label className="block">
-              <span className={`${T.small} font-bold`}>이메일</span>
-              <input type="email" inputMode="email" autoComplete="off" value={c.email} maxLength={CHANNEL_LIMITS.email} placeholder="name@example.com" onChange={(e) => set("email", e.target.value)} className={`mt-1 ${INPUT}`} />
-            </label>
-            <label className="block">
-              <span className={`${T.small} font-bold`}>휴대폰</span>
-              <input type="tel" inputMode="tel" autoComplete="off" value={c.phone} maxLength={CHANNEL_LIMITS.phone} placeholder="010-1234-5678" onChange={(e) => set("phone", e.target.value)} className={`mt-1 ${INPUT}`} />
-            </label>
-          </div>
-          <fieldset className="mt-3 rounded-xl border border-ink/10 bg-sky-0 p-3">
-            <legend className={`px-1 ${T.small} font-bold`}>공개 여부</legend>
-            <div className="grid gap-2">
-              <label className={`flex items-start gap-2 ${T.small} ${c.email ? "" : "opacity-60"}`}>
-                <input type="checkbox" checked={c.showEmail} disabled={!c.email} onChange={(e) => set("showEmail", e.target.checked)} className="mt-1 h-4 w-4 accent-planet-ink" />
-                <span>이메일을 채널 · 명함에 보이기 <b className={c.showEmail ? "text-planet-ink" : "text-mute"}>· {c.showEmail ? "공개" : "비공개"}</b></span>
-              </label>
-              <label className={`flex items-start gap-2 ${T.small} ${c.phone ? "" : "opacity-60"}`}>
-                <input type="checkbox" checked={c.showPhone} disabled={!c.phone} onChange={(e) => set("showPhone", e.target.checked)} className="mt-1 h-4 w-4 accent-planet-ink" />
-                <span>휴대폰을 채널 · 명함 · 참가자 메일에 보이기 <b className={c.showPhone ? "text-planet-ink" : "text-mute"}>· {c.showPhone ? "공개" : "비공개"}</b></span>
-              </label>
-            </div>
-            <p className={`mt-2 ${T.small} text-mute`}>
-              개인정보라 처음에는 비공개입니다. 체크하고 저장하면 명함 · 채널에 보이고, 끄면 관리 화면에서만 보입니다. 비공개일 때 명함에는 온에어플래닛 문의 메일이 대신 보입니다.
-            </p>
-          </fieldset>
         </section>
 
         <div className="flex flex-wrap items-center gap-3">
