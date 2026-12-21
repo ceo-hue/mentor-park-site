@@ -49,13 +49,29 @@ export function koreaMinute() {
   return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16).replace(/\D/g, "");
 }
 
+// 날짜가 정해진 공고를 우선한다. 상시 임차 등 혜택의 기간은 모집 기간이 아니다.
 export function getStatus(program: Program, minute: string) {
-  if (program.start && program.end) {
-    if (minute < program.start) return statuses[1];
-    if (minute > program.end) return statuses[4];
-    return statuses[0];
+  if (program.end && minute > program.end) return statuses[4];
+  if (program.start && minute < program.start) return statuses[1];
+  if (program.start && program.end) return statuses[0];
+
+  const period = (program.period || "").replace(/\s+/g, "");
+  if (!/상시|수시|연중/.test(period) || /(?:임차|이용|서비스)상시|접수마감|모집종료/.test(period)) return statuses[3];
+  const year = Number(minute.slice(0,4));
+  const years = [...period.matchAll(/(?:20|[‘’'])(\d{2})(?=[.년~]|$)/g)].map(m=>2000+Number(m[1]));
+  const edition = program.name.match(/(?:^|\D)(20\d{2})년/) ?? program.source?.match(/^(20\d{2})\s*통합공고/);
+  if (years.length ? year < years[0] || year > years[years.length-1] : edition && year !== Number(edition[1])) return statuses[3];
+  const months=period.match(/(\d{1,2})월[~∼～](\d{1,2})월/);
+  if (months) {
+    const month=Number(minute.slice(4,6));
+    if (month<Number(months[1]) || month>Number(months[2])) return statuses[3];
   }
-  return /상시|수시|연중/.test(program.period) ? statuses[2] : statuses[3];
+  return statuses[2];
+}
+
+export function inPlaza(program: Program, minute: string) {
+  const status=getStatus(program,minute);
+  return status==="접수 중" || status==="수시 공고";
 }
 
 const normalize = (value: string) => value.toLowerCase().replace(/[\s·ㆍ‧-]/g, "")
@@ -79,8 +95,8 @@ export function bySchedule(data: IndexedProgram[], minute: string) {
   return data.map(p => ({ ...p, status: getStatus(p, minute) })).sort((a, b) => {
     const priority = statuses.indexOf(a.status) - statuses.indexOf(b.status);
     if (priority) return priority;
-    if (a.status === "마감") return b.end!.localeCompare(a.end!);
-    if (a.status === "접수 예정") return a.start!.localeCompare(b.start!);
+    if (a.status === "마감") return (b.end ?? "").localeCompare(a.end ?? "");
+    if (a.status === "접수 예정") return (a.start ?? "").localeCompare(b.start ?? "");
     return (a.end ?? "").localeCompare(b.end ?? "");
   });
 }

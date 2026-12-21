@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { inPlaza, type Program } from "../support/catalog";
+import { noticeCard } from "./directory";
+import { defaultGrants, filterGrants, grantPreview, grantRows } from "./grantFilters";
+
+const minute="202612210900";
+const base:Program={id:1,name:"사회적기업 나눔보증",target:"(예비)사회적기업, 소셜 벤처",period:"상시",source:"2026 통합공고 p.19",
+  benefit:"",url:"",stage:"",form:"",host:"",contact:"",district:"",region:"서울",agency:""};
+const records=[base,{...base,id:2,name:"입주자 모집",target:"여성 창업자, 소셜벤처",period:"12월",start:"202612010000",end:"202612222359"},
+  {...base,id:3,name:"여성기업종합지원센터 대관안내",target:"",period:"연중 수시"}];
+const rows=grantRows(records.map(p=>noticeCard(p,minute)),minute);
+
+describe("광장 지원사업",()=>{
+  it("신청 기간과 공고 연도를 확인하고 혜택만 상시인 사업은 제외한다",()=>{
+    expect(inPlaza(base,minute)).toBe(true);
+    expect(inPlaza(base,"202701010000")).toBe(false);
+    for (const change of [{period:"일정 미정"},{period:"’26.1월 ~8월(수 시)"},{period:"‘25.11. (수시)"},{period:"접수 1~2월 (S/W 임차 상시)"},
+      {start:"202612220000"},{end:"202612210859"}]) expect(inPlaza({...base,...change},minute)).toBe(false);
+    expect(inPlaza({...base,period:"연중 수시 (공실 발생 시)"},minute)).toBe(true);
+  });
+  it("각 토글 건수에는 반대편 선택 조건을 적용한다",()=>{
+    const results=filterGrants(rows,{...defaultGrants,benefit:"loan",audience:"소셜벤처"});
+    expect(results.filtered.map(r=>r.item.id)).toEqual(["support:1"]);
+    expect(results.benefitOptions.find(o=>o.id==="space")?.count).toBe(1);
+    expect(results.audienceOptions.find(o=>o.id==="사회적기업")?.count).toBe(1);
+    expect(results.audienceOptions.find(o=>o.id==="여성창업·기업")?.count).toBe(0);
+    expect(results.rollingCount).toBe(1);
+  });
+  it("입주와 해외 진출을 함께 제공할 때 양쪽에서 한 번씩 찾을 수 있다",()=>{
+    const notice={...base,name:"소셜벤처 육성",benefit:"입주공간, 경영컨설팅, 글로벌 진 출 등 | 개요: 투자연계"};
+    const multi=grantRows([noticeCard(notice,minute)],minute);
+    for(const benefit of ["space","global","training"] as const) {
+      expect(filterGrants(multi,{...defaultGrants,audience:"소셜벤처",benefit}).filtered).toHaveLength(1);
+    }
+    expect(filterGrants(multi,{...defaultGrants,benefit:"investment"}).filtered).toHaveLength(0);
+  });
+
+  it("기관명을 자격으로 쓰지 않고 검색어와 상시 토글을 함께 적용한다",()=>{
+    expect(filterGrants(rows,{...defaultGrants,audience:"여성창업·기업"}).filtered).toHaveLength(1);
+    expect(filterGrants(rows,{...defaultGrants,audience:"여성벤처"}).filtered).toHaveLength(0);
+    expect(filterGrants(rows,{...defaultGrants,rolling:true},"소셜 벤처").filtered).toHaveLength(1);
+    expect(grantPreview([rows[1],rows[0]],1)[0].rolling).toBe(true);
+  });
+});

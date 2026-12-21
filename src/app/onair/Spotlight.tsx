@@ -18,7 +18,7 @@ export default function Spotlight({ event, count, mentors }: { event?:Item; coun
       href:event.href+(event.event?.tickets?.open?"#request":""),
     } : {
       title:"창업 지원사업\n한눈에 보기", badge:"정부지원사업", line:"지역과 창업 단계에 맞는 지원사업을 찾아보세요.",
-      info:count ? "접수 중인 공고 "+count+"건" : "지역별 · 분야별 공고 검색",
+      info:count ? "상시·수시 포함 "+count+"건" : "지역별 · 분야별 공고 검색",
       action:"지원사업 찾기",href:count?"/onair?tab=support":"/support",
     },
     {

@@ -10,7 +10,7 @@ import { siteSettings } from "@/lib/site/settings";
 import { eventHidden, mentorHidden, openCrew } from "@/lib/site/overrides";
 import { allEvents, publicFeaturedEvents } from "@/lib/site/custom-events";
 import { eventWhen, lastDay } from "@/app/mentoring/events/format";
-import { getStatus, koreaMinute, type Program } from "@/app/support/catalog";
+import { inPlaza, koreaMinute, type Program } from "@/app/support/catalog";
 import { grantHighlights, type GrantHighlights } from "@/lib/support/grant-highlights";
 import { supportCatalog } from "@/lib/support/catalog-server";
 
@@ -126,8 +126,8 @@ export async function plaza(): Promise<Plaza> {
     minute,
     events: [...siteEvents, ...records],
     mentors: shownMentors.map(({ slug, name, title, photo, summary, tags }) => ({ slug, name, title, photo, summary, tags: tags.slice(0, 3) })),
-    programs: programs.filter(p => getStatus(p, minute) === "접수 중")
-      .sort((a, b) => a.end!.localeCompare(b.end!))
+    programs: programs.filter(p => inPlaza(p, minute))
+      .sort((a, b) => (a.end ?? "9").localeCompare(b.end ?? "9"))
       .map(p => ({ ...p, highlights: p.highlights ?? grantHighlights(p) })),
   };
 }

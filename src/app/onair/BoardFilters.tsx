@@ -5,6 +5,7 @@ import c from "./sections.module.css";
 type Props<T extends string> = {
   label: string;
   title?: string;
+  paired?: boolean;
   /** 제목 위 홀로그램 영문 (예: MENTORS) */
   en?: string;
   all?: ReactNode;
@@ -27,7 +28,7 @@ export function ToolSearch({label, placeholder, value, onChange}: {
   </label>;
 }
 
-export function BoardFilters<T extends string>({label, title, en, all, search, unit, options, value, onChange}: Props<T>) {
+export function BoardFilters<T extends string>({label, title, en, all, search, paired, unit, options, value, onChange}: Props<T>) {
   const [expanded, setExpanded] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -68,6 +69,7 @@ export function BoardFilters<T extends string>({label, title, en, all, search, u
     </button>
     {panel}
   </div>;
+  if (paired) return <div ref={box} className={c.grantPicker} onKeyDown={keys}>{lens(label)}</div>;
   if (search !== undefined && !title) {
     return <div ref={box} className={c.toolRow} onKeyDown={keys}>{search}{lens(label)}</div>;
   }

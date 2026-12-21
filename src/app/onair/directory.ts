@@ -1,6 +1,6 @@
 import type { Plaza, PlazaEvent, PlazaIdea } from "@/lib/site/onair";
 import { STAGES } from "@/lib/pmf/showroom";
-import { getStatus } from "@/app/support/catalog";
+import { getStatus, inPlaza } from "@/app/support/catalog";
 
 export const sections = {
   home: "광장", event: "프로그램", mentor: "멘토링", support: "지원사업", pmf: "PMF 참여",
@@ -23,7 +23,7 @@ const photos = ["/guides/ir/opening.webp","/guides/ir/team.webp","/orbit/dawn.we
 
 export function noticeCard(p:Program, minute:string):Item {
   const status = getStatus(p,minute);
-  const date = p.end && status==="접수 중" ? p.end.slice(4,6)+"."+p.end.slice(6,8)+" 마감" : status;
+  const date = p.end && status==="접수 중" ? p.end.slice(4,6)+"."+p.end.slice(6,8)+" 마감" : status==="수시 공고" ? p.period : status;
   return {id:"support:"+p.id,group:"support",kind:"지원사업",title:p.name,photo:photos[2],
     date,place:[p.region,p.district].filter(Boolean).join(" "),body:p.benefit||p.form,notice:p,
     action:"공고 상세 보기",href:"/support?notice="+p.id};
@@ -53,7 +53,7 @@ export function directory(data:Plaza, minute:string) {
     photo:photos[1],action:"멘토 선택하기",href:"/onair?tab=mentor#crew"
   }] : [];
   const pmf = data.ideas.map(ideaCard);
-  const support = data.programs.filter(p=>getStatus(p,minute)==="접수 중").map(p=>noticeCard(p,minute));
+  const support = data.programs.filter(p=>inPlaza(p,minute)).map(p=>noticeCard(p,minute));
   const first = [events[0],mentoring[0],support[0],pmf[0]].filter(Boolean);
   const more = [...events,...pmf,...support.slice(1,4)].filter(i=>!first.includes(i));
   return {events,past,support,mentoring,pmf,home:[...first,...more],

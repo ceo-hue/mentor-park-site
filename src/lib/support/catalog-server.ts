@@ -1,6 +1,7 @@
 import "server-only";
 import type { Program } from "@/app/support/catalog";
 import programs from "../../../public/support/programs.json";
+import { collectBoard, publicBoards } from "./special-feeds";
 import { checkDocuments } from "./documents";
 import { openBudget } from "./grant-budget";
 import { analyzePending } from "./analyze-grants";
@@ -10,7 +11,8 @@ import { bizinfoItems, catalogOf, fromBizinfo, fromKstartup, kstartupItems, merg
 
 /** 원장님이 정리한 기본 목록 (scripts/import-support.py로 만든다) */
 const master = programs as Program[];
-const TTL = 10 * 60_000;
+// 개발 서버의 페이지와 예약 경로는 모듈 캐시를 공유하지 않을 수 있다.
+const TTL = process.env.NODE_ENV === "development" ? 0 : 60_000;
 let memo: { at: number; programs: FeedProgram[]; updated: string | null } | null = null;
 
 /** 기본 목록 + 매일 자동 수집한 공고. 저장소를 못 읽으면 기본 목록만 */
@@ -59,7 +61,7 @@ const SOURCES = [
 
 /**
  * 하루 한 번 공고를 받아 와 저장한다. 20시간 안에 이미 받았으면 아무것도 하지 않는다
- * (누가 여러 번 불러도 바깥 API를 더 부르지 않는다). 두 곳 다 실패하면 어제 묶음을 그대로 둔다.
+ * (누가 여러 번 불러도 바깥 API를 더 부르지 않는다). 모든 수집처가 실패하면 어제 묶음을 그대로 둔다.
  */
 let running: ReturnType<typeof refresh> | undefined;
 export function refreshSupportFeed(now = Date.now()) {
@@ -71,7 +73,8 @@ async function refresh(now: number) {
   const store = getStore();
   if (!store) return { ok: false, reason: "storage" };
   const keys = SOURCES.flatMap(s => (process.env[s.env] ? [{ ...s, key: plainKey(process.env[s.env]!) }] : []));
-  if (!keys.length) return { ok: false, reason: "no keys" };
+  const boards = process.env.SUPPORT_PUBLIC_FEEDS === "off" ? [] : Object.keys(publicBoards) as (keyof typeof publicBoards)[];
+  if (!keys.length && !boards.length) return { ok: false, reason: "no keys" };
   const previous = await store.getSupportFeed().catch(ifMissing(undefined));
   if (previous === undefined) return { ok: false, reason: "no table" };
   if (previous && now - Date.parse(previous.updated_at) < 20 * 3_600_000) {
@@ -79,24 +82,30 @@ async function refresh(now: number) {
   }
   const day = koreaDay(now);
   const collection = AbortSignal.timeout(90_000);
-  const runs = await Promise.allSettled(keys.map(s => s.run(s.key, day, collection)));
+  const sources = [
+    ...keys.map(s => ({ id:s.id, key:s.key, run:async () => ({ items:await s.run(s.key,day,collection), failed:0 }) })),
+    ...boards.map(id => ({ id, key:"", run:() => collectBoard(id,day,collection) })),
+  ];
+  const runs = await Promise.allSettled(sources.map(s => s.run()));
   const report: SupportFeed["report"] = {};
   const fresh: FeedProgram[] = [];
   runs.forEach((r, i) => {
-    const { id, key } = keys[i];
+    const { id, key } = sources[i];
     if (r.status === "fulfilled") {
-      report[id] = { ok: true, count: r.value.length };
-      fresh.push(...r.value);
+      const { items, failed } = r.value;
+      report[id] = { ok:true, count:items.length, ...(failed ? {error:"상세 조회 실패 "+failed+"건"} : {}) };
+      fresh.push(...items);
     } else {
-      // 오류 문구에 키가 섞여 나오지 않게 지운다
-      report[id] = { ok: false, count: 0, error: String(r.reason?.message ?? r.reason).replaceAll(key, "***").slice(0, 120) };
+      const error=key ? String(r.reason?.message ?? r.reason).replaceAll(key,"***").slice(0,120) : "공식 게시판 연결 또는 공고 형식 확인 필요";
+      report[id] = { ok:false, count:0, error };
     }
   });
   if (!Object.values(report).some(r => r.ok)) return { ok: false, reason: "fetch", report };
   const items = mergeFeed(previous?.items ?? [], fresh, master, day);
   // 먼저 원문과 대기 상태를 저장한다. 다른 실행이 선점했다면 과금 요청을 보내지 않는다.
   const known = new Set(items.map(p => p.id));
-  const existing: FeedProgram[] = master.filter(p => !known.has(p.id) && p.start && p.end &&
+  // 공개 게시판만 사용하는 환경에서 기존 목록의 PDF 전체를 내려받지 않는다.
+  const existing: FeedProgram[] = !keys.length && !process.env.ANTHROPIC_API_KEY?.trim() ? [] : master.filter(p => !known.has(p.id) && p.start && p.end &&
     p.start.slice(0,8) <= day && p.end.slice(0,8) >= day).map(p => ({...p}));
   const budget = openBudget(previous?.usage ?? {}, day,
     process.env.ANTHROPIC_API_KEY?.trim() ? (items.length + existing.length) * 2 : 0);

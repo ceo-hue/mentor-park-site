@@ -8,7 +8,8 @@ import { brand, person } from "@/content/site";
 import { universeHref } from "@/app/support/journey";
 import { CollectionLogin, MyButton, MyMenu } from "@/components/member/MyMenu";
 import { loginHref } from "@/components/member/useMember";
-import { koreaMinute } from "@/app/support/catalog";
+import { defaultGrants } from "./grantFilters";
+import { getStatus, koreaMinute } from "@/app/support/catalog";
 import type { Plaza as Data } from "@/lib/site/onair";
 import { directory, links, matches, noticeCard, relatedMentors, sections, tabs, type Item, type Tab } from "./directory";
 import { useAllNotices, useCollections } from "./collections";
@@ -48,6 +49,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   const group=params.get("group")??"home";
   const investors=tab==="support"&&group==="investors";
   const [previewEvent,setPreviewEvent]=useState<EventView>("home");
+  const [conditions,changeGrants]=useState(defaultGrants);
   const [previewStage,setPreviewStage]=useState<PmfView>("home");
   const [historyOpen,setHistoryOpen]=useState(false);
   const home=tab==="home", lookup=tab==="search";
@@ -179,7 +181,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   // 한 줄에 행사와 다른 프로그램이 섞여도 이미지와 제목의 시작선을 맞춘다.
   const posterRows=new Set(visible.flatMap((item,index)=>item.event?[Math.floor(index/4)]:[]));
   const currentLinks=home?undefined:links[tab];
-  const dated=detail && (detail.notice?.end ? detail.notice.end >= minute : !!dateOf(detail));
+  const dated=detail && (detail.notice ? !!detail.notice.end && detail.notice.end >= minute : !!dateOf(detail));
   const related=detail?relatedMentors(data,detail):[];
   const scheduled=detail&&schedule.includes(detail.id);
   const marked=!!detail&&recorded.includes(detail.id);
@@ -237,7 +239,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
         </section>
         {people}
         <section className={s.block} id="grants">
-          <GrantBoard items={lists.support} minute={minute} open={open} heart={heart}
+          <GrantBoard conditions={conditions} change={changeGrants} items={lists.support} minute={minute} open={open} heart={heart}
             all={<All tab="support" navigate={navigate}/>}/>
         </section>
         <section className={s.block} id="showroom">
@@ -277,7 +279,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
         {(!ready&&!error&&(tab==="calendar"||tab==="saved"))?<p role="status">{tabs[tab]} 불러오는 중…</p>:loading&&<p role="status">전체 지원사업을 불러오고 있어요.</p>}
         {failed&&<Link href="/support">일부 공고를 불러오지 못했습니다. 지원사업에서 확인하기 →</Link>}
         {tab==="support"?<>
-          <div hidden={investors}><GrantBoard items={items} minute={minute} open={open} heart={heart}/></div>
+          <div hidden={investors}><GrantBoard conditions={conditions} change={changeGrants} items={items} minute={minute} open={open} heart={heart}/></div>
           <InvestorBoard active={investors} heart={heart}/>
         </>:
           tab==="pmf"?<Showroom items={visible} heart={heart} filtered={stage!=="home"}/>:grid}
@@ -328,7 +330,8 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
               {detail.notice.highlights && <p>지원 대상　{detail.notice.target || "공고문에서 확인하세요."}</p>}
             </details>
           </div><p>주관 기관　{detail.notice.agency||detail.notice.host}</p><p>지원 분야　{detail.notice.form}</p>
-            {!detail.notice.highlights && <p>지원 대상　{detail.notice.target}</p>}<p>신청 기간　{detail.notice.period}</p></>:<p>{detail.body}</p>}
+            {!detail.notice.highlights && <p>지원 대상　{detail.notice.target || "공고문에서 확인하세요."}</p>}<p>신청 기간　{detail.notice.period}</p>
+            {getStatus(detail.notice,minute)==="수시 공고" && <p>모집 여부와 잔여 예산은 신청 전에 주관 기관에 확인해 주세요.</p>}</>:<p>{detail.body}</p>}
           {detail.event?.tickets?.open&&<Link className={s.request} href={detail.href+"#request"}>
             멘토링 요청하기 → {detail.event.tickets.left!==null&&detail.event.tickets.left+"장 남음"} · {detail.event.tickets.until} 마감
           </Link>}

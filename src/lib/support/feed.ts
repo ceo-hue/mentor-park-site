@@ -37,7 +37,9 @@ export function sourceKey(url: string) {
   const biz = url.match(/pblancId=PBLN_0*(\d+)/);
   if (biz) return "bizinfo:" + biz[1];
   const ks = url.match(/pbancSn=(\d+)/);
-  return ks ? "kstartup:" + ks[1] : "";
+  if (ks) return "kstartup:" + ks[1];
+  const publicId=url.match(/^https?:\/\/(?:www\.)?(wbiz\.or\.kr|kovwa\.or\.kr|debc\.or\.kr|seis\.or\.kr)\/[^#]*?[?&](nttId|idx|itgrdAplyPbancSn|fncPbofrSn)=(\d+)(?:&|#|$)/);
+  return publicId ? publicId.slice(1).join(":") : "";
 }
 
 /** "20260105 ~ 20260130", "2026-01-05 ~ 2026-01-30" → 시작·마감 분 단위 */

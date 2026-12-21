@@ -2,7 +2,7 @@ import type { Program } from "../support/catalog";
 
 export const benefits = {
   grant: "지원금·비용", space: "입주 공간", investment: "투자·IR", loan: "융자·보증",
-  training: "교육·상담", market: "판로·홍보", tech: "기술·제작", other: "기타 지원",
+  training: "교육·상담", market: "판로·홍보", tech: "기술·제작", global: "해외 진출", other: "기타 지원",
 };
 export type Benefit = keyof typeof benefits;
 
@@ -22,8 +22,8 @@ export function benefitOf(p: Pick<Program,"name"|"form"|"benefit">) {
   const form = (p.form || "").replace(/\s/g,"");
   let type: Benefit = "other";
   let label = "";
-  const loan = /특례보증|융자|대출|이차보전|이자차액|신용보증|정책자금/;
-  const subsidy = /지원금|보조금|사업화자금|사업화비|제작비지원|비용지원|비용의\d+%|바우처|장려금|수수료지원|보증료지원|임[차대]료(?:지원|최대|월?\d)|정착금|창업자금지원/;
+  const loan = /전용보증|나눔보증|임팩트보증|보증프로그램|특례보증|융자|대출|이차보전|이자차액|신용보증|정책자금/;
+  const subsidy = /사회보험료지원|지원금|보조금|사업화자금|사업화비|제작비지원|비용지원|비용의\d+%|바우처|장려금|수수료지원|보증료지원|임[차대]료(?:지원|최대|월?\d)|정착금|창업자금지원/;
   const space = /입주기업|입주자|입주공간|사무공간|공유오피스|입주모집|입주지원|입주사|공간제공|코워킹|창업공간/;
   const ir = /투자유치|투자연계|투자지원|투자상담|투자자매칭|데모데이|IR피칭|IR역량|IR컨설팅|투자펀드/i;
   if (/보증기금연계|특례보증및보증료|보증\(대출\)/.test(text)) type="loan";
@@ -36,6 +36,7 @@ export function benefitOf(p: Pick<Program,"name"|"form"|"benefit">) {
   else if (/멘토링|교육|컨설팅|아카데미|상담/.test(text+form)) type="training";
   else if (/마케팅|판로|홍보|전시회|수출/.test(text+form)) type="market";
   else if (/시제품|기술개발|특허|장비|R&D/i.test(text+form)) type="tech";
+  else if (form==="글로벌진출") type="global";
   else if (space.test(form)) type="space";
   else if (ir.test(form) || /직접투자/.test(form)) type="investment";
   if (type==="investment") {
@@ -72,6 +73,27 @@ export function benefitOf(p: Pick<Program,"name"|"form"|"benefit">) {
     .replace(/(?<![\d,.])(\d{1,5})\s*백만원/g, (_, n) => (Number(n)*100).toLocaleString("ko-KR")+"만 원")
     .replace(/,\s*[^,]*\d+$/, "").replace(/\s*\/\s*$/, "");
   return { type, label:label||benefits[type], detail:detail===label?"":detail };
+}
+
+// 복합 지원의 세부 항목도 검색한다. 소개 문구나 신청 자격에 언급된 활동은 제외한다.
+const additional: [Benefit,RegExp][] = [
+  ["global", /(?:글로벌|해외)(?:진출|시장개척|마케팅|파트너링|바이어|전시|판로|박람회|현지화)|수출(?:상담|마케팅|바우처|용홍보|지원|용포트폴리오)/],
+  ["space", /입주공간|창업공간제공|사무공간(?:제공|지원)|공유오피스/],
+  ["grant", /사업화(?:비|자금)|제작비지원|바우처|수수료지원|보증료지원|임[차대]료지원|기술최적화자금/],
+  ["investment", /투자(?:유치지원|상담|연계|자매칭|지원)|직접투자|데모데이|IR피칭/i],
+  ["training", /멘토링|컨설팅|교육(?:비?지원|제공|프로그램)|창업교육/],
+  ["tech", /시제품(?:제작|개발)|기술개발지원|특허출원|시험분석|산업재산권출원/],
+  ["market", /판로(?:개척|지원)|홍보지원|마케팅(?:비|지원)|전시회참가/],
+  ["loan", /특례보증|정책자금융자|대출이자지원|이차보전/],
+];
+
+export function benefitTypes(primary:Benefit, benefit:string, items:string[] = []) {
+  const summary=(benefit||"").split(/\s*\|\s*개요|※|신청\s*(?:방법|기간|대상|자격)/)[0];
+  const words=[summary,...items].join("|").replace(/\s/g,"");
+  const matches=new Set<Benefit>([primary]);
+  for (const [type,pattern] of additional) if (pattern.test(words)) matches.add(type);
+  if(matches.size>1) matches.delete("other");
+  return matches;
 }
 
 /** 혜택이 구체적인 공고를 종류별로 한 건씩 고른다. 같은 조건에서는 마감이 빠른 공고가 먼저다. */

@@ -9,7 +9,7 @@ export const maxDuration = 300;
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
-  if (!secret && process.env.ANTHROPIC_API_KEY?.trim()) {
+  if (!secret && (process.env.NODE_ENV==="production" || process.env.ANTHROPIC_API_KEY?.trim())) {
     return Response.json({ ok: false, reason: "missing cron secret" }, { status: 503 });
   }
   if (secret && request.headers.get("authorization") !== "Bearer " + secret) {

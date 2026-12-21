@@ -1,3 +1,4 @@
+import { publicBoards } from "@/lib/support/special-feeds";
 import Link from "next/link";
 import { koreaMinute } from "@/app/support/catalog";
 import type { Store, SupportFeed } from "@/lib/mentoring/stores/shared";
@@ -28,8 +29,8 @@ export function UsageView({feed,month,current}:{feed:SupportFeed|null;month?:str
   const ai = feed?.report.claude;
   const docs = feed?.report.attachments;
   const missing = [!process.env.ANTHROPIC_API_KEY?.trim() && "Claude 키",
-    !process.env.CRON_SECRET && "예약 실행 인증값",
-    !process.env.BIZINFO_API_KEY && !process.env.KSTARTUP_API_KEY && "공고 수집 키"].filter(Boolean);
+    !process.env.CRON_SECRET && "예약 실행 인증값"].filter(Boolean);
+  const sources = {bizinfo:{name:"기업마당"},kstartup:{name:"K-Startup"},...publicBoards};
   return <div className="space-y-5 text-slate-900">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 className="text-xl font-extrabold">지원사업 AI 사용량</h2>
@@ -55,6 +56,18 @@ export function UsageView({feed,month,current}:{feed:SupportFeed|null;month?:str
     <div className="motion-surface p-5">
       <h3 className="font-extrabold">최근 수집 결과</h3>
       <p className="mt-2 text-sm text-slate-600">{feed ? new Date(feed.updated_at).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"}) : "아직 실행 기록이 없습니다."}</p>
+      <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+        {Object.entries(sources).map(([key,source])=>{
+          const result=feed?.report[key];
+          const enabled=key==="bizinfo" ? !!process.env.BIZINFO_API_KEY : key==="kstartup" ? !!process.env.KSTARTUP_API_KEY : process.env.SUPPORT_PUBLIC_FEEDS!=="off";
+          return <li key={key} className="flex justify-between gap-2 rounded-xl bg-slate-50 p-3">
+            <span>{source.name}</span>
+            <strong className={result?.error?"text-amber-800":"text-blue-800"}>
+              {!enabled?"미설정":!result?"수집 전":!result.ok?"수집 실패":result.count+"건"+(result.error?" · "+result.error:"")}
+            </strong>
+          </li>;
+        })}
+      </ul>
       {docs && <p className="mt-2 text-sm">첨부 확인 {docs.count}건 · 확인 대기 {docs.pending ?? 0}건</p>}
       {ai && <p className="mt-2 text-sm">분석 완료 {ai.count}건 · 대기 {ai.pending ?? 0}건 · 검증 제외 항목이 있는 공고 {ai.rejected ?? 0}건</p>}
       {ai?.error && <p className="mt-2 text-sm font-bold text-amber-800">{messages[ai.error] ?? ai.error}</p>}

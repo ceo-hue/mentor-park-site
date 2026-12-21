@@ -84,7 +84,7 @@
   .hamburger svg:last-child { transition: transform .18s; }
 }
 /* 섹션 제목: 왼쪽 홀로그램 영문, 오른쪽 홀로그램 테두리 토글(한글 제목 + 고른 분류). 망점은 둘을 잇는다. */
-.filterHeading, .toolRow { --holo-ink: linear-gradient(110deg,#7c5cff,#225fca 34%,#13b7c9 64%,#ff7ad9); }
+.filterHeading, .toolRow, .grantTools { --holo-ink: linear-gradient(110deg,#7c5cff,#225fca 34%,#13b7c9 64%,#ff7ad9); }
 .filterHeading {
   position: relative; z-index: 6; display: flex; align-items: center; justify-content: space-between;
   gap: 12px 16px; margin-bottom: 22px; padding-block: 8px;
@@ -172,6 +172,7 @@
 .grant[data-type=loan] { --tone: #99560a; --tint: #fff1d9; }
 .grant[data-type=training] { --tone: #00758a; --tint: #def7fc; }
 .grant[data-type=market] { --tone: #b13b6e; --tint: #ffebf1; }
+.grant[data-type=global] { --tone: #2e509c; --tint: #eaefff; }
 .grant[data-type=other] { --tone: #415477; --tint: #edf1f8; }
 .read { width: 100%; height: 100%; text-align: left; display: flex; flex-direction: column; padding: 22px 24px 18px; border-radius: inherit; }
 .topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding-right: 44px; color: var(--tone); }
@@ -389,6 +390,7 @@
   .firmKinds span { font-size: 12px; padding: 5px 7px; }
 }
 @media(max-width: 370px) {
+  .filterHeading::before { inset-inline:-12px; }
   .holoEn { font-size: 28px; }
   .viewAll { padding-inline: 10px 5px; gap: 4px; font-size: 12px; }
   .viewAll span { width: 24px; height: 24px; }
@@ -472,4 +474,39 @@
 /* 섹션 제목 뒤 망점: 스크롤에 따라 글자보다 느리게 흘러 제목이 떠 보인다 (--p는 useParallax). */
 @media (prefers-reduced-motion:no-preference) {
   .filterHeading::before { background-position: 0 calc(var(--p,0) * -28px); }
+}
+
+/* 혜택과 대상은 한 쌍으로 배치하고 펼친 목록은 같은 폭 안에 띄운다. */
+.grantTools { display:flex; align-items:center; gap:14px; position:relative; z-index:5; }
+.grantTools .toolSearch { max-width:none; height:50px; }
+.grantPickers { display:grid; position:relative; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; flex:1 0 560px; }
+.grantPicker .menuWrap { position:static; }
+.grantPicker .menuToggle {
+  display:grid; width:100%; grid-template-columns:auto 1fr auto; text-align:left;
+  border:1px solid var(--line); border-radius:16px; background:#fff; min-height:50px; padding:7px 12px 7px 17px;
+}
+.grantPicker .menuToggle[aria-expanded=true], .grantPicker .menuToggle:hover { border-color:#8fb3ee; box-shadow:0 0 0 3px #669bf018; }
+.grantPicker .menuSel { justify-content:space-between; }
+.grantPicker .filters:not([hidden]) { max-height:min(52dvh,410px); overflow-y:auto; overscroll-behavior:contain; width:min(100%,420px); }
+.grantPicker:first-child .filters:not([hidden]) { left:0; right:auto; }
+.grantStatus { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:12px 0 17px; font-size:14px; }
+.grantStatus button { padding:7px 10px; color:#465974; border-radius:20px; font-weight:650; }
+.grantStatus button[aria-pressed] { display:inline-flex; align-items:center; gap:6px; background:#e7eefc; color:#2253a0; }
+.grantStatus button[aria-pressed]::before { content:""; width:26px; height:16px; background:radial-gradient(circle at 8px 50%, white 5px, transparent 6px),#92a5c5; border-radius:12px; }
+.grantStatus button[aria-pressed=true] { background:var(--blue); color:white; }
+.grantStatus button[aria-pressed=true]::before { background:radial-gradient(circle at 18px 50%, var(--blue) 5px, transparent 6px),white; }
+.grantStatus button:last-child:not([aria-pressed]) { margin-left:auto; text-decoration:underline; text-underline-offset:3px; }
+.topline span[data-rolling] { color:#007573; }
+@media(max-width:900px) {
+  .grantTools { display:grid; grid-template-columns:100%; gap:10px; }
+  .grantTools .toolSearch { height:44px; }
+}
+@media(max-width:650px) {
+  .grantPickers { gap:8px; }
+  .grantPicker .menuToggle { grid-template-columns:1fr auto; gap:4px; padding:10px 11px; border-radius:14px; }
+  .grantPicker .menuToggle i { grid-column:2; grid-row:1; width:22px; height:22px; }
+  .grantPicker .menuSel { grid-column:1 / -1; border:0; padding:0; font-size:13px; white-space:normal; word-break:keep-all; }
+  .grantPicker .menuSel b, .grantPicker .filters button span { white-space:nowrap; }
+  .grantStatus { font-size:13px; gap:6px; }
+  .grantStatus button { padding:8px; }
 }

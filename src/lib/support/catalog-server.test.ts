@@ -20,6 +20,7 @@ const item = {
 
 describe("매일 공고 받아 오기", () => {
   beforeEach(() => {
+    vi.stubEnv("SUPPORT_PUBLIC_FEEDS","off");
     saved = null;
     vi.stubEnv("BIZINFO_API_KEY", KEY);
     vi.stubEnv("KSTARTUP_API_KEY", "");
@@ -47,7 +48,21 @@ describe("매일 공고 받아 오기", () => {
     expect(saved).toBeNull();
   });
 
-  it("키가 없으면 아무것도 부르지 않는다", async () => {
+  it("공공 API 키 없이도 정상 게시판의 공고를 보관하고 나머지 오류를 따로 기록한다", async () => {
+    vi.stubEnv("SUPPORT_PUBLIC_FEEDS","on");
+    vi.stubEnv("BIZINFO_API_KEY","");
+    vi.stubGlobal("fetch",vi.fn(async (url:string)=>{
+      if (url.endsWith("/94")) return new Response('<a class="list_text_title" href="?idx=123">여성벤처기업 모집</a>');
+      if (url.endsWith("idx=123")) return new Response('<div class="board_txt_area fr-view">모집기간 2026.12.01 ~ 2026.12.31</div>');
+      throw Error("offline");
+    }));
+    const { refreshSupportFeed } = await import("./catalog-server");
+    const result=await refreshSupportFeed(Date.parse("2026-12-21T01:00:00Z"));
+    expect(result).toMatchObject({ok:true,added:1,report:{kovwa:{ok:true,count:1},seis:{ok:false}}});
+    expect(saved?.items[0].name).toBe("여성벤처기업 모집");
+  });
+
+  it("공개 게시판을 끄고 키도 없으면 아무것도 부르지 않는다", async () => {
     vi.stubEnv("BIZINFO_API_KEY", "");
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
@@ -59,6 +74,7 @@ describe("매일 공고 받아 오기", () => {
 
 describe("수집에서 카드 요약까지", () => {
   beforeEach(() => {
+    vi.stubEnv("SUPPORT_PUBLIC_FEEDS","off");
     saved = null;
     vi.stubEnv("BIZINFO_API_KEY", KEY);
     vi.stubEnv("KSTARTUP_API_KEY", "");

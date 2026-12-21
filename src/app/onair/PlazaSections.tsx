@@ -3,7 +3,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { coverBackground } from "@/app/pmf/_ui/Cover";
 import { Icon, Shape } from "./Art";
 import { BoardFilters, ToolSearch } from "./BoardFilters";
-import { benefits, benefitOf, curate, deadlineLabel, type Benefit } from "./benefits";
+import { defaultGrants, grantRows, grantPreview, filterGrants } from "./grantFilters";
+import { benefits, deadlineLabel, type Benefit } from "./benefits";
 import type { Item, Tab } from "./directory";
 import s from "./plaza.module.css";
 import c from "./sections.module.css";
@@ -77,9 +78,10 @@ const symbols: Record<Benefit,string> = {
   training:"M2 8l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 8v9",
   market:"M3 10h5l12-6v16L8 14H3zM8 10v4M6 14l2 6h3l-2-5",
   tech:"M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10",
+  global:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-8 10 0 20 8-10 0-20",
   other:"M4 4h16v16H4zM8 9h8M8 14h6",
 };
-const filters = Object.keys(benefits) as Benefit[];
+
 
 function BrainLink() {
   return <Link prefetch={false} className={c.brain} href="/support">
@@ -124,39 +126,53 @@ export function GrantSummary({notice, fallback}: {notice: NonNullable<Item["noti
   </div>;
 }
 
-export function GrantBoard({items, minute, open, heart, all}: Cards & {minute:string; open:(item:Item)=>void; all?:ReactNode}) {
+export function GrantBoard({items, minute, open, heart, all, conditions, change}: Cards & {
+  minute:string; open:(item:Item)=>void; all?:ReactNode;
+  conditions:typeof defaultGrants; change:(next:typeof defaultGrants)=>void;
+}) {
   const preview=!!all;
-  const [filter, select]=useState<Benefit|"all">("all");
-  const [limit, setLimit]=useState(preview?6:12);
+  const pageSize=preview?6:12;
+  const [limit, setLimit]=useState(pageSize);
   const [query, search]=useState("");
-  const allRows=useMemo(()=>items.map(item=>{
-    const notice=item.notice!;
-    const benefit=benefitOf(notice);
-    const detail=notice.highlights?.terms.join(" ") || benefit.detail;
-    const text=[item.title,item.place,notice.agency,notice.host,benefit.label,detail].join(" ").replace(/\s/g,"").toLowerCase();
-    return {item,...benefit,detail,text};
-  }),[items]);
-  const term=preview?"":query.replace(/\s/g,"").toLowerCase();
-  const rows=term?allRows.filter(r=>r.text.includes(term)):allRows;
-  const filtered=filter==="all"?rows:rows.filter(r=>r.type===filter);
-  const shown=preview && filter==="all"?curate(rows,limit):filtered.slice(0,limit);
-  const choices = (["all",...filters] as const).map(id=>({
-    id, label:id==="all"?"전체":benefits[id],
-    count:id==="all"?rows.length:rows.filter(r=>r.type===id).length,
-  })).filter(x=>x.count || x.id==="all" || x.id==="investment" || x.id===filter);
+  const rows=useMemo(()=>grantRows(items,minute),[items,minute]);
+  const {filtered,benefitOptions,audienceOptions,rollingCount,active}=filterGrants(rows,conditions,query);
+  const shown=preview && !active?grantPreview(filtered,limit):filtered.slice(0,limit);
+  function update(next:Partial<typeof defaultGrants>) {
+    change({...conditions,...next});
+    setLimit(pageSize);
+  }
   return <>
-    <BoardFilters title={preview?"정부지원사업":undefined} en="GRANTS" all={all} label="지원 혜택" unit="건" options={choices} value={filter}
-      onChange={key=>{select(key);setLimit(preview?6:12);}}
-      search={preview?undefined:<ToolSearch label="지원사업 검색" placeholder="사업명·기관·지역 검색" value={query}
-        onChange={v=>{search(v);setLimit(12);}}/>}/>
+    {preview && <div className={c.filterHeading} data-parallax>
+      <h2 className={c.holoTitle}><span className={c.holoEn} aria-hidden="true" data-egg>GRANTS</span>
+        <span className={c.srOnly}>정부지원사업</span></h2>
+      {all}
+    </div>}
+    <div className={c.grantTools}>
+      {!preview && <ToolSearch label="지원사업 검색" placeholder="사업명·기관·지역 검색" value={query}
+        onChange={v=>{search(v);setLimit(pageSize);}}/>}
+      <div className={c.grantPickers}>
+        <BoardFilters paired label="지원혜택" unit="건" options={benefitOptions} value={conditions.benefit}
+          onChange={benefit=>update({benefit})}/>
+        <BoardFilters paired label="지원대상" unit="건" options={audienceOptions} value={conditions.audience}
+          onChange={audience=>update({audience})}/>
+      </div>
+    </div>
+    <div className={c.grantStatus}>
+      <strong role="status">공고 {filtered.length}건</strong>
+      <button type="button" aria-pressed={conditions.rolling} onClick={()=>update({rolling:!conditions.rolling})}>
+        상시·수시만 <b>{rollingCount}건</b>
+      </button>
+      {active && <button type="button" onClick={()=>{search("");update(defaultGrants);}}>초기화</button>}
+    </div>
     <div className={c.grids} aria-live="polite">
-      {shown.map(({item,type,label,detail})=>{
+      {shown.map(({item,type:primary,label,detail,rolling})=>{
         const p=item.notice!;
+        const type=conditions.benefit==="all"?primary:conditions.benefit;
         return <article key={item.id} className={c.grant} data-type={type}>
           <div className={c.read}>
             <div className={c.topline}>
-              <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d={symbols[type]}/></svg>{label}</strong>
-              <span>{deadlineLabel(p.end,minute)}</span>
+              <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d={symbols[type]}/></svg>{type===primary?label:benefits[type]}</strong>
+              <span data-rolling={rolling||undefined}>{rolling?(/상\s*시/.test(p.period)?"상시":/수\s*시/.test(p.period)?"수시":"연중"):deadlineLabel(p.end,minute)}</span>
             </div>
             <h3><button className={c.openNotice} onClick={()=>open(item)}>{item.title}</button></h3>
             <GrantSummary notice={p} fallback={detail}/>
@@ -167,9 +183,9 @@ export function GrantBoard({items, minute, open, heart, all}: Cards & {minute:st
       })}
     </div>
     {!shown.length && <div className={c.none}>
-      {term?<>검색어와 맞는 공고가 없어요. <button onClick={()=>search("")}>검색 지우기</button></>:filter==="investment"?<>현재 접수 중인 투자·IR 공고가 없어요. <Link href="/onair?tab=support&group=investors">투자사 보기 →</Link></>:"현재 접수 중인 공고가 없어요."}
+      조건에 맞는 공고가 없습니다. {conditions.benefit==="investment" && <Link href="/onair?tab=support&group=investors">투자사 보기 →</Link>}
     </div>}
-    {filtered.length>limit && (!preview || filter!=="all") && <div className={s.load}>
+    {filtered.length>limit && (!preview || active) && <div className={s.load}>
       <button className={s.more} onClick={()=>setLimit(n=>n+12)}>공고 더 보기 <Icon name="down" size={16}/></button>
     </div>}
     <BrainLink/>
