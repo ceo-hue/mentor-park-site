@@ -94,15 +94,52 @@ const STATUS_TONE = { soon: "blue", today: "ink", done: "soft" } as const;
 
 function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDeleted }: { row: EventRow; options: EventsData["mentoringOptions"]; settingsReady: boolean; trafficReady: boolean; onEdit: (draft: EventDraft) => void; onDeleted: (r: SiteActionResult) => void }) {
   const headingId = useId();
+  const bodyId = useId();
+  // 처음에는 접어 둔다: 한 줄 요약만 보이고, 눌러서 펼친 프로그램만 작업한다
+  const [open, setOpen] = useState(false);
+  const live = row.requests?.list?.filter((q) => !q.cancelled && !q.released).length ?? row.requests?.total ?? 0;
+  const reviewing = row.org && (row.org.review?.status ?? "pending") === "pending";
+  const shownMentors = row.mentors.filter((m) => !m.paused).length;
+
+  if (!open) {
+    return (
+      <article aria-labelledby={headingId} className="motion-surface overflow-hidden">
+        <button type="button" onClick={() => setOpen(true)} aria-expanded={false} aria-controls={bodyId}
+          className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-sky-0/60 sm:gap-4 sm:px-5">
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-1.5">
+              <Pill tone={STATUS_TONE[row.status.kind]}>{row.status.label}</Pill>
+              {row.hidden && <Pill tone="violet">{row.custom ? "준비 중 · 닫힘" : "숨김"}</Pill>}
+              {reviewing && <Pill tone="violet">승인 대기</Pill>}
+              {row.custom && row.org && <Pill tone="violet">{row.org.org || row.org.name}</Pill>}
+            </span>
+            <span id={headingId} className={`mt-1.5 block ${T.strong} wrap-anywhere text-ink sm:text-base`}>{row.name}</span>
+            <span className={`mt-0.5 block ${T.caption} text-mute`}>
+              {row.when}
+              {row.mentors.length > 0 && ` · 멘토 ${num(shownMentors)}명`}
+              {live > 0 && ` · 멘토 요청 ${num(live)}건`}
+            </span>
+          </span>
+          <span className={`inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-ink/15 bg-white px-4 ${T.strong} text-planet-ink`}>
+            펼치기 <span aria-hidden="true">▾</span>
+          </span>
+        </button>
+      </article>
+    );
+  }
 
   return (
-    <article aria-labelledby={headingId} className="motion-surface overflow-hidden">
+    <article aria-labelledby={headingId} id={bodyId} className="motion-surface relative overflow-hidden">
+      <button type="button" onClick={() => setOpen(false)} aria-expanded={true} aria-controls={bodyId}
+        className={`absolute right-3 top-3 z-10 inline-flex min-h-9 items-center gap-1 rounded-full border border-ink/15 bg-white px-3.5 ${T.small} font-bold text-mute hover:border-planet-ink hover:text-planet-ink lg:right-[23rem]`}>
+        접기 <span aria-hidden="true">▴</span>
+      </button>
       <div className="grid lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 p-4 sm:p-5">
           <div className="flex gap-4 sm:gap-5">
             <PosterTile poster={row.poster} title={row.name} date={row.date} />
             <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-center gap-1.5">
+              <p className="flex flex-wrap items-center gap-1.5 pr-16">
                 <Pill tone={STATUS_TONE[row.status.kind]}>{row.status.label}</Pill>
                 {row.hidden && <Pill tone="violet">{row.custom ? "준비 중 · 닫힘" : "숨김"}</Pill>}
                 {row.custom && (row.org ? <Pill tone="violet">{row.org.org || row.org.name}이 만든 프로그램</Pill> : <Pill tone="blue">여기서 만든 행사</Pill>)}
