@@ -129,42 +129,60 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
             })}
           </div>
 
-          <ol className="mt-3 divide-y divide-ink/10 overflow-hidden rounded-2xl border border-ink/10">
-            {shown.map((r) => {
+          {/* 카드 격자: 누른 카드의 상세는 그 줄 바로 아래에 넓게 열리고, 뒤 카드는 빈칸을 채운다 (grid-flow dense) */}
+          <ol className="mt-3 grid grid-flow-row-dense grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            {shown.flatMap((r) => {
               const expanded = open === r.id;
-              return (
-                <li key={r.id} className="bg-white">
-                  <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : r.id)} className="grid w-full grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2.5 text-left hover:bg-sky-0 sm:grid-cols-[3rem_6rem_minmax(0,1fr)_7rem_5rem_auto]">
-                    <span className={`row-span-2 text-center text-sm font-black sm:row-span-1 ${r.waitlist ? "text-[#865510]" : "text-planet-ink"}`}>#{r.ticket}</span>
-                    <span className="truncate text-sm font-bold sm:order-none">
+              const fresh = r.status === "requested";
+              const detailId = `${headingId}-q-${r.id}`;
+              const card = (
+                <li key={r.id} className="min-w-0">
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    aria-controls={expanded ? detailId : undefined}
+                    onClick={() => setOpen(expanded ? null : r.id)}
+                    className={`flex h-full w-full flex-col rounded-2xl border px-3 py-2.5 text-left transition-colors ${expanded ? "border-planet-ink bg-white ring-2 ring-planet-ink/15" : fresh ? "border-[#f1d9a8] bg-[#fffbf2] hover:border-[#d9a74a]" : "border-ink/10 bg-white hover:border-planet-ink"}`}
+                  >
+                    <span className="flex w-full items-center justify-between gap-2">
+                      <span className={`text-sm font-black tabular-nums ${r.waitlist ? "text-[#865510]" : "text-planet-ink"}`}>#{r.ticket}</span>
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${fresh ? "bg-[#fff4dc] text-[#865510]" : r.status === "done" ? "bg-[#e3f5ea] text-[#1d6a45]" : "bg-sky-1 text-planet-ink"}`}>{INQUIRY_STATUS_LABEL[r.status]}</span>
+                    </span>
+                    <span className="mt-1.5 truncate text-[15px] font-bold">
                       {r.name}
-                      {r.movedFrom && <span title={`${r.movedFrom} 멘토에서 변경`} className="ml-1 rounded-full bg-sky-1 px-1.5 py-0.5 text-[10px] font-bold text-planet-ink">변경 완료</span>}
+                      {r.movedFrom && <span title={`${r.movedFrom} 멘토에서 변경`} className="ml-1 rounded-full bg-sky-1 px-1.5 py-0.5 align-middle text-[10px] font-bold text-planet-ink">변경 완료</span>}
                     </span>
-                    <span className="truncate text-xs text-mute max-sm:col-start-2 max-sm:row-start-2">
-                      {r.waitlist && <b className="mr-2 text-[#865510]">{seatLabel(r)}</b>}
-                      {r.outOfCrew && <span className="mr-1 rounded-full bg-[#fff4dc] px-1.5 py-0.5 text-[10px] font-bold text-[#865510]">멘토단에서 빠짐</span>}
-                      {[r.organization, `${r.mentorName} 멘토`].filter(Boolean).join(" · ")}
+                    <span className="mt-0.5 truncate text-xs text-mute">{r.organization || "\u00a0"}</span>
+                    <span className="truncate text-xs font-semibold text-ink/75">{r.mentorName} 멘토</span>
+                    {(r.waitlist || r.outOfCrew) && (
+                      <span className="mt-1 flex flex-wrap gap-1">
+                        {r.waitlist && <span className="rounded-full bg-[#fff4dc] px-1.5 py-0.5 text-[10px] font-bold text-[#865510]">{seatLabel(r)}</span>}
+                        {r.outOfCrew && <span className="rounded-full bg-[#fff4dc] px-1.5 py-0.5 text-[10px] font-bold text-[#865510]">멘토단에서 빠짐</span>}
+                      </span>
+                    )}
+                    <span className="mt-auto flex w-full items-center justify-between pt-1.5 text-[11px] text-mute">
+                      {when(r.created_at)}
+                      <span aria-hidden="true">{expanded ? "▴" : "▾"}</span>
                     </span>
-                    <span className="hidden truncate text-xs text-mute sm:block">{when(r.created_at)}</span>
-                    <span className={`hidden rounded-full px-2 py-0.5 text-center text-[11px] font-bold sm:block ${r.status === "requested" ? "bg-[#fff4dc] text-[#865510]" : r.status === "done" ? "bg-[#e3f5ea] text-[#1d6a45]" : "bg-sky-1 text-planet-ink"}`}>{INQUIRY_STATUS_LABEL[r.status]}</span>
-                    <span aria-hidden="true" className="row-span-2 text-mute sm:row-span-1">{expanded ? "▴" : "▾"}</span>
                   </button>
-                  {expanded && (
-                    <div className="grid gap-2 border-t border-ink/5 bg-sky-0 px-4 py-3 text-sm sm:pl-[4.75rem]">
-                      <p className="flex flex-wrap gap-x-4 gap-y-1">
-                        <a href={`mailto:${r.email}`} className="font-semibold text-planet-ink underline underline-offset-2">{r.email}</a>
-                        <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`} className="font-semibold text-planet-ink underline underline-offset-2">{r.phone}</a>
-                        <span className="text-mute sm:hidden">{when(r.created_at)} · {INQUIRY_STATUS_LABEL[r.status]}</span>
-                      </p>
-                      <p className="whitespace-pre-wrap leading-relaxed">{r.message}</p>
-                      <Link href={`/mentoring/admin?tab=inquiries&mentor=${encodeURIComponent(r.mentor)}`} className="justify-self-start text-xs font-bold text-planet-ink hover:underline">
-                        {r.mentorName} 멘토 문의함에서 상태 바꾸기 · 메모 →
-                      </Link>
-                      {controls(r)}
-                    </div>
-                  )}
                 </li>
               );
+              if (!expanded) return [card];
+              return [
+                card,
+                <li key={`${r.id}-detail`} id={detailId} className="col-span-full grid gap-2 rounded-2xl border border-planet-ink/25 bg-sky-0 px-4 py-3 text-sm">
+                  <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <b className="text-planet-ink">#{r.ticket} {r.name}</b>
+                    <a href={`mailto:${r.email}`} className="font-semibold text-planet-ink underline underline-offset-2">{r.email}</a>
+                    <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`} className="font-semibold text-planet-ink underline underline-offset-2">{r.phone}</a>
+                  </p>
+                  <p className="whitespace-pre-wrap leading-relaxed">{r.message}</p>
+                  <Link href={`/mentoring/admin?tab=inquiries&mentor=${encodeURIComponent(r.mentor)}`} className="justify-self-start text-xs font-bold text-planet-ink hover:underline">
+                    {r.mentorName} 멘토 문의함에서 상태 바꾸기 · 메모 →
+                  </Link>
+                  {controls(r)}
+                </li>,
+              ];
             })}
           </ol>
         </>
