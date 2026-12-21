@@ -171,8 +171,38 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
         </div>
       </div>
 
+      {/* 연락처 (관리자만 본다) */}
+      <dl className="mt-4 grid grid-cols-2 gap-2" aria-label={`${row.name} 멘토 연락처`}>
+        <Stat label="이메일">
+          {row.contact.email ? (
+            <a href={`mailto:${row.contact.email}`} className={`${T.strong} min-w-0 break-all text-planet-ink underline-offset-2 hover:underline`}>
+              {row.contact.email}
+            </a>
+          ) : (
+            <span className={`${T.small} text-mute`}>없음</span>
+          )}
+        </Stat>
+        <Stat label="휴대폰">
+          {row.contact.phone ? (
+            <a href={`tel:${row.contact.phone.replace(/[^\d+]/g, "")}`} className={`${T.strong} whitespace-nowrap text-planet-ink underline-offset-2 hover:underline`}>
+              {row.contact.phone}
+            </a>
+          ) : (
+            <span className={`${T.small} text-mute`}>없음</span>
+          )}
+        </Stat>
+      </dl>
+      {(!row.contact.email || !row.contact.phone) && (
+        <p className={`mt-1.5 ${T.caption} text-mute`}>
+          <Link href={`/mentoring/admin?mentor=${slug}&tab=settings&sub=channel`} className="font-bold text-planet-ink underline-offset-2 hover:underline">
+            내 채널 → 내 연락처
+          </Link>
+          에 적으면 여기에 보여요 (비공개로 두어도 돼요)
+        </p>
+      )}
+
       {/* 활동 숫자 */}
-      <dl className="mt-4 grid grid-cols-2 gap-2">
+      <dl className="mt-2 grid grid-cols-2 gap-2">
         <Stat label="진행 중 멘토링">
           <span className={T.strong}>{num(row.projects.active)}</span>
           <span className={`${T.caption} text-mute`}> / 전체 {num(row.projects.total)}</span>

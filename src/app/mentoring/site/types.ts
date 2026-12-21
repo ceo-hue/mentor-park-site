@@ -98,6 +98,8 @@ export type MentorRow = {
   blacklist: boolean;
   /** 사이트 관리자 멘토인지 */
   siteAdmin: boolean;
+  /** 관리자만 보는 연락처 ('내 채널' · 등록 정보 · 멘토진에 적은 값). 없으면 빈 글자 */
+  contact: { email: string; phone: string };
   /** 개별 로그인 비밀번호가 설정되어 있는지 */
   loginReady: boolean;
   /** 비밀번호가 어디에 있는지: 사이트 관리에서 정함(site) · Vercel 설정(env) · 없음 (값은 없다) */

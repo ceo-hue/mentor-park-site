@@ -4,6 +4,7 @@ import { eventName, type MentorEvent } from "@/content/events";
 import { allEvents, customKey, draftOf, isCustomEvent } from "@/lib/site/custom-events";
 import { ORG_ACCOUNT_KEY, orgAccountKey } from "@/lib/site/org-programs";
 import { findMentor, mentors } from "@/content/mentors";
+import { mentorContacts } from "@/lib/mentoring/mentor-contacts";
 import { mentorPasswordEnvName, mentorPasswordSources, siteAdminMentors, type MentorPasswordSource } from "@/lib/mentoring/auth";
 import { teamKey, todayKST, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
 import type { CompanyProfile } from "@/lib/mentoring/company";
@@ -190,6 +191,7 @@ export function mentorsData(base: SiteBase, profiles: { mentor: string; data: un
   const { today, visits, settings, projects, bookings } = base;
   const seen = lastSeen(visits ?? []);
   const admins = siteAdminMentors();
+  const contacts = mentorContacts(projects);
   return {
     settingsReady: base.settingsReady,
     trafficReady: visits !== null,
@@ -204,6 +206,7 @@ export function mentorsData(base: SiteBase, profiles: { mentor: string; data: un
         hidden: mentorHidden(m.slug, settings),
         blacklist: mentorBlacklisted(m.slug, settings),
         siteAdmin: admins.includes(m.slug),
+        contact: contacts.get(m.slug) ?? { email: "", phone: "" },
         loginReady: Boolean(base.passwords.get(m.slug)?.ready),
         password: { source: base.passwords.get(m.slug)?.source ?? null, updatedAt: base.passwords.get(m.slug)?.updatedAt ?? null, envName: mentorPasswordEnvName(m.slug) },
         profileEdited: Boolean(profiles?.some((x) => x.mentor === m.slug && x.data)),
