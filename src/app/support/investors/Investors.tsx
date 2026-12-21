@@ -189,7 +189,7 @@ export default function Investors() {
 
   const dirty = JSON.stringify({ ...filters, sort: "" }) !== JSON.stringify({ ...initial, sort: "" });
 
-  /** 투자사 유형 카드 세 장. 넓은 화면은 DNA 위, 휴대폰은 결과 건수 옆(extra) */
+  /** 투자사 유형 카드 세 장 (휴대폰: 결과 건수 옆). 넓은 화면은 나선 위 단계 버튼이 같은 일을 한다 */
   function kindCards(extra?: string) {
     return (
       <div className={`${styles.kinds} ${extra ?? ""}`} role="group" aria-label="투자사 유형">
@@ -217,9 +217,7 @@ export default function Investors() {
             <p>투자사 가닥과 우리 회사 가닥이 맞물린 나선이에요. 분야를 고르면 단계마다 맞는 투자사가 빛나요.</p>
           </div>
 
-          {kindCards()}
-
-
+          {/* 넓은 화면: 투자사 유형은 나선 위 단계 버튼(씨앗 · 초기 · 성장)으로 고른다 */}
           {data && <Helix covered={covered || paused || loginRequired} className={styles.dna} firms={firms} shown={shown} kind={filters.kind} field={filters.field}
             recent={filters.recent} since={since} selected={selected} counts={bandCounts}
             pick={id => id === undefined ? setSelected(undefined) : show(id)}
