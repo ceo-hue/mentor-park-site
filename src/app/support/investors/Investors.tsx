@@ -15,9 +15,10 @@ import { SiteNav } from "../SiteNav";
 import { Tune } from "../Tune";
 import { SubBrand } from "../SubBrand";
 import { FlipSwitch } from "../FlipSwitch";
+import { AskedTerm, Terms } from "../glossary/Terms";
 import styles from "./investors.module.css";
-import { fields, flags, fromParams, initial, kindLabel, kinds, matches, money, order, regions, searchText, sinceOf, sorts,
-  type Data, type Filters, type Firm, type Kind } from "./finder";
+import { firmKey, fields, flags, fromParams, initial, kindLabel, kinds, matches, money, order, regions, searchText, sinceOf, sorts,
+  type Data, type Extras, type Filters, type Firm, type Kind, type Tool } from "./finder";
 
 function Badges({ list }: { list: Kind[] }) {
   return <span className={styles.badges}>{list.map(k => <span key={k} data-kind={k}>{kindLabel[k]}</span>)}</span>;
@@ -26,6 +27,31 @@ function Badges({ list }: { list: Kind[] }) {
 function summary(f: Firm) {
   if (f.fields?.includes("전분야")) return "전분야 투자";
   return f.fields?.slice(0, 3).join(" · ") || f.focus || "";
+}
+
+/** 창업자 도구함: 투자사가 직접 운영하는 무료 서비스와 글로벌 VC 공개 툴 (가로로 넘김) */
+function Toolbox({ tools, firms, onFirm }: { tools: Tool[]; firms: Firm[]; onFirm: (f: Firm, el: HTMLButtonElement) => void }) {
+  const byName = new Map(firms.map(f => [firmKey(f.name), f]));
+  const host = (url = "") => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
+  // 운영 투자사: 이름이 같거나, 그 투자사의 자체 서비스와 주소가 같은 곳 (DSC인베스트먼트 → 디에스씨인베스트먼트)
+  const owner = (t: Tool) => byName.get(firmKey(t.org.replace(/\(.*\)$/, "")))
+    ?? firms.find(f => f.ir?.service && (f.ir.service.name === t.name || host(f.ir.service.url) === host(t.url)));
+  return <section className={styles.toolbox} aria-label="창업자 도구함">
+    <h3>창업자 도구함 <span>투자사가 여는 무료 서비스 · 글로벌 VC 툴</span></h3>
+    <ul>{tools.map(t => {
+      const firm = owner(t);
+      return <li key={t.name} data-group={t.group}>
+        <a href={t.url} target="_blank" rel="noopener noreferrer">
+          <small>{t.group === "global" ? "GLOBAL" : "국내 투자사"}{t.free ? " · 무료" : ""}</small>
+          <b>{t.name}</b>
+          <span>{t.desc}</span>
+        </a>
+        {firm
+          ? <button type="button" onClick={e => onFirm(firm, e.currentTarget)}>{t.org.replace(/\(.*\)$/, "")} 보기 →</button>
+          : <em>{t.org}</em>}
+      </li>;
+    })}</ul>
+  </section>;
 }
 
 type Heart = { busy: boolean; on: boolean; toggle: () => void };
@@ -49,6 +75,16 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
       <Badges list={firm.kinds} />
       <h2>{firm.name}</h2>
       {!!firm.fields?.length && <div className={styles.fieldTags}>{firm.fields.map(f => <span key={f}>{f}</span>)}</div>}
+      {firm.ir && <section className={styles.ir} aria-label="IR 직통 접수">
+        <h3>IR 직통 접수</h3>
+        {firm.ir.summary && <div className={styles.irText}><Terms text={firm.ir.summary} /></div>}
+        {!!firm.ir.tags.length && <div className={styles.irTags}>{firm.ir.tags.map(t => <span key={t}>{t}</span>)}</div>}
+        <div className={styles.irLinks}>
+          {firm.ir.url && <a href={firm.ir.url} target="_blank" rel="noopener noreferrer">IR 바로 신청 ↗</a>}
+          {firm.ir.service?.url && firm.ir.service.url !== firm.ir.url && <a href={firm.ir.service.url} target="_blank" rel="noopener noreferrer" data-service>
+            {firm.ir.service.name} 열기 ↗</a>}
+        </div>
+      </section>}
       <dl><dt>투자 단계</dt><dd>{stage.label} {stage.url
         ? <a href={stage.url} target="_blank" rel="noopener noreferrer" className={styles.stageSource}>{stage.source} ↗</a>
         : stage.source&&<small>· {stage.source}</small>}</dd></dl>
@@ -61,7 +97,7 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
       </div>}
       {failed&&<button className={styles.stageSource} onClick={retry}>연계 공고 다시 불러오기</button>}
       <dl>{rows.filter(([, value]) => value).map(([label, value]) =>
-        <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <div key={label}><dt>{label}</dt><dd>{label === "등록된 전문 분야" ? <Terms text={value} /> : value}</dd></div>)}</dl>
       {!!vc?.recent.length && <section className={styles.funds} aria-label="최근 결성한 펀드">
         <h3>최근 결성한 펀드</h3>
         <ul>{vc.recent.map(r => <li key={r.name + r.date}>
@@ -93,6 +129,7 @@ function HeartIcon({ on }: { on: boolean }) {
 
 export default function Investors() {
   const [data, setData] = useState<Data | null>(null);
+  const [tools, setTools] = useState<Tool[]>([]);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [filters, setFilters] = useState(initial);
@@ -116,13 +153,21 @@ export default function Investors() {
 
   useEffect(() => {
     const controller = new AbortController();
+    const extras = fetch("/support/investor-extras.json", { signal: controller.signal })
+      .then(r => r.ok ? r.json() as Promise<Extras> : null).catch(() => null);
     fetch("/support/investors.json", { signal: controller.signal })
       .then(response => {
         if (!response.ok) throw Error();
         return response.json();
       })
-      .then((json: Data) => {
+      .then(async (json: Data) => {
         if (!Array.isArray(json?.firms) || !json.firms.length) throw Error();
+        const more = await extras;
+        if (more?.ir) json = { ...json, firms: json.firms.map(f => {
+          const ir = more.ir[firmKey(f.name)];
+          return ir ? { ...f, ir } : f;
+        }) };
+        if (more?.tools) setTools(more.tools);
         const linked = fromParams(location.search);
         if (linked) setFilters(linked);
         const firmId = Number(new URLSearchParams(location.search).get("firm"));
@@ -285,17 +330,20 @@ export default function Investors() {
                 <button onClick={() => { setError(false); setRetry(n => n + 1); }}>다시 시도</button></div>
                 : !data ? <p role="status">투자사 자료를 불러오고 있어요.</p>
                   : <>
+                    <AskedTerm query={filters.query} />
                     {!results.length && (mineOnly
                       ? <div>아직 담은 투자사가 없어요. 투자사를 열고 하트를 누르면 여기에 모여요.
                         <button onClick={() => setMineChoice(false)}>전체 투자사 보기</button></div>
                       : <div>조건에 맞는 투자사가 없어요.
                         <button onClick={() => update(initial)}>전체 투자사 보기</button></div>)}
+                    {!!tools.length && !mineOnly && !dirty && <Toolbox tools={tools} firms={firms} onFirm={(f, el) => open(f, el)} />}
                     {results.slice(0, limit).map(f => <article key={f.id} className={styles.row}>
                       <button className={styles.item} onClick={e => open(f, e.currentTarget)}>
                         <Badges list={f.kinds} />
                         <strong>{f.name}</strong>
                         <span className={styles.caption}>{[f.region, summary(f)].filter(Boolean).join(" · ")}</span>
                         {!!f.vc?.live && <span className={styles.stat}>운용 중인 펀드 {f.vc.live}개 · {money(f.vc.liveSize)}</span>}
+                        {f.ir && <span className={styles.irMark}>IR 직통 접수{f.ir.service ? ` · ${f.ir.service.name}` : ""}</span>}
                       </button>
                       {heartButton(f)}
                     </article>)}

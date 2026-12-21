@@ -1,9 +1,19 @@
 /** Pure filtering and ordering for the investor finder. */
 export type Kind = "tips" | "ac" | "vc";
 export type Fund = { name: string; date: string; size: number; joint?: boolean };
+/** 투자사가 직접 여는 IR 접수 창구와 자체 서비스 (investor-extras.json, 공식 페이지에서 확인한 곳만) */
+export type Ir = { name: string; url: string; summary: string; tags: string[]; service?: { name: string; url: string } };
+/** 창업자가 바로 쓰는 투자사 무료 서비스 · 글로벌 VC 공개 툴 */
+export type Tool = { group: "domestic" | "global"; name: string; org: string; url: string; free: boolean; tags: string[]; desc: string };
+export type Extras = { meta: { built: string; source: string }; ir: Record<string, Ir>; tools: Tool[] };
+
+/** 공공 명단과 통합마스터에서 같은 회사를 이름으로 잇는다 (scripts/import-investors.py의 key와 같다) */
+export const firmKey = (name: string) =>
+  name.replace(/\(주\)|㈜|주식회사|\(유\)|유한회사|유한책임회사|\(재\)|재단법인|\(사\)|사단법인/g, "").replace(/[\s·.,()\-]/g, "").toLowerCase();
+
 export type Firm = {
   id: number; name: string; kinds: Kind[]; region?: string; home?: string; focus?: string;
-  fields?: string[]; early?: boolean; ac?: string;
+  fields?: string[]; early?: boolean; ac?: string; ir?: Ir;
   vc?: {
     type: string; live: number; total: number; liveSize: number; latest: string;
     early: boolean; local: boolean; women: boolean; recent: Fund[];
@@ -28,21 +38,22 @@ export const flags = [
   { key: "local", label: "지방 투자 펀드" },
   { key: "women", label: "여성기업 펀드" },
   { key: "recent", label: "최근 2년 새 펀드" },
+  { key: "ir", label: "IR 바로 접수" },
 ] as const;
 
 export type Filters = {
   query: string; kind: Kind | ""; field: string; region: string; sort: typeof sorts[number];
-  early: boolean; local: boolean; women: boolean; recent: boolean;
+  early: boolean; local: boolean; women: boolean; recent: boolean; ir: boolean;
 };
 export const initial: Filters = {
-  query: "", kind: "", field: "", region: "", sort: "추천순", early: false, local: false, women: false, recent: false,
+  query: "", kind: "", field: "", region: "", sort: "추천순", early: false, local: false, women: false, recent: false, ir: false,
 };
 
 const squash = (text: string) => text.replace(/\s+/g, "").toLowerCase();
 /** Funds formed in the two years before the data was built count as recent. */
 export const sinceOf = (built: string) => `${Number(built.slice(0, 4)) - 2}${built.slice(4, 7)}`;
 export const searchText = (f: Firm) => squash([f.name, f.focus, f.region, ...(f.fields ?? []), f.vc?.type,
-  ...(f.vc?.recent ?? []).map(r => r.name)].join(" "));
+  ...(f.vc?.recent ?? []).map(r => r.name), f.ir?.service?.name, ...(f.ir?.tags ?? [])].join(" "));
 
 /** Every filter applies except `skip`, so a control can count what choosing each of its options would show. */
 export function matches(f: Firm, x: Filters, since: string, text: string, skip?: "kind" | "field" | "region") {
@@ -53,12 +64,13 @@ export function matches(f: Firm, x: Filters, since: string, text: string, skip?:
   if (x.local && !f.vc?.local) return false;
   if (x.women && !f.vc?.women) return false;
   if (x.recent && !(f.vc && f.vc.latest >= since)) return false;
+  if (x.ir && !f.ir) return false;
   return !x.query.trim() || text.includes(squash(x.query));
 }
 
 function score(f: Firm, x: Filters, since: string) {
   return (x.field && f.fields?.includes(x.field) ? 4 : 0) + f.kinds.length + (f.vc?.live ? 1 : 0)
-    + (f.vc && f.vc.latest >= since ? 1 : 0) + (f.home ? .5 : 0);
+    + (f.vc && f.vc.latest >= since ? 1 : 0) + (f.home ? .5 : 0) + (f.ir ? .5 : 0);
 }
 
 export function order(list: Firm[], x: Filters, since: string) {

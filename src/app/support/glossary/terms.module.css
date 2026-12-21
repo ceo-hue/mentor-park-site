@@ -1,0 +1,29 @@
+/* 글 속 용어: 점선 밑줄, 누르면 아래에 뜻 카드 (지원사업 · 투자사 상세, 어두운 패널) */
+.term {
+  display: inline; padding: 0; font: inherit; color: inherit; cursor: help;
+  text-decoration: underline dotted #9fc2ffb3; text-decoration-thickness: 1.5px; text-underline-offset: 4px;
+}
+.term:hover, .term[aria-expanded=true] { color: #cfe0ff; text-decoration-color: #cfe0ff; }
+
+.card {
+  display: block; margin: 10px 0 4px; padding: 13px 15px 14px; border-radius: 13px; white-space: normal;
+  background: linear-gradient(135deg, #1d2c4d, #19213a); box-shadow: inset 0 0 0 1px #9fc2ff38, 0 10px 28px #0006;
+  font-size: 13.5px; line-height: 1.62; color: #d5dff3; text-align: left;
+}
+.card header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.card header small { flex-basis: 100%; font-size: 10.5px; font-weight: 750; letter-spacing: .08em; color: #9fc2ff; }
+.card header b { font-size: 16px; font-weight: 750; color: #fff; }
+.card header span { font-size: 12.5px; color: #9fb2d3; }
+.card header button { margin-left: auto; width: 28px; height: 28px; margin-top: -26px; margin-right: -6px; border-radius: 99px; font-size: 18px; line-height: 1; color: #9fb2d3; }
+.card header button:hover { color: #fff; background: #ffffff14; }
+.card p { margin-top: 7px; }
+.summary { font-weight: 650; color: #eef4ff; }
+.tip { padding: 8px 10px; border-radius: 9px; background: #ffd4790f; color: #f3e6c8; }
+.tip em { display: block; font-style: normal; font-size: 11px; font-weight: 750; color: #ffd479; margin-bottom: 2px; }
+.rel { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+.rel button { padding: 3px 9px; border-radius: 99px; background: #9fc2ff1f; font-size: 12px; font-weight: 650; color: #bcd3ff; }
+.rel button:hover { background: #9fc2ff38; color: #fff; }
+
+/* 검색에 답하는 카드: 목록 맨 위 */
+.asked { padding: 14px 24px 4px; }
+.asked .card { margin: 0; }

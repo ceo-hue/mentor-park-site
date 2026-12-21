@@ -24,6 +24,7 @@ import tune from "./tune.module.css";
 import { SubBrand } from "./SubBrand";
 import { FlipSwitch } from "./FlipSwitch";
 import { regions } from "./investors/finder";
+import { AskedTerm, Terms } from "./glossary/Terms";
 
 type Journey = {
   notice?: string;
@@ -76,7 +77,7 @@ function Detail({ entry }: { entry: Entry }) {
       <h2>{entry.name}</h2>
       <div className={styles.tags}>{entry.links.map(i => <span key={i}>{topics[i].label}</span>)}</div>
       <dl>{fields.filter(([, value]) => value).map(([label, value]) =>
-        <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <div key={label}><dt>{label}</dt><dd>{label === "지원 대상" || label === "지원 내용" ? <Terms text={value} /> : value}</dd></div>)}</dl>
       {entry.url && <a href={entry.url} target="_blank" rel="noopener noreferrer">공고·기관 사이트 열기 ↗</a>}
       {entry.links.includes(investing) && <Link className={styles.investorLink}
         href={`/support/investors${regions.includes(entry.region) ? `?region=${encodeURIComponent(entry.region)}` : ""}`}>
@@ -351,10 +352,12 @@ export default function SupportBrain() {
               </Link>
             </> : loading ? <p role="status">지원사업을 불러오고 있어요.</p> : error ?
               <div role="alert">자료를 불러오지 못했습니다.<button onClick={() => { setError(false); setRetry(n => n + 1); }}>다시 시도</button></div>
-              : !results.length ?
+              : !results.length ? <>
+                <AskedTerm query={filters.query} />
                 <div>{filters.savedOnly && !saved.length ? "관심사업이 없습니다. 목록에서 하트를 눌러 담으세요." : "선택한 조건에 맞는 사업이 없습니다."}
-                  <button onClick={() => update(initial)}>전체 사업 보기</button></div>
+                  <button onClick={() => update(initial)}>전체 사업 보기</button></div></>
                 : <>
+                  <AskedTerm query={filters.query} />
                   {results.slice(0, limit).map(entry =>
                     <article key={entry.id} className={styles.row} onMouseEnter={() => setHover(entry.id)} onMouseLeave={() => setHover(undefined)}>
                       <button className={styles.item} onClick={e => open(entry, e.currentTarget)}

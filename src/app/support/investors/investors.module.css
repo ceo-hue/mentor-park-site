@@ -440,6 +440,34 @@
   .kindsTop { order: 3; flex: 0 0 100%; }
 }
 
+/* 창업자 도구함: 목록 맨 위 가로 스크롤 카드 */
+.toolbox { padding: 16px 0 14px; border-bottom: 1px solid var(--line); }
+.toolbox h3 { padding: 0 24px; font-size: 13px; font-weight: 750; color: #dbe6fa; }
+.toolbox h3 span { margin-left: 6px; font-weight: 500; color: var(--muted); font-size: 12px; }
+.toolbox ul { display: flex; gap: 9px; margin-top: 10px; padding: 2px 24px 6px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 24px; scrollbar-width: thin; }
+.toolbox li { flex: none; width: 214px; scroll-snap-align: start; display: flex; flex-direction: column; border-radius: 13px; background: #14213a; box-shadow: inset 0 0 0 1px #8fb4ff26; overflow: hidden; }
+.toolbox li[data-group=global] { background: #1b1a33; box-shadow: inset 0 0 0 1px #b9a4ff2b; }
+.toolbox a { flex: 1; display: grid; align-content: start; gap: 4px; padding: 12px 13px 10px; }
+.toolbox a:hover b { color: var(--ice); }
+.toolbox small { font-size: 10.5px; font-weight: 750; letter-spacing: .05em; color: #9fc2ff; }
+.toolbox li[data-group=global] small { color: #c8b8ff; }
+.toolbox b { font-size: 14.5px; font-weight: 720; line-height: 1.35; }
+.toolbox a span { font-size: 12.5px; line-height: 1.5; color: #aebcd6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.toolbox button, .toolbox em { display: block; padding: 8px 13px 10px; border-top: 1px solid #8fb4ff1a; text-align: left; font-size: 12.5px; font-style: normal; color: #9fb2d3; }
+.toolbox button { font-weight: 650; color: #bcd3ff; }
+.toolbox button:hover { color: var(--ice); }
+
+/* IR 직통 접수 (통합마스터 · 공식 페이지에서 확인한 곳) */
+.ir { margin-top: 18px; padding: 16px 16px 14px; border-radius: 14px; background: linear-gradient(135deg, #1a2d52, #17223b); box-shadow: inset 0 0 0 1px #8fb4ff33; }
+.ir h3 { font-size: 12px; font-weight: 750; letter-spacing: .06em; color: #9fc2ff; }
+.ir p, .irText { margin-top: 7px; font-size: 14px; line-height: 1.62; color: #dbe6fa; }
+.irTags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+.irTags span { padding: 2px 8px; border-radius: 99px; background: #8fb4ff1f; font-size: 12px; color: #bcd3ff; }
+.irLinks { display: grid; gap: 7px; margin-top: 13px; }
+.irLinks a { display: block; padding: 11px 13px; border-radius: 11px; background: var(--ice); color: #0c1932; text-align: center; font-size: 14px; font-weight: 750; }
+.irLinks a[data-service] { background: transparent; color: #dbe6fa; box-shadow: inset 0 0 0 1px #a3bbec55; }
+.irLinks a:hover { filter: brightness(1.08); }
+.irMark { display: inline-block; margin-top: 7px; padding: 2px 8px; border-radius: 99px; background: #8fb4ff1f; font-size: 12px; font-weight: 650; color: #bcd3ff; }
 .stageSource { font-size: 13px; color: #b6dfff; text-decoration: underline; text-underline-offset: 3px; }
 
 /* 넓은 화면: 검색은 로고가 있는 맨 위 줄 가운데 (지원사업 찾기와 같은 자리). 휴대폰은 화면 맨 아래 그대로 */
