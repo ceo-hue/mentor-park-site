@@ -101,18 +101,6 @@ export function ChannelEditor({ mentor, name, initial, photo, tableReady }: { me
 
       <div className="grid gap-4">
         <section className="motion-surface p-4 sm:p-5">
-          <h3 className="flex items-baseline gap-2"><Tag>BRAND</Tag><span className={T.heading}>채널 이름 · 소개</span></h3>
-          <label className="mt-3 block">
-            <span className={`${T.small} font-bold`}>채널 이름</span>
-            <input value={c.brand} maxLength={CHANNEL_LIMITS.brand} placeholder="예: 선옥 브랜드랩 (비우면 PROFILE)" onChange={(e) => set("brand", e.target.value)} className={`mt-1 ${INPUT}`} />
-          </label>
-          <label className="mt-3 block">
-            <span className={`${T.small} font-bold`}>한 줄 소개</span>
-            <input value={c.tagline} maxLength={CHANNEL_LIMITS.tagline} placeholder="예: 소비재 브랜드의 첫 판매까지 함께합니다" onChange={(e) => set("tagline", e.target.value)} className={`mt-1 ${INPUT}`} />
-          </label>
-        </section>
-
-        <section className="motion-surface p-4 sm:p-5">
           <h3 className="flex items-baseline gap-2"><Tag>CONTACT</Tag><span className={T.heading}>내 연락처</span></h3>
           <p className={`mt-1 ${T.small} text-mute`}>새 신청 알림과 참가자 메일의 회신이 이 이메일로 옵니다. 비워 두면 운영 메일로 갑니다.</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -141,6 +129,18 @@ export function ChannelEditor({ mentor, name, initial, photo, tableReady }: { me
               개인정보라 처음에는 비공개입니다. 체크하고 저장하면 명함 · 채널에 보이고, 끄면 관리 화면에서만 보입니다. 비공개일 때 명함에는 온에어플래닛 문의 메일이 대신 보입니다.
             </p>
           </fieldset>
+        </section>
+
+        <section className="motion-surface p-4 sm:p-5">
+          <h3 className="flex items-baseline gap-2"><Tag>BRAND</Tag><span className={T.heading}>채널 이름 · 소개</span></h3>
+          <label className="mt-3 block">
+            <span className={`${T.small} font-bold`}>채널 이름</span>
+            <input value={c.brand} maxLength={CHANNEL_LIMITS.brand} placeholder="예: 선옥 브랜드랩 (비우면 PROFILE)" onChange={(e) => set("brand", e.target.value)} className={`mt-1 ${INPUT}`} />
+          </label>
+          <label className="mt-3 block">
+            <span className={`${T.small} font-bold`}>한 줄 소개</span>
+            <input value={c.tagline} maxLength={CHANNEL_LIMITS.tagline} placeholder="예: 소비재 브랜드의 첫 판매까지 함께합니다" onChange={(e) => set("tagline", e.target.value)} className={`mt-1 ${INPUT}`} />
+          </label>
         </section>
 
         <section className="motion-surface p-4 sm:p-5">
