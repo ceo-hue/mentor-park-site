@@ -23,7 +23,7 @@ import { loadNetwork } from "@/lib/mentoring/network-data";
 
 /**
  * 사이트 관리: 프로그램(처음 화면) · 멘토 · 기관 · 기업 · PMF 쇼룸 · 연결 · 지원사업 AI · 현황판 · 트래픽.
- * 관리자 비밀번호 또는 사이트 관리자 멘토(SITE_ADMIN_MENTORS, 기본 박용근 멘토)만 들어온다.
+ * 관리자 비밀번호 또는 사이트 관리자 멘토(기본 박용근 · 이경선 멘토, SITE_ADMIN_MENTORS로 더함)만 들어온다.
  * 로그인 쿠키가 /mentoring 아래에서만 읽히므로 주소도 /mentoring/site.
  */
 export const dynamic = "force-dynamic";

@@ -211,12 +211,15 @@ export async function setMentorMailSession(mentor: Mentor) {
   });
 }
 
+const BUILT_IN_SITE_ADMINS = ["park-yonggeun", "lee-kyungsun"];
+
 /**
  * 사이트 관리자 멘토: 자기 비밀번호로 로그인해도 관리자(모든 멘토 관리 + 사이트 관리)로 들어간다.
- * 바꾸려면 환경 변수 SITE_ADMIN_MENTORS에 slug를 쉼표로 적는다 (없으면 박용근 멘토).
+ * 기본은 박용근 · 이경선 멘토. 환경 변수 SITE_ADMIN_MENTORS에 slug를 쉼표로 적으면 그 멘토도 더한다.
  */
 export function siteAdminMentors() {
-  return (process.env.SITE_ADMIN_MENTORS ?? "park-yonggeun").split(",").map((x) => x.trim()).filter(Boolean);
+  const extra = (process.env.SITE_ADMIN_MENTORS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  return [...new Set([...BUILT_IN_SITE_ADMINS, ...extra])];
 }
 
 /** admin: 관리자 비밀번호로 들어왔거나(self 없음) 사이트 관리자 멘토(self = 그 멘토) */
