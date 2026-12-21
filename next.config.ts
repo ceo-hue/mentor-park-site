@@ -8,6 +8,9 @@ const documentRuntime = [
   "./node_modules/@napi-rs/canvas/**", "./node_modules/@napi-rs/canvas-linux-x64-gnu/**",
 ];
 
+/** 멘토 프로필 PDF에 쓰는 글꼴 · 로고 · 멘토 사진 */
+const profilePdfFiles = ["./assets/fonts/**", "./public/brand/wordmark-en.svg", "./public/mentoring/photo.jpg", "./public/mentoring/mentors/*.jpg"];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   serverExternalPackages: ["@rhwp/core", "pdfjs-dist", "@napi-rs/canvas"],
@@ -21,7 +24,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/cron/support": documentRuntime,
     "/support/evidence/image": documentRuntime,
-    "/mentoring/mentors/[slug]/pdf": ["./assets/fonts/**", "./public/brand/wordmark-en.svg", "./public/mentoring/photo.jpg"],
+    "/mentoring/mentors/[slug]/pdf": profilePdfFiles,
+    // 멘토 오피스에서 소개 메일을 보낼 때도 같은 프로필 PDF를 첨부한다
+    "/mentoring/admin": profilePdfFiles,
   },
   // 응답에 'Next.js로 만듦' 표시를 붙이지 않는다
   poweredByHeader: false,

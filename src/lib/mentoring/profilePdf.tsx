@@ -346,14 +346,17 @@ function ProfileDocument({ m, photo, site, issued }: { m: Mentor; photo: Buffer 
 async function photoOf(m: Mentor, stored: string | null): Promise<Buffer | null> {
   const match = stored?.match(/^data:image\/(?:jpeg|png);base64,(.+)$/);
   if (match) return Buffer.from(match[1], "base64");
-  if (m.photo.startsWith("/") && !m.photo.startsWith("/mentoring/mentors/")) {
-    try {
-      return fs.readFileSync(path.join(ROOT, "public", m.photo.split("?")[0]));
-    } catch {
-      return null;
-    }
+  // 사이트 기본 사진은 public 폴더의 이미지 파일이다 (/mentoring/mentors/<slug>.jpg 같은 것)
+  const file = m.photo.split("?")[0];
+  if (!file.startsWith("/") || !/\.(?:jpe?g|png)$/i.test(file)) return null;
+  const pub = path.join(ROOT, "public");
+  const full = path.join(pub, file);
+  if (!full.startsWith(pub + path.sep)) return null;
+  try {
+    return fs.readFileSync(full);
+  } catch {
+    return null;
   }
-  return null;
 }
 
 /** 오늘 날짜 (한국 시간) "2026.12.08" */
