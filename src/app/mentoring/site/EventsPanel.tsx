@@ -162,11 +162,17 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
   };
 
   return (
-    <article aria-labelledby={headingId} id={bodyId} className="motion-surface overflow-hidden">
-      <div className="flex gap-4 p-4 sm:gap-5 sm:p-5">
+    <article aria-labelledby={headingId} id={bodyId} className="motion-surface relative overflow-hidden">
+      <button type="button" onClick={() => setOpen(false)} aria-expanded={true} aria-controls={bodyId}
+        className={`absolute right-4 top-4 z-10 inline-flex min-h-9 items-center gap-1 rounded-full border border-ink/15 bg-white px-3.5 ${T.small} font-bold text-mute hover:border-planet-ink hover:text-planet-ink sm:right-5 sm:top-5`}>
+        접기 <span aria-hidden="true">▴</span>
+      </button>
+      {/* 넓은 화면: 포스터 · 정보 · 숫자 칸 · 접기가 한 줄. 좁은 화면: 숫자 칸은 아래로 */}
+      <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:gap-6">
+      <div className="flex min-w-0 flex-1 gap-4 sm:gap-5">
         <PosterTile poster={row.poster} title={row.name} date={row.date} className="max-sm:h-24 max-sm:w-[4.2rem]" />
         <div className="min-w-0 flex-1">
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-2 pr-20 lg:pr-0">
             <p className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
               <Pill tone={STATUS_TONE[row.status.kind]}>{row.status.label}</Pill>
               {row.hidden && <Pill tone="violet">{row.custom ? "준비 중 · 닫힘" : "숨김"}</Pill>}
@@ -178,10 +184,6 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
                 </Pill>
               )}
             </p>
-            <button type="button" onClick={() => setOpen(false)} aria-expanded={true} aria-controls={bodyId}
-              className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-ink/15 bg-white px-3.5 ${T.small} font-bold text-mute hover:border-planet-ink hover:text-planet-ink`}>
-              접기 <span aria-hidden="true">▴</span>
-            </button>
           </div>
           <h3 id={headingId} className={`mt-2 ${T.heading} wrap-anywhere`}>
             {row.name}
@@ -212,8 +214,8 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
         </div>
       </div>
 
-      {/* 숫자 띠: 펼치자마자 이 프로그램 상황이 한눈에 */}
-      <dl className="grid grid-cols-3 gap-1.5 px-4 pb-4 sm:gap-2 sm:px-5 lg:grid-cols-6">
+      {/* 숫자 칸: 펼치자마자 이 프로그램 상황이 한눈에 */}
+      <dl className="grid shrink-0 grid-cols-3 gap-1.5 sm:gap-2 lg:mr-20 lg:w-[26rem]">
         {kpis.map(([label, value, warn]) => (
           <div key={label} className={`min-w-0 rounded-xl border px-2.5 py-2 sm:px-3 ${warn ? "border-[#f3b4bf] bg-[#fff1f3]" : "border-ink/10 bg-sky-0"}`}>
             <dt className="truncate text-xs font-semibold text-mute">{label}</dt>
@@ -221,6 +223,7 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
           </div>
         ))}
       </dl>
+      </div>
 
       <OrgReview row={row} settingsReady={settingsReady} />
 
