@@ -20,8 +20,9 @@ import styles from "./investors.module.css";
 import { firmKey, fields, flags, fromParams, initial, kindLabel, kinds, matches, money, order, regions, searchText, sinceOf, sorts,
   type Data, type Extras, type Filters, type Firm, type Kind, type Tool } from "./finder";
 
-function Badges({ list }: { list: Kind[] }) {
-  return <span className={styles.badges}>{list.map(k => <span key={k} data-kind={k}>{kindLabel[k]}</span>)}</span>;
+function Badges({ list, lips }: { list: Kind[]; lips?: boolean }) {
+  return <span className={styles.badges}>{list.map(k => <span key={k} data-kind={k}>{kindLabel[k]}</span>)}
+    {lips && <span data-kind="lips">LIPS 운영사</span>}</span>;
 }
 
 function summary(f: Firm) {
@@ -72,7 +73,7 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
   ];
   return (
     <article className={styles.detail}>
-      <Badges list={firm.kinds} />
+      <Badges list={firm.kinds} lips={firm.lips} />
       <h2>{firm.name}</h2>
       {!!firm.fields?.length && <div className={styles.fieldTags}>{firm.fields.map(f => <span key={f}>{f}</span>)}</div>}
       {firm.ir && <section className={styles.ir} aria-label="IR 직통 접수">
@@ -111,6 +112,9 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
       {heart && <button type="button" className={styles.heart} disabled={heart.busy} aria-pressed={heart.on} onClick={heart.toggle}>
         {heart.on ? "♥ 관심 투자사에서 빼기" : "♡ 관심 투자사로 담기"}
       </button>}
+      {firm.src === "master" && <p className={styles.note}>
+        창업진흥원·한국벤처투자 공개 명단에는 아직 없어, 운영사·등록 명단을 모은 통합마스터 자료(2026-12)로 보완한 회사예요.
+      </p>}
       <p className={styles.note}>공개 자료로 정리한 정보예요. 연락하기 전에 회사 홈페이지와 투자 공시에서 최신 정보를 확인하세요.</p>
       <div className={styles.next}>
         <Link href={`/support?topic=${encodeURIComponent("투자 유치")}`}>투자 유치 지원사업 보기 →</Link>
@@ -339,7 +343,7 @@ export default function Investors() {
                     {!!tools.length && !mineOnly && !dirty && <Toolbox tools={tools} firms={firms} onFirm={(f, el) => open(f, el)} />}
                     {results.slice(0, limit).map(f => <article key={f.id} className={styles.row}>
                       <button className={styles.item} onClick={e => open(f, e.currentTarget)}>
-                        <Badges list={f.kinds} />
+                        <Badges list={f.kinds} lips={f.lips} />
                         <strong>{f.name}</strong>
                         <span className={styles.caption}>{[f.region, summary(f)].filter(Boolean).join(" · ")}</span>
                         {!!f.vc?.live && <span className={styles.stat}>운용 중인 펀드 {f.vc.live}개 · {money(f.vc.liveSize)}</span>}
@@ -355,8 +359,8 @@ export default function Investors() {
                     </aside>
                     <details className={styles.sources}>
                       <summary>자료 출처</summary>
-                      <ul>{data.meta.sources.map(s => <li key={s.url}>
-                        <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a>{s.date && <span> · {s.date} 기준</span>}
+                      <ul>{data.meta.sources.map(s => <li key={s.name}>
+                        {s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a> : s.name}{s.date && <span> · {s.date} 기준</span>}
                       </li>)}</ul>
                       <p>공공데이터포털 자료는 이용 제한이 없는 공개 자료예요. 대표자 이름과 연락처는 담지 않았어요.</p>
                     </details>

@@ -254,6 +254,7 @@
 .badges span::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--tone); }
 .badges span[data-kind=tips] { --tone: var(--tips); }
 .badges span[data-kind=vc] { --tone: var(--vc); }
+.badges span[data-kind=lips] { --tone: #ffb37a; }
 
 .detail { padding: 26px 24px 34px; overflow-wrap: anywhere; }
 .detail h2 { font-size: 23px; font-weight: 730; line-height: 1.4; margin: 14px 0 10px; }

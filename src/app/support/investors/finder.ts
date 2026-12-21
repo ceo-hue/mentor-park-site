@@ -14,6 +14,8 @@ export const firmKey = (name: string) =>
 export type Firm = {
   id: number; name: string; kinds: Kind[]; region?: string; home?: string; focus?: string;
   fields?: string[]; early?: boolean; ac?: string; ir?: Ir;
+  /** 통합마스터에서 보완한 회사 (공개 명단엔 아직 없음) · LIPS(소상공인 투자연계) 운영사 */
+  src?: "master"; lips?: boolean;
   vc?: {
     type: string; live: number; total: number; liveSize: number; latest: string;
     early: boolean; local: boolean; women: boolean; recent: Fund[];
@@ -53,7 +55,7 @@ const squash = (text: string) => text.replace(/\s+/g, "").toLowerCase();
 /** Funds formed in the two years before the data was built count as recent. */
 export const sinceOf = (built: string) => `${Number(built.slice(0, 4)) - 2}${built.slice(4, 7)}`;
 export const searchText = (f: Firm) => squash([f.name, f.focus, f.region, ...(f.fields ?? []), f.vc?.type,
-  ...(f.vc?.recent ?? []).map(r => r.name), f.ir?.service?.name, ...(f.ir?.tags ?? [])].join(" "));
+  ...(f.vc?.recent ?? []).map(r => r.name), f.ir?.service?.name, ...(f.ir?.tags ?? []), f.lips ? "LIPS 운영사" : ""].join(" "));
 
 /** Every filter applies except `skip`, so a control can count what choosing each of its options would show. */
 export function matches(f: Firm, x: Filters, since: string, text: string, skip?: "kind" | "field" | "region") {
