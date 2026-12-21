@@ -332,11 +332,12 @@ function mentorPool(self: string, projects: { crew?: ProjectMentor[] | null; upd
     const v = pick(m) ?? "";
     return v && mentors.find((x) => pick(x) === v) === m ? v : "";
   };
+  // 연락처는 멘토의 '내 채널'에 적은 이메일 · 휴대폰이 먼저다 (비공개여도 관리 화면에서는 쓴다)
   // 등록 정보에 개인 연락처가 없는 멘토(행사 멘토)는 다른 멘토링의 멘토진에 적어 둔 개인 이메일·전화를 이어 쓴다 (최근 멘토링부터)
   const shared = new Set(mentors.map((m) => m.email.toLowerCase()).filter((e, i, all) => all.indexOf(e) !== i));
   const recent = [...projects].sort((a, b) => (b.updated_at ?? b.created_at).localeCompare(a.updated_at ?? a.created_at)).flatMap((p) => p.crew ?? []);
   const typed = (name: string, field: "email" | "phone") => recent.find((c) => c.name.trim() === name && c[field] && !(field === "email" && shared.has(String(c.email).toLowerCase())))?.[field] ?? "";
-  const list = mentors.map((m) => ({ slug: m.slug, name: m.name, org: m.title, email: owner((x) => x.email, m) || typed(m.name, "email"), phone: m.channel?.phone || owner((x) => x.phone, m) || typed(m.name, "phone"), photo: m.photo }));
+  const list = mentors.map((m) => ({ slug: m.slug, name: m.name, org: m.title, email: m.channel?.email?.trim() || owner((x) => x.email, m) || typed(m.name, "email"), phone: m.channel?.phone || owner((x) => x.phone, m) || typed(m.name, "phone"), photo: m.photo }));
   return [...list.filter((m) => m.slug === self), ...list.filter((m) => m.slug !== self)];
 }
 
