@@ -38,7 +38,8 @@ type MentorProfilePageProps = {
 export async function generateMetadata({ params, searchParams }: MentorProfilePageProps): Promise<Metadata> {
   await mentorsReady();
   const mentor = findMentor((await params).slug);
-  if (!mentor) return { title: "멘토 | 온에어플래닛 멘토링" };
+  // 숨긴 멘토는 닫힌 페이지의 제목 · 설명에도 이름을 내보내지 않는다
+  if (!mentor || (await mentorPageClosed(mentor.slug))) return { title: "멘토 | 온에어플래닛 멘토링", robots: { index: false, follow: false } };
 
   // 멘토링 일정표(?sheet=p-…)는 링크로만 여는 화면이라 검색에 올리지 않는다
   const { sheet } = await searchParams;

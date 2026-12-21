@@ -8,6 +8,7 @@ import type { OrgAccount } from "./org-programs";
  * 이 파일은 서버 전용 모듈을 불러오지 않는다 (화면에서도 쓴다).
  */
 import type { MentorEvent } from "@/content/events";
+import { mentors as allMentors } from "@/content/mentors";
 import type { CustomEventRecord } from "./custom-events";
 
 export type SiteOverrideKind = "mentor" | "event" | "company";
@@ -18,6 +19,7 @@ export const posterKey = (slug: string) => `${POSTER_KEY}${slug}`;
 /** 멘토 채널 배경 그림도 같은 방식으로 둔다 (kind "mentor", key "poster:mentor:<멘토>") — 공개 설정을 읽을 때 함께 빠진다 */
 export const channelImageKey = (slug: string) => `${POSTER_KEY}mentor:${slug}`;
 export type SiteOverrideData = { custom?: CustomEventRecord; image?: StoredImage; hidden?: boolean; featured_until?: string | null; admin_at?: string; company_at?: string | null; survey?: SurveySummary; survey_mode?: SurveyMode; attendance?: Attendance; /** 행사에서 잠깐 숨긴 멘토 (멘토단에는 남고, 다시 켜면 요청을 받는다) */ paused_mentors?: string[];
+  /** 블랙리스트 멘토: 관리자에게만 딱지가 보이고, 풀기 전까지 늘 숨긴다 (공개 코드에 적지 않으려고 여기 둔다) */ blacklist?: boolean;
   /** 프로그램 안의 멘토링 (멘토링 id) */ mentorings?: string[];
   /** 프로그램 현황을 보는 기관 담당자 (운영자가 초대) */ reporters?: ProgramReporter[];
   /** 멘토 · 기관 가입 신청 (kind "company", key "apply:<종류>:<이메일>") */ application?: MemberApplication;
@@ -83,7 +85,14 @@ export const surveyModeOf = (e: MentorEvent, s: SiteSettings): SurveyMode => {
 export const siteSurveyPath = (slug: string) => `/events/${encodeURIComponent(slug)}/survey`;
 
 export const eventHidden = (slug: string, s: SiteSettings) => Boolean(s.events.get(slug)?.hidden);
-export const mentorHidden = (slug: string, s: SiteSettings) => Boolean(s.mentors.get(slug)?.hidden);
+/** 코드에서 처음부터 숨겨 둔 멘토 (사이트 관리에서 공개하면 hidden: false가 저장된다) */
+const startsHidden = new Set(allMentors.filter((m) => m.hiddenByDefault).map((m) => m.slug));
+export const mentorBlacklisted = (slug: string, s: SiteSettings) => Boolean(s.mentors.get(slug)?.blacklist);
+export const mentorHidden = (slug: string, s: SiteSettings) => {
+  const o = s.mentors.get(slug);
+  if (o?.blacklist) return true;
+  return typeof o?.hidden === "boolean" ? o.hidden : startsHidden.has(slug);
+};
 /** 이 행사에서 잠깐 숨긴 멘토 */
 export const pausedMentorsOf = (event: string, s: SiteSettings): string[] => s.events.get(event)?.paused_mentors ?? [];
 /** 이 행사 화면에 보이고 요청을 받는 멘토단 (사이트에서 숨긴 멘토 · 행사에서 잠깐 숨긴 멘토를 뺀다) */

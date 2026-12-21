@@ -8,7 +8,7 @@ import { mentorPasswordEnvName, mentorPasswordSources, siteAdminMentors, type Me
 import { teamKey, todayKST, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
 import type { CompanyProfile } from "@/lib/mentoring/company";
 import { ifMissing, type AnyStore } from "@/lib/mentoring/store";
-import { APPLY_KEY, companyWroteLast, defaultSurveyMode, eventHidden, pausedMentorsOf, programMentoringsOf, programReportersOf, featuredUntilOf, mentorHidden, settingsOf, siteSurveyPath, surveyKey, surveyModeOf, EMPTY_SETTINGS, type SiteOverride, type SiteSettings } from "@/lib/site/overrides";
+import { APPLY_KEY, companyWroteLast, defaultSurveyMode, eventHidden, pausedMentorsOf, programMentoringsOf, programReportersOf, featuredUntilOf, mentorBlacklisted, mentorHidden, settingsOf, siteSurveyPath, surveyKey, surveyModeOf, EMPTY_SETTINGS, type SiteOverride, type SiteSettings } from "@/lib/site/overrides";
 import { summarizeResponses, surveyQuestions, type SurveyResponse } from "@/lib/site/survey-form";
 import { kindOfKey, kstDate, lastSeen, pathCount, periodStart, summarize, userDaily, userVisits } from "@/lib/site/traffic";
 import type { SiteVisit } from "@/lib/site/visits";
@@ -202,6 +202,7 @@ export function mentorsData(base: SiteBase, profiles: { mentor: string; data: un
         title: m.title,
         photo: m.photo,
         hidden: mentorHidden(m.slug, settings),
+        blacklist: mentorBlacklisted(m.slug, settings),
         siteAdmin: admins.includes(m.slug),
         loginReady: Boolean(base.passwords.get(m.slug)?.ready),
         password: { source: base.passwords.get(m.slug)?.source ?? null, updatedAt: base.passwords.get(m.slug)?.updatedAt ?? null, envName: mentorPasswordEnvName(m.slug) },

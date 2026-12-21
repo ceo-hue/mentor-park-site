@@ -40,7 +40,7 @@ import { ChannelEditor } from "./ChannelEditor";
 import { ProfileEditor } from "./ProfileEditor";
 import { ProgramInvites, type PendingInvite } from "./ProgramInvites";
 import { siteSettings } from "@/lib/site/settings";
-import { mentorHidden } from "@/lib/site/overrides";
+import { mentorBlacklisted, mentorHidden } from "@/lib/site/overrides";
 import { MentorChips, type MentorChip } from "./MentorChips";
 import { CUSTOM_KEY } from "@/lib/site/custom-events";
 import { eventWhen } from "../events/format";
@@ -270,6 +270,7 @@ async function mentorChips(store: NonNullable<ReturnType<typeof getStore>>): Pro
     name: m.name,
     photo: m.photo,
     hidden: mentorHidden(m.slug, settings),
+    blacklist: mentorBlacklisted(m.slug, settings),
     waiting:
       bookings.filter((b) => b.mentor === m.slug && b.status === "requested").length +
       proposals.filter((x) => x.mentor === m.slug && x.status === "requested").length +

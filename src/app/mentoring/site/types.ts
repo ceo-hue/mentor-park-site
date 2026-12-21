@@ -94,6 +94,8 @@ export type MentorRow = {
   photo: string;
   /** 멘토 소개 목록에서 숨겼는지 */
   hidden: boolean;
+  /** 블랙리스트 딱지 (관리자에게만 보인다) */
+  blacklist: boolean;
   /** 사이트 관리자 멘토인지 */
   siteAdmin: boolean;
   /** 개별 로그인 비밀번호가 설정되어 있는지 */

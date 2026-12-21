@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId, useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
-import { setMentorHidden } from "./actions";
+import { setMentorBlacklist, setMentorHidden } from "./actions";
 import { MentorPassword } from "./MentorPassword";
 import { ago, num, shortTime } from "./format";
 import type { MentorRow, MentorsData } from "./types";
@@ -81,8 +81,29 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
   const noteId = useId();
   const shown = !hidden;
 
-  const toggle = () => {
+  const [black, setBlack] = useState(row.blacklist);
+  const toggleBlack = () => {
     if (locked || pending) return;
+    const next = !black;
+    if (next && !window.confirm(`${row.name} 멘토에 블랙리스트 딱지를 붙일까요?\n바로 숨겨지고, 딱지를 풀기 전에는 공개할 수 없어요. 딱지는 관리자에게만 보여요.`)) return;
+    setMsg({});
+    start(async () => {
+      try {
+        const r = await setMentorBlacklist(row.slug, next);
+        if (r.error) setMsg({ error: r.error });
+        else {
+          setBlack(next);
+          if (next) onChange({ slug: row.slug, hidden: true });
+          setMsg({ ok: r.message });
+        }
+      } catch {
+        setMsg({ error: FAILED });
+      }
+    });
+  };
+
+  const toggle = () => {
+    if (locked || pending || black) return;
     const next = !hidden;
     setMsg({});
     start(async () => {
@@ -130,6 +151,11 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
             {row.siteAdmin && (
               <li>
                 <Pill tone="violet">사이트 관리자</Pill>
+              </li>
+            )}
+            {row.blacklist && (
+              <li>
+                <span className="inline-block whitespace-nowrap rounded-full bg-[#2b1216] px-2.5 py-0.5 text-xs font-black leading-5 text-[#ffb3be]">블랙리스트</span>
               </li>
             )}
             <li>{hidden ? <Pill tone="ink">숨김</Pill> : <Pill>공개</Pill>}</li>
@@ -190,7 +216,7 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
           role="switch"
           aria-checked={shown}
           aria-describedby={noteId}
-          disabled={locked || pending}
+          disabled={locked || pending || black}
           onClick={toggle}
           className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-1 text-left disabled:cursor-not-allowed disabled:opacity-60"
         >
@@ -202,6 +228,15 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
         <p id={noteId} className={`${T.caption} mt-1 px-1 text-mute`}>
           끄면 광장 · 행사 · 멘토 목록에서 빠지고, 멘토 페이지는 그 멘토와 관리자만 볼 수 있어요. 새 멘토링 신청 · 일정 예약 · 행사 요청도 받지 않아요. 이미 들어온 신청과 잡힌 일정은 그대로예요. 숨긴 멘토는 멘토 목록 맨 아래 &lsquo;멘토 로그인&rsquo;으로 들어옵니다.
         </p>
+        <button
+          type="button"
+          onClick={toggleBlack}
+          disabled={locked || pending}
+          aria-pressed={black}
+          className={`mt-2 min-h-9 rounded-full border px-3 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-60 ${black ? "border-[#2b1216] bg-[#2b1216] text-[#ffb3be]" : "border-ink/15 bg-white text-mute hover:border-[#c8243f] hover:text-[#c8243f]"}`}
+        >
+          {black ? "블랙리스트 풀기" : "블랙리스트로 표시"}
+        </button>
         <p role="status" className={status ? `${T.small} mt-2 px-1 text-planet-ink` : ""}>
           {status}
         </p>

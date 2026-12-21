@@ -23,6 +23,8 @@ export type Mentor = {
   publicEmail?: string;
   /** 멘토 채널 꾸미기와 개인 연락처 (관리 화면 '내 채널'에서 정한다) */
   channel?: MentorChannel;
+  /** 처음부터 숨겨 둔 멘토: 사이트 관리에서 공개로 바꾸기 전까지 광장 · 행사 · 멘토 목록에 나오지 않는다 */
+  hiddenByDefault?: boolean;
   summary: string;
   tags: string[];
   profile?: {

@@ -1,4 +1,5 @@
 import { findMentor } from "@/content/mentors";
+import { mentorPageClosed } from "@/lib/site/mentor-closed";
 import { cardOf, vcardOf } from "@/lib/mentoring/card";
 import { siteUrl } from "@/lib/mentoring/site";
 import { mentorsReady } from "@/lib/mentoring/store";
@@ -7,7 +8,7 @@ import { mentorsReady } from "@/lib/mentoring/store";
 export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
   await mentorsReady();
   const m = findMentor((await params).slug);
-  if (!m) return new Response("Not found", { status: 404 });
+  if (!m || (await mentorPageClosed(m.slug))) return new Response("Not found", { status: 404 });
   const card = cardOf(m);
   return new Response(vcardOf(card, await siteUrl()), {
     headers: {

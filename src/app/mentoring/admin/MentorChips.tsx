@@ -9,6 +9,8 @@ export type MentorChip = {
   photo: string;
   /** 사이트 관리 → 멘토의 '멘토 목록에 보이기'를 끈 멘토 */
   hidden: boolean;
+  /** 블랙리스트 딱지 (관리자에게만 보인다). 풀기 전에는 다시 보이게 할 수 없다 */
+  blacklist?: boolean;
   /** 처리할 새 신청: 예약 신청 · 시간 변경 요청 · 새 문의 */
   waiting: number;
 };
@@ -62,14 +64,18 @@ export function MentorChips({ chips, current, tabQuery }: { chips: MentorChip[];
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={c.photo} alt="" width={600} height={800} className={`h-9 w-7 rounded-md object-cover ${hidden ? "opacity-45 grayscale" : ""}`} />
                 <span>{c.name} 멘토</span>
-                {hidden && <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold ${on ? "bg-white/20 text-white" : "bg-ink/[.06] text-mute"}`}>숨김</span>}
+                {c.blacklist ? (
+                  <span className="rounded-full bg-[#2b1216] px-1.5 py-0.5 text-[11px] font-black text-[#ffb3be]">블랙리스트</span>
+                ) : (
+                  hidden && <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold ${on ? "bg-white/20 text-white" : "bg-ink/[.06] text-mute"}`}>숨김</span>
+                )}
                 {c.waiting > 0 && (
                   <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#ff3d61] px-1.5 text-[11px] font-black text-white" aria-label={`새 신청 ${c.waiting}건`}>
                     {c.waiting}
                   </span>
                 )}
               </a>
-              {editing && (
+              {editing && !c.blacklist && (
                 <button
                   type="button"
                   onClick={() => toggle(c)}

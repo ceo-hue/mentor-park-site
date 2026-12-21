@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findMentor } from "@/content/mentors";
+import { mentorPageClosed } from "@/lib/site/mentor-closed";
 import { specialties } from "@/content/site";
 import { cardOf, telDigits, vcardPath } from "@/lib/mentoring/card";
 import { mentorsReady } from "@/lib/mentoring/store";
@@ -15,7 +16,7 @@ import { CardExchangeForm } from "./CardExchangeForm";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   await mentorsReady();
   const m = findMentor((await params).slug);
-  if (!m) return { title: "명함 | 온에어플래닛" };
+  if (!m || (await mentorPageClosed(m.slug))) return { title: "명함 | 온에어플래닛", robots: { index: false, follow: false } };
   const card = cardOf(m);
   const title = `${card.name} ${card.role || card.title} · 명함`;
   const description = [card.org, card.title, card.summary].filter(Boolean).join(" · ").slice(0, 160);
@@ -27,7 +28,7 @@ const action = "flex min-h-14 flex-col items-center justify-center gap-0.5 round
 export default async function CardPage({ params }: { params: Promise<{ slug: string }> }) {
   await mentorsReady();
   const m = findMentor((await params).slug);
-  if (!m) notFound();
+  if (!m || (await mentorPageClosed(m.slug))) notFound();
   const card = cardOf(m);
   const tel = telDigits(card.phone);
 

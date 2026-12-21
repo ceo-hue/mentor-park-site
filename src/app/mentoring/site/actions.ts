@@ -190,7 +190,25 @@ export async function setMentorHidden(slug: string, hidden: boolean): Promise<Si
   if ("denied" in r) return r.denied;
   const m = findMentor(slug);
   if (!m) return { error: "없는 멘토입니다." };
-  return saving(() => r.store.saveSiteOverride("mentor", m.slug, hidden ? { hidden: true } : null), hidden ? `${m.name} 멘토를 숨겼습니다. 멘토 페이지를 닫고 새 신청을 받지 않습니다.` : `${m.name} 멘토를 다시 공개했습니다. 신청을 받습니다.`);
+  const cur = (await siteSettings(true)).mentors.get(m.slug) ?? {};
+  if (!hidden && cur.blacklist) return { error: `${m.name} 멘토는 블랙리스트에 있어 공개할 수 없습니다. 먼저 블랙리스트를 풀어 주세요.` };
+  const next: SiteOverrideData = { ...cur, hidden };
+  // 처음부터 숨겨 둔 멘토가 아니면 '공개'는 기본값이라 따로 적지 않는다
+  if (!hidden && !m.hiddenByDefault) delete next.hidden;
+  const empty = !Object.keys(next).length;
+  return saving(() => r.store.saveSiteOverride("mentor", m.slug, empty ? null : next), hidden ? `${m.name} 멘토를 숨겼습니다. 멘토 페이지를 닫고 새 신청을 받지 않습니다.` : `${m.name} 멘토를 다시 공개했습니다. 신청을 받습니다.`);
+}
+
+/** 블랙리스트 딱지: 관리자에게만 보인다. 붙이면 숨기고, 풀어도 숨긴 채로 둔다 (공개는 따로 켠다) */
+export async function setMentorBlacklist(slug: string, on: boolean): Promise<SiteActionResult> {
+  const r = await ready();
+  if ("denied" in r) return r.denied;
+  const m = findMentor(slug);
+  if (!m) return { error: "없는 멘토입니다." };
+  const cur = (await siteSettings(true)).mentors.get(m.slug) ?? {};
+  const next: SiteOverrideData = on ? { ...cur, blacklist: true, hidden: true } : { ...cur };
+  if (!on) delete next.blacklist;
+  return saving(() => r.store.saveSiteOverride("mentor", m.slug, next), on ? `${m.name} 멘토에 블랙리스트 딱지를 붙이고 숨겼습니다.` : `${m.name} 멘토의 블랙리스트를 풀었습니다. 공개는 아직 꺼져 있습니다.`);
 }
 
 /**

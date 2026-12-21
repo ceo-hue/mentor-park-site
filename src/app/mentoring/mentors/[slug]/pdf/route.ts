@@ -1,4 +1,5 @@
 import { findMentor } from "@/content/mentors";
+import { mentorPageClosed } from "@/lib/site/mentor-closed";
 import { mentorsReady } from "@/lib/mentoring/store";
 import { site } from "@/lib/mentoring/mails/layout";
 import { profilePdfName, profilePdfOf } from "@/lib/mentoring/profilePdf";
@@ -13,7 +14,7 @@ export const runtime = "nodejs";
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   await mentorsReady();
   const m = findMentor((await params).slug);
-  if (!m) return new Response("Not found", { status: 404 });
+  if (!m || (await mentorPageClosed(m.slug))) return new Response("Not found", { status: 404 });
   const pdf = await profilePdfOf(m, site());
   const name = profilePdfName(m);
   const mode = new URL(request.url).searchParams.get("download") ? "attachment" : "inline";
