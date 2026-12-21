@@ -4,13 +4,16 @@ import Link from "next/link";
 import { useId, useMemo, useState, useTransition } from "react";
 import { CANCEL_REASON_LIMIT, CANCEL_REASONS, INQUIRY_STATUS_LABEL } from "@/lib/mentoring/inquiries";
 import { changeEventTicket, type TicketAction, type SiteActionResult } from "./actions";
-import { T, Tag } from "@/app/mentoring/ui";
+import { HOLO_BAND, T, Tag } from "@/app/mentoring/ui";
 import type { EventRequestRow, EventRow } from "./types";
 
 type Requests = NonNullable<EventRow["requests"]>;
 
 const when = (iso: string) =>
   new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+
+/** 멘토별 보기 칩의 '처리할 일' 자리 (멘토 slug와 겹치지 않는 값) */
+const TODO = "__todo";
 
 export function EventRequests({ slug, name, requests }: { slug: string; name: string; requests: Requests }) {
   const headingId = useId();
@@ -47,7 +50,9 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
     for (const r of list ?? []) m.set(r.mentor, { name: r.mentorName, count: (m.get(r.mentor)?.count ?? 0) + 1 });
     return [...m.entries()].sort((a, b) => b[1].count - a[1].count);
   }, [list]);
-  const shown = (list ?? []).filter((r) => !mentor || r.mentor === mentor);
+  // '처리할 일': 아직 답하지 않은 새 문의만 (멘토 변경 대기는 아래 칸)
+  const todo = (list ?? []).filter((r) => r.status === "requested").length;
+  const shown = (list ?? []).filter((r) => !mentor || (mentor === TODO ? r.status === "requested" : r.mentor === mentor));
   const orphans = (list ?? []).filter((r) => r.outOfCrew);
 
   function exportCsv() {
@@ -72,7 +77,7 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
 
   return (
     <section aria-labelledby={headingId} className="min-w-0 border-t border-ink/10 p-4 sm:p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+      <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${HOLO_BAND}`}>
         <h4 id={headingId} className="flex flex-wrap items-baseline gap-x-2">
           <Tag>REQUESTS</Tag>
           <span className={T.heading}>멘토 요청</span>
@@ -114,7 +119,7 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
         <>
           {/* 멘토별 요청 수: 누르면 그 멘토 요청만 */}
           <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="멘토별로 보기">
-            {[["", { name: "전체", count: list.length }] as const, ...byMentor].map(([slugKey, m]) => {
+            {[["", { name: "전체", count: list.length }] as const, ...(todo ? [[TODO, { name: "처리할 일", count: todo }] as const] : []), ...byMentor].map(([slugKey, m]) => {
               const on = mentor === slugKey;
               return (
                 <button key={slugKey || "all"} type="button" aria-pressed={on} onClick={() => setMentor(slugKey)} className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold ${on ? "border-planet-ink bg-planet-ink text-white" : "border-ink/15 bg-white text-ink/75 hover:border-planet-ink"}`}>

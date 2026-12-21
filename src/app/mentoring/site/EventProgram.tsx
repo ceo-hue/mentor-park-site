@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, useTransition, type FormEvent } from "react";
-import { T, Tag } from "@/app/mentoring/ui";
+import { HOLO_BAND, T, Tag } from "@/app/mentoring/ui";
 import { inviteProgramReporter, removeProgramReporter, reviewOrgProgram, setProgramMentorings, type SiteActionResult } from "./actions";
 import { INVITE_LABEL, REVIEW_LABEL } from "@/lib/site/org-programs";
 import { dotDate } from "./format";
@@ -16,7 +16,7 @@ export function EventProgram({ row, options, settingsReady }: { row: EventRow; o
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="min-w-0 border-t border-ink/10 p-4 sm:p-5">
-      <h4 id={headingId} className="flex flex-wrap items-baseline gap-x-2">
+      <h4 id={headingId} className={`flex flex-wrap items-baseline gap-x-2 ${HOLO_BAND}`}>
         <Tag>PROGRAM</Tag>
         <span className={T.heading}>프로그램 구성</span>
         <span className={`${T.small} text-mute`}>멘토링을 넣고, 기관 담당자를 보고 형태로 초대합니다</span>
@@ -186,7 +186,7 @@ export function OrgReview({ row, settingsReady }: { row: EventRow; settingsReady
   const tone = status === "approved" ? "bg-[#e5efff] text-[#204b83] border-[#a5c6f2]" : status === "rejected" ? "bg-[#f6f0ff] text-[#59368f] border-[#c9b8ec]" : "bg-[#fff8ea] text-[#865510] border-[#f1d9a8]";
   return (
     <section aria-labelledby={headingId} className={`min-w-0 border-t p-4 sm:p-5 ${status === "pending" ? "border-[#f1d9a8] bg-[#fffbf2]" : "border-ink/10"}`}>
-      <h4 id={headingId} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      <h4 id={headingId} className={`flex flex-wrap items-baseline gap-x-2 gap-y-1 ${HOLO_BAND}`}>
         <Tag>AGENCY</Tag>
         <span className={T.heading}>기관이 연 프로그램</span>
         <span className={`${T.small} text-mute`}>{o.org} · {o.name}{o.trusted ? " · 신뢰 기관" : ""}</span>

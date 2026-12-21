@@ -149,6 +149,21 @@ html.lenis body {
   background: conic-gradient(from var(--holo), var(--spectrum-stops));
   animation: holo-spin 8s linear infinite;
 }
+/* 넓은 띠용 홀로: 같은 색을 옆으로 천천히 흘린다 (넓은 칸에 원뿔 그라데이션을 쓰면 가운데가 갈라져 보인다) */
+.holo-band {
+  background: linear-gradient(100deg, var(--spectrum-stops)) 0 0 / 200% 100% repeat-x;
+  animation: holo-slide 16s linear infinite;
+}
+@keyframes holo-slide {
+  to {
+    background-position: 200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holo-band {
+    animation: none;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .reveal,

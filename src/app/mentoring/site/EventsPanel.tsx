@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, useTransition, type FormEvent } from "react";
-import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
+import { useId, useState, useTransition, type FormEvent, type KeyboardEvent } from "react";
+import { HOLO_BAND, Pill, SectionLabel, T, Tag } from "@/app/mentoring/ui";
 import { setEventMentorPaused, setEventSettings, type SiteActionResult } from "./actions";
 import { DeleteEventButton, EventEditor } from "./EventEditor";
 import { EventRequests } from "./EventRequests";
@@ -92,14 +92,22 @@ export function EventsPanel({ data }: { data: EventsData }) {
 
 const STATUS_TONE = { soon: "blue", today: "ink", done: "soft" } as const;
 
+type CardTab = "requests" | "crew" | "program" | "survey" | "settings";
+
 function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDeleted }: { row: EventRow; options: EventsData["mentoringOptions"]; settingsReady: boolean; trafficReady: boolean; onEdit: (draft: EventDraft) => void; onDeleted: (r: SiteActionResult) => void }) {
   const headingId = useId();
   const bodyId = useId();
+  const tabsId = useId();
   // 처음에는 접어 둔다: 한 줄 요약만 보이고, 눌러서 펼친 프로그램만 작업한다
   const [open, setOpen] = useState(false);
-  const live = row.requests?.list?.filter((q) => !q.cancelled && !q.released).length ?? row.requests?.total ?? 0;
+  const [tab, setTab] = useState<CardTab>(row.requests ? "requests" : "crew");
+  const requests = row.requests?.list ?? [];
+  const live = row.requests?.list ? requests.filter((q) => !q.cancelled && !q.released).length : (row.requests?.total ?? 0);
+  // 처리할 일: 아직 답하지 않은 새 문의 + 멘토 변경 대기
+  const todo = requests.filter((q) => !q.released && (q.cancelled || q.status === "requested")).length;
   const reviewing = row.org && (row.org.review?.status ?? "pending") === "pending";
   const shownMentors = row.mentors.filter((m) => !m.paused).length;
+  const responses = (row.live?.responses ?? 0) + (row.survey?.responses ?? 0);
 
   if (!open) {
     return (
@@ -112,6 +120,7 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
               {row.hidden && <Pill tone="violet">{row.custom ? "준비 중 · 닫힘" : "숨김"}</Pill>}
               {reviewing && <Pill tone="violet">승인 대기</Pill>}
               {row.custom && row.org && <Pill tone="violet">{row.org.org || row.org.name}</Pill>}
+              {todo > 0 && <span className="inline-flex min-h-6 items-center rounded-full bg-[#e5394f] px-2.5 text-xs font-bold text-white">처리할 일 {num(todo)}건</span>}
             </span>
             <span id={headingId} className={`mt-1.5 block ${T.strong} wrap-anywhere text-ink sm:text-base`}>{row.name}</span>
             <span className={`mt-0.5 block ${T.caption} text-mute`}>
@@ -128,82 +137,145 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
     );
   }
 
-  return (
-    <article aria-labelledby={headingId} id={bodyId} className="motion-surface relative overflow-hidden">
-      <button type="button" onClick={() => setOpen(false)} aria-expanded={true} aria-controls={bodyId}
-        className={`absolute right-3 top-3 z-10 inline-flex min-h-9 items-center gap-1 rounded-full border border-ink/15 bg-white px-3.5 ${T.small} font-bold text-mute hover:border-planet-ink hover:text-planet-ink lg:right-[23rem]`}>
-        접기 <span aria-hidden="true">▴</span>
-      </button>
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0 p-4 sm:p-5">
-          <div className="flex gap-4 sm:gap-5">
-            <PosterTile poster={row.poster} title={row.name} date={row.date} />
-            <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-center gap-1.5 pr-16">
-                <Pill tone={STATUS_TONE[row.status.kind]}>{row.status.label}</Pill>
-                {row.hidden && <Pill tone="violet">{row.custom ? "준비 중 · 닫힘" : "숨김"}</Pill>}
-                {row.custom && (row.org ? <Pill tone="violet">{row.org.org || row.org.name}이 만든 프로그램</Pill> : <Pill tone="blue">여기서 만든 행사</Pill>)}
-                {row.featuredNow && (
-                  <Pill>
-                    <span aria-hidden="true" className="mr-1.5 inline-block size-1.5 -translate-y-px rounded-full bg-planet align-middle" />
-                    지금 멘토 목록 위에 보임
-                  </Pill>
-                )}
-              </p>
-              <h3 id={headingId} className={`mt-2 ${T.heading} wrap-anywhere`}>
-                {row.name}
-              </h3>
-              {row.subtitle && <p className={`${T.small} wrap-anywhere text-planet-ink`}>{row.subtitle}</p>}
-              <p className={`mt-2 ${T.caption} text-ink`}>
-                {row.when}
-              </p>
-              {row.venue && <p className={`mt-0.5 ${T.caption} wrap-anywhere text-mute`}>{row.venue}</p>}
-              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <Link
-                  href={`/events/${encodeURIComponent(row.slug)}`}
-                  target="_blank"
-                  rel="noopener"
-                  className={`inline-flex min-h-10 items-center gap-1 rounded-full border border-ink/15 bg-white px-4 ${T.strong} text-ink hover:border-planet-ink hover:text-planet-ink`}
-                >
-                  행사 페이지 <span aria-hidden="true">↗</span>
-                  <span className="sr-only">(새 창)</span>
-                </Link>
-                {row.custom && (
-                  <button type="button" disabled={!settingsReady} onClick={() => onEdit(row.custom!)} aria-haspopup="dialog" className={`inline-flex min-h-10 items-center gap-1 rounded-full border border-planet-ink/30 bg-white px-4 ${T.strong} text-planet-ink hover:border-planet-ink disabled:opacity-50`}>
-                    <span aria-hidden="true">✎</span> 내용 고치기
-                  </button>
-                )}
-                {row.custom && row.hidden && <DeleteEventButton slug={row.slug} name={row.name} onDone={onDeleted} />}
-                {row.hidden && <span className={`${T.caption} text-mute`}>지금은 닫혀 있어 열면 &lsquo;페이지 없음&rsquo;이 보입니다</span>}
-              </div>
-            </div>
-          </div>
+  const tabs: { id: CardTab; label: string; badge?: number }[] = [
+    ...(row.requests ? [{ id: "requests" as const, label: "요청", badge: todo }] : []),
+    { id: "crew", label: "멘토단" },
+    { id: "program", label: "구성" },
+    { id: "survey", label: "설문" },
+    { id: "settings", label: "공개 설정" },
+  ];
+  const kpis: [string, string, boolean?][] = [
+    ...(row.requests ? [["처리할 일", `${num(todo)}건`, todo > 0] as [string, string, boolean], ["멘토 요청", `${num(live)}건`] as [string, string]] : []),
+    ["멘토단", row.mentors.length ? `${num(shownMentors)}/${num(row.mentors.length)}명` : "없음"],
+    ["순서", `${num(row.sessions)}개`],
+    ["30일 방문", trafficReady ? `${num(row.views.visitors)}명` : "준비 전"],
+    ["설문 응답", `${num(responses)}개`],
+  ];
+  const panel = (id: CardTab) => ({ role: "tabpanel" as const, id: `${tabsId}-${id}-panel`, "aria-labelledby": `${tabsId}-${id}`, hidden: tab !== id, className: "[&>section]:border-t-0" });
+  const moveTab = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = tabs[(i + step + tabs.length) % tabs.length];
+    setTab(next.id);
+    document.getElementById(`${tabsId}-${next.id}`)?.focus();
+  };
 
-          <div className="mt-4 grid gap-4 border-t border-ink/10 pt-4 sm:grid-cols-2">
+  return (
+    <article aria-labelledby={headingId} id={bodyId} className="motion-surface overflow-hidden">
+      <div className="flex gap-4 p-4 sm:gap-5 sm:p-5">
+        <PosterTile poster={row.poster} title={row.name} date={row.date} className="max-sm:h-24 max-sm:w-[4.2rem]" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start gap-2">
+            <p className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+              <Pill tone={STATUS_TONE[row.status.kind]}>{row.status.label}</Pill>
+              {row.hidden && <Pill tone="violet">{row.custom ? "준비 중 · 닫힘" : "숨김"}</Pill>}
+              {row.custom && (row.org ? <Pill tone="violet">{row.org.org || row.org.name}이 만든 프로그램</Pill> : <Pill tone="blue">여기서 만든 행사</Pill>)}
+              {row.featuredNow && (
+                <Pill>
+                  <span aria-hidden="true" className="mr-1.5 inline-block size-1.5 -translate-y-px rounded-full bg-planet align-middle" />
+                  지금 멘토 목록 위에 보임
+                </Pill>
+              )}
+            </p>
+            <button type="button" onClick={() => setOpen(false)} aria-expanded={true} aria-controls={bodyId}
+              className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-ink/15 bg-white px-3.5 ${T.small} font-bold text-mute hover:border-planet-ink hover:text-planet-ink`}>
+              접기 <span aria-hidden="true">▴</span>
+            </button>
+          </div>
+          <h3 id={headingId} className={`mt-2 ${T.heading} wrap-anywhere`}>
+            {row.name}
+          </h3>
+          {row.subtitle && <p className={`${T.small} wrap-anywhere text-planet-ink`}>{row.subtitle}</p>}
+          <p className={`mt-1 ${T.caption} text-ink`}>
+            {row.when}
+            {row.venue && <span className="text-mute"> · {row.venue}</span>}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <Link
+              href={`/events/${encodeURIComponent(row.slug)}`}
+              target="_blank"
+              rel="noopener"
+              className={`inline-flex min-h-10 items-center gap-1 rounded-full border border-ink/15 bg-white px-4 ${T.strong} text-ink hover:border-planet-ink hover:text-planet-ink`}
+            >
+              행사 페이지 <span aria-hidden="true">↗</span>
+              <span className="sr-only">(새 창)</span>
+            </Link>
+            {row.custom && (
+              <button type="button" disabled={!settingsReady} onClick={() => onEdit(row.custom!)} aria-haspopup="dialog" className={`inline-flex min-h-10 items-center gap-1 rounded-full border border-planet-ink/30 bg-white px-4 ${T.strong} text-planet-ink hover:border-planet-ink disabled:opacity-50`}>
+                <span aria-hidden="true">✎</span> 내용 고치기
+              </button>
+            )}
+            {row.custom && row.hidden && <DeleteEventButton slug={row.slug} name={row.name} onDone={onDeleted} />}
+            {row.hidden && <span className={`${T.caption} text-mute`}>지금은 닫혀 있어 열면 &lsquo;페이지 없음&rsquo;이 보입니다</span>}
+          </div>
+        </div>
+      </div>
+
+      {/* 숫자 띠: 펼치자마자 이 프로그램 상황이 한눈에 */}
+      <dl className="grid grid-cols-3 gap-1.5 px-4 pb-4 sm:gap-2 sm:px-5 lg:grid-cols-6">
+        {kpis.map(([label, value, warn]) => (
+          <div key={label} className={`min-w-0 rounded-xl border px-2.5 py-2 sm:px-3 ${warn ? "border-[#f3b4bf] bg-[#fff1f3]" : "border-ink/10 bg-sky-0"}`}>
+            <dt className="truncate text-xs font-semibold text-mute">{label}</dt>
+            <dd className={`mt-0.5 text-base font-black tabular-nums ${warn ? "text-[#c8243f]" : "text-planet-ink"}`}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <OrgReview row={row} settingsReady={settingsReady} />
+
+      {/* 탭: 한 번에 한 칸만 보여 화면이 짧고, 무엇을 보고 있는지 분명하다 */}
+      <div role="tablist" aria-label={`${row.name} 관리`} className="flex gap-1 overflow-x-auto border-y border-ink/10 px-2 sm:px-3">
+        {tabs.map((t, i) => {
+          const on = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              id={`${tabsId}-${t.id}`}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              aria-controls={`${tabsId}-${t.id}-panel`}
+              tabIndex={on ? 0 : -1}
+              onClick={() => setTab(t.id)}
+              onKeyDown={(e) => moveTab(e, i)}
+              className={`relative inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-sm font-bold ${on ? "text-ink" : "text-mute hover:text-ink"}`}
+            >
+              {t.label}
+              {t.badge ? <span className="min-w-5 rounded-full bg-[#e5394f] px-1.5 text-center text-[11px] leading-5 tabular-nums text-white">{num(t.badge)}<span className="sr-only">건 처리할 일</span></span> : null}
+              {on && <span aria-hidden="true" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-planet-ink" />}
+            </button>
+          );
+        })}
+      </div>
+
+      {row.requests && (
+        <div {...panel("requests")}>
+          <EventRequests slug={row.slug} name={row.name} requests={row.requests} />
+        </div>
+      )}
+      <div {...panel("crew")}>
+        <section aria-labelledby={`${tabsId}-crew-h`} className="min-w-0 p-4 sm:p-5">
+          <h4 id={`${tabsId}-crew-h`} className={`flex flex-wrap items-baseline gap-x-2 ${HOLO_BAND}`}>
+            <Tag>CREW</Tag>
+            <span className={T.heading}>연사 · 멘토단</span>
+            <span className={`${T.small} text-mute`}>이 프로그램에 나오는 사람</span>
+          </h4>
+          <div className="mt-4 grid gap-5 lg:grid-cols-[14rem_minmax(0,1fr)]">
             <People label="연사" people={row.speakers} />
             <Crew event={row.slug} people={row.mentors} disabled={!settingsReady} />
           </div>
-
-          <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-t border-ink/10 pt-4">
-            <div className="min-w-0">
-              <dt className={`${T.small} text-mute`}>순서</dt>
-              <dd className={T.strong}>{num(row.sessions)}개</dd>
-            </div>
-            <div className="min-w-0">
-              <dt className={`${T.small} text-mute`}>최근 30일 행사 페이지 방문</dt>
-              <dd className={trafficReady ? T.strong : `${T.small} text-mute`}>
-                {trafficReady ? `${num(row.views.visitors)}명 · ${num(row.views.views)}회` : "방문 기록 준비 전"}
-              </dd>
-            </div>
-          </dl>
-        </div>
-
+        </section>
+      </div>
+      <div {...panel("program")}>
+        <EventProgram row={row} options={options} settingsReady={settingsReady} />
+      </div>
+      <div {...panel("survey")}>
+        <EventSurvey row={row} settingsReady={settingsReady} />
+      </div>
+      <div {...panel("settings")}>
         <EventSettings row={row} settingsReady={settingsReady} />
       </div>
-      <OrgReview row={row} settingsReady={settingsReady} />
-      <EventProgram row={row} options={options} settingsReady={settingsReady} />
-      {row.requests && <EventRequests slug={row.slug} name={row.name} requests={row.requests} />}
-      <EventSurvey row={row} settingsReady={settingsReady} />
     </article>
   );
 }
@@ -310,7 +382,7 @@ function Crew({ event, people, disabled }: { event: string; people: EventPerson[
   );
 }
 
-/** 카드 오른쪽(휴대폰에서는 아래)의 공개 설정. 저장하면 화면이 새 값으로 다시 그려진다 */
+/** 카드의 '공개 설정' 탭. 저장하면 화면이 새 값으로 다시 그려진다 */
 function EventSettings({ row, settingsReady }: { row: EventRow; settingsReady: boolean }) {
   const [open, setOpen] = useState(!row.hidden);
   const [date, setDate] = useState(row.featuredUntil);
@@ -342,12 +414,14 @@ function EventSettings({ row, settingsReady }: { row: EventRow; settingsReady: b
   const statusText = result?.error ?? (result?.ok ? (result.message ?? "저장했습니다.") : "");
 
   return (
-    <form onSubmit={save} aria-label={`${row.name} 공개 설정`} className="min-w-0 border-t border-ink/10 bg-sky-0 p-4 sm:p-5 lg:border-l lg:border-t-0">
-      <p className="font-display text-[13px] leading-none tracking-[0.06em] text-planet-ink">
-        SETTINGS <span className={`ml-1 font-sans ${T.small} tracking-normal text-mute`}>공개 설정</span>
+    <form onSubmit={save} aria-label={`${row.name} 공개 설정`} className="min-w-0 p-4 sm:p-5">
+      <p className={`flex flex-wrap items-baseline gap-x-2 ${HOLO_BAND}`}>
+        <Tag>SETTINGS</Tag>
+        <span className={T.heading}>공개 설정</span>
+        <span className={`${T.small} text-mute`}>행사 페이지 공개 · 멘토 목록 위 안내 · 설문 방식</span>
       </p>
 
-      <fieldset disabled={!settingsReady || pending} className="mt-3 min-w-0">
+      <fieldset disabled={!settingsReady || pending} className="mt-4 min-w-0 max-w-xl">
         <legend className="sr-only">{row.name} 공개 설정</legend>
 
         <label className="relative flex min-h-10 cursor-pointer items-center justify-between gap-3 has-[:disabled]:cursor-not-allowed">

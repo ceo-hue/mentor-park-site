@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, useTransition, type ChangeEvent } from "react";
-import { T, Tag } from "@/app/mentoring/ui";
+import { HOLO_BAND, T, Tag } from "@/app/mentoring/ui";
 import { readSurveyBytes, summarizeSurvey, type SurveyQuestion, type SurveySummary } from "@/lib/site/survey";
 import { saveEventSurvey, type SiteActionResult } from "./actions";
 import { kstDot, num } from "./format";
@@ -16,7 +16,7 @@ export function EventSurvey({ row, settingsReady }: { row: EventRow; settingsRea
   const live = row.live;
   return (
     <section aria-labelledby={headingId} className="min-w-0 border-t border-ink/10 p-4 sm:p-5">
-      <h4 id={headingId} className="flex flex-wrap items-baseline gap-x-2">
+      <h4 id={headingId} className={`flex flex-wrap items-baseline gap-x-2 ${HOLO_BAND}`}>
         <Tag>SURVEY</Tag>
         <span className={T.heading}>설문 응답</span>
         <span className={`${T.small} text-mute`}>행사 페이지 설문: {row.surveyMode === "site" ? "사이트 설문" : "구글 · 네이버 폼"}</span>

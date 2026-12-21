@@ -16,6 +16,9 @@ export const T = {
   caption: "text-xs font-normal tabular-nums", // 12 · 날짜 · 기간
 } as const;
 
+/** 섹션 제목 띠: 사이트 관리 탭과 같은 홀로그램 배경 + 옅은 도트 (프로그램 카드 안 섹션 구분) */
+export const HOLO_BAND = "holo-band holo-dots rounded-xl px-3.5 py-2.5";
+
 /** 영문 꼬리표 (Anton 13, 파랑) */
 export function Tag({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <span className={`font-display text-[13px] font-normal leading-none tracking-[0.06em] text-planet-ink ${className}`}>{children}</span>;
