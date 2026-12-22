@@ -13,7 +13,7 @@ export function exploreSpace(canvas: HTMLCanvasElement, links: number[][], field
   const drawWorld = sculptures(ctx);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const rnd = seeded(1613);
-  const stars = Array.from({ length: 1650 }, () => ({
+  const stars = Array.from({ length: 900 }, () => ({
     x: rnd(), y: rnd(), z: rnd(), brightness: Math.pow(rnd(), 6),
   }));
   const lights = ids.map(id => lightSprite(worlds[id].tone));

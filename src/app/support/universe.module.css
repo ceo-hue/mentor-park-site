@@ -1,58 +1,64 @@
+/* 내 우주(내 워크스페이스): 은하수 위에 빛나는 조형물, 누르거나 읽는 것만 맑은 유리에 올린다 */
 .space {
-  --gutter: clamp(24px, 3.3vw, 72px);
+  --gutter: clamp(20px, 2vw, 40px);
   --ice: #78eee0;
-  color-scheme: dark;
-  letter-spacing: -.025em;
-  overflow: auto;
+  --gold: #f3dcb2;
+  --champagne: linear-gradient(115deg, #f6e3c0, #eadcff 72%, #cfdfff);
+  --glass: linear-gradient(140deg, #dfe5ff2e, #8c97d41f 42%, #1c234a59);
+  --glass-deep: linear-gradient(150deg, #6f7bb554, #1b2350a6 45%, #121838b8);
+  --glass-edge: linear-gradient(135deg, #ffffff9c, #ffffff1f 30%, #ffffff0a 60%, #f3dcb27a);
+  --glass-shadow: 0 24px 70px #02051a80, inset 0 1px 0 #ffffff30;
+  --frost: blur(20px) saturate(125%) brightness(.86);
+  --dock: 0px;   /* 아래 메뉴가 차지하는 높이 */
+  --shift: 0px;  /* 오른쪽 유리판이 차지하는 너비 */
   position: fixed;
   inset: 0;
-  width: 100%;
-  max-width: none;
-  max-height: none;
-  height: 100dvh;
-  margin: 0;
-  padding: 0;
-  border: 0;
+  overflow: auto;
   overscroll-behavior: contain;
+  color-scheme: dark;
+  letter-spacing: -.025em;
   color: #f5faff;
-  background: #030817;
+  background: #050a22;
 }
+.space[data-member=true] { --dock: 100px; }
+.space[data-open] { --shift: calc(400px + var(--gutter)); }
 .space button { cursor: pointer; }
 .space :focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
-@media(max-width: 900px) { .space { --gutter: 20px; } }
-@media(max-width: 540px) { .space { --gutter: 14px; } }
 .viewport {
   isolation: isolate;
   position: relative;
   min-height: 600px;
   height: 100%;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  background:
-    radial-gradient(ellipse at 25% 24%, #0d54632b, transparent 38%),
-    radial-gradient(ellipse at 81% 18%, #5c328b3b, transparent 37%),
-    radial-gradient(ellipse at 52% 48%, #162d59ad, transparent 45%),
-    radial-gradient(ellipse at 14% 77%, #5527443b, transparent 33%),
-    radial-gradient(ellipse at 75% 79%, #143a7547, transparent 43%), #030817;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  background: linear-gradient(#0308171f, #03081740), url("/orbit/milkyway.webp") center/cover;
 }
+@media(max-aspect-ratio: 1/1) { .viewport { background-image: linear-gradient(#0308171f, #03081740), url("/orbit/milkyway-mobile.webp"); } }
 .viewport > canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
-.viewport header, .title, .viewport nav, .close, .viewport footer, .go, .eyebrow { display: flex; align-items: center; }
-.viewport header {
-  justify-content: space-between;
-  padding: clamp(14px, 2.4vh, 30px) var(--gutter);
-  gap: 14px;
+.viewport > header { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: clamp(12px, 2.4vh, 24px) var(--gutter); pointer-events: none; }
+.viewport > header > * { pointer-events: auto; }
+
+/* 위쪽 유리 조각 두 개: 로고와 이름, ON AIR 와 MY */
+.title, .viewport > header > .side { position: relative; height: 60px; border-radius: 30px; background: var(--glass); backdrop-filter: var(--frost); box-shadow: var(--glass-shadow); }
+.title::before, .viewport > header > .side::before {
+  content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none; background: var(--glass-edge);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-.title { gap: 14px; }
-.title img, .field img { filter: brightness(0) invert(1) drop-shadow(0 0 12px #6be9ff96); }
-.title img { width: 53px; }
-.title h1 { font: 400 clamp(21px, 2vw, 34px)/1.1 var(--font-display); letter-spacing: .03em; }
-.title span { color: #97f3e7; }
-.viewport nav { gap: 26px; font-size: 14px; color: #c0d2ee; font-weight: 550; }
-.viewport nav a { padding: 12px 0; }
-.close { gap: 12px; font-size: 25px; min-height: 44px; padding: 0 17px; border-radius: 30px; border: 1px solid #c6dfff40; }
-.close span { font-size: 14px; }
-.close:hover, .viewport a:hover { color: var(--ice); border-color: currentColor; }
-.field { position: relative; min-height: 0; touch-action: none; user-select: none; cursor: grab; }
+.title { display: flex; align-items: center; gap: 13px; min-width: 0; padding: 0 24px 0 19px; }
+.title img { width: 47px; height: auto; filter: brightness(0) invert(1); }
+.title h1 { font-size: 16px; font-weight: 720; white-space: nowrap; }
+.title p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 550; color: #d0d9f5; }
+.viewport > header > .side { gap: 4px; padding: 0 8px; }
+.viewport > header .chip { height: 44px; border-color: transparent; background: none; backdrop-filter: none; }
+.viewport > header .chip:is(:hover, :focus-visible) { background: #ffffff1a; }
+.viewport > header .chip small { display: none; }
+.viewport > header .my { background: #ffffff1f; }
+
+.field {
+  position: relative; min-height: 0; margin: 0 var(--shift) var(--dock) 0; touch-action: none; user-select: none; cursor: grab;
+  transition: margin .5s cubic-bezier(.22, .8, .26, 1);
+}
 .field:active { cursor: grabbing; }
 .field button {
   position: absolute;
@@ -65,107 +71,61 @@
   outline-offset: 6px;
   opacity: 0;
 }
-.field button > * { pointer-events: none; }
-.field img { width: 35%; filter: brightness(0) invert(1) drop-shadow(0 0 5px #1a2959) drop-shadow(0 0 9px #050b1c); }
 .field button span {
   position: absolute;
-  pointer-events: auto;
   top: 113%;
   min-width: 115px;
   text-align: center;
-  text-shadow: 0 2px 6px #030615, 0 0 14px #030615;
+  text-shadow: 0 1px 3px #030615, 0 2px 8px #030615, 0 0 18px #030615;
   line-height: 1.25;
   padding: 4px 0;
 }
 .field b { display: block; font-size: clamp(16px, 1.45vw, 23px); letter-spacing: -.04em; font-weight: 680; }
-.field small { display: block; font: 500 11px/1.4 var(--font-mono), monospace; letter-spacing: .15em; margin-top: 5px; color: var(--tone); }
-.field button:is(:hover,[aria-pressed=true]) b { color: var(--tone); text-shadow: 0 0 14px color-mix(in srgb, var(--tone) 65%, transparent); }
+.field button:is(:hover,[aria-pressed=true]) b { color: var(--tone); text-shadow: 0 1px 3px #030615, 0 0 14px color-mix(in srgb, var(--tone) 65%, transparent); }
 .field button[aria-pressed=true] b::before {
   display: inline-block; content: ""; width: 6px; height: 6px; border-radius: 50%;
   background: currentColor; box-shadow: 0 0 10px currentColor; margin: 0 8px 3px -14px;
 }
-.viewport footer {
-  position: relative;
-  justify-content: space-between;
-  width: min(850px, 100% - 2 * var(--gutter));
-  min-height: 108px;
-  margin: 16px auto clamp(20px, 4vh, 58px);
-  padding: 18px 22px 18px 28px;
-  gap: 24px;
-  border: 1px solid #b7d5fa33;
-  border-radius: 24px;
-  background: linear-gradient(112deg, #182541cc, #0a152ad9);
-  box-shadow: inset 0 1px 1px #c8d4ff0f, 0 18px 60px #0207125c;
-  backdrop-filter: blur(18px);
-}
-.viewport footer > div { min-width: 0; }
-.eyebrow { gap: 12px; color: var(--ice); font-size: 14px; font-weight: 700; white-space: nowrap; }
-.eyebrow span { padding-left: 12px; border-left: 1px solid #dbeaff38; overflow: hidden; text-overflow: ellipsis; color: #bbcae4; font-weight: 500; font-size: 13px; }
-.viewport p { margin-top: 6px; font-size: 16px; line-height: 1.5; word-break: keep-all; }
-.go {
-  flex: none; background: linear-gradient(111deg,#b7d5ff,#ebd9ff 45%,#8bf9e9); color: #101e38;
-  min-height: 48px; padding: 0 22px; gap: 16px; border-radius: 26px; font-size: 15px; font-weight: 750;
-}
-.go span { font-size: 20px; }
-.go:hover { box-shadow: 0 0 30px #85fcff55; }
 @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
 @media(prefers-reduced-motion: no-preference) {
-  .viewport header, .viewport footer { animation: appear .38s .22s both; }
-  .space[data-exit] :is(header,footer) { animation: none; opacity: 0; pointer-events: none; }
+  /* 유리 조각에 직접, 끝나면 효과를 남기지 않는다 (부모에 투명도 애니메이션이 남으면 뒤가 흐려지지 않는다) */
+  .viewport > header > * { animation: appear .38s .22s backwards; }
+  .space[data-exit] .viewport > :is(header, nav, section) { animation: none; opacity: 0; pointer-events: none; }
   .space[data-exit]:not([data-exit=support]) .viewport::after {
     content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse, #a3f3ff, #c8caff 35%, #e9efff);
     animation: appear .33s .53s both;
   }
 }
-@media(max-width: 940px) {
-  .viewport nav { display: none; }
-  .viewport p { font-size: 14px; }
-}
+@media(prefers-reduced-motion: reduce) { .field { transition: none; } }
+/* 유리 효과를 못 쓰거나 투명도를 줄인 기기 */
+@media(prefers-reduced-transparency: reduce) { .space { --glass: #1a2248; --glass-deep: #161d40; --frost: none; } }
+@supports not (backdrop-filter: blur(1px)) { .space { --glass: #1a2248e6; --glass-deep: #161d40f2; } }
+
+/* 좁은 화면: 유리판이 메뉴 위로 올라와 덮으므로 조형물은 움직이지 않는다 */
+@media(max-width: 900px) { .space, .space[data-open] { --shift: 0px; } }
 @media(max-width: 650px) {
-  .title { gap: 9px; }
-  .title img { width: 41px; }
-  .title h1 { font-size: clamp(16px, 5vw, 23px); }
-  .close { padding: 0; width: 44px; justify-content: center; }
-  .close span { display: none; }
-  .viewport { min-height: 650px; }
-  .viewport header { padding-block: 10px; }
-  .viewport footer { display: grid; grid-template-columns: minmax(0,1fr); gap: 11px; padding: 14px 17px; min-height: 169px; margin: 12px auto max(16px, env(safe-area-inset-bottom)); }
-  .viewport p { margin-top: 3px; font-size: 14px; }
-  .go { min-height: 44px; justify-content: space-between; font-size: 14px; }
+  .space { --gutter: 12px; }
+  .space[data-member=true] { --dock: calc(90px + env(safe-area-inset-bottom)); }
+  .viewport { min-height: 560px; }
+  .viewport > header { gap: 8px; padding-block: 12px 6px; }
+  .title, .viewport > header > .side { height: 54px; }
+  .title { gap: 9px; padding: 0 16px 0 13px; }
+  .title img { width: 38px; }
+  .title h1 { font-size: 15px; }
+  .title p { display: none; }
+  .viewport > header > .side { gap: 0; padding: 0 6px; }
   .field b { font-size: 15px; }
-  .field small { font-size: 10px; margin-top: 3px; }
   .field button span { min-width: 99px; }
 }
-@media(max-height: 700px) {
-  .field small { display: none; }
-  .field button span { top: 111%; }
-}
-@media(max-height: 660px) and (max-width: 650px) {
-  .viewport { min-height: 530px; }
-  .viewport header { padding-block: 5px; }
-  .viewport footer { margin-block: 6px max(8px, env(safe-area-inset-bottom)); min-height: 0; padding: 10px 14px; gap: 6px; }
-  .viewport p { font-size: 13px; line-height: 1.4; }
-  .field b { font-size: 14px; }
-}
+@media(max-height: 700px) { .field button span { top: 111%; } }
 @media(orientation: landscape) and (max-height: 500px) {
-  .viewport { min-height: 320px; grid-template-columns: 1fr min(32%, 260px); grid-template-rows: auto 1fr; }
-  .viewport header { grid-column: 1 / -1; padding-block: 4px; }
-  .title h1 { font-size: 18px; }
-  .viewport footer { display: flex; align-self: center; flex-direction: column; align-items: stretch; margin: 0; padding: 12px; width: calc(100% - 12px); gap: 10px; }
-  .viewport p { font-size: 13px; }
-  .eyebrow span { display: none; }
-  .go { min-height: 44px; font-size: 13px; gap: 4px; padding: 4px 10px; }
+  .space, .space[data-member=true] { --dock: 0px; }
+  .viewport { min-height: 320px; }
+  .viewport > header { padding-block: 5px 0; }
+  .title, .viewport > header > .side { height: 50px; }
+  .title p { display: none; }
   .field b { font-size: 13px; }
   .field button span { top: 104%; }
-}
-
-/* 나의 우주: 이름 · 조형물마다 내 정보 · 로그인 */
-.title em { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; line-height: 1.3; font-family: var(--font-sans), sans-serif; letter-spacing: 0; color: #c0d2ee; font-style: normal; }
-.mine { display: inline-block; margin-top: 7px; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; line-height: 1.4; font-style: normal; letter-spacing: 0;
-  color: #0b1530; background: var(--tone); box-shadow: 0 0 16px color-mix(in srgb, var(--tone) 55%, transparent); white-space: nowrap; }
-@media(max-width: 650px) {
-  .title em { font-size: 11px; }
-  .mine { font-size: 10.5px; padding: 2px 8px; margin-top: 4px; }
 }
 
 /* MY UNIVERSE · SUPPORT BRAIN · INVESTOR DNA 공통 메뉴 */
@@ -195,7 +155,6 @@
 .chip[data-wait] { width: 82px; opacity: .35; }
 .my { gap: 7px; padding-inline: 16px; font-size: 14px; font-weight: 750; }
 @media(max-width: 650px) {
-  .viewport header { gap: 8px; }
   .side { gap: 6px; }
   .chip { height: 42px; gap: 5px; padding-inline: 6px 12px; }
   .chip small { display: none; }
@@ -203,20 +162,8 @@
   .my { padding-inline: 12px; }
   .chip[data-wait] { width: 68px; }
 }
-@media(max-width: 470px) {
-  .viewport .title span { display: block; }
-  .viewport .title img { width: 34px; }
-}
 @media(max-width: 380px) {
-  .viewport .title { gap: 5px; }
-  .viewport .title img { width: 28px; }
   .chip { padding-inline: 8px; }
   .chip i { width: 20px; }
   .chip[data-wait] { width: 60px; }
-}
-
-/* MY UNIVERSE: 아래 소개 카드 없이 조형물만. 누르면 바로 들어간다 */
-.viewport { grid-template-rows: auto 1fr; }
-@media(orientation: landscape) and (max-height: 500px) {
-  .viewport { grid-template-columns: 1fr; }
 }

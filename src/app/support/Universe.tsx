@@ -4,7 +4,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { aim } from "@/app/RouteMotion";
 import { useRouter } from "next/navigation";
 import { LogoMark } from "@/components/ui/LogoMark";
+import type { PersonalTab } from "@/components/member/useMember";
 import { useCollections } from "@/app/onair/collections";
+import { WorkspaceDock } from "@/app/universe/WorkspaceDock";
 import { SiteNav } from "./SiteNav";
 import { useAccountMenu } from "./Account";
 import { journeyKey, resumeSupport } from "./journey";
@@ -45,8 +47,9 @@ export default function Universe({ links }: { links: number[][] }) {
   const suggested = suggestion && (mapIds.includes(suggestion.id) ? suggestion.id : parents[suggestion.id]);
   const selected = active ?? suggested;
   const { member, liked, schedule, activity } = useCollections(true);
+  const [tab, setTab] = useState<PersonalTab>();
   const { myDialog, dialogs, paused } = useAccountMenu(member, {
-    inWorkspace: true, mine: { liked, schedule, activity },
+    inWorkspace: true, onPersonal: setTab, mine: { liked, schedule, activity },
   });
 
   useLayoutEffect(() => {
@@ -80,6 +83,7 @@ export default function Universe({ links }: { links: number[][] }) {
 
   return (
     <main className={styles.space} aria-label="온에어플래닛 서비스 탐색" data-exit={leaving}
+      data-member={!!member} data-open={member && tab ? "" : undefined}
       onPointerMove={e => {
         if (paused) return;
         const start = drag.current;
@@ -97,13 +101,14 @@ export default function Universe({ links }: { links: number[][] }) {
         <canvas ref={canvas} aria-hidden="true" />
         <header>
           <div className={styles.title}><LogoMark />
-            {member ? <h1>MY <span>UNIVERSE</span></h1> : <h1>ONAIR PLANET <span>UNIVERSE</span></h1>}</div>
+            <h1>{member ? "내 우주" : "온에어플래닛"}</h1>{member?.name && <p>{member.name} 님</p>}</div>
           <SiteNav member={member} myDialog={myDialog} />
         </header>
         <div ref={field} className={styles.field} role="group" aria-label="서비스 선택"
           onPointerDown={e => {
             if (!e.isPrimary || e.button !== 0) return;
             wasDragged.current = false;
+            if (e.target === e.currentTarget) setTab(undefined);
             drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
             (e.target as HTMLElement).setPointerCapture(e.pointerId);
           }}
@@ -123,11 +128,11 @@ export default function Universe({ links }: { links: number[][] }) {
               onFocus={e => { if (e.target.matches(":focus-visible")) choose(id); }}
               aria-label={`${worlds[id].name} 들어가기`}
               onClick={() => travel(id)}>
-              {id === "support" && <LogoMark />}
               <span><b>{worlds[id].name}</b></span>
             </button>
           ))}
         </div>
+        {member && <WorkspaceDock tab={tab} select={setTab} />}
       </div>
       {dialogs}
     </main>

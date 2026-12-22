@@ -1,17 +1,23 @@
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { workspaceTabs, type PersonalTab } from "@/components/member/useMember";
 import type { Appointment } from "@/lib/mentoring/member-plaza";
 import type { WorkspaceItem } from "../mentoring/me/plaza/workspace";
-import { watchCollections } from "../onair/collections";
 import { Icon } from "../onair/Icon";
 import { MyProjects } from "./MyProjects";
+import { useWorkspaceLists } from "./useWorkspaceLists";
 import styles from "./workspaceDialog.module.css";
 
 export type Mine = { liked: string[]; schedule: string[]; activity: Appointment[] };
 export type { PersonalTab };
-type Lists = Record<Exclude<PersonalTab,"projects">, WorkspaceItem[]>;
 type Props = { initial: PersonalTab; onClose: () => void; onNavigate?: () => void };
+
+/** 비어 있을 때 안내 */
+export const emptyLists = {
+  saved: { icon: "heart", text: "아직 관심 항목이 없어요." },
+  calendar: { icon: "calendar", text: "아직 등록된 일정이 없어요." },
+  history: { icon: "check", text: "행사 상담 신청, 멘토링 예약, PMF 등록과 응답이 여기에 표시돼요." },
+} as const;
 
 function Row({ item }: { item: WorkspaceItem }) {
   const content = <>
@@ -35,9 +41,6 @@ function Row({ item }: { item: WorkspaceItem }) {
 export function WorkspaceDialog({ initial, onClose, onNavigate }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [tab, select] = useState(initial);
-  const [lists, setLists] = useState<Lists>();
-  const [error, setError] = useState("");
-  const [attempt, retry] = useState(0);
 
   useLayoutEffect(() => {
     const dialog = ref.current!;
@@ -46,39 +49,7 @@ export function WorkspaceDialog({ initial, onClose, onNavigate }: Props) {
   }, []);
 
   const showProjects=tab==="projects";
-  useEffect(() => {
-    if(showProjects) return;
-    let request: AbortController | undefined;
-    async function load(controller: AbortController) {
-      const result = await fetch("/mentoring/me/plaza?details=1", { cache: "no-store", signal: controller.signal });
-      if (!result.ok) throw Error();
-      const data = await result.json();
-      if (controller.signal.aborted) return;
-      if (!data.member) {
-        setLists(undefined);
-        setError("로그인 후 다시 확인해 주세요.");
-        return;
-      }
-      if (!Array.isArray(data.details?.saved) || !Array.isArray(data.details?.calendar)) throw Error();
-      setLists({ ...data.details, history: data.details.history ?? [] });
-      setError("");
-    }
-    function refresh() {
-      if (document.hidden) return;
-      request?.abort();
-      const controller = new AbortController();
-      request = controller;
-      load(controller).catch(() => {
-        if (controller.signal.aborted) return;
-        setLists(undefined);
-        setError("목록을 불러오지 못했어요.");
-      });
-    }
-    refresh();
-    const stop = watchCollections(refresh, true);
-    return () => { stop(); request?.abort(); };
-  }, [attempt,showProjects]);
-
+  const { lists, error, retry } = useWorkspaceLists(!showProjects);
   const items = tab==="projects"?undefined:lists?.[tab];
   return (
     <dialog ref={ref} className={styles.dialog} data-lenis-prevent="" aria-label="내 워크스페이스"
@@ -102,10 +73,10 @@ export function WorkspaceDialog({ initial, onClose, onNavigate }: Props) {
         </div>
         <div key={tab} className={styles.body} aria-live="polite">
           {showProjects ? <MyProjects/> : error ? <div className={styles.message}>{error}
-            <button type="button" onClick={() => { setError(""); retry(n => n + 1); }}>다시 시도</button>
+            <button type="button" onClick={retry}>다시 시도</button>
           </div> : !items ? <div className={styles.message} role="status">목록을 불러오는 중…</div>
-          : !items.length ? <div className={styles.message}><Icon name={tab === "saved" ? "heart" : tab === "history" ? "check" : "calendar"} size={30}/>
-            {tab === "saved" ? "아직 관심 항목이 없어요." : tab === "history" ? "행사 상담 신청, 멘토링 예약, PMF 등록과 응답이 여기에 표시돼요." : "아직 등록된 일정이 없어요."}
+          : !items.length ? <div className={styles.message}><Icon name={emptyLists[tab as keyof typeof emptyLists].icon} size={30}/>
+            {emptyLists[tab as keyof typeof emptyLists].text}
           </div> : <ul>{items.map((item, i) => (
             <li key={i} data-past={item.past || undefined}><Row item={item} /></li>
           ))}</ul>}
