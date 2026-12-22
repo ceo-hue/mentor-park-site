@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { MyProject } from "../mentoring/me/projects/route";
 import { watchCollections } from "../onair/collections";
 import { Icon } from "../onair/Icon";
+import { QuoteCard } from "./QuoteCard";
 import s from "./myProjects.module.css";
 
 const date=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"numeric",day:"numeric"});
@@ -18,8 +19,9 @@ function Person({person}:{person:MyProject["members"][number]}){
   </Link>;
 }
 
-function ProjectCard({project:p,first}:{project:MyProject;first:boolean}){
-  const [expanded,toggle]=useState(first);
+function ProjectCard({project:p,first,reload}:{project:MyProject;first:boolean;reload:()=>void}){
+  const waiting=p.quote?.status==="sent"&&!p.quote.expired;
+  const [expanded,toggle]=useState(first||waiting);
   const [lead,...team]=p.members;
   const current=progress[p.phase];
   return <article className={s.card}>
@@ -28,7 +30,7 @@ function ProjectCard({project:p,first}:{project:MyProject;first:boolean}){
         <small>{date.format(new Date(p.submitted))} 접수 {p.mode&&" · "+p.mode}</small>
         <strong>{p.topics.join(" · ")||"사업개발 프로젝트"}</strong>
       </span>
-      <b>{p.phase}</b><Icon name="down" size={16}/>
+      <b>{waiting?"견적 확인":p.phase}</b><Icon name="down" size={16}/>
     </button>
     {expanded&&<div className={s.content}>
       {current!==undefined&&<ol className={s.steps} aria-label="프로젝트 진행상황">
@@ -37,6 +39,7 @@ function ProjectCard({project:p,first}:{project:MyProject;first:boolean}){
       {p.update&&<section className={s.notice}>
         <h3>운영팀 안내</h3><p>{p.update}</p>
       </section>}
+      {p.quote&&<QuoteCard key={p.quote.no} id={p.id} quote={p.quote} reload={reload}/>}
       {p.members.length?<dl className={s.people}>
         <dt>담당 멘토</dt><dd><Person person={lead}/></dd>
         <dt>프로젝트팀</dt><dd>{team.length?team.map((person,i)=><Person key={i} person={person}/>):"담당 멘토 단독 진행"}</dd>
@@ -90,7 +93,7 @@ export function MyProjects(){
       <button type="button" onClick={reload}>새로고침</button>
     </div>
     {error?<p role="alert">{error}</p>:!projects?<p role="status">의뢰를 불러오는 중…</p>
-      :projects.length?projects.map((p,i)=><ProjectCard key={p.id} project={p} first={i===0}/>)
+      :projects.length?projects.map((p,i)=><ProjectCard key={p.id} project={p} first={i===0} reload={reload}/>)
       :<div className={s.empty}><Icon name="cube" size={32}/><p>이 계정으로 접수한 의뢰가 없습니다.</p>
         <Link href="/universe/project">사업개발 프로젝트 설계하기 →</Link></div>}
   </div>;

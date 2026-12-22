@@ -6,7 +6,9 @@ import { recommend, type Expert } from "@/lib/mentoring/project-match";
 import { useRouter } from "next/navigation";
 import { projectAlerts } from "@/lib/mentoring/project-alerts";
 import { QUEUE_STATUS_LABEL, type QueueStatus } from "@/lib/mentoring/mailQueue";
+import { QUOTE_STATUS_LABEL } from "@/lib/mentoring/quote";
 import { assignTeam, repairProjectMail } from "./project-actions";
+import { QuoteBoard } from "./QuoteBoard";
 
 const input="min-h-11 rounded-xl border border-ink/15 bg-white px-3 text-sm";
 const date=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
@@ -46,6 +48,7 @@ export function AssignmentBoard({requests,pool,noEmail,states,mailReady}:MailInf
             <strong className="text-base">{q.name} {q.organization&&"· "+q.organization}</strong>
             <span className="mt-1 block text-mute">{d?.mode??"방식 미정"} · {d?.topics?.join(", ")||"분야 미정"}</span>
           </span>
+          {d?.quote&&<span className={"rounded-full px-3 py-1 text-xs font-bold "+(d.quote.status==="changes"?"bg-amber-50 text-amber-900":d.quote.status==="approved"?"bg-emerald-50 text-emerald-800":"bg-ink/5 text-mute")}>견적 {d.quote.status==="sent"?"답변 대기":QUOTE_STATUS_LABEL[d.quote.status]}</span>}
           <span className="font-semibold text-planet-ink">{members.length?name(members[0])+" 멘토"+(members.length>1?" 외 "+(members.length-1)+"명":""):"담당자 선택"}</span>
           <span className="text-xs text-mute">{date.format(new Date(q.created_at))}</span><span aria-hidden>⌄</span>
         </summary>
@@ -69,6 +72,7 @@ export function AssignmentBoard({requests,pool,noEmail,states,mailReady}:MailInf
             </div>}
           </div>
           <TeamEditor key={d?.assignment?.version??0} q={q} pool={pool} noEmail={noEmail}/>
+          <QuoteBoard key={"quote"+(d?.quote?.version??0)} q={q} states={states}/>
         </div>
       </details>;
     })}

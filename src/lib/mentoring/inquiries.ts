@@ -1,3 +1,5 @@
+import type { ProjectQuote } from "./quote";
+
 /** 문의함: 멘토링 요청(멘토 카드)과 프로젝트 문의(사이트 문의 페이지)를 한곳에 모은다 */
 export type InquiryKind = "mentoring" | "project";
 export type InquiryStatus = "requested" | "reviewed" | "done";
@@ -25,6 +27,8 @@ export type InquiryDetails = {
   mode?: ProjectMode;
   recommendations?: string[];
   assignment?: ProjectAssignment;
+  /** 운영팀과 의뢰인만 본다. 배정된 멘토에게는 금액을 보이지 않는다 */
+  quote?: ProjectQuote;
   stage?: string; topics?: string[]; link?: string; event?: string; eventName?: string; ticket?: number; waitlist?: boolean;
   /** 기존 취소 목록은 멘토 변경 대기다. 최종 취소와 구별해 읽는다. */
   cancelled?: EventCancel | null;
@@ -53,7 +57,7 @@ export type MentoringInquiry = {
   created_at: string;
 };
 
-export type ProjectMailRecord = Pick<MentoringInquiry,"id"|"mentor"|"email"|"details">;
+export type ProjectMailRecord = Pick<MentoringInquiry,"id"|"mentor"|"email"|"details"> & Partial<Pick<MentoringInquiry,"name"|"organization">>;
 export type RequesterProject = Pick<MentoringInquiry,"id"|"kind"|"email"|"message"|"created_at"|"status"|"details">;
 export type TeamProject = Pick<MentoringInquiry, "id" | "kind" | "status" | "details">;
 

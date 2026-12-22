@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import type { Booking, BookingStatus, GroupSignup, MeetingDefaults, MeetingMode, Project, Proposal } from "../config";
 import type { AvailabilityChange } from "../availability";
 import type { MentoringInquiry, ProjectAssignment, ProjectMailRecord, RequesterProject, TeamProject } from "../inquiries";
+import type { ProjectQuote } from "../quote";
 import type { StoredContact } from "../contacts";
 import type { Offer } from "../offer";
 import type { Deal } from "../deals";
@@ -109,6 +110,8 @@ export type Store = {
   getProjectForMail(id:string):Promise<ProjectMailRecord|null>;
   projectMailStates(keys:string[]):Promise<{dedupe:string;status:QueueStatus}[]>;
   assignProjectInquiry(id:string, assignment:ProjectAssignment): Promise<boolean>;
+  /** 견적의 바로 앞 버전을 본 저장만 반영한다 */
+  saveProjectQuote(id:string, quote:ProjectQuote): Promise<boolean>;
   listMentoringInquiries(mentor: string): Promise<MentoringInquiry[]>;
   createMentoringInquiry(input: Omit<MentoringInquiry, "status" | "created_at" | "note">): Promise<boolean>;
   updateMentoringInquiry(mentor: string, id: string, patch: Partial<Pick<MentoringInquiry, "status" | "note">>): Promise<void>;

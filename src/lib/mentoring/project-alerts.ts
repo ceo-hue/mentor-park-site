@@ -1,5 +1,6 @@
 import { PROJECT_PHASES, type ProjectAssignment } from "./inquiries";
 import type { ProjectMailJob } from "./mailQueue";
+import type { ProjectQuote } from "./quote";
 
 // 팀원 순서만 바뀐 저장과 같은 내용의 재제출은 변경으로 세지 않는다.
 export function withNotice(previous:ProjectAssignment|undefined,next:ProjectAssignment):ProjectAssignment|null {
@@ -16,6 +17,12 @@ export function withNotice(previous:ProjectAssignment|undefined,next:ProjectAssi
     since[id]=retained ? previous?.notice?.since[id]??0 : next.version;
   }
   return {...next,notice:{change,since}};
+}
+
+/** 견적 메일은 차수마다 도착 안내 한 통, 답변 안내 한 통이다 */
+export function quoteAlert(id:string,{no}:Pick<ProjectQuote,"no">,quote:"sent"|"decided") {
+  const job:ProjectMailJob={t:"project-notice",id,version:no,quote};
+  return {job,key:["project",id,"quote",no,quote].join(":")};
 }
 
 export function projectAlerts(id:string,a?:ProjectAssignment) {

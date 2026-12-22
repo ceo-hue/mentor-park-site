@@ -5,7 +5,8 @@ import type { AnyStore } from "../store";
 import { deliverNow } from "../mailWorker";
 import { withNotice } from "../project-alerts";
 import { captureMails } from "./send";
-import { queueProjectMail } from "./project";
+import { sendQuote } from "../quote";
+import { queueProjectMail, queueQuoteMail } from "./project";
 
 const mock=vi.hoisted(()=>({email:vi.fn(),get:vi.fn(),fail:false}));
 vi.mock("../auth",()=>({mentorLoginEmail:mock.email}));
@@ -120,5 +121,30 @@ describe("프로젝트 자동 안내메일",()=>{
       expect(await deliverNow(ids[0],owner)).toBe(expected);
     }
     expect(queue[0]).toMatchObject({tries:3,status:"failed"});
+  });
+  it("견적은 의뢰인에게, 답변은 운영 담당자에게만 보내고 같은 차수는 한 번만 보낸다",async()=>{
+    const quote=sendQuote(undefined,{items:[{name:"조사",amount:2_500_000}],vat:"add",valid:"2999-01-01",memo:""},"t");
+    q.details={...q.details,quote};
+    const first=await queueQuoteMail(store,q);
+    expect(first?.ids).toHaveLength(1);
+    expect((await queueQuoteMail(store,q))?.ids).toEqual([]);
+    const [mail]=await deliver(first!.ids);
+    expect(mail.to).toBe(q.email);
+    expect(mail.html).toContain("2,750,000원");
+    expect(mail.html).toContain("견적 확인하기");
+    q.details={...q.details,quote:{...quote,version:2,status:"changes",request:"<범위>를 줄여 주세요"}};
+    const [answer]=await deliver((await queueQuoteMail(store,q))!.ids);
+    expect(answer.to).toBe(email(owner));
+    expect(answer.html).toContain("&lt;범위&gt;를 줄여 주세요");
+  });
+  it("보내기 전에 회수하거나 새로 보낸 견적의 메일은 취소한다",async()=>{
+    const quote=sendQuote(undefined,{items:[{name:"조사",amount:1000}],vat:"none",valid:"2999-01-01",memo:""},"t");
+    q.details={...q.details,quote};
+    const old=await queueQuoteMail(store,q);
+    q.details={...q.details,quote:sendQuote(quote,quote,"t2")};
+    expect(await deliver(old!.ids)).toEqual([]);
+    const next=await queueQuoteMail(store,q);
+    q.details={...q.details,quote:{...q.details.quote!,status:"withdrawn"}};
+    expect(await deliver(next!.ids)).toEqual([]);
   });
 });

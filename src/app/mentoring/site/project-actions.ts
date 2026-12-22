@@ -1,9 +1,7 @@
 "use server";
 
-import { after } from "next/server";
+import { deliverSoon } from "@/lib/mentoring/deliver-soon";
 import { queueProjectMail } from "@/lib/mentoring/mails/project";
-import { mailEnabled } from "@/lib/mentoring/mails/send";
-import { deliverNow } from "@/lib/mentoring/mailWorker";
 import { withNotice } from "@/lib/mentoring/project-alerts";
 import type { AnyStore } from "@/lib/mentoring/store";
 import type { ProjectMailRecord } from "@/lib/mentoring/inquiries";
@@ -20,12 +18,7 @@ export type AssignmentResult = {error?:string; message?:string};
 // 대기열 등록까지 마친 뒤 응답한다. 실제 발송은 응답 후 처리하며 정기 작업도 같은 대기열을 사용한다.
 async function notify(store:AnyStore,q:ProjectMailRecord,repair=false) {
   const {ids,missing}=await queueProjectMail(store,q,repair);
-  if(ids.length && mailEnabled()) after(async()=>{
-    for(const id of ids) {
-      try { await deliverNow(id,q.mentor); }
-      catch { console.error("[project notice] 대기열 확인 필요",id); }
-    }
-  });
+  deliverSoon(ids,q.mentor);
   revalidatePath("/mentoring/site");
   revalidatePath("/mentoring/admin");
   return missing;

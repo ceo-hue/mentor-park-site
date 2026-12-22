@@ -18,7 +18,8 @@ export type QueueEffect =
   | { t: "contact-log"; /** 처음 저장하는 고객이면 이 id로 (서류 다운로드 링크에 담긴 id) */ id?: string; kind: ContactKind; email: string; org: string; person: string; title: string; phone: string; item: string; text: string; /** 자료 요청: 회신 기한을 다음 연락으로 잡는다 */ next?: { at: string; text: string } };
 
 /** 보낼 때 만드는 메일 */
-export type ProjectMailJob = { t:"project-notice"; id:string; version:number; member?:string };
+export type ProjectMailJob = { t:"project-notice"; id:string; /** 배정 버전. quote가 있으면 견적 차수 */ version:number; member?:string;
+  /** sent: 의뢰인에게 견적 도착, decided: 운영 담당자에게 승인·수정 요청 */ quote?:"sent"|"decided" };
 export type QueueJob =
   | ProjectMailJob
   | { t: "reminder-booking"; id: string; date: string; hour: number }

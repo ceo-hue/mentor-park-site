@@ -229,7 +229,7 @@ export function fileStore(): Store {
     },
     async getProjectForMail(id) {
       const row=readFile().inquiries?.find(q=>q.id===id && q.kind==="project" && !q.details?.event);
-      return row ? {id,mentor:row.mentor,email:row.email,details:row.details} : null;
+      return row ? {id,mentor:row.mentor,email:row.email,name:row.name,organization:row.organization,details:row.details} : null;
     },
     async projectMailStates(keys) {
       const wanted=new Set(keys);
@@ -241,6 +241,16 @@ export function fileStore(): Store {
         const row=data.inquiries?.find(q=>q.id===id && q.kind==="project" && !q.details?.event);
         if(!row || (row.details?.assignment?.version??0)!==assignment.version-1) return false;
         row.details={...row.details,assignment};
+        await writeFile(data);
+        return true;
+      });
+    },
+    saveProjectQuote(id,quote) {
+      return withFileWrite(FILE,async()=>{
+        const data=readFile();
+        const row=data.inquiries?.find(q=>q.id===id && q.kind==="project" && !q.details?.event);
+        if(!row || (row.details?.quote?.version??0)!==quote.version-1) return false;
+        row.details={...row.details,quote};
         await writeFile(data);
         return true;
       });

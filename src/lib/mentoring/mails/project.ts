@@ -4,10 +4,12 @@ import { mentorLoginEmail } from "../auth";
 import { teamKey } from "../config";
 import { PROJECT_PHASES, type ProjectMailRecord } from "../inquiries";
 import type { ProjectMailJob } from "../mailQueue";
-import { projectAlerts } from "../project-alerts";
+import { projectAlerts, quoteAlert } from "../project-alerts";
+import { krw, quoteExpired, quoteTotal } from "../quote";
 import { projectPool } from "../project-pool";
 import { mentorsReady, type AnyStore } from "../store";
 import { settingsOf } from "@/lib/site/overrides";
+import { dateLabel } from "../config";
 import { brandSubject, button, esc, infoCard, noteBox, wrap } from "./layout";
 import { paragraphs } from "./compose";
 
@@ -54,9 +56,62 @@ export async function queueProjectMail(store:AnyStore,q:ProjectMailRecord,repair
   };
 }
 
+const quoteTitles={
+  sent:"견적서가 도착했습니다",
+  approved:"의뢰인이 견적을 승인했습니다",
+  changes:"의뢰인이 견적 수정을 요청했습니다",
+};
+
+/** 견적 도착은 의뢰인에게, 승인·수정 요청은 의뢰를 맡은 운영 담당자에게 보낸다. 수신 주소가 없으면 null */
+export async function queueQuoteMail(store:AnyStore,q:ProjectMailRecord):Promise<{ids:string[]}|null> {
+  const quote=q.details?.quote;
+  if(!quote||quote.status==="withdrawn") return {ids:[]};
+  const {job,key}=quoteAlert(q.id,quote,quote.status==="sent"?"sent":"decided");
+  const to=recipient(q.email,job.quote==="decided"?q.mentor:undefined);
+  if(!to) return null;
+  const id=randomUUID();
+  const added=await store.enqueueMail({
+    id,mentor:q.mentor,source:"notice",label:"프로젝트 #"+q.id.slice(0,8)+" · "+(job.quote==="sent"?"견적 안내":"견적 답변"),
+    to_email:to,subject:brandSubject(quoteTitles[quote.status]),html:"",attachments:[],reply_to:"",
+    send_at:new Date().toISOString(),effects:[],job,dedupe:key,batch:null,
+  });
+  return {ids:added?[id]:[]};
+}
+
+function planQuoteMail(q:ProjectMailRecord|null,job:ProjectMailJob,to:string,site:string):{cancel:string}|{html:string;subject:string} {
+  const quote=q?.details?.quote;
+  const status=quote?.status;
+  if(!q||!quote||!status||status==="withdrawn"||quote.no!==job.version||(status==="sent")!==(job.quote==="sent")||quoteExpired(quote))
+    return {cancel:"견적이 바뀌었거나 회수되었습니다."};
+  const client=job.quote==="sent";
+  if(recipient(q.email,client?undefined:q.mentor)!==teamKey(to)) return {cancel:"수신 주소가 변경되었습니다."};
+  const {supply,tax,total}=quoteTotal(quote);
+  const summary=infoCard([
+    ["의뢰 번호",esc("#"+q.id.slice(0,8))],
+    ["관심 분야",esc(q.details?.topics?.join(" · ")||"사업개발")],
+    ["견적 금액",esc(krw(total))],
+    ["공급가액",esc(krw(supply)+(tax?" · 부가세 "+krw(tax):" · 부가세 없음"))],
+    ["유효기간",client?esc(dateLabel(quote.valid)+"까지"):""],
+  ]);
+  const text=client?"내 워크스페이스에서 항목을 확인하고 승인하거나 수정을 요청해 주세요."
+    :status==="approved"?"사이트 관리의 프로젝트 의뢰에서 확인하고 계약을 준비해 주세요.":"요청 내용을 확인하고 견적을 고쳐 다시 보내 주세요.";
+  const path=client?"/mentoring/login?next="+encodeURIComponent("/universe?tab=projects"):"/mentoring/site?tab=projects";
+  const note=!client&&quote.request?noteBox(quote.request,"수정 요청"):"";
+  return {
+    subject:brandSubject(quoteTitles[status]),
+    html:wrap(q,paragraphs(text,true)+summary+note+
+      button(site+path,client?"견적 확인하기":"프로젝트 의뢰 열기"),
+      {type:"internal",word:"QUOTE",title:quoteTitles[status],sub:"사업개발 프로젝트"}),
+  };
+}
+
 // 재시도와 미리보기에도 저장 당시의 주소, 역할과 현재 상태를 다시 대조한다.
 export async function planProjectMail(store:AnyStore,job:ProjectMailJob,to:string,site:string):Promise<{cancel:string}|{html:string;subject:string}> {
   const q=await store.getProjectForMail(job.id);
+  if(job.quote){
+    await mentorsReady();
+    return planQuoteMail(q,job,to,site);
+  }
   const d=q?.details;
   const a=d?.assignment;
   const target=job.member;

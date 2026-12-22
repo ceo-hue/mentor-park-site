@@ -1,4 +1,5 @@
 import type { Booking } from "../config";
+import type { InquiryDetails } from "../inquiries";
 import { DEFAULT_MAIL_SETTINGS, QUEUE_ROW_COLUMNS } from "../mailQueue";
 import { SlotTakenError, SlotChangedError, GroupSignupError, groupProblem, type Store, type SupportFeed, newToken, withDetails, newProjectId } from "./shared";
 import type { ShowPost, ShowResponse } from "../../pmf/showroom";
@@ -28,6 +29,24 @@ export function supabaseStore(url: string, key: string): Store {
     return text ? JSON.parse(text) : null;
   };
   const m = (mentor?: string) => (mentor ? `&mentor=eq.${encodeURIComponent(mentor)}` : "");
+  /**
+   * 배정과 견적은 details 한 칸에 함께 있다. 저장하려는 쪽은 바로 앞 버전일 때만 받고,
+   * 다른 쪽도 읽은 뒤 바뀌지 않았을 때만 덮어써서 서로의 변경을 지우지 않는다.
+   */
+  const patchProject = async <K extends "assignment" | "quote">(id: string, key: K, value: NonNullable<InquiryDetails[K]>) => {
+    const at = (k: "assignment" | "quote", version?: number) => `&details->${k}->>version=${version ? "eq." + version : "is.null"}`;
+    const path = `/mentor_inquiries?id=eq.${encodeURIComponent(id)}&kind=eq.project&details->>event=is.null${at(key, value.version - 1)}`;
+    const other = key === "quote" ? "assignment" : "quote";
+    const [current] = await req(`${path}&select=details&limit=1`);
+    if (!current) return false;
+    const details: InquiryDetails = current.details ?? {};
+    const rows = await req(`${path}${at(other, details[other]?.version)}&select=id`, {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ details: { ...details, [key]: value } }),
+    });
+    return rows.length === 1;
+  };
   return {
     async allowMentorLoginAttempt(mentor, valid) {
       return (await req("/rpc/allow_mentor_login_attempt", {
@@ -129,7 +148,7 @@ export function supabaseStore(url: string, key: string): Store {
       return req("/mentor_inquiries?select=id,kind,status,details&kind=eq.project&details->>event=is.null"+member+"&order=created_at.desc,id.asc");
     },
     async getProjectForMail(id) {
-      const [q]=await req("/mentor_inquiries?select=id,mentor,email,details&kind=eq.project&details->>event=is.null&id=eq."+encodeURIComponent(id)+"&limit=1");
+      const [q]=await req("/mentor_inquiries?select=id,mentor,email,name,organization,details&kind=eq.project&details->>event=is.null&id=eq."+encodeURIComponent(id)+"&limit=1");
       return q??null;
     },
     async projectMailStates(keys) {
@@ -140,16 +159,8 @@ export function supabaseStore(url: string, key: string): Store {
       }
       return rows;
     },
-    async assignProjectInquiry(id,assignment) {
-      // 원본 세부 정보를 유지하고, 같은 버전을 본 관리자 중 첫 저장만 반영한다.
-      const revision=assignment.version===1?"is.null":"eq."+(assignment.version-1);
-      const path="/mentor_inquiries?id=eq."+encodeURIComponent(id)+"&kind=eq.project&details->>event=is.null&details->assignment->>version="+revision;
-      const [current]=await req(path+"&select=details&limit=1");
-      if(!current) return false;
-      const rows=await req(path+"&select=id", {method:"PATCH",headers:{Prefer:"return=representation"},
-        body:JSON.stringify({details:{...current.details,assignment}})});
-      return rows.length===1;
-    },
+    assignProjectInquiry: (id,assignment) => patchProject(id,"assignment",assignment),
+    saveProjectQuote: (id,quote) => patchProject(id,"quote",quote),
     listMentoringInquiries: (mentor) => req(`/mentor_inquiries?select=*${m(mentor)}&order=created_at.desc,id.asc`),
     async createMentoringInquiry(input) {
       // 같은 화면에서 두 번 눌러도 한 건만 (id가 같으면 무시). 새로 들어갔으면 true
