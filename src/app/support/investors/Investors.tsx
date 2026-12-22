@@ -6,7 +6,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchSheet } from "../useSearchSheet";
 import { useAboveKeyboard } from "../useAboveKeyboard";
-import SupportTabs from "../SupportTabs";
 import Helix from "./Helix";
 import { FirmPrograms, useFirmPrograms } from "./FirmPrograms";
 import { opportunities, stageOf } from "./profile";
@@ -16,7 +15,6 @@ import { useAccountMenu } from "../Account";
 import { SiteNav } from "../SiteNav";
 import { Tune } from "../Tune";
 import { SubBrand } from "../SubBrand";
-import { FlipSwitch } from "../FlipSwitch";
 import { AskedTerm, Terms } from "../glossary/Terms";
 import glass from "../glass.module.css";
 import styles from "./investors.module.css";
@@ -327,10 +325,8 @@ export default function Investors() {
               {heartButton(detail)}
             </> : <>
               <h2 aria-live="polite">투자사 <span><strong>{data ? results.length.toLocaleString("ko-KR") : "–"}</strong>곳</span></h2>
-              <FlipSwitch current="investors" />
               {/* 좁은 화면: 유형 카드를 건수 옆에, 휴대폰은 그 아래 줄에 나란히 */}
               {kindCards(styles.kindsTop)}
-              <SupportTabs current="investors" small />
               <button type="button" disabled={!ready} className={styles.mineTop} aria-pressed={mineOnly}
                 onClick={() => { if (!member) return setLoginRequired(true); setMineChoice(!mineOnly); setSelected(undefined); setLimit(40); }}
                 aria-label={`관심 투자사 ${saved.size}곳만 보기`} title="관심 투자사">

@@ -17,7 +17,6 @@ import {
 import glass from "./glass.module.css";
 import styles from "./support.module.css";
 import Link from "next/link";
-import SupportTabs from "./SupportTabs";
 import { CollectionLogin } from "@/components/member/MyMenu";
 import { useCollections } from "@/app/onair/collections";
 import { useAccountMenu } from "./Account";
@@ -25,7 +24,6 @@ import { SiteNav } from "./SiteNav";
 import { Tune } from "./Tune";
 import tune from "./tune.module.css";
 import { SubBrand } from "./SubBrand";
-import { FlipSwitch } from "./FlipSwitch";
 import { regions } from "./investors/finder";
 import { AskedTerm, Terms } from "./glossary/Terms";
 import { InstitutionName, InstitutionStrip, LocalDesk } from "./institutions/InstitutionCards";
@@ -336,8 +334,6 @@ export default function SupportBrain() {
               {saveButton(detail)}
             </> : <>
               <h2 aria-live="polite">{filters.savedOnly ? "관심사업" : "검색 결과"} <strong>{formatCount(results.length)}</strong>건</h2>
-              <SupportTabs current="programs" small />
-              <FlipSwitch current="programs" />
               <button className={styles.saved} aria-pressed={filters.savedOnly} disabled={!ready} onClick={() => member ? update({ savedOnly: !filters.savedOnly }) : setLoginRequired(true)}
                 aria-label={`관심사업 ${saved.length}개만 보기`} title="관심사업">
                 <Heart on={filters.savedOnly} /><b>{saved.length}</b>
