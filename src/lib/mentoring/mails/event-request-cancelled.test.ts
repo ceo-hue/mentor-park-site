@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mentors } from "@/content/mentors";
-import { mailEventMentorMatched, mailEventRequestCancelled } from "./inquiry";
+import { mailEventMentorMatched, mailEventRequestCancelled, mailNewInquiry } from "./inquiry";
 import { captureMails } from "./send";
 
 const request = {
@@ -53,5 +53,19 @@ describe("관리자 멘토 매칭 안내 메일", () => {
     expect(m.html).toContain('href="https://onairplanet.com/mentoring/mentors/demo"');
     expect(m.html).not.toContain("redo=");
     expect(m.html).not.toContain("010-1234-5678");
+  });
+
+  it("새 멘토 메일에는 관리자가 매칭했다는 안내 · 이전 멘토 · 사유 · 문의 내용이 들어가고, 보통 새 문의에는 들어가지 않는다", async () => {
+    const [m, plain] = await captureMails(async () => {
+      await mailNewInquiry(request, "https://example.com/inbox", { from: "이전멘토", reason: "일정 <b>변경</b>" });
+      await mailNewInquiry(request, "https://example.com/inbox");
+    });
+    expect(m.subject).toContain("관리자가 매칭한 멘토링 요청");
+    expect(m.html).toContain("이전멘토 멘토가 받았던 신청을 관리자가 멘토님께 매칭했습니다");
+    expect(m.html).toContain("일정 &lt;b&gt;변경&lt;/b&gt;");
+    expect(m.html).toContain("요청 내용");
+    expect(m.html).toContain("010-1234-5678");
+    expect(plain.subject).toContain("새 멘토링 요청");
+    expect(plain.html).not.toContain("매칭");
   });
 });

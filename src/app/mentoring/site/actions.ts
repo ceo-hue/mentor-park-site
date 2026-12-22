@@ -81,8 +81,9 @@ export type TicketAction = {
 
 /** 매칭된 새 멘토에게 신청 내용을 메일과 앱 알림으로 보낸다. 메일이 나갔는지 돌려준다 */
 async function tellNewMentor(q: MentoringInquiry, ticket: number, waitlist: boolean) {
+  const from = q.details?.moved?.from ?? "";
   const [mail] = await Promise.allSettled([
-    (async () => mailNewInquiry(q, await mentorInboxUrl(q.mentor)))(),
+    (async () => mailNewInquiry(q, await mentorInboxUrl(q.mentor), { from: findMentor(from)?.name ?? from, reason: matchLog(q)?.reason ?? "" }))(),
     pushToMentor(q.mentor, {
       title: (q.details?.eventName ?? "행사") + " 멘토 매칭",
       body: "신청 #" + ticket + (waitlist ? " (대기)" : "") + " · " + q.name + " (" + q.organization + ")",

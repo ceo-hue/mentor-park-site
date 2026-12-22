@@ -123,6 +123,9 @@ export async function mailSamples(mentor: string, qrDataUrl: string): Promise<Ma
 
   // 내부 알림형
   await add("new-request", "internal", "새 멘토링 신청 (멘토에게)", () => mailNewRequest({ ...b, status: "requested" }, url));
+  await add("new-inquiry-matched", "internal", "관리자가 매칭한 요청 (새 멘토에게)", () =>
+    mailNewInquiry({ mentor, kind: "mentoring", name: "홍길동", organization: "예시 스타트업", email: "mentee@example.com", phone: "010-0000-0000", message: "MVP 범위를 어떻게 줄일지 상담받고 싶습니다.", details: { eventName: "비대면 멘토링 데이 · 12월", ticket: 3 } }, url, { from: "김예시", reason: "기존 멘토의 일정이 바뀌어 다른 멘토와 연결해 드립니다." })
+  );
   await add("new-inquiry", "internal", "새 문의 (멘토에게)", () =>
     mailNewInquiry({ mentor, kind: "mentoring", name: "홍길동", organization: "예시 스타트업", email: "mentee@example.com", phone: "010-0000-0000", message: "MVP 범위를 어떻게 줄일지 상담받고 싶습니다.", details: { stage: "아이디어", topics: ["PMF", "MVP"] } }, url)
   );

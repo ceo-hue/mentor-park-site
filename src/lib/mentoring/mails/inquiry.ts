@@ -36,13 +36,17 @@ function inquiryCard(q: InquiryMail, withContact: boolean) {
   ])}${noteBox(q.message, "문의 내용")}`;
 }
 
-/** 새 문의 → 멘토에게 */
-export function mailNewInquiry(q: InquiryMail, adminUrl: string) {
+/** 새 문의 → 멘토에게. matched가 있으면 관리자가 다른 멘토의 신청을 이 멘토에게 매칭한 것 (이전 멘토 이름 · 사유를 함께 알린다) */
+export function mailNewInquiry(q: InquiryMail, adminUrl: string, matched?: { from: string; reason: string }) {
   const m = mentorOf(q);
+  const title = matched ? "관리자가 매칭한 멘토링 요청" : `새 ${inquiryLabel(q)}`;
+  const intro = matched
+    ? lead(`${m.name} 멘토님, 안녕하세요.`, `${matched.from} 멘토가 받았던 신청을 관리자가 멘토님께 매칭했습니다. 내용을 확인하고 신청자에게 연락해 주세요.`) + noteBox(matched.reason, "변경 사유")
+    : "";
   return send(
     m.email,
-    brandSubject(`새 ${inquiryLabel(q)} · ${q.organization ? `${q.organization} ` : ""}${q.name}`),
-    wrap(q, `${inquiryCard(q, true)}${button(adminUrl, "문의함에서 보기")}`, { type: "internal", word: "NEW INQUIRY", title: `새 ${inquiryLabel(q)}` }),
+    brandSubject(`${title} · ${q.organization ? `${q.organization} ` : ""}${q.name}`),
+    wrap(q, `${intro}${inquiryCard(q, true)}${button(adminUrl, "문의함에서 보기")}`, { type: "internal", word: matched ? "MATCHED" : "NEW INQUIRY", title }),
     [],
     q.email
   );

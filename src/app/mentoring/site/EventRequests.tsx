@@ -271,7 +271,7 @@ function TicketControls({ row, first, crew, pending, run }: {
       {!resend && <>
         <div className="flex flex-wrap gap-2">{(match ? MATCH_REASONS : CANCEL_REASONS.filter((_, i) => release ? i !== 0 : i === 0 || i === 2)).map(text => <button key={text} type="button" className="rounded-lg bg-sky-0 px-2 py-1.5 text-left text-xs text-planet-ink" onClick={() => setReason(text)}>{text}</button>)}</div>
         <label className="grid gap-1 font-bold">처리 사유
-          <textarea rows={2} maxLength={CANCEL_REASON_LIMIT} className="w-full rounded-xl border border-ink/20 p-3 font-normal" placeholder="안내 메일에도 같은 내용이 표시됩니다." value={reason} onChange={e => setReason(e.target.value)} />
+          <textarea rows={2} maxLength={CANCEL_REASON_LIMIT} className="w-full rounded-xl border border-ink/20 p-3 font-normal" placeholder={match ? "신청자와 새 멘토가 받는 메일에 같은 내용이 표시됩니다." : "안내 메일에도 같은 내용이 표시됩니다."} value={reason} onChange={e => setReason(e.target.value)} />
         </label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} />{match ? "신청자와 새 멘토에게 매칭 안내를" : release ? "신청 취소 안내를" : "멘토 변경 링크를"} 이메일로 보내기</label>
       </>}

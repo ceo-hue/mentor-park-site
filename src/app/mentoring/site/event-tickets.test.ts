@@ -180,7 +180,7 @@ describe("행사 신청번호와 티켓", () => {
     expect(rows[3].details?.history).toMatchObject([{ kind: "move", by: "admin", mentor: newMentor, reason: "기존 멘토 일정 변경", mail: "sent" }]);
     expect(matchMail.mock.calls[0][0]).toMatchObject({ email: q.email, mentor: newMentor });
     expect(matchMail.mock.calls[0][1]).toMatchObject({ ticket: 4, waiting: false, reason: "기존 멘토 일정 변경" });
-    expect(mentorMail.mock.calls[0]).toMatchObject([{ mentor: newMentor }, "https://example.test/inbox/" + newMentor]);
+    expect(mentorMail.mock.calls[0]).toMatchObject([{ mentor: newMentor }, "https://example.test/inbox/" + newMentor, { from: mentors[0].name, reason: "기존 멘토 일정 변경" }]);
     expect(push).toHaveBeenCalledTimes(1);
     expect(mail).not.toHaveBeenCalled();
     expect((await mentorInbox(store, [rows[3]]))[0].mentor).toBe(newMentor);
