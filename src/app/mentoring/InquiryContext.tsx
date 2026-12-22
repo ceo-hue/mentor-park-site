@@ -27,12 +27,13 @@ export function useInquiryDraft(sent?: boolean) {
     if (saved) for (const field of fields(form)) {
       const values = saved.get(field.name) ?? [];
       if (choice(field)) field.checked = values.includes(field.value);
-      else field.value = values[0] ?? "";
+      // Not in the draft: keep what the page filled in (a member's own contact details).
+      else if (saved.has(field.name)) field.value = values[0] ?? "";
     }
     function save() {
       const values = new Map<string, string[]>();
       for (const field of fields(form!)) {
-        if (!field.value || (choice(field) && !field.checked)) continue;
+        if (!field.value || (choice(field) ? !field.checked : field.value === field.defaultValue)) continue;
         values.set(field.name, [...(values.get(field.name) ?? []), field.value]);
       }
       if (values.size) drafts.set(path, values);

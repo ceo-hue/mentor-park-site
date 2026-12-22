@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { publicExperts } from "@/lib/mentoring/project-pool";
+import { requesterContact } from "@/lib/mentoring/requester-contact";
 import { brand } from "@/content/site";
 import { ProjectInquiryForm } from "./ProjectInquiryForm";
 import SpaceLink from "@/app/universe/SpaceLink";
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ProjectInquiryPage() {
-  const experts=await publicExperts();
+  const [experts,contact]=await Promise.all([publicExperts(),requesterContact()]);
   return (
     <main className="mx-auto max-w-3xl px-5 py-8 md:px-8">
       <nav aria-label="현재 위치" className="mb-4 text-sm font-semibold text-mute">
@@ -35,7 +36,7 @@ export default async function ProjectInquiryPage() {
         </header>
         <div className="p-5 sm:p-8">
           <SpaceLink to="project" label="필요한 일을 3D로 설계하고 채우기" className="mb-6" />
-          <ProjectInquiryForm submissionId={randomUUID()} experts={experts} />
+          <ProjectInquiryForm submissionId={randomUUID()} experts={experts} contact={contact} />
         </div>
       </section>
       <p className="mt-4 text-center text-xs text-mute">
