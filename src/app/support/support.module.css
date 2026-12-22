@@ -460,7 +460,12 @@
 @media(max-width: 900px) {
   .composer {
     position: fixed; z-index: 44; left: var(--gutter); right: var(--gutter); bottom: calc(12px + env(safe-area-inset-bottom));
-    translate: none; width: auto;
+    translate: 0 calc(-1 * var(--lift, 0px)); width: auto; /* --lift: 키보드가 올라온 만큼 (useAboveKeyboard) */
+  }
+  /* AI 추천 창: 키보드를 뺀, 보이는 영역 안에서 가운데 */
+  .advisor {
+    inset: var(--top, 0px) 0 var(--lift, 0px);
+    max-height: calc(var(--view, 100dvh) - 24px); overflow-y: auto; overscroll-behavior: contain;
   }
   .composer input { height: 46px; }
   .panel { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }

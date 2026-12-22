@@ -5,6 +5,7 @@ import { useLoginView } from "@/components/member/LoginLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchSheet } from "../useSearchSheet";
+import { useAboveKeyboard } from "../useAboveKeyboard";
 import SupportTabs from "../SupportTabs";
 import BackToSpace from "@/app/universe/BackToSpace";
 import Helix from "./Helix";
@@ -162,6 +163,7 @@ export default function Investors() {
   const head = useRef<HTMLElement>(null);
   /** phones: how far the card has been pulled up over the fixed DNA (0 resting, 1 at the top) */
   const { edge, showBack, covered } = useSearchSheet(page, head, .58);
+  const bar = useAboveKeyboard();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -280,7 +282,7 @@ export default function Investors() {
             pick={id => id === undefined ? setSelected(undefined) : show(id)}
             chooseKind={k => update({ kind: filters.kind === k ? "" : k })} />}
           {/* 검색이 이 화면의 중심이라 AI 검색처럼 아래에 둔다 (휴대폰은 화면 맨 아래에 고정) */}
-          <div className={`${styles.search} ${styles.composer}`} role="search">
+          <div ref={bar} className={`${styles.search} ${styles.composer}`} role="search">
             {/* 분야 · 지역 · 정렬 · 특화 조건은 검색창 안 조건 버튼에서 */}
             <Tune title="검색 조건" count={[filters.field, filters.region].filter(Boolean).length + flags.filter(f => filters[f.key]).length}
               done={`투자사 ${data ? results.length.toLocaleString("ko-KR") : "–"}곳 보기`}
@@ -313,7 +315,7 @@ export default function Investors() {
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
             </svg>
-            <input type="search" value={filters.query} aria-label="회사 이름, 분야, 펀드 이름 검색"
+            <input type="search" enterKeyHint="search" value={filters.query} aria-label="회사 이름, 분야, 펀드 이름 검색"
               onChange={e => update({ query: e.target.value })} placeholder="회사 이름, 분야, 펀드 이름 검색" />
             <FlipSwitch current="investors" />
           </div>

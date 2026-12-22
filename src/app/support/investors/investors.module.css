@@ -391,7 +391,7 @@
   .explorer > .dna { margin-bottom: 0; }
   .composer {
     position: fixed; z-index: 44; left: var(--gutter); right: var(--gutter); bottom: calc(12px + env(safe-area-inset-bottom));
-    translate: none; width: auto;
+    translate: 0 calc(-1 * var(--lift, 0px)); width: auto; /* --lift: 키보드가 올라온 만큼 (useAboveKeyboard) */
   }
   .composer input { height: 46px; }
   .panel footer { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }

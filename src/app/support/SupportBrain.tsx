@@ -4,6 +4,7 @@ import { PolicyLinks } from "@/components/PolicyLinks";
 import { useLoginView } from "@/components/member/LoginLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchSheet } from "./useSearchSheet";
+import { useAboveKeyboard } from "./useAboveKeyboard";
 import Network from "./Network";
 import { suggestService, worlds } from "./worlds";
 import { journeyKey, universeHref } from "./journey";
@@ -112,6 +113,7 @@ export default function SupportBrain() {
   const page = useRef<HTMLElement>(null);
   const head = useRef<HTMLElement>(null);
   const { edge, showBack, covered } = useSearchSheet(page, head, .62);
+  const bar = useAboveKeyboard();
   const list = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const discovery = useRef<{ open: () => void }>(null);
@@ -292,7 +294,7 @@ export default function SupportBrain() {
           {!!data.length && <Network catalog={catalog} results={results} counts={counts} active={filters.topics}
             focus={focused} toggle={toggleTopic} select={open} conditions={conditions} covered={covered || paused || loginRequired} />}
           {/* 검색이 이 화면의 중심이라 AI 검색처럼 아래에 둔다 (휴대폰은 화면 맨 아래에 고정) */}
-          <div className={`${styles.search} ${styles.composer}`} role="search">
+          <div ref={bar} className={`${styles.search} ${styles.composer}`} role="search">
             {/* 지역 · 단계 · 모집 상태 · 추천 키워드는 검색창 안 조건 버튼에서 */}
             <Tune title="검색 조건" count={[filters.region, filters.stage, filters.status].filter(Boolean).length + filters.tags.length}
               done={`결과 ${formatCount(results.length)}건 보기`}
@@ -317,7 +319,7 @@ export default function SupportBrain() {
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
             </svg>
-            <input type="search" value={filters.query} aria-label="사업명, 지역, 기관, 지원 내용 검색"
+            <input type="search" enterKeyHint="search" value={filters.query} aria-label="사업명, 지역, 기관, 지원 내용 검색"
               onChange={e => update({ query: e.target.value, keywords: [], recommended: false })}
               placeholder="사업명, 지역, 지원 내용 검색" />
             {!!data.length && <ClaudeSearch
