@@ -49,49 +49,60 @@
   letter-spacing:-.035em; overflow:hidden;
 }
 .landing:not([inert]) { pointer-events:auto; }
-.city {
-  position:absolute; inset:0; z-index:-1;
-  background:linear-gradient(180deg,#02071666,#020c2052 43%,transparent 66%,#040a20b5 92%,#030715eb),
-    url("/orbit/dawn.webp") center/cover #101932;
+/* 은하수 → 행성 지평선 → 햇빛 순으로 쌓는다. 세 그림은 비율이 같아 cover로 늘어나도 해가 지평선에 맞는다. */
+.dawn { position:absolute; inset:0; z-index:-1; isolation:isolate; background:#081232; }
+.dawn > div { position:absolute; inset:0; background:center/cover no-repeat; }
+.dawn[data-ready] { background:#081232 url("/orbit/milkyway.webp") center/cover; }
+.dawn[data-ready] .horizon { background-image:url("/orbit/horizon.webp"); }
+.dawn[data-ready] .sun { background-image:url("/orbit/sunrise.webp"); }
+.dawn::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg,#050c2a80,transparent 34%,transparent 74%,#060619b8); }
+.horizon { transform:translateY(calc((1 - var(--arrived,0)) * 11%)); }
+/* 해는 스크롤을 따라 어렴풋이 비치다가, 도착하면 환하게 터진다. */
+.sun { mix-blend-mode:screen; } /* 검은 바탕의 빛 그림을 하늘에 더한다 */
+.sun { transform-origin:50% 67%; opacity:calc(var(--arrived,0) * .4); transform:translateY(calc((1 - var(--arrived,0)) * 11%)); transition:opacity .35s; }
+.landing:not([inert]) .sun { opacity:1; transition:opacity 1.9s cubic-bezier(.2,.7,.2,1); }
+.dawn > .breath {
+  opacity:0; transition:opacity .35s;
+  background:radial-gradient(ellipse 40% 36% at 50% 65.6%,#ffc27ad9,#ff9a6a8c 18%,#f7788052 40%,#c05c9c24 66%,transparent);
 }
+.landing:not([inert]) .breath { opacity:.72; animation:dawnBreath 6.5s 1.6s ease-in-out infinite; }
+@keyframes dawnBreath { 50% { opacity:1; } }
 .approach {
-  position:absolute; z-index:5; width:94%; left:3%; top:35%; transform:translateY(calc(-50% + var(--rise,0px)));
+  position:absolute; z-index:5; width:94%; left:3%; top:33%; transform:translateY(calc(-50% + var(--rise,0px)));
   opacity:var(--arrived,0);
 }
 .approach h2 {
   color:white; font-size:min(3.2vw,6vh); line-height:1.21;
   font-weight:780; letter-spacing:-.063em; text-shadow:0 4px 22px #06102850;
 }
-/* 가운데 로고가 방송국 'ON AIR' 사인으로 뒤집힌다 (OnAirMark). 누르면 사인이 다가오며 빨려 들어간다. */
-.mark { display:block; width:fit-content; margin:5vh auto 0; perspective:900px; border-radius:18px; outline-offset:10px; -webkit-tap-highlight-color:transparent; }
-.faces { position:relative; display:grid; transform-style:preserve-3d; transition:transform .6s cubic-bezier(.3,.75,.25,1.12); }
-.face { grid-area:1/1; display:flex; align-items:center; justify-content:center; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
-.markLogo { width:clamp(190px,19vw,330px); filter:brightness(0) invert(1) drop-shadow(0 6px 22px #06102890); }
-.sign {
-  transform:rotateX(180deg); gap:.3em; padding:.2em .58em .16em; white-space:nowrap;
-  font:400 clamp(44px,5vw,88px)/1 var(--font-display); letter-spacing:.05em; color:#ff3d61;
-  background:#1c0512e0; border:3px solid #ff3d61; border-radius:.17em;
-  text-shadow:0 0 .16em #ff3d61cc,0 0 .55em #ff3d6180;
-  box-shadow:inset 0 0 .5em #ff3d6133,0 0 .45em #ff3d6170,0 0 1.4em #ff3d6138;
+.mark { display:flex; width:clamp(190px,19vw,330px); margin:4.6vh auto 0; filter:brightness(0) invert(1) drop-shadow(0 6px 22px #06102890); }
+.gate {
+  display:inline-flex; align-items:center; margin-top:5vh; min-height:3.2em; padding:0 1.5em 0 1.35em; border-radius:99px;
+  font-size:clamp(15px,1.22vw,21px); letter-spacing:-.03em; color:#fff; white-space:nowrap;
+  background:#0b1440a6; border:1px solid #ffffff57; backdrop-filter:blur(14px);
+  box-shadow:0 12px 40px #03071f66; transition:background-color .25s,border-color .25s,box-shadow .25s;
 }
-.sign i { width:.28em; height:.28em; border-radius:50%; background:#ff3d61; box-shadow:0 0 .35em #ff3d61; animation:onairPulse 1.6s ease-in-out infinite; }
-.mark[data-lit] .faces { transform:rotateX(180deg); }
-.mark[data-warp] { pointer-events:none; }
-.mark[data-warp] .faces {
-  transform:rotateX(180deg) scale(13); opacity:0; filter:blur(5px);
-  transition:transform .64s cubic-bezier(.62,0,.86,.32), opacity .42s .22s, filter .64s;
-}
-/* 사인이 다가오는 동안 장면 전체가 광장의 밝은 바탕으로 차오른다. 사인은 그 위로 날아온다. */
+.gate b { display:flex; align-items:center; gap:.7em; font:600 .74em/1 var(--font-mono); letter-spacing:.17em; }
+.gate b::after { content:""; width:1px; height:1.5em; margin:0 .9em 0 .2em; background:#ffffff4d; }
+.gate i { width:.72em; height:.72em; border-radius:50%; background:#ff4d68; box-shadow:0 0 0 .32em #ff4d682e,0 0 1em #ff4d68; transition:box-shadow .25s; animation:onairPulse 2.4s ease-in-out infinite; }
+.gate span { font-weight:680; }
+.gate em { display:inline-block; font-style:normal; margin-left:.25em; transition:transform .25s; }
+.gate:hover,.gate:focus-visible { background:#111d55cc; border-color:#ffffff94; box-shadow:0 12px 44px #ffb27a4d; }
+.gate:hover i,.gate:focus-visible i { box-shadow:0 0 0 .45em #ff4d6847,0 0 1.7em .2em #ff4d68; }
+.gate:hover em { transform:translateX(.22em); }
+/* 누르면 지평선의 햇빛이 번져 광장의 밝은 바탕으로 차오른다. */
 .landing::after {
   content:""; position:absolute; inset:0; z-index:4; pointer-events:none; opacity:0;
-  background:radial-gradient(circle at 50% 42%,#ffffff,var(--color-sky-0) 62%);
-  transition:opacity .3s .34s;
+  background:radial-gradient(circle at 50% 66%,#ffffff,#fff4e2 26%,var(--color-sky-0) 72%);
+  transition:opacity .34s .28s;
 }
+.landing[data-warp] .sun { transform:scale(2.6); transition:transform .64s cubic-bezier(.6,0,.8,.3); }
 .landing[data-warp]::after { opacity:1; }
 @keyframes onairPulse { 50% { opacity:.45; } }
 @media (prefers-reduced-motion: reduce) {
-  .faces,.mark .faces { transition:none; transform:rotateX(180deg); }
-  .sign i { animation:none; }
+  .horizon,.sun { transform:none; }
+  .sun,.landing:not([inert]) .sun { transition:none; }
+  .landing:not([inert]) .breath,.gate i { animation:none; }
 }
 .base {
   position:absolute; bottom:0; inset-inline:5%; border-top:1px solid #b3d2fd40; display:flex;
@@ -126,7 +137,12 @@
   .messages::before { background:linear-gradient(0deg,#030613bd,transparent 63%); }
   .approach { top:35%; }
   .approach h2 { font-size:min(6.2vw,5.2vh); }
-  .mark { margin-top:4vh; }
+  .mark { margin-top:3.6vh; }
+  .gate { margin-top:4.4vh; }
+  .dawn[data-ready] { background-image:url("/orbit/milkyway-mobile.webp"); }
+  .dawn[data-ready] .horizon { background-image:url("/orbit/horizon-mobile.webp"); }
+  .dawn[data-ready] .sun { background-image:url("/orbit/sunrise-mobile.webp"); }
+  .dawn > .breath { background:radial-gradient(ellipse 84% 24% at 50% 65.6%,#ffc27ad9,#ff9a6a8c 18%,#f7788052 40%,#c05c9c24 66%,transparent); }
 }
 @media(max-width:850px) {
   .base { display:grid; grid-template-columns:1fr 1fr; align-items:center; justify-items:center; padding:1.3vh 0 2.8vh; gap:6px; font-size:13px; }
@@ -144,6 +160,8 @@
 @media(max-height:560px) and (orientation:landscape) {
   .scene,.scene:nth-child(even) { top:41%; }
   .selector { bottom:4%; font-size:12px; }
-  .approach { top:38%; }
+  .approach { top:43%; }
+  .mark { width:112px; margin-top:8px; }
+  .gate { margin-top:10px; font-size:13px; }
   .base { display:flex; flex-wrap:wrap; justify-content:center; gap:0 18px; font-size:12px; }
 }

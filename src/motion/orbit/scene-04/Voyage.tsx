@@ -7,7 +7,9 @@ import { destinations, finish, legs, route } from "./route";
 import { tones } from "../scene-03/timeline";
 import { BusinessInfo } from "@/components/BusinessInfo";
 import { SpaceLink } from "./SpaceLink";
-import { OnAirMark } from "./OnAirMark";
+import { OnAirGate } from "./OnAirGate";
+import { Sunrise } from "./Sunrise";
+import { BrandLogo } from "@/components/ui/LogoMark";
 import s from "./voyage.module.css";
 
 export function VoyageAnchors() {
@@ -36,10 +38,11 @@ export function Voyage() {
       </nav>
     </div>
     <footer data-landing="" className={s.landing} inert>
-      <div className={s.city} aria-hidden="true"/>
+      <Sunrise/>
       <div className={s.approach}>
         <h2>스타트업의 시작, 지금 바로</h2>
-        <OnAirMark/>
+        <BrandLogo className={s.mark}/>
+        <OnAirGate/>
       </div>
       <div className={s.base}>
         <BusinessInfo compact />
