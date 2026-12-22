@@ -1,5 +1,6 @@
 import type { InstitutionRecord, InstitutionRecords } from "@/content/mentor-profile";
 import { Num, Pill, SectionLabel, T } from "../ui";
+import { FoldList } from "./FoldList";
 
 type Activity = InstitutionRecord & { kind: "mentoring" | "lecture" };
 
@@ -13,6 +14,7 @@ function ActivityGroup({ title, activities }: { title: string; activities: Activ
     <div>
       {/* 연도·묶음 이름도 섹션 제목처럼 카드 안 글자 첫 줄에 맞춰 들인다 */}
       <h4 className="px-4"><Num className="text-planet-ink">{title}</Num></h4>
+      <FoldList name={`${title} 활동`} count={activities.length}>
       <ul className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {activities.map((activity) => (
           <li key={`${activity.kind}-${activity.date}-${activity.org}-${activity.program}`} className="motion-surface p-4 [--surface-radius:0.9rem]">
@@ -34,6 +36,7 @@ function ActivityGroup({ title, activities }: { title: string; activities: Activ
           </li>
         ))}
       </ul>
+      </FoldList>
     </div>
   );
 }

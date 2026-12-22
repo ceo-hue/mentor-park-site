@@ -6,6 +6,7 @@ import { eventName, eventPath } from "@/content/events";
 import { eventsOfIn } from "@/lib/site/custom-events";
 import { findMentor } from "@/content/mentors";
 import { specialties } from "@/content/site";
+import { FoldList } from "../FoldList";
 import { InstitutionActivity } from "../InstitutionActivity";
 import { ProfileLinks } from "../ProfileLinks";
 import { SheetTabs, type SheetInfo } from "../SheetTabs";
@@ -253,6 +254,7 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
               {p.startups && (
                 <div className="motion-surface p-5">
                   <CardLabel en="STARTUPS" ko="창업 이력" enOnly />
+                  <FoldList name="창업 이력" count={p.startups.length}>
                   <ul className="mt-3 space-y-2">
                     {p.startups.map((s, i) => (
                       <li key={s.org} className="relative overflow-hidden rounded-xl bg-sky-0 py-2.5 pl-5 pr-3">
@@ -267,12 +269,14 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
                       </li>
                     ))}
                   </ul>
+                  </FoldList>
                 </div>
               )}
               {(p.education.length > 0 || p.pools.length > 0) && (
               <div className="motion-surface p-5">
                 {p.education.length > 0 && <>
                 <CardLabel en="EDUCATION" ko="학력 · 자격" enOnly />
+                <FoldList name="학력 · 자격" count={p.education.length}>
                 <ul className="mt-2 divide-y divide-ink/10">
                   {p.education.map((e) => (
                     <li key={e.name + e.period} className={`grid ${e.period ? "grid-cols-[7.5rem_1fr]" : "grid-cols-1"} items-baseline gap-x-3 py-2.5 max-sm:grid-cols-1`}>
@@ -284,11 +288,13 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
                     </li>
                   ))}
                 </ul>
+                </FoldList>
                 </>}
                 {p.pools.length > 0 && <>
                 <div className={p.education.length > 0 ? "mt-5" : undefined}>
                   <CardLabel en="POOLS" ko="스타트업 멘토 풀 등록" enOnly />
                 </div>
+                <FoldList name="멘토 풀" count={p.pools.length}>
                 <ul className="mt-2 divide-y divide-ink/10">
                   {p.pools.map((x) => (
                     <li key={x.org + x.role} className="grid grid-cols-[7.5rem_1fr] items-baseline gap-x-3 py-2.5 max-sm:grid-cols-1">
@@ -299,12 +305,14 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
                     </li>
                   ))}
                 </ul>
+                </FoldList>
                 </>}
               </div>
               )}
             </div>
             <div className="motion-surface p-5">
               <CardLabel en="EXPERIENCE" ko="주요 경력" enOnly />
+              <FoldList name="경력" count={p.career.length}>
               <ul className="mt-2 divide-y divide-ink/10">
                 {p.career.map((c, i) => (
                   <li key={i} className="grid grid-cols-[1fr_auto] items-end gap-x-3 py-2.5">
@@ -318,6 +326,7 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
                   </li>
                 ))}
               </ul>
+              </FoldList>
               {p.records && (
                 <a href="#institution-activity" className={`mt-5 flex items-center justify-between rounded-2xl bg-sky-0 px-4 py-3 ${T.strong} text-planet-ink hover:bg-sky-1`}>
                   기관 멘토링·강의 이력 보기 <span aria-hidden="true">↓</span>
