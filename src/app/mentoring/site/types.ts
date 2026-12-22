@@ -163,7 +163,7 @@ export type EventRow = {
   /** 사이트 설문 질문 (종이 설문을 옮겨 적을 때 쓴다) */
   questions: FormQuestion[];
   /** 멘토 요청 티켓을 받는 행사면 티켓 수 · 마감일 · 들어온 요청 (요청을 못 읽었으면 list가 null) */
-  requests: { total: number; until: string; list: EventRequestRow[] | null } | null;
+  requests: { total: number; until: string; list: EventRequestRow[] | null; /** 지금 요청을 받는 멘토단 (관리자가 매칭할 수 있는 멘토) */ crew: { slug: string; name: string }[] } | null;
   /** 이 프로그램 안의 멘토링 (멘토링 id) */
   mentorings: string[];
   /** 프로그램 현황을 보는 기관 담당자 */
@@ -204,6 +204,8 @@ export type EventRequestRow = {
   cancelled: { at: string; reason: string; mailed: string | null; quiet: boolean; mentorName: string } | null;
   /** 취소된 뒤 다시 고른 요청: 처음 멘토 이름 */
   movedFrom: string | null;
+  /** 관리자가 지금 멘토를 직접 매칭함 (매칭 안내 메일을 다시 보낼 수 있다) */
+  matched: boolean;
 };
 export type EventsData = { rows: EventRow[]; today: string; settingsReady: boolean; trafficReady: boolean; /** 연사 · 멘토로 고를 멘토 */ mentorOptions: { slug: string; name: string }[];
   /** 프로그램에 넣을 수 있는 멘토링 (진행 중이 먼저) */

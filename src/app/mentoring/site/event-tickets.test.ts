@@ -25,6 +25,10 @@ const event = { ...events[0], slug, mentors: [oldMentor, newMentor], tickets: { 
 let rows: MentoringInquiry[];
 let admin = true;
 const mail = vi.fn(async () => true);
+const matchMail = vi.fn(async (..._args: unknown[]) => true);
+const mentorMail = vi.fn(async (..._args: unknown[]) => true);
+const push = vi.fn(async (..._args: unknown[]) => {});
+const settings = vi.fn(() => EMPTY_SETTINGS);
 const commit = vi.fn(async (_slug: string, before: MentoringInquiry[], after: MentoringInquiry[]) => {
   if (JSON.stringify(rows) !== JSON.stringify(before)) return false;
   rows = structuredClone(after);
@@ -41,10 +45,13 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/site/settings", () => ({ siteSettings: async () => EMPTY_SETTINGS }));
+vi.mock("@/lib/site/settings", () => ({ siteSettings: async () => settings() }));
 vi.mock("@/lib/mentoring/store", () => ({ getStore: () => store, ifMissing: () => () => [], mentorsReady: async () => {} }));
 vi.mock("@/lib/mentoring/auth", () => ({ siteAdminAccess: async () => admin ? { role: "admin" } : null }));
-vi.mock("@/lib/mentoring/mail", () => ({ mailEnabled: () => true, mailEventRequestCancelled: () => mail() }));
+vi.mock("@/lib/mentoring/mail", () => ({ mailEnabled: () => true, mailEventRequestCancelled: () => mail(),
+  mailEventMentorMatched: (...args: unknown[]) => matchMail(...args), mailNewInquiry: (...args: unknown[]) => mentorMail(...args) }));
+vi.mock("@/lib/mentoring/push", () => ({ pushToMentor: (...args: unknown[]) => push(...args) }));
+vi.mock("@/lib/mentoring/inbox-link", () => ({ mentorInboxUrl: async (slug: string) => "https://example.test/inbox/" + slug }));
 vi.mock("@/lib/mentoring/org-access", () => ({
   orgSession: async () => "org@example.test", orgProjects: async () => [], orgAccount: async () => null,
   orgPrograms: async () => [{ event, reporter: { name: "기관" } }],
@@ -89,6 +96,7 @@ function adminScreen() {
 beforeEach(() => {
   admin = true;
   vi.clearAllMocks();
+  settings.mockReturnValue(EMPTY_SETTINGS);
   rows = Array.from({ length: 11 }, (_, i) => fixture(i + 1));
 });
 
@@ -161,6 +169,67 @@ describe("행사 신청번호와 티켓", () => {
     expect(view).toContain("신청 #4");
     expect(view).toContain("멘토 변경 완료");
     expect((await changeEventTicket(slug, q.id, release)).error).toBeTruthy();
+  });
+
+  it("관리자가 다른 멘토를 매칭하면 번호와 티켓은 그대로, 신청자와 새 멘토에게 메일을 보낸다", async () => {
+    const q = rows[3];
+    const match = { ...hold, kind: "match", mentor: newMentor, reason: "기존 멘토 일정 변경", notify: true } as const;
+    const res = await changeEventTicket(slug, q.id, match);
+    expect(res.message).toContain("멘토 매칭 · 티켓 유지 · 신청자 메일 발송 완료 · 새 멘토 메일 발송 완료");
+    expect(rows[3]).toMatchObject({ mentor: newMentor, status: "requested", note: "", details: { ticket: 4, moved: { from: oldMentor }, previousNotes: [{ mentor: oldMentor, note: "개인 메모" }] } });
+    expect(rows[3].details?.history).toMatchObject([{ kind: "move", by: "admin", mentor: newMentor, reason: "기존 멘토 일정 변경", mail: "sent" }]);
+    expect(matchMail.mock.calls[0][0]).toMatchObject({ email: q.email, mentor: newMentor });
+    expect(matchMail.mock.calls[0][1]).toMatchObject({ ticket: 4, waiting: false, reason: "기존 멘토 일정 변경" });
+    expect(mentorMail.mock.calls[0]).toMatchObject([{ mentor: newMentor }, "https://example.test/inbox/" + newMentor]);
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(mail).not.toHaveBeenCalled();
+    expect((await mentorInbox(store, [rows[3]]))[0].mentor).toBe(newMentor);
+    expect(adminScreen()).toContain("변경 완료");
+    // 다시 보내기는 신청자에게만
+    expect((await changeEventTicket(slug, q.id, { ...match, kind: "resend", version: 1 })).message).toContain("신청자 메일 발송 완료");
+    expect(matchMail).toHaveBeenCalledTimes(2);
+    expect(mentorMail).toHaveBeenCalledTimes(1);
+    // 같은 화면에서 두 번 누르거나 지금 멘토를 고르면 처리하지 않는다
+    expect((await changeEventTicket(slug, q.id, match)).error).toBeTruthy();
+    expect((await changeEventTicket(slug, q.id, { ...match, version: 2 })).error).toContain("다른 멘토");
+  });
+
+  it("변경 대기 · 티켓 대기도 매칭할 수 있고, 이전 변경 링크는 만료되며, 메일을 끄면 아무에게도 알리지 않는다", async () => {
+    const q = rows[3];
+    await changeEventTicket(slug, q.id, hold);
+    const key = rows[3].details!.redoKey!;
+    const match = { ...hold, kind: "match", mentor: newMentor } as const;
+    expect((await changeEventTicket(slug, q.id, { ...match, version: 1 })).message).toContain("메일 미발송");
+    expect(rows[3].details?.cancelled).toBeUndefined();
+    expect((await request(q, key, oldMentor)).error).toContain("만료된");
+    expect((await changeEventTicket(slug, rows[10].id, { ...match, position: 1 })).message).toContain("대기 순번 유지");
+    expect(eventTickets(rows, 10)).toMatchObject({ assigned: 10, held: 0, waiting: 1 });
+    expect([matchMail, mentorMail, push].every(f => !f.mock.calls.length)).toBe(true);
+  });
+
+  it("멘토단에 없거나 숨긴 멘토, 취소한 신청, 권한이 없는 요청은 매칭하지 않는다", async () => {
+    const match = { ...hold, kind: "match", mentor: newMentor } as const;
+    expect((await changeEventTicket(slug, rows[0].id, { ...match, mentor: mentors[2].slug })).error).toContain("멘토단");
+    expect((await changeEventTicket(slug, rows[0].id, { ...match, mentor: undefined })).error).toContain("멘토단");
+    settings.mockReturnValue({ ...EMPTY_SETTINGS, events: new Map([[slug, { paused_mentors: [newMentor] }]]) });
+    expect((await changeEventTicket(slug, rows[0].id, match)).error).toContain("숨긴 멘토");
+    settings.mockReturnValue(EMPTY_SETTINGS);
+    await changeEventTicket(slug, rows[0].id, release);
+    expect((await changeEventTicket(slug, rows[0].id, { ...match, version: 1 })).error).toBeTruthy();
+    admin = false;
+    expect((await changeEventTicket(slug, rows[1].id, match)).error).toContain("권한");
+    expect(rows[1].mentor).toBe(oldMentor);
+  });
+
+  it("매칭은 저장하고 실패한 메일만 알려 준다", async () => {
+    matchMail.mockResolvedValueOnce(false);
+    mentorMail.mockRejectedValueOnce(new Error("offline"));
+    const res = await changeEventTicket(slug, rows[0].id, { ...hold, kind: "match", mentor: newMentor, notify: true });
+    expect(res.ok).toBe(true);
+    expect(res.message).toContain("신청자 메일 발송 실패");
+    expect(res.message).toContain("새 멘토 메일 발송 실패");
+    expect(rows[0].mentor).toBe(newMentor);
+    expect(rows[0].details?.history?.[0].mail).toBe("failed");
   });
 
   it("반환한 번호를 재사용하지 않고 같은 이메일로 새 신청을 받는다", async () => {

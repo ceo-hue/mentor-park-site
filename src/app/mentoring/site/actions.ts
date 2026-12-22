@@ -7,18 +7,20 @@ import { findMentor } from "@/content/mentors";
 import { siteAdminAccess } from "@/lib/mentoring/auth";
 import { COMPANY_LIMITS, type CompanyProfile } from "@/lib/mentoring/company";
 import { teamKey } from "@/lib/mentoring/config";
-import { CANCEL_REASON_LIMIT } from "@/lib/mentoring/inquiries";
-import { mailEnabled, mailEventRequestCancelled, mailProgramInvite, mailProgramNotice } from "@/lib/mentoring/mail";
+import { CANCEL_REASON_LIMIT, type MentoringInquiry } from "@/lib/mentoring/inquiries";
+import { mailEnabled, mailEventMentorMatched, mailEventRequestCancelled, mailNewInquiry, mailProgramInvite, mailProgramNotice } from "@/lib/mentoring/mail";
+import { mentorInboxUrl } from "@/lib/mentoring/inbox-link";
 import { orgLinkPath } from "@/lib/mentoring/org-access";
+import { pushToMentor } from "@/lib/mentoring/push";
 import { newManagerKey } from "@/lib/mentoring/report";
 import { programManagers } from "@/lib/site/program";
 import { adminInvites, orgAccountKey } from "@/lib/site/org-programs";
 import { site } from "@/lib/mentoring/mails/layout";
 import { getStore, mentorsReady, missingTable } from "@/lib/mentoring/store";
-import { TicketError, editTickets, keepLegacyHold, recordTicket, redoKey, STALE_TICKET } from "@/lib/mentoring/event-tickets";
+import { TicketError, editTickets, keepLegacyHold, matchLog, moveTicket, recordTicket, redoKey, STALE_TICKET } from "@/lib/mentoring/event-tickets";
 import { eventPath, todayKST } from "@/content/events";
 import { surveyRecord } from "@/lib/site/event-records";
-import { applyKey, companyWroteLast, defaultSurveyMode, isDate, posterKey, surveyKey, type ProgramReporter, type SiteOverrideData, type SurveyMode } from "@/lib/site/overrides";
+import { applyKey, companyWroteLast, defaultSurveyMode, isDate, openCrew, posterKey, surveyKey, type ProgramReporter, type SiteOverrideData, type SurveyMode } from "@/lib/site/overrides";
 import { imageMime, POSTER_MAX } from "@/lib/site/poster";
 import { sanitizeSurvey } from "@/lib/site/survey";
 import { siteSettings } from "@/lib/site/settings";
@@ -71,20 +73,39 @@ function requestsChanged() {
 }
 
 export type TicketAction = {
-  kind: "hold" | "release" | "resend";
+  /** match: 관리자가 다른 멘토를 직접 매칭 (mentor가 새 멘토) */
+  kind: "hold" | "release" | "resend" | "match";
+  mentor?: string;
   version: number; position: number; firstWaiting?: number | null; reason: string; notify: boolean;
 };
+
+/** 매칭된 새 멘토에게 신청 내용을 메일과 앱 알림으로 보낸다. 메일이 나갔는지 돌려준다 */
+async function tellNewMentor(q: MentoringInquiry, ticket: number, waitlist: boolean) {
+  const [mail] = await Promise.allSettled([
+    (async () => mailNewInquiry(q, await mentorInboxUrl(q.mentor)))(),
+    pushToMentor(q.mentor, {
+      title: (q.details?.eventName ?? "행사") + " 멘토 매칭",
+      body: "신청 #" + ticket + (waitlist ? " (대기)" : "") + " · " + q.name + " (" + q.organization + ")",
+      url: "/mentoring/admin?mentor=" + encodeURIComponent(q.mentor) + "&tab=inquiries",
+      tag: "inquiry-" + q.id,
+    }),
+  ]);
+  return mail.status === "fulfilled" && !!mail.value;
+}
 
 export async function changeEventTicket(slug: string, id: string, input: TicketAction): Promise<SiteActionResult> {
   const access = await siteAdminAccess();
   if (!access) return DENIED;
   const store = getStore();
   if (!store) return NO_STORE;
-  const e = findEventIn(slug, await siteSettings(true));
+  const settings = await siteSettings(true);
+  const e = findEventIn(slug, settings);
   if (!e?.tickets) return { error: "멘토 요청을 받는 행사가 아닙니다." };
   const { total, until } = e.tickets;
   const { kind, version, position } = input;
-  if (!["hold", "release", "resend"].includes(kind)) return FAILED;
+  if (!["hold", "release", "resend", "match"].includes(kind)) return FAILED;
+  const mentor = kind === "match" ? String(input.mentor ?? "") : "";
+  if (kind === "match" && !openCrew(e, settings).includes(mentor)) return { error: "이 행사에서 요청을 받고 있는 멘토를 골라 주세요. 멘토단에 없거나 숨긴 멘토는 매칭할 수 없습니다." };
   const notify = kind === "resend" || input.notify === true;
   const reason = String(input.reason ?? "").trim().slice(0, CANCEL_REASON_LIMIT);
   if (kind !== "resend" && reason.length < 2) return { error: "처리 사유를 두 글자 이상 적어 주세요." };
@@ -97,7 +118,7 @@ export async function changeEventTicket(slug: string, id: string, input: TicketA
       if (!row || row.version !== version || row.position !== position) throw new TicketError(STALE_TICKET);
       const { q, held, released } = row;
       const d = q.details!;
-      if (kind === "resend" ? !held && !released : released || (kind === "hold" && held)) throw new TicketError(STALE_TICKET);
+      if (kind === "resend" ? !held && !released && !matchLog(q) : released || (kind === "hold" && held)) throw new TicketError(STALE_TICKET);
       if ((kind === "hold" || (held && kind === "resend")) && todayKST() > until)
         throw new TicketError("멘토 변경 기한이 지났습니다. 행사 마감일을 확인해 주세요.");
       const last = d.history?.findLast(h => !!h.mail);
@@ -105,6 +126,11 @@ export async function changeEventTicket(slug: string, id: string, input: TicketA
         throw new TicketError("이미 메일을 보내고 있습니다. 잠시 후 확인해 주세요.");
       if (kind === "release" && !row.waitlist && input.firstWaiting !== (list.find(r => r.waitlist)?.ticket ?? null))
         throw new TicketError("대기 순서가 바뀌었습니다. 새로고침 후 배정 대상을 확인해 주세요.");
+      if (kind === "match") {
+        if (q.mentor === mentor) throw new TicketError("지금 멘토와 다른 멘토를 골라 주세요.");
+        moveTicket(q, mentor, { at, by, reason, mail: notify ? "pending" : "skip" });
+        return { index: d.history!.length - 1, wasWaiting: row.waitlist };
+      }
       keepLegacyHold(q);
       if (kind === "hold") {
         d.cancelled = { at, reason, mailed: null, mentor: q.mentor, quiet: !notify };
@@ -121,7 +147,9 @@ export async function changeEventTicket(slug: string, id: string, input: TicketA
     });
     const row = next.list.find(r => r.q.id === id)!;
     const d = row.q.details!;
-    const effect = kind === "hold" ? "멘토 변경 대기 · " + (row.waitlist ? "대기 순번 유지" : "티켓 유지")
+    const matched = kind === "match" || (kind === "resend" && !row.held && !row.released);
+    const effect = kind === "match" ? (findMentor(row.q.mentor)?.name ?? row.q.mentor) + " 멘토 매칭 · " + (row.waitlist ? "대기 순번 유지" : "티켓 유지")
+      : kind === "hold" ? "멘토 변경 대기 · " + (row.waitlist ? "대기 순번 유지" : "티켓 유지")
       : kind === "resend" ? "안내 메일" : result.wasWaiting ? "대기 신청 취소 · 반환할 티켓 없음"
       : "신청 취소 · 티켓 1장 반환" + (promoted.length ? " · 신청 #" + promoted.join(", #") + " 배정" : " · 잔여 " + next.left + "장");
     const message = "#" + row.ticket + " " + row.q.name + " · " + effect;
@@ -131,13 +159,18 @@ export async function changeEventTicket(slug: string, id: string, input: TicketA
       try {
         await mentorsReady();
         const key = redoKey(row);
-        sent = !!await mailEventRequestCancelled(row.q, {
+        const from = d.moved?.from ?? "";
+        sent = !!await (matched ? mailEventMentorMatched(row.q, {
+          from: findMentor(from)?.name ?? from, reason: matchLog(row.q)?.reason ?? "", ticket: row.ticket, waiting: row.waitlist,
+          profileUrl: site() + "/mentoring/mentors/" + encodeURIComponent(row.q.mentor),
+        }) : mailEventRequestCancelled(row.q, {
           eventUrl: key ? site() + eventPath(slug) + "?redo=" + encodeURIComponent(key) + "#request" : "",
           reason: (d.cancelled ?? d.released)!.reason, until, ticket: row.ticket, final: row.released,
           waiting: d.released?.waitlist ?? row.waitlist,
-        });
+        }));
       } catch { /* 저장된 상태는 유지하고 실패한 안내만 다시 보낸다. */ }
-      mailResult = sent ? "메일 발송 완료" : "메일 발송 실패 · 안내 메일을 다시 보내 주세요";
+      mailResult = (matched ? "신청자 " : "") + (sent ? "메일 발송 완료" : "메일 발송 실패 · 안내 메일을 다시 보내 주세요");
+      if (kind === "match") mailResult += await tellNewMentor(row.q, row.ticket, row.waitlist) ? " · 새 멘토 메일 발송 완료" : " · 새 멘토 메일 발송 실패 · 멘토에게 직접 알려 주세요";
       try {
         await editTickets(store, slug, total, ({ list }) => {
           const current = list.find(r => r.q.id === id)?.q.details;

@@ -1,4 +1,4 @@
-import { eventTickets } from "@/lib/mentoring/event-tickets";
+import { eventTickets, matchLog } from "@/lib/mentoring/event-tickets";
 import type { MentoringInquiry } from "@/lib/mentoring/inquiries";
 import { eventName, type MentorEvent } from "@/content/events";
 import { allEvents, customKey, draftOf, isCustomEvent } from "@/lib/site/custom-events";
@@ -9,7 +9,7 @@ import { mentorPasswordEnvName, mentorPasswordSources, siteAdminMentors, type Me
 import { teamKey, todayKST, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
 import type { CompanyProfile } from "@/lib/mentoring/company";
 import { ifMissing, type AnyStore } from "@/lib/mentoring/store";
-import { APPLY_KEY, companyWroteLast, defaultSurveyMode, eventHidden, pausedMentorsOf, programMentoringsOf, programReportersOf, featuredUntilOf, mentorBlacklisted, mentorHidden, settingsOf, siteSurveyPath, surveyKey, surveyModeOf, EMPTY_SETTINGS, type SiteOverride, type SiteSettings } from "@/lib/site/overrides";
+import { APPLY_KEY, companyWroteLast, defaultSurveyMode, eventHidden, pausedMentorsOf, programMentoringsOf, programReportersOf, featuredUntilOf, mentorBlacklisted, mentorHidden, openCrew, settingsOf, siteSurveyPath, surveyKey, surveyModeOf, EMPTY_SETTINGS, type SiteOverride, type SiteSettings } from "@/lib/site/overrides";
 import { summarizeResponses, surveyQuestions, type SurveyResponse } from "@/lib/site/survey-form";
 import { kindOfKey, kstDate, lastSeen, pathCount, periodStart, summarize, userDaily, userVisits } from "@/lib/site/traffic";
 import type { SiteVisit } from "@/lib/site/visits";
@@ -299,6 +299,7 @@ export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []
             ? {
                 total: e.tickets.total,
                 until: e.tickets.until,
+                crew: openCrew(e, settings).map(person).filter((x): x is EventPerson => Boolean(x)).map(({ slug, name }) => ({ slug, name })),
                 list:
                   requests.get(e.slug) ? eventTickets(requests.get(e.slug)!, e.tickets.total).list.map(({ q, ticket, waitlist, position, version }) => ({
                     id: q.id, ticket, waitlist, position, version,
@@ -319,6 +320,7 @@ export function eventsData(base: SiteBase, surveys: readonly SiteOverride[] = []
                       ? { at: q.details.cancelled.at, reason: q.details.cancelled.reason, mailed: q.details.cancelled.mailed, quiet: Boolean(q.details.cancelled.quiet), mentorName: findMentor(q.details.cancelled.mentor)?.name ?? q.details.cancelled.mentor }
                       : null,
                     movedFrom: q.details?.moved ? (findMentor(q.details.moved.from)?.name ?? q.details.moved.from) : null,
+                    matched: Boolean(matchLog(q)),
                   })) : null,
               }
             : null,

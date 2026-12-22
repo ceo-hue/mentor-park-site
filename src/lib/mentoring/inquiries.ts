@@ -88,5 +88,10 @@ export const CANCEL_REASONS = [
   "멘토 일정이 바뀌어 이번 행사에서는 멘토링이 어렵습니다.",
   "신청 정보(연락처 · 소속)를 확인할 수 없어 정리했습니다.",
 ] as const;
+/** 관리자가 다른 멘토를 직접 매칭할 때의 사유 예시 */
+export const MATCH_REASONS = [
+  "기존 멘토의 일정이 바뀌어 다른 멘토와 연결해 드립니다.",
+  "요청하신 내용에 더 맞는 멘토와 연결해 드립니다.",
+] as const;
 export const INQUIRY_NOTE_LIMIT = 2000;
 export const INQUIRY_LINK_LIMIT = 300;

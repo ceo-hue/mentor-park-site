@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mentors } from "@/content/mentors";
-import { mailEventRequestCancelled } from "./inquiry";
+import { mailEventMentorMatched, mailEventRequestCancelled } from "./inquiry";
 import { captureMails } from "./send";
 
 const request = {
@@ -38,5 +38,20 @@ describe("행사 멘토 요청 취소 · 재신청 안내 메일", () => {
     const [m] = await captureMails(() => mailEventRequestCancelled(request, { eventUrl: "https://onairplanet.com/events/demo", reason: "중복 <b>신청</b>" }));
     expect(m.html).not.toContain("010-1234-5678");
     expect(m.html).toContain("중복 &lt;b&gt;신청&lt;/b&gt;");
+  });
+});
+
+describe("관리자 멘토 매칭 안내 메일", () => {
+  it("신청자에게 새 멘토 · 이전 멘토 · 신청번호 · 사유를 알리고, 다시 고르는 링크는 넣지 않는다", async () => {
+    const [m] = await captureMails(() => mailEventMentorMatched(request, { from: "이전멘토", reason: "일정 <b>변경</b>", ticket: 3, profileUrl: "https://onairplanet.com/mentoring/mentors/demo" }));
+    expect(m.to).toBe("mentee@example.com");
+    expect(m.subject).toContain(mentors[0].name + " 멘토와 매칭되었습니다");
+    expect(m.html).toContain("신청 #3");
+    expect(m.html).toContain("이전멘토 멘토");
+    expect(m.html).toContain("일정 &lt;b&gt;변경&lt;/b&gt;");
+    expect(m.html).toContain("배정된 티켓은 그대로 유지됩니다.");
+    expect(m.html).toContain('href="https://onairplanet.com/mentoring/mentors/demo"');
+    expect(m.html).not.toContain("redo=");
+    expect(m.html).not.toContain("010-1234-5678");
   });
 });

@@ -80,3 +80,22 @@ export function mailEventRequestCancelled(q: InquiryMail, t: { eventUrl: string;
     wrap(q, hello + noteBox(t.reason, t.final ? "취소 사유" : "변경 사유") + card + action,
       { title, sub: effect }), [], m.email);
 }
+
+/** 관리자가 다른 멘토를 매칭했다는 안내 → 신청자에게 (q.mentor는 새 멘토. 멘토 카드는 메일 틀이 보여 준다) */
+export function mailEventMentorMatched(q: InquiryMail, t: { from: string; reason: string; ticket?: number; waiting?: boolean; profileUrl: string }) {
+  const m = mentorOf(q);
+  const event = q.details?.eventName ?? "행사";
+  const title = m.name + " 멘토와 매칭되었습니다";
+  const kept = t.waiting ? "대기 순번은 그대로 유지됩니다." : "배정된 티켓은 그대로 유지됩니다.";
+  const hello = lead(q.name + " 대표님, 안녕하세요.",
+    event + " · 신청 #" + (t.ticket ?? q.details?.ticket ?? "") + "\n담당 멘토가 " + m.name + " 멘토로 바뀌었습니다. " + kept);
+  const card = sectionLabel("신청 정보", "REQUEST") + infoCard([
+    ["행사", chips([chip(event, "remote")])], ["새 멘토", esc(m.name) + " 멘토"], ["이전 멘토", esc(t.from) + " 멘토"],
+    ["이름", esc(q.name)], ["소속", esc(q.organization)],
+  ]);
+  const next = t.waiting ? "티켓이 배정되면 새 멘토가 남겨 주신 연락처로 연락드립니다. 다시 신청하지 않으셔도 됩니다."
+    : "새 멘토가 남겨 주신 연락처로 연락드립니다. 다시 신청하지 않으셔도 됩니다.";
+  return send(q.email, brandSubject(event + " " + title),
+    wrap(q, hello + noteBox(t.reason, "변경 사유") + card + button(t.profileUrl, "멘토 프로필 보기") + hint(next),
+      { title, sub: kept }), [], m.email);
+}

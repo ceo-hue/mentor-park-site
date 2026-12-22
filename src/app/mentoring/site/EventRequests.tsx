@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useMemo, useState, useTransition } from "react";
-import { CANCEL_REASON_LIMIT, CANCEL_REASONS, INQUIRY_STATUS_LABEL } from "@/lib/mentoring/inquiries";
+import { CANCEL_REASON_LIMIT, CANCEL_REASONS, INQUIRY_STATUS_LABEL, MATCH_REASONS } from "@/lib/mentoring/inquiries";
 import { changeEventTicket, type TicketAction, type SiteActionResult } from "./actions";
 import { HOLO_BAND, T, Tag } from "@/app/mentoring/ui";
 import type { EventRequestRow, EventRow } from "./types";
@@ -33,8 +33,11 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
     ["남은 티켓", Math.max(0, requests.total - used) + "장"], ["티켓 대기", waiting.length + "명"], ["신청 취소", released.length + "명"],
   ];
 
+  // 매칭할 멘토를 고를 때 지금 몇 명을 맡고 있는지 함께 보여 준다
+  const crew = requests.crew.map(m => ({ ...m, count: list?.filter(r => r.mentor === m.slug).length ?? 0 }));
+
   function controls(row: EventRequestRow) {
-    return <TicketControls key={row.id + "-" + row.version} row={row} first={waiting[0]} pending={pending} run={input => {
+    return <TicketControls key={row.id + "-" + row.version} row={row} first={waiting[0]} crew={crew} pending={pending} run={input => {
       setResult(null);
       start(async () => {
         try {
@@ -107,7 +110,7 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
 
       {orphans.length > 0 && (
         <p className="mt-3 rounded-xl border border-[#f0d49a] bg-[#fff8e6] px-3 py-2 text-sm leading-relaxed text-[#6b4a10]">
-          <b>멘토단에서 빠진 멘토에게 들어온 요청 {orphans.length}건</b>이 남아 있어요 ({[...new Set(orphans.map((r) => r.mentorName))].join(" · ")}). 신청 내역에서 &lsquo;멘토 변경 요청&rsquo;을 선택하고 변경 사유를 알려 주세요.
+          <b>멘토단에서 빠진 멘토에게 들어온 요청 {orphans.length}건</b>이 남아 있어요 ({[...new Set(orphans.map((r) => r.mentorName))].join(" · ")}). 신청 내역에서 &lsquo;다른 멘토 매칭&rsquo;으로 직접 연결하거나, &lsquo;멘토 변경 요청&rsquo;으로 신청자가 다시 고르게 해 주세요.
         </p>
       )}
 
@@ -191,7 +194,7 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
       {[held, released].map((rows, i) => rows.length > 0 && (
         <section key={i} className="mt-6">
           <h5 className="text-sm font-black">{i ? "신청 취소 내역" : "멘토 변경 대기"} · {rows.length}명</h5>
-          <p className="mt-1 text-xs text-mute">{i ? "신청번호와 기록은 남고, 기존 멘토 변경 링크는 만료됩니다." : "다른 멘토를 선택하면 같은 신청번호로 위 목록에 돌아옵니다."}</p>
+          <p className="mt-1 text-xs text-mute">{i ? "신청번호와 기록은 남고, 기존 멘토 변경 링크는 만료됩니다." : "신청자가 다른 멘토를 선택하거나 관리자가 매칭하면 같은 신청번호로 위 목록에 돌아옵니다."}</p>
           <ul className="mt-3 grid gap-2">
             {rows.map(r => {
               const action = r.released ?? r.cancelled!;
@@ -214,53 +217,68 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
 }
 
 const mailLabels = { sent: "메일 발송 완료", pending: "메일 발송 확인 중", failed: "메일 발송 실패", skip: "메일 미발송" };
-const labels = { hold: "멘토 변경 요청", move: "멘토 변경 완료", release: "신청 취소", promote: "대기자 티켓 배정", resend: "안내 메일 발송 요청" };
+const labels = { hold: "멘토 변경 요청", move: "멘토 변경 완료", release: "신청 취소", promote: "대기자 티켓 배정", resend: "안내 메일 발송 요청", match: "멘토 매칭" };
 function seatLabel(row: EventRequestRow) {
   if (row.released) return row.released.waitlist ? "대기 신청 취소" : "티켓 반환 완료";
   return row.position ? "티켓 대기 " + row.position + "번" : row.cancelled ? "티켓 유지" : "티켓 배정";
 }
 
-function TicketControls({ row, first, pending, run }: {
-  row: EventRequestRow; first?: EventRequestRow; pending: boolean; run: (action: TicketAction) => void;
+function TicketControls({ row, first, crew, pending, run }: {
+  row: EventRequestRow; first?: EventRequestRow; crew: { slug: string; name: string; count: number }[]; pending: boolean; run: (action: TicketAction) => void;
 }) {
   const [kind, setKind] = useState<TicketAction["kind"] | null>(null);
   const [notify, setNotify] = useState(false);
   const [reason, setReason] = useState("");
+  const [mentor, setMentor] = useState("");
   const cancelLabel = row.waitlist ? "대기 신청 취소" : "신청 취소 및 티켓 반환";
   const btn = "min-h-10 rounded-xl border bg-white px-3 text-sm font-bold disabled:opacity-50 ";
   const release = kind === "release";
   const resend = kind === "resend";
+  const match = kind === "match";
+  const others = crew.filter(m => m.slug !== row.mentor);
+  const picked = others.find(m => m.slug === mentor);
+  const matchedMail = resend && !row.cancelled && !row.released;
   const effects = row.waitlist ? "대기 명단에서 제외됩니다. 반환할 티켓은 없습니다."
     : first ? "티켓 1장을 반환하면 대기 1번(신청 #" + first.ticket + ")에게 자동 배정됩니다." : "티켓 1장을 반환해 남은 티켓이 한 장 늘어납니다.";
   return <fieldset disabled={pending} className="mt-2 min-w-0">
     {!!row.history.length && <details className="mb-2 text-xs leading-6 text-mute">
       <summary className="cursor-pointer font-bold">처리 이력 {row.history.length}건</summary>
       {row.history.map((h, i) => <p key={i} className="wrap-anywhere">
-        {when(h.at)} · {labels[h.kind]} · {h.mentor} 멘토 · {h.by === "admin" ? "사이트 관리자" : h.by === "applicant" ? "신청자" : h.by === "system" ? "자동 배정" : h.by}
+        {when(h.at)} · {h.kind === "move" && h.by !== "applicant" ? "관리자 멘토 매칭" : labels[h.kind]} · {h.mentor} 멘토 · {h.by === "admin" ? "사이트 관리자" : h.by === "applicant" ? "신청자" : h.by === "system" ? "자동 배정" : h.by}
         {h.reason && " · " + h.reason}{h.mail && " · " + mailLabels[h.mail]}
       </p>)}
     </details>}
     {!kind ? <div className="flex flex-wrap gap-2">
+      {!row.released && <button type="button" className={btn + "border-planet-ink bg-sky-1 text-planet-ink"} onClick={() => { setKind("match"); setNotify(true); }}>다른 멘토 매칭</button>}
+      {row.matched && !row.cancelled && !row.released && <button type="button" className={btn + "border-ink/15 text-planet-ink"} onClick={() => setKind("resend")}>매칭 안내 메일 다시 보내기</button>}
       {row.cancelled || row.released
         ? <button type="button" className={btn + "border-ink/15 text-planet-ink"} onClick={() => setKind("resend")}>{row.released ? "취소 안내 메일 보내기" : "멘토 변경 링크 보내기"}</button>
         : <button type="button" className={btn + "border-ink/15 text-planet-ink"} onClick={() => setKind("hold")}>멘토 변경 요청</button>}
       {!row.released && <button type="button" className={btn + "border-red-200 text-red-800"} onClick={() => setKind("release")}>{cancelLabel}</button>}
     </div> : <div className="grid gap-3 rounded-xl border border-ink/15 bg-white p-4 text-sm">
-      <strong>#{row.ticket} {row.name} · {resend ? "안내 메일 보내기" : release ? cancelLabel : "멘토 변경 요청"}</strong>
-      <p className={release ? "text-red-800" : "text-planet-ink"}>{resend ? row.email + " 주소로 " + (row.released ? "신청 취소 안내를" : "멘토 변경 링크를") + " 보냅니다. 신청 상태는 유지됩니다."
+      <strong>#{row.ticket} {row.name} · {match ? "다른 멘토 매칭" : resend ? "안내 메일 보내기" : release ? cancelLabel : "멘토 변경 요청"}</strong>
+      <p className={release ? "text-red-800" : "text-planet-ink"}>{resend ? row.email + " 주소로 " + (row.released ? "신청 취소 안내를" : matchedMail ? row.mentorName + " 멘토와 매칭되었다는 안내를" : "멘토 변경 링크를") + " 보냅니다. 신청 상태는 유지됩니다."
+        : match ? "신청자가 다시 고르지 않아도 바로 새 멘토에게 연결됩니다. " + (row.waitlist ? "대기 순번" : "신청번호와 티켓") + "은 그대로이고, " + row.mentorName + " 멘토의 문의함에서는 빠집니다."
         : release ? effects + " 신청번호와 기록은 남습니다. 취소 후에는 멘토를 변경할 수 없습니다. 별도로 확정된 상담 예약은 유지됩니다."
         : (row.waitlist ? "대기 순번" : "기존 티켓") + "을 유지합니다. 신청자가 다른 멘토를 선택할 때까지 기존 멘토의 문의함에서 제외됩니다."}</p>
+      {match && (others.length ? <label className="grid gap-1 font-bold">새 멘토
+          <select className="min-h-11 w-full rounded-xl border border-ink/20 bg-white px-3 font-normal sm:max-w-sm" value={mentor} onChange={e => setMentor(e.target.value)}>
+            <option value="">멘토를 골라 주세요</option>
+            {others.map(m => <option key={m.slug} value={m.slug}>{m.name} 멘토 · 현재 {m.count}명</option>)}
+          </select>
+          <span className="text-xs font-normal text-mute">신청자의 이름 · 연락처 · 요청 내용이 새 멘토에게 전달됩니다. 신청자에게 먼저 물어본 뒤 매칭해 주세요.</span>
+        </label> : <p className="text-[#865510]">매칭할 수 있는 다른 멘토가 없습니다. 멘토단에 멘토를 넣거나 숨긴 멘토를 다시 켜 주세요.</p>)}
       {!resend && <>
-        <div className="flex flex-wrap gap-2">{CANCEL_REASONS.filter((_, i) => release ? i !== 0 : i === 0 || i === 2).map(text => <button key={text} type="button" className="rounded-lg bg-sky-0 px-2 py-1.5 text-left text-xs text-planet-ink" onClick={() => setReason(text)}>{text}</button>)}</div>
+        <div className="flex flex-wrap gap-2">{(match ? MATCH_REASONS : CANCEL_REASONS.filter((_, i) => release ? i !== 0 : i === 0 || i === 2)).map(text => <button key={text} type="button" className="rounded-lg bg-sky-0 px-2 py-1.5 text-left text-xs text-planet-ink" onClick={() => setReason(text)}>{text}</button>)}</div>
         <label className="grid gap-1 font-bold">처리 사유
           <textarea rows={2} maxLength={CANCEL_REASON_LIMIT} className="w-full rounded-xl border border-ink/20 p-3 font-normal" placeholder="안내 메일에도 같은 내용이 표시됩니다." value={reason} onChange={e => setReason(e.target.value)} />
         </label>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} />{release ? "신청 취소 안내" : "멘토 변경 링크"}를 이메일로 보내기</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} />{match ? "신청자와 새 멘토에게 매칭 안내를" : release ? "신청 취소 안내를" : "멘토 변경 링크를"} 이메일로 보내기</label>
       </>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={pending || (!resend && reason.trim().length < 2)} className={"min-h-11 rounded-xl px-4 font-bold text-white disabled:opacity-50 " + (release ? "bg-red-800" : "bg-planet-ink")}
-          onClick={() => run({ kind, version: row.version, position: row.position, firstWaiting: first?.ticket ?? null, reason, notify })}>{pending ? "처리 중…" : resend ? "메일 보내기" : release ? cancelLabel : "멘토 변경 대기로 이동"}</button>
-        <button type="button" className={btn + "border-ink/15"} onClick={() => { setKind(null); setReason(""); setNotify(false); }}>돌아가기</button>
+        <button type="button" disabled={pending || (!resend && reason.trim().length < 2) || (match && !picked)} className={"min-h-11 rounded-xl px-4 font-bold text-white disabled:opacity-50 " + (release ? "bg-red-800" : "bg-planet-ink")}
+          onClick={() => run({ kind, mentor: match ? mentor : undefined, version: row.version, position: row.position, firstWaiting: first?.ticket ?? null, reason, notify })}>{pending ? "처리 중…" : match ? (picked ? picked.name + " 멘토와 매칭하기" : "매칭하기") : resend ? "메일 보내기" : release ? cancelLabel : "멘토 변경 대기로 이동"}</button>
+        <button type="button" className={btn + "border-ink/15"} onClick={() => { setKind(null); setReason(""); setNotify(false); setMentor(""); }}>돌아가기</button>
       </div>
     </div>}
   </fieldset>;

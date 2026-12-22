@@ -7,8 +7,7 @@ import { eventName, todayKST } from "@/content/events";
 import { findMentor } from "@/content/mentors";
 import { readContact } from "@/lib/mentoring/inquiry-form";
 import { mentorInboxUrl } from "@/lib/mentoring/inbox-link";
-import { editTickets, keepLegacyHold, recordTicket, redoKey, TicketError, STALE_TICKET } from "@/lib/mentoring/event-tickets";
-import { WAITLIST_NOTE } from "@/lib/mentoring/inquiries";
+import { editTickets, moveTicket, redoKey, TicketError, STALE_TICKET } from "@/lib/mentoring/event-tickets";
 import { mailEnabled, mailInquiryReceived, mailNewInquiry } from "@/lib/mentoring/mail";
 import { pushToMentor } from "@/lib/mentoring/push";
 import { getStore, mentorsReady } from "@/lib/mentoring/store";
@@ -62,16 +61,7 @@ export async function requestEventMentoring(slug: string, _state: EventRequestSt
         if (held.q.email.toLowerCase() !== contact.email.toLowerCase()) throw new TicketError("신청한 이메일 주소를 확인해 주세요.");
         const q = held.q;
         if (q.mentor === mentor.slug) throw new TicketError("기존 멘토와 다른 멘토를 골라 주세요.");
-        const d = q.details!;
-        keepLegacyHold(q);
-        if (q.note && q.note !== WAITLIST_NOTE) (d.previousNotes ??= []).push({ mentor: q.mentor, note: q.note });
-        q.note = "";
-        d.moved = { from: q.mentor, at: new Date().toISOString() };
-        delete d.cancelled;
-        delete d.redoKey;
-        q.mentor = mentor.slug;
-        q.status = "requested";
-        recordTicket(q, { kind: "move", at: d.moved.at, by: "applicant", mentor: q.mentor });
+        moveTicket(q, mentor.slug, { by: "applicant", at: new Date().toISOString() });
         return { id: q.id, again: false, moved: true };
       }
       if (mine?.held) throw new TicketError("멘토 변경 대기 중입니다. 안내 메일이나 MY에서 다른 멘토를 선택해 주세요.");

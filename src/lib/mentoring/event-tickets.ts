@@ -29,6 +29,26 @@ export function recordTicket(q: MentoringInquiry, log: TicketLog) {
   (d.history ??= []).push(log);
 }
 
+/** 신청을 다른 멘토에게 넘긴다. 신청번호와 순서는 그대로, 이전 멘토의 메모는 새 멘토에게 보이지 않게 따로 둔다. */
+export function moveTicket(q: MentoringInquiry, mentor: string, log: Pick<TicketLog, "by" | "reason" | "mail"> & { at: string }) {
+  const d = q.details ??= {};
+  keepLegacyHold(q);
+  if (q.note && q.note !== WAITLIST_NOTE) (d.previousNotes ??= []).push({ mentor: q.mentor, note: q.note });
+  q.note = "";
+  d.moved = { from: q.mentor, at: log.at };
+  delete d.cancelled;
+  delete d.redoKey;
+  q.mentor = mentor;
+  q.status = "requested";
+  recordTicket(q, { kind: "move", mentor, ...log });
+}
+
+/** 관리자가 직접 매칭한 기록 (신청자가 스스로 고른 변경은 빼고, 지금 멘토의 것만) */
+export function matchLog(q: MentoringInquiry) {
+  const log = q.details?.history?.findLast(h => h.kind === "move");
+  return log && log.by !== "applicant" && log.mentor === q.mentor ? log : null;
+}
+
 /** 이전 목록에서 변경 대기로 넘어온 신청도 처리 내역에 사유를 남긴다. */
 export function keepLegacyHold(q: MentoringInquiry) {
   const c = q.details?.cancelled;
