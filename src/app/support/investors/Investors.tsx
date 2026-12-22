@@ -317,7 +317,6 @@ export default function Investors() {
             </svg>
             <input type="search" enterKeyHint="search" value={filters.query} aria-label="회사 이름, 분야, 펀드 이름 검색"
               onChange={e => update({ query: e.target.value })} placeholder="회사 이름, 분야, 펀드 이름 검색" />
-            <FlipSwitch current="investors" />
           </div>
         </section>
 
@@ -328,7 +327,8 @@ export default function Investors() {
               {heartButton(detail)}
             </> : <>
               <h2 aria-live="polite">투자사 <span><strong>{data ? results.length.toLocaleString("ko-KR") : "–"}</strong>곳</span></h2>
-              {/* 휴대폰: 유형 카드를 건수 옆에 나란히 */}
+              <FlipSwitch current="investors" />
+              {/* 좁은 화면: 유형 카드를 건수 옆에, 휴대폰은 그 아래 줄에 나란히 */}
               {kindCards(styles.kindsTop)}
               <SupportTabs current="investors" small />
               <button type="button" disabled={!ready} className={styles.mineTop} aria-pressed={mineOnly}

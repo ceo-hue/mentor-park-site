@@ -326,7 +326,6 @@ export default function SupportBrain() {
               apply={intent => showSearch(intentFilters(intent, catalog))}
               choose={topic => showSearch({ ...initial, region: filters.region, district: filters.district,
                 includeWider: filters.includeWider, stage: filters.stage, topics: [topic] })} />}
-            <FlipSwitch current="programs" />
           </div>
         </section>
 
@@ -338,6 +337,7 @@ export default function SupportBrain() {
             </> : <>
               <h2 aria-live="polite">{filters.savedOnly ? "관심사업" : "검색 결과"} <strong>{formatCount(results.length)}</strong>건</h2>
               <SupportTabs current="programs" small />
+              <FlipSwitch current="programs" />
               <button className={styles.saved} aria-pressed={filters.savedOnly} disabled={!ready} onClick={() => member ? update({ savedOnly: !filters.savedOnly }) : setLoginRequired(true)}
                 aria-label={`관심사업 ${saved.length}개만 보기`} title="관심사업">
                 <Heart on={filters.savedOnly} /><b>{saved.length}</b>

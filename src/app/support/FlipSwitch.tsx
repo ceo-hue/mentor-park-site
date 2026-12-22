@@ -9,7 +9,7 @@ const sides = {
   investors: { face: "투자", name: "투자자 찾기", href: "/support/investors" },
 };
 
-/** 휴대폰 검색창 오른쪽 끝: 양면 동전. 누르면 뒤집히며 지원사업 찾기 ↔ 투자자 찾기로 바뀐다 */
+/** 좁은 화면의 결과 건수 옆 (넓은 화면은 같은 자리에 탭): 양면 동전. 앞면은 누르면 갈 곳이고, 뒤집히며 지원사업 찾기 ↔ 투자자 찾기로 바뀐다 */
 export function FlipSwitch({ current }: { current: keyof typeof sides }) {
   const router = useRouter();
   const [flipped, setFlipped] = useState(false);
@@ -28,8 +28,8 @@ export function FlipSwitch({ current }: { current: keyof typeof sides }) {
     <button type="button" className={styles.coin} data-flipped={flipped || undefined} onClick={flip}
       aria-label={`지금 ${here.name} · 눌러서 ${there.name}로 바꾸기`} title={`${there.name}로 바꾸기`}>
       <span className={styles.inner} aria-hidden="true">
-        <span className={styles.face} data-side={current}>{here.face}</span>
-        <span className={styles.face} data-back data-side={current === "programs" ? "investors" : "programs"}>{there.face}</span>
+        <span className={styles.face} data-side={current === "programs" ? "investors" : "programs"}>{there.face}</span>
+        <span className={styles.face} data-back data-side={current}>{here.face}</span>
       </span>
     </button>
   );
