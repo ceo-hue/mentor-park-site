@@ -21,7 +21,7 @@ type Change = { slug: string; hidden: boolean };
 /**
  * 관리페이지 위 멘토 줄 (사이트 관리자만). 칩을 누르면 그 멘토의 관리 화면으로 간다.
  * - 칩의 빨간 숫자: 그 멘토에게 처리할 새 신청
- * - 휴대폰: 지금 보는 멘토만 보이는 토글 한 줄. 다른 멘토의 새 신청 수는 접혀 있어도 보인다
+ * - 지금 보는 멘토만 보이는 토글 한 줄 (휴대폰 · PC 모두). 누르면 멘토 전체가 펼쳐진다. 다른 멘토의 새 신청 수는 접혀 있어도 보인다
  * - 숨긴 멘토: 흐리게 + '숨김'
  * - '편집'을 누르면 칩마다 숨기기 · 다시 보이기. 사이트 관리 → 멘토의 스위치와 같은 값이다.
  */
@@ -50,6 +50,7 @@ export function MentorChips({ chips, current, tabQuery }: { chips: MentorChip[];
   return (
     <section className="mt-5" aria-label="관리할 멘토">
       <PhoneMenu
+        foldWide
         name="관리할 멘토"
         // eslint-disable-next-line @next/next/no-img-element
         icon={now && <img src={now.photo} alt="" width={600} height={800} className="h-9 w-7 shrink-0 rounded-md object-cover" />}

@@ -18,9 +18,9 @@ const OPENED = "phone-menu-opened";
 /**
  * 휴대폰에서만 한 줄로 접히는 메뉴 (관리 화면의 멘토 고르기 · 메뉴 · 설정 메뉴).
  * - 휴대폰: 지금 고른 것만 보이는 토글 한 줄. 누르면 아래로 펼쳐지고, 메뉴에서 링크를 고르면 닫힌다.
- * - 넓은 화면(sm 이상): 토글 없이 children이 그대로 보인다.
+ * - 넓은 화면(sm 이상): 토글 없이 children이 그대로 보인다. foldWide를 켜면 넓은 화면에서도 접힌다.
  */
-export function PhoneMenu({ name, icon, label, note, badge = 0, badgeLabel, className = "", children }: {
+export function PhoneMenu({ name, icon, label, note, badge = 0, badgeLabel, foldWide = false, className = "", children }: {
   /** 무엇을 고르는 토글인지 (화면 읽기 프로그램용) */
   name: string;
   icon?: ReactNode;
@@ -31,6 +31,8 @@ export function PhoneMenu({ name, icon, label, note, badge = 0, badgeLabel, clas
   /** 접혀 있어도 보여야 할 처리할 일 수 */
   badge?: number;
   badgeLabel?: string;
+  /** 넓은 화면에서도 토글로 접는다 */
+  foldWide?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -63,7 +65,7 @@ export function PhoneMenu({ name, icon, label, note, badge = 0, badgeLabel, clas
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((x) => !x)}
-        className="flex min-h-12 w-full items-center gap-2.5 rounded-2xl bg-white py-1.5 pl-3 pr-2 text-left shadow-[0_6px_20px_-12px_rgba(10,15,28,0.35)] sm:hidden"
+        className={`flex min-h-12 w-full items-center gap-2.5 rounded-2xl bg-white py-1.5 pl-3 pr-2 text-left shadow-[0_6px_20px_-12px_rgba(10,15,28,0.35)] ${foldWide ? "sm:w-80" : "sm:hidden"}`}
       >
         {icon ?? (
           <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0 text-planet-ink">
@@ -83,7 +85,7 @@ export function PhoneMenu({ name, icon, label, note, badge = 0, badgeLabel, clas
       <div
         id={id}
         onClick={(e) => { if ((e.target as Element).closest("a")) setOpen(false); }}
-        className={`${open ? "mt-1.5 rounded-2xl bg-white p-2 shadow-[0_18px_40px_-22px_rgba(10,15,28,0.45)] sm:mt-0" : "hidden"} sm:block sm:rounded-none sm:bg-transparent sm:p-0 sm:shadow-none`}
+        className={`${open ? "mt-1.5 rounded-2xl bg-white p-2 shadow-[0_18px_40px_-22px_rgba(10,15,28,0.45)]" : "hidden"} ${foldWide ? "sm:p-4" : "sm:mt-0 sm:block sm:rounded-none sm:bg-transparent sm:p-0 sm:shadow-none"}`}
       >
         {children}
       </div>
