@@ -281,7 +281,7 @@ export default function SupportBrain() {
   return (
     <main ref={page} className={`${styles.page} ${glass.frame} ${glass.sky}`} onKeyDown={e => { if (e.key === "Escape" && detail && !paused && !loginRequired) close(); }}>
       <header ref={head} className={styles.header}>
-        <SubBrand name="SUPPORT BRAIN" />
+        <SubBrand name="SUPPORT BRAIN" current="support" />
         <h1 className="sr-only">정부지원사업 찾기</h1>
         <SiteNav member={member} remember={remember} myDialog={myDialog} />
       </header>

@@ -464,7 +464,7 @@
   .explorer > .dna { margin-bottom: 0; }
   .composer {
     position: fixed; z-index: 45; top: calc((var(--bar) - 50px) / 2); bottom: auto; left: 50%; translate: -50% 0;
-    width: min(620px, calc(100vw - 2 * (var(--edge) + 270px)));
+    width: min(620px, calc(100vw - 2 * (var(--edge) + 286px)));
     background: var(--glass); backdrop-filter: var(--frost); box-shadow: var(--glass-shadow);
   }
   .composer input { height: 48px; }

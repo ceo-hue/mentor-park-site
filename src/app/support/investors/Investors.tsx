@@ -265,7 +265,7 @@ export default function Investors() {
     <main ref={page} className={`${styles.page} ${glass.frame} ${glass.sky}`}
       onKeyDown={e => { if (e.key === "Escape" && detail && !paused && !loginRequired) close(); }}>
       <header ref={head} className={styles.header}>
-        <SubBrand name="INVESTOR DNA" />
+        <SubBrand name="INVESTOR DNA" current="investor" />
         <h1 className="sr-only">투자자 찾기</h1>
         <SiteNav member={member} myDialog={myDialog} />
       </header>

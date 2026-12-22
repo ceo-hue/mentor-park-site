@@ -73,7 +73,7 @@ export default function Project() {
   return <main className={`${s.page} ${glass.frame}`} data-mode={level} data-review={review} onKeyDown={e=>{if(review&&e.key==="Escape"&&!paused)inspect(false);}}>
     <ScrollUnlock/>
     <header className={s.header}>
-      <SubBrand name="온에어플래닛"/>
+      <SubBrand name="온에어플래닛" current="project"/>
       <SiteNav member={member} myDialog={myDialog}/>
     </header>
     {dialogs}

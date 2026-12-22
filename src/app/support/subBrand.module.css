@@ -1,21 +1,52 @@
-/* 머리 왼쪽 유리 조각: 행성 심볼과 이 화면의 이름 */
-.brand { display: flex; align-items: center; gap: 13px; min-width: 0; padding: 0 24px 0 19px; line-height: 1.15; color: #f5faff; }
+/* 머리 왼쪽 유리 조각: 행성 심볼(홈) · 이 화면의 이름(누르면 다른 메뉴) */
+.brand { display: flex; align-items: center; min-width: 0; line-height: 1.15; color: #f5faff; }
+.brand[data-open] { z-index: 60; }
+.home { display: grid; place-items: center; flex: none; height: 100%; padding: 0 6px 0 19px; border-radius: 30px 0 0 30px; }
 .mark { width: 47px; height: auto; flex: none; filter: brightness(0) invert(1); }
-.brand :is(h1, b) { font-size: 16px; font-weight: 720; letter-spacing: -.025em; white-space: nowrap; }
-.brand[data-latin] b {
+.name { min-width: 0; height: 100%; font-size: 16px; font-weight: 720; letter-spacing: -.025em; }
+.name button {
+  display: flex; align-items: center; gap: 9px; height: 100%; padding: 0 19px 0 7px; border-radius: 0 30px 30px 0;
+  font: inherit; letter-spacing: inherit; line-height: inherit; text-align: left; white-space: nowrap; cursor: pointer;
+}
+.name svg { flex: none; color: #c3cfe6; transition: transform .25s, color .2s; }
+.name button:is(:hover, [aria-expanded=true]) svg { color: #fff; }
+.name button[aria-expanded=true] svg { transform: rotate(180deg); }
+.brand :is(a, button):focus-visible { outline: 2px solid #78eee0; outline-offset: -4px; }
+.brand[data-latin] .name span {
   font-family: var(--font-display); font-size: 25px; font-weight: 400; letter-spacing: .012em;
   background: linear-gradient(108deg,#f1f6ff 8%,#c0cbff 36%,#eddfff 52%,#82fff4 96%);
   background-clip: text; color: transparent;
 }
-@media(max-width: 900px) { .brand[data-latin] b { font-size: 20px; } }
-@media(max-width: 650px) {
-  .brand { gap: 9px; padding: 0 16px 0 13px; }
-  .mark { width: 38px; }
-  .brand :is(h1, b) { font-size: 15px; }
-  .brand[data-latin] b { font-size: 18px; }
+
+/* 이름 아래로 열리는 워크스페이스 메뉴 */
+.rooms {
+  position: absolute; top: calc(100% + 10px); left: 0; width: 278px; max-width: calc(100vw - 24px); padding: 8px;
+  max-height: calc(100dvh - 90px); overflow-y: auto; overscroll-behavior: contain;
+  border-radius: 24px; background: linear-gradient(150deg, #2c376cf7, #151c43fa 50%); box-shadow: inset 0 0 0 1px #ffffff2b, 0 24px 70px #02051acc;
 }
-@media(max-width: 340px) { .brand { gap: 7px; padding: 0 12px 0 10px; } .brand :is(h1, b) { font-size: 14px; } }
+.rooms > * { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 16px; color: #eaf1ff; transition: background .2s; }
+.rooms i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 12px var(--tone); }
+.rooms b { font-size: 15px; font-weight: 680; letter-spacing: -.025em; white-space: nowrap; }
+.rooms small { margin-left: auto; font-size: 12px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; color: #a9b8d6; }
+.rooms a:hover { background: #ffffff14; }
+.rooms a:hover small { color: var(--tone); }
+.rooms [aria-current] { background: color-mix(in srgb, var(--tone) 15%, transparent); }
+.rooms [aria-current] small { letter-spacing: -.02em; color: var(--tone); }
+@media(prefers-reduced-motion: no-preference) {
+  .rooms { transform-origin: 40px 0; animation: unfold .2s cubic-bezier(.2, .8, .3, 1); }
+  @keyframes unfold { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+}
+
+@media(max-width: 900px) { .brand[data-latin] .name span { font-size: 20px; } }
+@media(max-width: 650px) {
+  .home { padding: 0 4px 0 13px; }
+  .mark { width: 38px; }
+  .name { font-size: 15px; }
+  .name button { gap: 6px; padding: 0 13px 0 5px; }
+  .brand[data-latin] .name span { font-size: 18px; }
+}
 @media(max-width: 400px) {
   .mark { width: 34px; }
-  .brand[data-latin] b { font-size: 16px; white-space: normal; text-wrap: balance; line-height: 1.06; }
+  .brand[data-latin] .name span { font-size: 16px; white-space: normal; text-wrap: balance; line-height: 1.06; }
 }
+@media(max-width: 340px) { .home { padding: 0 3px 0 10px; } .name { font-size: 14px; } .name button { gap: 4px; padding: 0 9px 0 4px; } }

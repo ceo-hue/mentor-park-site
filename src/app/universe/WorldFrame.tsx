@@ -185,7 +185,7 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
       <div ref={overlay} className={styles.pins}>{pins}</div>
 
       <header ref={header} className={styles.header}>
-        <SubBrand name={world.name} heading />
+        <SubBrand name={world.name} current={id} heading />
         {/* 다른 3D 화면과 같은 머리 메뉴: ON AIR · MY */}
         <SiteNav member={member} myDialog={myDialog} />
       </header>
