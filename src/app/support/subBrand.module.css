@@ -49,4 +49,4 @@
   .mark { width: 34px; }
   .brand[data-latin] .name span { font-size: 16px; white-space: normal; text-wrap: balance; line-height: 1.06; }
 }
-@media(max-width: 340px) { .home { padding: 0 3px 0 10px; } .name { font-size: 14px; } .name button { gap: 4px; padding: 0 9px 0 4px; } }
+@media(max-width: 340px) { .home { padding: 0 3px 0 10px; } .name { font-size: 13px; } .name button { gap: 4px; padding: 0 7px 0 3px; } }
