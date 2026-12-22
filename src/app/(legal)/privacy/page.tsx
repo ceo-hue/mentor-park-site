@@ -69,7 +69,7 @@ const sections: Section[] = [
   {id:"help", title:"문의와 피해 구제", body:<>
     <p>열람 청구와 개인정보 관련 불편 사항은 오리진 파트너스의 온에어플래닛 운영 창구로 접수해 주세요.</p>
     <p>이메일 <a href={"mailto:"+brand.email}>{brand.email}</a>　전화 <a href={"tel:"+brand.phone.replaceAll(".","")}>{brand.phone}</a></p>
-    <p>개인정보 보호책임자 또는 담당 부서 정보는 확인 후 시행 전에 안내합니다.</p>
+    <p>개인정보 보호책임자 <strong>박용근</strong>　전화 <a href="tel:01020782285">010.2078.2285</a></p>
     <p>침해 신고와 상담은 <a href="https://privacy.kisa.or.kr/">개인정보침해 신고센터</a>(국번 없이 118), 분쟁 조정은 <a href="https://www.privacy.go.kr/">개인정보 포털</a>에서 신청할 수 있습니다.</p>
   </>},
   {id:"changes", title:"처리방침 변경", body:<p>이 문서는 시행 전 검토안입니다. 시행일과 변경 사항은 사이트에 공지하고, 개정 후에는 이전 방침과 적용 기간도 확인할 수 있도록 안내합니다.</p>},
