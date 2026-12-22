@@ -18,9 +18,15 @@ export type Frame = {
   reduced: boolean;
   /** world-space units → CSS pixels at the focus point */
   unit: number;
+  /** how much thicker dust and fibres should be drawn here: 1 on phones, up to 1.8 on large screens */
+  grain: number;
+  /** draw about half the grains and fibres: phones, and any device that cannot keep up */
+  light: boolean;
   project(p: V3): Projected;
   /** a soft round light of `color` centred on (x, y) */
   glow(color: string, x: number, y: number, radius: number, alpha?: number): void;
+  /** a cloud of `color` without a bright core, for nebulae */
+  haze(color: string, x: number, y: number, radius: number, alpha: number): void;
   /** a straight or curved fibre between two projected points */
   fibre(a: Projected, b: Projected, color: string, alpha: number, width?: number, bend?: number): void;
   /** point on the same curve `fibre` draws, for pulses that travel along it */
@@ -69,10 +75,22 @@ export function sprite(color: string) {
   return image;
 }
 
+/** the same light without its white core */
+function cloud(color: string) {
+  const image = document.createElement("canvas");
+  image.width = image.height = 128;
+  const ctx = image.getContext("2d")!;
+  const halo = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  [[0, "ff"], [.25, "b0"], [.5, "55"], [.75, "16"], [1, "00"]].forEach(([at, a]) => halo.addColorStop(at as number, color + a));
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, 128, 128);
+  return image;
+}
+
 export function createSpace(canvas: HTMLCanvasElement, overlay: HTMLElement, options: SpaceOptions) {
   const ctx = canvas.getContext("2d")!;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  const sprites = new Map<string, HTMLCanvasElement>();
+  const sprites = new Map<string, HTMLCanvasElement>(), clouds = new Map<string, HTMLCanvasElement>();
   const pins = new Map<string, HTMLElement>();
   const rnd = seeded(2027);
   const stars = Array.from({ length: 900 }, () => {
@@ -90,6 +108,8 @@ export function createSpace(canvas: HTMLCanvasElement, overlay: HTMLElement, opt
   }
   const inset = { right: 0, bottom: 0, top: 0 };
   let width = 0, height = 0, last = 0, clock = 0, idleSince = 0;
+  // Devices that cannot keep up first get fewer grains, then a coarser canvas.
+  let strain = 0, pace = 16;
 
   function look(name: string) {
     let image = sprites.get(name);
@@ -101,7 +121,7 @@ export function createSpace(canvas: HTMLCanvasElement, overlay: HTMLElement, opt
     const rect = canvas.getBoundingClientRect();
     width = rect.width;
     height = rect.height;
-    const dpi = Math.min(2, devicePixelRatio, 2200 / Math.max(width, height, 1));
+    const dpi = Math.min(strain > 1 ? 1 : 2, devicePixelRatio, 2200 / Math.max(width, height, 1));
     canvas.width = Math.round(width * dpi);
     canvas.height = Math.round(height * dpi);
     ctx.setTransform(dpi, 0, 0, dpi, 0, 0);
@@ -121,9 +141,16 @@ export function createSpace(canvas: HTMLCanvasElement, overlay: HTMLElement, opt
       return;
     }
     const reduced = reduce.matches;
-    const dt = last ? Math.min(.06, (now - last) / 1000) : 0;
+    const gap = last ? now - last : 0, dt = Math.min(.06, gap / 1000);
     last = now;
     if (!reduced) clock += dt;
+    // longer gaps are pauses (another tab, the results sheet), not slowness
+    if (gap > 0 && gap < 250) pace += (gap - pace) * .03;
+    if (pace > 25 && strain < 2 && clock > 2) {
+      strain++;
+      pace = 16;
+      if (strain > 1) resize();
+    }
     if (!idleSince) idleSince = now;
     if (!reduced && options.spin && now - idleSince > 3800) goal.yaw += options.spin * dt;
     const k = reduced ? 1 : 1 - Math.exp(-dt / .16);
@@ -168,7 +195,14 @@ export function createSpace(canvas: HTMLCanvasElement, overlay: HTMLElement, opt
     }
 
     const api: Frame = {
-      ctx, width, height, t: clock, dt, reduced, unit, project,
+      ctx, width, height, t: clock, dt, reduced, unit, grain: clamp(Math.sqrt(unit / 170), 1, 1.8), light: width < 900 || strain > 0, project,
+      haze(color, x, y, radius, alpha) {
+        if (radius <= 0 || alpha <= 0) return;
+        let image = clouds.get(color);
+        if (!image) clouds.set(color, image = cloud(color));
+        ctx.globalAlpha = clamp(alpha, 0, 1);
+        ctx.drawImage(image, x - radius, y - radius, radius * 2, radius * 2);
+      },
       glow(color, x, y, radius, alpha = 1) {
         if (radius <= 0) return;
         ctx.globalAlpha = clamp(alpha, 0, 1);
@@ -197,7 +231,7 @@ export function createSpace(canvas: HTMLCanvasElement, overlay: HTMLElement, opt
         if (!el) return;
         const shown = p.visible && p.x > -40 && p.x < width + 40 && p.y > -40 && p.y < height + 40;
         el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -50%)`;
-        el.style.opacity = shown ? String(clamp(.5 + p.depth * .35 + emphasis, .28, 1)) : "0";
+        el.style.opacity = shown ? String(clamp(.68 + p.depth * .3 + emphasis, .55, 1)) : "0";
         el.style.zIndex = String(Math.round(100 + p.depth * 40 + emphasis * 60));
         el.style.visibility = shown ? "visible" : "hidden";
       },

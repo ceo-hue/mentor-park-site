@@ -119,15 +119,7 @@
   .handle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-top: 6px; }
   .handle b { flex: none; font-size: 12px; color: var(--tone); padding-top: 6px; }
   .panelBody { padding: 6px 18px 28px; }
-  .backTo {
-    position: fixed; z-index: 290; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); translate: -50% 12px;
-    display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 18px; border-radius: 999px;
-    background: #f3f8ff; color: #0b1427; font-size: 13.5px; font-weight: 750; box-shadow: 0 10px 30px #01040daa;
-    opacity: 0; pointer-events: none; transition: opacity .25s, translate .25s;
-  }
-  .backTo[data-show=true] { opacity: 1; translate: -50% 0; pointer-events: auto; }
 }
-@media (min-width: 900px) { .backTo { display: none; } }
 
 
 /* ── shared panel pieces (used by every world) ── */
@@ -188,7 +180,7 @@
   position: absolute; top: calc(100% - 4px); left: 50%; translate: -50% 0;
   width: max-content; max-width: 160px; text-align: center; line-height: 1.25;
   font-size: 12.5px; font-weight: 700; color: #e9f2ff;
-  text-shadow: 0 1px 4px #030817, 0 0 12px #030817; pointer-events: none;
+  text-shadow: 0 0 3px #030817, 0 1px 5px #030817, 0 0 14px #030817, 0 0 22px #030817; pointer-events: none;
 }
 .pin > span small { display: none; font-size: 10.5px; font-weight: 550; color: #a9bad6; }
 .pin:is([aria-pressed=true],[data-hot=true],:hover,:focus-visible) > span small { display: block; }

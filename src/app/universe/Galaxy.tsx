@@ -44,7 +44,7 @@ function dday(s: EventStar, today: string) {
   return days > 0 ? `D-${days}` : (s.until ?? s.date) >= today ? "진행 중" : "";
 }
 
-type Dust = V3 & { c: number; s: number };
+type Dust = V3 & { c: number; s: number; dim: number };
 type Placed = { star: EventStar; at: V3; color: string };
 
 export default function Galaxy({ stars, today }: { stars: EventStar[]; today: string }) {
@@ -83,18 +83,31 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
       color: star.when === "upcoming" ? tone.upcoming : star.kind === "record" ? tone.record : tone.site };
   }), [ordered]);
 
-  const dust = useMemo<Dust[]>(() => {
+  // Two crisp arms, a thin disc between them and a round bulge, wrapped in clouds of the same colours.
+  const { dust, clouds } = useMemo(() => {
     const rnd = seeded(5300);
     const jitter = () => rnd() + rnd() + rnd() - 1.5;
-    return Array.from({ length: 3800 }, (_, i) => {
-      const r = rnd() ** 1.1;
-      const a = (i % 2) * Math.PI + 4.1 * Math.log(1 + r * 2.1) + jitter() * (i % 5 ? .3 : 1.5);
-      const radius = r + jitter() * .05;
-      return { x: radius * Math.cos(a), y: jitter() * (.03 + .14 * (1 - r) ** 5), z: radius * Math.sin(a),
-        c: r < .16 ? 2 : rnd() < r * .5 ? 3 : i % 2, s: .6 + rnd() ** 8 * 2.2 };
+    const wind = (r: number) => 4.1 * Math.log(1 + r * 2.1);
+    const dust: Dust[] = Array.from({ length: 6800 }, (_, i) => {
+      if (i % 9 === 0) {
+        const r = .24 * Math.abs(jitter()), a = rnd() * Math.PI * 2;
+        return { x: r * Math.cos(a), y: jitter() * .075 * (1 - r), z: r * Math.sin(a), c: rnd() < .4 ? 2 : 1, s: .7 + rnd() ** 7 * 1.6, dim: .5 };
+      }
+      const loose = i % 5 === 0;
+      const r = .05 + .95 * rnd() ** .74;
+      const a = (i % 2) * Math.PI + wind(r) + jitter() * (loose ? 1.6 : .16 + .14 * r);
+      const radius = r + jitter() * .045;
+      return { x: radius * Math.cos(a), y: jitter() * (.022 + .1 * (1 - r) ** 5), z: radius * Math.sin(a),
+        c: r < .16 ? 2 : rnd() < r * .62 ? 3 : i % 2, s: (loose ? .55 : .7) + rnd() ** 8 * 2.3, dim: Math.min(1, .4 + r * 1.7) };
     });
+    const clouds = Array.from({ length: 54 }, (_, i) => {
+      const r = .1 + .86 * (i + rnd()) / 54, a = (i % 2) * Math.PI + wind(r) + jitter() * .16;
+      return { x: r * Math.cos(a), y: 0, z: r * Math.sin(a), size: .13 + .13 * rnd(), light: .2 - .1 * r,
+        color: r < .34 ? "#ffb25e" : rnd() < .3 ? "#ff8fc4" : "#8f6bff" };
+    });
+    return { dust, clouds };
   }, []);
-  const colors = ["#eda16c", "#ffce87", "#fff0e2", "#b98cff"];
+  const colors = ["#ffab6b", "#ffd28a", "#fff3e4", "#c39bff"];
 
   const shown = ordered.filter(s => matches(s, filter, mine));
   const current = placed.find(p => p.star.key === picked);
@@ -123,18 +136,28 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
     if (!f.reduced) sp.angle -= f.dt * .05 * sp.speed;
     const angle = sp.angle;
 
-    for (const d of dust) {
-      const q = f.project(world(d, angle));
-      if (!q.visible) continue;
-      ctx.globalAlpha = Math.min(1, .62 + q.depth * .25);
-      ctx.fillStyle = colors[d.c];
-      const size = d.s * Math.sqrt(q.scale);
-      if (d.s > 2.3) f.glow(colors[d.c], q.x, q.y, size * 3.2, .8);
-      else ctx.fillRect(q.x, q.y, size, size);
-    }
     const centre = f.project({ x: 0, y: 0, z: 0 });
-    f.glow("#ffe3b8", centre.x, centre.y, 60 * centre.scale, .55);
-    f.glow("#fff6ea", centre.x, centre.y, 22 * centre.scale, .95);
+    f.haze("#8a5cff", centre.x, centre.y, 1.05 * f.unit, .13);
+    f.haze("#ffb25e", centre.x, centre.y, .5 * f.unit, .24);
+    for (const c of clouds) {
+      const q = f.project(world(c, angle));
+      if (q.visible) f.haze(c.color, q.x, q.y, c.size * f.unit * q.scale, c.light);
+    }
+    for (let i = 0; i < dust.length; i++) {
+      if (f.light && i & 2) continue; // pairs, so both arms thin out alike
+      const d = dust[i], q = f.project(world(d, angle));
+      if (!q.visible) continue;
+      const size = d.s * f.grain * Math.sqrt(q.scale);
+      if (size > 2.9) f.glow(colors[d.c], q.x, q.y, size * 2.7, .85 * d.dim);
+      else {
+        // the packed middle would burn out to plain white
+        ctx.globalAlpha = Math.min(1, .74 + q.depth * .3) * d.dim;
+        ctx.fillStyle = colors[d.c];
+        ctx.fillRect(q.x, q.y, size, size);
+      }
+    }
+    f.glow("#ffcf8a", centre.x, centre.y, .4 * f.unit * centre.scale, .5);
+    f.glow("#fff6ea", centre.x, centre.y, .13 * f.unit * centre.scale, .9);
     f.place("now", centre, .2);
 
     const k = f.reduced ? 1 : 1 - Math.exp(-f.dt / .3);
@@ -145,7 +168,15 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
       const q = f.project(world(p.at, angle));
       // a thin line down to the disc marks where each star sits in time
       f.fibre(centre, q, p.color, .06 * glow, .6, .22);
-      f.glow(p.color, q.x, q.y, (10 + 18 * glow) * q.scale, Math.min(1, .3 + .7 * glow));
+      const big = (11 + 19 * glow) * f.grain * q.scale;
+      f.glow(p.color, q.x, q.y, big, Math.min(1, .3 + .7 * glow));
+      // a fine cross of light sets an event apart from the dust
+      if (on) {
+        ctx.globalAlpha = .7 * glow;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(q.x - big * .8, q.y - .5, big * 1.6, 1);
+        ctx.fillRect(q.x - .5, q.y - big * .8, 1, big * 1.6);
+      }
       if (p.star.when === "upcoming" && on && !f.reduced) {
         const wave = (f.t * .6 + p.at.x) % 1;
         ctx.globalAlpha = .6 * (1 - wave) * glow;

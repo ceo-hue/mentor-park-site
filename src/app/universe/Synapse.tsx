@@ -39,7 +39,7 @@ function affinity(m: MentorNode, need: (typeof needs)[number]) {
   return tagHits * 2 + text;
 }
 
-type Neuron = { m: MentorNode; home: V3; tone: string; strands: V3[][]; fit: Record<Need, number> };
+type Neuron = { m: MentorNode; home: V3; tone: string; strands: V3[][]; soma: (V3 & { s: number })[]; fit: Record<Need, number> };
 
 function grow(list: MentorNode[]): Neuron[] {
   const spots = sphere(list.length, 1);
@@ -51,14 +51,14 @@ function grow(list: MentorNode[]): Neuron[] {
     const out = Math.hypot(home.x, home.y, home.z) || 1;
     // Dendrites branch away from the centre so the founder can see every soma.
     const strands: V3[][] = [];
-    for (let s = 0; s < 9; s++) {
+    for (let s = 0; s < 15; s++) {
       const a = rnd() * Math.PI * 2, b = (rnd() - .5) * 2.2;
       const dir = {
         x: home.x / out * .9 + Math.cos(a) * Math.cos(b),
         y: home.y / out * .9 + Math.sin(b),
         z: home.z / out * .9 + Math.sin(a) * Math.cos(b),
       };
-      const len = .18 + rnd() * .2;
+      const len = .18 + rnd() ** 1.4 * .27;
       const line: V3[] = [];
       for (let k = 0; k <= 14; k++) {
         const t = k / 14 * len;
@@ -74,7 +74,12 @@ function grow(list: MentorNode[]): Neuron[] {
       }
       strands.push(line);
     }
-    return { m, home, tone: fit[best.id] ? best.tone : "#9fc6ff", strands, fit };
+    // the cell body: a ball of light grains, denser towards its middle
+    const soma = Array.from({ length: 90 }, () => {
+      const a = rnd() * Math.PI * 2, b = Math.acos(2 * rnd() - 1), r = .02 + .055 * rnd();
+      return { x: r * Math.cos(a) * Math.sin(b), y: r * Math.cos(b), z: r * Math.sin(a) * Math.sin(b), s: .7 + rnd() ** 5 * 1.6 };
+    });
+    return { m, home, soma, tone: fit[best.id] ? best.tone : "#9fc6ff", strands, fit };
   });
 }
 
@@ -166,42 +171,52 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
     for (const n of neurons) {
       const p = pos.get(n.m.slug)!;
       const strength = need.length ? Math.max(0, lit.get(n.m.slug) - .15) : sel === n.m.slug ? .8 : .05;
-      f.fibre(centre, p, n.tone, strength * .38, .6 + strength * 1.1, .12);
+      // a small bundle of fibres rather than one line
+      for (let b = -1; b <= 1; b++) f.fibre(centre, p, n.tone, (.07 + strength * .32) * (b ? .6 : 1), (.6 + strength * .8) * f.grain, .12 + b * .035);
       if (strength > .3 && !f.reduced) {
         for (let i = 0; i < 2; i++) {
           const phase = (f.t * .42 + i * .5 + n.home.x) % 1;
           const q = f.along(centre, p, phase, .12);
-          f.glow(n.tone, q.x, q.y, 5 + 7 * strength * p.scale, strength * (1 - Math.abs(phase - .5)));
+          f.glow(n.tone, q.x, q.y, (6 + 8 * strength * p.scale) * f.grain, strength * (1 - Math.abs(phase - .5)));
         }
       }
     }
 
     // Neurons: dendrite fibres, dust along them and a glowing soma.
     const ctx = f.ctx;
+    f.haze("#1fae9f", centre.x, centre.y, 1.1 * f.unit, .1);
     for (const n of neurons) {
       const base = where(n);
       const glow = lit.get(n.m.slug);
       const alpha = Math.min(1, glow);
+      const at = pos.get(n.m.slug)!;
+      f.haze(n.tone, at.x, at.y, .34 * f.unit * at.scale, .07 + .2 * alpha);
       ctx.strokeStyle = n.tone;
       ctx.fillStyle = n.tone;
+      // one path for all fibres of a mentor, then the grains along them
+      const grains: number[] = [];
+      ctx.globalAlpha = .16 + .4 * alpha;
+      ctx.lineWidth = .75 * f.grain;
+      ctx.beginPath();
       for (const line of n.strands) {
-        ctx.globalAlpha = .1 + .32 * alpha;
-        ctx.lineWidth = .7;
-        ctx.beginPath();
         line.forEach((pt, i) => {
           const q = f.project({ x: base.x + pt.x, y: base.y + pt.y, z: base.z + pt.z });
           if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y);
-          if (i % 3 === 2) {
-            ctx.globalAlpha = .25 + .55 * alpha;
-            ctx.fillRect(q.x, q.y, 1.3, 1.3);
-            ctx.globalAlpha = .1 + .32 * alpha;
-          }
+          if (i % 3 === 2) grains.push(q.x, q.y);
         });
-        ctx.stroke();
       }
-      const p = pos.get(n.m.slug)!;
+      ctx.stroke();
+      ctx.globalAlpha = .35 + .6 * alpha;
+      for (let i = 0; i < grains.length; i += 2) ctx.fillRect(grains[i], grains[i + 1], 1.4 * f.grain, 1.4 * f.grain);
+      ctx.globalAlpha = .4 + .6 * alpha;
+      n.soma.forEach((g, i) => {
+        if (f.light && i % 2) return;
+        const q = f.project({ x: base.x + g.x, y: base.y + g.y, z: base.z + g.z }), size = g.s * f.grain;
+        ctx.fillRect(q.x, q.y, size, size);
+      });
+      const p = at;
       const pulse = f.reduced ? 1 : 1 + .08 * Math.sin(f.t * 2.2 + n.home.z * 6);
-      f.glow(n.tone, p.x, p.y, (14 + 22 * glow) * p.scale * pulse, .45 + .55 * alpha);
+      f.glow(n.tone, p.x, p.y, (15 + 22 * glow) * f.grain * p.scale * pulse, .45 + .55 * alpha);
       // 내 멘토: 둘레에 하트 색 점선 고리
       if (mineNow.has(n.m.slug)) {
         ctx.globalAlpha = .85;
@@ -226,8 +241,8 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
 
     // The founder at the centre.
     const beat = f.reduced ? 1 : 1 + .12 * Math.sin(f.t * 3);
-    f.glow("#e8fbff", centre.x, centre.y, 26 * centre.scale * beat, .9);
-    f.glow(need.length ? needOf[need[need.length - 1]].tone : "#8ff3e6", centre.x, centre.y, 54 * centre.scale, .35);
+    f.glow("#e8fbff", centre.x, centre.y, 28 * f.grain * centre.scale * beat, .95);
+    f.glow(need.length ? needOf[need[need.length - 1]].tone : "#8ff3e6", centre.x, centre.y, 64 * f.grain * centre.scale, .45);
     f.place("me", centre, .4);
   }
 

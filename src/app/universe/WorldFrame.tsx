@@ -10,7 +10,6 @@ import { useAccountMenu } from "@/app/support/Account";
 import { useMember } from "@/components/member/useMember";
 import { worlds, type World } from "@/app/support/worlds";
 import { createSpace, type Frame, type Space } from "./space";
-import BackToSpace from "./BackToSpace";
 import styles from "./world.module.css";
 
 type Props = {
@@ -98,7 +97,7 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
       panelEl.style.setProperty("--head", head + "px");
       const rise = wide ? 0 : Math.min(1, Math.max(0, scrollY / Math.max(1, panelEl.offsetTop - head)));
       panelEl.parentElement!.style.setProperty("--rise", String(rise));
-      setLevel(rise > .6 ? 3 : rise > .5 ? 2 : rise > .04 ? 1 : 0);
+      setLevel(rise > .5 ? 2 : rise > .04 ? 1 : 0);
       space.current?.setCovered(!wide && box.top <= head);
       if (wide) {
         space.current?.setInset(innerWidth - box.left, 0, head);
@@ -207,7 +206,6 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
         </button>
         <div className={styles.panelBody}>{panel}</div>
       </aside>
-      <BackToSpace show={level >= 3} className={styles.backTo} />
     </main>
   );
 }

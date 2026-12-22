@@ -373,7 +373,6 @@
 @media(max-width: 1100px) {
   .header { gap: 16px; }
 }
-@media(min-width: 901px) { .backTo { display: none; } }
 @media(max-width: 900px) {
   .page { --gutter: 20px; }
   .header { gap: 12px; }
@@ -402,13 +401,6 @@
   }
   .suggestions { margin: 0; padding: 9px var(--gutter) 14px; min-height: 57px; }
   .panel { background: var(--sheet); min-height: calc(100svh - var(--head, 128px)); scroll-margin-top: var(--head, 128px); }
-  .backTo {
-    position: fixed; z-index: 45; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); translate: -50% 12px;
-    display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 18px; border-radius: 999px;
-    background: #f3f8ff; color: #0b1427; font-size: 13.5px; font-weight: 750; box-shadow: 0 10px 30px #01040daa;
-    opacity: 0; pointer-events: none; transition: opacity .25s, translate .25s;
-  }
-  .backTo[data-show=true] { opacity: 1; translate: -50% 0; pointer-events: auto; }
   .panelTop { min-height: 62px; }
   .list { flex: auto; overflow: visible; }
 }
@@ -464,7 +456,6 @@
   }
   .composer input { height: 46px; }
   .panel { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
-  .backTo { bottom: calc(78px + env(safe-area-inset-bottom)); }
 }
 
 /* 검색 조건 창 안: 페이지 여백 없이 */

@@ -7,7 +7,6 @@ import Link from "next/link";
 import { useSearchSheet } from "../useSearchSheet";
 import { useAboveKeyboard } from "../useAboveKeyboard";
 import SupportTabs from "../SupportTabs";
-import BackToSpace from "@/app/universe/BackToSpace";
 import Helix from "./Helix";
 import { FirmPrograms, useFirmPrograms } from "./FirmPrograms";
 import { opportunities, stageOf } from "./profile";
@@ -163,7 +162,7 @@ export default function Investors() {
   const page = useRef<HTMLElement>(null);
   const head = useRef<HTMLElement>(null);
   /** phones: how far the card has been pulled up over the fixed DNA (0 resting, 1 at the top) */
-  const { edge, showBack, covered } = useSearchSheet(page, head, .58);
+  const { edge, covered } = useSearchSheet(page, head, .58);
   const bar = useAboveKeyboard();
 
   useEffect(() => {
@@ -383,7 +382,6 @@ export default function Investors() {
       </div>
       {loginRequired && <CollectionLogin onClose={() => setLoginRequired(false)} />}
       {dialogs}
-      <BackToSpace show={showBack} className={styles.backTo} label="DNA 보기" />
     </main>
   );
 }

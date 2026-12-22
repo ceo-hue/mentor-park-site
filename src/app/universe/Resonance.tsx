@@ -25,25 +25,30 @@ const stagesOf = [
   { name: "공명 시작", line: "고리가 맞물리기 시작했어요. 고객이 기존 선택을 바꾸는지 검증할 때예요." },
   { name: "강한 공명", line: "고객과 제품이 단단히 맞물렸어요. 같은 반응이 반복되는지 넓혀서 확인해 보세요." },
 ];
-const CUSTOMER = "#a98bff", PRODUCT = "#f49cf6", WAVE = "#ffd7fb";
+const CUSTOMER = "#a98bff", PRODUCT = "#f49cf6", WAVE = "#ffd7fb", HAZE = ["#6f4dff", "#d352d8"];
 
-type Ring = { pts: V3[]; strands: V3[][] };
+type Ring = { lines: { t: number; b: number }[][]; dust: { t: number; b: number; out: number; s: number }[] };
 
+/** Fibres wind round the ring in both directions, so they weave a shimmering net like the wave shell of the workspace. */
 function torus(seed: number): Ring {
   const rnd = seeded(seed);
-  const pts: V3[] = [], strands: V3[][] = [];
-  for (let i = 0; i < 26; i++) {
-    const phase = Math.PI * 2 * i / 26, line: V3[] = [];
-    for (let j = 0; j <= 90; j++) {
-      const t = j / 90 * Math.PI * 2, b = 3 * t + phase;
-      const r = .5 + .1 * Math.cos(b);
-      const p = { x: r * Math.cos(t), y: r * Math.sin(t), z: .1 * Math.sin(b) + (rnd() - .5) * .01 };
-      line.push(p);
-      if (j % 3 === 0) pts.push(p);
-    }
-    strands.push(line);
-  }
-  return { pts, strands };
+  const lines = Array.from({ length: 40 }, (_, i) => {
+    const side = i % 2 ? 1 : -1, phase = Math.PI * 2 * i / 40;
+    return Array.from({ length: 73 }, (_, j) => {
+      const t = j / 72 * Math.PI * 2;
+      return { t, b: side * 2 * t + phase };
+    });
+  });
+  const dust = Array.from({ length: 1000 }, () => ({
+    t: rnd() * Math.PI * 2, b: rnd() * Math.PI * 2, out: rnd() < .72 ? 1 : 1 + rnd() ** 3 * 1.5, s: .7 + rnd() ** 7 * 2.4,
+  }));
+  return { lines, dust };
+}
+/** a point on the ring: the tube breathes and ripples as the wave runs round it */
+function onRing(t: number, b: number, out: number, wave: number): V3 {
+  const tube = .145 * out * (1 + .11 * Math.sin(5 * t + wave) + .09 * Math.sin(3 * b - wave * 1.3));
+  const r = .5 + tube * Math.cos(b);
+  return { x: r * Math.cos(t), y: r * Math.sin(t), z: tube * Math.sin(b) };
 }
 
 export default function Resonance({ mentor, ideas = [] }: { mentor: string; ideas?: { id: string; title: string }[] }) {
@@ -87,35 +92,67 @@ export default function Resonance({ mentor, ideas = [] }: { mentor: string; idea
     ];
     const tones = [CUSTOMER, PRODUCT];
 
+    const wave = f.t * 1.1;
+    // Each ring floats in its own light.
+    rings.forEach((_, r) => {
+      const c = f.project(place[r]({ x: 0, y: 0, z: 0 }));
+      f.haze(HAZE[r], c.x, c.y, .98 * f.unit * c.scale, .3 + .12 * e);
+    });
     rings.forEach((ring, r) => {
+      const turn = r ? -wave : wave;
       ctx.strokeStyle = tones[r];
-      ctx.lineWidth = .7;
-      for (const line of ring.strands) {
-        ctx.globalAlpha = .1 + .12 * e;
-        ctx.beginPath();
-        line.forEach((p, i) => {
-          const q = f.project(place[r](p));
-          if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y);
-        });
-        ctx.stroke();
-      }
-      ctx.fillStyle = tones[r];
-      for (const p of ring.pts) {
-        const q = f.project(place[r](p));
-        ctx.globalAlpha = Math.min(1, .45 + q.depth * .3);
-        ctx.fillRect(q.x, q.y, 1.4, 1.4);
-      }
-      // a bead of light running round each ring
-      if (!f.reduced) for (let b = 0; b < 2; b++) {
-        const t = (f.t * (.25 + .15 * e) * (r ? -1 : 1) + b / 2) * Math.PI * 2;
+      ctx.lineWidth = .75 * f.grain;
+      // Nearer stretches of the fibres shine brighter, so the tube reads as round: four layers, one stroke each.
+      const layers = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+      ring.lines.forEach((line, n) => {
+        if (f.light && n % 4 > 1) return;
+        const pts = line.map(p => f.project(place[r](onRing(p.t, p.b, 1, turn))));
+        for (let from = 0; from < 72; from += 6) {
+          const path = layers[Math.min(3, Math.max(0, Math.floor((pts[from + 3].depth + .3) / .15)))];
+          path.moveTo(pts[from].x, pts[from].y);
+          for (let i = from + 1; i <= from + 6; i++) path.lineTo(pts[i].x, pts[i].y);
+        }
+      });
+      layers.forEach((path, i) => {
+        ctx.globalAlpha = .2 + .13 * i + .1 * e;
+        ctx.stroke(path);
+      });
+      ring.dust.forEach((d, n) => {
+        if (f.light && n % 2) return;
+        const q = f.project(place[r](onRing(d.t + turn * .06, d.b, d.out, turn)));
+        const size = d.s * f.grain;
+        if (size > 2.4) f.glow(tones[r], q.x, q.y, size * 2.6, .8);
+        else {
+          ctx.globalAlpha = Math.min(1, Math.max(.2, .7 + q.depth * .5));
+          ctx.fillStyle = n % 5 ? tones[r] : WAVE;
+          ctx.fillRect(q.x, q.y, size, size);
+        }
+      });
+      // beads of light running round each ring, each with a short tail
+      if (!f.reduced) for (let b = 0; b < 3; b++) for (let tail = 0; tail < 5; tail++) {
+        const t = (f.t * (.12 + .1 * e) + b / 3 - tail * .008) * (r ? -1 : 1) * Math.PI * 2;
         const q = f.project(place[r]({ x: .5 * Math.cos(t), y: .5 * Math.sin(t), z: 0 }));
-        f.glow(tones[r], q.x, q.y, 9 * q.scale, .9);
+        f.glow(tones[r], q.x, q.y, (15 - tail * 2.2) * f.grain * q.scale, .95 - tail * .18);
       }
     });
 
+    // Waves already reach from the customer to the product, and grow stronger as they meet.
+    ctx.lineWidth = .8 * f.grain;
+    ctx.strokeStyle = WAVE;
+    const span = Math.max(.12, sep - .5);
+    for (let w = 0; w < 9; w++) {
+      ctx.globalAlpha = (.42 + .3 * e) * (1 - Math.abs(w - 4) * .16);
+      ctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const u = i / 40 * 2 - 1;
+        const swell = (1 - u * u) * (.075 + .08 * e);
+        const q = f.project({ x: u * span, y: (w - 4) * .022 * (1 + 2.2 * u * u) + swell * Math.sin(u * 9 + w * .7 - wave * 2), z: swell * Math.cos(u * 7 + w - wave * 2) });
+        ctx.lineTo(q.x, q.y);
+      }
+      ctx.stroke();
+    }
+
     // Interference: waves bloom between the rings as they come together.
-    const a = f.project(place[0]({ x: 0, y: 0, z: 0 }));
-    const b = f.project(place[1]({ x: 0, y: 0, z: 0 }));
     const mid = f.project({ x: 0, y: 0, z: 0 });
     f.glow(WAVE, mid.x, mid.y, (20 + 90 * e) * mid.scale, .15 + .6 * e);
     if (!f.reduced && e > .05) for (let w = 0; w < 4; w++) {
@@ -127,7 +164,6 @@ export default function Resonance({ mentor, ideas = [] }: { mentor: string; idea
       ctx.ellipse(mid.x, mid.y, (10 + 120 * k) * mid.scale, (6 + 70 * k) * mid.scale, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
-    f.fibre(a, b, WAVE, .1 + .4 * e, 1, 0);
 
     // The three questions sit on the customer ring, the bridge and the product ring.
     const spots = [

@@ -16,7 +16,6 @@ import {
 } from "./catalog";
 import glass from "./glass.module.css";
 import styles from "./support.module.css";
-import BackToSpace from "@/app/universe/BackToSpace";
 import Link from "next/link";
 import SupportTabs from "./SupportTabs";
 import { CollectionLogin } from "@/components/member/MyMenu";
@@ -113,7 +112,7 @@ export default function SupportBrain() {
   const panel = useRef<HTMLElement>(null);
   const page = useRef<HTMLElement>(null);
   const head = useRef<HTMLElement>(null);
-  const { edge, showBack, covered } = useSearchSheet(page, head, .62);
+  const { edge, covered } = useSearchSheet(page, head, .62);
   const bar = useAboveKeyboard();
   const list = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
@@ -393,7 +392,6 @@ export default function SupportBrain() {
       </div>
       {loginRequired && <CollectionLogin onClose={() => setLoginRequired(false)} remember={remember} />}
       {dialogs}
-      <BackToSpace show={showBack} className={styles.backTo} label="브레인 보기" />
     </main>
   );
 }
