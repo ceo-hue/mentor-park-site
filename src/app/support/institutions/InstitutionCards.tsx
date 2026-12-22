@@ -62,18 +62,33 @@ export function InstitutionName({ name, region }: { name: string; region?: strin
   </>;
 }
 
+const localName = (local: Local) => (local.upper && !local.district.startsWith(local.upper.slice(0, 2)) ? local.region + " " : "") + local.district;
+
+/** 접힌 기관: 이름과 전화만. 누르면 줄 아래에 전체 카드가 열린다 */
+function Folded({ id, panel, kind, name, tel, open, local, onToggle }: {
+  id: string; panel: string; kind: string; name: string; tel?: string; open: boolean; local?: boolean; onToggle: () => void;
+}) {
+  return <div className={styles.fold} data-open={open || undefined} data-local={local || undefined}>
+    <button type="button" id={id} aria-expanded={open} aria-controls={open ? panel : undefined} onClick={onToggle}>
+      <small>{kind}</small><b>{name}</b><i aria-hidden>{open ? "접기 ▴" : "자세히 ▾"}</i>
+    </button>
+    <Tel tel={tel} />
+  </div>;
+}
+
 /** 시·군·구 창업 창구 카드 */
-export function LocalCard({ local, compact }: { local: Local; compact?: boolean }) {
-  return <aside className={styles.card} data-local aria-label={`${local.district} 창업 창구`}>
+export function LocalCard({ local, onClose, id }: { local: Local; onClose?: () => void; id?: string }) {
+  return <aside className={styles.card} id={id} data-local aria-label={`${local.district} 창업 창구`}>
     <header>
       <small>우리 동네 창업 창구{local.programs ? ` · 자체 사업 ${local.programs}개` : ""}</small>
-      <b>{local.upper && !local.district.startsWith(local.upper.slice(0, 2)) ? `${local.region} ` : ""}{local.district}</b>
+      <b>{localName(local)}</b>
+      {onClose && <button type="button" onClick={onClose} aria-label="기관 정보 닫기">×</button>}
     </header>
     <dl>
       {local.desk && <div><dt>창구</dt><dd>{local.desk}</dd></div>}
       {local.tel && <div><dt>대표전화</dt><dd><Tel tel={local.tel} /></dd></div>}
       {local.hub && <div><dt>거점</dt><dd>{local.hub}</dd></div>}
-      {!compact && local.addr && <div><dt>주소</dt><dd>{local.addr}</dd></div>}
+      {local.addr && <div><dt>주소</dt><dd>{local.addr}</dd></div>}
     </dl>
     <div className={styles.actions}><Home home={local.home} label="시·군·구 홈페이지 ↗" /></div>
   </aside>;
@@ -86,24 +101,35 @@ export function LocalDesk({ region, district }: { region: string; district: stri
   return local ? <div className={styles.desk}><LocalCard local={local} /></div> : null;
 }
 
-/** 목록 맨 위: 고른 지역(시·군·구)의 지원 기관, 또는 이름으로 찾은 기관을 가로로 */
+/** 목록 맨 위: 고른 지역(시·군·구)의 지원 기관, 또는 이름으로 찾은 기관을 접힌 카드로 가로로 */
 export function InstitutionStrip({ region, district, query }: { region: string; district: string; query: string }) {
   const { dir } = useDirectory();
   const [more, setMore] = useState({ key: "", n: 12 });
+  const [opened, setOpened] = useState({ key: "", id: "" });
+  const uid = useId();
   const key = region + "|" + district + "|" + query;
   const n = more.key === key ? more.n : 12;
   const list = useMemo(() => dir ? nearby(dir.institutions, region, district, query) : [], [dir, region, district, query]);
   const local = useMemo(() => dir && district ? localOf(region, district, dir.local) : undefined, [dir, region, district]);
   if (!dir || !list.length && !local) return null;
+  const openId = opened.key === key ? opened.id : "";
+  const inst = list.find(i => String(i.id) === openId);
+  const toggle = (id: string) => setOpened({ key, id: openId === id ? "" : id });
+  const close = () => { toggle(openId); document.getElementById(uid + openId)?.focus(); };
   const place = [region, district.split(" ").pop()].filter(Boolean).join(" ");
   return <section className={styles.strip} aria-label="지원 기관">
     <h3>{query.trim().length >= 2 && !region ? `'${query.trim()}' 지원 기관` : `${place} 지원 기관`} <span>{list.length.toLocaleString("ko-KR")}곳</span></h3>
-    <ul>
-      {local && <li><LocalCard local={local} compact /></li>}
-      {list.slice(0, n).map(i => <li key={i.id}><InstitutionCard inst={i} /></li>)}
+    <ul key={key}>{/* 조건이 바뀌면 줄을 처음부터 보여준다 */}
+      {local && <li><Folded id={uid + "local"} panel={uid} kind="우리 동네 창업 창구" name={localName(local)} tel={local.tel} local
+        open={openId === "local"} onToggle={() => toggle("local")} /></li>}
+      {list.slice(0, n).map(i => <li key={i.id}><Folded id={uid + i.id} panel={uid} name={i.name} tel={i.tel}
+        kind={[i.cat, i.region, i.district].filter(Boolean).join(" · ")} open={openId === String(i.id)} onToggle={() => toggle(String(i.id))} /></li>)}
       {n < list.length && <li className={styles.moreItem}>
         <button type="button" onClick={() => setMore({ key, n: n + 24 })}>{(list.length - n).toLocaleString("ko-KR")}곳 더 보기 →</button>
       </li>}
     </ul>
+    {(inst || local && openId === "local") && <div className={styles.opened}>
+      {inst ? <InstitutionCard key={inst.id} id={uid} inst={inst} onClose={close} /> : <LocalCard id={uid} local={local!} onClose={close} />}
+    </div>}
   </section>;
 }
