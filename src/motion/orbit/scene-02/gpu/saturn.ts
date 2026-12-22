@@ -164,10 +164,12 @@ void main(){
   // Ice and dust resolve out of the bands as the camera comes closer.
   float near=smoothstep(.012,.003,width);
   float dust=near>0.?mix(1.,.45+1.1*grain(vec2(r*190.,turn*170.)),near):1.;
-  vec3 ice=mix(vec3(.022,.135,.2),vec3(.15,.12,.36),smoothstep(.25,.75,k.y))*(.45+.95*k.x);
+  // Pale and warm against the blue of the sky, with a cooler lavender between.
+  vec3 ice=mix(vec3(.66,.47,.38),vec3(.36,.3,.6),smoothstep(.3,.72,k.y))*(.22+1.05*k.x);
   vec3 c=ice*dust*(1.55*lit*(.35+.65*sqrt(abs(sun.y))));
   c+=ice*vec3(.05,.12,.24)*smoothstep(2.2,1.3,r)*.35;
-  float a=1.-pow(1.-min(.98,k.x*.8),1./max(.45,plane.x*1.8));
+  // Dense enough to hide the stars behind it everywhere but in the gaps.
+  float a=1.-pow(1.-min(.985,k.x*1.5),1./max(.45,plane.x*1.8));
   // Right in front of the lens the sheet gives way to the separate grains.
   a*=opacity*smoothstep(.22,1.25,1./gl_FragCoord.w);
   color=vec4(display(c),1.)*a;

@@ -28,7 +28,7 @@ export function passage(ctx: Paint, globe: HTMLImageElement | ImageBitmap) {
   // The Canvas2D version of the ring's bands, from the same densities.
   const lines = Array.from({length:56},(_,i) => {
     const ring=1.37+i*.015;
-    return { ring, power:ringDensity(ring)*.4, violet:ringHue(ring)>.5 };
+    return { ring, power:ringDensity(ring)*.55, violet:ringHue(ring)>.5 };
   });
 
   gpuFor(ctx)?.orbit.prepare(rocks);
@@ -95,7 +95,7 @@ export function passage(ctx: Paint, globe: HTMLImageElement | ImageBitmap) {
             if(first) ctx.moveTo(x,y); else ctx.lineTo(x,y);
             first=false;
           }
-          ctx.strokeStyle=line.violet ? "#a39bc8" : "#7fa9b8";
+          ctx.strokeStyle=line.violet ? "#b3a6d2" : "#d8c4ae";
           ctx.lineWidth=Math.max(.8,home.r*.008);
           ctx.globalAlpha=line.power*fade;
           ctx.stroke();

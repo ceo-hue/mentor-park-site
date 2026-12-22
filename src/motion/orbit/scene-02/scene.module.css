@@ -27,13 +27,13 @@
   --answer: 0;
   --finish: 0;
 }
-.stage > section[id] { min-height: 100%; height: 100%; background: #040917; }
+.stage > section[id] { min-height: 100%; height: 100%; background: #07113a; }
 .stage > section[id] > [data-orbit-sky] {
   position: absolute; z-index: -1; inset: 0; pointer-events: none; will-change: transform, opacity;
   background:
-    linear-gradient(to bottom, #0308198c, transparent 22%, transparent 72%, #040917),
-    linear-gradient(103deg, #03071891 2%, #030717aa 27%, transparent 56%),
-    url("/orbit/sky.webp") center / cover;
+    linear-gradient(to bottom, #0610304d, transparent 18%, transparent 84%, #050c2a99),
+    linear-gradient(103deg, #050c2a80 4%, #050c2a66 28%, transparent 52%),
+    url("/orbit/milkyway.webp") center / cover;
 }
 .stage > section[id]::after { display: none; }
 .stage > section[id] > div:first-child { min-height: 0; }
@@ -97,7 +97,7 @@
 .tools a[inert] { visibility:hidden; }
 .tools button:hover, .tools a:hover, .start:hover { color: white; }
 @media(max-width:850px) {
-  .stage > section[id] > [data-orbit-sky] { background: linear-gradient(#040917c9, #04091780 27%, transparent 50%, #0409178c 72%, #040917), url("/orbit/sky-mobile.webp") center / cover; }
+  .stage > section[id] > [data-orbit-sky] { background: linear-gradient(#050c2a99, #050c2a4d 27%, transparent 46%, #050c2a73 70%, #050c2ab3), url("/orbit/milkyway-mobile.webp") center / cover; }
   .start { height: 73px; left: 50%; }
   .start span { display:none; }
   .start svg { height: 24px; }
