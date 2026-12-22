@@ -1,5 +1,7 @@
 "use client";
 
+import { PolicyLinks } from "@/components/PolicyLinks";
+import { useLoginView } from "@/components/member/LoginLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchSheet } from "./useSearchSheet";
 import Network from "./Network";
@@ -116,6 +118,11 @@ export default function SupportBrain() {
   const lastFocus = useRef<HTMLButtonElement | null>(null);
   const offset = useRef(0);
   const resume = useRef<Journey | null>(null);
+  useLoginView("brain",{filters,selected,limit},saved=>{
+    setFilters(saved.filters);
+    setSelected(saved.selected);
+    setLimit(saved.limit);
+  },!!data.length);
   function remember() {
     const journey: Journey = { filters, selected, notice: detail?.name, subject: detail?.name || interest, suggestion, limit, listY: list.current?.scrollTop ?? 0,
       pageY: window.scrollY, previousY: offset.current };
@@ -378,7 +385,7 @@ export default function SupportBrain() {
                   {limit < results.length && <button className={styles.more} onClick={() => setLimit(n => n + 30)}>더 보기 ↓</button>}
                 </>}
           </div>
-          <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> : "2026. 12. 14. 수집 자료 기준 · 신청 전 공고를 확인하세요."}</footer>
+          <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> : "2026. 12. 14. 수집 자료 기준 · 신청 전 공고를 확인하세요."}<PolicyLinks/></footer>
         </section>
       </div>
       {loginRequired && <CollectionLogin onClose={() => setLoginRequired(false)} remember={remember} />}

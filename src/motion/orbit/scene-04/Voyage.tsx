@@ -1,8 +1,11 @@
+import { PolicyLinks } from "@/components/PolicyLinks";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { CSSProperties } from "react";
 import { brand } from "../../content";
 import { destinations, finish, legs, route } from "./route";
 import { tones } from "../scene-03/timeline";
+import { BusinessInfo } from "@/components/BusinessInfo";
 import { SpaceLink } from "./SpaceLink";
 import { OnAirMark } from "./OnAirMark";
 import s from "./voyage.module.css";
@@ -14,20 +17,21 @@ export function VoyageAnchors() {
 }
 
 export function Voyage() {
+  const pathname = usePathname();
   return <>
     <div data-messages="" className={s.messages} inert>
-      {destinations.map(({id,world,label,name,lines,action},i)=>
+      {destinations.map(({id,href,label,name,lines,action},i)=>
         <section key={id} className={s.scene} style={{"--tone":tones[i]} as CSSProperties} inert>
           <p>{label}<i/>{name}</p>
           <h2>{lines.map(line=><span key={line}>{line}</span>)}</h2>
-          <SpaceLink world={world} className={s.go}>{action} <span aria-hidden="true">→</span></SpaceLink>
+          <SpaceLink href={href} className={s.go}>{action} <span aria-hidden="true">→</span></SpaceLink>
         </section>)}
       <nav className={s.selector} aria-label="여정 이동">
         <a href="#m-fields" aria-label="네 행성으로 돌아가기">
           <svg width="21" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6" fill="none" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
         </a>
-        {destinations.map(({id,world,label,short},i)=>
-          <SpaceLink key={id} world={world} label={`${label} 3D 들어가기`} style={{"--tone":tones[i]} as CSSProperties}>{short}</SpaceLink>)}
+        {destinations.map(({id,href,label,short},i)=>
+          <SpaceLink key={id} href={href} aria-label={`${label} 둘러보기`} style={{"--tone":tones[i]} as CSSProperties}>{short}</SpaceLink>)}
         <a href={"#"+finish}>시작하기 ↗</a>
       </nav>
     </div>
@@ -38,10 +42,12 @@ export function Voyage() {
         <OnAirMark/>
       </div>
       <div className={s.base}>
+        <BusinessInfo compact />
+        <PolicyLinks />
         <small>© {new Date().getFullYear()} {brand.nameEn}</small>
         <a href={"tel:"+brand.phone.replaceAll(".","")}>{brand.phone}</a>
         <a href={"mailto:"+brand.email}>{brand.email}</a>
-        <Link href="/mentoring/inquiry" prefetch={false}>프로젝트 의뢰</Link>
+        <Link href={pathname === "/preview/project/journey" ? "/preview/project" : "/universe/project"} prefetch={false}>프로젝트 의뢰</Link>
       </div>
     </footer>
   </>;

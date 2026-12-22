@@ -130,7 +130,7 @@ export async function saveReminderSettings(_prev: MailQueueResult, form: FormDat
     return [];
   });
   for (const r of rows) {
-    if (r.source !== "reminder" || r.status !== "scheduled" || !r.job || r.job.t === "report") continue;
+    if (r.source !== "reminder" || r.status !== "scheduled" || !r.job || r.job.t === "report" || r.job.t === "project-notice") continue;
     const at = kstAt(addDate(r.job.date, -1), hour);
     if (Date.parse(at) > now && at !== r.send_at) await c.store.updateQueuedMail(r.id, { send_at: at }, { mentor: c.mentor, from: "scheduled" }).catch((e) => console.error("[mentoring reminder settings]", e));
   }

@@ -8,7 +8,7 @@ import { context, drafts, lastNotice, pmfQuestions } from "../support/journey";
 // have separate drafts. Never restore consent, honeypots or submission IDs.
 function fields(form: HTMLFormElement) {
   return Array.from(form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-    'input[name]:not([type="hidden"]):not([name="website"]):not([name="consent"]), textarea[name]'
+    'input[name]:not([type="hidden"]):not([name="website"]):not([name="consent"]):not([name="optionalConsent"]), textarea[name]'
   ));
 }
 

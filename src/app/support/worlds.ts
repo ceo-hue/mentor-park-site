@@ -11,8 +11,8 @@ export const worlds = {
     description: "고객은 어떤 순간에 제품을 선택할까요? 자가 진단과 매거진으로 확인해 보세요." },
   investor: { name: "투자자 찾기", label: "DNA", tone: "#b8a8ff", href: "/support/investors", action: "투자자 DNA 들어가기",
     description: "액셀러레이터, TIPS 운영사, 벤처캐피탈을 투자 단계와 분야별로 찾아보세요." },
-  project: { name: "프로젝트 의뢰", label: "CORE", tone: "#9abaff", href: "/mentoring/inquiry", action: "3D로 프로젝트 설계하기",
-    description: "대표 멘토와 PMF 검증, MVP 제작, IR 자료 준비를 함께할 범위를 상의하세요." },
+  project: { name: "사업개발 프로젝트", label: "CORE", tone: "#9abaff", href: "/mentoring/inquiry", action: "3D로 프로젝트 설계하기",
+    description: "사업개발 분야와 협업 방식을 고르고 프로젝트에 적합한 전문가를 추천받으세요." },
 } as const;
 export type World = keyof typeof worlds;
 export const ids = Object.keys(worlds) as World[];
@@ -38,7 +38,7 @@ export function suggestService(subject: string): Suggestion | undefined {
     id: "event", reason: "사업계획서를 준비할 때 참고할 강의와 실무 가이드, 창업자들이 참여한 행사 기록을 살펴보세요.",
   };
   if (/MVP|개발대행|제작의뢰|협업|프로젝트/i.test(text)) return {
-    id: "project", reason: "첫 제품을 함께 만들 팀이 필요하다면 구현할 기능과 개발 범위를 대표 멘토와 상의해 보세요.",
+    id: "project", reason: "필요한 분야와 협업 방식을 고르면 프로젝트에 적합한 전문가를 추천해 드립니다.",
   };
   if (/시제품|판로|마케팅|기술|아이디어|고객|시장|사업화|제품화|검증|목업|PMF/i.test(text)) return {
     id: "pmf", reason: "첫 제품에 어떤 기능을 담을지 고민된다면 고객이 지금 쓰는 방법을 바꿀 이유부터 진단해 보세요.",

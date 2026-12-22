@@ -1,5 +1,7 @@
 "use client";
 
+import { Consent } from "@/components/Consent";
+
 import { useActionState, useMemo, useState } from "react";
 import { requestBooking } from "./schedule-actions";
 import type { FormState } from "@/lib/mentoring/form";
@@ -272,12 +274,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                     className={FIELD_INPUT}
                   />
                 </label>
-                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-mute">
-                  <input type="checkbox" name="consent" required className="mt-0.5 h-4 w-4 shrink-0 accent-planet-ink" />
-                  <span>
-                    멘토링 일정 조율과 진행 안내를 위해 이름, 소속, 이메일, 연락처, 신청 내용을 수집·이용하는 데 동의합니다. 멘토링 종료 후 1년이 지나면 파기합니다.
-                  </span>
-                </label>
+                <Consent kind="booking" />
                 {state.error && <p role="alert" className="rounded-xl bg-[#fdecec] px-3 py-2 text-sm font-semibold text-[#b33d3d]">{state.error}</p>}
                 <button
                   type="submit"

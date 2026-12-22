@@ -1,5 +1,6 @@
 "use client";
 
+import { Consent } from "@/components/Consent";
 import { useActionState, useState } from "react";
 import { requestLogin, signupCompany, type MemberState } from "./member-actions";
 import { T, Tag } from "./ui";
@@ -26,7 +27,7 @@ const Honeypot = () => <input name="website" tabIndex={-1} autoComplete="off" ar
  * 회원은 로그인 링크를 받고, 처음인 사람은 같은 칸에서 이메일만으로 가입한다(기업·예비창업).
  * 회사 정보와 멘토·기관 신청은 가입 뒤 워크스페이스에서 한다.
  */
-export function LoginForm({ join = false }: { join?: boolean }) {
+export function LoginForm({ join = false, next }: { join?: boolean; next?: string }) {
   const [joining, setJoining] = useState(join);
   const [email, setEmail] = useState("");
   const [loginState, loginAction, loginPending] = useActionState<MemberState, FormData>(requestLogin, {});
@@ -37,16 +38,17 @@ export function LoginForm({ join = false }: { join?: boolean }) {
     <div className="mt-5">
       <form action={joining ? joinAction : loginAction} className="grid gap-3">
         <Honeypot />
+        {next && <input type="hidden" name="next" value={next} />}
         <label className="block">
           <span className="flex items-baseline gap-2"><Tag>EMAIL</Tag><span className={`${T.small} text-mute`}>이메일 · 아이디</span></span>
           <input name="email" type="email" required maxLength={120} placeholder="name@company.com" autoComplete="email"
             value={email} onChange={(e) => setEmail(e.target.value)} className={`mt-2 ${INPUT}`} />
         </label>
-        {joining && (
-          <label className={`flex items-start gap-2 ${T.small} text-mute`}>
-            <input type="checkbox" name="agree" required className="mt-0.5 size-4 accent-[#3a74e0]" />
-            <span>이메일과 가입 뒤 적는 정보를 회원 확인과 서비스 안내에만 쓰는 데 동의합니다. 탈퇴를 요청하면 지웁니다.</span>
-          </label>
+        {joining ? <Consent kind="signup" /> : (
+          <p className="text-sm leading-relaxed text-mute">
+            로그인 링크 발송과 계정 확인에 이메일 주소를 사용합니다.{" "}
+            <a href="/privacy#signup" target="_blank" rel="noopener noreferrer" className={LINK}>개인정보처리방침 보기 ↗</a>
+          </p>
         )}
         <div><button type="submit" disabled={pending} className={PRIMARY}>{pending ? "보내는 중…" : joining ? "이메일로 가입하기" : "로그인 링크 받기"}</button></div>
         <Message state={state} onJoin={joining ? undefined : () => setJoining(true)} />

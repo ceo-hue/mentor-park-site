@@ -1,5 +1,7 @@
 "use client";
 
+import { Consent } from "@/components/Consent";
+
 import { useActionState, useState } from "react";
 import { COMPANY_LIMITS, type CompanyFields } from "@/lib/mentoring/company";
 import { joinWithPassword, requestCompanyLink, saveCompanyInfo, type CompanyState } from "./actions";
@@ -130,10 +132,7 @@ function RoleForm({ kind }: { kind: "mentor" | "org" }) {
       </label>
       <div className="grid gap-3 sm:col-span-2">
         <p className={`${T.small} text-mute`}>가입한 이메일로 신청돼요. 운영자가 확인하고 승인하면 메일로 알려 드리고, 그다음 로그인하면 {mentor ? "멘토" : "기관"} 오피스가 열려요.</p>
-        <label className={`flex items-start gap-2 ${T.small} text-mute`}>
-          <input type="checkbox" name="agree" required className="mt-0.5 size-4 accent-[#3a74e0]" />
-          <span>이름·연락처·소속을 신청 확인과 안내에만 쓰는 데 동의합니다.</span>
-        </label>
+        <Consent kind="role" />
         <div><button type="submit" disabled={pending} className={PRIMARY}>{pending ? "보내는 중…" : mentor ? "멘토 신청하기" : "기관 담당자 신청하기"}</button></div>
         <Message state={state} />
       </div>

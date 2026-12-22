@@ -1,5 +1,7 @@
 "use client";
 
+import { Consent } from "@/components/Consent";
+
 import { useActionState, useState } from "react";
 import { leaveCard, type CardExchangeState } from "../../card-actions";
 import { CARD_LIMITS } from "@/lib/mentoring/card";
@@ -57,10 +59,7 @@ export function CardExchangeForm({ slug, mentorName }: { slug: string; mentorNam
           한마디 <span className="font-normal text-mute">(선택)</span>
           <textarea name="memo" rows={2} maxLength={CARD_LIMITS.memo} placeholder="예: 오늘 IR 설명회에서 만났습니다" className={INPUT} />
         </label>
-        <label className="flex items-start gap-2 text-xs text-ink/75">
-          <input type="checkbox" name="consent" required className="mt-0.5 size-4 shrink-0 accent-planet-ink" />
-          <span>남긴 이름·연락처는 {mentorName} 멘토가 연락과 멘토링 안내에만 쓰는 데 동의합니다.</span>
-        </label>
+        <Consent kind="card" recipient={mentorName+" 멘토"} />
         {state.error && <p role="alert" className="text-sm font-semibold text-[#b33d3d]">{state.error}</p>}
         <button type="submit" disabled={pending} className="flex min-h-12 w-full items-center justify-center rounded-full bg-planet-ink px-5 text-[15px] font-bold text-white hover:brightness-110 disabled:opacity-60">
           {pending ? "보내는 중…" : "명함 보내기"}

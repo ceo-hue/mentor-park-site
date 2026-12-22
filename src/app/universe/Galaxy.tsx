@@ -7,7 +7,7 @@ import { easer, seeded, type Frame, type Space, type V3 } from "./space";
 import type { EventStar } from "./data";
 import { CollectionLogin } from "@/components/member/MyMenu";
 import { useCollections } from "@/app/onair/collections";
-import { loginHref } from "@/components/member/useMember";
+import { LoginLink, useLoginView } from "@/components/member/LoginLink";
 import styles from "./world.module.css";
 import own from "./galaxy.module.css";
 
@@ -64,6 +64,10 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
   // 로그인한 사람은 처음에 내 행사부터 (고르기 전까지)
   const filter: Filter = chosen ?? (member ? "mine" : "all");
   const [picked, setPicked] = useState<string>();
+  useLoginView("Galaxy",{picked,chosen},saved=>{
+    setChosen(saved.chosen);
+    setPicked(saved.picked);
+  });
   const live = useRef({ filter, picked, mine });
   useLayoutEffect(() => { live.current = { filter, picked, mine }; });
   const spin = useRef({ angle: 0, speed: 1 });
@@ -227,7 +231,8 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
         {!shown.length && (filter === "mine"
           ? <div className={own.empty}>
               <p className={styles.lead}>{member ? "아직 담은 행사가 없어요. 광장에서 행사의 하트를 누르거나 멘토를 요청하면 여기에 모여요." : "로그인하면 광장에서 담고 신청한 행사가 여기에 모여요."}</p>
-              <Link className={styles.ghost} href={member === null ? loginHref : "/onair?tab=event"}>{member === null ? "로그인" : "광장에서 행사 둘러보기"} <span aria-hidden="true">→</span></Link>
+              {member === null ? <LoginLink className={styles.ghost}>로그인 <span aria-hidden="true">→</span></LoginLink>
+                : <Link className={styles.ghost} href="/onair?tab=event">광장에서 행사 둘러보기 <span aria-hidden="true">→</span></Link>}
             </div>
           : <p className={styles.lead}>아직 이 분류의 행사가 없어요. 새 행사가 열리면 이곳에 별이 생겨요.</p>)}
         {years.map(y => <div key={y} className={own.year}>

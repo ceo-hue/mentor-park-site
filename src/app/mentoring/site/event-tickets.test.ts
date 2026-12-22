@@ -93,6 +93,22 @@ beforeEach(() => {
 });
 
 describe("행사 신청번호와 티켓", () => {
+  it("행사 멘토링은 소속을 필수로 안내하고 동의 없이는 티켓을 발급하지 않는다", async () => {
+    rows = [];
+    const html = await page();
+    expect(html).toContain("/privacy#event");
+    expect(html).toContain("소속, 행사, 선택한 멘토");
+    expect(html).toContain("멘토링 종료 후 1년까지");
+    expect(html).not.toContain('name="optionalConsent"');
+    const q = fixture(1);
+    const form = new FormData();
+    for (const key of ["name", "email", "phone", "organization", "message"] as const) form.set(key, q[key]);
+    form.set("submission_id", q.id);
+    form.set("mentor", oldMentor);
+    expect((await requestEventMentoring(slug, {}, form)).error).toContain("동의");
+    expect(rows).toHaveLength(0);
+  });
+
   it("기존 변경 대기 #4를 최종 취소하면 기록이 남고 #11이 배정된다", async () => {
     const q = rows[3];
     q.status = "done";

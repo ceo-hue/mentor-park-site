@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MyMenu } from "@/components/member/MyMenu";
 import type { Member, PersonalTab } from "@/components/member/useMember";
 import { WorkspaceDialog, type Mine } from "../universe/WorkspaceDialog";
@@ -17,6 +17,17 @@ export function useAccountMenu(member: Member | null | undefined, options: Optio
   const [myOpen, setMyOpen] = useState(false);
   const [panel, setPanel] = useState<PersonalTab | null>(null);
   const { mine, remember, inWorkspace } = options;
+  useEffect(()=>{
+    if(!member || !inWorkspace) return;
+    const url=new URL(window.location.href);
+    if(url.searchParams.get("tab")!=="projects") return;
+    const frame=requestAnimationFrame(()=>{
+      setPanel("projects");
+      url.searchParams.delete("tab");
+      window.history.replaceState(window.history.state,"",url);
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[inWorkspace,member]);
   const dialogs = member && <>
     <MyMenu member={member} dialog={myDialog} onPersonal={setPanel}
       account={{

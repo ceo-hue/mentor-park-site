@@ -125,7 +125,7 @@ function QueueItem({ r, mentor, reminderOff = false }: { r: QueuedMailRow; mento
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-1.5 text-xs">
             <b className="tabular-nums">{r.status === "sent" && r.sent_at ? whenLabel(r.sent_at) : whenLabel(r.send_at)}</b>
-            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${SOURCE_TONE[r.source]}`}>{QUEUE_SOURCE_LABEL[r.source]}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${SOURCE_TONE[r.source]}`}>{r.job?.t==="project-notice"?"프로젝트 안내":QUEUE_SOURCE_LABEL[r.source]}</span>
             <span className={`text-[11px] font-bold ${STATUS_TONE[r.status]}`}>{reminderOff ? "알림 꺼짐 · 보내지 않음" : QUEUE_STATUS_LABEL[r.status]}</span>
           </p>
           <p className="mt-1 wrap-anywhere text-sm font-bold">{r.label || r.to_email}</p>

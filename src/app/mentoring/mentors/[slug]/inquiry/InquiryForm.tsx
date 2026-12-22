@@ -1,5 +1,7 @@
 "use client";
 
+import { Consent } from "@/components/Consent";
+
 import Link from "next/link";
 import { startTransition, useActionState } from "react";
 import { INQUIRY_FIELDS, INQUIRY_MESSAGE_LIMIT } from "@/lib/mentoring/inquiries";
@@ -8,7 +10,7 @@ import { InquiryContext, useInquiryDraft } from "../../../InquiryContext";
 
 const fieldClass = "w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 text-ink focus:border-planet focus:outline-2 focus:outline-planet/30";
 
-export function InquiryForm({ mentor, submissionId }: { mentor: string; submissionId: string }) {
+export function InquiryForm({ mentor, mentorName, submissionId }: { mentor: string; mentorName: string; submissionId: string }) {
   const [state, submitAction, pending] = useActionState(submitMentoringInquiry.bind(null, mentor), {});
   const formRef = useInquiryDraft(state.ok);
 
@@ -58,10 +60,7 @@ export function InquiryForm({ mentor, submissionId }: { mentor: string; submissi
           className={`${fieldClass} min-h-28 resize-y`}
         />
       </label>
-      <label className="flex items-start gap-2.5 text-sm leading-relaxed text-mute">
-        <input name="consent" type="checkbox" required className="mt-1 size-4 shrink-0 accent-planet" />
-        입력한 정보를 상담 신청 확인과 연락에 사용하는 데 동의합니다.
-      </label>
+      <Consent kind="mentor" recipient={mentorName+" 멘토와 운영 담당자"} />
       {state.error && <p role="alert" className="text-sm font-bold text-red-700">{state.error}</p>}
       <button type="submit" disabled={pending} className="rounded-full bg-ink px-6 py-3 text-sm font-black text-white transition-colors hover:bg-planet disabled:opacity-60 sm:justify-self-end">
         {pending ? "접수 중…" : "상담 신청 보내기"}

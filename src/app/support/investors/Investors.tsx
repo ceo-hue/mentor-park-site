@@ -1,5 +1,7 @@
 "use client";
 
+import { PolicyLinks } from "@/components/PolicyLinks";
+import { useLoginView } from "@/components/member/LoginLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchSheet } from "../useSearchSheet";
@@ -145,6 +147,12 @@ export default function Investors() {
   const saved = useMemo(() => new Set(liked.filter(id => id.startsWith("investor:")).map(id => Number(id.slice(9)))), [liked]);
   const [mineChoice, setMineChoice] = useState<boolean>();
   // 로그인했고 담은 투자사가 있으면 처음부터 내 투자사만
+  useLoginView("dna",{filters,selected,limit},saved=>{
+    setMineChoice(false);
+    setFilters(saved.filters);
+    setSelected(saved.selected);
+    setLimit(saved.limit);
+  },!!data);
   const mineOnly = !!member && (mineChoice ?? saved.size > 0);
   const panel = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -367,7 +375,7 @@ export default function Investors() {
                   </>}
           </div>
           <footer>{syncError ? <button type="button" onClick={refresh}>{syncError} 다시 시도</button>
-            : "창업진흥원·한국벤처투자 공개 자료 기준 · 투자 문의 전에 최신 정보를 확인하세요."}</footer>
+            : "창업진흥원·한국벤처투자 공개 자료 기준 · 투자 문의 전에 최신 정보를 확인하세요."}<PolicyLinks/></footer>
         </section>
       </div>
       {loginRequired && <CollectionLogin onClose={() => setLoginRequired(false)} />}

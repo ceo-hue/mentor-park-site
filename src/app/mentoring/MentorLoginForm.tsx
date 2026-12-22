@@ -7,7 +7,7 @@ const field = "mt-2 w-full rounded-xl border border-ink/15 bg-white px-3 py-2.5 
 
 /** 멘토 로그인: 이메일로 받은 링크(비밀번호 없이) 또는 비밀번호 */
 /** space: 로그인 화면에서 쓰면 로그인한 뒤 창업자 공간으로 (관리 화면에서 쓰면 관리페이지로) */
-export function MentorLoginForm({ mentors, selectedMentor, space = false }: { mentors: { slug: string; name: string }[]; selectedMentor?: string; space?: boolean }) {
+export function MentorLoginForm({ mentors, selectedMentor, space = false, next }: { mentors: { slug: string; name: string }[]; selectedMentor?: string; space?: boolean; next?:string }) {
   const [state, action, pending] = useActionState(mentorLogin, {});
   const [linkState, linkAction, linkPending] = useActionState(requestMentorLoginLink, {});
   const [mentor, setMentor] = useState((mentors.find((m) => m.slug === selectedMentor) ?? mentors[0])?.slug ?? "");
@@ -26,7 +26,7 @@ export function MentorLoginForm({ mentors, selectedMentor, space = false }: { me
       {/* 비밀번호 없이: 등록한 이메일로 받은 링크를 누르면 들어온다 */}
       <form action={linkAction} className="rounded-2xl bg-sky-0 p-4 ring-1 ring-ink/10">
         <input type="hidden" name="mentor" value={mentor} />
-        {space && <input type="hidden" name="next" value="/universe" />}
+        {space && <input type="hidden" name="next" value={next ?? "/universe"} />}
         <p className="text-sm font-black">이메일로 로그인</p>
         <p className="mt-1 text-[13px] leading-relaxed text-mute">등록한 이메일로 로그인 링크를 보내 드립니다. 메일의 링크를 누르면 비밀번호 없이 들어옵니다.</p>
         {linkState.error && <p role="alert" className="mt-2 text-sm font-semibold text-[#b33d3d]">{linkState.error}</p>}
@@ -38,7 +38,7 @@ export function MentorLoginForm({ mentors, selectedMentor, space = false }: { me
 
       <form action={action} className="space-y-3">
         <input type="hidden" name="mentor" value={mentor} />
-        {space && <input type="hidden" name="next" value="/universe" />}
+        {space && <input type="hidden" name="next" value={next ?? "/universe"} />}
         <label className="block text-sm font-bold">
           또는 멘토 로그인 비밀번호
           <input name="password" type="password" required autoComplete="current-password" maxLength={128} aria-invalid={Boolean(state.error)} className={field} />

@@ -5,11 +5,12 @@ import type { Appointment } from "@/lib/mentoring/member-plaza";
 import type { WorkspaceItem } from "../mentoring/me/plaza/workspace";
 import { watchCollections } from "../onair/collections";
 import { Icon } from "../onair/Icon";
+import { MyProjects } from "./MyProjects";
 import styles from "./workspaceDialog.module.css";
 
 export type Mine = { liked: string[]; schedule: string[]; activity: Appointment[] };
 export type { PersonalTab };
-type Lists = Record<PersonalTab, WorkspaceItem[]>;
+type Lists = Record<Exclude<PersonalTab,"projects">, WorkspaceItem[]>;
 type Props = { initial: PersonalTab; onClose: () => void; onNavigate?: () => void };
 
 function Row({ item }: { item: WorkspaceItem }) {
@@ -44,7 +45,9 @@ export function WorkspaceDialog({ initial, onClose, onNavigate }: Props) {
     return () => dialog.close();
   }, []);
 
+  const showProjects=tab==="projects";
   useEffect(() => {
+    if(showProjects) return;
     let request: AbortController | undefined;
     async function load(controller: AbortController) {
       const result = await fetch("/mentoring/me/plaza?details=1", { cache: "no-store", signal: controller.signal });
@@ -74,9 +77,9 @@ export function WorkspaceDialog({ initial, onClose, onNavigate }: Props) {
     refresh();
     const stop = watchCollections(refresh, true);
     return () => { stop(); request?.abort(); };
-  }, [attempt]);
+  }, [attempt,showProjects]);
 
-  const items = lists?.[tab];
+  const items = tab==="projects"?undefined:lists?.[tab];
   return (
     <dialog ref={ref} className={styles.dialog} data-lenis-prevent="" aria-label="내 워크스페이스"
       onClose={e => { if (!e.currentTarget.open) onClose(); }}
@@ -93,12 +96,12 @@ export function WorkspaceDialog({ initial, onClose, onNavigate }: Props) {
           {workspaceTabs.map(({id, label, icon}) => (
             <button type="button" key={id} aria-pressed={tab === id} onClick={() => select(id)}>
               <Icon name={icon} size={17} />{label}
-              {lists && <span>{lists[id].length}</span>}
+              {lists && id!=="projects" && <span>{lists[id].length}</span>}
             </button>
           ))}
         </div>
         <div key={tab} className={styles.body} aria-live="polite">
-          {error ? <div className={styles.message}>{error}
+          {showProjects ? <MyProjects/> : error ? <div className={styles.message}>{error}
             <button type="button" onClick={() => { setError(""); retry(n => n + 1); }}>다시 시도</button>
           </div> : !items ? <div className={styles.message} role="status">목록을 불러오는 중…</div>
           : !items.length ? <div className={styles.message}><Icon name={tab === "saved" ? "heart" : tab === "history" ? "check" : "calendar"} size={30}/>

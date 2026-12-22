@@ -1,3 +1,4 @@
+import { AssignedProjects } from "./AssignedProjects";
 import { mentorInbox } from "@/lib/mentoring/event-tickets";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -217,6 +218,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           mentorEmail={mentor.email}
           mailReady={mailEnabled()}
         />
+        {view === "inquiries" && <AssignedProjects store={store} slug={mentor.slug} admin={access.role==="admin"} />}
         {view === "inquiries" && <MentoringInquiries key={`inquiries-${mentor.slug}`} inquiries={inquiries} />}
         {view === "projects" && <ProjectsPanel key={`projects-${mentor.slug}`} mentor={mentor.slug} mentorName={mentor.name} mentorPool={mentorPool(mentor.slug, projects)} projects={projects} bookings={bookings} groupSignups={groupSignups} records={profileOf(mentor).records} openProject={sp.proj} places={meetingPlaces(defaults.place)} documents={documents} />}
         {view === "contacts" && <ContactsPanel

@@ -1,10 +1,13 @@
 "use client";
 
+import { PolicyLinks } from "@/components/PolicyLinks";
+import { LoginLink, useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BrandLogo } from "@/components/ui/LogoMark";
-import { brand, person } from "@/content/site";
+import { BusinessInfo } from "@/components/BusinessInfo";
+import { brand } from "@/content/site";
 import { universeHref } from "@/app/support/journey";
 import { CollectionLogin, MyButton, MyMenu } from "@/components/member/MyMenu";
 import { loginHref } from "@/components/member/useMember";
@@ -51,7 +54,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   const [previewEvent,setPreviewEvent]=useState<EventView>("home");
   const [conditions,changeGrants]=useState(defaultGrants);
   const [previewStage,setPreviewStage]=useState<PmfView>("home");
-  const [historyOpen,setHistoryOpen]=useState(false);
+  const [workspace,setWorkspace]=useState<"history"|"projects"|null>(null);
   const home=tab==="home", lookup=tab==="search";
 
   const [minute,setMinute]=useState(data.minute);
@@ -127,6 +130,19 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
     dialog.current?.showModal();
     if(dialog.current) dialog.current.scrollTop=0;
   }
+  useLoginView("plaza", {conditions,limit,previewEvent,previewStage,query,detailId:detail?.id}, saved=>{
+    changeGrants(saved.conditions);
+    setPreviewEvent(saved.previewEvent);
+    setPreviewStage(saved.previewStage);
+    setLimit(saved.limit);
+    if (lookup && saved.query) {
+      const url=new URL(location.href);
+      url.searchParams.set("q",saved.query);
+      history.replaceState(null,"",url);
+    }
+    const item=searchable.find(row=>row.id===saved.detailId);
+    if (item) open(item);
+  }, !lookup || !!extra || failed);
   function heart(item:Pick<Item,"id"|"title"|"notice">){
     const on=liked.includes(item.id);
     return <button className={s.heart} disabled={!ready||busy} aria-label={item.title+(on?" 관심 해제":" 관심 저장")} aria-pressed={on}
@@ -154,11 +170,12 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
     all={home&&<All tab="event" navigate={navigate}/>}
     options={eventKeys.map(id=>({id,label:eventViews[id],count:eventsByView[id].length}))}
     onChange={id=>home?setPreviewEvent(id):navigate("event","",id)}/>;
-  const pmfTitle=<BoardFilters title="PMF 참여" en="PMF SHOWROOM" label="제품 단계" unit="개" value={stage}
+  const hasIdeas=lists.pmf.length>0;
+  const pmfTitle=hasIdeas?<BoardFilters title="PMF 참여" en="PMF SHOWROOM" label="제품 단계" unit="개" value={stage}
     all={home&&<All tab="pmf" navigate={navigate}/>}
     options={pmfKeys.map(id=>({id,label:pmfViews[id],
       count:id==="home"?lists.pmf.length:lists.pmf.filter(i=>i.idea?.stage===id).length}))}
-    onChange={id=>home?setPreviewStage(id):navigate("pmf","",id)}/>;
+    onChange={id=>home?setPreviewStage(id):navigate("pmf","",id)}/> : <div className={s.heading}><h2>PMF 참여</h2></div>;
   const items=(()=>{
     switch(tab){
       case "home":
@@ -189,7 +206,6 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   const my=<MyButton className={s.my} dialog={myDialog} dot={liked.length+schedule.length+appointments.length>0} />;
   const more=items.length>shown&&<button className={s.more} onClick={()=>setLimit(v=>v+pageSize)}>
     더 보기<Icon name="next" size={16}/></button>;
-  const workspace=member ? universeHref : loginHref;
   const people=showCrew&&<People key={tab+query} data={data} people={crew}
         all={home?<All tab="mentor" navigate={navigate}/>:null} savedOnly={tab==="saved"} corner={m=>heart({id:"mentor:"+m.slug,title:m.name+" 멘토"})}/>;
   const grid=tab!=="support"&&tab!=="pmf"&&<div key={view} className={home?s.grid+" "+c.rail:s.grid}>
@@ -223,7 +239,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
             <button aria-label="검색"><Icon name="search" size={23}/></button>
           </form>
           <div className={s.tools}>
-            {member===null?<Link className={s.my} href={loginHref}><Icon name="user"/>MY</Link>:my}
+            {member===null?<LoginLink className={s.my}><Icon name="user"/>MY</LoginLink>:my}
           </div>
         </div>
       </div>
@@ -232,7 +248,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
     <main className={s.width}>
       {error&&<button role="alert" className={s.request} onClick={refresh}>{error} 다시 시도</button>}
       {home?<div className={c.square}>
-        <Spotlight event={eventList[0]} count={lists.support.length} mentors={data.mentors.length}/>
+        <Spotlight event={eventList[0]} count={lists.support.length} mentors={data.mentors.length} hasIdeas={hasIdeas}/>
         <section className={s.block} id="live">
           {programTitle}
           {visible.length?grid:<p role="status" className={c.none}>해당하는 프로그램이 없습니다.</p>}
@@ -242,10 +258,10 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
           <GrantBoard conditions={conditions} change={changeGrants} items={lists.support} minute={minute} open={open} heart={heart}
             all={<All tab="support" navigate={navigate}/>}/>
         </section>
-        <section className={s.block} id="showroom">
+        {hasIdeas&&<section className={s.block} id="showroom">
           {pmfTitle}
           <Showroom key={stage} items={pmfItems.slice(0,4)} heart={heart} preview filtered={stage!=="home"}/>
-        </section>
+        </section>}
       </div>:<>
       {/* 멘토 탭은 멘토 목록만: 멘토링을 받는 프로그램은 프로그램 탭에 있다. */}
       {tab!=="mentor"&&<section className={s.block} id="live">
@@ -261,8 +277,8 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
         {tab==="pmf"&&<MyPosts/>}
         {(tab==="saved"||tab==="calendar")&&ready&&<div className={s.links}>
           <p>{member?tab==="calendar"?"가입한 이메일로 신청한 행사와 멘토링 예약을 자동으로 보여드립니다.":"로그인한 계정에 저장되어 다른 기기에서도 볼 수 있습니다.":"로그인하면 내 워크스페이스에서 관심 목록과 내 일정, 내 활동을 확인할 수 있어요."}</p>
-          <Link href={workspace}>{member?"내 워크스페이스":"로그인"} →</Link>
-          {member&&<button onClick={()=>setHistoryOpen(true)}>내 활동 보기 <Icon name="arrow" size={16}/></button>}
+          {member?<Link href={universeHref}>내 워크스페이스 →</Link>:<LoginLink>로그인 →</LoginLink>}
+          {member&&<button onClick={()=>setWorkspace("history")}>내 활동 보기 <Icon name="arrow" size={16}/></button>}
           {member&&localCount>0&&<button disabled={busy} onClick={importLocal}>이 기기에 저장한 {localCount}개 가져오기</button>}
         </div>}
         {tab==="calendar"&&bookingsCount>0&&<section className={s.agenda}>
@@ -282,7 +298,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
           <div hidden={investors}><GrantBoard conditions={conditions} change={changeGrants} items={items} minute={minute} open={open} heart={heart}/></div>
           <InvestorBoard active={investors} heart={heart}/>
         </>:
-          tab==="pmf"?<Showroom items={visible} heart={heart} filtered={stage!=="home"}/>:grid}
+          tab==="pmf"?<Showroom items={visible} heart={heart} filtered={hasIdeas&&stage!=="home"}/>:grid}
         {!!savedInvestors.length&&<section className={s.block}>
           <div className={s.heading}><h2>관심 투자사<small>{savedInvestors.length}곳</small></h2></div>
           <InvestorBoard active saved={savedInvestors} heart={heart}/>
@@ -295,11 +311,11 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
       </section>}
       {people}
       </>}
-      {/* 회사 푸터: 지금 있는 정보만 (사업자등록번호·주소는 받으면 이 자리에 더한다) */}
       <footer className={s.foot}>
         <div className={s.company}>
           <strong>{brand.nameKo}<span>{brand.nameEn}</span></strong>
-          <p>대표 {person.name}</p>
+          <BusinessInfo/>
+          <PolicyLinks/>
           <p>
             <a href={"mailto:"+brand.email}>{brand.email}</a>
             <a href={"tel:"+brand.phone.replaceAll(".","")}>{brand.phone}</a>
@@ -311,10 +327,10 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
     <PlazaDock className={s.dock} tab={tab} active={!lookup} navigate={navigate}/>
     <EasterEgg root={root}/>
     {loginRequired&&<CollectionLogin onClose={()=>setLoginRequired(false)}/>}
-    <MyMenu dialog={myDialog} member={member} onPersonal={id=>id==="history"?setHistoryOpen(true):navigate(id)}
+    <MyMenu dialog={myDialog} member={member} onPersonal={id=>id==="history"||id==="projects"?setWorkspace(id):navigate(id)}
       marks={{saved:liked.length>0,calendar:schedule.length+appointments.length>0}} />
-    {historyOpen&&member&&<WorkspaceDialog initial="history" onClose={()=>setHistoryOpen(false)}/>}
-    <dialog ref={dialog} className={s.modal} aria-label={detail?.title} onClick={e=>{
+    {workspace&&member&&<WorkspaceDialog initial={workspace} onClose={()=>setWorkspace(null)}/>}
+    <dialog ref={dialog} onClose={()=>setDetail(undefined)} className={s.modal} aria-label={detail?.title} onClick={e=>{
       if(e.target===dialog.current||(e.target as HTMLElement).closest("a"))dialog.current?.close();
     }}>
       <div>

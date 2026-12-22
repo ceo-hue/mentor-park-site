@@ -1,9 +1,9 @@
 "use client";
 
+import { LoginLink } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { loginHref, signupHref } from "@/components/member/useMember";
 import { FIELDS, STAGES, type Field, type Stage } from "@/lib/pmf/showroom";
 import { Cover } from "../_ui/Cover";
 import { tone } from "../_ui/Shell";
@@ -23,8 +23,8 @@ export function Builder({ edit }: { edit: string }) {
       <h1 className="text-2xl font-black">로그인하고 아이디어를 올려 주세요</h1>
       <p className="mt-3 text-sm text-mute">아이디어 상세페이지는 기업 회원(예비창업 포함)이 올릴 수 있어요. 가입은 바로 돼요.</p>
       <div className="mt-6 flex justify-center gap-3">
-        <Link href={loginHref} className="rounded-full px-5 py-2.5 text-sm font-bold text-white" style={{ background: tone }}>로그인</Link>
-        <Link href={signupHref} className="rounded-full border border-ink/15 px-5 py-2.5 text-sm font-bold">회원가입</Link>
+        <LoginLink className="rounded-full px-5 py-2.5 text-sm font-bold text-white" style={{ background: tone }}>로그인</LoginLink>
+        <LoginLink join className="rounded-full border border-ink/15 px-5 py-2.5 text-sm font-bold">회원가입</LoginLink>
       </div>
     </div>
   );

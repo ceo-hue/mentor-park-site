@@ -12,6 +12,7 @@ import type { Count, TrafficSummary, UserKind } from "@/lib/site/traffic";
 /** 첫 탭(프로그램)이 사이트 관리의 처음 화면이다 (page.tsx). */
 export const SITE_TABS = [
   ["events", "프로그램"],
+  ["projects", "프로젝트 의뢰"],
   ["mentors", "멘토"],
   ["orgs", "기관"],
   ["companies", "기업"],

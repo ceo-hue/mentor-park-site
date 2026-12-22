@@ -1,4 +1,7 @@
+import { PolicyLinks } from "@/components/PolicyLinks";
+import { LoginLink } from "@/components/member/LoginLink";
 import Link from "next/link";
+import { BusinessInfo } from "@/components/BusinessInfo";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { brand } from "@/content/site";
 import { ScrollUnlock } from "./ScrollUnlock";
@@ -21,12 +24,14 @@ export function MentoringShell({ children }: { children: React.ReactNode }) {
       </header>
       {children}
       <footer className="mx-auto mt-16 flex max-w-6xl flex-col justify-between gap-2 border-t border-ink/10 px-5 py-6 text-xs text-mute md:flex-row md:px-8">
-        <p>
-          {brand.nameKo} ({brand.nameEn}) · {brand.email}
-        </p>
+        <div className="grid gap-2 leading-relaxed">
+          <p className="font-semibold">{brand.nameKo} ({brand.nameEn}) · {brand.email} · {brand.phone}</p>
+          <BusinessInfo />
+          <PolicyLinks />
+        </div>
         <p className="flex gap-4">
-          <Link href="/mentoring/inquiry" className="hover:text-planet-ink">프로젝트 의뢰</Link>
-          <Link href="/mentoring/login" className="hover:text-planet-ink">로그인</Link>
+          <Link href="/universe/project" className="hover:text-planet-ink">프로젝트 의뢰</Link>
+          <LoginLink className="hover:text-planet-ink">로그인</LoginLink>
         </p>
         <p>© {new Date().getFullYear()} {brand.nameEn}</p>
       </footer>

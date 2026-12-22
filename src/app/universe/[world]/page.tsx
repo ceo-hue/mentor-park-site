@@ -8,14 +8,13 @@ import { mentorsReady } from "@/lib/mentoring/store";
 import { siteSettings } from "@/lib/site/settings";
 import { eventHidden, mentorHidden, openCrew } from "@/lib/site/overrides";
 import { allEvents } from "@/lib/site/custom-events";
-import { PROJECT_STAGES, PROJECT_TOPICS } from "@/lib/mentoring/inquiries";
 import { universeHref } from "@/app/support/journey";
 import { worlds } from "@/app/support/worlds";
 import type { EventStar, MentorNode } from "../data";
 import Synapse from "../Synapse";
 import Galaxy from "../Galaxy";
 import Resonance from "../Resonance";
-import Core from "../Core";
+import Project from "../project-design/Project";
 import { publicPosts } from "@/lib/pmf/showroom-server";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +27,7 @@ const blurbs: Record<Space, string> = {
   mentor: "지금 막힌 고민을 고르면 잘 맞는 멘토가 빛나는 3D 멘토 연결망입니다.",
   pmf: "질문에 답하며 고객과 제품이 얼마나 맞물리는지 3D로 확인하는 PMF 자가 진단입니다.",
   event: "온에어플래닛의 창업 행사와 강의를 별로 펼친 3D 은하입니다.",
-  project: "필요한 일을 골라 프로젝트를 3D로 설계하고 바로 문의하세요.",
+  project: "법인 설립 준비부터 고객 검증, 제품 개발, B2B 영업, 제휴와 투자 유치까지 필요한 분야와 협업 방식을 선택하세요.",
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ world: string }> }): Promise<Metadata> {
@@ -53,7 +52,7 @@ export default async function WorldPage({ params }: { params: Promise<{ world: s
     const { posts } = await publicPosts().catch(() => ({ posts: [] }));
     return <Resonance mentor={defaultMentor.slug} ideas={posts.map(p => ({ id: p.id, title: p.title }))} />;
   }
-  if (world === "project") return <Core stages={[...PROJECT_STAGES]} topics={[...PROJECT_TOPICS]} />;
+  if (world === "project") return <Project />;
 
   const [, settings] = await Promise.all([mentorsReady(), siteSettings()]);
   const shown = allEvents(settings).filter((e) => !eventHidden(e.slug, settings));

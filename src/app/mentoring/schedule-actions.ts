@@ -1,5 +1,7 @@
 "use server";
 
+import { optionalIssue } from "@/lib/legal";
+
 import { MENTOR_CLOSED, mentorClosed } from "@/lib/site/mentor-closed";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -55,6 +57,8 @@ export async function requestBooking(_prev: FormState, form: FormData): Promise<
   const org = str(form, "org", 80);
   const email = str(form, "email", 120);
   const phone = str(form, "phone", 30);
+  const optionalError = optionalIssue(form,"booking");
+  if (optionalError) return optionalError;
   const message = str(form, "message", 2000);
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !SLOT_HOURS.includes(hour as (typeof SLOT_HOURS)[number])) return { error: "시간을 다시 선택해 주세요." };
@@ -149,6 +153,8 @@ export async function requestProposal(_prev: FormState, form: FormData): Promise
   const org = str(form, "org", 80);
   const email = str(form, "email", 120);
   const phone = str(form, "phone", 30);
+  const optionalError = optionalIssue(form,"proposal");
+  if (optionalError) return optionalError;
   const message = str(form, "message", 2000);
   if (!name || !org || !email || !phone) return { error: "이름, 소속, 이메일, 연락처를 모두 입력해 주세요." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "이메일 주소를 확인해 주세요." };

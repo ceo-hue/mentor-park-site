@@ -1,5 +1,7 @@
 "use client";
 
+import { Consent } from "@/components/Consent";
+
 import { useActionState, useState, useTransition } from "react";
 import { MAX_PROPOSAL_OPTIONS, SLOT_HOURS, slotLabel } from "@/lib/mentoring/config";
 import { requestProposal } from "./schedule-actions";
@@ -101,10 +103,7 @@ export function ProposalForm({ mentor, mentorName, today, startOpen, project = "
             </span>
             <textarea name="message" rows={3} maxLength={2000} placeholder="이 시간이 필요한 이유나 멘토링에서 다루고 싶은 내용을 적어 주세요." className={INPUT} />
           </label>
-          <label className="flex items-start gap-2.5 text-xs leading-relaxed text-mute">
-            <input type="checkbox" name="consent" required className="mt-0.5 h-4 w-4 shrink-0 accent-[#7454f0]" />
-            <span>멘토링 일정 조율과 진행 안내를 위해 이름, 소속, 이메일, 연락처, 제안 내용을 수집·이용하는 데 동의합니다. 멘토링 종료 후 1년이 지나면 파기합니다.</span>
-          </label>
+          <Consent kind="proposal" />
           {state.error && (
             <p role="alert" className="rounded-xl bg-[#fdecec] px-3 py-2 text-sm font-semibold text-[#b33d3d]">
               {state.error}

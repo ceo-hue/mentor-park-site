@@ -110,6 +110,46 @@ export function supabaseStore(url: string, key: string): Store {
       return rows?.[0] ?? null;
     },
     listProposals: (mentor) => req(`/mentor_proposals?select=*${m(mentor)}&order=created_at.desc`),
+    async listRequesterProjects(owner,verifiedEmail) {
+      const path="/mentor_inquiries?select=id,kind,email,message,created_at,status,details&kind=eq.project&details->>event=is.null";
+      const [owned,guest]=await Promise.all([
+        req(path+"&details->>requester=eq."+encodeURIComponent(owner)),
+        verifiedEmail ? req(path+"&details->>requester=is.null&email=ilike."+
+          encodeURIComponent(verifiedEmail.replace(/[\\%_]/g,ch=>"\\"+ch))) : [],
+      ]);
+      return [...owned,...guest];
+    },
+    async listProjectInquiries() {
+      const cols="id,kind,mentor,created_at,name,organization,email,phone,message,status,details";
+      return req("/mentor_inquiries?select="+cols+"&kind=eq.project&details->>event=is.null&order=created_at.desc,id.asc");
+    },
+    async listAssignedProjects(slug) {
+      // 담당자 화면에서는 연락처, 문의 원문, 개인 메모를 조회하지 않는다.
+      const member="&details->assignment->members=cs."+encodeURIComponent(JSON.stringify([slug]));
+      return req("/mentor_inquiries?select=id,kind,status,details&kind=eq.project&details->>event=is.null"+member+"&order=created_at.desc,id.asc");
+    },
+    async getProjectForMail(id) {
+      const [q]=await req("/mentor_inquiries?select=id,mentor,email,details&kind=eq.project&details->>event=is.null&id=eq."+encodeURIComponent(id)+"&limit=1");
+      return q??null;
+    },
+    async projectMailStates(keys) {
+      const rows=[];
+      for(let i=0;i<keys.length;i+=40){
+        const batch=keys.slice(i,i+40).map(k=>encodeURIComponent(k)).join(",");
+        rows.push(...await req("/mentor_mail_queue?select=dedupe,status&dedupe=in.("+batch+")"));
+      }
+      return rows;
+    },
+    async assignProjectInquiry(id,assignment) {
+      // 원본 세부 정보를 유지하고, 같은 버전을 본 관리자 중 첫 저장만 반영한다.
+      const revision=assignment.version===1?"is.null":"eq."+(assignment.version-1);
+      const path="/mentor_inquiries?id=eq."+encodeURIComponent(id)+"&kind=eq.project&details->>event=is.null&details->assignment->>version="+revision;
+      const [current]=await req(path+"&select=details&limit=1");
+      if(!current) return false;
+      const rows=await req(path+"&select=id", {method:"PATCH",headers:{Prefer:"return=representation"},
+        body:JSON.stringify({details:{...current.details,assignment}})});
+      return rows.length===1;
+    },
     listMentoringInquiries: (mentor) => req(`/mentor_inquiries?select=*${m(mentor)}&order=created_at.desc,id.asc`),
     async createMentoringInquiry(input) {
       // 같은 화면에서 두 번 눌러도 한 건만 (id가 같으면 무시). 새로 들어갔으면 true

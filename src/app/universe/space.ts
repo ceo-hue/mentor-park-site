@@ -31,6 +31,8 @@ export type Frame = {
 
 export type SpaceOptions = {
   draw(frame: Frame): void;
+  /** Optional camera choreography, evaluated before projection. */
+  pose?: (time: number, dt: number, reduced: boolean) => {yaw:number; pitch:number; zoom:number; focus:V3};
   /** world radius that should fit the shorter side of the free area */
   fit?: number;
   /** half-width of a wide world, when it is wider than `fit` (two rings side by side) */
@@ -132,14 +134,17 @@ export function createSpace(canvas: HTMLCanvasElement, overlay: HTMLElement, opt
       if (Math.abs(cam[key] - before) > 1e-4) moving = true;
     }
 
+    const pose=options.pose?.(clock,dt,reduced);
+    const focus=pose?.focus ?? cam;
+    const yaw=cam.yaw+(pose?.yaw ?? 0), pitch=cam.pitch+(pose?.pitch ?? 0);
     const freeW = width - inset.right, freeH = height - inset.bottom - inset.top;
     const cx = freeW / 2, cy = inset.top + freeH / 2;
     const fit = options.fit ?? 1;
-    const unit = Math.min(freeW / Math.max(1, (options.fitX ?? fit) / fit), freeH) * .46 / fit * cam.zoom;
-    const cyw = Math.cos(cam.yaw), syw = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const unit = Math.min(freeW / Math.max(1, (options.fitX ?? fit) / fit), freeH) * .46 / fit * cam.zoom * (pose?.zoom ?? 1);
+    const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
 
     function project(p: V3): Projected {
-      const x = p.x - cam.x, y = p.y - cam.y, z = p.z - cam.z;
+      const x = p.x - focus.x, y = p.y - focus.y, z = p.z - focus.z;
       const x1 = cyw * x + syw * z, z1 = -syw * x + cyw * z;
       const y2 = cp * y - sp * z1, z2 = sp * y + cp * z1;
       const room = DISTANCE - z2 / (options.fit ?? 1);

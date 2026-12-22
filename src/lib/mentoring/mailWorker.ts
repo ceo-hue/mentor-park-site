@@ -1,3 +1,4 @@
+import { planProjectMail } from "./mails/project";
 import { randomUUID } from "node:crypto";
 import { findMentor, mentors } from "@/content/mentors";
 import { groupWhen, managerCall, teamKey, todayKST, type Booking, type GroupSignup, type MailLogEntry, type Project } from "./config";
@@ -149,6 +150,10 @@ async function planReminder(store: AnyStore, q: QueuedMail, job: Extract<QueuedM
 /** 예약메일 미리보기: 보내는 순간에 만들 메일을 지금 상태로 만들어 본다 (보내지 않는다) */
 export async function previewJob(store: AnyStore, q: QueuedMail, site: string): Promise<{ html?: string; note?: string }> {
   const job = q.job;
+  if(job?.t==="project-notice"){
+    const plan=await planProjectMail(store,job,q.to_email,site);
+    return "cancel" in plan?{note:plan.cancel}:{html:plan.html};
+  }
   if (!job || job.t === "report") return { note: "진행 현황 보고는 보내는 순간의 최신 현황으로 만들어 보냅니다." };
   const plan = await planReminder(store, q, job, site);
   if ("cancel" in plan) return { note: `지금 상태라면 ${plan.cancel.replace("보내지 않았습니다", "보내지 않습니다")}` };
@@ -168,6 +173,12 @@ async function compose(store: AnyStore, q: QueuedMail, site: string): Promise<Ou
   if (!job) {
     const ok = await sendMail(q.to_email, q.subject, q.html, q.attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content, "base64"), cid: a.cid })), q.reply_to || undefined);
     return { subject: ok ? q.subject : false };
+  }
+  if(job.t==="project-notice"){
+    const plan=await planProjectMail(store,job,q.to_email,site);
+    if("cancel" in plan) return plan;
+    const sent=await sendMail(q.to_email,plan.subject,plan.html);
+    return {subject:sent?plan.subject:false};
   }
   if (job.t === "reminder-booking" || job.t === "reminder-group") {
     const plan = await planReminder(store, q, job, site);

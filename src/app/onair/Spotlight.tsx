@@ -7,7 +7,7 @@ import s from "./plaza.module.css";
 
 type Slide = { title:string; badge:string; line:string; info:string; action:string; href:string; shape?:"mentor"|"pmf" };
 
-export default function Spotlight({ event, count, mentors }: { event?:Item; count:number; mentors:number }) {
+export default function Spotlight({ event, count, mentors, hasIdeas }: { event?:Item; count:number; mentors:number; hasIdeas:boolean }) {
   const [index,setIndex]=useState(0);
   const start=useRef(0);
   const slides:Slide[]=[
@@ -26,7 +26,7 @@ export default function Spotlight({ event, count, mentors }: { event?:Item; coun
       info:mentors?"활동 멘토 "+mentors+"명":"분야별 멘토단", href:"/onair?tab=mentor#crew", action:"멘토 보기", shape:"mentor"
     },
     {title:"아이디어를\n상세페이지로", badge:"PMF 참여", line:"겪어 본 사람들의 경험으로 아이디어의 방향을 잡으세요.",
-      info:"경험 응답 · 공명 점수",href:"/onair?tab=pmf",action:"아이디어 보기",shape:"pmf"},
+      info:"경험 응답 · 공명 점수",href:hasIdeas?"/onair?tab=pmf":"/pmf/new",action:hasIdeas?"아이디어 보기":"아이디어 올리기",shape:"pmf"},
   ];
   const current=slides[index];
   const change=(by:number)=>setIndex(i=>(i+by+slides.length)%slides.length);

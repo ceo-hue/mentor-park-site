@@ -1,5 +1,7 @@
 "use server";
 
+import { optionalIssue } from "@/lib/legal";
+
 import { findMentor } from "@/content/mentors";
 import { accessKey, hasScheduleAccess } from "@/lib/mentoring/access";
 import { joinModeOf } from "@/lib/mentoring/config";
@@ -27,6 +29,8 @@ export async function selfJoinProject(_prev: JoinState, form: FormData): Promise
   if (project.status === "completed") return { error: "완료된 프로그램입니다." };
   if (joinModeOf(project) !== "open") return { error: JOIN_CLOSED };
 
+  const optionalError = optionalIssue(form,"join");
+  if (optionalError) return optionalError;
   const person = { name: str(form, "name", 40), email: str(form, "email", 120), phone: str(form, "phone", 30), company: str(form, "company", 120), item: str(form, "item", 120) };
   if (!person.name) return { error: "이름을 입력해 주세요." };
   if (!EMAIL.test(person.email)) return { error: "이메일 주소를 확인해 주세요." };

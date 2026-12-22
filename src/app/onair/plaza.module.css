@@ -204,6 +204,28 @@
 .load{display:flex;margin:22px auto}
 .load button{margin:auto;padding:10px 27px;background:white;border:1px solid var(--line);border-radius:30px}
 .mentorGrid{grid-template-columns:repeat(3,minmax(0,1fr));overflow-wrap:anywhere}
+.mentorGrid.mentorRail{
+  --cards:3;--space:21px;
+  position:relative;grid-template-columns:none;grid-auto-flow:column;
+  grid-auto-columns:calc((100% + var(--space)) / var(--cards) - var(--space));
+  column-gap:var(--space);scroll-snap-type:x mandatory;overflow-x:auto;overscroll-behavior-x:contain;
+  scrollbar-width:none;padding-block:6px 18px;margin-top:-6px;
+}
+.mentorRail>article{scroll-snap-align:start}
+.mentorNav{display:flex;align-items:center;justify-content:center;gap:16px}
+.mentorNav .controls{position:static;border:1px solid var(--line);height:auto;font-size:14px;gap:4px}
+.mentorNav .controls button{height:42px;width:42px}
+.mentorNav .controls button:disabled{opacity:.35;cursor:default;background:none}
+.mentorNav .controls span{text-align:center;min-width:83px}
+.mentorNav>a{margin:0}
+@media(prefers-reduced-motion:no-preference){.mentorRail{scroll-behavior:smooth}}
+@media(max-width:1060px){.mentorGrid.mentorRail{--cards:2;--space:15px}}
+@media(max-width:700px){
+  .mentorGrid.mentorRail{--cards:1;--space:12px}
+  .mentorNav{gap:10px}
+  .mentorNav .controls{font-size:13px;gap:0}
+  .mentorNav .controls span{min-width:62px}
+}
 .mentorGrid>article:hover{border-color:#669aea}
 .mentorGrid .heart{position:relative;align-self:center;flex:none;margin-top:6px;background:#fffffff0}
 .mentorGrid .heart:after{content:"";position:absolute;inset:-4px}

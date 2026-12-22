@@ -1,5 +1,6 @@
+import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { MentorCard } from "@/app/mentoring/MentorCard";
 import type { Plaza, PlazaMentor } from "@/lib/site/onair";
 import { Icon } from "./Art";
@@ -25,6 +26,7 @@ type PeopleProps = {
 export default function People({data,people,corner,savedOnly,all}:PeopleProps) {
   const events=data.events.filter(e=>e.mentors.length).sort((a,b)=>b.date.localeCompare(a.date));
   const [selectedField,setField]=useState("");
+  useLoginView("people",selectedField,setField);
   const tagged=people.map(mentor=>({mentor,fields:fieldsOf(mentor.tags)}));
   const fields=mentorFields.map(({label})=>({
     id:label, label, count:tagged.filter(row=>row.fields.includes(label)).length,
@@ -32,20 +34,77 @@ export default function People({data,people,corner,savedOnly,all}:PeopleProps) {
   const field=fields.some(option=>option.id===selectedField)?selectedField:"";
   const shown=field?tagged.filter(row=>row.fields.includes(field)).map(row=>row.mentor):people;
   const title=savedOnly?"관심 멘토":"분야별 멘토";
+  const cards=shown.map(m=>{
+    const meeting=events.find(e=>e.state!=="past"&&e.mentors.includes(m.slug));
+    return <MentorCard key={m.slug} m={m}
+      corner={corner(m)}
+      note={meeting&&<Link className={s.meet} href={meeting.href}>{meeting.name} →</Link>}
+    />;
+  });
   return <section id="crew" className={s.block}>
     {fields.length>0
       ? <BoardFilters title={title} en={savedOnly?"MY MENTORS":"MENTORS"} label="전문 분야" unit="명" value={field} onChange={setField} all={all}
           options={[{id:"",label:"전체 분야",count:people.length},...fields]}/>
       : <div className={s.heading}><h2>{title}<small>{shown.length}명</small></h2>{all}</div>}
-    <div className={`${s.grid} ${s.mentorGrid}`} id="apply">{(all&&!field?shown.slice(0,3):shown).map(m=>{
-      const meeting=events.find(e=>e.state!=="past"&&e.mentors.includes(m.slug));
-      return <MentorCard key={m.slug} m={m}
-        corner={corner(m)}
-        note={meeting&&<Link className={s.meet} href={meeting.href}>{meeting.name} →</Link>}
-      />;
-    })}</div>
+    {all && !field
+      ? <MentorRail count={shown.length} all={all}>{cards}</MentorRail>
+      : <div className={s.grid+" "+s.mentorGrid} id="apply">{cards}</div>}
     {!shown.length&&<p>검색 조건에 맞는 멘토가 없습니다.</p>}
   </section>;
+}
+
+/** 광장의 한 줄만 가로로 넘긴다. 전체 보기와 분야별 결과는 기존 격자를 유지한다. */
+function MentorRail({children,count,all}:{children:ReactNode;count:number;all:ReactNode}) {
+  const rail=useRef<HTMLDivElement>(null);
+  const [first,setFirst]=useState(0);
+  const [size,setSize]=useState(3);
+
+  const stride=useRef(0);
+  const track=useCallback(()=>{
+    const box=rail.current;
+    if (box && stride.current) setFirst(Math.max(0, Math.min(count-1, Math.round(box.scrollLeft/stride.current))));
+  },[count]);
+
+  // 스크롤 중에는 카드 폭을 다시 측정하지 않는다.
+  useEffect(()=>{
+    const box=rail.current;
+    if (!box) return;
+    const observer=new ResizeObserver(()=>{
+      const gap=parseFloat(getComputedStyle(box).columnGap);
+      const step=(box.firstElementChild?.getBoundingClientRect().width ?? 0)+gap;
+      if (!step) return;
+      stride.current=step;
+      setSize(Math.max(1,Math.round((box.clientWidth+gap)/step)));
+      track();
+    });
+    observer.observe(box);
+    return ()=>observer.disconnect();
+  },[track]);
+  const move=useCallback((index:number,behavior:ScrollBehavior="instant")=>{
+    const box=rail.current;
+    if (!box) return;
+    const card=box.children[Math.max(0,Math.min(index,count-1))] as HTMLElement;
+    if (card) box.scrollTo({left:card.offsetLeft,behavior});
+  },[count]);
+  useLoginView("mentorIndex",first,move);
+
+  const last=Math.min(count,first+size);
+  return <>
+    <div className={s.grid+" "+s.mentorGrid+" "+s.mentorRail} id="apply" ref={rail}
+      role="region" aria-label="전체 멘토 둘러보기" onScroll={track}>
+      {children}
+    </div>
+    {count>size && <div className={s.mentorNav}>
+      <div className={s.controls}>
+        <button type="button" aria-label="이전 멘토" aria-controls="apply" disabled={!first}
+          onClick={()=>move(Math.floor((first-1)/size)*size,"auto")}><Icon name="prev" size={18}/></button>
+        <span aria-live="polite" aria-atomic="true">{first+1}{size>1 && "–"+last} <em>/ {count}명</em></span>
+        <button type="button" aria-label="다음 멘토" aria-controls="apply" disabled={last>=count}
+          onClick={()=>move(last,"auto")}><Icon name="next" size={18}/></button>
+      </div>
+      {all}
+    </div>}
+  </>;
 }
 
 /** 행사 카드 아래: 참여 멘토 얼굴 줄. 누르면 펼쳐지고, 멘토를 누르면 멘토 페이지로 간다 */

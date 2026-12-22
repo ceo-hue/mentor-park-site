@@ -22,7 +22,7 @@ export function MentorCard({ m, label = "MENTOR", corner, note }: { m: PublicMen
       <div className="flex flex-1 flex-col p-5">
         <Link prefetch={false} href={profile} className="flex items-center gap-4 rounded-xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={m.photo} alt={`${m.name} 멘토 사진`} width={600} height={800} className="h-24 w-[4.5rem] shrink-0 rounded-xl object-cover shadow-md" />
+          <img loading="lazy" src={m.photo} alt={`${m.name} 멘토 사진`} width={600} height={800} className="h-24 w-[4.5rem] shrink-0 rounded-xl object-cover shadow-md" />
           <div className="min-w-0">
             <p className="text-2xl font-black tracking-tight">{m.name}</p>
             <p className="mt-0.5 text-sm font-bold text-planet-ink">{m.title}</p>

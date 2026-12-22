@@ -20,6 +20,8 @@ export type Place = { service: Service | "home" | "onair"; level: number; space:
  */
 export function placeOf(path: string): Place | undefined {
   const p = path.replace(/[?#].*$/, "").replace(/\/$/, "") || "/";
+  if (p === "/preview/project/journey") return { service: "home", level: 0, space: false };
+  if (p === "/preview/project") return { service: "mentor", level: 3, space: true };
   if (p === "/") return { service: "home", level: 0, space: false };
   if (p === "/universe") return { service: "home", level: 0, space: true };
   // ON AIR 광장: 홈과 같은 높이의 입구 (여기서 서비스로 내려간다)

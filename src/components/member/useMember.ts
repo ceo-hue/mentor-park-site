@@ -17,9 +17,6 @@ function load() {
   return pending;
 }
 
-/** 회원 여부를 기다려서 받는다 (클릭 순간에 아직 모를 때) */
-export const memberReady = () => (known !== undefined ? Promise.resolve(known) : load());
-
 /** undefined = 아직 모름, null = 로그인 안 함 */
 export function useMember() {
   const [member, setMember] = useState<Member | null | undefined>(known);
@@ -50,7 +47,7 @@ export const personalTabs = [
   { id: "saved", label: "관심", icon: "heart" },
   { id: "calendar", label: "내 일정", icon: "calendar" },
 ] as const;
-export const workspaceTabs = [...personalTabs, {id:"history", label:"내 활동", icon:"check"}] as const;
+export const workspaceTabs = [...personalTabs, {id:"history", label:"내 활동", icon:"check"}, {id:"projects", label:"내 의뢰", icon:"cube"}] as const;
 export type PersonalTab = (typeof workspaceTabs)[number]["id"];
 
 /** 내 정보를 고치는 곳: 기업 · 기관은 워크스페이스의 정보 칸, 멘토 · 운영자는 멘토링 관리의 프로필 */

@@ -1,0 +1,39 @@
+.list { display:grid; gap:12px; padding:0 2px 24px; color:#e8f1ff; font-size:14px; line-height:1.55; overflow-wrap:anywhere; }
+.list h3 { font-weight:750; }
+.header, .summary, .person, .people dd { display:flex; align-items:center; }
+.header { justify-content:space-between; padding:0 5px; }
+.header button { padding:6px 3px; color:#bbd4f8; font-size:13px; }
+.card { min-width:0; background:linear-gradient(135deg,#bad7ff12,#a59bfa09); border:1px solid #b5d3ff38; border-radius:19px; }
+.summary { width:100%; gap:8px; text-align:left; padding:16px; }
+.summary span { flex:1; min-width:0; }
+.summary strong { display:block; font-size:16px; line-height:1.45; margin-top:4px; word-break:keep-all; }
+.summary b { font-size:12px; font-weight:700; border-radius:24px; color:#8df6e6; background:#4be2cc19; padding:4px 9px; }
+.summary[aria-expanded=true] svg { transform:rotate(180deg); }
+.list small { display:block; color:#afc5e6; font-size:12px; }
+.content { display:grid; gap:15px; padding:0 16px 17px; }
+.steps { display:flex; text-align:center; color:#9fb0d2; font-size:12px; gap:4px; }
+.steps li { flex:1; }
+.steps li::before { content:""; display:block; height:4px; margin:2px 0 7px; background:#b9d7ff30; border-radius:4px; }
+.steps li[data-filled=true]::before { background:linear-gradient(90deg,#8abaff,#94f2e3); }
+.steps li[aria-current] { color:#94f2e3; font-weight:750; }
+.steps li[aria-current]::before { box-shadow:0 0 10px #8fe9ff80; }
+.notice { background:#65deff0e; border:1px solid #83e0ff2e; border-radius:12px; padding:11px 13px; }
+.notice h3 { color:#94f2e3; font-size:13px; }
+.content p { white-space:pre-wrap; color:#e0ebfb; margin-top:5px; }
+.people { display:grid; align-items:baseline; grid-template-columns:auto 1fr; gap:10px 14px; font-size:13px; }
+.people dt { font-weight:700; color:#c2d6f6; }
+.people dd { flex-wrap:wrap; gap:6px; }
+.person { gap:6px; padding:4px 9px 4px 5px; border-radius:32px; background:#c5dfff12; }
+.person img { width:28px; height:28px; border-radius:50%; object-fit:cover; object-position:50% 25%; }
+.person:hover { background:#c5dfff2b; }
+.body { padding-top:13px; border-top:1px solid #bddfff29; }
+.body small { margin-top:5px; }
+.body a, .empty a { display:inline-block; margin-top:10px; color:#9ce5ff; font-weight:650; }
+.content .hint { color:#c2d6f6; font-size:13px; }
+.empty { display:grid; justify-items:center; padding:32px 0; gap:10px; }
+@media(max-width:390px) {
+  .summary { padding:14px 12px; gap:5px; }
+  .summary strong { font-size:15px; }
+  .content { padding:0 12px 14px; }
+  .people { gap:8px; }
+}

@@ -1,10 +1,13 @@
 "use server";
 
+import { optionalIssue } from "@/lib/legal";
+
+import { returnPath, withReturn } from "@/lib/mentoring/return-path";
 import { headers } from "next/headers";
 import { companyLinkPath, companySession } from "@/lib/mentoring/company-access";
 import { mentorLoginConfigured, mentorMailLinkPath } from "@/lib/mentoring/auth";
 import { teamKey } from "@/lib/mentoring/config";
-import { COMPANY_LIMITS, emptyCompany } from "@/lib/mentoring/company";
+import { emptyCompany } from "@/lib/mentoring/company";
 import { mailCompanyLink, mailCompanyWelcome, mailEnabled, mailMentorLogin, mailOrgLink, mailSignupRequest } from "@/lib/mentoring/mail";
 import { rolesForEmail } from "@/lib/mentoring/member";
 import { orgLinkPath, orgPrograms, orgProjects } from "@/lib/mentoring/org-access";
@@ -46,9 +49,10 @@ export async function requestLogin(_prev: MemberState, form: FormData): Promise<
     // 같은 주소로 2분 안에 다시 보내지 않는다 (PMF 링크와 같은 기록 표)
     if (!(await store.allowPmfLink(`login:${email}`, 120))) return { message: "방금 로그인 링크를 보냈습니다. 2분 뒤에 다시 요청할 수 있습니다." };
     const site = await siteUrl();
+    const next = returnPath(form.get("next"));
     const sent: string[] = [];
     if (roles.mentor && mentorLoginConfigured()) {
-      const path = mentorMailLinkPath(roles.mentor, MENTOR_LINK_MINUTES * 60, "/universe");
+      const path = mentorMailLinkPath(roles.mentor, MENTOR_LINK_MINUTES * 60, next ?? "/universe");
       if (path) {
         await mailMentorLogin({ to: email, mentor: roles.mentor.slug, name: roles.mentor.name, url: `${site}${path}`, minutes: MENTOR_LINK_MINUTES });
         sent.push("멘토");
@@ -56,11 +60,11 @@ export async function requestLogin(_prev: MemberState, form: FormData): Promise<
     }
     if (roles.org) {
       const [first, program] = await Promise.all([orgProjects(email).then((l) => l[0]), orgPrograms(email).then((l) => l[0])]);
-      await mailOrgLink({ to: email, name: program?.reporter.name ?? first?.manager.name ?? "", url: `${site}${orgLinkPath(email)}` });
+      await mailOrgLink({ to: email, name: program?.reporter.name ?? first?.manager.name ?? "", url: `${site}${withReturn(orgLinkPath(email), next)}` });
       sent.push("기관");
     }
     if (roles.company) {
-      await mailCompanyLink({ to: email, name: roles.companyName, url: `${site}${companyLinkPath(email)}` });
+      await mailCompanyLink({ to: email, name: roles.companyName, url: `${site}${withReturn(companyLinkPath(email), next)}` });
       sent.push("기업");
     }
     if (!sent.length) return { error: "지금은 로그인 메일을 보낼 수 없습니다. 운영자에게 문의해 주세요." };
@@ -75,10 +79,10 @@ export async function requestLogin(_prev: MemberState, form: FormData): Promise<
 /** 회원가입(기업·예비창업): 이메일이 곧 아이디. 이름·회사 정보는 가입 뒤 워크스페이스에서 적는다 */
 export async function signupCompany(_prev: MemberState, form: FormData): Promise<MemberState> {
   const email = teamKey(text(form, "email", 120));
+  if (form.get("terms") !== "on") return { error: "이용약관에 동의해 주세요." };
+  if (form.get("agree") !== "on") return { error: "개인정보 수집·이용에 동의해 주세요." };
   const stop = await guard(form, email);
   if (stop) return stop;
-  const person = text(form, "person", COMPANY_LIMITS.person);
-  if (form.get("agree") !== "on") return { error: "개인정보 수집·이용에 동의해 주세요." };
   const store = getStore();
   if (!store) return { error: "지금은 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요." };
   try {
@@ -88,20 +92,17 @@ export async function signupCompany(_prev: MemberState, form: FormData): Promise
       return { message: `이미 ${roles.mentor ? "멘토" : "기관 담당자"}로 등록된 이메일이에요. 위의 '로그인 링크 받기'로 들어와 주세요.` };
     }
     const site = await siteUrl();
+    const next = returnPath(form.get("next"));
     if (roles.company) {
       // 이미 가입했거나 멘토링에 참여한 주소: 기록은 그대로 두고 로그인 링크만 보낸다
-      await mailCompanyLink({ to: email, name: roles.companyName || person, url: `${site}${companyLinkPath(email)}` });
+      await mailCompanyLink({ to: email, name: roles.companyName, url: `${site}${withReturn(companyLinkPath(email), next)}` });
       return { message: `이미 등록된 이메일이에요. 지난 멘토링 기록이 그대로 이어집니다. ${email} 주소로 로그인 링크를 보냈습니다.` };
     }
     await store.saveCompany({
       ...emptyCompany(email),
-      person,
-      company: text(form, "company", COMPANY_LIMITS.company),
-      phone: text(form, "phone", COMPANY_LIMITS.phone),
-      item: text(form, "item", COMPANY_LIMITS.item),
       updated_at: new Date().toISOString(),
     });
-    await mailCompanyWelcome({ to: email, name: person, url: `${site}${companyLinkPath(email)}` });
+    await mailCompanyWelcome({ to: email, name: "", url: `${site}${withReturn(companyLinkPath(email), next)}` });
     return { message: `${email} 주소로 가입 확인 메일을 보냈습니다. 메일의 '가입 마치고 들어가기'를 누르면 가입이 끝납니다.` };
   } catch (error) {
     console.error("[company signup]", error);
@@ -116,6 +117,8 @@ export async function signupApplication(_prev: MemberState, form: FormData): Pro
   const email = teamKey(session);
   const stop = await guard(form, email);
   if (stop) return stop;
+  const optionalError = optionalIssue(form,"role");
+  if (optionalError) return optionalError;
   const kind = form.get("kind") === "org" ? "org" : "mentor";
   const name = text(form, "name", 40);
   const org = text(form, "org", 80);

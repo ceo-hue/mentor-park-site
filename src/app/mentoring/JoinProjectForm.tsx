@@ -1,5 +1,7 @@
 "use client";
 
+import { Consent } from "@/components/Consent";
+
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { selfJoinProject, type JoinState } from "./join-actions";
@@ -57,10 +59,7 @@ export function JoinProjectForm({ mentor, projectId, startOpen, prefill }: { men
             <input name={f.key} type={f.type ?? "text"} required={f.required} maxLength={f.max} value={v[f.key]} placeholder={f.placeholder} onChange={(e) => setV({ ...v, [f.key]: e.target.value })} className={INPUT} />
           </label>
         ))}
-        <label className={`flex items-start gap-2.5 sm:col-span-2 ${T.small} text-mute`}>
-          <input type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-planet-ink" />
-          <span>멘토링 진행 안내를 위해 입력한 이름, 회사명, 연락처, 이메일, 아이템을 이용하는 데 동의합니다. 멘토링 종료 후 1년이 지나면 파기합니다.</span>
-        </label>
+        <Consent kind="join" checked={consent} onChange={setConsent} />
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
           <button type="submit" disabled={!consent || pending || moving} className={`rounded-full bg-gradient-to-r from-[#3a74e0] to-[#5a63e6] px-6 py-2.5 text-white disabled:opacity-50 ${T.strong}`}>
             {pending || moving ? "등록 중…" : "참가 등록"}

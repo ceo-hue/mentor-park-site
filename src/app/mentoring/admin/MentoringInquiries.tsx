@@ -88,6 +88,7 @@ function InquiryCard({ inquiry }: { inquiry: MentoringInquiry }) {
       )}
       {(details?.stage || details?.topics?.length || details?.link) && (
         <dl className="mt-3 grid gap-1.5 rounded-xl bg-sky-0 p-3 text-sm">
+          {details.mode && <div className="flex flex-wrap gap-x-2"><dt className="font-bold text-mute">협업 방식</dt><dd>{details.mode}</dd></div>}
           {details.stage && <div className="flex flex-wrap gap-x-2"><dt className="font-bold text-mute">현재 단계</dt><dd className="font-semibold">{details.stage}</dd></div>}
           {details.topics?.length ? (
             <div className="flex flex-wrap items-center gap-1.5"><dt className="font-bold text-mute">관심 분야</dt>{details.topics.map((t) => <dd key={t} className="rounded-full bg-white px-2 py-0.5 text-xs font-bold">{t}</dd>)}</div>

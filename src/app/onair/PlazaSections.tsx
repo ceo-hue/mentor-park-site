@@ -1,3 +1,4 @@
+import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { coverBackground } from "@/app/pmf/_ui/Cover";
@@ -134,6 +135,10 @@ export function GrantBoard({items, minute, open, heart, all, conditions, change}
   const pageSize=preview?6:12;
   const [limit, setLimit]=useState(pageSize);
   const [query, search]=useState("");
+  useLoginView("grants",{query,limit},saved=>{
+    search(saved.query);
+    setLimit(saved.limit);
+  });
   const rows=useMemo(()=>grantRows(items,minute),[items,minute]);
   const {filtered,benefitOptions,audienceOptions,rollingCount,active}=filterGrants(rows,conditions,query);
   const shown=preview && !active?grantPreview(filtered,limit):filtered.slice(0,limit);

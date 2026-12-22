@@ -1,5 +1,7 @@
 "use client";
 
+import { Consent } from "@/components/Consent";
+
 import { useActionState, useState, useTransition } from "react";
 import { MEETING_MODE_LABEL, type MeetingMode } from "@/lib/mentoring/config";
 import { joinGroups, type GroupSignupState } from "./group-actions";
@@ -253,12 +255,7 @@ export function GroupSignup({
           ) : (
             <p className="mt-2 text-sm text-mute">위에서 {word}을 골라 주세요.</p>
           )}
-          <label className="mt-4 flex items-start gap-2.5 text-xs leading-relaxed text-mute">
-            <input type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-planet-ink" />
-            <span>
-              {roster ? "멘토링 진행 안내를 위해 참가자 명단의 이름, 연락처, 이메일을 이용하는 데 동의합니다." : "멘토링 진행 안내를 위해 입력한 이름, 회사명, 연락처, 이메일을 이용하는 데 동의합니다."} 멘토링 종료 후 1년이 지나면 파기합니다.
-            </span>
-          </label>
+          <Consent kind={roster ? "roster" : "group"} checked={consent} onChange={setConsent} />
           {state.error && (
             <p role="alert" className="mt-3 rounded-xl bg-[#fdecec] px-3 py-2 text-sm font-semibold text-[#b33d3d]">
               {state.error}

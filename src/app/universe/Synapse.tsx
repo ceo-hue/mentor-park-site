@@ -1,5 +1,6 @@
 "use client";
 
+import { useLoginView } from "@/components/member/LoginLink";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { drafts } from "@/app/support/journey";
@@ -108,6 +109,10 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
   const [lit] = useState(() => easer(.4));
   const [chosen, setChosen] = useState<Need[]>([]);
   const [picked, setPicked] = useState<string>();
+  useLoginView("Synapse",{picked,chosen},saved=>{
+    setChosen(saved.chosen);
+    setPicked(saved.picked);
+  });
   const live = useRef({ chosen, picked, mine });
   useLayoutEffect(() => { live.current = { chosen, picked, mine }; });
 

@@ -1,3 +1,4 @@
+import { PolicyLinks } from "@/components/PolicyLinks";
 import { eventTickets, redoKey } from "@/lib/mentoring/event-tickets";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -290,6 +291,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
         <footer className="mt-16 flex flex-col items-center gap-3 text-center">
           <Chevrons small />
           <p className="text-[13px] font-bold text-white/55">{e.hosts.join(" · ")}</p>
+          <PolicyLinks />
         </footer>
       </main>
     </div>

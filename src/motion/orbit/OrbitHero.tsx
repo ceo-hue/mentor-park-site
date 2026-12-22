@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { LoginLink, useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { services as ids, worlds, type Service, type World } from "@/app/support/worlds";
 import { MyButton, MyMenu } from "@/components/member/MyMenu";
 import { Icon } from "@/app/onair/Icon";
-import { loginHref, useMember, type PersonalTab } from "@/components/member/useMember";
+import { useMember, type PersonalTab } from "@/components/member/useMember";
 import { WorkspaceDialog } from "@/app/universe/WorkspaceDialog";
 import { makePlanet } from "./planet";
 import styles from "./orbit.module.css";
@@ -60,6 +61,7 @@ export function OrbitHeader({ preview = false, rehearsal = false, flight = false
   const myDialog = useRef<HTMLDialogElement>(null);
   const [panel, setPanel] = useState<PersonalTab | null>(null);
   const [scrolled, setScrolled] = useState(false);
+  useLoginView("home",scrolled,setScrolled);
   useEffect(() => {
     if (preview || rehearsal) return;
     // During the flight change the header size while it is out of view.
@@ -75,7 +77,7 @@ export function OrbitHeader({ preview = false, rehearsal = false, flight = false
       <nav className={styles.nav} aria-label="주 메뉴">
         <Link href="/onair" className={styles.onair}><i aria-hidden="true" />ON AIR</Link>
         {member ? <MyButton className={styles.contact} dialog={myDialog} />
-          : <Link className={styles.contact} href={loginHref} aria-label="MY · 로그인"><Icon name="user" />MY</Link>}
+          : <LoginLink className={styles.contact} aria-label="MY · 로그인"><Icon name="user" />MY</LoginLink>}
       </nav>
     </header>
     {member && <MyMenu member={member} dialog={myDialog} onPersonal={setPanel} />}

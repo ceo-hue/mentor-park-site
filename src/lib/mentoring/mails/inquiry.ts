@@ -13,7 +13,7 @@ type InquiryMail = {
   email: string;
   phone: string;
   message: string;
-  details?: { stage?: string; topics?: string[]; link?: string; eventName?: string; ticket?: number; waitlist?: boolean } | null;
+  details?: { mode?: string; stage?: string; topics?: string[]; link?: string; eventName?: string; ticket?: number; waitlist?: boolean } | null;
 };
 const inquiryLabel = (q: InquiryMail) => (q.kind === "project" ? "프로젝트 문의" : "멘토링 요청");
 /** 받침에 맞춘 조사: 문의를/문의가, 요청을/요청이 */
@@ -29,6 +29,7 @@ function inquiryCard(q: InquiryMail, withContact: boolean) {
     ["휴대폰", withContact && q.phone ? link(`tel:${q.phone.replace(/[^\d+]/g, "")}`, q.phone) : ""],
     ["이메일", withContact ? link(`mailto:${q.email}`, q.email) : ""],
     ["행사", d.eventName ? chips([chip(d.eventName, "remote"), d.ticket ? chip("신청 #" + d.ticket + (d.waitlist ? " · 대기" : " · 티켓 배정"), d.waitlist ? "wait" : "done") : ""].filter(Boolean)) : ""],
+    ["협업 방식", d.mode ? chip(d.mode) : ""],
     ["현재 단계", d.stage ? chip(d.stage, "in_person") : ""],
     ["관심 분야", d.topics?.length ? chips(d.topics.map((t) => chip(t))) : ""],
     ["참고 링크", d.link ? link(d.link, d.link) : ""],

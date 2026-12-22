@@ -1,3 +1,4 @@
+import { ProjectRequests } from "./ProjectRequests";
 import { allEvents } from "@/lib/site/custom-events";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -91,6 +92,29 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
   }
 
   const tab: SiteTab = isSiteTab(sp.tab) ? sp.tab : "events";
+  const who = access.self ? `${access.self.name} 멘토 · 사이트 관리자` : "관리자";
+
+  return (
+    <Shell>
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+        <h1 className="motion-heading">
+          <span className="title-gradient">사이트 관리</span>
+        </h1>
+        <p className="pb-1 text-sm font-bold text-mute">{who}</p>
+      </div>
+
+      <SiteTabs tabs={SITE_TABS} current={tab}>
+        {tab === "projects" ? <ProjectRequests store={store} /> :
+          <SiteContent store={store} tab={tab} sp={sp} month={one(raw.month)}/>}
+      </SiteTabs>
+    </Shell>
+  );
+}
+
+async function SiteContent({store,tab,sp,month}:{
+  store: NonNullable<ReturnType<typeof getStore>>; tab:SiteTab;
+  sp:Record<string,string|undefined>; month?:string;
+}) {
   const period: Period = PERIODS.find((p) => String(p) === sp.period) ?? 7;
   const [base, profiles, surveys, responses, network, showroom] = await Promise.all([
     loadBase(store, { groups: tab === "companies" || tab === "overview" }),
@@ -106,19 +130,8 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
       ? await Promise.all(allEvents(base.settings).filter((e) => e.tickets).map(async (e) => [e.slug, await store.listEventRequests(e.slug).catch(() => null)] as const))
       : [],
   );
-  const who = access.self ? `${access.self.name} 멘토 · 사이트 관리자` : "관리자";
-
-  return (
-    <Shell>
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-        <h1 className="motion-heading">
-          <span className="title-gradient">사이트 관리</span>
-        </h1>
-        <p className="pb-1 text-sm font-bold text-mute">{who}</p>
-      </div>
-
-      <SiteTabs tabs={SITE_TABS} current={tab}>
-        {tab === "support-ai" && <SupportUsage store={store} month={one(raw.month)} />}
+  return <>
+        {tab === "support-ai" && <SupportUsage store={store} month={month} />}
         {tab === "overview" && <OverviewPanel data={overviewData(base)} />}
         {tab === "traffic" && <TrafficPanel data={trafficData(base, period, sp.user ?? null)} />}
         {tab === "mentors" && <MentorsPanel data={mentorsData(base, profiles)} />}
@@ -127,7 +140,5 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
         {tab === "orgs" && <OrgsPanel data={orgsData(base)} />}
         {tab === "network" && network && <NetworkPanel net={network} query={(sp.q ?? "").slice(0, 120)} selected={sp.person} />}
         {tab === "pmf" && showroom && <ShowroomPanel posts={showroom.posts} ready={showroom.ready} />}
-      </SiteTabs>
-    </Shell>
-  );
+  </>;
 }

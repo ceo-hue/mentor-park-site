@@ -1,9 +1,10 @@
 "use client";
 
+import { LoginLink } from "@/components/member/LoginLink";
 import Link from "next/link";
 import type { RefObject } from "react";
 import { MyButton } from "@/components/member/MyMenu";
-import { loginHref, type Member } from "@/components/member/useMember";
+import { type Member } from "@/components/member/useMember";
 import { Icon } from "../onair/Icon";
 import styles from "./universe.module.css";
 
@@ -21,9 +22,9 @@ export function SiteNav({ member, remember, myDialog }: Props) {
         <i aria-hidden="true" /><span><b>ON AIR</b><small>광장</small></span>
       </Link>
       {member ? <MyButton className={accountClass} dialog={myDialog} />
-        : member === null ? <Link className={accountClass} href={loginHref} onClick={remember} aria-label="MY · 로그인">
+        : member === null ? <LoginLink className={accountClass} onClick={remember} aria-label="MY · 로그인">
           <Icon name="user" />MY
-        </Link> : <span className={accountClass} aria-hidden="true" data-wait />}
+        </LoginLink> : <span className={accountClass} aria-hidden="true" data-wait />}
     </div>
   );
 }

@@ -61,3 +61,9 @@ a.row:is(:hover,:focus-visible) { background: #93d1ff12; border-color: #88dfec88
   .tabs button { white-space: nowrap; font-size: 13px; gap: 4px; padding-inline: 3px; }
   .tabs svg { display: none; }
 }
+
+.tabs button { white-space: nowrap; gap: 5px; }
+@media (max-width: 375px) {
+  .tabs span { display: none; }
+  .tabs button { font-size: 12px; }
+}

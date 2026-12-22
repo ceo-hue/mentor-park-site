@@ -1,11 +1,12 @@
 "use client";
 
+import { LoginLink } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { memberLogout } from "@/app/mentoring/logout-action";
 import { Icon } from "@/app/onair/Icon";
 import { universeHref } from "@/app/support/journey";
-import { infoHref, loginHref, officesOf, workspaceTabs, PLAZA_ROLE, type Member, type PersonalTab } from "./useMember";
+import { infoHref, officesOf, workspaceTabs, PLAZA_ROLE, type Member, type PersonalTab } from "./useMember";
 import styles from "./myMenu.module.css";
 
 type DialogRef = RefObject<HTMLDialogElement | null>;
@@ -17,7 +18,7 @@ export function MyButton({ className, dialog, dot = false }: { className: string
   </button>;
 }
 
-const loginMessage = "로그인하면 내 워크스페이스에서 관심 목록과 내 일정, 내 활동을 확인할 수 있어요.";
+const loginMessage = "로그인하면 내 워크스페이스에서 관심 목록과 내 일정, 내 활동, 프로젝트 의뢰를 확인할 수 있어요.";
 
 export function CollectionLogin({ onClose, remember }: { onClose: () => void; remember?: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -34,7 +35,7 @@ export function CollectionLogin({ onClose, remember }: { onClose: () => void; re
       <h2>로그인이 필요해요</h2>
       <p>{loginMessage}</p>
       <div className={styles.go}>
-        <Link className={styles.workspace} href={loginHref} onClick={() => remember?.()}>로그인하기 <Icon name="arrow" /></Link>
+        <LoginLink className={styles.workspace} onClick={() => remember?.()}>로그인하기 <Icon name="arrow" /></LoginLink>
       </div>
     </div>
   </dialog>;
@@ -105,9 +106,9 @@ export function MyMenu({ dialog, member, onPersonal, marks, account }: Props) {
           {member && !offices.length && account && <Link className={account.inWorkspace ? styles.workspace : styles.personal} href={member.home} onClick={navigate}>
             내 작업 공간 <Icon name="arrow" />
           </Link>}
-          {!account?.inWorkspace && <Link className={styles.workspace} href={member ? universeHref : loginHref} onClick={navigate}>
-            {member ? "내 워크스페이스" : "로그인"} <Icon name="arrow" />
-          </Link>}
+          {!account?.inWorkspace && (member
+            ? <Link className={styles.workspace} href={universeHref} onClick={navigate}>내 워크스페이스 <Icon name="arrow" /></Link>
+            : <LoginLink className={styles.workspace} onClick={navigate}>로그인 <Icon name="arrow" /></LoginLink>)}
         </div>
         {member && <form action={memberLogout}>
           <button className={styles.logout} type="submit">로그아웃</button>

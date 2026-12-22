@@ -5,6 +5,7 @@ import Link from "next/link";
 import { drafts } from "@/app/support/journey";
 import { worlds } from "@/app/support/worlds";
 import WorldFrame from "./WorldFrame";
+import { lattice, dock, corners, edges } from "./coreGeometry";
 import { easer, type Frame, type Space, type V3 } from "./space";
 import styles from "./world.module.css";
 import own from "./core.module.css";
@@ -21,16 +22,6 @@ const NOTE_LIMIT = 300;
 const path = worlds.project.href;
 
 type Block = { topic: string; tone: string; slot: V3; out: V3; dots: V3[] };
-
-function lattice(): V3[] {
-  // the outer shell of a 4×4×4 grid, as unit offsets in -1..1
-  const dots: V3[] = [];
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let l = 0; l < 4; l++) {
-    if (![i, j, l].some(n => n === 0 || n === 3)) continue;
-    dots.push({ x: i / 1.5 - 1, y: j / 1.5 - 1, z: l / 1.5 - 1 });
-  }
-  return dots;
-}
 
 export default function Core({ stages, topics }: { stages: string[]; topics: string[] }) {
   const space = useRef<Space | null>(null);
@@ -76,12 +67,8 @@ export default function Core({ stages, topics }: { stages: string[]; topics: str
 
     // Frame of the finished project: a faint cube with bright corners.
     const half = .82;
-    const corners = [-1, 1].flatMap(x => [-1, 1].flatMap(y => [-1, 1].map(z => ({ x: x * half, y: y * half, z: z * half }))));
-    const pc = corners.map(c => f.project(c));
-    for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) {
-      const diff = (["x", "y", "z"] as const).filter(a => corners[i][a] !== corners[j][a]).length;
-      if (diff === 1) f.fibre(pc[i], pc[j], "#9abaff", .14 + .3 * fill, .8);
-    }
+    const pc = corners.map(({x,y,z})=>f.project({x:x*half,y:y*half,z:z*half}));
+    for (const [i,j] of edges) f.fibre(pc[i], pc[j], "#9abaff", .14 + .3 * fill, .8);
     pc.forEach(p => f.glow("#9abaff", p.x, p.y, 7 * p.scale, .4 + .5 * fill));
 
     // Stage ring: rises with the stage the founder picked.
@@ -112,7 +99,7 @@ export default function Core({ stages, topics }: { stages: string[]; topics: str
       const kk = travel.to(b.topic, want, k);
       const e = kk * kk * (3 - 2 * kk);
       const idle = f.reduced ? 0 : (1 - e) * .06 * Math.sin(f.t * 1.3 + b.out.x);
-      const at = { x: b.out.x + (b.slot.x - b.out.x) * e, y: b.out.y + (b.slot.y - b.out.y) * e + idle, z: b.out.z + (b.slot.z - b.out.z) * e };
+      const at = dock(b.out, b.slot, e, idle);
       const size = (b.topic === "기타" ? .16 : .3) * (1 - .15 * e);
       const turn = (1 - e) * f.t * .6;
       const ct = Math.cos(turn), stt = Math.sin(turn);

@@ -88,7 +88,7 @@ export default function ClaudeSearch({ apply, choose }: Props) {
           placeholder="예를 들어, 용인에서 창업을 준비하고 있어요. 반려동물 급식기 설계도를 완성했는데 시제품 제작비가 필요해요."
           onChange={e => { setMessage(e.target.value); setProblem(""); }} disabled={pending} />
         <div className={styles.privacy}>
-          <span>추천을 요청하면 입력한 글이 Claude에 전송됩니다. 이름과 연락처는 생략해 주세요.</span>
+          <span>입력한 글은 추천 요청 시 Anthropic의 Claude로 전송됩니다. 개인정보와 영업비밀은 제외해 주세요. <a href="/privacy#ai" target="_blank" rel="noopener noreferrer" className="underline">처리방침 ↗</a></span>
           <span>{message.length}/500</span>
         </div>
         {problem && <p role="alert">{problem}</p>}

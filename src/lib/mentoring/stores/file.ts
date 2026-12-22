@@ -213,6 +213,38 @@ export function fileStore(): Store {
     async listProposals(mentor) {
       return (readFile().proposals ?? []).filter((x) => !mentor || x.mentor === mentor).sort((a, b) => b.created_at.localeCompare(a.created_at));
     },
+    async listRequesterProjects(owner,verifiedEmail) {
+      return (readFile().inquiries??[]).filter(q=>q.kind==="project" && !q.details?.event &&
+        (q.details?.requester != null ? q.details.requester===owner : verifiedEmail!==null && teamKey(q.email)===verifiedEmail))
+        .map(({id,kind,email,message,created_at,status,details})=>({id,kind,email,message,created_at,status,details}));
+    },
+    async listProjectInquiries() {
+      return (readFile().inquiries??[]).filter(q=>q.kind==="project" && !q.details?.event)
+        .sort((a,b)=>b.created_at.localeCompare(a.created_at));
+    },
+    async listAssignedProjects(slug) {
+      return (readFile().inquiries??[]).filter(q=>q.kind==="project" && !q.details?.event && q.details?.assignment?.members.includes(slug))
+        .sort((a,b)=>b.created_at.localeCompare(a.created_at))
+        .map(({id,kind,status,details})=>({id,kind,status,details}));
+    },
+    async getProjectForMail(id) {
+      const row=readFile().inquiries?.find(q=>q.id===id && q.kind==="project" && !q.details?.event);
+      return row ? {id,mentor:row.mentor,email:row.email,details:row.details} : null;
+    },
+    async projectMailStates(keys) {
+      const wanted=new Set(keys);
+      return (readFile().mailQueue??[]).flatMap(q=>q.dedupe&&wanted.has(q.dedupe)?[{dedupe:q.dedupe,status:q.status}]:[]);
+    },
+    assignProjectInquiry(id,assignment) {
+      return withFileWrite(FILE,async()=>{
+        const data=readFile();
+        const row=data.inquiries?.find(q=>q.id===id && q.kind==="project" && !q.details?.event);
+        if(!row || (row.details?.assignment?.version??0)!==assignment.version-1) return false;
+        row.details={...row.details,assignment};
+        await writeFile(data);
+        return true;
+      });
+    },
     async listMentoringInquiries(mentor) {
       return (readFile().inquiries ?? []).filter((entry) => entry.mentor === mentor).sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
     },

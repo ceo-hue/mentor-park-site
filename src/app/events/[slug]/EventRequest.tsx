@@ -1,5 +1,7 @@
 "use client";
 
+import { Consent } from "@/components/Consent";
+
 import Link from "next/link";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
@@ -237,10 +239,7 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
               멘토링 받고 싶은 내용
               <textarea name="message" required maxLength={INQUIRY_MESSAGE_LIMIT} rows={4} readOnly={!!redo} defaultValue={redo?.message ?? ""} placeholder="현재 상황과 이번 멘토링에서 함께 보고 싶은 것(사업계획서 보완, 재창업 준비 등)을 적어 주세요." className={`${fieldClass} min-h-28 resize-y`} />
             </label>
-            <label className="flex items-start gap-2.5 text-[13px] leading-relaxed text-white/70">
-              <input name="consent" type="checkbox" required className="mt-0.5 size-4 shrink-0 accent-[#3fc8f4]" />
-              입력한 정보를 멘토링 요청 확인과 일정 안내 연락에 사용하는 데 동의합니다.
-            </label>
+            <Consent key={picked} kind="event" recipient={pickedMentor ? pickedMentor.name+" 멘토와 행사 운영 담당자" : "선택한 멘토와 행사 운영 담당자"} />
           </fieldset>
 
           {state.error && <p role="alert" className="text-sm font-bold text-[#ff9b9b]">{state.error}</p>}

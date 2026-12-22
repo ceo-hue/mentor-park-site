@@ -1,5 +1,6 @@
 "use client";
 
+import { useLoginView } from "@/components/member/LoginLink";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { context, pmfQuestions } from "@/app/support/journey";
@@ -52,6 +53,9 @@ export default function Resonance({ mentor, ideas = [] }: { mentor: string; idea
   const { member, liked } = useCollections();
   const hearted = ideas.filter(i => liked.includes("idea:" + i.id));
   const [answers, setAnswers] = useState<number[]>([-1, -1, -1]);
+  useLoginView("pmf",answers,saved=>{
+    if (Array.isArray(saved) && saved.length===3 && saved.every(n=>Number.isInteger(n) && n>=-1 && n<=3)) setAnswers(saved);
+  });
   const live = useRef({ answers, fit: 0 });
   const rings = useMemo(() => [torus(11), torus(29)], []);
 

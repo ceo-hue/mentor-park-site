@@ -1,5 +1,11 @@
 "use server";
 
+import { projectMode, recommend } from "@/lib/mentoring/project-match";
+import { publicExperts } from "@/lib/mentoring/project-pool";
+import { optionalIssue } from "@/lib/legal";
+
+import { ownerOf } from "@/lib/mentoring/member-plaza";
+import { currentMember, memberSession } from "@/lib/mentoring/member";
 import { MENTOR_CLOSED, mentorClosed } from "@/lib/site/mentor-closed";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -20,7 +26,7 @@ import { mailEnabled, mailInquiryReceived, mailNewInquiry } from "@/lib/mentorin
 import { getStore, mentorsReady } from "@/lib/mentoring/store";
 import { formField, inquiryId, readContact } from "@/lib/mentoring/inquiry-form";
 
-type InquiryState = { error?: string; ok?: boolean };
+type InquiryState = { error?: string; ok?: boolean; linked?: boolean };
 
 const STATUSES: InquiryStatus[] = ["requested", "reviewed", "done"];
 const field = formField;
@@ -53,14 +59,18 @@ async function saveInquiry(mentor: string, kind: InquiryKind, contact: Exclude<R
     }));
   }
   revalidatePath("/mentoring/admin");
+  if(kind==="project") revalidatePath("/mentoring/site");
   return { ok: true };
 }
 
 /** 멘토 카드의 멘토링 요청 */
 export async function submitMentoringInquiry(mentorSlug: string, _state: InquiryState, form: FormData): Promise<InquiryState> {
+  if (!(await currentMember())) return { error: "상담을 신청하려면 로그인해 주세요." };
   const mentor = findMentor(mentorSlug);
   if (!mentor) return { error: "멘토 목록에서 요청 화면을 다시 열어 주세요." };
   if (await mentorClosed(mentor.slug)) return { error: MENTOR_CLOSED };
+  const optionalError = optionalIssue(form,"mentor");
+  if (optionalError) return optionalError;
   const contact = readContact(form);
   if ("error" in contact) return { error: contact.error };
   return saveInquiry(mentor.slug, "mentoring", contact, null);
@@ -68,15 +78,26 @@ export async function submitMentoringInquiry(mentorSlug: string, _state: Inquiry
 
 /** 사이트의 프로젝트 문의 (온에어플래닛 대표 멘토에게) */
 export async function submitProjectInquiry(_state: InquiryState, form: FormData): Promise<InquiryState> {
+  const optionalError = optionalIssue(form,"project");
+  if (optionalError) return optionalError;
   const contact = readContact(form);
   if ("error" in contact) return { error: contact.error };
   const stage = field(form, "stage");
   if (!(PROJECT_STAGES as readonly string[]).includes(stage)) return { error: "현재 단계를 골라 주세요." };
-  const topics = form.getAll("topics").map(String).filter((t) => (PROJECT_TOPICS as readonly string[]).includes(t));
+  const mode = projectMode(field(form,"mode"));
+  if (!mode || form.getAll("mode").length!==1) return {error:"협업 방식을 하나 선택해 주세요."};
+  const topics = [...new Set(form.getAll("topics").map(String))];
+  if (topics.some(t=>!(PROJECT_TOPICS as readonly string[]).includes(t))) return {error:"관심 분야를 다시 선택해 주세요."};
   if (!topics.length) return { error: "관심 분야를 하나 이상 골라 주세요." };
   const link = field(form, "link");
   if (link && (link.length > INQUIRY_LINK_LIMIT || !/^https?:\/\/\S+$/i.test(link))) return { error: "참고 링크는 http:// 또는 https://로 시작하는 주소로 입력해 주세요." };
-  return saveInquiry(defaultMentor.slug, "project", contact, { stage, topics: [...new Set(topics)], ...(link ? { link } : {}) });
+  const [experts,session]=await Promise.all([publicExperts(),memberSession()]);
+  const recommendations=recommend(experts,topics,mode).map(p=>p.expert.slug);
+  const result=await saveInquiry(defaultMentor.slug, "project", contact, {
+    stage, topics, mode, recommendations, ...(link ? { link } : {}),
+    ...(session ? { requester: ownerOf(session.identity) } : {}),
+  });
+  return {...result, linked:!!session};
 }
 
 /** 멘토 관리: 문의 상태 바꾸기 (새 문의 → 확인함 → 완료, 다시 열기) */
@@ -86,6 +107,7 @@ export async function setInquiryStatus(form: FormData) {
   const status = field(form, "status") as InquiryStatus;
   if (!mentor || !inquiryId.test(id) || !STATUSES.includes(status) || !(await canManageMentor(mentor.slug))) return;
   await getStore()?.updateMentoringInquiry(mentor.slug, id, { status });
+  revalidatePath("/mentoring/site");
   revalidatePath("/mentoring/admin");
 }
 

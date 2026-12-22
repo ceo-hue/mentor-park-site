@@ -1,5 +1,7 @@
 "use server";
 
+import { optionalIssue } from "@/lib/legal";
+
 import { randomBytes } from "node:crypto";
 import { after } from "next/server";
 import { pushToMentor } from "@/lib/mentoring/push";
@@ -287,6 +289,8 @@ export async function joinGroups(_prev: GroupSignupState, form: FormData): Promi
     if (!person) return { error: "본인 이름을 선택해 주세요." };
     input = { name: person.name, email: person.email, phone: person.phone ?? "", company: person.company ?? "", item: person.item ?? "" };
   } else {
+    const optionalError = optionalIssue(form,"group");
+    if (optionalError) return optionalError;
     input = { name: str(form, "name", 40), email: str(form, "email", 120), phone: str(form, "phone", 30), company: str(form, "company", 120), item: str(form, "item", 120) };
     if (!input.name) return { error: "이름을 입력해 주세요." };
     if (!input.company) return { error: "회사명(소속)을 입력해 주세요." };

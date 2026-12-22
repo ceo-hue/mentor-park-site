@@ -1,3 +1,4 @@
+import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { initial, kinds, money, order, searchText, sinceOf, type Data, type Kind } from "../support/investors/finder";
@@ -72,6 +73,12 @@ export function InvestorBoard({active, saved, heart}: Props) {
   const [kind,select] = useState<Kind|"all">("all");
   const [query,search] = useState("");
   const [limit,setLimit] = useState(pageSize);
+  useLoginView("plazaInvestors",{kind,query,limit,programOnly}, saved=>{
+    select(saved.kind);
+    search(saved.query);
+    setLimit(saved.limit);
+    setProgramOnly(saved.programOnly);
+  },active && !!data);
 
   // 투자사 화면을 처음 열 때만 자료를 요청하고, 지원사업과 전환할 때는 검색 조건을 유지한다.
   useEffect(()=>{

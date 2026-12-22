@@ -1,3 +1,5 @@
+import { currentMember } from "@/lib/mentoring/member";
+import { LoginLink } from "@/components/member/LoginLink";
 import { mentorPageClosed } from "@/lib/site/mentor-closed";
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
@@ -25,7 +27,7 @@ export default async function MentoringInquiryPage({ params }: { params: Promise
 
   return (
     <main className="mx-auto max-w-3xl px-5 py-8 md:px-8">
-      <Link href="/onair#crew" className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white px-5 py-2.5 text-sm font-bold hover:border-ink">
+      <Link href="/onair?tab=mentor" className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white px-5 py-2.5 text-sm font-bold hover:border-ink">
         <span aria-hidden="true">←</span> 멘토 목록
       </Link>
       <section className="motion-surface mt-5 overflow-hidden" aria-labelledby="inquiry-heading">
@@ -41,7 +43,10 @@ export default async function MentoringInquiryPage({ params }: { params: Promise
           </div>
         </header>
         <div className="p-5 sm:p-8">
-          <InquiryForm mentor={mentor.slug} submissionId={randomUUID()} />
+          {await currentMember() ? <InquiryForm mentor={mentor.slug} mentorName={mentor.name} submissionId={randomUUID()} /> : <>
+            <p className="text-sm leading-relaxed text-mute">로그인하면 {mentor.name} 멘토에게 상담을 신청할 수 있습니다. 로그인 후 이 화면에서 신청서를 작성해 주세요.</p>
+            <LoginLink className="mt-5 inline-flex rounded-full bg-planet-ink px-6 py-3 text-sm font-bold text-white">로그인하고 상담 신청하기</LoginLink>
+          </>}
         </div>
       </section>
     </main>

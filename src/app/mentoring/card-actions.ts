@@ -1,5 +1,7 @@
 "use server";
 
+import { optionalIssue } from "@/lib/legal";
+
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -26,6 +28,8 @@ export async function leaveCard(slug: string, _state: CardExchangeState, form: F
   const mentor = findMentor(slug);
   if (!mentor) return { error: "명함을 다시 열어 주세요." };
   if (form.get("consent") !== "on") return { error: "정보 사용 안내에 동의해 주세요." };
+  const optionalError = optionalIssue(form,"card");
+  if (optionalError) return optionalError;
   const card = readReceivedCard((name) => text(form, name));
   if ("error" in card) return { error: card.error };
   const store = getStore();
