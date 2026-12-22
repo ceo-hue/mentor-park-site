@@ -154,7 +154,7 @@ export default function OrbitHero({ preview = false, rehearsal = false, planetRe
   useEffect(() => { scene.current?.select(selected, bar, paused); }, [selected, bar, paused]);
 
   return <>
-    <link rel="preload" as="image" href="/orbit/planet.webp" />
+    <link rel="preload" as="image" href={sculpted ? "/orbit/saturn.webp" : "/orbit/planet.webp"} />
     {planetRenderer === makePlanet && <OrbitHeader preview={preview} />}
     <section id={planetRenderer === makePlanet ? "m-intro" : "orbit-hero"} className={styles.page} data-layout={bar ? "bar" : "orbit"} data-preview={preview}
       style={{ "--focus": worlds[selected].tone } as CSSProperties}>

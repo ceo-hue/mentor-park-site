@@ -61,6 +61,7 @@ export function pipeline(gl: WebGL2RenderingContext) {
         gl.uniform4f(loc("viewport"), matrix.e, matrix.f, 2/gl.drawingBufferWidth, -2/gl.drawingBufferHeight);
       },
       one: (name: string, x: number) => gl.uniform1f(loc(name), x),
+      slot: (name: string, unit: number) => gl.uniform1i(loc(name), unit),
       two: (name: string, x: number, y: number) => gl.uniform2f(loc(name), x, y),
       three: (name: string, x: number, y: number, z: number) => gl.uniform3f(loc(name), x, y, z),
       four: (name: string, x: number, y: number, z: number, w: number) => gl.uniform4f(loc(name), x, y, z, w),
@@ -70,16 +71,21 @@ export function pipeline(gl: WebGL2RenderingContext) {
       },
     };
   }
-  function texture(image: HTMLImageElement) {
+  // The planet's map (unit 0, wraps around the equator) or one row of ring
+  // densities by radius (unit 1).
+  function texture(source: HTMLImageElement | Uint8Array<ArrayBuffer>, unit = 0) {
     const texture = gl.createTexture()!;
     textures.push(texture);
+    gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    const row = source instanceof Uint8Array;
+    if (row) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, source.length / 4, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, row ? gl.CLAMP_TO_EDGE : gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.generateMipmap(gl.TEXTURE_2D);
+    gl.activeTexture(gl.TEXTURE0);
   }
   const parallel = gl.getExtension("KHR_parallel_shader_compile");
   function ready() {

@@ -46,32 +46,23 @@ export function solarSystem(ctx:CanvasRenderingContext2D, globe:HTMLImageElement
     ctx.save();
     ctx.translate(x,y);
     ctx.globalAlpha=alpha;
+    const gpu=gpuFor(ctx);
+    if(gpu) {
+      // The planet is on the layer below: open this one where it hides things.
+      ctx.globalCompositeOperation="destination-out";
+      ctx.beginPath();ctx.arc(0,0,r,0,tau);ctx.fill();
+      const matrix=ctx.getTransform().rotateSelf(-20);
+      gpu.orbit.globe(matrix,{x:0,y:0,r},.26,-20*PI/180,alpha,color,t);
+      ctx.restore();
+      return;
+    }
     const halo=ctx.createRadialGradient(0,0,r*.95,0,0,r*2.2);
-    halo.addColorStop(0,color+"ad");halo.addColorStop(.12,color+"48");
-    halo.addColorStop(.42,color+"14");halo.addColorStop(1,color+"00");
+    halo.addColorStop(0,color+"4d");halo.addColorStop(.12,color+"1f");
+    halo.addColorStop(.42,color+"0a");halo.addColorStop(1,color+"00");
     ctx.fillStyle=halo;
     ctx.fillRect(-r*2.2,-r*2.2,r*4.4,r*4.4);
     ctx.globalCompositeOperation="source-over";
     if(globe.naturalWidth)ctx.drawImage(globe,-r,-r,2*r,2*r);
-    const shade=ctx.createRadialGradient(-.35*r,-.73*r,0,0,0,1.08*r);
-    shade.addColorStop(0,color+"59");shade.addColorStop(.44,"#03152e19");
-    shade.addColorStop(.82,"#03091bc2");shade.addColorStop(1,color+"9f");
-    ctx.beginPath();ctx.arc(0,0,r,0,tau);ctx.fillStyle=shade;ctx.fill();
-    ctx.lineWidth=max(.68,r*.012);
-    ctx.strokeStyle=color;ctx.stroke();
-    ctx.globalCompositeOperation="lighter";
-    {
-      // Tiny points on the near hemisphere rotate at a different speed from the satellites.
-      for(const d of data){
-        const a=d.a+t*.083;
-        if(sin(a)<0)continue;
-        const b=d.phase*2-1;
-        const x=cos(a)*sqrt(1-b*b)*r;
-        ctx.fillStyle=color;ctx.globalAlpha=alpha*(.14+d.power*.49);
-        ctx.fillRect(x,b*r,1,1);
-      }
-    }
-    flare(0,-.48*r,-.875*r,r*.65,alpha*.72);
     ctx.restore();
   }
 

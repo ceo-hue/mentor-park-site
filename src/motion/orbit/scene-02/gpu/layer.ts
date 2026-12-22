@@ -41,7 +41,7 @@ export const gpuFor = (ctx: Paint) => active.get(ctx);
 
 // Keep the existing Canvas2D scene for compositing detailed annotations and
 // the unsupported/context-lost path. Both canvases use the same camera matrix.
-export function createLayer(ctx:CanvasRenderingContext2D, globe:HTMLImageElement) {
+export function createLayer(ctx:CanvasRenderingContext2D, map:HTMLImageElement) {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("webgl2", {
     alpha:true, antialias:false, premultipliedAlpha:true, depth:false, stencil:false,
@@ -89,12 +89,14 @@ export function createLayer(ctx:CanvasRenderingContext2D, globe:HTMLImageElement
       canvas.height=ctx.canvas.height;
       gl.viewport(0,0,canvas.width,canvas.height);
     },
-    begin(moving: boolean) {
-      if (!moving || disposed || !globe.naturalWidth || gl.isContextLost()) return hide();
+    // Still waiting for the shaders: a stopped scene has to ask for one more frame.
+    get pending() { return !disposed && !ready && map.naturalWidth>0; },
+    begin() {
+      if (disposed || !map.naturalWidth || gl.isContextLost()) return hide();
       if(!ready) {
         try {
           if(!pipe.ready())return hide();
-          pipe.texture(globe);
+          pipe.texture(map);
           ready=true;
         } catch (error) {
           console.warn("WebGL unavailable, using Canvas2D",error);

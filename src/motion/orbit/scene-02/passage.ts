@@ -1,4 +1,5 @@
 import { gpuFor } from "./gpu/layer";
+import { ringDensity, ringHue } from "./gpu/saturn";
 import { lightSprite, seeded } from "@/app/support/sculptures";
 
 export const mix = (a: number, b: number, t: number) => a+(b-a)*t;
@@ -24,14 +25,15 @@ export function passage(ctx: Paint, globe: HTMLImageElement | ImageBitmap) {
       power:random()**5, color:i%3, close,
     };
   });
-  const lines = Array.from({length:34},(_,i) => ({
-    ring:i===0 ? 1.687 : i===1 ? 1.87 : 1.39+i*.014,
-    power:i<2 ? .8 : .035+.075*random(),
-  }));
+  // The Canvas2D version of the ring's bands, from the same densities.
+  const lines = Array.from({length:56},(_,i) => {
+    const ring=1.37+i*.015;
+    return { ring, power:ringDensity(ring)*.4, violet:ringHue(ring)>.5 };
+  });
 
-  gpuFor(ctx)?.orbit.prepare(rocks,lines);
+  gpuFor(ctx)?.orbit.prepare(rocks);
 
-  // The angular grid is fixed. Reuse its samples across all 34 bands.
+  // The angular grid is fixed. Reuse its samples across all the bands.
   function grid(n: number) {
     return Array.from({length:n+1},(_,i)=>({s:sin(PI*i/n), c:cos(PI*i/n)}));
   }
@@ -93,8 +95,8 @@ export function passage(ctx: Paint, globe: HTMLImageElement | ImageBitmap) {
             if(first) ctx.moveTo(x,y); else ctx.lineTo(x,y);
             first=false;
           }
-          ctx.strokeStyle=line.ring<1.6 ? "#c5a5ff" : color;
-          ctx.lineWidth=line.power>.7 ? 1.42 : .74;
+          ctx.strokeStyle=line.violet ? "#a39bc8" : "#7fa9b8";
+          ctx.lineWidth=Math.max(.8,home.r*.008);
           ctx.globalAlpha=line.power*fade;
           ctx.stroke();
         }
@@ -154,29 +156,28 @@ export function passage(ctx: Paint, globe: HTMLImageElement | ImageBitmap) {
     const gpu=gpuFor(ctx);
     if(gpu) {
       gpu.orbit.draw(ctx.getTransform(),{
-        camX,camY,distance,focal,incline,depth,perspective,drift,opacity,exposure,
+        camX,camY,distance,focal,incline,depth,perspective,drift,roll,opacity,exposure,
+        // From afar only a sparkle on the ring, all of it by the dive.
+        dust:mix(.42,1,ease(.04,.2,p)),
         dense:ease(.185,.354,p)*.74,back:1-ease(.24,.355,p),fade:1-ease(.276,.424,p),
-        globe:{x:x0,y:y0,r:radius},alpha:1-ease(.32,.476,p),color,p,t,
+        globe:{x:x0,y:y0,r:radius},alpha:1-ease(.32,.476,p),color,t,
       });
     } else {
       ring(false);
       if(distance>.01 && p<.49) {
         ctx.save();
         ctx.translate(x0,y0);
-        ctx.rotate(.39);
+        ctx.rotate(-roll);
         const a=1-ease(.32,.476,p);
         ctx.globalAlpha=a;
         const halo=ctx.createRadialGradient(0,0,radius*.93,0,0,radius*1.9);
-        halo.addColorStop(0,color+"84");
-        halo.addColorStop(.13,color+"32");
+        halo.addColorStop(0,"#5fb4ff4d");
+        halo.addColorStop(.13,"#4f9cff1f");
         halo.addColorStop(1,"#2552ab00");
         ctx.fillStyle=halo;
         ctx.fillRect(-radius*2,-radius*2,radius*4,radius*4);
         ctx.globalCompositeOperation="source-over";
         if("naturalWidth" in globe ? globe.naturalWidth : globe.width) ctx.drawImage(globe,-radius,-radius,radius*2,radius*2);
-        ctx.strokeStyle=color;
-        ctx.beginPath(); ctx.arc(0,0,radius,0,tau);
-        ctx.lineWidth=1.3;ctx.stroke();
         ctx.restore();
       }
       ring(true);
@@ -188,12 +189,15 @@ export function passage(ctx: Paint, globe: HTMLImageElement | ImageBitmap) {
     if(ui<=0) return;
     ctx.save();
     ctx.globalAlpha=ui;
-    for(const [u,v,q] of [[1.48,-.92,.087],[-.59,1.14,.071]]) {
+    for(const [i,[u,v,q]] of [[1.48,-.92,.087],[-.59,1.14,.071]].entries()) {
       const sx=cx+u*radius,sy=cy+v*radius,r=radius*q;
+      if(gpu) {
+        gpu.orbit.moon(ctx.getTransform(),{x:sx,y:sy,r},ui,i);
+        continue;
+      }
       const light=ctx.createRadialGradient(sx-.5*r,sy-.58*r,0,sx,sy,r);
-      light.addColorStop(0,"#ffffff");light.addColorStop(.4,color);light.addColorStop(1,"#233468");
+      light.addColorStop(0,"#cdeeec");light.addColorStop(.5,"#5f9ca3");light.addColorStop(1,"#0a1626");
       ctx.beginPath();ctx.arc(sx,sy,r,0,tau);ctx.fillStyle=light;ctx.fill();
-      ctx.strokeStyle=color;ctx.stroke();
     }
     ctx.restore();
   };

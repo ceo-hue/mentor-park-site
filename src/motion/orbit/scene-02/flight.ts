@@ -32,8 +32,9 @@ export const fly = (canvas: HTMLCanvasElement) => {
   const labels=Array.from(stage.querySelectorAll<HTMLElement>("."+styles.tracks+" li"));
   const first=[intro,info,menu,footer,hint];
   const buttons=Array.from(menu.querySelectorAll<HTMLElement>('[data-world]'));
-  const globe=new Image();
-  const gpu=createLayer(ctx,globe);
+  // The lit still for Canvas2D, and the map the GPU wraps around the planet.
+  const globe=new Image(), map=new Image();
+  const gpu=createLayer(ctx,map);
   const camera=approach(ctx);
   const drawOrbit=passage(ctx,globe);
   const drawField=fieldModels(ctx,camera.drawModel);
@@ -280,7 +281,7 @@ export const fly = (canvas: HTMLCanvasElement) => {
     const factor=1-ease(.41,.52,p)*.38;
     // Keep the same camera, input clock and UI in all renderers. The worker
     // is only needed on the fallback path for non-interactive opening shots.
-    gpu?.begin(moving);
+    gpu?.begin();
     if(!gpu?.available && w<=900 && moving && !flight && !camera.busy && q===0 && mobile.paint({
       w,h,origin,anchors,centers,p,t,advance,factor,tone:worlds[current].tone,px,py,
     })) {
@@ -343,7 +344,7 @@ export const fly = (canvas: HTMLCanvasElement) => {
       }
       camera.follow(w,h,source,t,phase,destination);
     }
-    if(moving||tracking||tour!==null||flight)request();
+    if(moving||tracking||tour!==null||flight||gpu?.pending)request();
   }
 
   function updateUI(p:number,q:number) {
@@ -399,8 +400,10 @@ export const fly = (canvas: HTMLCanvasElement) => {
   for(const event of interrupts) window.addEventListener(event,stopTour,{passive:true});
   function scroll(){target=read();request();}
   function point(e:PointerEvent){mx=e.clientX/w*2-1;my=e.clientY/h*2-1;}
-  globe.onload=request;
-  globe.src="/orbit/planet.webp";
+  globe.onload=map.onload=request;
+  map.onerror=()=>gpu?.dispose();
+  globe.src="/orbit/saturn.webp";
+  if(gpu)map.src="/orbit/saturn-map.webp";
   const observer=new ResizeObserver(measure);
   observer.observe(stage);observer.observe(space);observer.observe(track);
   window.addEventListener("scroll",scroll,{passive:true});
@@ -414,7 +417,7 @@ export const fly = (canvas: HTMLCanvasElement) => {
     hover(id:World|null){if(!flight){camera.hover(id);request();}},
     select(id:World,_bar:boolean,stop:boolean){current=id;paused=stop;request();},
     dispose(){
-      disposed=true;globe.onload=null;
+      disposed=true;globe.onload=map.onload=map.onerror=null;
       gpu?.dispose();
       mobile.dispose();
       voyage?.dispose();
