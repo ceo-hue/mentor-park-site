@@ -49,9 +49,9 @@
   letter-spacing:-.035em; overflow:hidden;
 }
 .landing:not([inert]) { pointer-events:auto; }
-/* 은하수 → 행성 지평선 → 햇빛 순으로 쌓는다. 세 그림은 비율이 같아 cover로 늘어나도 해가 지평선에 맞는다. */
+/* 은하수 → 행성 지평선 → 햇빛 순으로 쌓는다. 그림의 66% 높이(해)를 화면의 66%에 맞춰, 창 비율이 달라져도 해와 금빛이 어긋나지 않는다. */
 .dawn { position:absolute; inset:0; z-index:-1; isolation:isolate; background:#081232; }
-.dawn > div { position:absolute; inset:0; background:center/cover no-repeat; }
+.dawn > div { position:absolute; inset:0; background:50% 66%/cover no-repeat; }
 .dawn[data-ready] { background:#081232 url("/orbit/milkyway.webp") center/cover; }
 .dawn[data-ready] .horizon { background-image:url("/orbit/horizon.webp"); }
 .dawn[data-ready] .sun { background-image:url("/orbit/sunrise.webp"); }
@@ -59,7 +59,7 @@
 .horizon { transform:translateY(calc((1 - var(--arrived,0)) * 11%)); }
 /* 해는 스크롤을 따라 어렴풋이 비치다가, 도착하면 환하게 터진다. */
 .sun { mix-blend-mode:screen; } /* 검은 바탕의 빛 그림을 하늘에 더한다 */
-.sun { transform-origin:50% 67%; opacity:calc(var(--arrived,0) * .4); transform:translateY(calc((1 - var(--arrived,0)) * 11%)); transition:opacity .35s; }
+.sun { transform-origin:50% 66%; opacity:calc(var(--arrived,0) * .4); transform:translateY(calc((1 - var(--arrived,0)) * 11%)); transition:opacity .35s; }
 .landing:not([inert]) .sun { opacity:1; transition:opacity 1.9s cubic-bezier(.2,.7,.2,1); }
 .dawn > .breath {
   opacity:0; transition:opacity .35s;
@@ -139,6 +139,9 @@
   .approach h2 { font-size:min(6.2vw,5.2vh); }
   .mark { margin-top:3.6vh; }
   .gate { margin-top:4.4vh; }
+}
+/* 휴대폰처럼 길쭉한 화면만 세로 그림을 쓴다. 태블릿과 정사각형 창은 큰 그림이 더 선명하다. */
+@media(max-aspect-ratio:7/10) {
   .dawn[data-ready] { background-image:url("/orbit/milkyway-mobile.webp"); }
   .dawn[data-ready] .horizon { background-image:url("/orbit/horizon-mobile.webp"); }
   .dawn[data-ready] .sun { background-image:url("/orbit/sunrise-mobile.webp"); }
