@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useId, useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
 import { setMentorBlacklist, setMentorHidden } from "./actions";
+import { FoldOrb } from "@/components/ui/PhoneMenu";
 import { MentorPassword } from "./MentorPassword";
 import { ago, num, shortTime } from "./format";
 import type { MentorRow, MentorsData } from "./types";
 
 /**
  * 사이트 관리 → 멘토 탭.
- * 멘토마다 카드 하나: 사진·이름·상태 알약, 활동 숫자, '멘토 목록에 보이기' 스위치, 바로 가기 링크.
+ * 멘토마다 카드 하나. 처음에는 접혀 있어 사진·이름·상태·연락처만 보이고, 펼치면 활동 숫자, 공개 스위치, 비밀번호, 바로 가기가 나온다.
  * 스위치는 누르는 즉시 바뀌어 보이고(저장은 뒤에서), 저장하지 못하면 원래대로 돌아간다.
  */
 
@@ -60,7 +61,7 @@ export function MentorsPanel({ data }: { data: MentorsData }) {
           <p className={`${T.small} mt-1 text-mute`}>멘토가 등록되면 이곳에 카드로 보입니다.</p>
         </div>
       ) : (
-        <ul className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="mt-4 grid items-start gap-2.5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
           {rows.map((row) => (
             <li key={row.slug} className="min-w-0">
               <MentorAdminCard row={row} hidden={hiddenNow[row.slug] ?? row.hidden} locked={!settingsReady} trafficReady={trafficReady} onChange={addChange} />
@@ -77,7 +78,9 @@ const FAILED = "저장하지 못했습니다. 인터넷 연결을 확인하고 �
 function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row: MentorRow; hidden: boolean; locked: boolean; trafficReady: boolean; onChange: (c: Change) => void }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok?: string; error?: string }>({});
+  const [open, setOpen] = useState(false);
   const headingId = useId();
+  const bodyId = useId();
   const noteId = useId();
   const shown = !hidden;
 
@@ -124,76 +127,52 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
   const status = pending ? "저장 중…" : (msg.ok ?? "");
 
   return (
-    <article aria-labelledby={headingId} className="motion-surface flex h-full min-w-0 flex-col p-4 sm:p-5">
-      {/* 사진 · 이름 · 상태 */}
-      <div className="flex min-w-0 items-start gap-4">
+    <article aria-labelledby={headingId} className="motion-surface min-w-0 overflow-hidden">
+      {/* 접혀 있어도 보이는 줄: 사진 · 이름 · 상태. 누르면 펼치고 접는다 */}
+      <button type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open} aria-controls={bodyId} className="flex w-full min-w-0 items-center gap-3 px-4 pt-3.5 text-left hover:bg-sky-0/60 sm:px-5">
         {row.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={row.photo}
-            alt={`${row.name} 멘토 사진`}
-            width={600}
-            height={800}
-            loading="lazy"
-            className={`h-24 w-[4.5rem] shrink-0 rounded-xl object-cover shadow-md transition ${hidden ? "opacity-60 grayscale" : ""}`}
-          />
+          <img src={row.photo} alt="" width={600} height={800} loading="lazy" className={`h-16 w-12 shrink-0 rounded-lg object-cover transition ${hidden ? "opacity-60 grayscale" : ""}`} />
         ) : (
-          <span aria-hidden="true" className={`flex h-24 w-[4.5rem] shrink-0 items-center justify-center rounded-xl bg-sky-1 text-planet-ink ${T.heading}`}>
+          <span aria-hidden="true" className={`flex h-16 w-12 shrink-0 items-center justify-center rounded-lg bg-sky-1 text-planet-ink ${T.heading}`}>
             {row.name.slice(0, 1)}
           </span>
         )}
-        <div className="min-w-0 flex-1">
-          <h3 id={headingId} className={`${T.heading} break-all`}>
-            {row.name}
-          </h3>
-          {row.title && <p className={`${T.small} mt-0.5 break-words text-planet-ink`}>{row.title}</p>}
-          <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="상태">
-            {row.siteAdmin && (
-              <li>
-                <Pill tone="violet">사이트 관리자</Pill>
-              </li>
-            )}
-            {row.blacklist && (
-              <li>
-                <span className="inline-block whitespace-nowrap rounded-full bg-[#2b1216] px-2.5 py-0.5 text-xs font-black leading-5 text-[#ffb3be]">블랙리스트</span>
-              </li>
-            )}
-            <li>{hidden ? <Pill tone="ink">숨김</Pill> : <Pill>공개</Pill>}</li>
-            <li>
-              <Pill>{row.loginReady ? "로그인 준비됨" : "비밀번호 없음"}</Pill>
-            </li>
-            {row.profileEdited && (
-              <li>
-                <Pill>프로필 수정함</Pill>
-              </li>
-            )}
-          </ul>
-        </div>
-      </div>
+        <span className="min-w-0 flex-1">
+          <span id={headingId} className={`block break-all ${T.heading}`}>{row.name}</span>
+          {row.title && <span className={`block ${T.caption} text-planet-ink ${open ? "break-words" : "truncate"}`}>{row.title}</span>}
+          <span className="mt-1.5 flex flex-wrap gap-1">
+            {row.blacklist && <span className="inline-block whitespace-nowrap rounded-full bg-[#2b1216] px-2.5 py-0.5 text-xs font-black leading-5 text-[#ffb3be]">블랙리스트</span>}
+            {hidden ? <Pill tone="ink">숨김</Pill> : <Pill>공개</Pill>}
+            {row.siteAdmin && <Pill tone="violet">사이트 관리자</Pill>}
+            {row.bookings.pending > 0 && <Pill tone="blue">예약 확인 {num(row.bookings.pending)}건</Pill>}
+            {(open || !row.loginReady) && <Pill>{row.loginReady ? "로그인 준비됨" : "비밀번호 없음"}</Pill>}
+            {open && row.profileEdited && <Pill>프로필 수정함</Pill>}
+          </span>
+        </span>
+        <FoldOrb open={open} />
+      </button>
 
-      {/* 연락처 (관리자만 본다) */}
-      <dl className="mt-4 grid grid-cols-2 gap-2" aria-label={`${row.name} 멘토 연락처`}>
-        <Stat label="이메일">
-          {row.contact.email ? (
-            <a href={`mailto:${row.contact.email}`} className={`${T.strong} min-w-0 break-all text-planet-ink underline-offset-2 hover:underline`}>
-              {row.contact.email}
-            </a>
-          ) : (
-            <span className={`${T.small} text-mute`}>없음</span>
-          )}
-        </Stat>
-        <Stat label="휴대폰">
-          {row.contact.phone ? (
-            <a href={`tel:${row.contact.phone.replace(/[^\d+]/g, "")}`} className={`${T.strong} whitespace-nowrap text-planet-ink underline-offset-2 hover:underline`}>
-              {row.contact.phone}
-            </a>
-          ) : (
-            <span className={`${T.small} text-mute`}>없음</span>
-          )}
-        </Stat>
-      </dl>
+      {/* 연락처 (관리자만 본다): 접혀 있어도 바로 전화하고 메일을 쓸 수 있게 */}
+      <p className={`flex flex-wrap gap-x-4 px-4 pb-2 pt-1.5 sm:px-5 ${T.small}`}>
+        {row.contact.phone && (
+          <a href={`tel:${row.contact.phone.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-8 items-center whitespace-nowrap font-bold text-planet-ink underline-offset-2 hover:underline">
+            <span className="sr-only">{row.name} 휴대폰 </span>{row.contact.phone}
+          </a>
+        )}
+        {row.contact.email && (
+          <a href={`mailto:${row.contact.email}`} className="inline-flex min-h-8 min-w-0 items-center break-all font-bold text-planet-ink underline-offset-2 hover:underline">
+            <span className="sr-only">{row.name} 이메일 </span>{row.contact.email}
+          </a>
+        )}
+        {!row.contact.phone && !row.contact.email && <span className="inline-flex min-h-8 items-center text-mute">연락처 없음</span>}
+      </p>
+
+      <div id={bodyId}>
+      {open && (
+      <div className="border-t border-ink/10 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
       {(!row.contact.email || !row.contact.phone) && (
-        <p className={`mt-1.5 ${T.caption} text-mute`}>
+        <p className={`${T.caption} text-mute`}>
           <Link href={`/mentoring/admin?mentor=${slug}&tab=settings&sub=channel`} className="font-bold text-planet-ink underline-offset-2 hover:underline">
             내 채널 → 내 연락처
           </Link>
@@ -202,7 +181,7 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
       )}
 
       {/* 활동 숫자 */}
-      <dl className="mt-2 grid grid-cols-2 gap-2">
+      <dl className="mt-3 grid grid-cols-2 gap-2">
         <Stat label="진행 중 멘토링">
           <span className={T.strong}>{num(row.projects.active)}</span>
           <span className={`${T.caption} text-mute`}> / 전체 {num(row.projects.total)}</span>
@@ -280,7 +259,7 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
       <MentorPassword row={row} />
 
       {/* 바로 가기 */}
-      <div className="mt-auto flex flex-wrap gap-2 pt-4">
+      <div className="flex flex-wrap gap-2 pt-4">
         <Link href={`/mentoring/admin?mentor=${slug}`} className={`${link} bg-planet-ink text-white hover:brightness-110`}>
           {who}관리페이지
         </Link>
@@ -294,6 +273,9 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
         >
           {who}방문 기록
         </Link>
+      </div>
+      </div>
+      )}
       </div>
     </article>
   );

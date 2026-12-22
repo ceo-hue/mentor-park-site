@@ -3,6 +3,15 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import styles from "./phoneMenu.module.css";
 
+/** 토글 오른쪽의 반짝이는 홀로그램 원 (열리면 화살표가 위로) */
+export function FoldOrb({ open }: { open: boolean }) {
+  return (
+    <i className={`${styles.orb} ${open ? styles.open : ""}`} aria-hidden="true">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m4 6.3 4 4 4-4" /></svg>
+    </i>
+  );
+}
+
 /** 하나를 열면 열려 있던 다른 토글은 닫는다 */
 const OPENED = "phone-menu-opened";
 
@@ -68,9 +77,7 @@ export function PhoneMenu({ name, icon, label, note, badge = 0, badgeLabel, clas
           {badge > 0 && (
             <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#ff3d61] px-1.5 text-xs font-black text-white" aria-label={badgeLabel}>{badge}</span>
           )}
-          <i className={`${styles.orb} ${open ? styles.open : ""}`} aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m4 6.3 4 4 4-4" /></svg>
-          </i>
+          <FoldOrb open={open} />
         </span>
       </button>
       <div

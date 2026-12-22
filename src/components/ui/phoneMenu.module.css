@@ -1,7 +1,7 @@
 /* 토글 오른쪽의 홀로그램 원: 광장 토글과 같은 모양 (src/app/onair/sections.module.css의 .menuToggle i) */
 .orb {
   --holo-ink: linear-gradient(110deg,#7c5cff,#225fca 34%,#13b7c9 64%,#ff7ad9);
-  position: relative; display: grid; place-items: center; width: 30px; height: 30px;
+  position: relative; display: grid; flex: none; place-items: center; width: 30px; height: 30px;
   overflow: hidden; isolation: isolate; border-radius: 50%;
   background: var(--holo-ink); color: white; box-shadow: inset 0 0 0 1px #ffffff40;
 }

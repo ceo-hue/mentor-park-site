@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Num, SectionLabel, T, Tag } from "@/app/mentoring/ui";
+import { FoldOrb } from "@/components/ui/PhoneMenu";
 import type { TrafficUser, UserKind } from "@/lib/site/traffic";
 import { ago, dotDate, KIND_LABEL, KIND_TONE, monthDay, num, pageLabel, shortTime, refName } from "./format";
 import { FlowCard, HourHeatmap, RevisitCard, ShareCard, sourceParts, VisitCalendar } from "./TrafficCharts";
@@ -13,6 +14,7 @@ import { PERIODS, type DayCount, type Period, type PersonLabel, type TrafficData
  * 위: 기간(오늘 · 7일 · 30일) · 요약 숫자 · 날짜별 막대.
  * 가운데(가장 중요): 사용자 한 명 한 명의 트래픽. 사람을 누르면 그 사람의 방문 기록이 위에 열린다 (?user=).
  * 아래: 페이지별 · 유입 경로 · 기기.
+ * 요약 숫자 아래의 네 묶음(분석 · 사용자 · 페이지 · 유입)은 접혀 있고 한 줄 요약만 보인다. 고른 사람이 있으면 사용자 묶음은 열린 채로 시작한다.
  * 방문 기록은 배포한 때부터 쌓이므로, 숫자가 0인 것이 처음에는 보통이다.
  */
 
@@ -100,15 +102,38 @@ function Notice({ tone = "soft", children }: { tone?: "soft" | "warn"; children:
   return <p className={`${T.small} rounded-2xl border px-4 py-3 ${cls}`}>{children}</p>;
 }
 
+/** 접히는 묶음: 제목 줄에 한 줄 요약, 누르면 아래로 펼친다 */
+function Fold({ id, en, ko, summary, startOpen = false, children }: { id: string; en: string; ko: string; summary?: string; startOpen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <section aria-labelledby={id} className="min-w-0">
+      <h2>
+        <button type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open} aria-controls={`${id}-body`} className="motion-surface flex w-full min-w-0 items-center gap-3 px-4 py-3 text-left [--surface-radius:1.25rem] hover:bg-sky-0 sm:px-5">
+          <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-x-3">
+            <span id={id} className="flex flex-wrap items-baseline gap-x-2.5 sm:shrink-0">
+              <span className="font-display text-2xl leading-none tracking-[0.02em] text-planet-ink">{en}</span>
+              <span className={`${T.small} text-mute`}>{ko}</span>
+            </span>
+            {summary && <span className={`mt-1 block truncate ${T.small} text-ink sm:ml-auto sm:mt-0`}>{summary}</span>}
+          </span>
+          <FoldOrb open={open} />
+        </button>
+      </h2>
+      <div id={`${id}-body`}>{open && <div className="pb-5 pt-3">{children}</div>}</div>
+    </section>
+  );
+}
+
 export function TrafficPanel({ data }: { data: TrafficData }) {
   const { period, today, trafficReady, summary, capped } = data;
   const selectedKey = data.selected?.person.key ?? null;
   // 목록을 줄이기 전에 센 숫자
   const loggedIn = summary.kinds.mentor + summary.kinds.company + summary.kinds.admin;
+  const topSource = summary.referrers.reduce<(typeof summary.referrers)[number] | undefined>((a, r) => (!a || r.views > a.views ? r : a), undefined);
   const range = period === 1 ? `${dotDate(summary.to)} 하루` : `${dotDate(summary.from)} ~ ${dotDate(summary.to)}`;
 
   return (
-    <div className="grid min-w-0 gap-10">
+    <div className="grid min-w-0 gap-6">
       <section aria-labelledby="traffic-heading" className="min-w-0">
         <SectionLabel id="traffic-heading" en="TRAFFIC" ko="누가 언제 어떤 페이지를 봤는지" aside={<PeriodSwitch period={period} user={selectedKey} />} />
         <p className={`${T.caption} mt-2 text-mute`}>
@@ -132,9 +157,9 @@ export function TrafficPanel({ data }: { data: TrafficData }) {
         {period !== 1 && <DailyChart daily={summary.daily} today={today} />}
       </section>
 
-      <section aria-labelledby="traffic-insights" className="min-w-0">
-        <SectionLabel id="traffic-insights" en="INSIGHTS" ko="한눈에 보는 방문 분석" />
-        <div className="mt-3 grid gap-3">
+      <div className="grid min-w-0 gap-2.5">
+      <Fold id="traffic-insights" en="INSIGHTS" ko="한눈에 보는 방문 분석" summary="시간대 · 예약까지 · 다시 온 사람 · 기기">
+        <div className="grid gap-3">
           <HourHeatmap heat={summary.heat} today={today} />
           <div className="grid gap-3 lg:grid-cols-2">
             <FlowCard flow={summary.flow} bookings={data.bookingsInPeriod} />
@@ -159,15 +184,14 @@ export function TrafficPanel({ data }: { data: TrafficData }) {
             />
           </div>
         </div>
-      </section>
+      </Fold>
 
       <UsersSection data={data} />
 
       <PagesSection pages={summary.pages} trafficReady={trafficReady} />
 
-      <section aria-labelledby="traffic-sources" className="min-w-0">
-        <SectionLabel id="traffic-sources" en="SOURCES" ko="어디에서, 어떤 기기로 들어왔는지" />
-        <div className="mt-3 grid gap-3 lg:grid-cols-2">
+      <Fold id="traffic-sources" en="SOURCES" ko="어디에서, 어떤 기기로 들어왔는지" summary={topSource ? `가장 많은 곳: ${refName(topSource.host)}` : "다른 사이트에서 온 방문 없음"}>
+        <div className="grid gap-3 lg:grid-cols-2">
           <RankCard
             en="REFERRERS"
             ko="유입 경로"
@@ -179,7 +203,8 @@ export function TrafficPanel({ data }: { data: TrafficData }) {
           />
           <RankCard en="DEVICES" ko="기기" items={summary.devices.map((d) => ({ key: d.device, label: d.device, value: d.views }))} empty="아직 기기 기록이 없습니다. 방문이 생기면 휴대폰·PC와 브라우저별로 보입니다." />
         </div>
-      </section>
+      </Fold>
+      </div>
     </div>
   );
 }
@@ -335,9 +360,8 @@ function UsersSection({ data }: { data: TrafficData }) {
   }
 
   return (
-    <section aria-labelledby="traffic-users" className="min-w-0">
-      <SectionLabel id="traffic-users" en="USERS" ko="사용자별 트래픽" aside={<p className={`${T.small} text-mute`}>{PERIOD_LONG[period]} {num(users.length)}명</p>} />
-      <p className={`${T.small} mt-2 text-mute`}>
+    <Fold id="traffic-users" en="USERS" ko="사용자별 트래픽" summary={`${PERIOD_LONG[period]} ${num(users.length)}명`} startOpen={Boolean(selected)}>
+      <p className={`${T.small} text-mute`}>
         한 사람씩 언제 들어와 어떤 페이지를 봤는지 보여 줍니다. 이름을 누르면 그 사람의 방문 기록이 열립니다. 로그인한 적이 있는 브라우저는 로그인하기 전 방문도 그 사람으로 셉니다.
       </p>
 
@@ -482,7 +506,7 @@ function UsersSection({ data }: { data: TrafficData }) {
           </>
         )}
       </div>
-    </section>
+    </Fold>
   );
 }
 
@@ -727,9 +751,8 @@ function PagesSection({ pages, trafficReady }: { pages: TrafficData["summary"]["
   const shown = all ? pages : pages.slice(0, PAGES_FOLDED);
   const listId = useId();
   return (
-    <section aria-labelledby="traffic-pages" className="min-w-0">
-      <SectionLabel id="traffic-pages" en="PAGES" ko="페이지별 방문" aside={pages.length > 0 ? <p className={`${T.small} text-mute`}>많이 본 순 {num(pages.length)}곳</p> : undefined} />
-      <div className="motion-surface mt-3 min-w-0 overflow-hidden [--surface-radius:1.25rem]">
+    <Fold id="traffic-pages" en="PAGES" ko="페이지별 방문" summary={pages.length > 0 ? `${num(pages.length)}곳 · 가장 많이 본 곳: ${pageLabel(pages[0].path)}` : "아직 없음"}>
+      <div className="motion-surface min-w-0 overflow-hidden [--surface-radius:1.25rem]">
         {pages.length === 0 ? (
           <p className={`${T.small} px-4 py-8 text-center text-mute`}>
             {trafficReady ? "이 기간에 본 페이지가 아직 없습니다. 방문이 생기면 많이 본 페이지부터 보입니다." : "방문 기록 준비가 끝나면 많이 본 페이지부터 보입니다."}
@@ -774,7 +797,7 @@ function PagesSection({ pages, trafficReady }: { pages: TrafficData["summary"]["
           </>
         )}
       </div>
-    </section>
+    </Fold>
   );
 }
 
