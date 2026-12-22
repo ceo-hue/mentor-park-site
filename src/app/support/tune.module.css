@@ -7,7 +7,7 @@
 .toggle:hover, .toggle[aria-expanded="true"] { background: #ffffff14; color: #fff; }
 .toggle b {
   position: absolute; top: 1px; right: 0; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
-  display: grid; place-items: center; font-size: 10.5px; font-weight: 800; color: #071225; background: #8bf9e9;
+  display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #071225; background: #8bf9e9;
 }
 .panel {
   position: absolute; z-index: 10; left: 0; right: 0; bottom: calc(100% + 10px);
@@ -21,7 +21,7 @@
 .top button span { font-size: 18px; }
 .top button:hover { color: #fff; }
 .body { overflow-y: auto; padding: 4px 18px 6px; scrollbar-width: thin; scrollbar-color: #354661 transparent; }
-.body h3 { margin: 14px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: #8fa3c4; }
+.body h3 { margin: 14px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: #b0bfd9; }
 .body h3:first-child { margin-top: 6px; }
 .done {
   margin: 8px 18px 16px; height: 44px; border-radius: 14px; font-size: 14px; font-weight: 750;

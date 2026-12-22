@@ -330,7 +330,7 @@ export default function SupportBrain() {
           </div>
         </section>
 
-        <section ref={panel} className={`${styles.panel} ${glass.pane}`} aria-label="검색 결과">
+        <section ref={panel} className={`${styles.panel} ${glass.pane} ${glass.read}`} aria-label="검색 결과">
           <div className={styles.panelTop}>
             {detail ? <>
               <button ref={back} className={styles.back} onClick={close}>← 목록으로</button>
@@ -353,7 +353,7 @@ export default function SupportBrain() {
           </div>}
           <div className={styles.list} ref={list}>
             {detail ? <>
-              <div className="flex flex-wrap gap-x-4 gap-y-2 py-3 text-sm font-bold">
+              <div className={styles.shortcuts}>
                 <Link href="/onair?tab=support">← 광장 지원사업</Link>
                 <Link href="/onair?tab=mentor#crew">사업계획서 상담 →</Link>
               </div>

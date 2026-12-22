@@ -1,5 +1,5 @@
 .page {
-  --muted: #98abc8;
+  --muted: #b3c2dc;
   --line: #b7d4ff22;
   --ice: #78eee0;
   --gutter: clamp(24px, 3.3vw, 72px);
@@ -342,23 +342,25 @@
 .panelTop { min-height: 74px; padding: 0 24px; border-bottom: 1px solid var(--line); justify-content: space-between; }
 .panelTop h2 { font-size: 19px; font-weight: 700; }
 .panelTop strong { color: var(--ice); margin-left: 4px; }
-.panelTop > span { color: #acbdd6; font-size: 13px; }
+.panelTop > span { color: #c0cee6; font-size: 13px; }
 .back { font-size: 15px; font-weight: 650; }
 .list { overflow: auto; flex: 1; scrollbar-color: #354661 transparent; scrollbar-width: thin; }
 .list > div, .list > p { padding: 32px 24px; color: #c9d4ea; }
+.list > .shortcuts { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 18px 24px 0; font-size: 14px; font-weight: 700; color: #dce7fb; }
+.shortcuts a:hover { color: var(--ice); }
 .list > div button, .more { color: var(--ice); display: block; margin: 18px auto; }
 .row { display: flex; border-bottom: 1px solid var(--line); align-items: flex-start; transition: background .2s; }
 .row:hover, .row:focus-within { background: #ffffff12; }
 .item { padding: 21px 0 21px 24px; flex: 1; text-align: left; }
-.item strong { display: block; font-size: 17px; line-height: 1.42; margin: 9px 0; font-weight: 650; overflow-wrap: anywhere; }
-.meta { color: #b3c3dd; gap: 5px 12px; font-size: 13px; flex-wrap: wrap; }
-.meta span:first-child { font-weight: 650; color: #becdeb; display: inline-flex; align-items: center; gap: 6px; }
+.item strong { display: block; font-size: 17px; line-height: 1.42; margin: 9px 0; font-weight: 680; color: #fff; overflow-wrap: anywhere; }
+.meta { color: #c6d3ea; gap: 5px 12px; font-size: 13px; flex-wrap: wrap; }
+.meta span:first-child { font-weight: 700; color: #ced9f0; display: inline-flex; align-items: center; gap: 6px; }
 .meta span:first-child::before { content: ""; height: 6px; width: 6px; background: currentColor; border-radius: 50%; }
 .meta span[data-status="접수 중"] { color: var(--ice); }
 .meta span[data-status="접수 예정"] { color: #abb3ff; }
-.meta time { font-size: 12px; color: #99add1; }
-.caption { color: var(--muted); font-size: 13px; }
-.save { width: 44px; height: 44px; display: grid; place-items: center; flex: none; color: #9aacc9; }
+.meta time { font-size: 13px; color: #bccae4; }
+.caption { color: #bfcce4; font-size: 13.5px; }
+.save { width: 44px; height: 44px; display: grid; place-items: center; flex: none; color: #b6c5de; }
 .save:hover, .save[aria-pressed=true] { color: #ff8fb1 !important; }
 .row .save { margin: 9px 9px 0 0; }
 .panelTop .save { margin-right: -12px; }
@@ -366,7 +368,7 @@
 .detail h2 { font-size: 23px; font-weight: 730; line-height: 1.4; margin: 14px 0; }
 .tags { gap: 6px; flex-wrap: wrap; }
 .tags span { font-size: 13px; border-radius: 6px; background: #ffffff17; padding: 4px 8px; color: #b9dcff; }
-.detail dl { font-size: 15px; line-height: 1.65; color: #d5dff3; white-space: pre-line; }
+.detail dl { font-size: 15px; line-height: 1.7; color: #e4ebf9; white-space: pre-line; }
 .detail dt { font-size: 13px; color: var(--muted); margin: 20px 0 4px; font-weight: 650; }
 .detail a { display: block; text-align: center; background: var(--ice); color: #0c1932; border-radius: 12px; font-weight: 700; padding: 13px; margin-top: 24px; }
 .panel footer { font-size: 12px; border-top: 1px solid var(--line); padding: 15px 18px; text-align: center; color: var(--muted); }
@@ -417,12 +419,12 @@
   .controls { gap: 6px; padding-top: 10px; }
   .controls select { font-size: 13px; padding-inline: 5px; height: 37px; max-width: 26vw; }
   .controls button { padding: 0; gap: 2px; font-size: 12px; }
-  .mapTools { font-size: 11px; }
+  .mapTools { font-size: 12px; }
   .mapTools button { min-width: 32px; }
   .search { padding-inline: 13px 5px; gap: 7px; }
   .ask { font-size: 13px; padding-inline: 10px; }
   .search input::placeholder { font-size: 13px; }
-  .panelTop, .detail { padding-inline: 18px; }
+  .panelTop, .detail, .list > .shortcuts { padding-inline: 18px; }
   .item { padding-left: 18px; }
 }
 

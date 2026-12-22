@@ -321,7 +321,7 @@ export default function Investors() {
           </div>
         </section>
 
-        <section ref={panel} className={`${styles.panel} ${glass.pane}`} aria-label="투자사 목록">
+        <section ref={panel} className={`${styles.panel} ${glass.pane} ${glass.read}`} aria-label="투자사 목록">
           <div className={styles.panelTop}>
             {detail ? <>
               <button ref={back} className={styles.back} onClick={close}>← 목록으로</button>

@@ -6,6 +6,7 @@
   --champagne: linear-gradient(115deg, #f6e3c0, #eadcff 72%, #cfdfff);
   --glass: linear-gradient(140deg, #dfe5ff2e, #8c97d41f 42%, #1c234a59);
   --glass-deep: linear-gradient(150deg, #6f7bb554, #1b2350a6 45%, #121838b8);
+  --glass-read: linear-gradient(150deg, #323c78c7, #171e49db 38%, #0f1536e6); /* 글이 많은 목록판 */
   --glass-edge: linear-gradient(135deg, #ffffff9c, #ffffff1f 30%, #ffffff0a 60%, #f3dcb27a);
   --glass-shadow: 0 24px 70px #02051a80, inset 0 1px 0 #ffffff30;
   --frost: blur(20px) saturate(125%) brightness(.86);
@@ -16,8 +17,8 @@
 @media (max-width: 650px) { .frame { --edge: 12px; --bar: 72px; } }
 @media (orientation: landscape) and (max-height: 500px) { .frame { --bar: 60px; } }
 /* 유리 효과를 못 쓰거나 투명도를 줄인 기기 */
-@media (prefers-reduced-transparency: reduce) { .frame { --glass: #1a2248; --glass-deep: #161d40; --frost: none; } }
-@supports not (backdrop-filter: blur(1px)) { .frame { --glass: #1a2248e6; --glass-deep: #161d40f2; } }
+@media (prefers-reduced-transparency: reduce) { .frame { --glass: #1a2248; --glass-deep: #161d40; --glass-read: #161d40; --frost: none; } }
+@supports not (backdrop-filter: blur(1px)) { .frame { --glass: #1a2248e6; --glass-deep: #161d40f2; --glass-read: #161d40f7; } }
 
 /* 안쪽 화면의 하늘: 내 우주와 같은 은하수를 한 단계 어둡게 (조형물이 별에 묻히지 않게). --veil 로 화면마다 조절 */
 .sky { isolation: isolate; background: #050a20; }
@@ -37,6 +38,10 @@
 /* 옆 유리판 (넓은 화면) */
 @media (min-width: 900px) {
   .pane { border-radius: 30px; background: var(--glass-deep); backdrop-filter: var(--frost); box-shadow: var(--glass-shadow); }
+}
+/* 목록을 읽는 유리판: 뒤의 은하수가 글씨에 섞이지 않게 더 진하고 더 흐리게 */
+@media (min-width: 900px) {
+  .read { background: var(--glass-read); }
 }
 /* 빛이 스친 듯한 가는 테두리 */
 .island::before, .pane::before {

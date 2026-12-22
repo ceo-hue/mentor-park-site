@@ -12,18 +12,18 @@
 }
 .card[data-local] { background: linear-gradient(135deg, #2a2440, #1a2135); box-shadow: inset 0 0 0 1px #ffd47933, 0 10px 28px #0005; }
 .card header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; }
-.card header small { flex-basis: 100%; font-size: 10.5px; font-weight: 750; letter-spacing: .04em; color: #78eee0; }
+.card header small { flex-basis: 100%; font-size: 12px; font-weight: 750; letter-spacing: 0; color: #78eee0; }
 .card[data-local] header small { color: #ffd479; }
 .card header b { font-size: 15.5px; font-weight: 750; color: #fff; line-height: 1.35; }
 .card header button { margin-left: auto; width: 28px; height: 28px; margin-top: -24px; margin-right: -6px; border-radius: 99px; font-size: 18px; line-height: 1; color: #9fb2d3; }
 .card header button:hover { color: #fff; background: #ffffff14; }
-.sub { margin-top: 4px; font-size: 12.5px; color: #a9b9d4; }
+.sub { margin-top: 4px; font-size: 13px; color: #bfcce4; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
-.chips span { padding: 1px 7px; border-radius: 99px; background: #78eee01a; font-size: 11.5px; color: #b5f5ea; }
+.chips span { padding: 1px 7px; border-radius: 99px; background: #78eee01a; font-size: 12px; color: #b5f5ea; }
 .chips span[data-stage] { background: #9fc2ff1f; color: #c4d8ff; }
-.card dl { display: grid; gap: 3px; margin-top: 9px; font-size: 12.5px; white-space: normal; color: inherit; line-height: 1.5; }
+.card dl { display: grid; gap: 3px; margin-top: 9px; font-size: 13px; white-space: normal; color: inherit; line-height: 1.5; }
 .card dl div { display: grid; grid-template-columns: 4.2em 1fr; gap: 6px; }
-.card dt { margin: 0; font-size: 11.5px; font-weight: 650; color: #8fa1c2; }
+.card dt { margin: 0; font-size: 12px; font-weight: 650; color: #b0bfd9; }
 .card dd { margin: 0; }
 .rep { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .actions { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; }

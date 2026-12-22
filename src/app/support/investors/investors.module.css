@@ -1,5 +1,5 @@
 .page {
-  --muted: #98abc8;
+  --muted: #b3c2dc;
   --line: #b7d4ff22;
   --ice: #78eee0;
   --tips: #ffd479;
@@ -217,7 +217,7 @@
 .panelTop { display: flex; align-items: center; justify-content: space-between; min-height: 74px; padding: 0 24px; border-bottom: 1px solid var(--line); }
 .panelTop h2 { font-size: 19px; font-weight: 700; }
 .panelTop strong { color: var(--ice); margin-inline: 4px 1px; }
-.panelTop > span { color: #acbdd6; font-size: 13px; }
+.panelTop > span { color: #c0cee6; font-size: 13px; }
 .back { font-size: 15px; font-weight: 650; }
 .back:hover { color: var(--ice); }
 .list { overflow: auto; flex: 1; scrollbar-color: #354661 transparent; scrollbar-width: thin; }
@@ -225,26 +225,27 @@
 .list > div button, .more { color: var(--ice); display: block; margin: 18px auto; }
 .row { display: flex; align-items: flex-start; border-bottom: 1px solid var(--line); transition: background .2s; }
 /* 관심 투자사 하트 (목록 줄 끝 · 상세 위) */
-.save { width: 44px; height: 44px; display: grid; place-items: center; flex: none; color: #9aacc9; }
+.save { width: 44px; height: 44px; display: grid; place-items: center; flex: none; color: #b6c5de; }
 .save:hover, .save[aria-pressed=true] { color: #ff8fb1; }
 .row .save { margin: 9px 9px 0 0; }
 .panelTop .save { margin-right: -12px; }
 .row:hover, .row:focus-within { background: #ffffff12; }
 .item { display: block; flex: 1; min-width: 0; width: 100%; padding: 19px 24px; text-align: left; }
-.item strong { display: block; font-size: 17px; line-height: 1.42; margin: 8px 0 4px; font-weight: 650; overflow-wrap: anywhere; }
-.caption { display: block; font-size: 13.5px; color: #aebcd6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stat { display: block; margin-top: 5px; font-size: 12.5px; font-weight: 600; color: #cbbfff; }
+.item strong { display: block; font-size: 17px; line-height: 1.42; margin: 8px 0 4px; font-weight: 680; color: #fff; overflow-wrap: anywhere; }
+.caption { display: block; font-size: 13.5px; color: #c3cfe6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat { display: block; margin-top: 5px; font-size: 13px; font-weight: 650; color: #d6ccff; }
 
-.badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.badges { display: flex; flex-wrap: wrap; gap: 5px; }
 .badges span {
   --tone: var(--ac);
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
+  gap: 4px;
+  padding: 2px 7px;
+  letter-spacing: -.04em;
   border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 650;
   color: #e6eefc;
 }
@@ -256,14 +257,14 @@
 .detail { padding: 26px 24px 34px; overflow-wrap: anywhere; }
 .detail h2 { font-size: 23px; font-weight: 730; line-height: 1.4; margin: 14px 0 10px; }
 .fieldTags { display: flex; flex-wrap: wrap; gap: 6px; }
-.fieldTags span { padding: 4px 10px; border-radius: 8px; background: #ffffff17; font-size: 12.5px; color: #cfe0ff; }
-.detail dl { font-size: 15px; line-height: 1.65; color: #d5dff3; }
+.fieldTags span { padding: 4px 10px; border-radius: 8px; background: #ffffff17; font-size: 13px; color: #cfe0ff; }
+.detail dl { font-size: 15px; line-height: 1.7; color: #e4ebf9; }
 .detail dt { font-size: 13px; color: var(--muted); margin: 20px 0 4px; font-weight: 650; }
 .funds { margin-top: 24px; }
 .funds h3 { font-size: 13px; color: var(--muted); font-weight: 650; margin-bottom: 8px; }
 .funds li { padding: 11px 0; border-top: 1px solid var(--line); display: grid; gap: 3px; }
 .funds b { font-size: 14.5px; font-weight: 620; }
-.funds span { font-size: 12.5px; color: var(--muted); }
+.funds span { font-size: 13px; color: var(--muted); }
 .primary {
   display: block;
   text-align: center;
@@ -275,7 +276,7 @@
   margin-top: 26px;
 }
 .primary:hover { filter: brightness(1.08); }
-.note { margin-top: 10px; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.note { margin-top: 10px; font-size: 13px; line-height: 1.55; color: var(--muted); }
 .next { display: grid; gap: 8px; margin-top: 18px; }
 .next a {
   display: block;
@@ -316,7 +317,7 @@
   .helixStage { touch-action: pan-y; }
   .bandPin { min-height: 28px; padding: 0 10px; font-size: 12px; }
   .bandPin span { display: none; }
-  .legend { bottom: 30px; font-size: 11.5px; }
+  .legend { bottom: 30px; font-size: 12px; }
   .legend em { display: none; }
   .helixTools { bottom: 26px; }
   .heading, .kinds, .block, .controls, .explorer > .hint, .panel { position: relative; z-index: 1; }
@@ -404,7 +405,7 @@
   .kindsTop { display: grid; flex: 1; min-width: 0; margin: 0; gap: 6px; }
   .kindsTop button { gap: 2px; padding: 7px 8px; border-radius: 12px; }
   .kindsTop button > span { display: grid; gap: 1px; }
-  .kindsTop b { font-size: 11px; font-weight: 700; white-space: nowrap; gap: 4px; }
+  .kindsTop b { font-size: 12px; font-weight: 700; letter-spacing: -.05em; white-space: nowrap; gap: 4px; }
   .kindsTop b::before { width: 5px; height: 5px; }
   .kindsTop em { font-size: 15px; }
   .kindsTop small { display: none; }
@@ -437,11 +438,11 @@
 .toolbox li[data-group=global] { background: #b9a4ff1f; box-shadow: inset 0 0 0 1px #b9a4ff2b; }
 .toolbox a { flex: 1; display: grid; align-content: start; gap: 4px; padding: 12px 13px 10px; }
 .toolbox a:hover b { color: var(--ice); }
-.toolbox small { font-size: 10.5px; font-weight: 750; letter-spacing: .05em; color: #9fc2ff; }
+.toolbox small { font-size: 12px; font-weight: 750; letter-spacing: 0; color: #a9c9ff; }
 .toolbox li[data-group=global] small { color: #c8b8ff; }
 .toolbox b { font-size: 14.5px; font-weight: 720; line-height: 1.35; }
-.toolbox a span { font-size: 12.5px; line-height: 1.5; color: #aebcd6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.toolbox button, .toolbox em { display: block; padding: 8px 13px 10px; border-top: 1px solid #8fb4ff1a; text-align: left; font-size: 12.5px; font-style: normal; color: #9fb2d3; }
+.toolbox a span { font-size: 13px; line-height: 1.5; color: #c3cfe6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.toolbox button, .toolbox em { display: block; padding: 8px 13px 10px; border-top: 1px solid #8fb4ff1a; text-align: left; font-size: 13px; font-style: normal; color: #b6c5de; }
 .toolbox button { font-weight: 650; color: #bcd3ff; }
 .toolbox button:hover { color: var(--ice); }
 
