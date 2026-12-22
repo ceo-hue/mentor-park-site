@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
+import { PhoneMenu } from "@/components/ui/PhoneMenu";
 
 /**
  * 사이트 관리 탭. 누르는 순간 그 탭이 켜지고 위에 '불러오는 중' 줄이 흐른다
+ * 휴대폰에서는 메뉴가 토글 한 줄로 접힌다.
  * (휴대폰에서 새 화면을 받는 동안 멈춘 것처럼 보이지 않게). 아래 내용은 새 화면이 올 때까지 흐리게 둔다.
  */
 export function SiteTabs({ tabs, current, children }: { tabs: readonly (readonly [string, string])[]; current: string; children: ReactNode }) {
@@ -25,7 +27,9 @@ export function SiteTabs({ tabs, current, children }: { tabs: readonly (readonly
   const active = pending ?? current;
   return (
     <>
-      <nav aria-label="사이트 관리 메뉴" aria-busy={pending ? true : undefined} className="relative mt-5 flex flex-wrap items-center gap-1 border-b border-ink/10 pb-2 sm:gap-2">
+      <div className="relative mt-5">
+      <PhoneMenu name="사이트 관리 메뉴" label={tabs.find(([id]) => id === active)?.[1] ?? "메뉴"}>
+      <nav aria-label="사이트 관리 메뉴" aria-busy={pending ? true : undefined} className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:border-b sm:border-ink/10 sm:pb-2">
         {tabs.map(([id, label]) => {
           const on = id === active;
           return (
@@ -45,13 +49,15 @@ export function SiteTabs({ tabs, current, children }: { tabs: readonly (readonly
             </Link>
           );
         })}
+      </nav>
+      </PhoneMenu>
         {pending && (
-          <span aria-hidden="true" className="absolute inset-x-0 -bottom-px h-0.5 overflow-hidden">
+          <span aria-hidden="true" className="absolute inset-x-0 -bottom-1 sm:-bottom-px h-0.5 overflow-hidden">
             <span className="block h-full w-1/3 animate-[site-tab-load_1s_ease-in-out_infinite] rounded-full bg-planet-ink" />
           </span>
         )}
         {pending && <span className="sr-only" role="status">불러오는 중</span>}
-      </nav>
+      </div>
 
       <div className={`mt-5 transition-opacity sm:mt-6 ${pending ? "pointer-events-none opacity-50" : ""}`}>{children}</div>
     </>

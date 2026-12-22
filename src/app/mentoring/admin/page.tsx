@@ -13,7 +13,8 @@ import { MentorLoginForm } from "../MentorLoginForm";
 import { AvailabilityCalendar } from "./AvailabilityCalendar";
 import type { PersonalEvent } from "@/lib/mentoring/personal";
 import { ManagementNav, type ManagementView } from "./ManagementNav";
-import { AdminBody, AdminNavProvider, AdminTabLink } from "./AdminNavigation";
+import { AdminBody, AdminNavProvider } from "./AdminNavigation";
+import { SettingsNav } from "./SettingsNav";
 import { AppShell } from "./AppShell";
 import { AppSettings } from "./AppSettings";
 import { MyCardButton } from "./MyCardButton";
@@ -295,20 +296,7 @@ const isSettingsTab = (x: string | undefined): x is SettingsTab => SETTINGS_TABS
 function SettingsPanel({ mentor, active, children }: { mentor: string; active: SettingsTab; children: ReactNode }) {
   return (
     <section aria-label="멘토링 설정">
-      <nav aria-label="설정 메뉴" className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
-        {SETTINGS_TABS.map(([id, label]) => (
-            <AdminTabLink
-              key={id}
-              to={`settings:${id}`}
-              href={`/mentoring/admin?mentor=${mentor}&tab=settings&sub=${id}`}
-              on={id === active}
-              className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full px-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm"
-              look={{ on: "bg-planet-ink text-white", off: "border border-ink/15 bg-white text-mute hover:border-planet-ink hover:text-planet-ink" }}
-            >
-              {label}
-            </AdminTabLink>
-        ))}
-      </nav>
+      <SettingsNav mentor={mentor} active={active} tabs={SETTINGS_TABS} />
       <div className="mt-4">{children}</div>
     </section>
   );

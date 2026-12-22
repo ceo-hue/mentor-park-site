@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import { PhoneMenu } from "@/components/ui/PhoneMenu";
 import { AdminTabLink, useAdminNav } from "./AdminNavigation";
 
 const menus = [
@@ -21,8 +22,17 @@ export function ManagementNav({ view, mentor, pending, inquiries = 0, scheduledM
   const { going } = useAdminNav();
   const shown = going ? going.split(":")[0] : view;
 
+  const todo = pending + inquiries;
+
   return (
-    <nav aria-label="멘토링 관리 메뉴" className="mt-5 flex flex-wrap items-center gap-1 border-b border-ink/10 pb-2 sm:gap-2">
+    <PhoneMenu
+      className="mt-2 sm:mt-5"
+      name="멘토링 관리 메뉴"
+      label={menus.find(([id]) => id === shown)?.[1] ?? "메뉴"}
+      badge={todo}
+      badgeLabel={`확인할 일 ${todo}건`}
+    >
+    <nav aria-label="멘토링 관리 메뉴" className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:border-b sm:border-ink/10 sm:pb-2">
       {menus.map(([id, label]) => {
         const params = new URLSearchParams(search.toString());
         params.set("mentor", mentor);
@@ -43,7 +53,7 @@ export function ManagementNav({ view, mentor, pending, inquiries = 0, scheduledM
             to={id}
             href={`/mentoring/admin?${params}`}
             aria-current={active ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-sm font-bold transition-colors sm:px-4 ${active ? "holo text-planet-ink" : "text-mute hover:bg-sky-1 hover:text-ink"}`}
+            className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-bold transition-colors sm:px-4 ${active ? "holo text-planet-ink" : "text-mute hover:bg-sky-1 hover:text-ink"}`}
           >
             {label}
             {id === "schedule" && pending > 0 && (
@@ -60,5 +70,6 @@ export function ManagementNav({ view, mentor, pending, inquiries = 0, scheduledM
       })}
       {end && <div className="ml-auto">{end}</div>}
     </nav>
+    </PhoneMenu>
   );
 }

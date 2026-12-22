@@ -2,6 +2,7 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { setMentorHidden } from "@/app/mentoring/site/actions";
+import { PhoneMenu } from "@/components/ui/PhoneMenu";
 
 export type MentorChip = {
   slug: string;
@@ -20,6 +21,7 @@ type Change = { slug: string; hidden: boolean };
 /**
  * 관리페이지 위 멘토 줄 (사이트 관리자만). 칩을 누르면 그 멘토의 관리 화면으로 간다.
  * - 칩의 빨간 숫자: 그 멘토에게 처리할 새 신청
+ * - 휴대폰: 지금 보는 멘토만 보이는 토글 한 줄. 다른 멘토의 새 신청 수는 접혀 있어도 보인다
  * - 숨긴 멘토: 흐리게 + '숨김'
  * - '편집'을 누르면 칩마다 숨기기 · 다시 보이기. 사이트 관리 → 멘토의 스위치와 같은 값이다.
  */
@@ -31,6 +33,8 @@ export function MentorChips({ chips, current, tabQuery }: { chips: MentorChip[];
     Object.fromEntries(chips.map((c) => [c.slug, c.hidden])),
     (state, c) => ({ ...state, [c.slug]: c.hidden }),
   );
+  const now = chips.find((c) => c.slug === current);
+  const waitingElsewhere = chips.reduce((n, c) => n + (c.slug === current ? 0 : c.waiting), 0);
   const hiddenCount = chips.filter((c) => hiddenNow[c.slug]).length;
 
   function toggle(c: MentorChip) {
@@ -45,7 +49,16 @@ export function MentorChips({ chips, current, tabQuery }: { chips: MentorChip[];
 
   return (
     <section className="mt-5" aria-label="관리할 멘토">
-      <div className="flex flex-wrap items-center gap-2">
+      <PhoneMenu
+        name="관리할 멘토"
+        // eslint-disable-next-line @next/next/no-img-element
+        icon={now && <img src={now.photo} alt="" width={600} height={800} className="h-9 w-7 shrink-0 rounded-md object-cover" />}
+        label={now ? `${now.name} 멘토` : "멘토 고르기"}
+        note={`${chips.length}명 중`}
+        badge={waitingElsewhere}
+        badgeLabel={`다른 멘토의 새 신청 ${waitingElsewhere}건`}
+      >
+      <div className="grid grid-flow-dense grid-cols-2 items-center gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
         {chips.map((c) => {
           const on = c.slug === current;
           const hidden = hiddenNow[c.slug];
@@ -55,15 +68,15 @@ export function MentorChips({ chips, current, tabQuery }: { chips: MentorChip[];
               ? "border-dashed border-ink/20 bg-white/60 text-mute/70 hover:text-ink"
               : "border-ink/10 bg-white text-mute hover:text-ink";
           return (
-            <div key={c.slug} className="relative">
+            <div key={c.slug} className={`relative ${c.blacklist ? "max-sm:col-span-2" : ""}`}>
               <a
                 href={`?mentor=${c.slug}${tabQuery}`}
                 aria-current={on ? "page" : undefined}
-                className={`flex items-center gap-2.5 rounded-2xl border py-1.5 pl-1.5 pr-4 text-sm font-bold ${look}`}
+                className={`flex items-center gap-1.5 rounded-2xl border sm:gap-2.5 py-1.5 pl-1.5 pr-2 text-sm font-bold sm:pr-4 ${look}`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={c.photo} alt="" width={600} height={800} className={`h-9 w-7 rounded-md object-cover ${hidden ? "opacity-45 grayscale" : ""}`} />
-                <span>{c.name} 멘토</span>
+                <span className="whitespace-nowrap">{c.name}<span className="max-sm:sr-only"> 멘토</span></span>
                 {c.blacklist ? (
                   <span className="rounded-full bg-[#2b1216] px-1.5 py-0.5 text-[11px] font-black text-[#ffb3be]">블랙리스트</span>
                 ) : (
@@ -92,7 +105,7 @@ export function MentorChips({ chips, current, tabQuery }: { chips: MentorChip[];
           type="button"
           onClick={() => { setEditing((x) => !x); setMessage(null); }}
           aria-pressed={editing}
-          className={`inline-flex min-h-12 items-center rounded-2xl border px-4 text-sm font-bold ${editing ? "border-planet-ink bg-planet-ink text-white" : "border-ink/15 bg-white text-planet-ink hover:border-planet-ink"}`}
+          className={`inline-flex min-h-12 items-center justify-center rounded-2xl border px-4 text-sm font-bold ${editing ? "border-planet-ink bg-planet-ink text-white" : "border-ink/15 bg-white text-planet-ink hover:border-planet-ink"}`}
         >
           {editing ? "편집 끝내기" : "편집"}
         </button>
@@ -102,6 +115,7 @@ export function MentorChips({ chips, current, tabQuery }: { chips: MentorChip[];
           {message?.text ?? `멘토 ${chips.length}명 · 공개 ${chips.length - hiddenCount} · 숨김 ${hiddenCount}. 숨긴 멘토는 광장과 멘토 목록에서 빠지고 새 신청을 받지 않아요. 사이트 관리 → 멘토의 스위치와 같은 값이에요.`}
         </p>
       )}
+      </PhoneMenu>
     </section>
   );
 }
