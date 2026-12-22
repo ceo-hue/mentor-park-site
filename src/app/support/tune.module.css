@@ -12,7 +12,7 @@
 .panel {
   position: absolute; z-index: 10; left: 0; right: 0; bottom: calc(100% + 10px);
   display: flex; flex-direction: column; max-height: min(70svh, 560px);
-  border: 1px solid #b7d4ff2e; border-radius: 22px; background: #0d1629f7; backdrop-filter: blur(14px);
+  border: 1px solid #ffffff33; border-radius: 22px; background: linear-gradient(150deg, #2a3567, #161e45 45%); backdrop-filter: blur(14px);
   box-shadow: 0 -10px 50px #01040db3; color: #eef4ff; text-align: left; cursor: default;
 }
 .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 6px; }

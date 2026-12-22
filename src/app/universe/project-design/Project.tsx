@@ -6,7 +6,8 @@ import { SiteNav } from "@/app/support/SiteNav";
 import { useAccountMenu } from "@/app/support/Account";
 import { drafts } from "@/app/support/journey";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
-import { BrandLogo } from "@/components/ui/LogoMark";
+import { SubBrand } from "@/app/support/SubBrand";
+import glass from "@/app/support/glass.module.css";
 import { useMember } from "@/components/member/useMember";
 import { projectScene } from "./scene";
 import { applyPlan, inquiry, modes, packages } from "./packages";
@@ -69,10 +70,10 @@ export default function Project() {
     drafts.set(inquiry,draft);
   }
   const placements=[[25,15],[74,15],[88,50],[74,85],[25,85],[12,50]];
-  return <main className={s.page} data-mode={level} data-review={review} onKeyDown={e=>{if(review&&e.key==="Escape"&&!paused)inspect(false);}}>
+  return <main className={`${s.page} ${glass.frame}`} data-mode={level} data-review={review} onKeyDown={e=>{if(review&&e.key==="Escape"&&!paused)inspect(false);}}>
     <ScrollUnlock/>
     <header className={s.header}>
-      <Link href="/" aria-label="온에어플래닛 홈"><BrandLogo className={s.brand}/></Link>
+      <SubBrand name="온에어플래닛"/>
       <SiteNav member={member} myDialog={myDialog}/>
     </header>
     {dialogs}

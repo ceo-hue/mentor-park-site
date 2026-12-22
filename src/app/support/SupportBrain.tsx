@@ -14,6 +14,7 @@ import {
   bySchedule, filterCatalog, formatCount, indexCatalog, initial, intentFilters, koreaMinute, statuses,
   topics, type Entry, type Program,
 } from "./catalog";
+import glass from "./glass.module.css";
 import styles from "./support.module.css";
 import BackToSpace from "@/app/universe/BackToSpace";
 import Link from "next/link";
@@ -279,7 +280,7 @@ export default function SupportBrain() {
   const conditions = <LocationFields entries={scheduled} filters={filters} update={update} />;
 
   return (
-    <main ref={page} className={styles.page} onKeyDown={e => { if (e.key === "Escape" && detail && !paused && !loginRequired) close(); }}>
+    <main ref={page} className={`${styles.page} ${glass.frame} ${glass.sky}`} onKeyDown={e => { if (e.key === "Escape" && detail && !paused && !loginRequired) close(); }}>
       <header ref={head} className={styles.header}>
         <SubBrand name="SUPPORT BRAIN" />
         <h1 className="sr-only">정부지원사업 찾기</h1>
@@ -330,7 +331,7 @@ export default function SupportBrain() {
           </div>
         </section>
 
-        <section ref={panel} className={styles.panel} aria-label="검색 결과">
+        <section ref={panel} className={`${styles.panel} ${glass.pane}`} aria-label="검색 결과">
           <div className={styles.panelTop}>
             {detail ? <>
               <button ref={back} className={styles.back} onClick={close}>← 목록으로</button>

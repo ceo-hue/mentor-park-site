@@ -2,10 +2,10 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { arrival } from "@/app/RouteMotion";
-import Link from "next/link";
-import { LogoMark } from "@/components/ui/LogoMark";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
 import { SiteNav } from "@/app/support/SiteNav";
+import { SubBrand } from "@/app/support/SubBrand";
+import glass from "@/app/support/glass.module.css";
 import { useAccountMenu } from "@/app/support/Account";
 import { useMember } from "@/components/member/useMember";
 import { worlds, type World } from "@/app/support/worlds";
@@ -146,7 +146,7 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
   }, []);
 
   return (
-    <main className={styles.world} style={{ "--tone": world.tone } as CSSProperties}>
+    <main className={`${styles.world} ${glass.frame} ${glass.sky}`} style={{ "--tone": world.tone } as CSSProperties}>
       <ScrollUnlock />
       <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
       <div ref={stage} className={styles.stage}
@@ -186,11 +186,7 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
       <div ref={overlay} className={styles.pins}>{pins}</div>
 
       <header ref={header} className={styles.header}>
-        <Link href="/" className={styles.brand} aria-label="온에어플래닛 홈"><LogoMark /></Link>
-        <div className={styles.title}>
-          <small>{world.label}</small>
-          <h1>{world.name}</h1>
-        </div>
+        <SubBrand name={world.name} heading />
         {/* 다른 3D 화면과 같은 머리 메뉴: ON AIR · MY */}
         <SiteNav member={member} myDialog={myDialog} />
       </header>
@@ -205,7 +201,7 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
       </div>
       {hint && <p className={styles.hint} aria-hidden="true">드래그해서 돌리고 · 빛나는 점을 눌러 보세요</p>}
 
-      <aside ref={aside} className={styles.panel} aria-label={world.name + " 안내"}>
+      <aside ref={aside} className={`${styles.panel} ${glass.pane}`} aria-label={world.name + " 안내"}>
         <button type="button" className={styles.handle} onClick={slide}>
           <span>{peek}</span><b aria-hidden="true">{level >= 2 ? "3D 보기 ▾" : "위로 올려 보기 ▴"}</b>
         </button>

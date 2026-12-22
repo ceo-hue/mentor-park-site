@@ -19,6 +19,7 @@ import { Tune } from "../Tune";
 import { SubBrand } from "../SubBrand";
 import { FlipSwitch } from "../FlipSwitch";
 import { AskedTerm, Terms } from "../glossary/Terms";
+import glass from "../glass.module.css";
 import styles from "./investors.module.css";
 import { firmKey, fields, flags, fromParams, initial, kindLabel, kinds, matches, money, order, regions, searchText, sinceOf, sorts,
   type Data, type Extras, type Filters, type Firm, type Kind, type Tool } from "./finder";
@@ -262,7 +263,7 @@ export default function Investors() {
   }
 
   return (
-    <main ref={page} className={styles.page}
+    <main ref={page} className={`${styles.page} ${glass.frame} ${glass.sky}`}
       onKeyDown={e => { if (e.key === "Escape" && detail && !paused && !loginRequired) close(); }}>
       <header ref={head} className={styles.header}>
         <SubBrand name="INVESTOR DNA" />
@@ -321,7 +322,7 @@ export default function Investors() {
           </div>
         </section>
 
-        <section ref={panel} className={styles.panel} aria-label="투자사 목록">
+        <section ref={panel} className={`${styles.panel} ${glass.pane}`} aria-label="투자사 목록">
           <div className={styles.panelTop}>
             {detail ? <>
               <button ref={back} className={styles.back} onClick={close}>← 목록으로</button>

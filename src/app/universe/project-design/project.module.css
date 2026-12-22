@@ -9,7 +9,7 @@
   display:grid;
   grid-template-rows:auto 1fr auto;
   min-height:100svh;
-  background:#020614;
+  background:#050a20;
   color:#f5f9ff;
   overflow:clip;
   letter-spacing:-.025em;
@@ -21,8 +21,7 @@
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
 }
 .page::before{
-  background:url(/orbit/sky.webp) 50% 44% / cover no-repeat;
-  opacity:.86;
+  background:url(/orbit/milkyway.webp) 50% 50% / cover no-repeat;
 }
 .page::after{
   background:radial-gradient(ellipse 43% 59% at 68% 49%,#347aff33,transparent 80%),
@@ -34,8 +33,7 @@
 .page :is(button,a):focus-visible{outline:2px solid var(--ice);outline-offset:5px}
 .header,.bottom,.controls,.bottom a,.action,.reviewHead,.reviewHead button,.tasks strong,.eyebrow,.node,.modes{display:flex;align-items:center}
 .header,.bottom{padding-inline:var(--inset);justify-content:space-between;position:relative;z-index:3}
-.header{padding-block:clamp(15px,2.8vh,34px) 8px}
-.brand{width:clamp(108px,9.1vw,160px);filter:brightness(0) invert(1)}
+.header{height:var(--bar);padding-inline:var(--edge)}
 .layout{
   align-self:center;display:grid;
   grid-template-columns:36% minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;
@@ -52,7 +50,7 @@
 .lead h1{font-size:clamp(60px,min(6.8vw,11.3vh),118px);font-weight:850;letter-spacing:-.068em;line-height:1.09;margin:24px 0}
 .lead h1 span{display:block;background:linear-gradient(109deg,#c8ffff 0%,#77dcff 30%,#8bacff 56%,#e7bcff 88%);background-clip:text;color:transparent;width:fit-content;padding-right:.07em}
 .subtitle{font-size:clamp(15px,1.22vw,20px);font-weight:530;color:#d4e1fa;line-height:1.6}
-.modes{background:#09132bb8;border:1px solid var(--line);border-radius:50px;padding:5px;gap:2px;backdrop-filter:blur(12px)}
+.modes{background:var(--glass);border:1px solid #ffffff33;border-radius:50px;padding:5px;gap:2px;backdrop-filter:var(--frost)}
 .modes button{flex:1;min-height:46px;border-radius:30px;font-weight:660;color:#c8d7ee;font-size:clamp(14px,1.12vw,18px);transition:color .2s,background-color .2s}
 .modes button:nth-child(2){flex:1.25}
 .modes button:hover{background-color:#ffffff0c;color:white}
@@ -86,7 +84,7 @@
 .bottom a:hover,.controls button:hover,.reviewHead button:hover{color:white}
 .controls{gap:6px}
 .controls span{margin-right:10px;font-size:13px}
-.controls button{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;border:1px solid var(--line);background:#0b153385}
+.controls button{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;border:1px solid #ffffff33;background:var(--glass)}
 .controls button:hover{background:#24375e}
 .review{outline:none}
 .more{display:flex;align-items:center;gap:6px;margin:-3px 0 14px;color:#bcdfff;font-size:14px;font-weight:600;min-height:32px}
@@ -114,10 +112,8 @@
 }
 @media(max-width:880px){
   .page{--inset:5vw;grid-template-rows:auto auto auto;align-content:space-between}
-  .page::before{background-image:url(/orbit/sky-mobile.webp)}
+  .page::before{background-image:url(/orbit/milkyway-mobile.webp)}
   .page::after{background:radial-gradient(ellipse at 50% 44%,#3877ff21,transparent 60%),linear-gradient(#0105165c,transparent 40%,#020716c9)}
-  .header{padding-block:14px}
-  .brand{width:98px}
   .layout{display:flex;flex-direction:column;align-items:center;padding:0}
   .lead,.configure{width:90%;max-width:530px;text-align:center}
   .lead{margin-top:12px}
@@ -148,7 +144,6 @@
   .node:nth-of-type(3){left:calc(98% - 47px)}
   .node:nth-of-type(6){left:calc(2% + 48px)}
   .node:nth-of-type(3)>svg,.node:nth-of-type(6)>svg{display:none}
-  .brand{width:87px}
 }
 @media(max-width:360px){
   .node>svg{display:none}

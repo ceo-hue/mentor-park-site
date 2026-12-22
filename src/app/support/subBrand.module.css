@@ -1,22 +1,21 @@
-.brand { display: flex; align-items: center; gap: 10px; flex: none; line-height: 1; }
-.mark { width: 44px; height: auto; flex: none; }
-.brand b {
-  font-family: var(--font-display); font-size: 25px; font-weight: 400; letter-spacing: .012em; white-space: nowrap;
+/* 머리 왼쪽 유리 조각: 행성 심볼과 이 화면의 이름 */
+.brand { display: flex; align-items: center; gap: 13px; min-width: 0; padding: 0 24px 0 19px; line-height: 1.15; color: #f5faff; }
+.mark { width: 47px; height: auto; flex: none; filter: brightness(0) invert(1); }
+.brand :is(h1, b) { font-size: 16px; font-weight: 720; letter-spacing: -.025em; white-space: nowrap; }
+.brand[data-latin] b {
+  font-family: var(--font-display); font-size: 25px; font-weight: 400; letter-spacing: .012em;
   background: linear-gradient(108deg,#f1f6ff 8%,#c0cbff 36%,#eddfff 52%,#82fff4 96%);
   background-clip: text; color: transparent;
 }
-@media(max-width: 900px) {
-  .mark { width: 36px; }
-  .brand b { font-size: 20px; }
+@media(max-width: 900px) { .brand[data-latin] b { font-size: 20px; } }
+@media(max-width: 650px) {
+  .brand { gap: 9px; padding: 0 16px 0 13px; }
+  .mark { width: 38px; }
+  .brand :is(h1, b) { font-size: 15px; }
+  .brand[data-latin] b { font-size: 18px; }
 }
-@media(max-width: 540px) {
-  .brand { gap: 7px; }
-  .mark { width: 30px; }
-  .brand b { font-size: 17px; }
-}
-
+@media(max-width: 340px) { .brand { gap: 7px; padding: 0 12px 0 10px; } .brand :is(h1, b) { font-size: 14px; } }
 @media(max-width: 400px) {
-  .brand { flex: 0 1 auto; min-width: 0; gap: 6px; }
-  .mark { width: 26px; }
-  .brand b { font-size: 16px; white-space: normal; text-wrap: balance; line-height: 1.06; }
+  .mark { width: 34px; }
+  .brand[data-latin] b { font-size: 16px; white-space: normal; text-wrap: balance; line-height: 1.06; }
 }

@@ -3,9 +3,9 @@
   display: flex;
   gap: 3px;
   padding: 3px;
-  border: 1px solid #b7d4ff2b;
+  border: 1px solid #ffffff24;
   border-radius: 999px;
-  background: #0d1630;
+  background: #0a103066;
 }
 .tabs a {
   display: inline-flex;

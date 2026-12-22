@@ -12,6 +12,7 @@ import { useAccountMenu } from "./Account";
 import { journeyKey, resumeSupport } from "./journey";
 import { exploreSpace } from "./universeScene";
 import { mapIds, parents, spaceOf, worlds, type World, type Suggestion } from "./worlds";
+import glass from "./glass.module.css";
 import styles from "./universe.module.css";
 
 // A visit from the finder may carry a recommendation, but opening the map
@@ -82,7 +83,7 @@ export default function Universe({ links }: { links: number[][] }) {
   }
 
   return (
-    <main className={styles.space} aria-label="온에어플래닛 서비스 탐색" data-exit={leaving}
+    <main className={`${styles.space} ${glass.frame}`} aria-label="온에어플래닛 서비스 탐색" data-exit={leaving}
       data-member={!!member} data-open={member && tab ? "" : undefined}
       onPointerMove={e => {
         if (paused) return;
@@ -100,7 +101,7 @@ export default function Universe({ links }: { links: number[][] }) {
       <div className={styles.viewport}>
         <canvas ref={canvas} aria-hidden="true" />
         <header>
-          <div className={styles.title}><LogoMark />
+          <div className={`${styles.title} ${glass.island}`}><LogoMark />
             <h1>{member ? "내 우주" : "온에어플래닛"}</h1>{member?.name && <p>{member.name} 님</p>}</div>
           <SiteNav member={member} myDialog={myDialog} />
         </header>

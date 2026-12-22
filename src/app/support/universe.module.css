@@ -1,14 +1,7 @@
 /* 내 우주(내 워크스페이스): 은하수 위에 빛나는 조형물, 누르거나 읽는 것만 맑은 유리에 올린다 */
 .space {
-  --gutter: clamp(20px, 2vw, 40px);
+  --gutter: var(--edge);
   --ice: #78eee0;
-  --gold: #f3dcb2;
-  --champagne: linear-gradient(115deg, #f6e3c0, #eadcff 72%, #cfdfff);
-  --glass: linear-gradient(140deg, #dfe5ff2e, #8c97d41f 42%, #1c234a59);
-  --glass-deep: linear-gradient(150deg, #6f7bb554, #1b2350a6 45%, #121838b8);
-  --glass-edge: linear-gradient(135deg, #ffffff9c, #ffffff1f 30%, #ffffff0a 60%, #f3dcb27a);
-  --glass-shadow: 0 24px 70px #02051a80, inset 0 1px 0 #ffffff30;
-  --frost: blur(20px) saturate(125%) brightness(.86);
   --dock: 0px;   /* 아래 메뉴가 차지하는 높이 */
   --shift: 0px;  /* 오른쪽 유리판이 차지하는 너비 */
   position: fixed;
@@ -39,21 +32,11 @@
 .viewport > header { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: clamp(12px, 2.4vh, 24px) var(--gutter); pointer-events: none; }
 .viewport > header > * { pointer-events: auto; }
 
-/* 위쪽 유리 조각 두 개: 로고와 이름, ON AIR 와 MY */
-.title, .viewport > header > .side { position: relative; height: 60px; border-radius: 30px; background: var(--glass); backdrop-filter: var(--frost); box-shadow: var(--glass-shadow); }
-.title::before, .viewport > header > .side::before {
-  content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none; background: var(--glass-edge);
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-}
+/* 위쪽 유리 조각: 로고와 이름 (ON AIR · MY 는 아래 .side) */
 .title { display: flex; align-items: center; gap: 13px; min-width: 0; padding: 0 24px 0 19px; }
 .title img { width: 47px; height: auto; filter: brightness(0) invert(1); }
 .title h1 { font-size: 16px; font-weight: 720; white-space: nowrap; }
 .title p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 550; color: #d0d9f5; }
-.viewport > header > .side { gap: 4px; padding: 0 8px; }
-.viewport > header .chip { height: 44px; border-color: transparent; background: none; backdrop-filter: none; }
-.viewport > header .chip:is(:hover, :focus-visible) { background: #ffffff1a; }
-.viewport > header .chip small { display: none; }
-.viewport > header .my { background: #ffffff1f; }
 
 .field {
   position: relative; min-height: 0; margin: 0 var(--shift) var(--dock) 0; touch-action: none; user-select: none; cursor: grab;
@@ -97,23 +80,17 @@
   }
 }
 @media(prefers-reduced-motion: reduce) { .field { transition: none; } }
-/* 유리 효과를 못 쓰거나 투명도를 줄인 기기 */
-@media(prefers-reduced-transparency: reduce) { .space { --glass: #1a2248; --glass-deep: #161d40; --frost: none; } }
-@supports not (backdrop-filter: blur(1px)) { .space { --glass: #1a2248e6; --glass-deep: #161d40f2; } }
 
 /* 좁은 화면: 유리판이 메뉴 위로 올라와 덮으므로 조형물은 움직이지 않는다 */
 @media(max-width: 900px) { .space, .space[data-open] { --shift: 0px; } }
 @media(max-width: 650px) {
-  .space { --gutter: 12px; }
   .space[data-member=true] { --dock: calc(90px + env(safe-area-inset-bottom)); }
   .viewport { min-height: 560px; }
   .viewport > header { gap: 8px; padding-block: 12px 6px; }
-  .title, .viewport > header > .side { height: 54px; }
   .title { gap: 9px; padding: 0 16px 0 13px; }
   .title img { width: 38px; }
   .title h1 { font-size: 15px; }
   .title p { display: none; }
-  .viewport > header > .side { gap: 0; padding: 0 6px; }
   .field b { font-size: 15px; }
   .field button span { min-width: 99px; }
 }
@@ -122,26 +99,20 @@
   .space, .space[data-member=true] { --dock: 0px; }
   .viewport { min-height: 320px; }
   .viewport > header { padding-block: 5px 0; }
-  .title, .viewport > header > .side { height: 50px; }
   .title p { display: none; }
   .field b { font-size: 13px; }
   .field button span { top: 104%; }
 }
 
-/* MY UNIVERSE · SUPPORT BRAIN · INVESTOR DNA 공통 메뉴 */
-.side { display: flex; flex: none; align-items: center; gap: 8px; margin-left: auto; }
+/* 3D 화면 공통 메뉴: 유리 조각 하나에 ON AIR 와 MY */
+.side { display: flex; flex: none; align-items: center; gap: 4px; margin-left: auto; padding: 0 8px; }
 .chip {
   --glow: #b7d5ff;
-  display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px 0 8px; border-radius: 23px;
-  color: #eef6ff; background: linear-gradient(135deg, #13254299, #0a1429d9); border: 1px solid #c6dfff29;
-  backdrop-filter: blur(14px); transition: border-color .2s, background .2s; white-space: nowrap;
+  display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 8px; border-radius: 22px;
+  color: #eef6ff; transition: background .2s; white-space: nowrap;
 }
 .chip[data-tone="onair"] { --glow: #ff7896; }
-.chip:is(:hover, :focus-visible) {
-  color: #fff;
-  border-color: color-mix(in srgb, var(--glow) 60%, transparent);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--glow) 14%, #132542), #0a1429e6);
-}
+.chip:is(:hover, :focus-visible) { color: #fff; background: #ffffff1a; }
 .chip i { width: 30px; display: grid; place-items: center; }
 .chip i::before {
   content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--glow);
@@ -149,15 +120,12 @@
 }
 @media(prefers-reduced-motion: no-preference) { .chip i::before { animation: onair 1.6s ease-in-out infinite; } }
 @keyframes onair { 50% { opacity: .45; } }
-.chip span { display: flex; flex-direction: column; justify-content: center; line-height: 1.15; text-align: left; }
 .chip b { font-size: 14px; font-weight: 750; letter-spacing: -.01em; }
-.chip small { margin-top: 2px; font-size: 10px; font-weight: 700; letter-spacing: .08em; color: var(--glow); }
 .chip[data-wait] { width: 82px; opacity: .35; }
-.my { gap: 7px; padding-inline: 16px; font-size: 14px; font-weight: 750; }
+.my { gap: 7px; padding-inline: 16px; font-size: 14px; font-weight: 750; background: #ffffff1f; }
 @media(max-width: 650px) {
-  .side { gap: 6px; }
+  .side { gap: 0; padding: 0 6px; }
   .chip { height: 42px; gap: 5px; padding-inline: 6px 12px; }
-  .chip small { display: none; }
   .chip b, .my { font-size: 13px; }
   .my { padding-inline: 12px; }
   .chip[data-wait] { width: 68px; }

@@ -1,0 +1,46 @@
+/* 3D 화면 공통 틀: 은하수 하늘 + 맑은 유리. 내 우주 · 지원사업 · 투자자 · 멘토링 · 프로그램 · PMF · 사업개발이 함께 쓴다 */
+.frame {
+  --edge: clamp(20px, 2vw, 40px);                             /* 유리 조각과 화면 가장자리 사이 */
+  --bar: calc(60px + 2 * clamp(12px, 2.4vh, 24px));           /* 맨 위 줄 높이 */
+  --gold: #f3dcb2;
+  --champagne: linear-gradient(115deg, #f6e3c0, #eadcff 72%, #cfdfff);
+  --glass: linear-gradient(140deg, #dfe5ff2e, #8c97d41f 42%, #1c234a59);
+  --glass-deep: linear-gradient(150deg, #6f7bb554, #1b2350a6 45%, #121838b8);
+  --glass-edge: linear-gradient(135deg, #ffffff9c, #ffffff1f 30%, #ffffff0a 60%, #f3dcb27a);
+  --glass-shadow: 0 24px 70px #02051a80, inset 0 1px 0 #ffffff30;
+  --frost: blur(20px) saturate(125%) brightness(.86);
+  /* 휴대폰에서 위로 끌어올리는 긴 판: 글이 길어 비치지 않게 */
+  --sheet-top: #202956;
+  --sheet: linear-gradient(var(--sheet-top), #141b40 340px);
+}
+@media (max-width: 650px) { .frame { --edge: 12px; --bar: 72px; } }
+@media (orientation: landscape) and (max-height: 500px) { .frame { --bar: 60px; } }
+/* 유리 효과를 못 쓰거나 투명도를 줄인 기기 */
+@media (prefers-reduced-transparency: reduce) { .frame { --glass: #1a2248; --glass-deep: #161d40; --frost: none; } }
+@supports not (backdrop-filter: blur(1px)) { .frame { --glass: #1a2248e6; --glass-deep: #161d40f2; } }
+
+/* 안쪽 화면의 하늘: 내 우주와 같은 은하수를 한 단계 어둡게 (조형물이 별에 묻히지 않게). --veil 로 화면마다 조절 */
+.sky { isolation: isolate; background: #050a20; }
+.sky::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--veil, linear-gradient(#03081780, #03081780)), url("/orbit/milkyway.webp") center / cover;
+}
+@media (max-aspect-ratio: 1/1) {
+  .sky::before { background: var(--veil, linear-gradient(#03081780, #03081780)), url("/orbit/milkyway-mobile.webp") center / cover; }
+}
+
+/* 떠 있는 유리 조각: 로고와 이름, ON AIR 와 MY */
+.island { position: relative; height: 60px; border-radius: 30px; background: var(--glass); backdrop-filter: var(--frost); box-shadow: var(--glass-shadow); }
+@media (max-width: 650px) { .island { height: 54px; } }
+@media (orientation: landscape) and (max-height: 500px) { .island { height: 50px; } }
+
+/* 옆 유리판 (넓은 화면) */
+@media (min-width: 900px) {
+  .pane { border-radius: 30px; background: var(--glass-deep); backdrop-filter: var(--frost); box-shadow: var(--glass-shadow); }
+}
+/* 빛이 스친 듯한 가는 테두리 */
+.island::before, .pane::before {
+  content: ""; position: absolute; inset: 0; z-index: 3; padding: 1px; border-radius: inherit; pointer-events: none; background: var(--glass-edge);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+@media (max-width: 899.98px) { .pane::before { display: none; } }
