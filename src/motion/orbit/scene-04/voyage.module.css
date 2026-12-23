@@ -19,7 +19,7 @@
   letter-spacing:.012em; color:var(--tone); margin-bottom:3vh;
 }
 .scene p::before { content:""; width:.5em; height:.5em; background:currentColor; box-shadow:0 0 15px; border-radius:50%; }
-.scene i { width:2em; height:1px; background:currentColor; opacity:.55; }
+.scene p i { width:2em; height:1px; background:currentColor; opacity:.55; }
 .scene h2 { font-size:min(4.58vw,8vh); font-weight:790; line-height:1.25; letter-spacing:-.06em; }
 .scene:not(:first-child) h2 { font-size:min(3.76vw,7.7vh); }
 .scene h2 span { display:block; width:max-content; }
@@ -81,8 +81,8 @@
 }
 .gate b { display:flex; align-items:center; gap:.7em; margin-right:-.35em; font:600 .74em/1 var(--font-mono); letter-spacing:.17em; }
 .gate b::after { content:""; width:1px; height:1.5em; margin:0 .9em 0 .2em; background:#ffffff4d; }
-.gate i { width:.72em; height:.72em; border-radius:50%; background:#ff4d68; box-shadow:0 0 0 .32em #ff4d682e,0 0 1em #ff4d68; transition:box-shadow .25s; animation:onairPulse 2.4s ease-in-out infinite; }
-.gate:hover i,.gate:focus-visible i { box-shadow:0 0 0 .45em #ff4d6847,0 0 1.7em .2em #ff4d68; }
+.gate b i { width:.72em; height:.72em; border-radius:50%; background:#ff4d68; box-shadow:0 0 0 .32em #ff4d682e,0 0 1em #ff4d68; transition:box-shadow .25s; animation:onairPulse 2.4s ease-in-out infinite; }
+.gate:hover b i,.gate:focus-visible b i { box-shadow:0 0 0 .45em #ff4d6847,0 0 1.7em .2em #ff4d68; }
 /* 누르면 지평선의 햇빛이 번져 광장의 밝은 바탕으로 차오른다. */
 .landing::after {
   content:""; position:absolute; inset:0; z-index:4; pointer-events:none; opacity:0;
@@ -95,7 +95,7 @@
 @media (prefers-reduced-motion: reduce) {
   .horizon,.sun { transform:none; }
   .sun,.landing:not([inert]) .sun { transition:none; }
-  .landing:not([inert]) .breath,.gate i { animation:none; }
+  .landing:not([inert]) .breath,.gate b i { animation:none; }
 }
 .base {
   position:absolute; bottom:0; inset-inline:5%; border-top:1px solid #b3d2fd40; display:flex;
