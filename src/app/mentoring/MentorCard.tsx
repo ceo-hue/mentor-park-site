@@ -7,7 +7,7 @@ import styles from "./mentor-card.module.css";
 type PublicMentor = Pick<Mentor, "slug" | "name" | "photo" | "title" | "summary" | "tags">;
 
 /**
- * 멘토 카드 하나. 머리(얼굴·이름)는 사진 뒤에서 별 하나가 빛나는 밤하늘, 몸은 흰 면이다.
+ * 멘토 카드 하나. 머리(얼굴·이름)는 밤하늘이고 사진이 곧 별이라 테두리에서 빛이 새어 나온다. 몸은 흰 면이다.
  * 움직이지 않고, 나란한 카드끼리 별빛의 색이 다르다.
  * - corner: 이름 오른쪽 위에 둘 것 (관심 하트)
  * - note: 소개 아래 행사 안내
@@ -19,8 +19,8 @@ export function MentorCard({ m, corner, note }: { m: PublicMentor; corner?: Reac
       <div className={`${styles.head} flex items-start gap-1 p-5`}>
         <Link prefetch={false} href={profile} className="flex min-w-0 flex-1 items-center gap-4 rounded-xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img loading="lazy" src={m.photo} alt={`${m.name} 멘토 사진`} width={600} height={800} className="h-24 w-[4.5rem] shrink-0 rounded-xl object-cover ring-2 ring-white/85" />
-          <div className="min-w-0">
+          <span className={styles.star}><img loading="lazy" src={m.photo} alt={`${m.name} 멘토 사진`} width={600} height={800} /></span>
+          <div className="relative min-w-0">
             <p className="text-2xl font-black tracking-tight text-white">{m.name}</p>
             <p className="mt-0.5 text-sm font-bold text-white">{m.title}</p>
           </div>

@@ -3,7 +3,7 @@
   python -I scripts/make-card-skies.py
 
 - card-way.webp   지원사업 카드: 홈의 은하수(milkyway.webp)를 눕혀, 반 바퀴 돌린 것과 번갈아 겹쳐 이은 띠. 끝과 처음이 이어져 끊기지 않고 흐른다.
-- card-star-*.webp 멘토 카드: 사진 뒤에서 빛나는 별 하나.
+- card-stars.webp, card-corona-*.webp 멘토 카드: 잔별 하늘과, 사진 테두리에서 새어 나오는 빛.
 - card-nebula-*.webp 투자사 카드: 별이 태어나는 보랏빛 성운. 가운데(가로 73%)에서 별이 켜진다.
 """
 from pathlib import Path
@@ -36,26 +36,55 @@ def rgb(code):
     return np.array([int(code[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 
 
-def star(name, tone, seed, width=1800, height=300):
+def stars(width=1800, height=300, seed=11):
+    """멘토 카드의 밤하늘: 잔별만 있는 빈 하늘. 빛은 사진 테두리가 낸다."""
     g = np.random.default_rng(seed)
     yy, xx = np.mgrid[0:height, 0:width].astype(float)
-    # 멘토 사진의 가운데보다 조금 오른쪽: 별빛이 사진 뒤에서 새어 나온다
-    cx, cy = 172, 150
-    r = np.hypot(xx - cx, yy - cy)
-    light = rgb(tone)
     side = np.clip(xx / 1200, 0, 1)[..., None]
-    sky = rgb("#0a1238") * (1 - side) + rgb("#131b4c") * side
-    glow = np.exp(-r / 62) * .95 + np.exp(-r / 210) * .1
-    flare = np.exp(-np.abs(yy - cy) / 2.2) * np.exp(-np.abs(xx - cx) / 170) * .4
-    flare += np.exp(-np.abs(xx - cx) / 2.2) * np.exp(-np.abs(yy - cy) / 110) * .6
+    out = rgb("#0a1238") * (1 - side) + rgb("#131b4c") * side
     far = np.zeros((height, width))
     for x, y, w in zip(g.uniform(0, width, 620), g.uniform(0, height, 620), g.random(620) ** 7):
         x0, y0 = int(x), int(y)
         box = np.s_[max(0, y0 - 5):y0 + 6, max(0, x0 - 5):x0 + 6]
         far[box] += np.exp(-((xx[box] - x) ** 2 + (yy[box] - y) ** 2) / (1.1 + 1.6 * w)) * (.12 + .95 * w)
-    out = sky + glow[..., None] * light * .85 + flare[..., None] * (light * .4 + .6) * .8 + far[..., None]
-    out = (1 - np.exp(-1.3 * out)) / (1 - np.exp(-1.3))
-    Image.fromarray((np.clip(out, 0, 1) * 255).astype("uint8")).save(ORBIT / f"card-star-{name}.webp", quality=82, method=6)
+    out = (1 - np.exp(-1.3 * (out + far[..., None]))) / (1 - np.exp(-1.3))
+    Image.fromarray((out.clip(0, 1) * 255).astype("uint8")).save(ORBIT / "card-stars.webp", quality=82, method=6)
+
+
+def corona(name, near, mid, far, seed=5):
+    """멘토 사진(72x96, 모서리 12) 테두리에서 새어 나오는 빛. 홈 마지막 장면의 지평선처럼
+    얇은 흰 선이 가장자리를 따라가고, 해가 숨은 오른쪽 위에서 가장 밝다. 두 배 크기로 그린다."""
+    w, h, pad, radius, scale = 72, 96, 60, 12, 2
+    yy, xx = np.mgrid[0:(h + pad * 2) * scale, 0:(w + pad * 2) * scale].astype(float)
+    xx, yy = (xx + .5) / scale - pad, (yy + .5) / scale - pad
+    ox, oy = np.abs(xx - w / 2) - (w / 2 - radius), np.abs(yy - h / 2) - (h / 2 - radius)
+    d = np.hypot(np.maximum(ox, 0), np.maximum(oy, 0)) + np.minimum(np.maximum(ox, oy), 0) - radius
+    out_side = np.maximum(d, 0)
+    sun = np.hypot(xx - (w - 5), yy - 5)
+    # 코로나의 결: 방향마다 빛의 길이가 조금씩 다르다
+    a = np.arctan2(yy - h / 2, xx - w / 2)
+    g = np.random.default_rng(seed)
+    ray = sum(np.cos(a * k + g.uniform(0, 6.28)) / k ** .7 for k in (3, 5, 8, 13, 21)) / 1.6
+    reach = 1 + .28 * ray
+    rim = np.exp(-(out_side / 1.15) ** 2) * (.72 + .28 * np.exp(-sun / 52))
+    glow = np.exp(-out_side / 5) * (.34 + .66 * np.exp(-sun / 50))
+    halo = np.exp(-out_side / (19 * reach)) * (.26 + .74 * np.exp(-sun / 54))
+    spark = np.exp(-(sun / 11) ** 2) + np.exp(-sun / 17) * .45
+    near, mid, far = rgb(near), rgb(mid), rgb(far)
+    t = np.clip((sun - 14) / 80, 0, 1)[..., None]
+    tone = np.where(t < .45, near * (1 - t / .45) + mid * (t / .45), mid * (1 - (t - .45) / .55) + far * ((t - .45) / .55))
+    parts = [(np.ones(3), rim), (np.ones(3) * .8 + near * .2, spark), (tone * .6 + .4, glow * .8), (tone, halo * .7)]
+    alpha = np.zeros_like(d)
+    color = np.zeros(d.shape + (3,))
+    for c, k in parts:
+        k = np.clip(k, 0, 1)
+        color += (np.broadcast_to(c, color.shape) * k[..., None]) * (1 - alpha)[..., None]
+        alpha += k * (1 - alpha)
+    edge = np.minimum.reduce([xx + pad, yy + pad, w + pad - xx, h + pad - yy])
+    alpha *= np.clip(edge / 26, 0, 1)
+    color = color / np.maximum(alpha / np.maximum(np.clip(edge / 26, 0, 1), 1e-6), 1e-6)[..., None]
+    out = np.dstack([color, alpha]).clip(0, 1)
+    Image.fromarray((out * 255).astype("uint8"), "RGBA").save(ORBIT / f"card-corona-{name}.webp", quality=84, method=6)
 
 
 def noise(g, slope, width=1200, height=300):
@@ -116,8 +145,10 @@ def nebula(name, seed, core, rim, edge, width=1200, height=300):
 
 
 way()
-for name, tone, seed in (("blue", "#8fb4ff", 11), ("white", "#c9d8ff", 12), ("gold", "#ffd9a0", 13)):
-    star(name, tone, seed)
+stars()
+corona("rose", "#ffb3d9", "#c3a4ff", "#8797ff")
+corona("blue", "#b5dcff", "#93b0ff", "#8797ff")
+corona("gold", "#ffd79a", "#ffab9c", "#b294ff")
 nebula("rose", 3, "#ff9ad5", "#9a4dff", "#3a49d8")
 nebula("dawn", 8, "#ffb0c8", "#a050f0", "#2f57d6")
 nebula("violet", 21, "#e8a0ff", "#7a55ff", "#2a6fe0")

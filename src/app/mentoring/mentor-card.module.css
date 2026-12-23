@@ -1,8 +1,17 @@
-/* 멘토 카드의 머리: 사람은 스스로 빛나는 별. 사진 뒤에서 별빛이 새어 나온다 */
+/* 멘토 카드의 머리: 사람은 스스로 빛나는 별. 사진의 테두리가 별의 테두리다 */
 .head {
+  isolation: isolate;
+  overflow: hidden;
   border-radius: 19px 19px 0 0;
-  background: var(--star, url("/orbit/card-star-blue.webp")) 0 50% / auto max(100%, 136px) no-repeat #131b4c;
+  background: url("/orbit/card-stars.webp") var(--sky, 0) 50% / auto max(100%, 136px) #131b4c;
 }
-/* 나란한 카드끼리 다른 빛: 푸른 별, 흰 별, 금빛 별 */
-article:nth-child(3n + 2) > .head { --star: url("/orbit/card-star-white.webp"); }
-article:nth-child(3n) > .head { --star: url("/orbit/card-star-gold.webp"); }
+/* 홈 마지막 장면처럼 사진 뒤의 해가 오른쪽 위 모서리에서 떠오른다 */
+.star { position: relative; flex: none; width: 72px; height: 96px; }
+.star::before {
+  content: ""; position: absolute; z-index: -1; inset: -60px;
+  background: var(--light, url("/orbit/card-corona-rose.webp")) 50% / 100% 100% no-repeat;
+}
+.star img { width: 100%; height: 100%; border-radius: 12px; object-fit: cover; }
+/* 나란한 카드끼리 다른 빛: 분홍, 푸른빛, 금빛 */
+article:nth-child(3n + 2) > .head { --light: url("/orbit/card-corona-blue.webp"); --sky: 45%; }
+article:nth-child(3n) > .head { --light: url("/orbit/card-corona-gold.webp"); --sky: 90%; }
