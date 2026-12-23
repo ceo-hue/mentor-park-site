@@ -1,6 +1,6 @@
 import type { Plaza, PlazaEvent, PlazaIdea } from "@/lib/site/onair";
 import { STAGES } from "@/lib/pmf/showroom";
-import { getStatus, inPlaza } from "@/app/support/catalog";
+import { getStatus, inPlaza, noticeMonth } from "@/app/support/catalog";
 
 export const sections = {
   home: "광장", event: "프로그램", mentor: "멘토링", support: "지원사업", pmf: "PMF 참여",
@@ -23,7 +23,7 @@ const photos = ["/guides/ir/opening.webp","/guides/ir/team.webp","/orbit/dawn.we
 
 export function noticeCard(p:Program, minute:string):Item {
   const status = getStatus(p,minute);
-  const date = p.end && status==="접수 중" ? p.end.slice(4,6)+"."+p.end.slice(6,8)+" 마감" : status==="수시 공고" ? p.period : status;
+  const date = p.end && status==="접수 중" ? p.end.slice(4,6)+"."+p.end.slice(6,8)+" 마감" : status==="수시 공고" || (status==="접수 예정" && !p.end) ? p.period : status;
   return {id:"support:"+p.id,group:"support",kind:"지원사업",title:p.name,photo:photos[2],
     date,place:[p.region,p.district].filter(Boolean).join(" "),body:p.benefit||p.form,notice:p,
     action:"공고 상세 보기",href:"/support?notice="+p.id};
@@ -88,7 +88,7 @@ function deadline(i: Item) {
   return "";
 }
 function startOf(i: Item) {
-  return i.notice?.start ?? (i.event ? i.event.date.replaceAll("-", "") : "");
+  return i.notice ? i.notice.start ?? noticeMonth(i.notice) : (i.event ? i.event.date.replaceAll("-", "") : "");
 }
 function plusDays(minute: string, days: number) {
   const at = Date.UTC(+minute.slice(0, 4), +minute.slice(4, 6) - 1, +minute.slice(6, 8), +minute.slice(8, 10), +minute.slice(10, 12));

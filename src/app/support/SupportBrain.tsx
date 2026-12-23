@@ -13,7 +13,7 @@ import ClaudeSearch from "./ClaudeSearch";
 import { Discovery, LocationFields, Suggestions } from "./Discovery";
 import {
   bySchedule, filterCatalog, formatCount, indexCatalog, initial, intentFilters, koreaMinute, statuses,
-  topics, type Entry, type Program,
+  noticeMonth, topics, type Entry, type Program,
 } from "./catalog";
 import glass from "./glass.module.css";
 import styles from "./support.module.css";
@@ -60,7 +60,7 @@ function Status({ entry }: { entry: Entry }) {
   return <div className={styles.meta}>
     <span data-status={entry.status}>{entry.status}</span>
     <span>{entry.region} {entry.district}</span>
-    {entry.end && <time>{schedule(entry)}</time>}
+    {(entry.end || entry.status === "접수 예정") && <time>{schedule(entry)}</time>}
   </div>;
 }
 
@@ -68,7 +68,7 @@ const investing = topics.findIndex(t => t.label === "투자 유치");
 
 function Detail({ entry }: { entry: Entry }) {
   const fields = [
-    ["신청 기간", entry.period || "공고문 참고"],
+    [noticeMonth(entry) ? "공고 시기" : "신청 기간", entry.period || "공고문 참고"],
     ["지원 대상", entry.target || "공고문 참고"],
     ["지원 내용", entry.benefit.replace(/\s*\| 개요: 신청방법 및 대상.*/, "").replace(" | 개요: ", "\n")],
     ["주관 기관", entry.host], ["수행 기관", entry.agency], ["문의", entry.contact],
@@ -384,7 +384,7 @@ export default function SupportBrain() {
                   {limit < results.length && <button className={styles.more} onClick={() => setLimit(n => n + 30)}>더 보기 ↓</button>}
                 </>}
           </div>
-          <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> : "2026. 12. 14. 수집 자료 기준 · 신청 전 공고 확인"}<PolicyLinks/></footer>
+          <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> : "2026. 12. 23. 수집 자료 기준 · 신청 전 공고 확인"}<PolicyLinks/></footer>
         </section>
       </div>
       {loginRequired && <CollectionLogin onClose={() => setLoginRequired(false)} remember={remember} />}

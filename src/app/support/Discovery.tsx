@@ -1,5 +1,5 @@
 import { useImperativeHandle, useRef, useState, type Ref } from "react";
-import { filterCatalog, formatCount, initial, relatedTags, stages, topics, type Entry } from "./catalog";
+import { filterCatalog, formatCount, initial, regionsOf, relatedTags, stages, topics, type Entry } from "./catalog";
 import { Constellation } from "@/components/ui/toggles/Constellation";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import styles from "./support.module.css";
@@ -12,8 +12,8 @@ const questions = ["필요한 지원", "관심 주제", "지역 · 창업 단계
 export function LocationFields({ entries, filters, update }: {
   entries: Entry[]; filters: Filters; update: Update;
 }) {
-  const regions = [...new Set(entries.map(p => p.region))].sort();
-  const districts = [...new Set(entries.filter(p => p.region === filters.region)
+  const regions = [...new Set(entries.flatMap(regionsOf))].sort();
+  const districts = [...new Set(entries.filter(p => regionsOf(p).includes(filters.region))
     .map(p => p.district).filter(Boolean))].sort();
   return <>
     <select aria-label="지역" value={filters.region} onChange={e => update({ region: e.target.value, district: "" })}>

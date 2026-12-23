@@ -14,7 +14,7 @@ import { CollectionLogin, MyButton, MyMenu } from "@/components/member/MyMenu";
 import { loginHref } from "@/components/member/useMember";
 import { HoloTitle } from "./HoloTitle";
 import { defaultGrants } from "./grantFilters";
-import { getStatus, koreaMinute } from "@/app/support/catalog";
+import { getStatus, koreaMinute, noticeMonth } from "@/app/support/catalog";
 import type { Plaza as Data } from "@/lib/site/onair";
 import { directory, links, matches, noticeCard, relatedMentors, sections, tabs, type Item, type Tab } from "./directory";
 import { useAllNotices, useCollections } from "./collections";
@@ -348,7 +348,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
               {detail.notice.highlights && <p>지원 대상　{detail.notice.target || "공고문에서 확인하세요."}</p>}
             </details>
           </div><p>주관 기관　{detail.notice.agency||detail.notice.host}</p><p>지원 분야　{detail.notice.form}</p>
-            {!detail.notice.highlights && <p>지원 대상　{detail.notice.target || "공고문에서 확인하세요."}</p>}<p>신청 기간　{detail.notice.period}</p>
+            {!detail.notice.highlights && <p>지원 대상　{detail.notice.target || "공고문에서 확인하세요."}</p>}<p>{noticeMonth(detail.notice)?"공고 시기":"신청 기간"}　{detail.notice.period}</p>
             {getStatus(detail.notice,minute)==="수시 공고" && <p>모집 여부 · 잔여 예산은 주관 기관 확인</p>}</>:<p>{detail.body}</p>}
           {detail.event?.tickets?.open&&<Link className={s.request} href={detail.href+"#request"}>
             멘토링 요청하기 · {detail.event.tickets.left!==null&&detail.event.tickets.left+"장 남음 · "}{detail.event.tickets.until} 마감<Orb small />

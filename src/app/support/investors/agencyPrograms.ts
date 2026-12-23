@@ -25,7 +25,7 @@ export function agencyPrograms(firms: {name:string}[], programs: Program[], minu
       title:p.name, url:"/support?notice="+p.id,
       summary:clip(summary.replace(/[①-⑳]/g," · ").replace(/^[ ·]+/,"").replace(/\s+/g," "),160),
       target:clip(p.target||"",100), period:p.period,
-      status: !p.end && p.source?.includes("통합공고") ? "일정 확인" : status,
+      status: !p.end && p.source?.includes("통합공고") && status !== "접수 예정" ? "일정 확인" : status,
     };
     rows.push(record);
   }

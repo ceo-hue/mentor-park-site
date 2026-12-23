@@ -49,6 +49,15 @@ export function koreaMinute() {
   return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16).replace(/\D/g, "");
 }
 
+/** 통합공고처럼 공고할 달만 알려진 사업의 첫 달 ("’27.2월 또는 3월" → "202702") */
+export function noticeMonth(program: Program) {
+  const found = (program.period || "").replace(/\s+/g, "").match(/[‘’'](\d{2})\.(\d{1,2})(?=[월~∼～])/);
+  return found ? "20" + found[1] + found[2].padStart(2, "0") : "";
+}
+
+/** 광주·전남처럼 함께 운영하는 사업은 두 지역 모두에 속한다 */
+export const regionsOf = (program: Program) => program.region.split(" · ");
+
 // 날짜가 정해진 공고를 우선한다. 상시 임차 등 혜택의 기간은 모집 기간이 아니다.
 export function getStatus(program: Program, minute: string) {
   if (program.end && minute > program.end) return statuses[4];
@@ -56,8 +65,15 @@ export function getStatus(program: Program, minute: string) {
   if (program.start && program.end) return statuses[0];
 
   const period = (program.period || "").replace(/\s+/g, "");
-  if (!/상시|수시|연중/.test(period) || /(?:임차|이용|서비스)상시|접수마감|모집종료/.test(period)) return statuses[3];
   const year = Number(minute.slice(0,4));
+  if (program.start && /소진/.test(period)) return year === Number(program.start.slice(0,4)) ? statuses[2] : statuses[4];
+  if (!/상시|수시|연중/.test(period) || /(?:임차|이용|서비스)상시|접수마감|모집종료/.test(period)) {
+    const month = noticeMonth(program);
+    if (month > minute.slice(0,6)) return statuses[1];
+    // 지난해 통합공고의 사업은 해가 바뀌면 끝난 것으로 본다. 올해 다시 하면 새 통합공고에 있다.
+    const edition = Number(program.source?.match(/^(20\d{2})\s*통합공고/)?.[1]);
+    return edition && edition < year ? statuses[4] : statuses[3];
+  }
   const years = [...period.matchAll(/(?:20|[‘’'])(\d{2})(?=[.년~]|$)/g)].map(m=>2000+Number(m[1]));
   const edition = program.name.match(/(?:^|\D)(20\d{2})년/) ?? program.source?.match(/^(20\d{2})\s*통합공고/);
   if (years.length ? year < years[0] || year > years[years.length-1] : edition && year !== Number(edition[1])) return statuses[3];
@@ -96,7 +112,7 @@ export function bySchedule(data: IndexedProgram[], minute: string) {
     const priority = statuses.indexOf(a.status) - statuses.indexOf(b.status);
     if (priority) return priority;
     if (a.status === "마감") return (b.end ?? "").localeCompare(a.end ?? "");
-    if (a.status === "접수 예정") return (a.start ?? "").localeCompare(b.start ?? "");
+    if (a.status === "접수 예정") return (a.start ?? noticeMonth(a)).localeCompare(b.start ?? noticeMonth(b));
     return (a.end ?? "").localeCompare(b.end ?? "");
   });
 }
@@ -136,7 +152,7 @@ export function intentFilters(intent: SearchIntent, entries: IndexedProgram[]) {
   const { region, district, stage, status, topic } = intent;
   const branch = topics.findIndex(t => t.label === topic);
   const keywords = intent.keywords.map(word => word.trim()).filter(word => normalize(word).length);
-  if (district && !entries.some(p => p.region === region && p.district === district)) {
+  if (district && !entries.some(p => regionsOf(p).includes(region) && p.district === district)) {
     throw new Error("해당 시·군·구를 찾지 못했습니다. 시·도 이름과 함께 적어 주세요.");
   }
   return {
@@ -153,7 +169,7 @@ export function filterCatalog(entries: Entry[], filters: typeof initial, saved: 
   const matches = new Map<number, string[]>();
   const candidates = entries.filter(p => {
     if (savedOnly && !saved.includes(p.id)) return false;
-    if (region && p.region !== region && !(includeWider && p.region === "전국")) return false;
+    if (region && !regionsOf(p).includes(region) && !(includeWider && p.region === "전국")) return false;
     if (district && district !== p.district && !(includeWider && !p.district)) return false;
     if (stage && !p.stage.includes(stage.replace("창업", ""))) return false;
     if (status && p.status !== status) return false;
@@ -175,7 +191,7 @@ export function filterCatalog(entries: Entry[], filters: typeof initial, saved: 
   if (filters.recommended) {
     const score = (entry: Entry) => {
       const terms = matches.get(entry.id)?.length ?? 0;
-      const local = entry.district && entry.district === district ? 2 : Number(entry.region === region);
+      const local = entry.district && entry.district === district ? 2 : Number(regionsOf(entry).includes(region));
       return terms * 4 + local + (entry.status === "접수 중" ? 3 : 0);
     };
     results.sort((a, b) => Number(a.status === "마감") - Number(b.status === "마감") || score(b) - score(a));
