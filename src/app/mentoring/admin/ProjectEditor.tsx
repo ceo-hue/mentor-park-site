@@ -1,6 +1,5 @@
 "use client";
 
-import { Satellite } from "@/components/ui/toggles/Satellite";
 import { Saturn } from "@/components/ui/toggles/Marks";
 import { useActionState, useRef, useState, useTransition, type ReactNode } from "react";
 import { ROUND_GROUP_TYPE_LABEL, ROUND_KIND_LABEL, SESSION_NOTE_MAX, sessionModes, type GroupMode, type JoinMode, type ProjectGroup, type RoundGroupType, type RoundKind, ProjectMentor, RosterEntry, SessionPlan } from "@/lib/mentoring/config";
@@ -85,7 +84,6 @@ export function ProjectEditor(props: Props) {
               {label}
             </button>
           ))}
-          <Satellite at={tab} track tone="var(--color-planet-ink)" />
         </div>
         {!props.embedded && (
           <button type="button" onClick={() => setOpen(false)} className="pb-2.5 text-xs font-bold text-mute hover:text-ink">
@@ -379,7 +377,6 @@ function SideMenu<K extends string>({ label, items, value, onPick, numbered }: {
           </button>
         );
       })}
-      <Satellite at={value} track tone="var(--color-planet-ink)" />
     </div>
   );
 }

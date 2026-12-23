@@ -1,6 +1,6 @@
 "use client";
 
-import { Satellite } from "@/components/ui/toggles/Satellite";
+import { Orb } from "@/components/ui/Orb";
 import { Saturn } from "@/components/ui/toggles/Marks";
 import Link from "next/link";
 import { useId, useMemo, useState, useTransition } from "react";
@@ -132,7 +132,6 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
                 </button>
               );
             })}
-            <Satellite at={mentor || "all"} track tone="#f5a524" />
           </div>
 
           {/* 카드 격자: 누른 카드의 상세는 그 줄 바로 아래에 넓게 열리고, 뒤 카드는 빈칸을 채운다 (grid-flow dense) */}
@@ -184,7 +183,7 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
                   </p>
                   <p className="whitespace-pre-wrap leading-relaxed">{r.message}</p>
                   <Link href={`/mentoring/admin?tab=inquiries&mentor=${encodeURIComponent(r.mentor)}`} className="justify-self-start text-xs font-bold text-planet-ink hover:underline">
-                    {r.mentorName} 멘토 문의함에서 상태 바꾸기 · 메모 →
+                    {r.mentorName} 멘토 문의함에서 상태 바꾸기 · 메모<Orb small />
                   </Link>
                   {controls(r)}
                 </li>,

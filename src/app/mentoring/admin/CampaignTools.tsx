@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { Constellation } from "@/components/ui/toggles/Constellation";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import { useState, useTransition } from "react";
@@ -255,7 +256,7 @@ function DocPicker({ mentor, documents, ids, onChange }: { mentor: string; docum
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-xs font-bold">첨부할 서류</p>
-        <a href={settings} className="text-[11px] font-bold text-planet-ink">자료함 관리 →</a>
+        <a href={settings} className="text-[11px] font-bold text-planet-ink">자료함 관리<Orb small /></a>
       </div>
       <div className="space-y-1 rounded-xl border border-ink/10 p-1.5">
         {DOCUMENT_KINDS.map((k) => ({ ...k, docs: list.filter((d) => kindOf(d) === k.kind) })).filter((g) => g.docs.length).map((g) => (

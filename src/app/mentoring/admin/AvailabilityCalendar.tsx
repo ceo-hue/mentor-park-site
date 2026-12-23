@@ -1,6 +1,6 @@
 "use client";
 
-import { Satellite } from "@/components/ui/toggles/Satellite";
+import { Orb } from "@/components/ui/Orb";
 import { Saturn } from "@/components/ui/toggles/Marks";
 import { EnvelopeIcon } from "./MailToggle";
 import type { MentorDocument } from "@/lib/mentoring/documents";
@@ -388,7 +388,6 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                 </button>
               );
             })}
-            <Satellite at={active.id || "overview"} track tone="#f5a524" />
           </div>
           {!overview && !personalSheet && (
             <p className="mt-3 px-1 text-xs leading-relaxed text-mute">
@@ -517,7 +516,6 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                 </button>
               );
             })}
-            <Satellite at={tab} track tone="var(--color-planet-ink)" />
           </div>
           {tab === "day" && <div
             id="panel-day"
@@ -893,7 +891,7 @@ function DayOverview({ date, open, busy, busyCount, bookings, personal, projects
                   <span className="mt-1 block truncate text-sm font-bold">{event.title}</span>
                   {event.place && <span className="block truncate text-xs text-mute">{event.place}</span>}
                 </span>
-                <span className="shrink-0 self-center rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-bold text-planet-ink">보기 ›</span>
+                <span className="shrink-0 self-center rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-bold text-planet-ink">보기<Orb small /></span>
               </button>
             </li>
           );
@@ -936,7 +934,7 @@ function DayOverview({ date, open, busy, busyCount, bookings, personal, projects
             {booking ? (
               <button type="button" onClick={() => onOpen(booking)} aria-current={booking.id === focusedId ? "true" : undefined} style={toneRow(look.tone)} className={`flex w-full items-start gap-3 px-4 py-2.5 text-left transition hover:brightness-95 sm:px-5 ${booking.id === focusedId ? "ring-2 ring-inset ring-planet-ink/40" : ""}`}>
                 {content}
-                <span className="shrink-0 self-center rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-bold text-planet-ink">{booking.status === "requested" ? "확인" : !booking.final_notified_at ? "안내" : "관리"} ›</span>
+                <span className="shrink-0 self-center rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-bold text-planet-ink">{booking.status === "requested" ? "확인" : !booking.final_notified_at ? "안내" : "관리"}<Orb small /></span>
               </button>
             ) : (
               <div style={toneRow(look.tone)} className="flex items-start gap-3 px-4 py-2.5 sm:px-5">
@@ -995,7 +993,7 @@ function TodoList({ todo, projects, focusedId, onOpen, onOpenProposal, followUps
               </span>
             </span>
             <span className="shrink-0 rounded-full bg-[#fdf0e6] px-1.5 py-0.5 text-[10px] font-bold text-[#9a4b14]">연락할 고객</span>
-            <span aria-hidden="true" className="shrink-0 text-mute">›</span>
+            <Orb small />
           </Link>
         </li>
       ))}
@@ -1027,7 +1025,7 @@ function TodoRow({ on, when, org, name, tone, badge, badgeClass, onClick }: { on
           <span className="block text-xs font-semibold tabular-nums text-mute">{when}</span>
         </span>
         <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badge}</span>
-        <span aria-hidden="true" className="shrink-0 text-mute">›</span>
+        <Orb small />
       </button>
     </li>
   );
@@ -1084,8 +1082,8 @@ function ProjectSummary({ project, plans, look, mentor, bookings, openSlots, ban
           </span>
         </button>
         <div className="flex shrink-0 gap-1.5">
-          <a href={sheet} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-3 text-xs font-bold text-ink hover:border-planet-ink">시트 ↗</a>
-          <Link href={settings} className="inline-flex min-h-9 items-center rounded-full bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110">설정 ›</Link>
+          <a href={sheet} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-3 text-xs font-bold text-ink hover:border-planet-ink">시트<Orb small /></a>
+          <Link href={settings} className="inline-flex min-h-9 items-center rounded-full bg-planet-ink px-3 text-xs font-bold text-white hover:brightness-110">설정<Orb small /></Link>
         </div>
       </div>
       {folded ? null : plans.length > 0 ? (

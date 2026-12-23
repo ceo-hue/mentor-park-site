@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { deviceSnapshot, serverDevice, subscribeDevice } from "./appDevice";
 import { turnOffCalendar, turnOnCalendar } from "./calendar-actions";
@@ -60,7 +61,7 @@ export function CalendarSettings({ mentor, initialUrl }: { mentor: string; initi
   );
   const googleButton = (
     <a href={google(url)} target="_blank" rel="noopener noreferrer" className={android ? primary : outline}>
-      구글 캘린더에 추가 ↗
+      구글 캘린더에 추가<Orb small />
     </a>
   );
 

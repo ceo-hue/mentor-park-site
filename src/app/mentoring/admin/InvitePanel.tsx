@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { EnvelopeIcon } from "./MailToggle";
 import { useActionState, useState, useTransition, type ReactNode } from "react";
 import { previewInvite, sendInvites, type InviteState } from "../invite-actions";
@@ -286,7 +287,7 @@ export function InvitePanel({
           aria-disabled={!picked.length}
           className={`rounded-full border border-[#c9d9fb] bg-sky-0 px-4 py-2 text-xs font-bold text-planet-ink hover:border-planet-ink ${picked.length ? "" : "pointer-events-none opacity-50"}`}
         >
-          Gmail로 쓰기 ↗
+          Gmail로 쓰기<Orb small />
         </a>
       </div>
       {mailReady && (
@@ -352,7 +353,7 @@ export function DocChoice({ mentor, documents, ids, onChange, startOpen = false,
               {open ? "접기" : `자료 선택 (${ids.length}/${MAX_INVITE_DOCUMENTS})`}
             </button>
           )}
-          <a href={settings} className="text-mute hover:text-ink">멘토 자료함 →</a>
+          <a href={settings} className="text-mute hover:text-ink">멘토 자료함<Orb small /></a>
         </span>
       </div>
       {before}

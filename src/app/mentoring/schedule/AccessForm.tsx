@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { useActionState } from "react";
 import { SCHEDULE_PASSWORD_MAX_LENGTH } from "@/lib/mentoring/config";
 import { unlockSchedule } from "../schedule-actions";
@@ -36,7 +37,7 @@ export function AccessForm({ mentor, project = "" }: { mentor: string; project?:
         </p>
       )}
       <button type="submit" disabled={pending} className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#3a74e0] bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] px-6 py-3 ${T.strong} text-white shadow-[0_10px_22px_-12px_rgba(58,116,224,0.9)] transition-opacity hover:opacity-90 disabled:opacity-60 sm:w-auto`}>
-        {pending ? "확인 중…" : <>일정 보기 <span aria-hidden="true">→</span></>}
+        {pending ? "확인 중…" : <>일정 보기<Orb small /></>}
       </button>
     </form>
   );

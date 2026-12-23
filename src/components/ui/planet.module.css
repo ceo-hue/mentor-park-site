@@ -1,6 +1,6 @@
 /*
- * 행성 버튼: 온에어플래닛의 시그니처. 끝에 빛나는 작은 행성을 달고 그 안에 갈 방향을 적는다.
- * 손이 닿는 순간에만 우주가 열린다: 버튼 안에 은하수가 비치고 행성에 고리가 뜬다. 누르면 별이 튄다(Stardust.tsx).
+ * 행성 버튼: 온에어플래닛의 시그니처. 끝에 화살표 대신 빛나는 토성을 단다.
+ * 손이 닿는 순간에만 우주가 열린다: 버튼 안에 은하수가 비치고 토성 고리가 기운다. 누르면 별이 튄다(Stardust.tsx).
  * 한 화면에서 가장 중요한 행동 하나에만 쓴다. 바탕은 우주(.sky)와 밝은 화면(.light) 두 가지뿐이다.
  * 화면마다의 자리와 크기는 각 화면이 정한다: composes 로 물려받고 --planet(높이) · font-size · margin 만 바꾼다.
  */
@@ -29,42 +29,41 @@
   background-size: 100% 100%, auto 118%;
 }
 
-.orb {
-  position: relative; isolation: isolate; flex: none; display: grid; place-items: center;
-  width: calc(var(--planet, 52px) - 12px); height: calc(var(--planet, 52px) - 12px); border-radius: 50%; color: #0b1c45;
-}
+/* 토성: 뒤쪽 고리는 행성 뒤로, 앞쪽 고리는 행성 앞으로 지나간다 */
+.orb { --ring: #ffdc9c; position: relative; isolation: isolate; flex: none; display: block; width: calc(var(--planet, 52px) - 12px); height: calc(var(--planet, 52px) - 12px); }
 .ball {
-  position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: 50%;
-  background: radial-gradient(circle at 32% 26%, #fff, #c9f6ff 24%, #8fdcff 46%, #a9b2ff 70%, #e3bcff);
-  box-shadow: 0 0 16px #9cc9ff80;
+  position: absolute; inset: 20%; z-index: 1; overflow: hidden; border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, #fff, #c9f6ff 22%, #8fdcff 46%, #98a2ff 72%, #d29cff);
+  box-shadow: 0 0 14px #9cc9ff80;
 }
 .ball::after {
   content: ""; position: absolute; inset: -40%; transform: translateX(-120%);
   background: linear-gradient(115deg, transparent 38%, #ffffffd9 50%, transparent 62%);
 }
-.orb svg { position: relative; z-index: 3; width: 45%; height: auto; }
-/* 토성 고리: 뒤쪽 반은 행성 뒤로, 앞쪽 반은 행성 앞으로 지나간다 */
-.orb::before, .orb::after {
-  content: ""; position: absolute; left: -27%; top: 31%; width: 154%; height: 38%; box-sizing: border-box; border-radius: 50%; pointer-events: none;
-  border: max(1.5px, .055em) solid #ffe3b0; box-shadow: 0 0 7px #ffd9a099, inset 0 0 3px #fff6;
-  opacity: 0; transform: rotate(-24deg) scale(.6);
+.orb::before, .orb::after, .small::before, .small::after {
+  content: ""; position: absolute; left: -4%; top: 34%; width: 108%; height: 32%; box-sizing: border-box; border-radius: 50%; pointer-events: none;
+  border: 2.5px solid var(--ring); box-shadow: 0 0 6px #ffd9a066; transform: rotate(-22deg);
 }
-.orb::before { z-index: 0; }
-.orb::after { z-index: 2; clip-path: inset(50% -12% -30%); }
+.orb::before, .small::before { z-index: 0; }
+.orb::after, .small::after { z-index: 2; clip-path: inset(50% -12% -30%); }
+/* 작은 버튼과 메뉴: 밝은 바탕에서도 보이게 고리와 행성이 진하다 */
+.small { --ring: #e2a03f; position: relative; isolation: isolate; flex: none; display: inline-block; width: 1.6em; height: 1.6em; margin: -.3em 0 -.3em .35em; vertical-align: -.16em; }
+.small .ball { background: radial-gradient(circle at 32% 26%, #e9fbff, #84d3ff 34%, #6c86f6 70%, #9a68ee); box-shadow: none; }
+.small::before, .small::after { border-width: 1.6px; box-shadow: none; }
 
 @media (hover: hover) {
   .button:not(:disabled):hover::before { opacity: 1; }
   .button:not(:disabled):hover .ball { box-shadow: 0 0 24px #a9d4ffc7; }
-  .button:not(:disabled):hover .orb::before, .button:not(:disabled):hover .orb::after { opacity: 1; transform: rotate(-24deg); }
+  .button:not(:disabled):hover .orb::before, .button:not(:disabled):hover .orb::after,
+  :is(a, button):not(:disabled):hover .small::before, :is(a, button):not(:disabled):hover .small::after { transform: rotate(14deg) scaleY(1.2); }
 }
 .button:is(:focus-visible, :active)::before { opacity: 1; }
-.button:is(:focus-visible, :active) .orb::before, .button:is(:focus-visible, :active) .orb::after { opacity: 1; transform: rotate(-24deg); }
+.button:is(:focus-visible, :active) .orb::before, .button:is(:focus-visible, :active) .orb::after { transform: rotate(14deg) scaleY(1.2); }
 
 @media (prefers-reduced-motion: no-preference) {
   .button::before { transition: opacity .35s; }
   .ball { transition: box-shadow .25s; }
-  .orb::before, .orb::after { transition: opacity .25s, transform .5s cubic-bezier(.2, 1.5, .4, 1); }
-  .orb svg { transition: translate .25s, transform .18s; }
+  .orb::before, .orb::after, .small::before, .small::after { transition: transform .6s cubic-bezier(.2, 1.5, .4, 1); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .button:not(:disabled):hover::before { animation: drift 14s linear infinite alternate; }

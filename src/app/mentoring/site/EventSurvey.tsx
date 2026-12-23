@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { Saturn } from "@/components/ui/toggles/Marks";
 import { useId, useRef, useState, useTransition, type ChangeEvent } from "react";
 import { HOLO_BAND, T, Tag } from "@/app/mentoring/ui";
@@ -38,7 +39,7 @@ export function EventSurvey({ row, settingsReady }: { row: EventRow; settingsRea
           </p>
           {row.surveyMode === "site" && (
             <a href={row.surveyPath} target="_blank" rel="noopener" className={`inline-flex min-h-10 items-center gap-1 rounded-full border border-ink/15 bg-white px-4 ${T.strong} text-ink hover:border-planet-ink hover:text-planet-ink`}>
-              설문 페이지 <span aria-hidden="true">↗</span>
+              설문 페이지<Orb small />
               <span className="sr-only">(새 창)</span>
             </a>
           )}

@@ -1,3 +1,4 @@
+import { Orb } from "@/components/ui/Orb";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -56,7 +57,7 @@ function Round({ r, sheet }: { r: CompanyRound; sheet?: string }) {
         ) : (
           <p className={`mt-1.5 ${T.small} text-mute`}>
             {r.period && <span className="mr-2">{r.period}</span>}
-            아직 신청하지 않았습니다.{sheet && <> <Link href={sheet} className="text-planet-ink">일정 고르기 →</Link></>}
+            아직 신청하지 않았습니다.{sheet && <> <Link href={sheet} className="text-planet-ink">일정 고르기<Orb small /></Link></>}
           </p>
         )}
       </div>
@@ -100,7 +101,7 @@ function ProjectCard({ p }: { p: CompanyProject }) {
           {p.groups.map((g, i) => <Group key={`g${i}`} g={g} />)}
         </ul>
       ) : (
-        <p className={`py-4 ${T.small} text-mute`}>아직 신청한 일정이 없습니다. {!done && <Link href={p.sheet} className="text-planet-ink">일정 고르기 →</Link>}</p>
+        <p className={`py-4 ${T.small} text-mute`}>아직 신청한 일정이 없습니다. {!done && <Link href={p.sheet} className="text-planet-ink">일정 고르기<Orb small /></Link>}</p>
       )}
       <div className="mt-2 rounded-2xl bg-sky-0 p-4">
         <CardLabel en="FILES" ko="공유받은 자료" />
@@ -157,7 +158,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Prom
               <span aria-hidden="true" className="block size-2.5 rounded-full" style={{ background: x.tone, boxShadow: `0 0 12px ${x.tone}` }} />
               <span className={`mt-3 block ${T.heading}`}>{x.name}</span>
               <span className={`mt-1 block ${T.small} text-mute`}>{x.note}</span>
-              <span className={`mt-4 block ${T.strong} text-planet-ink`}>{x.go} <span aria-hidden="true" className="inline-block transition group-hover:translate-x-1">→</span></span>
+              <span className={`mt-4 block ${T.strong} text-planet-ink`}>{x.go}<Orb small /></span>
             </Link>
           ))}
         </div>

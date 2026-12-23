@@ -1,3 +1,4 @@
+import { Orb } from "@/components/ui/Orb";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { UserKind } from "@/lib/site/traffic";
@@ -221,7 +222,7 @@ function TopPages({ pages, ready }: { pages: OverviewData["traffic"]["pages"]; r
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <CardLabel en="TOP PAGES" ko="많이 본 페이지" />
         <Link href={trafficHref(30)} className={MORE}>
-          트래픽 자세히 <span aria-hidden="true">→</span>
+          트래픽 자세히<Orb small />
         </Link>
       </div>
       {pages.length > 0 ? (
@@ -302,7 +303,7 @@ function RecentPeople({ people, ready, className = "" }: { people: OverviewData[
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <CardLabel en="PEOPLE" ko="최근 접속한 사람" />
         <Link href={trafficHref(30)} className={MORE}>
-          모두 보기 <span aria-hidden="true">→</span>
+          모두 보기<Orb small />
         </Link>
       </div>
       {people.length > 0 ? (
@@ -347,7 +348,7 @@ function Attention({ attention }: { attention: OverviewData["attention"] }) {
                   <Pill tone="ink">대기 {num(a.pending)}건</Pill>
                 </span>
                 <span className={`shrink-0 text-planet-ink ${T.small}`}>
-                  관리페이지 <span aria-hidden="true">→</span>
+                  관리페이지<Orb small />
                 </span>
               </Link>
             </li>
@@ -367,7 +368,7 @@ function Events({ list }: { list: OverviewData["events"]["list"] }) {
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <CardLabel en="PROGRAMS" ko="프로그램" />
         <Link href={tabHref("events")} className={MORE}>
-          행사 관리 <span aria-hidden="true">→</span>
+          행사 관리<Orb small />
         </Link>
       </div>
       {list.length > 0 ? (

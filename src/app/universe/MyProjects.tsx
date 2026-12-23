@@ -1,3 +1,4 @@
+import { Orb } from "@/components/ui/Orb";
 import { Saturn } from "@/components/ui/toggles/Marks";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -16,7 +17,7 @@ function Person({person}:{person:MyProject["members"][number]}){
   return <Link className={s.person} href={"/mentoring/mentors/"+person.slug} prefetch={false}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
     {person.photo&&<img src={person.photo} alt="" width={28} height={28}/>}
-    {person.name}<Icon name="next" size={12}/>
+    {person.name}<Orb small />
   </Link>;
 }
 
@@ -96,6 +97,6 @@ export function MyProjects(){
     {error?<p role="alert">{error}</p>:!projects?<p role="status">의뢰를 불러오는 중…</p>
       :projects.length?projects.map((p,i)=><ProjectCard key={p.id} project={p} first={i===0} reload={reload}/>)
       :<div className={s.empty}><Icon name="cube" size={32}/><p>이 계정으로 접수한 의뢰가 없습니다.</p>
-        <Link href="/universe/project">사업개발 프로젝트 설계하기 →</Link></div>}
+        <Link href="/universe/project">사업개발 프로젝트 설계하기<Orb small /></Link></div>}
   </div>;
 }

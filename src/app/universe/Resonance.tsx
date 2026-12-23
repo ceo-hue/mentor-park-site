@@ -206,7 +206,7 @@ export default function Resonance({ mentor, ideas = [] }: { mentor: string; idea
         </Link>)}
       </div> : <p className={styles.lead}>아이디어를 올리거나 PMF 쇼룸에서 하트를 누르면 여기에 모여요.</p>}
       <Link className={styles.ghost} href={myPosts?.posts.length ? "/onair?tab=pmf" : "/pmf/new"}>
-        {myPosts?.posts.length ? "PMF 쇼룸 둘러보기" : "아이디어 올리기"} <span aria-hidden="true">→</span>
+        {myPosts?.posts.length ? "PMF 쇼룸 둘러보기" : "아이디어 올리기"}<Orb small />
       </Link>
     </div>}
     <div className={styles.section}>

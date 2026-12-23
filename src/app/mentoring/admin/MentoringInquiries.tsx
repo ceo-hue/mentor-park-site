@@ -1,6 +1,5 @@
 "use client";
 
-import { Satellite } from "@/components/ui/toggles/Satellite";
 import { useActionState, useState, useTransition } from "react";
 import { INQUIRY_KIND_LABEL, INQUIRY_NOTE_LIMIT, INQUIRY_STATUS_LABEL, type InquiryKind, type InquiryStatus, type MentoringInquiry } from "@/lib/mentoring/inquiries";
 import { saveInquiryNote, setInquiryStatus } from "../inquiry-actions";
@@ -39,7 +38,6 @@ export function MentoringInquiries({ inquiries }: { inquiries: MentoringInquiry[
             {count(k) > 0 && <span className={`ml-1.5 rounded-full px-1.5 text-[10px] ${kind === k ? "bg-white/25" : "bg-[#fff5e4] text-[#865510]"}`}>새 {count(k)}</span>}
           </button>
         ))}
-        <Satellite at={kind} track tone="#f5a524" />
         </div>
         <span className="mx-1 h-5 w-px bg-ink/10" aria-hidden="true" />
         <div className="relative flex flex-wrap items-center gap-1.5">
@@ -48,7 +46,6 @@ export function MentoringInquiries({ inquiries }: { inquiries: MentoringInquiry[
             {s === "open" ? "진행 중" : INQUIRY_STATUS_LABEL[s]} <span className="ml-1 tabular-nums opacity-70">{byKind.filter((q) => (s === "open" ? q.status !== "done" : q.status === s)).length}</span>
           </button>
         ))}
-        <Satellite at={status} track tone="#f5a524" />
         </div>
       </div>
       {shown.length === 0 ? (

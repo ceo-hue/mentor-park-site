@@ -9,7 +9,6 @@ import { CollectionLogin } from "@/components/member/MyMenu";
 import { useCollections } from "@/app/onair/collections";
 import { Orb } from "@/components/ui/Orb";
 import { LoginLink, useLoginView } from "@/components/member/LoginLink";
-import { Satellite } from "@/components/ui/toggles/Satellite";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import styles from "./world.module.css";
 import own from "./galaxy.module.css";
@@ -241,7 +240,7 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
       </dl>
       <p className={styles.lead}>{current.star.line}</p>
       {current.star.external
-        ? <a className={styles.cta} href={current.star.href} target="_blank" rel="noopener noreferrer">{current.star.linkLabel}<Orb to="out" /></a>
+        ? <a className={styles.cta} href={current.star.href} target="_blank" rel="noopener noreferrer">{current.star.linkLabel}<Orb /></a>
         : <Link className={styles.cta} href={current.star.href}>{current.star.linkLabel}<Orb /></Link>}
       <button type="button" className={styles.ghost} data-fx="star" disabled={!ready || busy} aria-pressed={!!mine.get(current.star.key)?.liked}
         onClick={() => toggle("event:" + current.star.key)}>
@@ -259,15 +258,14 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
             onClick={() => { setChosen(x.id); space.current?.touch(); }}>
             {x.label} <i>{ordered.filter(s => matches(s, x.id, mine)).length}</i>
           </button>)}
-          <Satellite at={filter} track tone="#fff" />
         </div>
       </div>
       <div className={styles.section}>
         {!shown.length && (filter === "mine"
           ? <div className={own.empty}>
               <p className={styles.lead}>{member ? "아직 담은 행사가 없어요. 광장에서 행사의 하트를 누르거나 멘토를 요청하면 여기에 모여요." : "로그인하면 광장에서 담고 신청한 행사가 여기에 모여요."}</p>
-              {member === null ? <LoginLink className={styles.ghost}>로그인 <span aria-hidden="true">→</span></LoginLink>
-                : <Link className={styles.ghost} href="/onair?tab=event">광장에서 행사 둘러보기 <span aria-hidden="true">→</span></Link>}
+              {member === null ? <LoginLink className={styles.ghost}>로그인<Orb small /></LoginLink>
+                : <Link className={styles.ghost} href="/onair?tab=event">광장에서 행사 둘러보기<Orb small /></Link>}
             </div>
           : <p className={styles.lead}>아직 이 분류의 행사가 없어요. 새 행사가 열리면 이곳에 별이 생겨요.</p>)}
         {years.map(y => <div key={y} className={own.year}>
@@ -280,7 +278,7 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
                 <span className={own.dot} aria-hidden="true" />
                 <span><b>{s.name}</b><small>{when(s, today)} · {s.line}</small></span>
                 <em className={mine.has(s.key) ? own.mineTag : undefined}>{mine.get(s.key)?.request ? "신청 · " + mine.get(s.key)!.request
-                  : mine.get(s.key)?.liked ? "♥ 관심" : mine.get(s.key)?.planned ? "일정" : dday(s, today) || (s.kind === "record" ? "기록" : "→")}</em>
+                  : mine.get(s.key)?.liked ? "♥ 관심" : mine.get(s.key)?.planned ? "일정" : dday(s, today) || (s.kind === "record" ? "기록" : <Orb small />)}</em>
               </button>;
             })}
           </div>

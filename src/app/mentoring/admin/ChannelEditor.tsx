@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { Eclipse } from "@/components/ui/toggles/Marks";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -95,7 +96,7 @@ export function ChannelEditor({ mentor, name, initial, photo, tableReady }: { me
             </p>
           </div>
           <a href={`/mentoring/mentors/${mentor}`} target="_blank" rel="noopener" className="ml-auto inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-ink/15 bg-white px-3 text-[13px] font-bold text-planet-ink hover:border-planet-ink">
-            내 채널 보기 <span aria-hidden="true">↗</span>
+            내 채널 보기<Orb small />
           </a>
         </div>
       </section>

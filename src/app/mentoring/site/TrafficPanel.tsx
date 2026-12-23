@@ -1,9 +1,9 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Num, SectionLabel, T, Tag } from "@/app/mentoring/ui";
-import { Satellite } from "@/components/ui/toggles/Satellite";
 import { Saturn } from "@/components/ui/toggles/Marks";
 import type { TrafficUser, UserKind } from "@/lib/site/traffic";
 import { ago, dotDate, KIND_LABEL, KIND_TONE, monthDay, num, pageLabel, shortTime, refName } from "./format";
@@ -228,7 +228,6 @@ function PeriodSwitch({ period, user }: { period: Period; user: string | null })
           </Link>
         );
       })}
-      <Satellite at={String(period)} track tone="var(--color-planet-ink)" />
     </div>
   );
 }
@@ -388,7 +387,6 @@ function UsersSection({ data }: { data: TrafficData }) {
                   </button>
                 );
               })}
-              <Satellite at={kind} track tone="var(--color-planet-ink)" />
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <div className="relative min-w-0 flex-1">
@@ -652,7 +650,7 @@ function SelectedCard({ selected, period, stats, today }: { selected: NonNullabl
           <div className="flex flex-wrap gap-2">
             {person.href && (
               <Link href={person.href} className={`${T.strong} inline-flex min-h-10 items-center gap-1 rounded-full bg-planet-ink px-4 text-white hover:brightness-110`}>
-                {linkLabel} <span aria-hidden="true">→</span>
+                {linkLabel}<Orb small />
               </Link>
             )}
             <Link href={trafficHref(period)} scroll={false} aria-label={`${person.name} 방문 기록 닫기`} className={`${T.strong} inline-flex min-h-10 items-center gap-1 rounded-full border border-ink/15 bg-white px-4 text-mute hover:border-planet-ink hover:text-ink`}>

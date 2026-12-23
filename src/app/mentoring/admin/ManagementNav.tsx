@@ -1,6 +1,5 @@
 "use client";
 
-import { Satellite } from "@/components/ui/toggles/Satellite";
 import type { ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { PhoneMenu } from "@/components/ui/PhoneMenu";
@@ -69,7 +68,6 @@ export function ManagementNav({ view, mentor, pending, inquiries = 0, scheduledM
           </AdminTabLink>
         );
       })}
-      <Satellite at={shown} track tone="var(--color-planet-ink)" />
       {end && <div className="ml-auto">{end}</div>}
     </nav>
     </PhoneMenu>

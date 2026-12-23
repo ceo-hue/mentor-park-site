@@ -1,6 +1,6 @@
 "use client";
 
-import { Satellite } from "@/components/ui/toggles/Satellite";
+import { Orb } from "@/components/ui/Orb";
 import type { FilesMailProps } from "./FilesMailPanel";
 import { MailComposer, type InviteKit } from "./ProjectMailPanel";
 import { CenterDialog } from "./CenterDialog";
@@ -219,7 +219,6 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
           {([["info", "참가자 정보"], ["prep", "메모·자료"]] as const).map(([id, label]) => <button
             onClick={() => openView(id)} aria-pressed={view === id} type="button" key={id}
             className={`min-h-10 rounded-xl px-3 text-sm font-bold ${view === id ? "holo text-planet-ink" : "text-mute hover:bg-sky-0"}`}>{label}</button>)}
-          <Satellite at={view} track tone="var(--color-planet-ink)" />
         </nav>}
         {view === "info" && <>
           <ParticipantInfoForm projectId={project.id} person={person} onGone={() => dialog.current?.close()} />
@@ -296,7 +295,7 @@ function ParticipantFilesBox({ projectId, email, files, setFiles, onOpenPrep }: 
     <section aria-label="멘티 자료" className="mt-3 rounded-xl border border-ink/10 bg-white p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-xs font-black">멘티 자료 <span className="font-bold text-mute">{files.length}</span></p>
-        <button type="button" onClick={onOpenPrep} className="text-xs font-bold text-mute hover:text-ink">메모·자료함 →</button>
+        <button type="button" onClick={onOpenPrep} className="text-xs font-bold text-mute hover:text-ink">메모·자료함<Orb small /></button>
       </div>
       {files.length === 0 ? <p className="mt-1.5 text-xs text-mute">자료 없음</p> : <FileRows projectId={projectId} email={email} files={files} setFiles={setFiles} />}
     </section>

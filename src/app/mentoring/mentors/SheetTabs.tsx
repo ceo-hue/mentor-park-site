@@ -1,4 +1,3 @@
-import { Satellite } from "@/components/ui/toggles/Satellite";
 import Link from "next/link";
 import { mentorSheetPath } from "@/lib/mentoring/access";
 import type { SheetTone } from "@/lib/mentoring/palette";
@@ -33,7 +32,6 @@ export function SheetTabs({ mentor, mentorName, sheets, active }: { mentor: stri
             </Link>
           );
         })}
-        <Satellite at={active} className="bottom-1" />
       </nav>
     </div>
   );

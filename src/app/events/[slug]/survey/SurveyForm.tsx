@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import Link from "next/link";
 import { useId, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
@@ -79,7 +80,7 @@ export function SurveyForm({ slug, eventName, questions }: { slug: string; event
             행사 안내로
           </Link>
           <Link href="/onair#crew" className="inline-flex min-h-11 items-center rounded-full bg-[#3fc8f4] px-5 text-sm font-black text-[#16134d] hover:brightness-110">
-            멘토 둘러보기 <span aria-hidden="true">→</span>
+            멘토 둘러보기<Orb small />
           </Link>
         </div>
         <button type="button" onClick={() => setSent(false)} className="mt-4 min-h-10 text-sm font-bold text-white/60 underline-offset-2 hover:text-white hover:underline">

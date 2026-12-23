@@ -1,6 +1,6 @@
 "use client";
 
-import { Satellite } from "@/components/ui/toggles/Satellite";
+import { Orb } from "@/components/ui/Orb";
 import { Eclipse, Saturn } from "@/components/ui/toggles/Marks";
 import Link from "next/link";
 import { useId, useState, useTransition, type FormEvent, type KeyboardEvent } from "react";
@@ -202,7 +202,7 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
               rel="noopener"
               className={`inline-flex min-h-10 items-center gap-1 rounded-full border border-ink/15 bg-white px-4 ${T.strong} text-ink hover:border-planet-ink hover:text-planet-ink`}
             >
-              행사 페이지 <span aria-hidden="true">↗</span>
+              행사 페이지<Orb small />
               <span className="sr-only">(새 창)</span>
             </Link>
             {row.custom && (
@@ -252,7 +252,6 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
             </button>
           );
         })}
-        <Satellite at={tab} track className="-translate-y-1" tone="var(--color-planet-ink)" />
       </div>
 
       {row.requests && (

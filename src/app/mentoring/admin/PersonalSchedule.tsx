@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { Constellation } from "@/components/ui/toggles/Constellation";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import { useActionState, useState, useTransition } from "react";
@@ -88,7 +89,7 @@ export function PersonalUpcoming({ events, today, missing, records, onPick }: { 
                 <button type="button" onClick={() => onPick(e)} className="flex w-full flex-wrap items-start gap-x-2.5 gap-y-0.5 px-3 py-2 text-left hover:bg-sky-0 sm:flex-nowrap">
                   <span className="w-full shrink-0 pt-0.5 text-xs font-bold tabular-nums sm:w-24">{dateLabel(e.date)}</span>
                   <EventLine e={e} compact />
-                  <span aria-hidden="true" className="shrink-0 text-mute">›</span>
+                  <Orb small />
                 </button>
               </li>
             ))}
@@ -107,7 +108,7 @@ export function PersonalUpcoming({ events, today, missing, records, onPick }: { 
                 <button type="button" onClick={() => onPick(e)} className="flex w-full flex-wrap items-start gap-x-2.5 gap-y-0.5 px-3 py-2 text-left hover:bg-sky-0 sm:flex-nowrap">
                   <span className="w-full shrink-0 pt-0.5 text-xs font-bold tabular-nums sm:w-24">{dateLabel(e.date)}</span>
                   <EventLine e={e} compact />
-                  <span aria-hidden="true" className="shrink-0 text-mute">›</span>
+                  <Orb small />
                 </button>
               </li>
             ))}

@@ -1,6 +1,5 @@
 "use client";
 
-import { Satellite } from "@/components/ui/toggles/Satellite";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { PhoneMenu } from "@/components/ui/PhoneMenu";
@@ -50,7 +49,6 @@ export function SiteTabs({ tabs, current, children }: { tabs: readonly (readonly
             </Link>
           );
         })}
-        <Satellite at={active} track tone="var(--color-planet-ink)" />
       </nav>
       </PhoneMenu>
         {pending && (

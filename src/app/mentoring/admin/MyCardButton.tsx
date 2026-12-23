@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { useRef, useState, useSyncExternalStore } from "react";
 import QRCode from "qrcode";
 
@@ -69,9 +70,9 @@ export function MyCardButton({ path, name }: { path: string; name: string }) {
             {qr ? <img src={qr} alt={`${name} 명함 QR 코드`} width={256} height={256} className="size-64 rounded-2xl" /> : <span className="text-sm text-mute">QR을 만드는 중…</span>}
           </div>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {canShare && <button type="button" onClick={share} className={primary}><span aria-hidden="true">↗</span> 공유하기</button>}
+            {canShare && <button type="button" onClick={share} className={primary}>공유하기<Orb small /></button>}
             <button type="button" onClick={copy} className={canShare ? outline : primary}>{copied ? "복사됨 ✓" : "링크 복사"}</button>
-            <a href={path} target="_blank" rel="noopener noreferrer" className={outline}>명함 보기 ↗</a>
+            <a href={path} target="_blank" rel="noopener noreferrer" className={outline}>명함 보기<Orb small /></a>
           </div>
           {error && <p role="alert" className="mt-3 text-sm font-semibold text-[#b33d3d]">{error}</p>}
         </div>

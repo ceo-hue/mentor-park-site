@@ -32,7 +32,6 @@
   display: flex; gap: 9px; align-items: center; margin-left: auto; padding: 10px 0;
   font-size: 14px; color: #c0d8f4; font-weight: 630;
 }
-.universe svg { width: 18px; transform: rotate(-42deg); }
 .live { width: 8px; height: 8px; border-radius: 50%; background: #ff5a6e; box-shadow: 0 0 0 3px #ff5a6e40; animation: live 1.6s ease-in-out infinite; }
 @keyframes live { 50% { box-shadow: 0 0 0 6px #ff5a6e00; } }
 @media (prefers-reduced-motion: reduce) { .live { animation: none; } }

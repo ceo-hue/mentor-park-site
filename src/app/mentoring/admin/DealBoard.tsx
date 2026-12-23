@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { Saturn } from "@/components/ui/toggles/Marks";
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { DEAL_STAGES, DEAL_STAGE_LABEL, OPEN_STAGES, WON_STAGES, monthLabel, nextStage, won, type Deal, type DealStage } from "@/lib/mentoring/deals";
@@ -206,7 +207,7 @@ function DealCard({ mentor, d, contact, offers, projects, today, onOpen, onRenew
           <button type="button" disabled={busy} onClick={() => move("done")} className="rounded-full bg-[#e7f6ee] px-2 py-1 text-[11px] font-bold text-[#1d6a45] hover:bg-[#d5efe1]">멘토링 완료 → 완료로</button>
         ) : next ? (
           <button type="button" disabled={busy} onClick={() => move(next)} className="rounded-full px-2 py-1 text-[11px] font-bold text-planet-ink hover:bg-sky-1">
-            {ro(DEAL_STAGE_LABEL[next])} ›
+            {ro(DEAL_STAGE_LABEL[next])}<Orb small />
           </button>
         ) : d.stage === "done" ? (
           <button type="button" onClick={onRenew} className="rounded-full px-2 py-1 text-[11px] font-bold text-planet-ink hover:bg-sky-1">+ 재계약 영업</button>
@@ -244,7 +245,7 @@ function DealDialog({ mentor, deal, prefill, contacts, offers, projects, today, 
                 <p className="text-xs font-black text-mute">담당자</p>
                 <p className="mt-0.5"><b>{contact.person || contact.email}</b>{contact.title && <span className="text-mute"> {contact.title}</span>}</p>
                 <p className="truncate text-xs text-mute">{[contact.org, contact.phone, contact.email].filter(Boolean).join(" · ")}</p>
-                <button type="button" onClick={() => { dialog.current?.close(); onOpenContact(contact.key); }} className="mt-1.5 text-xs font-bold text-planet-ink hover:underline">고객 정보·기록 열기 ›</button>
+                <button type="button" onClick={() => { dialog.current?.close(); onOpenContact(contact.key); }} className="mt-1.5 text-xs font-bold text-planet-ink hover:underline">고객 정보·기록 열기<Orb small /></button>
               </div>
               <FollowUpBox key={`${contact.key}-${contact.nextAt}`} mentor={mentor} c={contact} today={today} />
             </>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { Saturn } from "@/components/ui/toggles/Marks";
 import Link from "next/link";
 import { useId, useMemo, useState, useTransition, type FormEvent, type ReactNode } from "react";
@@ -293,7 +294,7 @@ function CompanyDetail({ row }: { row: CompanyRow }) {
               {row.mentors.map((m) => (
                 <li key={m.slug}>
                   <Link href={`/mentoring/admin?mentor=${encodeURIComponent(m.slug)}`} className={`inline-flex min-h-10 items-center gap-1 rounded-full border border-ink/15 bg-white px-3.5 text-planet-ink hover:border-planet-ink ${T.small}`}>
-                    {m.name} 멘토 <span aria-hidden="true">›</span>
+                    {m.name} 멘토<Orb small />
                   </Link>
                 </li>
               ))}
@@ -327,7 +328,7 @@ function CompanyDetail({ row }: { row: CompanyRow }) {
             href={`/mentoring/site?tab=traffic&period=30&user=${encodeURIComponent(`company:${row.email}`)}`}
             className={`inline-flex min-h-10 items-center gap-1.5 rounded-full bg-planet-ink px-4 text-white hover:brightness-110 ${T.strong}`}
           >
-            방문 기록 보기 <span aria-hidden="true">→</span>
+            방문 기록 보기<Orb small />
           </Link>
           <p className={`mt-1 ${T.caption} text-mute`}>최근 30일 동안 이 기업이 로그인한 채 본 페이지</p>
         </div>

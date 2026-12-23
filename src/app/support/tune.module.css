@@ -38,7 +38,6 @@
 .ask span { display: grid; gap: 3px; flex: 1; }
 .ask b { font-size: 14px; font-weight: 750; color: #fff; }
 .ask small { font-size: 12px; color: #9fb2d3; }
-.ask i { font-style: normal; font-size: 18px; color: #8bf9e9; }
 
 /* 휴대폰: 키보드가 올라와 있으면 남은 높이 안에서만 연다 */
 @media(max-width: 900px) {

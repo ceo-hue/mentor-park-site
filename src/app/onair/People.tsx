@@ -1,3 +1,4 @@
+import { Orb } from "@/components/ui/Orb";
 import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -39,7 +40,7 @@ export default function People({data,people,corner,savedOnly,all}:PeopleProps) {
     const meeting=events.find(e=>e.state!=="past"&&e.mentors.includes(m.slug));
     return <MentorCard key={m.slug} m={m}
       corner={corner(m)}
-      note={meeting&&<Link className={s.meet} href={meeting.href}>{meeting.name} →</Link>}
+      note={meeting&&<Link className={s.meet} href={meeting.href}>{meeting.name}<Orb small /></Link>}
     />;
   });
   return <section id="crew" className={s.block}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { Consent } from "@/components/Consent";
 
 import { useActionState, useState } from "react";
@@ -99,7 +100,7 @@ export function RoleApply() {
         {ROLES.map((r) => (
           <button key={r.id} type="button" data-fx="wave" aria-pressed={kind === r.id} onClick={() => setKind(kind === r.id ? null : r.id)}
             className={`rounded-2xl border px-4 py-3 text-left transition ${kind === r.id ? "border-planet-ink bg-[#eef3ff]" : "border-ink/12 bg-white hover:border-ink/30"}`}>
-            <span className={`block ${T.strong}`}>{r.label} →</span>
+            <span className={`block ${T.strong}`}>{r.label}<Orb small /></span>
             <span className={`mt-0.5 block ${T.small} text-mute`}>{r.note}</span>
           </button>
         ))}

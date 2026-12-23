@@ -1,3 +1,4 @@
+import { Orb } from "@/components/ui/Orb";
 import Link from "next/link";
 import { findMentor } from "@/content/mentors";
 import { teamBrief } from "@/lib/mentoring/project-match";
@@ -11,7 +12,7 @@ export async function AssignedProjects({store,slug,admin}:{store:Store;slug:stri
   return <section className="mb-6 grid gap-3 rounded-2xl border border-ink/10 bg-sky-0 p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 className="font-black">배정된 사업개발 프로젝트 {briefs?.length}</h2>
-      {admin&&<Link className="text-sm font-bold text-planet-ink" href="/mentoring/site?tab=projects">프로젝트 의뢰 관리 →</Link>}
+      {admin&&<Link className="text-sm font-bold text-planet-ink" href="/mentoring/site?tab=projects">프로젝트 의뢰 관리<Orb small /></Link>}
     </div>
     {!briefs&&<p role="alert">배정 정보를 불러오지 못했습니다.</p>}
     {briefs?.map(b=><article className="rounded-xl bg-white p-4 text-sm" key={b.id}>

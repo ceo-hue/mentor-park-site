@@ -1,3 +1,4 @@
+import { Orb } from "@/components/ui/Orb";
 import Link from "next/link";
 
 /** "3D로 보기" pill on the existing pages. The flat pages stay as they are. */
@@ -11,7 +12,7 @@ export default function SpaceLink({ to, label, dark = false, className = "" }: {
     >
       <span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-[conic-gradient(#9eeaff,#e1b4ff,#ffd7a2,#9eeaff)] text-[10px] text-[#0b1427]">3D</span>
       {label}
-      <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
+      <Orb small />
     </Link>
   );
 }

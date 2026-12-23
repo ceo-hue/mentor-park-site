@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import QRCode from "qrcode";
 
@@ -117,7 +118,7 @@ export function ShareKit({ path, title, mentorName, sessions, fileName, embedded
         <div className="mt-2 flex flex-wrap justify-center gap-1.5">
           {canShare && (
             <button type="button" onClick={share} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-planet-ink px-4 text-xs font-bold text-white hover:brightness-110">
-              <span aria-hidden="true">↗</span> 공유하기
+              공유하기<Orb small />
             </button>
           )}
           <a href={kit.qr} download={`onairplanet-${fileName}-qr.png`} className={canShare ? "inline-flex min-h-9 items-center rounded-full border border-planet-ink/40 bg-white px-4 text-xs font-bold text-planet-ink hover:border-planet-ink" : "inline-flex min-h-9 items-center rounded-full bg-planet-ink px-4 text-xs font-bold text-white hover:brightness-110"}>

@@ -384,7 +384,6 @@
 .composer .hint { margin-top: 10px; }
 .composer .chips { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
 .composer .controls, .composer .hint, .composer .chips { background: none; padding-inline: 0; position: static; }
-.composer .chips { position: relative; } /* 위성의 자리 */
 .composer .controls { padding-block: 0; }
 
 /* 휴대폰: 설명 글은 빼고, 유형 카드 세 장을 결과 건수 옆에 작게 나란히 */

@@ -1,18 +1,12 @@
 import styles from "./planet.module.css";
 
-const paths = {
-  next: "M4 12h16m-7-7 7 7-7 7",
-  /** 새 창으로 열리는 바깥 사이트 */
-  out: "M7 17 17 7M8.5 7H17v8.5",
-};
-
 /**
- * 행성 버튼 끝에 다는 빛나는 행성. 버튼에는 planet.module.css 의 sky 또는 light 를 입힌다.
- * 토글에는 toggles/ 의 조형물 행성을 쓴다. data-star 자리에서 별이 튄다 (Stardust.tsx).
+ * 누르면 다른 곳으로 가는 버튼 끝의 토성. 화살표 대신 쓰는 온에어플래닛의 표시다.
+ * 큰 행성 버튼(planet.module.css 의 sky 또는 light)에서는 버튼 높이에 맞고, 누르면 별이 튄다 (Stardust.tsx).
+ * small 은 작은 버튼과 메뉴용으로, 글자 크기에 맞춘다. 펼치고 접기에는 toggles/Marks 의 Saturn 을 쓴다.
  */
-export function Orb({ to = "next" }: { to?: keyof typeof paths }) {
-  return <span className={styles.orb} aria-hidden="true" data-star="">
+export function Orb({ small = false }: { small?: boolean }) {
+  return <span className={small ? styles.small : styles.orb} aria-hidden="true" data-star={small ? undefined : ""}>
     <i className={styles.ball} />
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d={paths[to]} /></svg>
   </span>;
 }

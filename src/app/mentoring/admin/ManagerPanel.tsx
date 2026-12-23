@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { Saturn } from "@/components/ui/toggles/Marks";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { managerCall } from "@/lib/mentoring/config";
@@ -18,7 +19,7 @@ export function ManagerPanel({ projectId, managers, mailReady, mentorEmail, embe
   const body = (
     <div className={embedded ? "space-y-3" : "space-y-3 border-t border-ink/10 p-4"}>
       <div className="flex flex-wrap gap-1.5">
-        <a href={`/mentoring/report/${projectId}/preview`} target="_blank" rel="noreferrer" className={btn}>보고서 미리 보기 ↗</a>
+        <a href={`/mentoring/report/${projectId}/preview`} target="_blank" rel="noreferrer" className={btn}>보고서 미리 보기<Orb small /></a>
         <button type="button" className={btn} onClick={() => setEditing(!editing)}>{editing ? "담당자 편집 닫기" : "담당자 추가·수정"}</button>
       </div>
       {editing && <ManagerForm projectId={projectId} managers={managers} onSaved={() => setEditing(false)} />}
@@ -87,7 +88,7 @@ function ManagerRow({ projectId, manager, mailReady, mentorEmail }: { projectId:
         </p>
         <div className="flex flex-wrap gap-1.5">
           <button type="button" className={btn} onClick={copy}>링크 복사</button>
-          <a href={manager.path} target="_blank" rel="noreferrer" className={btn}>링크 열기 ↗</a>
+          <a href={manager.path} target="_blank" rel="noreferrer" className={btn}>링크 열기<Orb small /></a>
           <button type="button" className={dark} onClick={() => setCompose(!compose)} aria-expanded={compose}>보고 메일</button>
           <button type="button" className={btn} onClick={renew} disabled={busy}>링크 새로 만들기</button>
         </div>

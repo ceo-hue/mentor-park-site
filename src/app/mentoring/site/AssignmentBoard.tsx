@@ -1,7 +1,7 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { Constellation } from "@/components/ui/toggles/Constellation";
-import { Satellite } from "@/components/ui/toggles/Satellite";
 import { Saturn } from "@/components/ui/toggles/Marks";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import { useActionState, useState } from "react";
@@ -40,7 +40,6 @@ export function AssignmentBoard({requests,pool,noEmail,states,mailReady}:MailInf
         className="rounded-full border border-ink/10 bg-white px-3 py-2 text-sm font-bold aria-pressed:bg-planet-ink aria-pressed:text-white">
         {label} {requests.filter(q=>label==="전체"||status(q)===label).length}
       </button>)}
-      <Satellite at={filter} track tone="#f5a524"/>
       <input className={input+" ml-auto w-full sm:w-72"} type="search" aria-label="의뢰 검색" placeholder="이름, 기업, 분야, 협업 방식, 멘토" value={query} onChange={e=>setQuery(e.target.value)}/>
     </div>
     {!rows.length&&<p className="rounded-2xl bg-white py-12 text-center text-sm text-mute">{requests.length?"검색 조건에 맞는 의뢰가 없습니다.":"접수된 프로젝트 의뢰가 없습니다."}</p>}
@@ -66,7 +65,7 @@ export function AssignmentBoard({requests,pool,noEmail,states,mailReady}:MailInf
               <a href={"mailto:"+q.email}>{q.email}</a>
               <a href={"tel:"+q.phone.replace(/[^+0-9]/g,"")}>{q.phone}</a>
               {d?.link&&/^https?:\/\//i.test(d.link)&&<a className="underline" href={d.link} rel="noreferrer" target="_blank">참고 자료 열기 ↗</a>}
-              <a href={"/mentoring/admin?mentor="+encodeURIComponent(q.mentor)+"&tab=inquiries"}>원본 문의함 열기 →</a>
+              <a href={"/mentoring/admin?mentor="+encodeURIComponent(q.mentor)+"&tab=inquiries"}>원본 문의함 열기<Orb small /></a>
             </div>
             {d?.assignment&&<div role="status" className="mt-5 rounded-xl bg-sky-0 p-4">
               <strong>{members.length?"현재 배정":"배정 해제"}</strong>
@@ -108,7 +107,7 @@ function MailStatus({q,states,name,noEmail}:MailInfo & {q:MentoringInquiry;name:
       <button disabled={busy} className="rounded-full border border-ink/15 bg-white px-3 py-2 font-bold">{busy?"등록 중…":"누락된 알림 등록"}</button>
       {result.error||result.message?<p className="mt-1">{result.error||result.message}</p>:null}
     </form>}
-    <a className="font-semibold text-planet-ink" href={"/mentoring/admin?mentor="+encodeURIComponent(q.mentor)+"&tab=mail"}>발송 기록 및 재예약 →</a>
+    <a className="font-semibold text-planet-ink" href={"/mentoring/admin?mentor="+encodeURIComponent(q.mentor)+"&tab=mail"}>발송 기록 및 재예약<Orb small /></a>
   </div>;
 }
 

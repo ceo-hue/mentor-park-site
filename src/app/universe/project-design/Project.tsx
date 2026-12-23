@@ -8,7 +8,6 @@ import { useAccountMenu } from "@/app/support/Account";
 import { drafts } from "@/app/support/journey";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
 import { SubBrand } from "@/app/support/SubBrand";
-import { Satellite } from "@/components/ui/toggles/Satellite";
 import glass from "@/app/support/glass.module.css";
 import { useMember } from "@/components/member/useMember";
 import { projectScene } from "./scene";
@@ -122,7 +121,6 @@ export default function Project() {
       <section className={s.configure} aria-label="협업 방식 및 설계안">
         <div className={s.modes} role="group" aria-label="협업 방식">
           {modes.map((m,i)=><button key={m.name} type="button" aria-pressed={level===i} onClick={()=>setLevel(i)}>{m.name}</button>)}
-          <Satellite at={String(level)} track tone="#fff"/>
         </div>
         {!review?<div className={s.copy}>
           <p key={level+"-"+current} aria-live="polite">{current!==undefined?<><strong style={{color:packages[current].color}}>{packages[current].name}</strong> {packages[current].tasks[level]}</>:modes[level].text}</p>
@@ -144,7 +142,7 @@ export default function Project() {
             </button>)}
           </div>
           {!!selected.length&&<button className={s.more} onClick={()=>setBrowse(!browse)}>
-            {browse?"선택한 분야만 보기 ("+selected.length+")":"다른 분야 추가하기"}<Glyph size={16} path={browse?arrow:"M5 12h14M12 5v14"}/>
+            {browse?"선택한 분야만 보기 ("+selected.length+")":"다른 분야 추가하기"}{browse?<Orb small/>:<Glyph size={16} path="M5 12h14M12 5v14"/>}
           </button>}
           {selected.length?<Link className={s.action} href={inquiry} prefetch={false} onNavigate={prepare}>
             의뢰서 작성·전문가 추천<Orb/></Link>:<p>함께할 분야를 하나 이상 선택해 주세요.</p>}

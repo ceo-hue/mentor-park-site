@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { method } from "../../content";
 import { destinations } from "../scene-04/route";
 import { stops, tones } from "./timeline";
@@ -49,7 +50,7 @@ export function MethodOrbit() {
         {destinations.map(({id,title},i) =>
           <a key={id} href={"#"+id} style={{"--tone":tones[i]} as React.CSSProperties}>
             <span data-planet="" aria-hidden="true" />
-            <b>{title} <i aria-hidden="true">→</i></b>
+            <b>{title}</b>
           </a>)}
       </div>
     </section>

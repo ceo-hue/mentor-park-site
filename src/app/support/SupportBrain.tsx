@@ -83,10 +83,10 @@ function Detail({ entry }: { entry: Entry }) {
         <div key={label}><dt>{label}</dt><dd>{label === "지원 대상" || label === "지원 내용" ? <Terms text={value} />
           : label === "주관 기관" || label === "수행 기관" ? <InstitutionName name={value} region={entry.region} /> : value}</dd></div>)}</dl>
       {entry.district && <LocalDesk region={entry.region} district={entry.district} />}
-      {entry.url && <a className={styles.open} href={entry.url} target="_blank" rel="noopener noreferrer">공고·기관 사이트 열기<Orb to="out" /></a>}
+      {entry.url && <a className={styles.open} href={entry.url} target="_blank" rel="noopener noreferrer">공고·기관 사이트 열기<Orb /></a>}
       {entry.links.includes(investing) && <Link className={styles.investorLink}
         href={`/support/investors${regions.includes(entry.region) ? `?region=${encodeURIComponent(entry.region)}` : ""}`}>
-        이 사업과 함께 볼 투자사 찾기 →
+        이 사업과 함께 볼 투자사 찾기<Orb small />
       </Link>}
     </article>
   );
@@ -302,7 +302,7 @@ export default function SupportBrain() {
               {!!data.length && <button type="button" className={tune.ask} aria-haspopup="dialog"
                 onClick={() => { close(); discovery.current?.open(); }}>
                 <span><b>상황별 찾기</b><small>몇 가지 질문에 답하면 맞는 사업을 골라 드려요</small></span>
-                <i aria-hidden="true">→</i>
+                <Orb small />
               </button>}
               <h3>지역 · 창업 단계 · 모집 상태</h3>
               <div className={styles.controls}>
@@ -352,11 +352,11 @@ export default function SupportBrain() {
             {detail ? <>
               <div className={styles.shortcuts}>
                 <Link href="/onair?tab=support">← 광장 지원사업</Link>
-                <Link href="/onair?tab=mentor#crew">사업계획서 상담 →</Link>
+                <Link href="/onair?tab=mentor#crew">사업계획서 상담<Orb small /></Link>
               </div>
               <Detail entry={detail} />
               <Link className={styles.nextStep} href={universeHref} onClick={remember}>
-                <b>{suggestion ? worlds[suggestion.id].name + " 추천" : "온에어플래닛 서비스"} ↗</b>
+                <b>{suggestion ? worlds[suggestion.id].name + " 추천" : "온에어플래닛 서비스"}<Orb small /></b>
                 <span>{suggestion?.reason ?? "멘토링, 프로그램, PMF 참여를 살펴보세요."}</span>
               </Link>
             </> : loading ? <p role="status">지원사업을 불러오고 있어요.</p> : error ?

@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { Saturn } from "@/components/ui/toggles/Marks";
 import { useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -215,7 +216,7 @@ export function ProfileEditor({
           <Pill tone={custom ? "blue" : "soft"}>{custom ? "직접 고친 프로필" : "처음 프로필"}</Pill>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href={`/mentoring/mentors/${mentor}`} target="_blank" rel="noopener" className={SMALL_BTN}>프로필 페이지 보기 ↗</a>
+          <a href={`/mentoring/mentors/${mentor}`} target="_blank" rel="noopener" className={SMALL_BTN}>프로필 페이지 보기<Orb small /></a>
           {custom && <button type="button" onClick={reset} disabled={pending || !tableReady} className={SMALL_BTN}>처음 프로필로 되돌리기</button>}
         </div>
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { LoginLink } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useLayoutEffect, useRef, type RefObject } from "react";
@@ -35,7 +36,7 @@ export function CollectionLogin({ onClose, remember }: { onClose: () => void; re
       <h2>로그인이 필요해요</h2>
       <p>{loginMessage}</p>
       <div className={styles.go}>
-        <LoginLink className={styles.workspace} onClick={() => remember?.()}>로그인하기 <Icon name="arrow" /></LoginLink>
+        <LoginLink className={styles.workspace} onClick={() => remember?.()}>로그인하기<Orb /></LoginLink>
       </div>
     </div>
   </dialog>;
@@ -104,11 +105,11 @@ export function MyMenu({ dialog, member, onPersonal, marks, account }: Props) {
 
         <div className={styles.go}>
           {member && !offices.length && account && <Link className={account.inWorkspace ? styles.workspace : styles.personal} href={member.home} onClick={navigate}>
-            내 작업 공간 <Icon name="arrow" />
+            내 작업 공간<Orb small />
           </Link>}
           {!account?.inWorkspace && (member
-            ? <Link className={styles.workspace} href={universeHref} onClick={navigate}>내 워크스페이스 <Icon name="arrow" /></Link>
-            : <LoginLink className={styles.workspace} onClick={navigate}>로그인 <Icon name="arrow" /></LoginLink>)}
+            ? <Link className={styles.workspace} href={universeHref} onClick={navigate}>내 워크스페이스<Orb /></Link>
+            : <LoginLink className={styles.workspace} onClick={navigate}>로그인<Orb /></LoginLink>)}
         </div>
         {member && <form action={memberLogout}>
           <button className={styles.logout} type="submit">로그아웃</button>

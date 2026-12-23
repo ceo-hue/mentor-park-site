@@ -1,3 +1,4 @@
+import { Orb } from "@/components/ui/Orb";
 import Link from "next/link";
 import { eventName, type MentorEvent } from "@/content/events";
 import { eventStatus, eventWhen, liveSession } from "./format";
@@ -36,7 +37,7 @@ export function EventBanner({ event: e, href }: { event: MentorEvent; href: stri
         </p>
         {live && <p className="mt-1.5 text-[13px] font-bold text-planet-ink">지금: {live.title}</p>}
         <span className="mt-3 inline-flex min-h-10 items-center gap-1 rounded-full bg-planet-ink px-4 text-sm font-bold text-white group-hover:brightness-110">
-          행사 안내 보기 <span aria-hidden="true">→</span>
+          행사 안내 보기<Orb small />
         </span>
       </div>
     </Link>

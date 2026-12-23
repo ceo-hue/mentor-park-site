@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { Constellation } from "@/components/ui/toggles/Constellation";
 import { Saturn } from "@/components/ui/toggles/Marks";
 import fx from "@/components/ui/toggles/toggles.module.css";
@@ -83,7 +84,7 @@ export function OfferStudio({ mentor, offers: initial, mentorOptions, selected, 
                 </label>
                 <div className="mt-2 flex flex-wrap gap-1.5 pl-6">
                   <button type="button" onClick={() => setEditing({ id: o.id, title: o.title, data: { ...blankOffer(), ...o.data }, profiles: o.profiles })} className={btn}>편집</button>
-                  <a href={`/mentoring/offer/${o.token}`} target="_blank" rel="noopener" className={btn}>문서 보기 ↗</a>
+                  <a href={`/mentoring/offer/${o.token}`} target="_blank" rel="noopener" className={btn}>문서 보기<Orb small /></a>
                   <button type="button" disabled={busy} onClick={() => act(() => duplicateOffer(mentor, o.id), (n) => n && setOffers((l) => [n, ...l]))} className={btn}>복제</button>
                   <button type="button" disabled={busy} onClick={() => window.confirm(`'${o.title}' 제안서를 지울까요?\n이미 보낸 문서 링크도 더 이상 열리지 않습니다.`) && act(() => deleteOffer(mentor, o.id), () => { setOffers((l) => l.filter((x) => x.id !== o.id)); if (on) onSelect(""); })} className={`${btn} text-[#9a3030]`}>삭제</button>
                 </div>

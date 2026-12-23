@@ -6,9 +6,6 @@
 }
 /* 휴대폰은 섹션 이동을 아래 탭이 맡는다. */
 @media (max-width:700px) { .menuBar { display: none; } }
-/* 지금 화면을 도는 위성: 메뉴 줄에서는 이름 아래, 휴대폰 아래 탭에서는 윗선 위 */
-.satellite { bottom: 12px; }
-.dockSatellite { top: -4px; }
 .index {
   display: flex; align-items: stretch; padding: 8px; border: 1px solid var(--line);
   border-radius: 20px; background: white; box-shadow: 0 8px 24px #28467208;
@@ -27,10 +24,9 @@
 .index [data-tab="support"] { --accent: #007f85; }
 .index [data-tab="pmf"] { --accent: #4852cd; }
 .index svg:first-child { color: var(--accent, var(--blue)); flex-shrink: 0; }
-.index svg:last-child { margin-left: auto; color: #78869e; }
+.index a:not(.plazaHome) > span:last-child { margin-left: auto; font-size: 15px; }
 .index [aria-current] { color: var(--accent, var(--blue)); background: color-mix(in srgb,currentColor 7%,white); }
 .index [aria-current]::before, .index [aria-current] + *::before { visibility: hidden; }
-.index [aria-current] svg:last-child { color: inherit; }
 @media (hover:hover) {
   .index > :hover { background: #f4f7ff; color: var(--accent, var(--blue)); }
 }
@@ -129,22 +125,15 @@
 .panelAll .viewAll { display: flex; width: 100%; justify-content: space-between; margin: 0; min-height: 44px; border-radius: 11px; }
 .viewAll {
   display: inline-flex; justify-content: center; align-items: center; gap: 10px;
-  margin-left: auto; min-height: 44px; padding: 6px 7px 6px 17px;
+  margin-left: auto; min-height: 44px; padding: 6px 14px 6px 17px;
   border-radius: 30px; background: #e8f0ff; color: #1a50ab;
   font-size: 15px; font-weight: 720; letter-spacing: -.025em; white-space: nowrap;
 }
-.viewAll span {
-  display: grid; place-items: center; width: 30px; height: 30px;
-  border-radius: 50%; background: var(--blue); color: white;
-}
 @media (hover:hover) {
   .viewAll:hover { color: white; background: var(--blue); }
-  .viewAll:hover span { background: white; color: var(--blue); }
-  .viewAll:hover svg { transform: translateX(1px); }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .viewAll, .viewAll span { transition: color .18s, background-color .18s; }
-  .viewAll svg { transition: transform .18s; }
+  .viewAll { transition: color .18s, background-color .18s; }
 }
 .grids { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
 .grant { position: relative; --tone: #3053ac; --tint: #edf3ff; background: linear-gradient(115deg,var(--tint) -60%,white 38%); border-radius: 20px; border: 1px solid var(--line); transition: border-color .2s, box-shadow .2s, transform .2s; }

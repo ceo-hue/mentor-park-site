@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import Link from "next/link";
 import { useId, useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
@@ -263,7 +264,7 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
           {who}관리페이지
         </Link>
         <Link href={`/mentoring/mentors/${slug}`} target="_blank" rel="noopener" className={`${link} border border-planet-ink/25 bg-sky-1 text-planet-ink hover:border-planet-ink`}>
-          {who}공개 페이지 <span aria-hidden="true">↗</span>
+          {who}공개 페이지<Orb small />
           <span className="sr-only">(새 창)</span>
         </Link>
         <Link

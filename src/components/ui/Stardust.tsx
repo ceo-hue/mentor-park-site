@@ -22,7 +22,7 @@ function whenLiked(button: HTMLElement) {
  * - data-star: 큰 버튼의 행성. 누르면 그 자리에서 별 몇 개가 튄다.
  * - data-fx: 토글이나 토글 묶음에 단다. 켤 때만 나타나고 끌 때는 조용하다.
  *   "star" 관심 하트(새 별) · "wave" 고르기(공명) · "moon" 날짜와 시간(차오르는 달)
- * 관리 화면(data-quiet)은 짧고 옅게. 하나를 고르는 버튼은 표시가 없어도 "wave"이고, 위성이나 별자리가 있는 묶음과 "none"은 조용하다.
+ * 관리 화면(data-quiet)은 짧고 옅게. 하나를 고르는 버튼은 표시가 없어도 "wave"이고, 별자리가 있는 묶음과 "none"은 조용하다.
  */
 export function Stardust() {
   useEffect(() => {

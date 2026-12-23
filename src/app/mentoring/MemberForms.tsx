@@ -14,7 +14,7 @@ function Message({ state, onJoin }: { state: MemberState; onJoin?: () => void })
   if (state.error) return (
     <p role="alert" className={`rounded-xl bg-[#fdecec] px-3.5 py-2.5 ${T.small} font-semibold text-[#b33d3d]`}>
       {state.error}
-      {state.unknown && onJoin && <> <button type="button" onClick={onJoin} className="underline underline-offset-2">이 이메일로 가입하기 →</button></>}
+      {state.unknown && onJoin && <> <button type="button" onClick={onJoin} className="underline underline-offset-2">이 이메일로 가입하기<Orb small /></button></>}
     </p>
   );
   if (state.message) return <p role="status" className={`rounded-xl bg-[#e8f3ec] px-3.5 py-2.5 ${T.small} font-semibold text-[#23663c]`}>{state.message}</p>;

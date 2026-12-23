@@ -1,6 +1,5 @@
 "use client";
 
-import { Satellite } from "@/components/ui/toggles/Satellite";
 import { PhoneMenu } from "@/components/ui/PhoneMenu";
 import { AdminTabLink, useAdminNav } from "./AdminNavigation";
 
@@ -23,7 +22,6 @@ export function SettingsNav({ mentor, active, tabs }: { mentor: string; active: 
             {label}
           </AdminTabLink>
         ))}
-        <Satellite at={shown ?? ""} track tone="#f5a524" />
       </nav>
     </PhoneMenu>
   );

@@ -1,3 +1,4 @@
+import { Orb } from "@/components/ui/Orb";
 import { Saturn } from "@/components/ui/toggles/Marks";
 import { PolicyLinks } from "@/components/PolicyLinks";
 import { eventTickets, redoKey } from "@/lib/mentoring/event-tickets";
@@ -175,7 +176,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
             <a href="#request" className={`mt-[3svh] inline-flex min-h-13 items-center gap-3 self-start rounded-2xl px-5 text-base font-black sm:text-lg ${requestOpen ? "bg-[#3fc8f4] text-[#16134d] shadow-[0_10px_30px_-10px_rgba(63,200,244,0.8)] hover:brightness-110" : "bg-white/10 text-white/70"}`}>
               {redo ? "멘토 변경하기" : requestOpen ? "멘토 고르고 요청하기" : "멘토 요청 안내"}
               {ticketsLeft !== null && <span className={`rounded-full px-2.5 py-0.5 text-sm ${requestOpen ? "bg-[#16134d] text-[#3fc8f4]" : "bg-white/10"}`}>남은 티켓 {ticketsLeft}장</span>}
-              <span aria-hidden="true">→</span>
+              <Orb small />
             </a>
           )}
           {uploadedPoster && (
@@ -404,7 +405,7 @@ function SessionRow({ s, live, first, form, wrapLabel }: { s: EventSession; live
         )}
         {s.link && (
           <a href={s.link.href} target="_blank" rel="noopener" className="mt-2 inline-flex min-h-8 items-center gap-1 rounded-full bg-[#f6d98c]/10 px-3 text-[13px] font-bold text-[#f6d98c] ring-1 ring-[#f6d98c]/45 hover:ring-[#f6d98c]/80">
-            {s.link.label} <span aria-hidden="true">↗</span>
+            {s.link.label}<Orb small />
           </a>
         )}
         {s.wrap && (
@@ -429,7 +430,7 @@ function SessionRow({ s, live, first, form, wrapLabel }: { s: EventSession; live
                 )}
                 {s.place.map && (
                   <a href={s.place.map} target="_blank" rel="noopener" className={`inline-flex min-h-8 items-center rounded-full bg-white/10 px-3 font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
-                    지도 보기 ↗
+                    지도 보기<Orb small />
                   </a>
                 )}
               </p>
@@ -526,7 +527,7 @@ function Venue({ v }: { v: NonNullable<MentorEvent["venue"]> }) {
                 {v.parking}
                 {v.parkingLink && (
                   <a href={v.parkingLink.href} target="_blank" rel="noopener" className={`mt-2 flex w-fit min-h-10 items-center gap-1 rounded-full bg-white/10 px-4 text-sm font-black ring-1 ring-[#3fc8f4]/50 hover:bg-white/15 ${CYAN}`}>
-                    🚗 {v.parkingLink.label} <span aria-hidden="true">↗</span>
+                    🚗 {v.parkingLink.label}<Orb small />
                   </a>
                 )}
               </dd>
@@ -535,7 +536,7 @@ function Venue({ v }: { v: NonNullable<MentorEvent["venue"]> }) {
         </dl>
         {v.map && (
           <a href={v.map} target="_blank" rel="noopener" className="mt-5 inline-flex min-h-11 items-center gap-1 rounded-full bg-[#3fc8f4] px-5 text-sm font-black text-[#16134d] hover:brightness-110">
-            {v.mapLabel ?? "지도 보기"} <span aria-hidden="true">↗</span>
+            {v.mapLabel ?? "지도 보기"}<Orb small />
           </a>
         )}
       </div>
@@ -611,7 +612,7 @@ function WrapUp({ w, survey }: { w: NonNullable<MentorEvent["wrapUp"]>; survey: 
             {...(survey.external ? { target: "_blank", rel: "noopener" } : {})}
             className={`${chip} mt-4 bg-[#3fc8f4] text-[#16134d] hover:brightness-110`}
           >
-            설문 응답하기 <span aria-hidden="true">{survey.external ? "↗" : "→"}</span>
+            설문 응답하기<Orb small />
           </a>
         </div>
       </div>

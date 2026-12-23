@@ -1,7 +1,7 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { Constellation } from "@/components/ui/toggles/Constellation";
-import { Satellite } from "@/components/ui/toggles/Satellite";
 import { Saturn } from "@/components/ui/toggles/Marks";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import { useActionState, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
@@ -310,7 +310,6 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                   <span className={`text-[11px] tabular-nums ${screen === k ? "text-planet-ink/70" : "text-mute"}`}>{n}</span>
                 </button>
               ))}
-              <Satellite at={screen} track tone="var(--color-planet-ink)" />
             </div>
           </div>
           <SegmentMenu tab={screen} value={seg} counts={counts} picked={picked.size} boardCount={liveDeals} onPick={pickSegment} />
@@ -380,7 +379,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
               {capped && (
                 <p className="flex flex-wrap items-center gap-x-2 border-b border-ink/10 bg-sky-0 px-3 py-2 text-xs font-semibold text-ink/80">
                   한 번에 {MAX_CAMPAIGN_RECIPIENTS}명까지 보낼 수 있어 앞에서부터 골랐습니다. 남은 {rest}명은 보낸 뒤에
-                  <button type="button" onClick={nextBatch} className="font-black text-planet-ink hover:underline">다음 {Math.min(rest, MAX_CAMPAIGN_RECIPIENTS)}명 고르기 ›</button>
+                  <button type="button" onClick={nextBatch} className="font-black text-planet-ink hover:underline">다음 {Math.min(rest, MAX_CAMPAIGN_RECIPIENTS)}명 고르기<Orb small /></button>
                 </p>
               )}
               {/* 칸 이름: 넓을 때만 */}
@@ -748,7 +747,6 @@ function SegmentMenu({ tab, value, counts, picked, boardCount, onPick }: { tab: 
           })()}
         </div>
       ))}
-      <Satellite at={value} track tone="var(--color-planet-ink)" />
     </nav>
   );
 }
@@ -883,7 +881,7 @@ function ContactDetail({ mentor, c, today, onNewDeal, onOpenDeal, narrow }: { me
                         <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${STAGE_TONE[d.stage]}`}>{DEAL_STAGE_LABEL[d.stage]}</span>
                         <b className="min-w-0 flex-1 truncate">{d.title}</b>
                         {d.amount != null && <span className="shrink-0 text-xs font-bold tabular-nums text-mute">{won(d.amount)}</span>}
-                        <span aria-hidden="true" className="text-mute">›</span>
+                        <Orb small />
                       </button>
                     </li>
                   ))}

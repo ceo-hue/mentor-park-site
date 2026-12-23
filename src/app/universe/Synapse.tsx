@@ -319,7 +319,7 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={n.m.photo} alt="" className={own.face} width={40} height={40} loading="lazy" />
               <span><b>{n.m.name}</b><small>{n.m.title}</small></span>
-              {chosen.length ? <em aria-label={`맞는 정도 ${Math.ceil(s / top * 3)}/3`}>{"●".repeat(Math.ceil(s / top * 3))}<span className={own.off}>{"●".repeat(3 - Math.ceil(s / top * 3))}</span></em> : <em aria-hidden="true">→</em>}
+              {chosen.length ? <em aria-label={`맞는 정도 ${Math.ceil(s / top * 3)}/3`}>{"●".repeat(Math.ceil(s / top * 3))}<span className={own.off}>{"●".repeat(3 - Math.ceil(s / top * 3))}</span></em> : <em aria-hidden="true"><Orb small /></em>}
             </button>;
           })}
         </div>
@@ -404,7 +404,7 @@ function MentorDetail({ n, chosen, back, step, onLogin, manage, gate, mine, hear
         <div className={styles.list}>
           {n.m.events.map(e => <Link key={e.slug} className={styles.row} href={`/events/${e.slug}`}>
             <span aria-hidden="true" className={own.dot} />
-            <span><b>{e.name}</b></span><em aria-hidden="true">→</em>
+            <span><b>{e.name}</b></span><em aria-hidden="true"><Orb small /></em>
           </Link>)}
         </div>
       </div>}
@@ -418,7 +418,7 @@ function MentorDetail({ n, chosen, back, step, onLogin, manage, gate, mine, hear
       {heart && <button type="button" className={styles.ghost} data-fx="star" disabled={heart.busy} aria-pressed={heart.on} onClick={heart.toggle}>
         {heart.on ? "관심 멘토에서 빼기" : "관심 멘토로 담기"}<span data-heart="" aria-hidden="true">{heart.on ? "♥" : "♡"}</span>
       </button>}
-      <Link className={styles.ghost} href={`/mentoring/mentors/${n.m.slug}`}>멘토 소개 자세히 보기 <span aria-hidden="true">↗</span></Link>
+      <Link className={styles.ghost} href={`/mentoring/mentors/${n.m.slug}`}>멘토 소개 자세히 보기<Orb small /></Link>
       <p className={styles.note}>{gate
         ? "상담 요청은 기업 회원 서비스예요. 로그인 창에서 회원가입도 할 수 있어요."
         : "상담 요청서에는 고른 고민이 미리 적혀 있어요. 보내기 전에 자유롭게 고칠 수 있어요."}</p>

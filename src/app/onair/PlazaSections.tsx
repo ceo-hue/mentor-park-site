@@ -1,6 +1,5 @@
 import { Orb } from "@/components/ui/Orb";
 import { Sunrise } from "@/components/ui/toggles/Marks";
-import { Satellite } from "@/components/ui/toggles/Satellite";
 import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
@@ -39,7 +38,7 @@ function pageLink(page: Tab, navigate: Navigate) {
 export function All({tab, navigate}: {tab: Destination; navigate: Navigate}) {
   const title = destinations.find(d=>d.tab===tab)?.title;
   return <a className={c.viewAll} aria-label={title+" 전체 보기"} {...pageLink(tab,navigate)}>
-    전체 보기 <span><Icon name="arrow" size={16}/></span>
+    전체 보기<Orb small />
   </a>;
 }
 
@@ -55,11 +54,10 @@ export function PlazaIndex({tab, navigate}: { tab: Tab; navigate: (tab: Tab) => 
         <a key={d.tab} data-tab={d.tab} aria-current={tab===d.tab?"page":undefined} {...pageLink(d.tab,navigate)}>
           <Icon name={d.icon} size={21}/>
           <span>{d.title}</span>
-          <Icon name="next" size={15}/>
+          <Orb small />
         </a>
       ))}
     </nav>
-    <Satellite at={tab} className={c.satellite}/>
   </div>;
 }
 
@@ -72,7 +70,6 @@ export function PlazaDock({tab, active, navigate, className}: {
     {destinations.map(d => <button key={d.tab} data-tab={d.tab} aria-pressed={active && tab===d.tab} onClick={()=>navigate(d.tab)}>
       <Icon name={d.icon}/>{d.short}
     </button>)}
-    <Satellite at={active?tab:""} className={c.dockSatellite}/>
   </nav>;
 }
 
@@ -193,7 +190,7 @@ export function GrantBoard({items, minute, open, heart, all, conditions, change}
       })}
     </div>
     {!shown.length && <div className={c.none}>
-      조건에 맞는 공고가 없습니다. {conditions.benefit==="investment" && <Link href="/onair?tab=support&group=investors">투자사 보기 →</Link>}
+      조건에 맞는 공고가 없습니다. {conditions.benefit==="investment" && <Link href="/onair?tab=support&group=investors">투자사 보기<Orb small /></Link>}
     </div>}
     {filtered.length>limit && (!preview || active) && <div className={s.load}>
       <button className={s.more} onClick={()=>setLimit(n=>n+12)}>공고 더 보기 <Icon name="down" size={16}/></button>

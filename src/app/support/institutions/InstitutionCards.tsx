@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Saturn } from "@/components/ui/toggles/Marks";
 import { findInstitution, firstTel, indexOf, loadDirectory, localOf, nearby, type Directory, type Institution, type Local } from "./institutions";
@@ -45,7 +46,7 @@ export function InstitutionCard({ inst, onClose, id }: { inst: Institution; onCl
     </dl>
     <div className={styles.actions}>
       <Home home={inst.home} />
-      <a className={styles.link} href={`/support?q=${encodeURIComponent(inst.name.replace(/\(.*\)$/, ""))}`}>이 기관 사업 찾기 →</a>
+      <a className={styles.link} href={`/support?q=${encodeURIComponent(inst.name.replace(/\(.*\)$/, ""))}`}>이 기관 사업 찾기<Orb small /></a>
     </div>
   </aside>;
 }
@@ -126,7 +127,7 @@ export function InstitutionStrip({ region, district, query }: { region: string; 
       {list.slice(0, n).map(i => <li key={i.id}><Folded id={uid + i.id} panel={uid} name={i.name} tel={i.tel}
         kind={[i.cat, i.region, i.district].filter(Boolean).join(" · ")} open={openId === String(i.id)} onToggle={() => toggle(String(i.id))} /></li>)}
       {n < list.length && <li className={styles.moreItem}>
-        <button type="button" onClick={() => setMore({ key, n: n + 24 })}>{(list.length - n).toLocaleString("ko-KR")}곳 더 보기 →</button>
+        <button type="button" onClick={() => setMore({ key, n: n + 24 })}>{(list.length - n).toLocaleString("ko-KR")}곳 더 보기<Orb small /></button>
       </li>}
     </ul>
     {(inst || local && openId === "local") && <div className={styles.opened}>

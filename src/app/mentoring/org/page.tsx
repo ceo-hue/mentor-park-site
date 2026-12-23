@@ -1,3 +1,4 @@
+import { Orb } from "@/components/ui/Orb";
 import { eventTickets } from "@/lib/mentoring/event-tickets";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -131,7 +132,7 @@ export default async function OrgPage() {
                               <span className={`block truncate ${T.strong}`}>{project.name}</span>
                               <span className={`block ${T.caption} text-mute`}>{findMentor(project.mentor)?.name ?? ""} 멘토 · {project.sessions}회차 · {project.status === "active" ? "진행 중" : "완료"}</span>
                             </span>
-                            <span className={`shrink-0 ${T.small} font-bold text-planet-ink`}>보고서 <span aria-hidden="true" className="inline-block transition group-hover:translate-x-1">→</span></span>
+                            <span className={`shrink-0 ${T.small} font-bold text-planet-ink`}>보고서<Orb small /></span>
                           </Link>
                         </li>
                       ))}
@@ -163,7 +164,7 @@ export default async function OrgPage() {
                         invites={Object.fromEntries(invites.map((x) => [`${x.role}:${x.mentor}`, x.status]))}
                       />
                     )}
-                    {!hidden && <Link href={eventPath(event.slug)} className={`${T.small} font-bold text-planet-ink underline-offset-2 hover:underline`}>프로그램 페이지 보기 →</Link>}
+                    {!hidden && <Link href={eventPath(event.slug)} className={`${T.small} font-bold text-planet-ink underline-offset-2 hover:underline`}>프로그램 페이지 보기<Orb small /></Link>}
                   </div>
                 </article>
               );
@@ -183,7 +184,7 @@ export default async function OrgPage() {
                 <span className={`${T.small} text-mute`}>{findMentor(project.mentor)?.name ?? ""} 멘토 · {project.sessions}회차</span>
               </div>
               <h2 className={`mt-3 ${T.heading}`}>{project.name}</h2>
-              <p className={`mt-4 ${T.strong} text-planet-ink`}>진행 현황 보고서 열기 <span aria-hidden="true" className="inline-block transition group-hover:translate-x-1">→</span></p>
+              <p className={`mt-4 ${T.strong} text-planet-ink`}>진행 현황 보고서 열기<Orb small /></p>
             </Link>
           ))}
           {!others.length && (

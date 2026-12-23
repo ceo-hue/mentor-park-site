@@ -207,7 +207,7 @@ export default function OrbitHero({ preview = false, rehearsal = false, planetRe
       {preview ? <div className={styles.switcher} aria-label="서비스 메뉴 배치" role="group">
         <button aria-pressed={!bar} onClick={() => setBar(false)}><svg viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="9" ry="4" transform="rotate(-35 10 10)"/><circle cx="10" cy="10" r="2"/></svg>궤도형</button>
         <button aria-pressed={bar} onClick={() => setBar(true)}><svg viewBox="0 0 20 20"><path d="M2 7h4v6H2zM8 7h4v6H8zM14 7h4v6h-4z"/></svg>가로형</button>
-      </div> : <Link className={styles.universe} href="/onair"><i className={styles.live} aria-hidden="true" />지금 ON AIR 보기 <Arrow /></Link>}
+      </div> : <Link className={styles.universe} href="/onair"><i className={styles.live} aria-hidden="true" />지금 ON AIR 보기<Orb small /></Link>}
       <button className={styles.play} data-fx="wave" aria-label={paused ? "모션 재생" : "모션 일시 정지"} aria-pressed={paused} onClick={() => setPaused(!paused)}>
         <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d={paused ? "M6 3L17 10 6 17z" : "M5 4h3v12H5zM12 4h3v12h-3z"} /></svg>
       </button>

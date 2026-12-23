@@ -18,7 +18,6 @@ import { Tune } from "../Tune";
 import { SubBrand } from "../SubBrand";
 import { AskedTerm, Terms } from "../glossary/Terms";
 import { Saturn } from "@/components/ui/toggles/Marks";
-import { Satellite } from "@/components/ui/toggles/Satellite";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import glass from "../glass.module.css";
 import styles from "./investors.module.css";
@@ -53,7 +52,7 @@ function Toolbox({ tools, firms, onFirm }: { tools: Tool[]; firms: Firm[]; onFir
           <span>{t.desc}</span>
         </a>
         {firm
-          ? <button type="button" onClick={e => onFirm(firm, e.currentTarget)}>{t.org.replace(/\(.*\)$/, "")} 보기 →</button>
+          ? <button type="button" onClick={e => onFirm(firm, e.currentTarget)}>{t.org.replace(/\(.*\)$/, "")} 보기<Orb small /></button>
           : <em>{t.org}</em>}
       </li>;
     })}</ul>
@@ -86,9 +85,9 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
         {firm.ir.summary && <div className={styles.irText}><Terms text={firm.ir.summary} /></div>}
         {!!firm.ir.tags.length && <div className={styles.irTags}>{firm.ir.tags.map(t => <span key={t}>{t}</span>)}</div>}
         <div className={styles.irLinks}>
-          {firm.ir.url && <a href={firm.ir.url} target="_blank" rel="noopener noreferrer">IR 바로 신청 ↗</a>}
+          {firm.ir.url && <a href={firm.ir.url} target="_blank" rel="noopener noreferrer">IR 바로 신청<Orb small /></a>}
           {firm.ir.service?.url && firm.ir.service.url !== firm.ir.url && <a href={firm.ir.service.url} target="_blank" rel="noopener noreferrer" data-service>
-            {firm.ir.service.name} 열기 ↗</a>}
+            {firm.ir.service.name} 열기<Orb small /></a>}
         </div>
       </section>}
       <dl><dt>투자 단계</dt><dd>{stage.label} {stage.url
@@ -111,9 +110,9 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
         </li>)}</ul>
       </section>}
       {firm.home
-        ? <a className={styles.primary} href={firm.home} target="_blank" rel="noopener noreferrer">홈페이지 열기<Orb to="out" /></a>
+        ? <a className={styles.primary} href={firm.home} target="_blank" rel="noopener noreferrer">홈페이지 열기<Orb /></a>
         : <a className={styles.primary} href={`https://search.naver.com/search.naver?query=${encodeURIComponent(firm.name)}`}
-          target="_blank" rel="noopener noreferrer">회사 이름으로 검색하기<Orb to="out" /></a>}
+          target="_blank" rel="noopener noreferrer">회사 이름으로 검색하기<Orb /></a>}
       {heart && <button type="button" className={styles.heart} data-fx="star" disabled={heart.busy} aria-pressed={heart.on} onClick={heart.toggle}>
         <span data-heart="">{heart.on ? "♥" : "♡"}</span> {heart.on ? "관심 투자사에서 빼기" : "관심 투자사로 담기"}
       </button>}
@@ -122,8 +121,8 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
       </p>}
       <p className={styles.note}>공개 자료로 정리한 정보예요. 연락하기 전에 회사 홈페이지와 투자 공시에서 최신 정보를 확인하세요.</p>
       <div className={styles.next}>
-        <Link href={`/support?topic=${encodeURIComponent("투자 유치")}`}>투자 유치 지원사업 보기 →</Link>
-        <Link href="/universe/mentor">IR 준비를 멘토와 상의하기 →</Link>
+        <Link href={`/support?topic=${encodeURIComponent("투자 유치")}`}>투자 유치 지원사업 보기<Orb small /></Link>
+        <Link href="/universe/mentor">IR 준비를 멘토와 상의하기<Orb small /></Link>
       </div>
     </article>
   );
@@ -259,7 +258,6 @@ export default function Investors() {
           <span><b>{k.label}</b><em>{data ? kindCounts[k.id].toLocaleString("ko-KR") : "–"}</em></span>
           <small>{k.hint}</small>
         </button>)}
-        <Satellite at={filters.kind} track tone="#fff" />
       </div>
     );
   }
@@ -296,7 +294,6 @@ export default function Investors() {
                   onClick={() => update({ field: filters.field === field ? "" : field })}>
                   {field} <span>{data ? (fieldCounts.get(field) ?? 0) : ""}</span>
                 </button>)}
-                <Satellite at={filters.field} track tone="#9ff3ff" />
               </div>
               <h3>지역 · 정렬 · 특화 조건</h3>
               <div className={styles.controls}>
@@ -367,7 +364,7 @@ export default function Investors() {
                     <aside className={styles.angel}>
                       <b>엔젤투자자는 왜 없나요?</b>
                       <p>개인 엔젤투자자 명단은 공개되어 있지 않아요. 엔젤투자매칭펀드, 개인투자조합 같은 제도는 지원사업에서 찾을 수 있어요.</p>
-                      <Link href={`/support?q=${encodeURIComponent("엔젤")}`}>엔젤 관련 지원사업 보기 →</Link>
+                      <Link href={`/support?q=${encodeURIComponent("엔젤")}`}>엔젤 관련 지원사업 보기<Orb small /></Link>
                     </aside>
                     <details className={styles.sources}>
                       <summary>자료 출처<Saturn size={20} /></summary>
