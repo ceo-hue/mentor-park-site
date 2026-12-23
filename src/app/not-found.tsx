@@ -6,7 +6,7 @@ import { LogoMark } from "@/components/ui/LogoMark";
 import { MentoringShell } from "./mentoring/MentoringShell";
 
 export const metadata: Metadata = {
-  title: "페이지를 찾을 수 없어요 | 온에어플래닛",
+  title: "페이지를 찾을 수 없습니다 | 온에어플래닛",
   robots: { index: false, follow: false },
 };
 
@@ -25,10 +25,9 @@ export default function NotFound() {
             <span className="night-word font-display text-[6.5rem] leading-none md:text-[8rem]">4</span>
           </div>
           <div className="px-6 pb-8 pt-7">
-            <h1 id="not-found-heading" className="text-2xl font-black tracking-tight sm:text-3xl">페이지를 찾을 수 없어요</h1>
-            <p className="mt-3 text-balance break-keep text-[15px] leading-relaxed text-mute">주소가 잘못됐거나, 지금은 열 수 없는 페이지예요.</p>
+            <h1 id="not-found-heading" className="text-2xl font-black tracking-tight sm:text-3xl">페이지를 찾을 수 없습니다</h1>
             <Link href="/onair" className={`mt-6 ${planet.light}`}>
-              온에어 광장으로 가기<Orb />
+              온에어 광장<Orb />
             </Link>
           </div>
         </section>

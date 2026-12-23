@@ -24,9 +24,9 @@ type Space = (typeof spaces)[number];
 const isSpace = (id: string): id is Space => (spaces as readonly string[]).includes(id);
 
 const blurbs: Record<Space, string> = {
-  mentor: "지금 막힌 고민을 고르면 잘 맞는 멘토가 빛나는 3D 멘토 연결망입니다.",
-  pmf: "질문에 답하며 고객과 제품이 얼마나 맞물리는지 3D로 확인하는 PMF 자가 진단입니다.",
-  event: "온에어플래닛의 창업 행사와 강의를 별로 펼친 3D 은하입니다.",
+  mentor: "사업계획서, 투자·IR, MVP 등 상담 분야별 온에어플래닛 멘토단입니다.",
+  pmf: "고객과 제품의 적합도를 세 질문으로 확인하는 PMF 자가 진단입니다.",
+  event: "온에어플래닛의 창업 행사와 강의입니다.",
   project: "법인 설립 준비부터 고객 검증, 제품 개발, B2B 영업, 제휴와 투자 유치까지 필요한 분야와 협업 방식을 선택하세요.",
 };
 

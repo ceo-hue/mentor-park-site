@@ -24,7 +24,7 @@ export function MyPosts() {
           </li>
         ))}
       </ul>
-      {mine.posts.some(p => p.status === "pending") && <p className="mt-2 text-xs text-mute">확인 중인 아이디어는 운영자가 확인하면 공개돼요.</p>}
+      {mine.posts.some(p => p.status === "pending") && <p className="mt-2 text-xs text-mute">운영자 확인 후 공개됩니다.</p>}
     </section>
   );
 }

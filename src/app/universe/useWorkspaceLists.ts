@@ -36,7 +36,7 @@ export function useWorkspaceLists(enabled: boolean, poll = true) {
       load(controller).catch(() => {
         if (controller.signal.aborted) return;
         setLists(undefined);
-        setError("목록을 불러오지 못했어요.");
+        setError("목록을 불러오지 못했습니다.");
       });
     }
     refresh();

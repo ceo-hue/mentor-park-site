@@ -183,20 +183,6 @@
   box-shadow: 0 6px 20px #01040d99;
 }
 .namePin[data-soft=true] { background: #0f1a33e6; color: #eaf2ff; border: 1px solid #b7d4ff33; font-weight: 600; }
-.legend {
-  position: absolute;
-  left: var(--gutter);
-  bottom: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  font-size: 12.5px;
-  color: #b4c3dc;
-  pointer-events: none;
-}
-.legend span { display: inline-flex; align-items: center; gap: 7px; }
-.legend span::before { content: ""; width: 16px; height: 3px; border-radius: 2px; background: var(--tone); }
-.legend em { font-style: normal; color: var(--muted); }
 .helixTools {
   position: absolute;
   right: var(--gutter);
@@ -310,8 +296,6 @@
   .helixStage { touch-action: pan-y; }
   .bandPin { min-height: 40px; padding: 0 11px; font-size: 12px; }
   .bandPin span { display: none; }
-  .legend { bottom: 30px; font-size: 12px; }
-  .legend em { display: none; }
   .helixTools { bottom: 26px; }
   .heading, .kinds, .block, .controls, .explorer > .hint, .panel { position: relative; z-index: 1; }
   .heading, .kinds, .block, .controls, .explorer > .hint { background: var(--sheet-top); margin: 0; padding-inline: var(--gutter); }

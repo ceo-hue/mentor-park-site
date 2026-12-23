@@ -273,11 +273,6 @@ export default function Helix({ firms, shown, covered, kind, field, recent, sinc
         <div data-pin="picked" className={styles.namePin} aria-hidden="true">{name(selected)}</div>
         <div data-pin="hover" className={styles.namePin} data-soft="true" aria-hidden="true">{name(hover)}</div>
       </div>
-      <p className={styles.legend} aria-hidden="true">
-        <span style={{ "--tone": strands[0].tone } as React.CSSProperties}>투자사 가닥</span>
-        <span style={{ "--tone": strands[1].tone } as React.CSSProperties}>우리 회사 가닥</span>
-        <em>왼쪽 씨앗 → 오른쪽 성장</em>
-      </p>
       <div className={styles.helixTools} role="group" aria-label="시점 조절">
         <button type="button" aria-label="가까이" onClick={() => space.current?.zoomBy(1.25)}>＋</button>
         <button type="button" aria-label="멀리" onClick={() => space.current?.zoomBy(.8)}>－</button>

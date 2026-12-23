@@ -13,18 +13,18 @@ import { seeded, type Frame, type Space, type V3 } from "./space";
 import styles from "./world.module.css";
 import own from "./resonance.module.css";
 
-const levels = ["아직 모름", "짐작만 있어요", "몇 명에게 들었어요", "반복해서 확인했어요"];
+const levels = ["아직 모름", "짐작", "몇 명 확인", "반복 확인"];
 const short = ["상황과 원하는 결과", "지금 쓰는 방법", "바꿀 이유"];
 const advice = [
-  "최근에 그 문제를 겪은 고객 5명에게, 그 순간 무엇을 하려 했고 무엇을 얻고 싶었는지 구체적으로 물어보세요.",
-  "고객이 지금 쓰는 방법과 거기에 드는 시간·비용을 기록해 보세요. 바꿀 이유는 그 불편에서 나옵니다.",
-  "우리 제품으로 무엇이 달라지는지 한 문장으로 쓰고, 고객이 실제로 바꾸는지 작은 실험으로 확인해 보세요.",
+  "최근 그 문제를 겪은 고객 5명 인터뷰",
+  "지금 쓰는 방법에 드는 시간과 비용 기록",
+  "고객이 실제로 바꾸는지 작은 실험으로 확인",
 ];
 const stagesOf = [
-  { name: "탐색", line: "두 고리가 아직 멀리 떨어져 있어요. 고객의 상황부터 선명하게 그려 볼 때예요." },
-  { name: "가설", line: "고리가 서로를 향해 다가가고 있어요. 고객이 지금 쓰는 대안을 확인할 때예요." },
-  { name: "공명 시작", line: "고리가 맞물리기 시작했어요. 고객이 기존 선택을 바꾸는지 검증할 때예요." },
-  { name: "강한 공명", line: "고객과 제품이 단단히 맞물렸어요. 같은 반응이 반복되는지 넓혀서 확인해 보세요." },
+  { name: "탐색", line: "고객의 상황 파악" },
+  { name: "가설", line: "고객이 지금 쓰는 대안 확인" },
+  { name: "공명 시작", line: "기존 선택을 바꾸는지 검증" },
+  { name: "강한 공명", line: "같은 반응이 반복되는지 확인" },
 ];
 const CUSTOMER = "#a98bff", PRODUCT = "#f49cf6", WAVE = "#ffd7fb", HAZE = ["#6f4dff", "#d352d8"];
 
@@ -204,15 +204,14 @@ export default function Resonance({ mentor, ideas = [] }: { mentor: string; idea
           <span><b>{i.title}</b><small>광장에서 담은 아이디어</small></span>
           <em className={own.mineTag}>♥ 관심</em>
         </Link>)}
-      </div> : <p className={styles.lead}>아이디어를 올리거나 PMF 쇼룸에서 하트를 누르면 여기에 모여요.</p>}
+      </div> : <p className={styles.lead}>올린 아이디어가 없습니다.</p>}
       <Link className={styles.ghost} href={myPosts?.posts.length ? "/onair?tab=pmf" : "/pmf/new"}>
-        {myPosts?.posts.length ? "PMF 쇼룸 둘러보기" : "아이디어 올리기"}<Orb small />
+        {myPosts?.posts.length ? "PMF 쇼룸" : "아이디어 올리기"}<Orb small />
       </Link>
     </div>}
     <div className={styles.section}>
       <p className={styles.eyebrow}>RESONANCE · PMF 자가 진단</p>
-      <h2 className={styles.heading}>고객과 제품은 얼마나 맞물려 있나요?</h2>
-      <p className={styles.lead}>세 질문에 지금의 확신만큼 답해 보세요. 답할수록 두 고리가 다가가 맞물립니다.</p>
+      <h2 className={styles.heading}>고객과 제품의 공명도</h2>
     </div>
     {pmfQuestions.map((q, i) => <div key={i} id={"pmf-q" + i} className={styles.section}>
       <p className={styles.eyebrow}>질문 {i + 1} · {short[i]}</p>
@@ -238,14 +237,13 @@ export default function Resonance({ mentor, ideas = [] }: { mentor: string; idea
       {done === 3 && <>
         <p className={own.tip}><b>다음 한 걸음 · {short[weakest]}</b>{advice[weakest]}</p>
         <Link className={styles.cta} href={`/mentoring/mentors/${mentor}/inquiry`} onClick={() => { context.question = weakest; }}>
-          이 질문으로 멘토와 상의하기<Orb />
+          멘토와 상의하기<Orb />
         </Link>
       </>}
-      <p className={styles.note}>답은 이 화면에만 머물고 어디에도 저장되지 않아요.</p>
+      <p className={styles.note}>답변은 저장되지 않습니다.</p>
     </div>
   </>;
 
   return <WorldFrame id="pmf" onSpace={s => { space.current = s; }} draw={draw} pins={pins} pinsKey="pmf" panel={panel}
-    peek={done ? `공명도 ${pct}% · ${stage.name}` : "세 질문에 답해 보세요"} fit={1.05} fitX={2.15} pitch={.18} yaw={.25} spin={.04}
-    intro="왼쪽 고리는 고객, 오른쪽 고리는 제품이에요. 고객이 제품을 선택하는 이유가 선명할수록 두 고리가 맞물립니다." />;
+    peek={done ? `공명도 ${pct}% · ${stage.name}` : "PMF 자가 진단"} fit={1.05} fitX={2.15} pitch={.18} yaw={.25} spin={.04} />;
 }

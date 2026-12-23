@@ -210,7 +210,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
 
         {/* 멘토 고르기 · 요청 (티켓이 있는 행사만) */}
         {t && (
-          <Section id="request" en="REQUEST" ko="멘토단에게 멘토링 신청하기" aside={<span className="text-[13px] text-white/60">이력을 보고 고른 멘토에게 요청이 바로 전달됩니다</span>}>
+          <Section id="request" en="REQUEST" ko="멘토단에게 멘토링 신청하기">
             {/* 예전 '멘토단' 링크(시간표 등)도 이 자리로 온다 */}
             <span id="mentors" aria-hidden="true" className="block scroll-mt-24" />
             {e.mentorsNote && <p className="mb-3 text-[13px] text-white/60">{e.mentorsNote}</p>}
@@ -603,9 +603,7 @@ function WrapUp({ w, survey }: { w: NonNullable<MentorEvent["wrapUp"]>; survey: 
             <h3 className="text-lg font-black sm:text-xl">만족도 조사</h3>
           </div>
           <p className="mt-3 text-[15px] font-bold text-white/85">
-            <span className="hidden md:inline">오른쪽 QR코드를 스캔하거나 버튼을 눌러 응답해 주세요</span>
-            <span className="md:hidden">아래 버튼을 눌러 응답해 주세요</span>
-            {w.minutes && <span className={CYAN}> (약 {w.minutes}분)</span>}
+            {w.minutes && <span className={CYAN}>약 {w.minutes}분</span>}
           </p>
           <a
             href={survey.href}

@@ -63,12 +63,12 @@ export function InquiryContext() {
         const field = e.currentTarget.form?.querySelector<HTMLTextAreaElement>('textarea[name="message"]');
         if (!field) return;
         const value = [field.value, text].filter(Boolean).join("\n\n");
-        if (field.value.includes(text)) setFeedback("이미 포함된 내용이에요.");
+        if (field.value.includes(text)) setFeedback("이미 포함된 내용입니다.");
         else if (value.length > field.maxLength) setFeedback("입력 가능한 글자 수를 초과합니다.");
         else {
           field.value = value;
           field.dispatchEvent(new Event("input", { bubbles: true }));
-          setFeedback("내용을 추가했습니다. 전송 전에 자유롭게 수정하세요.");
+          setFeedback("내용을 추가했습니다.");
           field.focus();
         }
       }}><span>{text}</span><b className="shrink-0 text-planet-ink">＋ 추가</b></button>)}

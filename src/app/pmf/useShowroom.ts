@@ -28,11 +28,11 @@ export async function postShowroom(body: Record<string, unknown>) {
 }
 
 export const ERRORS: Record<string, string> = {
-  login: "로그인이 필요해요.",
-  role: "아이디어는 기업 회원(예비창업 포함)이 올릴 수 있어요.",
-  full: "아이디어는 한 계정에 10개까지 올릴 수 있어요.",
-  busy: "잠시 뒤에 다시 시도해 주세요.",
-  table: "쇼룸 저장 공간이 아직 준비되지 않았어요.",
-  own: "내가 올린 아이디어에는 응답할 수 없어요.",
-  missing: "찾을 수 없어요. 새로고침해 주세요.",
+  login: "로그인이 필요합니다.",
+  role: "기업 회원 전용입니다. (예비창업 포함)",
+  full: "한 계정에 10개까지 등록할 수 있습니다.",
+  busy: "잠시 후 다시 시도해 주세요.",
+  table: "지금은 저장할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+  own: "내 아이디어에는 응답할 수 없습니다.",
+  missing: "찾을 수 없습니다. 새로고침해 주세요.",
 };

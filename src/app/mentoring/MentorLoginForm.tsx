@@ -28,7 +28,7 @@ export function MentorLoginForm({ mentors, selectedMentor, space = false, next }
         <input type="hidden" name="mentor" value={mentor} />
         {space && <input type="hidden" name="next" value={next ?? "/universe"} />}
         <p className="text-sm font-black">이메일로 로그인</p>
-        <p className="mt-1 text-[13px] leading-relaxed text-mute">등록한 이메일로 로그인 링크를 보내 드립니다. 메일의 링크를 누르면 비밀번호 없이 들어옵니다.</p>
+        <p className="mt-1 text-[13px] leading-relaxed text-mute">메일로 받은 링크로 로그인합니다.</p>
         {linkState.error && <p role="alert" className="mt-2 text-sm font-semibold text-[#b33d3d]">{linkState.error}</p>}
         {linkState.message && <p role="status" className="mt-2 text-sm font-semibold text-planet-ink">{linkState.message}</p>}
         <button type="submit" disabled={linkPending || !mentor} className="mt-3 w-full rounded-full bg-[#112249] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#1d3a7c] disabled:opacity-60">

@@ -43,7 +43,7 @@ const FIELDS: { key: keyof CompanyFields; en: string; label: string; placeholder
   { key: "item", en: "ITEM", label: "아이템", placeholder: "무엇을 만드는지 한 줄", wide: true },
   { key: "target", en: "TARGET", label: "타깃 고객", placeholder: "누구의 어떤 문제를 푸는지", wide: true },
   { key: "website", en: "WEB", label: "웹사이트", placeholder: "https://", wide: true },
-  { key: "intro", en: "ABOUT", label: "회사 소개", placeholder: "멘토가 미리 알면 좋은 내용을 적어 주세요", wide: true, area: true },
+  { key: "intro", en: "ABOUT", label: "회사 소개", placeholder: "제품 · 진행 상황", wide: true, area: true },
 ];
 
 /** 기업 정보: 담당 멘토의 고객 카드에도 반영된다 */
@@ -87,8 +87,8 @@ export function JoinProjectCard() {
 }
 
 const ROLES = [
-  { id: "mentor", label: "멘토 신청", note: "멘토단으로 활동하고 멘토 오피스를 써요" },
-  { id: "org", label: "기관 담당자 신청", note: "맡은 사업의 진행 현황과 보고서를 봐요" },
+  { id: "mentor", label: "멘토 신청", note: "멘토단 활동" },
+  { id: "org", label: "기관 담당자 신청", note: "담당 사업 현황 · 보고서" },
 ] as const;
 
 /** 멘토·기관 신청: 가입한 이메일 그대로 신청하고, 운영자가 승인하면 오피스가 열린다 */
@@ -132,7 +132,7 @@ function RoleForm({ kind }: { kind: "mentor" | "org" }) {
         <textarea name="note" rows={4} maxLength={1000} className={`mt-2 ${INPUT}`} />
       </label>
       <div className="grid gap-3 sm:col-span-2">
-        <p className={`${T.small} text-mute`}>가입한 이메일로 신청돼요. 운영자가 확인하고 승인하면 메일로 알려 드리고, 그다음 로그인하면 {mentor ? "멘토" : "기관"} 오피스가 열려요.</p>
+        <p className={`${T.small} text-mute`}>승인 결과는 가입한 이메일로 안내드립니다.</p>
         <Consent kind="role" />
         <div><button type="submit" disabled={pending} className={PRIMARY}>{pending ? "보내는 중…" : mentor ? "멘토 신청하기" : "기관 담당자 신청하기"}</button></div>
         <Message state={state} />

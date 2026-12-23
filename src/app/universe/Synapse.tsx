@@ -20,17 +20,17 @@ import own from "./synapse.module.css";
 
 /** Founder needs. A mentor matches a need through their public tags, title and summary. */
 const needs = [
-  { id: "validate", label: "고객·아이디어 검증", hint: "내 아이디어를 고객이 정말 원할지 알고 싶어요", tone: "#6fffe1",
+  { id: "validate", label: "고객·아이디어 검증", tone: "#6fffe1",
     words: /PMF|고객|소비자|비즈니스 ?모델|시장 진입|아이디어|검증/ },
-  { id: "plan", label: "사업계획서", hint: "지원사업에 낼 사업계획서를 다듬고 싶어요", tone: "#8fd3ff",
+  { id: "plan", label: "사업계획서", tone: "#8fd3ff",
     words: /사업계획서|창업지원사업|PSST|보육|창업 역량|창업 멘토링/ },
-  { id: "invest", label: "투자·IR", hint: "투자자 앞에서 설득력 있게 발표하고 싶어요", tone: "#ffd48a",
+  { id: "invest", label: "투자·IR", tone: "#ffd48a",
     words: /투자|IR|피치|팁스|액셀러|심사/ },
-  { id: "build", label: "MVP·AI 제품", hint: "첫 제품을 빠르게 만들어 보고 싶어요", tone: "#c8a6ff",
+  { id: "build", label: "MVP·AI 제품", tone: "#c8a6ff",
     words: /MVP|바이브|코딩|AI|시제품|자동화|웹앱|개발/ },
-  { id: "tech", label: "기술창업", hint: "기술을 사업으로 바꾸는 길을 찾고 있어요", tone: "#7fa8ff",
+  { id: "tech", label: "기술창업", tone: "#7fa8ff",
     words: /기술|반도체|소부장|산학|연구|특허/ },
-  { id: "brand", label: "브랜딩·마케팅", hint: "고객에게 알리고 판매를 늘리고 싶어요", tone: "#ff9ed8",
+  { id: "brand", label: "브랜딩·마케팅", tone: "#ff9ed8",
     words: /브랜딩|마케팅|뷰티|콘텐츠|판로|소비재/ },
 ] as const;
 type Need = (typeof needs)[number]["id"];
@@ -249,10 +249,10 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
     f.place("me", centre, .4);
   }
 
-  const peek = current ? `${current.m.name} 멘토` : chosen.length ? `잘 맞는 멘토 ${ranked.length}명` : "지금 막힌 고민을 골라 보세요";
+  const peek = current ? `${current.m.name} 멘토` : chosen.length ? `잘 맞는 멘토 ${ranked.length}명` : `멘토 ${neurons.length}명`;
 
   const pins = <>
-    <div data-pin="me" className={own.me} aria-hidden="true"><span>나의 고민</span></div>
+    <div data-pin="me" className={own.me} aria-hidden="true"><span>상담 분야</span></div>
     {neurons.map(n => {
       const s = score(n);
       return <button key={n.m.slug} type="button" data-pin={n.m.slug} className={styles.pin}
@@ -288,16 +288,15 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
               <em className={own.mineTag}>{m.status ?? "♥ 관심"}</em>
             </button>;
           })}
-        </div> : <p className={styles.lead}>상담을 요청하거나 멘토 카드의 하트를 누르면 내 멘토가 여기에 모여요.</p>}
+        </div> : <p className={styles.lead}>내 멘토가 없습니다.</p>}
       </div>}
       <div className={styles.section}>
         <p className={styles.eyebrow}>SYNAPSE · 멘토 연결망</p>
-        <h2 className={styles.heading}>지금 가장 막힌 고민은 무엇인가요?</h2>
-        <p className={styles.lead}>여러 개를 골라도 돼요. 고민에 맞는 멘토에게 신호가 닿아 밝게 빛납니다.</p>
-        <div className={`${styles.chips} ${fx.sky}`} role="group" aria-label="고민 고르기">
+        <h2 className={styles.heading}>상담 분야</h2>
+        <div className={`${styles.chips} ${fx.sky}`} role="group" aria-label="상담 분야 (여러 개 선택)">
           {needs.map(n => {
             const on = chosen.includes(n.id);
-            return <button key={n.id} type="button" className={styles.chip} aria-pressed={on} title={n.hint}
+            return <button key={n.id} type="button" className={styles.chip} aria-pressed={on}
               style={on ? { background: n.tone, borderColor: n.tone } : undefined}
               onClick={() => { setChosen(c => on ? c.filter(x => x !== n.id) : [...c, n.id]); space.current?.touch(); }}>
               {n.label}
@@ -305,11 +304,10 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
           })}
           <Constellation />
         </div>
-        {chosen.length > 0 && <p className={styles.note}>{chosen.map(id => needOf[id].hint).join(" · ")}</p>}
       </div>
       <div className={styles.section}>
         <p className={styles.eyebrow}>{chosen.length ? `잘 맞는 멘토 ${ranked.length}명` : `온에어플래닛 멘토 ${neurons.length}명`}</p>
-        {chosen.length > 0 && !ranked.length && <p className={styles.lead}>고른 고민에 꼭 맞는 멘토가 아직 없어요. 다른 고민을 함께 골라 보세요.</p>}
+        {chosen.length > 0 && !ranked.length && <p className={styles.lead}>해당 분야의 멘토가 없습니다.</p>}
         <div className={styles.list}>
           {ranked.map(n => {
             const s = score(n);
@@ -323,7 +321,6 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
             </button>;
           })}
         </div>
-        <p className={styles.note}>선으로 이어진 멘토들은 같은 온에어플래닛 행사에서 함께 활동했어요.</p>
       </div>
     </>
   );
@@ -331,8 +328,7 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
 
   return <>
     <WorldFrame id="mentor" onSpace={s => { space.current = s; }} draw={draw} pins={pins} pinsKey={neurons.map(n => n.m.slug).join()}
-      panel={syncError ? <>{panel}<button type="button" className={styles.ghost} onClick={refresh}>{syncError} 다시 시도</button></> : panel} peek={peek} focus={picked} onBackground={() => picked && pick(undefined)} fit={1.08} pitch={.28}
-      intro="가운데 빛이 당신의 고민이에요. 고민을 고르면 잘 맞는 멘토에게 신호가 이어집니다." />
+      panel={syncError ? <>{panel}<button type="button" className={styles.ghost} onClick={refresh}>{syncError} 다시 시도</button></> : panel} peek={peek} focus={picked} onBackground={() => picked && pick(undefined)} fit={1.08} pitch={.28} />
     {loginRequired && <CollectionLogin onClose={() => setLoginRequired(false)} />}
     {login !== undefined && (
       <LoginDialog onClose={() => setLogin(undefined)}
@@ -361,7 +357,6 @@ function LoginDialog({ name, member, onClose, children }: { name?: string; membe
         <div className="min-w-0">
           <p className="text-[11px] font-black tracking-[0.22em] text-[#0f8f7e]">{member ? "MEMBER LOGIN" : "MENTOR LOGIN"}</p>
           <h2 className="mt-1 text-lg font-black">{member ? "로그인" : name ? `${name} 멘토 로그인` : "멘토 로그인"}</h2>
-          <p className="mt-0.5 text-xs text-ink/70">{member ? "가입한 이메일로 로그인 링크를 받아요. 기업은 로그인하면 멘토에게 상담을 요청할 수 있어요." : "로그인하면 바로 멘토 관리페이지로 이동합니다."}</p>
         </div>
         <button type="button" onClick={() => dialog.current?.close()} className="inline-flex min-h-9 shrink-0 items-center rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">닫기</button>
       </header>
@@ -394,7 +389,7 @@ function MentorDetail({ n, chosen, back, step, onLogin, manage, gate, mine, hear
         </div>
       </div>
       {mine?.status && <p className={own.mineBadge}>내 상담 · {[mine.title, mine.date && mine.date.replaceAll("-", "."), mine.status].filter(Boolean).join(" · ")}</p>}
-      {why.length > 0 && <p className={own.why}><b>추천 이유</b> 고른 고민 중 <strong>{why.join(", ")}</strong>에 맞는 경험이 있어요.</p>}
+      {why.length > 0 && <p className={own.why}><b>추천 분야</b> <strong>{why.join(" · ")}</strong></p>}
       <p className={styles.lead}>{n.m.summary}</p>
       <div className={styles.tags}>
         {n.m.tags.map(t => <span key={t} data-hit={chosen.some(id => needOf[id].words.test(t))}>{t}</span>)}
@@ -413,18 +408,15 @@ function MentorDetail({ n, chosen, back, step, onLogin, manage, gate, mine, hear
         ? <button type="button" className={styles.cta} onClick={gate}>로그인하고 상담 요청하기<Orb /></button>
         : <Link className={styles.cta} href={inquiry} onClick={() => {
           if (!why.length || drafts.has(inquiry)) return;
-          drafts.set(inquiry, new Map([["message", [`3D 멘토 연결망에서 고른 고민: ${why.join(", ")}\n\n`]]]));
+          drafts.set(inquiry, new Map([["message", [`상담 분야: ${why.join(", ")}\n\n`]]]));
         }}>상담 요청하기<Orb /></Link>}
       {heart && <button type="button" className={styles.ghost} data-fx="star" disabled={heart.busy} aria-pressed={heart.on} onClick={heart.toggle}>
         {heart.on ? "관심 멘토에서 빼기" : "관심 멘토로 담기"}<span data-heart="" aria-hidden="true">{heart.on ? "♥" : "♡"}</span>
       </button>}
-      <Link className={styles.ghost} href={`/mentoring/mentors/${n.m.slug}`}>멘토 소개 자세히 보기<Orb small /></Link>
-      <p className={styles.note}>{gate
-        ? "상담 요청은 기업 회원 서비스예요. 로그인 창에서 회원가입도 할 수 있어요."
-        : "상담 요청서에는 고른 고민이 미리 적혀 있어요. 보내기 전에 자유롭게 고칠 수 있어요."}</p>
+      <Link className={styles.ghost} href={`/mentoring/mentors/${n.m.slug}`}>프로필 보기<Orb small /></Link>
       {/* 멘토 본인: 이 카드에서 바로 로그인해 관리페이지로 */}
-      {onLogin && <button type="button" className={own.login} onClick={onLogin}><span aria-hidden="true">🔒</span> {n.m.name} 멘토이신가요? 로그인</button>}
-      {manage && <Link className={own.login} href={manage.href}><span aria-hidden="true">🔑</span> 멘토 관리페이지로 가기</Link>}
+      {onLogin && <button type="button" className={own.login} onClick={onLogin}><span aria-hidden="true">🔒</span> {n.m.name} 멘토 로그인</button>}
+      {manage && <Link className={own.login} href={manage.href}><span aria-hidden="true">🔑</span> 멘토 관리</Link>}
     </div>
   );
 }

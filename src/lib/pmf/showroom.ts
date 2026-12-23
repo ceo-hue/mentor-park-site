@@ -4,9 +4,9 @@
  */
 export const STAGES = { idea: "아이디어", prototype: "시제품", launched: "출시" } as const;
 export type Stage = keyof typeof STAGES;
-export const MET = { often: "자주 겪어요", sometimes: "가끔 겪어요", never: "겪어 본 적 없어요" } as const;
+export const MET = { often: "자주", sometimes: "가끔", never: "없음" } as const;
 export type Met = keyof typeof MET;
-export const SWITCH = { buy: "살래요", maybe: "조건부", no: "안 바꿔요" } as const;
+export const SWITCH = { buy: "있음", maybe: "조건부", no: "없음" } as const;
 export type Switch = keyof typeof SWITCH;
 export const STATUS = { pending: "확인 중", public: "공개", hidden: "숨김" } as const;
 export type Status = keyof typeof STATUS;
@@ -14,10 +14,10 @@ export type Status = keyof typeof STATUS;
 /** 상세페이지에 채우는 칸 (글자 수 상한) */
 export const FIELDS = {
   title: { label: "아이디어 이름", max: 40, hint: "1인 미용실 예약 비서" },
-  tagline: { label: "한 줄 소개", max: 80, hint: "예약 문의에 대신 답하고, 전날 확인 메시지로 노쇼를 줄여요" },
-  who: { label: "이런 분께", max: 60, hint: "혼자 운영하는 미용실 원장님" },
-  when: { label: "이럴 때", max: 80, hint: "시술 중에 예약 카톡이 와서 바로 답하지 못할 때" },
-  how: { label: "이렇게 해결해요", max: 400, hint: "카카오톡 예약 문의에 빈 시간을 바로 안내하고, 전날 저녁 확인 메시지를 보내요" },
+  tagline: { label: "한 줄 소개", max: 80, hint: "예약 문의 자동 답변과 노쇼 방지 알림" },
+  who: { label: "대상 고객", max: 60, hint: "혼자 운영하는 미용실 원장님" },
+  when: { label: "필요한 순간", max: 80, hint: "시술 중 예약 문의가 올 때" },
+  how: { label: "해결 방법", max: 400, hint: "카카오톡 예약 문의에 빈 시간 자동 안내, 전날 저녁 확인 메시지 발송" },
   price: { label: "예상 가격", max: 30, hint: "월 9,900원" },
   region: { label: "지역", max: 20, hint: "서울" },
 } as const;

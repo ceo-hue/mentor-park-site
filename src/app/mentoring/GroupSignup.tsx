@@ -117,7 +117,7 @@ export function GroupSignup({
       {/* 1. 신청자 */}
       <section className="rounded-3xl border border-ink/10 bg-white p-4 sm:p-6">
         <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-planet-ink">{step(1)} · {roster ? "본인 이름 선택" : "신청자 정보"}</p>
-        <h2 className="mt-1 text-xl font-black tracking-tight">{roster ? `${projectName} 참가자 명단에서 본인 이름에 체크해 주세요` : "신청하시는 분의 정보를 입력해 주세요"}</h2>
+        <h2 className="mt-1 text-xl font-black tracking-tight">{roster ? `${projectName} 참가자` : "신청자 정보"}</h2>
         {roster ? (
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {names.map((n, i) => {
@@ -183,7 +183,7 @@ export function GroupSignup({
             {roster && person !== null ? `${names![person]} 대표님, ` : ""}참여할 {word}을 골라 주세요
           </h2>
           <p className="mt-1 text-sm text-mute">
-            {sections.length > 1 ? "팀과 회차별 그룹을 각각 골라 주세요." : sections[0]?.pick > 1 ? `1인당 ${sections[0].pick}개 ${word}까지 신청할 수 있습니다.` : `한 ${word}만 신청할 수 있습니다.`} 정원이 차면 마감됩니다.
+            {sections.length > 1 ? "팀 · 회차별 그룹 각각 선택" : `1인당 ${sections[0]?.pick > 1 ? sections[0].pick : 1}개`} · 선착순
             {mine.length > 0 && <b className="ml-1 text-[#1d6a45]">이미 {mine.length}개 신청함</b>}
           </p>
           {sections.map((sec) => (
@@ -191,7 +191,7 @@ export function GroupSignup({
               {sections.length > 1 && (
                 <p className="flex flex-wrap items-baseline gap-2">
                   <b className="text-base">{sec.title}</b>
-                  <span className="text-xs font-semibold text-mute">{sec.round ? "그룹 하나를 골라 주세요" : sec.pick > 1 ? `${sec.pick}개 팀까지` : "팀 하나를 골라 주세요"}</span>
+                  <span className="text-xs font-semibold text-mute">{sec.round ? "1개 선택" : sec.pick > 1 ? `${sec.pick}개 팀까지` : "1개 선택"}</span>
                 </p>
               )}
               <div className="mt-4 grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
@@ -225,7 +225,7 @@ export function GroupSignup({
                           {g.when && <span>{g.when.replace(/ · (대면|비대면)$/, "")}</span>}
                         </span>
                       )}
-                      {g.place && <span className={`mt-1 text-xs ${on ? "text-planet-soft" : "text-mute"}`}>{isLink(g.place) ? "접속 링크는 확정 메일로 안내합니다" : `장소 ${g.place}`}</span>}
+                      {g.place && <span className={`mt-1 text-xs ${on ? "text-planet-soft" : "text-mute"}`}>{isLink(g.place) ? "접속 링크는 확정 후 안내" : `장소 ${g.place}`}</span>}
                       {g.mentors.length > 0 && <span className={`mt-1 text-xs font-semibold ${on ? "text-white" : "text-planet-ink"}`}>담당 멘토 {g.mentors.join(", ")}</span>}
                       {g.note && <span className={`mt-2 whitespace-pre-wrap text-xs leading-relaxed ${on ? "text-planet-soft" : "text-mute"}`}>{g.note}</span>}
                     </label>
@@ -254,19 +254,19 @@ export function GroupSignup({
                 ))}
             </ul>
           ) : (
-            <p className="mt-2 text-sm text-mute">위에서 {word}을 골라 주세요.</p>
+            <p className="mt-2 text-sm text-mute">{word}을 선택해 주세요.</p>
           )}
           <Consent kind={roster ? "roster" : "group"} checked={consent} onChange={setConsent} />
           {state.error && (
             <p role="alert" className="mt-3 rounded-xl bg-[#fdecec] px-3 py-2 text-sm font-semibold text-[#b33d3d]">
               {state.error}
-              {state.joined?.length ? ` (${state.joined.join(", ")}은(는) 신청되었습니다)` : ""}
+              {state.joined?.length ? ` (신청 완료: ${state.joined.join(", ")})` : ""}
             </p>
           )}
           <button type="submit" disabled={!ready || pending} className="mt-4 w-full rounded-xl bg-planet-ink px-4 py-3.5 text-sm font-bold text-white transition-colors hover:bg-ink disabled:opacity-50">
             {pending ? "신청하는 중…" : `${word} 신청하기`}
           </button>
-          <p className="mt-2 text-center text-xs text-mute">정원 안이면 바로 확정되고 안내 메일이 나갑니다.</p>
+          <p className="mt-2 text-center text-xs text-mute">정원 내 신청은 바로 확정됩니다.</p>
         </section>
       )}
     </form>

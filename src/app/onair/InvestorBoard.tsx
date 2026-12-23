@@ -70,7 +70,7 @@ function DnaBanner() {
           stroke={sign===1?"#93ffef":"#cea5ff"} strokeWidth="1.5" fill="none"/>)}
       </g>
     </svg>
-    <span><strong>투자사 DNA</strong>투자 분야와 펀드 조건으로 우리 팀에 맞는 투자사를 찾아보세요.</span>
+    <span><strong>투자사 DNA</strong>투자 분야 · 펀드 조건</span>
     <b className={c.go}>DNA 탐색하기<Orb /></b>
   </Link>;
 }
@@ -116,7 +116,7 @@ export function InvestorBoard({active, saved, heart}: Props) {
   }):[],[data,index]);
   if (!active) return null;
   if (failed) return <><div className={c.none} role="alert">
-    투자사 정보를 불러오지 못했어요. <button onClick={()=>setFailed(false)}>다시 시도</button>
+    투자사 정보를 불러오지 못했습니다. <button onClick={()=>setFailed(false)}>다시 시도</button>
   </div><DnaBanner/></>;
   if (!data) return <p className={c.none} style={{ marginBottom: "100svh" }} role="status">투자사 정보를 불러오는 중…</p>;
 
@@ -186,7 +186,7 @@ export function InvestorBoard({active, saved, heart}: Props) {
       </div>
     </dialog>
     {!results.length&&<div className={c.none}>{saved?"확인할 수 있는 투자사가 없습니다.":<>
-      조건에 맞는 투자사가 없어요. <button onClick={()=>{search("");select("all");setProgramOnly(false);setLimit(pageSize);}}>전체 보기</button>
+      조건에 맞는 투자사가 없습니다. <button onClick={()=>{search("");select("all");setProgramOnly(false);setLimit(pageSize);}}>전체 보기</button>
     </>}</div>}
     {results.length>limit&&<div className={s.load}>
       <button className={s.more} onClick={()=>setLimit(n=>n+pageSize)}>투자사 더 보기 <Icon name="down" size={16}/></button>

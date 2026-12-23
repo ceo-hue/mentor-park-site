@@ -19,7 +19,7 @@ export function MyButton({ className, dialog, dot = false }: { className: string
   </button>;
 }
 
-const loginMessage = "로그인하면 내 워크스페이스에서 관심 목록과 내 일정, 내 활동, 프로젝트 의뢰를 확인할 수 있어요.";
+const loginMessage = "관심 목록 · 내 일정 · 내 활동 · 프로젝트 의뢰";
 
 export function CollectionLogin({ onClose, remember }: { onClose: () => void; remember?: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -33,7 +33,7 @@ export function CollectionLogin({ onClose, remember }: { onClose: () => void; re
     onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
     <div>
       <button type="button" className={styles.close} aria-label="닫기" onClick={() => ref.current?.close()}><Icon name="close" /></button>
-      <h2>로그인이 필요해요</h2>
+      <h2>로그인이 필요합니다</h2>
       <p>{loginMessage}</p>
       <div className={styles.go}>
         <LoginLink className={styles.workspace} onClick={() => remember?.()}>로그인하기<Orb /></LoginLink>

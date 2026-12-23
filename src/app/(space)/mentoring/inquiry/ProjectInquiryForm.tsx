@@ -59,7 +59,7 @@ export function ProjectInquiryForm({ submissionId, experts, contact, onPlan }: {
       <div role="status" className={s.done}>
         <p className={s.badge}>접수 완료</p>
         <h2>프로젝트 의뢰를 잘 받았습니다.</h2>
-        <p className={s.note}>내용을 확인한 뒤 남겨 주신 연락처로 안내드리겠습니다. {state.linked?"내 워크스페이스에서 담당자와 진행상황을 확인할 수 있습니다.":"접수 이메일로 기업·기관 계정에 로그인하면 내 의뢰를 확인할 수 있습니다. 계정이 없다면 같은 이메일로 회원가입해 주세요."}</p>
+        <p className={s.note}>내용을 확인한 뒤 남겨 주신 연락처로 안내드리겠습니다. {!state.linked&&"의뢰 내역은 접수한 이메일로 로그인해 확인합니다."}</p>
         <div className={s.links}>
           <Link href={state.linked?"/universe?tab=projects":"/mentoring/login?next=%2Funiverse%3Ftab%3Dprojects"} className={s.primary}>{state.linked?"내 의뢰 확인하기":"로그인하고 내 의뢰 보기"}<Orb/></Link>
           <Link href="/" className={s.secondary}>홈으로</Link>
@@ -98,7 +98,7 @@ export function ProjectInquiryForm({ submissionId, experts, contact, onPlan }: {
         <label>웹사이트<input name="website" tabIndex={-1} autoComplete="off" /></label>
       </div>
       {!contact&&!continued&&step===1&&<p className={s.note}>
-        회원이면 <LoginLink>로그인하고 시작하세요</LoginLink>. 저장된 이름과 연락처가 자동으로 채워집니다.
+        <LoginLink>로그인</LoginLink> · 이름과 연락처 자동 입력
       </p>}
       <ol className={s.steps}>
         {STEPS.map((label,i)=><li key={label} aria-current={step===i+1?"step":undefined}>
@@ -109,8 +109,6 @@ export function ProjectInquiryForm({ submissionId, experts, contact, onPlan }: {
 
       <div hidden={step!==1} className={s.step}>
         <h2 ref={first} tabIndex={-1} className="sr-only">1단계. {STEPS[0]}</h2>
-        <p className={s.note}>현재 단계와 필요한 업무를 알려 주세요. 아래에서 추천 전문가와 협업 범위를 확인할 수 있습니다.</p>
-
         <fieldset className={s.group}>
           <legend>현재 단계</legend>
           <div className={s.pills} data-fx="wave">
@@ -156,8 +154,8 @@ export function ProjectInquiryForm({ submissionId, experts, contact, onPlan }: {
               <span aria-hidden="true">↗</span><span className="sr-only">프로필 새 창에서 보기</span>
             </Link>)}
           </div>}
-          <p>{!mode||!topics.length?"관심 분야와 협업 방식을 선택하면 적합한 전문가를 추천해 드립니다.":suggestions.length?"선택한 분야와 협업 방식에 맞춰 공개 프로필에서 후보를 찾았습니다. 일정과 업무 범위를 협의한 뒤 담당자를 확정합니다.":"해당 분야는 운영팀이 문의 내용을 검토한 뒤 적합한 전문가를 안내합니다."}</p>
-          {topics.includes("법인 설립")&&<p className={s.accent}>법인 설립 준비에 대한 추천입니다. 등기·세무 업무는 해당 전문가와 별도로 조율합니다.</p>}
+          <p>{!mode||!topics.length?"관심 분야와 협업 방식 선택 후 표시":suggestions.length?"담당자는 협의 후 확정됩니다.":"운영팀이 적합한 전문가를 안내합니다."}</p>
+          {topics.includes("법인 설립")&&<p className={s.accent}>등기·세무 업무는 해당 전문가와 별도로 조율합니다.</p>}
         </section>
         {step===1&&<button type="submit" className={s.primary}>
           다음: {STEPS[1]}<Orb/>
@@ -176,7 +174,7 @@ export function ProjectInquiryForm({ submissionId, experts, contact, onPlan }: {
             required
             maxLength={INQUIRY_MESSAGE_LIMIT}
             rows={6}
-            placeholder="지금 하고 있는 일, 가장 막히는 부분, 기대하는 도움을 알려 주세요."
+            placeholder="현재 상황 · 막히는 부분 · 필요한 도움"
           />
         </label>
 
@@ -195,11 +193,11 @@ export function ProjectInquiryForm({ submissionId, experts, contact, onPlan }: {
               </label>
             ))}
           </div>
-          {filled&&<p className={s.accent}>로그인한 계정의 정보로 채웠습니다. 이번 의뢰에 쓸 연락처가 다르면 바꿔 주세요.</p>}
+          {filled&&<p className={s.accent}>계정 정보로 입력되었습니다.</p>}
         </div>
 
-        <p className={s.note}>배정된 담당 멘토와 팀원은 사업 단계, 관심 분야와 협업 방식만 확인합니다. 연락처, 문의 원문과 참고 링크는 운영 담당자가 관리합니다.</p>
-        <p className={s.accent}>{member?"로그인한 계정의 내 워크스페이스에 의뢰가 저장됩니다.":"비회원 의뢰는 입력한 이메일을 인증한 기업·기관 계정에서 볼 수 있습니다. 본인 이메일을 정확히 입력해 주세요."}</p>
+        <p className={s.note}>담당 멘토와 팀원에게는 사업 단계 · 관심 분야 · 협업 방식만 공개됩니다. 연락처 · 문의 내용 · 참고 링크는 운영 담당자가 관리합니다.</p>
+        {!member&&<p className={s.accent}>의뢰 내역은 입력한 이메일로 로그인해 확인합니다. 이메일을 정확히 입력해 주세요.</p>}
         <Consent kind="project" recipient="박용근 멘토와 프로젝트 운영 담당자" />
         {state.error && <p role="alert" className={s.error}>{state.error}</p>}
         <div className={s.send}>

@@ -49,7 +49,7 @@ export function QuoteCard({id,quote:q,reload}:{id:string;quote:NonNullable<MyPro
     {q.request&&<p><b>보낸 수정 요청</b>{"\n"+q.request}</p>}
     {q.status==="approved"&&<p>운영팀이 계약 내용을 준비해 안내드리겠습니다.</p>}
     {open&&step==="changes"&&<label>고치고 싶은 내용
-      <textarea value={text} maxLength={QUOTE_REQUEST_LIMIT} onChange={e=>setText(e.target.value)} placeholder="예: 조사 대상을 20곳으로 줄이고 싶어요."/></label>}
+      <textarea value={text} maxLength={QUOTE_REQUEST_LIMIT} onChange={e=>setText(e.target.value)} placeholder="예: 조사 대상 20곳으로 축소"/></label>}
     {open&&step==="approve"&&<p>합계 {krw(q.total)} 견적을 승인할까요? 승인해도 바로 결제되지 않으며, 계약 내용은 따로 확인합니다.</p>}
     {error&&<p role="alert" className={s.error}>{error}</p>}
     {open&&<div className={s.actions}>

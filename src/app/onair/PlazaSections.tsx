@@ -112,7 +112,7 @@ function BrainLink() {
         return <circle key={i} cx={(Math.cos(a)*d).toFixed(2)} cy={(Math.sin(a)*d).toFixed(2)} r={i%5?1.3:2.6} fill="white"/>;
       })}
     </svg>
-    <span><strong>지원사업 브레인</strong>지역과 창업 단계에 맞는 공고를 찾아보세요.</span>
+    <span><strong>지원사업 브레인</strong>지역 · 창업 단계</span>
     <b className={c.go}>조건으로 찾기<Orb/></b>
   </Link>;
 }
@@ -140,7 +140,7 @@ export function GrantSummary({notice, fallback}: {notice: NonNullable<Item["noti
         {e.file.split(".").pop()?.toUpperCase()} {e.page}쪽 ↗
       </a>)}
     </span></>}
-    {summary?.ai && <span className={c.aiNote}>AI 요약 · 세부 조건은 공고문에서 확인하세요.</span>}
+    {summary?.ai && <span className={c.aiNote}>AI 요약 · 세부 조건은 공고문 확인</span>}
   </div>;
 }
 
@@ -228,7 +228,7 @@ export function Showroom({items,heart,preview,filtered}:Cards & {filtered:boolea
             </div>
             <div className={c.reactions}>
               {idea.responses>=3?<><b>공명 {idea.resonance}%</b><meter max={100} value={idea.resonance} aria-label="공명 점수"/></>
-                :<b>{idea.responses?"경험을 들려주세요":"첫 응답을 남겨주세요"}</b>}
+                :<b>{idea.responses?"응답 모으는 중":"첫 응답 대기"}</b>}
               <span>응답 {idea.responses}명</span>
             </div>
           </Link>
@@ -240,8 +240,8 @@ export function Showroom({items,heart,preview,filtered}:Cards & {filtered:boolea
     {(preview || !items.length) && <div className={c.invite}>
       <Shape id="pmf"/>
       <div>
-        <strong>내 아이디어가 필요한 순간은 언제일까요?</strong>
-        <p>아이디어를 소개하고, 비슷한 상황을 겪은 사람들의 이야기를 들어보세요.</p>
+        <strong>내 아이디어의 첫 반응</strong>
+        <p>상세페이지 · 경험 응답 · 공명 점수</p>
         <Link className={c.go} href="/pmf/new">아이디어 올리기<Orb/></Link>
       </div>
     </div>}

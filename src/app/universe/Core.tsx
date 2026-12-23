@@ -198,6 +198,5 @@ export default function Core({ stages, topics }: { stages: string[]; topics: str
   </>;
 
   return <WorldFrame id="project" onSpace={s => { space.current = s; }} draw={draw} pins={pins} pinsKey={topics.join()} panel={panel}
-    peek={ready ? `설계 완성도 ${score}% · 문의할 수 있어요` : `설계 완성도 ${score}%`} fit={1.35} fitX={2.35} pitch={.42} yaw={.7} spin={.07}
-    intro="떠 있는 모듈을 누르면 큐브 안으로 들어와 프로젝트가 조립됩니다. 가운데 빛은 설계가 완성될수록 밝아져요." />;
+    peek={ready ? `설계 완성도 ${score}% · 문의할 수 있어요` : `설계 완성도 ${score}%`} fit={1.35} fitX={2.35} pitch={.42} yaw={.7} spin={.07} />;
 }

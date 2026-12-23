@@ -39,9 +39,9 @@ export default async function SurveyPage({ params }: { params: Promise<{ slug: s
           {eventDate(e.date)} · {e.subtitle}
         </p>
         <p className="mt-4 rounded-2xl bg-white/[0.06] px-4 py-3 text-[15px] leading-relaxed text-white/85 ring-1 ring-white/10">
-          참여해 주셔서 감사합니다. 1~2분이면 끝나요. 이름이나 연락처는 묻지 않습니다.
+          1~2분 · 이름과 연락처는 묻지 않습니다.
         </p>
-        <SurveyForm slug={e.slug} eventName={eventName(e)} questions={surveyQuestions(e)} />
+        <SurveyForm slug={e.slug} questions={surveyQuestions(e)} />
       </main>
     </div>
   );

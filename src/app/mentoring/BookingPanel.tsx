@@ -35,8 +35,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
   if (!months.length) {
     return (
       <section className="rounded-3xl border border-ink/10 bg-white p-6 sm:p-8">
-        <h2 className="text-lg font-bold">아직 예약 가능한 일정이 없습니다</h2>
-        <p className="mt-1.5 text-sm leading-relaxed text-mute">{mentorName} 멘토가 새 일정을 열면 이곳에서 확인할 수 있습니다.</p>
+        <h2 className="text-lg font-bold">예약 가능한 일정이 없습니다</h2>
       </section>
     );
   }
@@ -238,8 +237,8 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                   <h3 id="booking-application" className="sr-only">멘토링 신청</h3>
                   <p className="mt-2 rounded-xl bg-[#225fca] px-3.5 py-2.5 text-sm font-bold text-white shadow-[0_8px_16px_-10px_rgba(58,116,224,0.9)]">
                     {mentorName} 멘토 · {dateLabel(activeDate)} · {activeMinute !== null ? timeLabel(activeSlot.hour, activeMinute, partMinutes) : slotLabel(activeSlot.hour)}
-                    {activeSlot.split > 1 && <span className="mt-0.5 block text-xs font-semibold text-white/85">1:1로 {partMinutes}분씩 진행하는 시간입니다. 아래에서 시작 시간을 골라 주세요</span>}
-                    {activeSlot.split === 1 && activeSlot.capacity > 1 && <span className="mt-0.5 block text-xs font-semibold text-white/85">최대 {activeSlot.capacity}명이 함께 참여하는 시간입니다 · 남은 자리 {activeSlot.capacity - activeSlot.taken}</span>}
+                    {activeSlot.split > 1 && <span className="mt-0.5 block text-xs font-semibold text-white/85">1:1 · {partMinutes}분</span>}
+                    {activeSlot.split === 1 && activeSlot.capacity > 1 && <span className="mt-0.5 block text-xs font-semibold text-white/85">정원 {activeSlot.capacity}명 · 남은 자리 {activeSlot.capacity - activeSlot.taken}</span>}
                   </p>
                 </div>
                 {activeSlot.split > 1 && (
@@ -273,7 +272,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                     name="message"
                     rows={4}
                     maxLength={2000}
-                    placeholder="멘토링에서 이야기하고 싶은 내용을 적어 주세요."
+                    placeholder="현재 상황 · 상담 내용"
                     className={FIELD_INPUT}
                   />
                 </label>
@@ -286,16 +285,16 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                 >
                   {pending ? "신청 중…" : "멘토링 신청하기"}
                 </button>
-                <p className="text-center text-xs text-mute">멘토가 확정하면 이메일로 알려 드립니다.</p>
+                <p className="text-center text-xs text-mute">확정 후 이메일로 안내드립니다.</p>
               </form>
             ) : (
               <p className="mt-4 text-sm leading-relaxed text-mute">
-                {daySlots.some((slot) => slot.state === "open") ? "시간을 선택하면 신청서를 작성할 수 있습니다." : "이 날짜는 예약이 마감됐습니다. 다른 날짜를 선택해 주세요."}
+                {daySlots.some((slot) => slot.state === "open") ? "시간을 선택해 주세요." : "예약이 마감되었습니다."}
               </p>
             )}
           </>
         ) : (
-          <p className="mt-4 text-sm text-mute">달력에서 날짜를 선택해 주세요.</p>
+          <p className="mt-4 text-sm text-mute">날짜를 선택해 주세요.</p>
         )}
       </section>
     </div>
@@ -306,8 +305,8 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
 function MeetingInfo({ modes, place }: { modes: MeetingMode[]; place: string }) {
   const places = meetingPlaces(place);
   const rows: [string, string][] = [];
-  if (modes.includes("in_person") && places.length < 2) rows.push(["대면 장소", places[0] || "확정 때 멘토가 안내합니다"]);
-  if (modes.includes("remote")) rows.push(["비대면 링크", "확정되면 접속 링크를 메일로 보내 드립니다"]);
+  if (modes.includes("in_person") && places.length < 2) rows.push(["대면 장소", places[0] || "확정 후 안내"]);
+  if (modes.includes("remote")) rows.push(["비대면 링크", "확정 후 메일 안내"]);
   const choose = modes.includes("in_person") && places.length > 1;
   if (!rows.length && !choose) return null;
   return (

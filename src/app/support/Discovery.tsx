@@ -7,18 +7,7 @@ import styles from "./support.module.css";
 type Filters = typeof initial;
 type Update = (patch: Partial<Filters>) => void;
 
-const needs = [
-  "사업을 시작할 자금이 필요해요",
-  "아이디어를 제품으로 만들고 싶어요",
-  "일할 공간이 필요해요",
-  "투자자를 만나고 싶어요",
-  "어디서부터 시작할지 모르겠어요",
-  "첫 고객을 찾고 싶어요",
-  "대출이나 보증이 필요해요",
-  "해외시장에 진출하고 싶어요",
-];
-
-const questions = ["지금 무엇이 가장 필요하세요?", "관심 있는 주제가 있나요?", "지역과 창업 단계를 알려 주세요"];
+const questions = ["필요한 지원", "관심 주제", "지역 · 창업 단계"];
 
 export function LocationFields({ entries, filters, update }: {
   entries: Entry[]; filters: Filters; update: Update;
@@ -123,21 +112,19 @@ export function Discovery({ entries, filters, apply, ref }: {
         <span className={styles.aiLabel}>상황별 찾기　{step + 1} / {questions.length}</span>
         <h2 id="discovery-title" aria-live="polite">{questions[step]}</h2>
         {first && <>
-          <p>여러 항목을 선택하면 모든 조건에 맞는 사업을 찾아요.</p>
           <div className={`${styles.needs} ${fx.sky}`}>
-            {needs.map((need, i) => {
+            {topics.map(({ label }, i) => {
               const selected = draft.topics.includes(i);
-              return <button key={need} aria-pressed={selected}
+              return <button key={label} aria-pressed={selected}
                 disabled={!selected && !counts[i]}
                 onClick={() => update({ topics: toggle(draft.topics, i), tags: [] })}>
-                {need}
+                {label}
               </button>;
             })}
             <Constellation />
           </div>
         </>}
         {step === 1 && <>
-          <p>단어를 선택하면 검색 범위가 좁아져요. 이 단계는 건너뛸 수 있어요.</p>
           <div className={`${styles.quick} ${fx.sky}`}>
             {draft.tags.map(tag => <button key={tag} aria-pressed="true" onClick={() => update({ tags: toggle(draft.tags, tag) })}>
               #{tag} ×
@@ -146,10 +133,9 @@ export function Discovery({ entries, filters, apply, ref }: {
               onClick={() => update({ tags: [...draft.tags, tag] })}>#{tag} {formatCount(count)}</button>)}
             <Constellation />
           </div>
-          {!choices.length && <p>현재 조건에서 더 좁힐 수 있는 추천 단어가 없습니다.</p>}
+          {!choices.length && <p>추천 주제가 없습니다.</p>}
         </>}
         {last && <>
-          <p>지역과 창업 단계는 아는 만큼만 선택하세요.</p>
           <div className={styles.guideFields}>
             <LocationFields entries={entries} filters={draft} update={update} />
           </div>
@@ -157,7 +143,7 @@ export function Discovery({ entries, filters, apply, ref }: {
         {!first && <p className={styles.summary}>
           {[...draft.topics.map(i => topics[i].label), ...draft.tags.map(t => "#" + t)].join(" · ")}
         </p>}
-        {!results.length && <p role="status">조건이 모두 맞는 사업이 없습니다. 지역이나 창업 단계를 변경해 보세요.</p>}
+        {!results.length && <p role="status">조건에 맞는 사업이 없습니다.</p>}
         {(draft.region || draft.stage) && !last && <button className={styles.widen}
           onClick={() => update({ region: "", district: "", stage: "" })}>
           {[draft.region, draft.district, draft.stage].filter(Boolean).join(" · ")} 조건 해제
@@ -168,7 +154,7 @@ export function Discovery({ entries, filters, apply, ref }: {
             {last ? "지원사업 " + count + "건 보기" : "다음"}
           </button>
         </div>
-        {!last && <p aria-live="polite">현재 조건에 맞는 사업 {count}건</p>}
+        {!last && <p aria-live="polite">조건에 맞는 사업 {count}건</p>}
       </div>
     </dialog>
   </>;

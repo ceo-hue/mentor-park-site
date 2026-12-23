@@ -111,7 +111,7 @@ export default function Network({ catalog, results, active, counts, focus, toggl
           <button onClick={() => dialog.current?.close()}>검색 결과 {formatCount(results.length)}건 보기</button>
         </div>
       </dialog>
-      <div ref={labels} role="group" aria-label="지원 분야를 여러 개 선택하면 모두 해당하는 사업이 표시됩니다.">
+      <div ref={labels} role="group" aria-label="지원 분야 (여러 개 선택)">
         {topics.map(({ label, color }, i) => {
           const on = active.includes(i);
           return (

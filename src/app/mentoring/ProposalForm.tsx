@@ -27,7 +27,7 @@ export function ProposalForm({ mentor, mentorName, today, startOpen, project = "
       >
         <span>
           <span className="block font-mono text-[11px] font-semibold tracking-[0.16em] text-[#4f30b8]">COUNTER OFFER · 역제안</span>
-          <span className="mt-0.5 block text-lg font-black tracking-tight">원하는 시간이 없나요? 다른 시간을 제안하세요</span>
+          <span className="mt-0.5 block text-lg font-black tracking-tight">다른 시간 제안</span>
           <span className="mt-0.5 block text-xs text-mute">최대 {MAX_PROPOSAL_OPTIONS}개 후보를 보내면 {mentorName} 멘토가 하나를 골라 확정합니다.</span>
         </span>
         <Dawn size={34} />

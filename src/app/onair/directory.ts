@@ -31,7 +31,7 @@ export function noticeCard(p:Program, minute:string):Item {
 
 export function ideaCard(d:PlazaIdea):Item {
   return {id:"idea:"+d.id,group:"pmf",kind:STAGES[d.stage],title:d.title,photo:"",idea:d,
-    date:d.responses>=3?`공명 ${d.resonance}%`:"응답 모으는 중",place:`경험 ${d.responses} · 살래요 ${d.buy}`,
+    date:d.responses>=3?`공명 ${d.resonance}%`:"응답 모으는 중",place:`경험 ${d.responses} · 구매 의향 ${d.buy}`,
     body:d.tagline,action:"상세페이지에서 경험 남기기",href:"/pmf/"+d.id};
 }
 
@@ -49,7 +49,7 @@ export function directory(data:Plaza, minute:string) {
   const past = data.events.filter(e=>e.state==="past").sort((a,b)=>b.date.localeCompare(a.date)).map(eventCard);
   const mentoring:Item[] = data.mentors.length ? [{
     id:"crew",group:"mentor",kind:"멘토링",title:"창업 고민별 1:1 멘토 상담",date:"개별 상담",place:"멘토 "+data.mentors.length+"명",
-    body:"사업계획서, IR 피칭, 제품 개발 등 분야별 멘토의 이력을 확인하고 상담을 요청하세요.",
+    body:"사업계획서, IR 피칭, 제품 개발 등 분야별 멘토단",
     photo:photos[1],action:"멘토 선택하기",href:"/onair?tab=mentor#crew"
   }] : [];
   const pmf = data.ideas.map(ideaCard);

@@ -24,10 +24,10 @@ export function Builder({ edit }: { edit: string }) {
     <section className="motion-surface mx-auto mt-6 max-w-xl overflow-hidden">
       <header className="night-head px-6 pb-6 pt-8 sm:px-8">
         <span aria-hidden="true" className="night-word inline-block font-display text-[44px] leading-none tracking-[0.01em]">PMF SHOWROOM</span>
-        <h1 className="mt-3 text-xl font-bold">로그인하고 아이디어를 올려 주세요</h1>
+        <h1 className="mt-3 text-xl font-bold">아이디어 올리기</h1>
       </header>
       <div className="p-6 sm:p-8">
-        <p className="text-[15px] leading-relaxed text-mute">아이디어 상세페이지는 기업 회원(예비창업 포함)이 올릴 수 있어요. 가입은 바로 돼요.</p>
+        <p className="text-[15px] leading-relaxed text-mute">기업 회원 전용 (예비창업 포함)</p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <LoginLink className={planet.light}>로그인<Orb /></LoginLink>
           <LoginLink join className="inline-flex min-h-[52px] items-center rounded-full border border-[#112249]/20 px-6 text-base font-bold text-[#112249] hover:border-[#112249]">회원가입</LoginLink>
@@ -36,7 +36,7 @@ export function Builder({ edit }: { edit: string }) {
     </section>
   );
   if (mine.role !== "company" && mine.role !== "admin") return (
-    <p className="mx-auto max-w-lg py-20 text-center text-mute">아이디어는 기업 회원(예비창업 포함)이 올릴 수 있어요. 멘토는 각 상세페이지에 한마디를 남길 수 있어요.</p>
+    <p className="mx-auto max-w-lg py-20 text-center text-mute">기업 회원 전용입니다. (예비창업 포함)</p>
   );
   return <Form key={editing?.id ?? "new"} editing={editing} />;
 }
@@ -50,8 +50,8 @@ function Form({ editing }: { editing?: MinePost }) {
   const [done, setDone] = useState<string | null>(null);
   if (done) return (
     <div className="mx-auto max-w-lg py-20 text-center">
-      <h1 className="text-2xl font-black">{editing ? "고쳐 올렸어요" : "아이디어를 올렸어요"}</h1>
-      <p className="mt-3 text-sm text-mute">{editing ? "내용이 바뀌었으면 새 버전으로 응답을 다시 모아요. 이전 버전 점수와 비교할 수 있어요." : "운영자가 확인하면 쇼룸에 공개되고, 회원들의 경험 응답이 모이기 시작해요."}</p>
+      <h1 className="text-2xl font-black">{editing ? "수정 완료" : "등록 완료"}</h1>
+      <p className="mt-3 text-sm text-mute">{editing ? "새 버전으로 응답을 다시 모읍니다." : "운영자 확인 후 쇼룸에 공개됩니다."}</p>
       <div className="mt-6 flex justify-center gap-3">
         {editing?.status === "public" && <Link href={`/pmf/${done}`} className={`${planet.night} inline-flex min-h-11 items-center rounded-full bg-[#112249] px-5 text-sm font-bold text-white`}>상세페이지 보기</Link>}
         <Link href="/onair?tab=pmf" className="rounded-full border border-ink/15 px-5 py-2.5 text-sm font-bold">PMF 참여로</Link>
@@ -68,7 +68,7 @@ function Form({ editing }: { editing?: MinePost }) {
     setBusy(false);
     if (r.ok && r.id) { setDone(r.id); router.refresh(); return; }
     if (r.error === "missing" && r.field) { setError({ field: r.field, text: `${FIELDS[r.field as Field]?.label ?? "단계"}을(를) 확인해 주세요.` }); return; }
-    setError({ text: ERRORS[r.error ?? ""] ?? "올리지 못했어요. 잠시 뒤 다시 시도해 주세요." });
+    setError({ text: ERRORS[r.error ?? ""] ?? "등록하지 못했습니다. 잠시 후 다시 시도해 주세요." });
   }
 
   const preview = { id: editing?.id ?? (form.title || "new"), title: form.title || FIELDS.title.hint };
@@ -77,7 +77,6 @@ function Form({ editing }: { editing?: MinePost }) {
       <form onSubmit={submit} noValidate>
         <p className="font-mono text-xs tracking-[.25em]" style={{ color: tone }}>IDEA DETAIL PAGE</p>
         <h1 className="mt-2 text-3xl font-black">{editing ? "아이디어 고치기" : "아이디어 상세페이지 만들기"}</h1>
-        <p className="mt-2 text-sm text-mute">빈칸을 채우면 상세페이지가 만들어져요. 회원들은 이 페이지를 보고 PMF 세 질문에 자기 경험으로 답해요.</p>
 
         <fieldset className="mt-7">
           <legend className="text-sm font-bold">지금 단계</legend>
@@ -115,7 +114,7 @@ function Form({ editing }: { editing?: MinePost }) {
         <button disabled={busy} className={`${planet.night} mt-8 inline-flex min-h-12 items-center rounded-full bg-[#112249] px-7 text-sm font-bold text-white disabled:opacity-60`}>
           {busy ? "올리는 중…" : editing ? "고쳐 올리기" : "상세페이지 올리기"}
         </button>
-        <p className="mt-3 text-xs text-mute">처음 올린 아이디어는 운영자가 확인한 뒤 공개돼요. 연락처는 적지 마세요.</p>
+        <p className="mt-3 text-xs text-mute">운영자 확인 후 공개 · 연락처 입력 금지</p>
       </form>
 
       <aside aria-label="미리보기" className="lg:sticky lg:top-6 lg:self-start">

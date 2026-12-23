@@ -29,11 +29,11 @@ export default async function IdeaPage({ params }: { params: Promise<{ id: strin
             <p className="text-xs font-bold" style={{ color: tone }}>{post.author} · v{post.version}</p>
             <h1 className="mt-2 text-2xl font-black leading-snug md:text-3xl">{post.tagline}</h1>
             <dl className="mt-6 grid gap-4 rounded-3xl border border-ink/15 bg-white p-5 sm:grid-cols-3">
-              <div><dt className="text-xs text-mute">이런 분께</dt><dd className="mt-1 font-semibold">{post.who}</dd></div>
-              <div><dt className="text-xs text-mute">이럴 때</dt><dd className="mt-1 font-semibold">{post.when}</dd></div>
+              <div><dt className="text-xs text-mute">대상 고객</dt><dd className="mt-1 font-semibold">{post.who}</dd></div>
+              <div><dt className="text-xs text-mute">필요한 순간</dt><dd className="mt-1 font-semibold">{post.when}</dd></div>
               <div><dt className="text-xs text-mute">예상 가격</dt><dd className="mt-1 font-semibold">{post.price || "정하는 중"}</dd></div>
             </dl>
-            <h2 className="mt-8 text-lg font-bold">이렇게 해결해요</h2>
+            <h2 className="mt-8 text-lg font-bold">해결 방법</h2>
             <p className="mt-2 whitespace-pre-line leading-relaxed text-ink/80">{post.how}</p>
 
             {!!post.notes.length && (
@@ -58,20 +58,20 @@ export default async function IdeaPage({ params }: { params: Promise<{ id: strin
                   <p className="text-xs text-mute">공명</p>
                   <p className="text-4xl font-black" style={{ color: tone }}>{s.responses ? `${s.resonance}%` : "–"}</p>
                 </div>
-                <p className="text-right text-xs text-mute">경험 응답 {s.responses}<br />살래요 {s.switch.buy}</p>
+                <p className="text-right text-xs text-mute">경험 응답 {s.responses}<br />구매 의향 {s.switch.buy}</p>
               </div>
               <div className="mt-3"><Gauge value={s.resonance} hue={hue} /></div>
               <dl className="mt-5 space-y-3 text-sm">
                 <div>
-                  <dt className="font-semibold">01 이런 상황을 겪어 봤나요?</dt>
+                  <dt className="font-semibold">01 같은 상황의 경험</dt>
                   <dd className="mt-1 flex flex-wrap gap-x-3 text-mute">{(Object.keys(MET) as Met[]).map(k => <span key={k}>{MET[k]} {share(s.met[k])}%</span>)}</dd>
                 </div>
                 <div>
-                  <dt className="font-semibold">02 지금은 어떻게 해결하나요?</dt>
-                  <dd className="mt-1 text-mute">{s.told}명이 지금 쓰는 방법을 알려 줬어요</dd>
+                  <dt className="font-semibold">02 지금 쓰는 방법</dt>
+                  <dd className="mt-1 text-mute">응답 {s.told}명</dd>
                 </div>
                 <div>
-                  <dt className="font-semibold">03 이 제품이면 바꾸시겠어요?</dt>
+                  <dt className="font-semibold">03 구매 의향</dt>
                   <dd className="mt-1 flex flex-wrap gap-x-3 text-mute">{(Object.keys(SWITCH) as Switch[]).map(k => <span key={k}>{SWITCH[k]} {share(s.switch[k])}%</span>)}</dd>
                 </div>
               </dl>

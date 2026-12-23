@@ -21,7 +21,7 @@ export function InquiryForm({ mentor, mentorName, submissionId }: { mentor: stri
       <>
         <div role="status">
           <h2 className="text-lg font-black">상담 신청을 접수했습니다.</h2>
-          <p className="mt-2 text-sm leading-relaxed text-mute">멘토가 요청사항을 확인한 뒤 입력하신 연락처로 안내합니다.</p>
+          <p className="mt-2 text-sm leading-relaxed text-mute">입력하신 연락처로 안내드리겠습니다.</p>
         </div>
         <Link href={`/mentoring/mentors/${mentor}`} className="mt-5 inline-flex rounded-full bg-planet-ink px-5 py-2.5 text-sm font-bold text-white hover:brightness-110">
           프로필 보기
@@ -41,7 +41,6 @@ export function InquiryForm({ mentor, mentorName, submissionId }: { mentor: stri
       <div aria-hidden="true" className="absolute -left-[9999px] h-0 overflow-hidden">
         <label>웹사이트<input name="website" tabIndex={-1} autoComplete="off" /></label>
       </div>
-      <p className="text-sm leading-relaxed text-mute">멘토가 요청을 확인하고 연락할 수 있도록 멘티 정보와 상담받고 싶은 내용을 작성해 주세요.</p>
       <div className="grid gap-4 sm:grid-cols-2">
         {INQUIRY_FIELDS.map(({ name, label, type, autoComplete, maxLength, required }) => (
           <label key={name} className="grid content-start gap-1.5">
@@ -58,7 +57,7 @@ export function InquiryForm({ mentor, mentorName, submissionId }: { mentor: stri
           required
           maxLength={INQUIRY_MESSAGE_LIMIT}
           rows={5}
-          placeholder="현재 상황과 멘토링에서 함께 이야기하고 싶은 내용을 알려 주세요."
+          placeholder="현재 상황 · 상담 내용"
           className={`${fieldClass} min-h-28 resize-y`}
         />
       </label>

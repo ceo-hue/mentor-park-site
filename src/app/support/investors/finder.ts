@@ -25,9 +25,9 @@ export type Source = { kind: Kind; name: string; date: string; url: string };
 export type Data = { meta: { built: string; sources: Source[] }; firms: Firm[] };
 
 export const kinds: { id: Kind; label: string; hint: string }[] = [
-  { id: "tips", label: "TIPS 운영사", hint: "먼저 투자하고 정부 R&D 지원을 함께 연결해요" },
-  { id: "ac", label: "액셀러레이터", hint: "초기 창업기업을 보육하고 투자해요" },
-  { id: "vc", label: "벤처캐피탈", hint: "펀드를 만들어 성장 단계 기업에 투자해요" },
+  { id: "tips", label: "TIPS 운영사", hint: "선투자 · 정부 R&D 연계" },
+  { id: "ac", label: "액셀러레이터", hint: "초기 기업 보육 · 투자" },
+  { id: "vc", label: "벤처캐피탈", hint: "성장 단계 펀드 투자" },
 ];
 export const kindLabel = Object.fromEntries(kinds.map(k => [k.id, k.label])) as Record<Kind, string>;
 export const fields = ["AI·소프트웨어", "바이오·헬스", "제조·소재·부품", "에너지·환경", "콘텐츠·문화",

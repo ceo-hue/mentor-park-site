@@ -24,7 +24,7 @@ export const destinations: readonly (Stop & { title: string; href: string })[] =
     lines: ["사업계획서와 피칭을", "현장과 강의에서", "직접 배워 보세요."], action: "프로그램 보기",
   },
   {
-    id: "m-pmf", world: "pmf", label: "PMF 참여", short: "PMF", name: "자가 진단 · 매거진",
+    id: "m-pmf", world: "pmf", label: "PMF 참여", short: "PMF", name: "자가 진단 · 쇼룸",
     lines: ["고객은 왜", "우리 제품을", "선택할까요?"], action: "PMF 진단하기",
   },
 ] as const satisfies readonly Stop[]).map(stop => ({ ...stop, title: worlds[stop.world].name, href: publicServices[stop.world] }));

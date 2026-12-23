@@ -24,7 +24,7 @@ type Ready = { store: Store; email: string; account: OrgAccount };
 
 async function ready(): Promise<{ error: string } | Ready> {
   const raw = await orgSession();
-  if (!raw) return { error: "로그인이 끝났어요. 다시 로그인해 주세요." };
+  if (!raw) return { error: "로그인이 끝났습니다. 다시 로그인해 주세요." };
   const email = teamKey(raw);
   const account = await orgAccount(email);
   if (!account) return { error: "프로그램을 열 수 있는 기관 계정이 아닙니다. 운영자에게 기관 승인을 요청해 주세요." };

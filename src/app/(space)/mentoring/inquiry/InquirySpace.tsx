@@ -67,8 +67,8 @@ export function InquirySpace({ submissionId, experts, contact, children }: Props
       <div className={s.lead}>
         <p className={s.eyebrow}>BUSINESS DEVELOPMENT</p>
         <h1>프로젝트 <span>의뢰</span></h1>
-        <p className={s.subtitle}>온에어플래닛 운영팀이 의뢰 내용을 확인하고 담당 멘토와 팀을 조율합니다.</p>
-        <Link className={s.back} href="/universe/project"><span aria-hidden="true">←</span> 필요한 일을 3D로 설계하고 채우기</Link>
+        <p className={s.subtitle}>법인 설립부터 투자 유치까지</p>
+        <Link className={s.back} href="/universe/project"><span aria-hidden="true">←</span> 3D로 설계하기</Link>
         {roomy&&<Cube plan={plan} paused={paused}/>}
       </div>
       <div className={s.main}>
@@ -76,7 +76,7 @@ export function InquirySpace({ submissionId, experts, contact, children }: Props
         <ProjectInquiryForm submissionId={submissionId} experts={experts} contact={contact} onPlan={setPlan}/>
       </section>
       <footer className={s.footer}>
-      <p className={s.urgent}>급한 문의는 <a href={`tel:${brand.phone.replace(/\./g,"")}`}>{brand.phone}</a> 또는 <a href={`mailto:${brand.email}`}>{brand.email}</a>로 연락해 주세요.</p>
+      <p className={s.urgent}>급한 문의 <a href={`tel:${brand.phone.replace(/\./g,"")}`}>{brand.phone}</a> · <a href={`mailto:${brand.email}`}>{brand.email}</a></p>
       {children}
       </footer>
       </div>

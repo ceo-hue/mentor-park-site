@@ -20,25 +20,25 @@ type HomeService = Service;
 const content: Record<HomeService, { question: string; detail: string; action: string; position: [number, number]; icon: string }> = {
   support: {
     question: "우리 팀이 받을 수 있는 지원사업과 투자는?",
-    detail: "조건에 맞는 정부지원사업과, 투자 단계에 맞는 투자사를 찾아보세요.",
+    detail: "정부지원사업 · 액셀러레이터 · TIPS 운영사 · 벤처캐피탈",
     action: "지원사업 찾기", position: [61, 15],
     icon: "M12 6a4 4 0 0 0-8 1 4 4 0 0 0-1 7 4 4 0 0 0 2 4 4 4 0 0 0 7 0V6a4 4 0 0 1 8 1 4 4 0 0 1 1 7 4 4 0 0 1-2 4 4 4 0 0 1-7 0M4 7q5 1 4 5M3 14q5-1 5 3M20 7q-5 1-4 5M21 14q-5-1-5 3",
   },
   mentor: {
     question: "지금 막힌 고민, 누구와 상의할까요?",
-    detail: "사업계획서부터 투자 발표까지 멘토단과 함께 풀어 보세요.",
+    detail: "사업계획서부터 투자 발표까지",
     action: "멘토링 과정 보기", position: [86, 61],
     icon: "M3 20v-2a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M16 4a3.5 3.5 0 0 1 0 7M16 13q5 0 5 5v2",
   },
   event: {
     question: "사업계획서와 피칭은 어디서 배울까요?",
-    detail: "창업 행사에 참여하고, 강의와 실무 가이드로 직접 준비해 보세요.",
+    detail: "행사 · 교육 · 멘토링",
     action: "프로그램 보기", position: [39, 85],
     icon: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4m8-4v4M8 15h2m4 0h2",
   },
   pmf: {
     question: "고객은 왜 우리 제품을 선택할까요?",
-    detail: "세 질문 자가 진단과 매거진으로 고객과 제품이 맞물리는지 확인하세요.",
+    detail: "자가 진단 · 아이디어 쇼룸",
     action: "PMF 여정 보기", position: [14, 39],
     icon: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
   },

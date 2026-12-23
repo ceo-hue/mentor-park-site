@@ -1,14 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { type SearchIntent } from "./catalog";
+import { topics, type SearchIntent } from "./catalog";
 import styles from "./support.module.css";
 
-const shortcuts = [
-  ["첫 제품을 만들고 싶어요", 1],
-  ["사무실이 필요해요", 2],
-  ["첫 고객을 찾고 있어요", 5],
-  ["투자를 받고 싶어요", 3],
-  ["사업계획서를 준비해요", 4],
-] as const;
+/** 바로 찾기에 내놓는 분야 (catalog의 topics 번호) */
+const shortcuts = [1, 2, 5, 3, 4];
 
 type Props = {
   apply: (intent: SearchIntent) => void;
@@ -35,7 +30,7 @@ export default function ClaudeSearch({ apply, choose }: Props) {
     event.preventDefault();
     if (request.current || !message.trim()) return;
     if (/sk-ant-/i.test(message)) {
-      setProblem("API 키는 이곳에 입력할 수 없습니다. 창업 상황만 적어 주세요.");
+      setProblem("API 키는 입력할 수 없습니다.");
       return;
     }
     const controller = new AbortController();
@@ -81,24 +76,23 @@ export default function ClaudeSearch({ apply, choose }: Props) {
       onClick={e => { if (e.target === dialog.current) dialog.current.close(); }}>
       <form onSubmit={submit}>
         <button type="button" className={styles.dismiss} aria-label="닫기" onClick={() => dialog.current?.close()}>×</button>
-        <span className={styles.aiLabel}>✦ Claude 맞춤 검색</span>
-        <h2 id="advisor-title">지금 어떤 도움이 필요하세요?</h2>
-        <p>지역과 창업 단계, 준비 중인 일을 적어 주세요. 말씀하신 상황에 맞춰 지원사업을 새로 찾습니다.</p>
+        <span className={styles.aiLabel}>✦ Claude</span>
+        <h2 id="advisor-title">AI 맞춤 추천</h2>
         <textarea aria-label="창업 상황과 필요한 지원" maxLength={500} rows={4} value={message}
-          placeholder="예를 들어, 용인에서 창업을 준비하고 있어요. 반려동물 급식기 설계도를 완성했는데 시제품 제작비가 필요해요."
+          placeholder="예: 용인 · 예비창업 · 반려동물 급식기 시제품 제작비"
           onChange={e => { setMessage(e.target.value); setProblem(""); }} disabled={pending} />
         <div className={styles.privacy}>
-          <span>입력한 글은 추천 요청 시 Anthropic의 Claude로 전송됩니다. 개인정보와 영업비밀은 제외해 주세요. <a href="/privacy#ai" target="_blank" rel="noopener noreferrer" className="underline">처리방침 ↗</a></span>
+          <span>입력한 글은 Anthropic의 Claude로 전송됩니다. 개인정보와 영업비밀은 제외해 주세요. <a href="/privacy#ai" target="_blank" rel="noopener noreferrer" className="underline">처리방침 ↗</a></span>
           <span>{message.length}/500</span>
         </div>
         {problem && <p role="alert">{problem}</p>}
         <button type="submit" className={styles.submit} disabled={pending || !message.trim()}>
-          {pending ? "Claude가 검색 조건을 찾고 있어요…" : "내게 맞는 지원사업 찾기"}
+          {pending ? "찾는 중…" : "지원사업 찾기"}
         </button>
-        <h3>상황별 바로 찾기</h3>
+        <h3>바로 찾기</h3>
         <div className={styles.quick}>
-          {shortcuts.map(([label, topic]) => <button type="button" key={topic} disabled={pending}
-            onClick={() => { choose(topic); dialog.current?.close(); }}>{label}</button>)}
+          {shortcuts.map(topic => <button type="button" key={topic} disabled={pending}
+            onClick={() => { choose(topic); dialog.current?.close(); }}>{topics[topic].label}</button>)}
         </div>
       </form>
     </dialog>

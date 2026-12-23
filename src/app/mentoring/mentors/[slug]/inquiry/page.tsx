@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   return {
     title: `${mentor.name} 상담 신청 | 온에어플래닛`,
-    description: `${mentor.name} 멘토에게 상담받고 싶은 내용을 작성해 멘토링을 요청하세요.`,
+    description: `${mentor.name} 멘토 상담 신청 페이지입니다.`,
     alternates: { canonical: `/mentoring/mentors/${mentor.slug}/inquiry` },
   };
 }
@@ -47,7 +47,7 @@ export default async function MentoringInquiryPage({ params }: { params: Promise
         </header>
         <div className="p-5 sm:p-8">
           {await currentMember() ? <InquiryForm mentor={mentor.slug} mentorName={mentor.name} submissionId={randomUUID()} /> : <>
-            <p className="text-sm leading-relaxed text-mute">로그인하면 {mentor.name} 멘토에게 상담을 신청할 수 있습니다. 로그인 후 이 화면에서 신청서를 작성해 주세요.</p>
+            <p className="text-sm leading-relaxed text-mute">로그인이 필요합니다.</p>
             <LoginLink className={`mt-5 ${planet.light}`}>로그인하고 상담 신청하기<Orb /></LoginLink>
           </>}
         </div>

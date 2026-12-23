@@ -251,8 +251,7 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
     <>
       <div className={styles.section}>
         <p className={styles.eyebrow}>{filter === "mine" ? "MY GALAXY · 내 프로그램" : "GALAXY · 프로그램"}</p>
-        <h2 className={styles.heading}>{filter === "mine" ? "광장에서 담고 신청한 행사가 모여요" : "가운데가 지금, 바깥으로 갈수록 지난 기록이에요"}</h2>
-        <p className={styles.lead}>{filter === "mine" ? "분홍 고리가 둘린 별이 내 행사예요. 관심을 담거나 멘토를 요청하면 여기에 바로 나타나요." : "금빛으로 맥박치는 별이 다가오는 행사예요. 별을 누르면 행사 내용을 볼 수 있어요."}</p>
+        <h2 className={styles.heading}>{filter === "mine" ? "담고 신청한 행사" : "창업 행사와 강의"}</h2>
         <div className={`${styles.chips} ${fx.sky}`} role="group" aria-label="행사 거르기">
           {filters.map(x => <button key={x.id} type="button" className={styles.chip} aria-pressed={filter === x.id}
             onClick={() => { setChosen(x.id); space.current?.touch(); }}>
@@ -263,11 +262,11 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
       <div className={styles.section}>
         {!shown.length && (filter === "mine"
           ? <div className={own.empty}>
-              <p className={styles.lead}>{member ? "아직 담은 행사가 없어요. 광장에서 행사의 하트를 누르거나 멘토를 요청하면 여기에 모여요." : "로그인하면 광장에서 담고 신청한 행사가 여기에 모여요."}</p>
+              <p className={styles.lead}>{member ? "담은 행사가 없습니다." : "로그인이 필요합니다."}</p>
               {member === null ? <LoginLink className={styles.ghost}>로그인<Orb small /></LoginLink>
-                : <Link className={styles.ghost} href="/onair?tab=event">광장에서 행사 둘러보기<Orb small /></Link>}
+                : <Link className={styles.ghost} href="/onair?tab=event">행사 보기<Orb small /></Link>}
             </div>
-          : <p className={styles.lead}>아직 이 분류의 행사가 없어요. 새 행사가 열리면 이곳에 별이 생겨요.</p>)}
+          : <p className={styles.lead}>해당하는 행사가 없습니다.</p>)}
         {years.map(y => <div key={y} className={own.year}>
           <p className={own.yearLabel}>{y}</p>
           <div className={styles.list}>
@@ -291,8 +290,7 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
   return <>
     <WorldFrame id="event" onSpace={s => { space.current = s; }} draw={draw} pins={pins} pinsKey={placed.map(p => p.star.key).join()} panel={syncError ? <>{panel}<button type="button" className={styles.ghost} onClick={refresh}>{syncError} 다시 시도</button></> : panel}
     peek={current ? current.star.name : next ? `다가오는 행사 · ${next.name} ${dday(next, today)}` : `행사·강의 ${ordered.length}개`}
-    focus={picked} onBackground={() => picked && pick(undefined)} fit={.9} pitch={.62} yaw={.2} spin={.02}
-    intro="창업 행사와 강의가 별이 되어 은하를 이룹니다. 드래그하면 은하를 기울여 볼 수 있어요." />
+    focus={picked} onBackground={() => picked && pick(undefined)} fit={.9} pitch={.62} yaw={.2} spin={.02} />
     {loginRequired && <CollectionLogin onClose={() => setLoginRequired(false)} />}
   </>;
 }

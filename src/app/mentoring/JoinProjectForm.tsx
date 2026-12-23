@@ -38,7 +38,7 @@ export function JoinProjectForm({ mentor, projectId, startOpen, prefill }: { men
     return (
       <div className="flex flex-wrap items-center gap-3 rounded-3xl border border-dashed border-ink/20 bg-white px-5 py-4 sm:px-6">
         <Tag>JOIN</Tag>
-        <span className={`min-w-0 flex-1 ${T.body} text-mute`}>명단에 내 이름이 없나요? 직접 참가 등록하면 바로 신청할 수 있습니다.</span>
+        <span className={`min-w-0 flex-1 ${T.body} text-mute`}>명단에 이름이 없는 경우</span>
         <button type="button" onClick={() => setOpen(true)} className={`rounded-full border border-ink/15 bg-white px-4 py-2 text-planet-ink hover:border-planet-ink ${T.strong}`}>참가 등록</button>
       </div>
     );
@@ -47,8 +47,8 @@ export function JoinProjectForm({ mentor, projectId, startOpen, prefill }: { men
   return (
     <section className="rounded-3xl border border-ink/10 bg-white p-4 sm:p-6">
       <div className="flex items-baseline gap-2"><Tag>JOIN</Tag><span className={`${T.small} text-mute`}>참가 등록</span></div>
-      <h2 className={`mt-1 ${T.heading}`}>참가자 명단에 직접 등록해 주세요</h2>
-      <p className={`mt-1 ${T.small} text-mute`}>등록하면 명단에 이름이 올라가고, 바로 아래에서 일정을 고를 수 있습니다. 신청 페이지에는 이름만 보입니다.</p>
+      <h2 className={`mt-1 ${T.heading}`}>참가 등록</h2>
+      <p className={`mt-1 ${T.small} text-mute`}>신청 페이지에는 이름만 공개됩니다.</p>
       <form action={action} className="mt-4 grid gap-4 sm:grid-cols-2">
         <input type="hidden" name="mentor" value={mentor} />
         <input type="hidden" name="project" value={projectId} />

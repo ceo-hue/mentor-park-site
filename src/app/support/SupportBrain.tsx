@@ -68,8 +68,8 @@ const investing = topics.findIndex(t => t.label === "투자 유치");
 
 function Detail({ entry }: { entry: Entry }) {
   const fields = [
-    ["신청 기간", entry.period || "공고에서 확인해 주세요."],
-    ["지원 대상", entry.target || "공고에서 확인해 주세요."],
+    ["신청 기간", entry.period || "공고문 참고"],
+    ["지원 대상", entry.target || "공고문 참고"],
     ["지원 내용", entry.benefit.replace(/\s*\| 개요: 신청방법 및 대상.*/, "").replace(" | 개요: ", "\n")],
     ["주관 기관", entry.host], ["수행 기관", entry.agency], ["문의", entry.contact],
     ["자료 출처", entry.source],
@@ -301,7 +301,7 @@ export default function SupportBrain() {
               {close => <>
               {!!data.length && <button type="button" className={tune.ask} aria-haspopup="dialog"
                 onClick={() => { close(); discovery.current?.open(); }}>
-                <span><b>상황별 찾기</b><small>몇 가지 질문에 답하면 맞는 사업을 골라 드려요</small></span>
+                <span><b>상황별 찾기</b><small>필요한 지원 · 관심 주제 · 지역</small></span>
                 <Orb small />
               </button>}
               <h3>지역 · 창업 단계 · 모집 상태</h3>
@@ -346,7 +346,7 @@ export default function SupportBrain() {
             <p>{[filters.region, filters.district, filters.stage, filters.status,
               ...filters.topics.map(i => topics[i].label), ...filters.keywords].filter(Boolean).join(" · ")}</p>
             {!!results.length && !!filters.keywords.length && !matches.get(results[0].id)?.length &&
-              <p>일치하는 검색어가 없어 같은 분야의 사업을 보여드립니다.</p>}
+              <p>일치하는 검색어 없음 · 같은 분야 사업</p>}
           </div>}
           <div className={styles.list} ref={list}>
             {detail ? <>
@@ -357,14 +357,14 @@ export default function SupportBrain() {
               <Detail entry={detail} />
               <Link className={styles.nextStep} href={universeHref} onClick={remember}>
                 <b>{suggestion ? worlds[suggestion.id].name + " 추천" : "온에어플래닛 서비스"}<Orb small /></b>
-                <span>{suggestion?.reason ?? "멘토링, 프로그램, PMF 참여를 살펴보세요."}</span>
+                <span>{suggestion?.reason ?? "멘토링 · 프로그램 · PMF 참여"}</span>
               </Link>
-            </> : loading ? <p role="status">지원사업을 불러오고 있어요.</p> : error ?
+            </> : loading ? <p role="status">지원사업 불러오는 중…</p> : error ?
               <div role="alert">자료를 불러오지 못했습니다.<button onClick={() => { setError(false); setRetry(n => n + 1); }}>다시 시도</button></div>
               : !results.length ? <>
                 <AskedTerm query={filters.query} />
                 <InstitutionStrip region={filters.region} district={filters.district} query={filters.query} />
-                <div>{filters.savedOnly && !saved.length ? "관심사업이 없습니다. 목록에서 하트를 눌러 담으세요." : "선택한 조건에 맞는 사업이 없습니다."}
+                <div>{filters.savedOnly && !saved.length ? "관심사업이 없습니다." : "선택한 조건에 맞는 사업이 없습니다."}
                   <button onClick={() => update(initial)}>전체 사업 보기</button></div></>
                 : <>
                   <AskedTerm query={filters.query} />
@@ -384,7 +384,7 @@ export default function SupportBrain() {
                   {limit < results.length && <button className={styles.more} onClick={() => setLimit(n => n + 30)}>더 보기 ↓</button>}
                 </>}
           </div>
-          <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> : "2026. 12. 14. 수집 자료 기준 · 신청 전 공고를 확인하세요."}<PolicyLinks/></footer>
+          <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> : "2026. 12. 14. 수집 자료 기준 · 신청 전 공고 확인"}<PolicyLinks/></footer>
         </section>
       </div>
       {loginRequired && <CollectionLogin onClose={() => setLoginRequired(false)} remember={remember} />}

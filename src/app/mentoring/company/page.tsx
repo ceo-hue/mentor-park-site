@@ -24,9 +24,9 @@ function Band({ word }: { word: string }) {
 
 /** 기업 워크스페이스에서 쓰는 서비스: 지원사업 브레인 · 투자자 DNA · 3D 멘토 연결망 */
 const SERVICES = [
-  { name: "정부지원사업 찾기", note: "조건에 맞는 지원사업을 찾고 관심사업으로 모아 두세요.", go: "지원사업 찾기", href: "/support", tone: "#9eeaff" },
-  { name: "투자자 찾기", note: "투자 단계와 분야에 맞는 투자사를 찾아보세요.", go: "투자자 찾기", href: "/support/investors", tone: "#b8a8ff" },
-  { name: "멘토 찾기", note: "고민을 고르면 맞는 멘토가 밝아지고, 바로 상담을 요청할 수 있어요.", go: "3D 멘토 연결망", href: "/universe/mentor", tone: "#6fffe1" },
+  { name: "정부지원사업 찾기", note: "지역 · 창업 단계별 공고", go: "지원사업 찾기", href: "/support", tone: "#9eeaff" },
+  { name: "투자자 찾기", note: "투자 단계 · 분야별 투자사", go: "투자자 찾기", href: "/support/investors", tone: "#b8a8ff" },
+  { name: "멘토 찾기", note: "상담 분야별 멘토단", go: "3D 멘토 연결망", href: "/universe/mentor", tone: "#6fffe1" },
 ];
 
 const modePill = (mode: MeetingMode | null) => <Pill tone={mode === "remote" ? "violet" : mode === "in_person" ? "blue" : "soft"}>{meetingModeLabel(mode)}</Pill>;
@@ -117,7 +117,7 @@ function ProjectCard({ p }: { p: CompanyProject }) {
             ))}
           </ul>
         ) : (
-          <p className={`mt-1 ${T.small} text-mute`}>멘토가 자료를 공유하면 여기에 보입니다.</p>
+          <p className={`mt-1 ${T.small} text-mute`}>공유된 자료가 없습니다.</p>
         )}
       </div>
     </article>
@@ -180,7 +180,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Prom
 
       <section aria-labelledby="company-info" className="mt-12 scroll-mt-6">
         <SectionLabel id="company-info" en="COMPANY" ko="기업 정보" />
-        <p className={`mt-1 ${T.small} text-mute`}>적어 주신 정보는 담당 멘토가 멘토링을 준비할 때 봅니다.</p>
+        <p className={`mt-1 ${T.small} text-mute`}>담당 멘토에게 공개됩니다.</p>
         <div className="motion-surface mt-4 p-4 sm:p-6">
           <CompanyInfoForm initial={fields} />
         </div>
@@ -188,7 +188,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Prom
 
       <section aria-labelledby="company-apply" className="mt-12">
         <SectionLabel id="company-apply" en="APPLY" ko="멘토 · 기관 신청" />
-        <p className={`mt-1 ${T.small} text-mute`}>멘토나 기관 담당자로 함께하실 분은 여기서 신청해 주세요. 운영자가 승인하면 오피스가 열려요.</p>
+        <p className={`mt-1 ${T.small} text-mute`}>운영자 승인 후 이용할 수 있습니다.</p>
         <div className="mt-4"><RoleApply /></div>
       </section>
     </main>

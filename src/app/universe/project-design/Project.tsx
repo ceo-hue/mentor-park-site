@@ -82,7 +82,7 @@ export default function Project() {
       <div className={s.lead}>
         <p className={s.eyebrow}><i/> BUSINESS DEVELOPMENT</p>
         <h1>사업개발 <span>프로젝트</span></h1>
-        <p className={s.subtitle}>협업 방식과 필요한 분야를 선택해 주세요.</p>
+        <p className={s.subtitle}>법인 설립부터 투자 유치까지</p>
       </div>
       <div className={s.scene} ref={stage} role="group" aria-label="사업개발 분야 선택, 복수 선택 가능">
         <canvas ref={canvas} aria-hidden="true"
@@ -145,7 +145,7 @@ export default function Project() {
             {browse?"선택한 분야만 보기 ("+selected.length+")":"다른 분야 추가하기"}{browse?<Orb small/>:<Glyph size={16} path="M5 12h14M12 5v14"/>}
           </button>}
           {selected.length?<Link className={s.action} href={inquiry} prefetch={false} onNavigate={prepare}>
-            의뢰서 작성·전문가 추천<Orb/></Link>:<p>함께할 분야를 하나 이상 선택해 주세요.</p>}
+            의뢰서 작성·전문가 추천<Orb/></Link>:<p>분야를 하나 이상 선택해 주세요.</p>}
         </div>}
       </section>
     </div>

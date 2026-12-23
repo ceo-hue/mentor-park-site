@@ -68,7 +68,7 @@ export function benefitOf(p: Pick<Program,"name"|"form"|"benefit">) {
   const amount=eligibleParts.find(s=>money.test(s));
   const concrete=eligibleParts.find(s=>s.length>=5);
   const specific=eligibleParts.find(s=>/시설하우스|사용용도|임대료\(|계약 후/.test(s));
-  const detail = (((type==="grant" || type==="loan") && amount) || specific || concrete || "세부 혜택은 공고문에서 확인하세요.")
+  const detail = (((type==="grant" || type==="loan") && amount) || specific || concrete || "세부 혜택은 공고문 참고")
     .replace(/^-\s*/, "").replace(/^지원자금 사용용도\s*:\s*/, "")
     .replace(/(?<![\d,.])(\d{1,5})\s*백만원/g, (_, n) => (Number(n)*100).toLocaleString("ko-KR")+"만 원")
     .replace(/,\s*[^,]*\d+$/, "").replace(/\s*\/\s*$/, "");

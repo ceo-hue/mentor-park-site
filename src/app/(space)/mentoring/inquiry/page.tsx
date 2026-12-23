@@ -10,7 +10,7 @@ import { InquirySpace } from "./InquirySpace";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "프로젝트 의뢰 | 온에어플래닛",
-  description: "사업개발 분야와 협업 방식을 선택하고 전문가를 추천받으세요.",
+  description: "사업개발 분야와 협업 방식에 맞는 전문가와 진행하는 온에어플래닛 프로젝트 의뢰입니다.",
   alternates: { canonical: "/mentoring/inquiry" },
 };
 

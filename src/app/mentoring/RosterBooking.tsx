@@ -142,8 +142,8 @@ export function RosterBooking({
       {/* 1. 이름 */}
       <section className="rounded-3xl border border-ink/10 bg-white p-4 sm:p-6">
         <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-planet-ink">STEP 01 · 본인 이름 선택</p>
-        <h2 className="mt-1 text-xl font-black tracking-tight">{projectName} 참가자 명단에서 본인 이름에 체크해 주세요</h2>
-        {names.length === 0 && <p className="mt-3 rounded-2xl bg-sky-0 px-4 py-3 text-sm text-mute">아직 등록한 참가자가 없습니다. 위에서 참가 등록을 먼저 해 주세요.</p>}
+        <h2 className="mt-1 text-xl font-black tracking-tight">{projectName} 참가자</h2>
+        {names.length === 0 && <p className="mt-3 rounded-2xl bg-sky-0 px-4 py-3 text-sm text-mute">등록된 참가자가 없습니다. 참가 등록을 먼저 해 주세요.</p>}
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {names.map((n, i) => {
             const on = person === i;
@@ -207,7 +207,7 @@ export function RosterBooking({
                     <span className="font-mono text-[11px] font-semibold text-mute">{periodLabel(p)}</span>
                     <p className="w-full text-sm font-bold">{p.title}</p>
                     {p.note && <p className="w-full whitespace-pre-line rounded-lg bg-[#fff6df] px-2.5 py-1.5 text-xs font-semibold text-[#6b4a0c]">📌 {p.note}</p>}
-                    {mixed && <p className="w-full text-xs text-mute">시간마다 대면·비대면이 정해져 있습니다. 시간 아래 표시를 확인하세요.</p>}
+                    {mixed && <p className="w-full text-xs text-mute">시간마다 대면·비대면이 다릅니다.</p>}
                     {fixedPlaces.length > 0 ? (
                       <p className="w-full text-xs text-mute">대면 장소: {fixedPlaces.join(" / ")}{fixedPlaces.length > 1 ? " (시간마다 다름)" : ""}</p>
                     ) : (
@@ -220,7 +220,7 @@ export function RosterBooking({
                         신청 완료 · {dateLabel(already.date)} {bookingTimeLabel(already)}
                       </p>
                     ) : !dates.length ? (
-                      <p className="text-sm text-mute">아직 열린 시간이 없습니다. 멘토가 시간을 열면 이곳에 표시됩니다.</p>
+                      <p className="text-sm text-mute">예약 가능한 시간이 없습니다.</p>
                     ) : (
                       <>
                         <div className="flex flex-wrap gap-1.5">
@@ -347,7 +347,7 @@ export function RosterBooking({
                 })}
             </ul>
           ) : (
-            <p className="mt-2 text-sm text-mute">위에서 회차별 시간을 골라 주세요. 한 회차만 먼저 신청해도 됩니다.</p>
+            <p className="mt-2 text-sm text-mute">시간을 선택해 주세요. 회차별로 신청할 수 있습니다.</p>
           )}
           <Consent kind="roster" checked={consent} onChange={setConsent} />
           {state.error && (

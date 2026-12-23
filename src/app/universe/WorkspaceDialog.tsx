@@ -15,9 +15,9 @@ type Props = { initial: PersonalTab; onClose: () => void; onNavigate?: () => voi
 
 /** 비어 있을 때 안내 */
 export const emptyLists = {
-  saved: { icon: "heart", text: "아직 관심 항목이 없어요." },
-  calendar: { icon: "calendar", text: "아직 등록된 일정이 없어요." },
-  history: { icon: "check", text: "행사 상담 신청, 멘토링 예약, PMF 등록과 응답이 여기에 표시돼요." },
+  saved: { icon: "heart", text: "관심 항목이 없습니다." },
+  calendar: { icon: "calendar", text: "등록된 일정이 없습니다." },
+  history: { icon: "check", text: "활동 기록이 없습니다." },
 } as const;
 
 function Row({ item }: { item: WorkspaceItem }) {

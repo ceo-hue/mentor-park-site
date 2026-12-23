@@ -15,7 +15,7 @@ function statusLine(date: string, sessions: Session[], now: { date: string; time
   const hm = now.time.slice(0, 5);
   if (now.date < date) {
     const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${now.date}T00:00:00Z`)) / 86_400_000);
-    return `D-${days} · 곧 만나요`;
+    return `D-${days}`;
   }
   if (now.date > date) return "행사 종료 · 함께해 주셔서 감사합니다";
   const first = sessions[0];

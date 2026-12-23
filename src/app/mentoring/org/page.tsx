@@ -198,7 +198,7 @@ export default async function OrgPage() {
       {me && (
         <section aria-labelledby="org-info" className="mt-12 scroll-mt-6">
           <SectionLabel id="org-info" en="PROFILE" ko="내 정보" />
-          <p className={`mt-1 ${T.small} text-mute`}>맡은 프로그램의 진행 현황 보고서와 안내 메일에 이 이름으로 나옵니다. 이메일은 아이디라 바꿀 수 없어요.</p>
+          <p className={`mt-1 ${T.small} text-mute`}>보고서와 안내 메일에 표시됩니다. 이메일은 변경할 수 없습니다.</p>
           <div className="motion-surface mt-4 p-4 sm:p-6">
             <OrgInfoForm initial={{ name: me.name, org: me.org ?? "", title: me.title ?? "" }} />
           </div>

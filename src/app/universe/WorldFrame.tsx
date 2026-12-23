@@ -15,7 +15,6 @@ import styles from "./world.module.css";
 type Props = {
   id: Exclude<World, "support">;
   /** one short sentence under the title */
-  intro: string;
   draw: (frame: Frame) => void;
   /** receives the camera when the world opens and null when it closes */
   onSpace: (space: Space | null) => void;
@@ -38,7 +37,7 @@ type Props = {
   /** extra buttons at the start of the header nav (the mentor space puts its mentor login here) */
 };
 
-export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, panel, peek, onBackground, focus, fit, fitX, spin = .05, pitch, yaw }: Props) {
+export default function WorldFrame({ id, draw, onSpace, pins, pinsKey, panel, peek, onBackground, focus, fit, fitX, spin = .05, pitch, yaw }: Props) {
   const member = useMember();
   const { myDialog, dialogs } = useAccountMenu(member);
   const world = worlds[id];
@@ -52,16 +51,10 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
   const tell = useRef(onSpace);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const moved = useRef(false);
-  const [hint, setHint] = useState(true);
   /** phones: how far the info card has been pulled up over the 3D (0 resting, 1 at the top) */
   const [level, setLevel] = useState(0);
 
   useLayoutEffect(() => { painter.current = draw; tell.current = onSpace; });
-
-  useEffect(() => {
-    const timer = setTimeout(() => setHint(false), 9000);
-    return () => clearTimeout(timer);
-  }, []);
 
   useLayoutEffect(() => {
     const scene = createSpace(canvas.current!, overlay.current!, { draw: f => painter.current(f), fit, fitX, spin, pitch, yaw, arrive: arrival(location.pathname)?.move });
@@ -138,7 +131,6 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
     function wheel(e: WheelEvent) {
       e.preventDefault();
       space.current?.zoomBy(Math.exp(-e.deltaY * .0012));
-      setHint(false);
     }
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
@@ -174,7 +166,6 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
           moved.current = true;
           pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
           space.current?.rotate(dx, dy);
-          setHint(false);
         }}
         onPointerUp={e => {
           pointers.current.delete(e.pointerId);
@@ -191,18 +182,15 @@ export default function WorldFrame({ id, intro, draw, onSpace, pins, pinsKey, pa
       </header>
       {dialogs}
 
-      <p className={styles.intro} data-quiet={!hint || level >= 1}>{intro}</p>
-
       <div className={styles.tools} role="group" aria-label="시점 조절">
         <button type="button" aria-label="가까이" onClick={() => space.current?.zoomBy(1.25)}>＋</button>
         <button type="button" aria-label="멀리" onClick={() => space.current?.zoomBy(.8)}>－</button>
         <button type="button" aria-label="처음 시점으로" onClick={() => space.current?.reset()}>⟲</button>
       </div>
-      {hint && <p className={styles.hint} aria-hidden="true">드래그해서 돌리고 · 빛나는 점을 눌러 보세요</p>}
 
       <aside ref={aside} className={`${styles.panel} ${glass.pane}`} aria-label={world.name + " 안내"}>
         <button type="button" className={styles.handle} onClick={slide}>
-          <span>{peek}</span><b aria-hidden="true">{level >= 2 ? "3D 보기 ▾" : "위로 올려 보기 ▴"}</b>
+          <span>{peek}</span><b aria-hidden="true">{level >= 2 ? "3D 보기 ▾" : "펼치기 ▴"}</b>
         </button>
         <div className={styles.panelBody}>{panel}</div>
       </aside>

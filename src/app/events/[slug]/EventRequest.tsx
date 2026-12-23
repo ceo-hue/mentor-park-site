@@ -29,9 +29,9 @@ const fieldClass = "mt-1.5 w-full rounded-xl border border-white/15 bg-white/[0.
 /** 신청자 정보 칸: 소속은 예비창업자면 '예비창업자', 창업했다면 기업명 */
 const FIELDS = INQUIRY_FIELDS.map((f) =>
   f.name === "organization"
-    ? { ...f, label: "소속", required: true, placeholder: "예: 예비창업자 또는 ○○주식회사", hint: "예비창업자는 ‘예비창업자’, 이미 창업했다면 기업명을 적어 주세요." }
+    ? { ...f, label: "소속", required: true, placeholder: "예: 예비창업자 또는 ○○주식회사", hint: "예비창업자 또는 기업명" }
     : { ...f, placeholder: f.name === "phone" ? "010-0000-0000" : "",
-        hint: f.name === "email" ? "로그인할 때 쓰는 이메일을 입력하면 ‘내 일정’에 신청 내역이 표시됩니다." : "" },
+        hint: "" },
 );
 
 /** 취소 메일의 '다른 멘토 고르기'로 들어온 분 (잡아 둔 티켓 · 처음 고른 멘토 · 적어 둔 정보) */
@@ -121,7 +121,7 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
         <div className="mt-4">
           <TicketRow left={left} total={total} />
         </div>
-        <p className="mt-3 text-[13px] leading-relaxed text-white/60">{used === null ? "신청 현황을 불러오지 못했습니다. 새로고침해 주세요." : invalidRedo && !state.ok ? "이미 처리되었거나 기한이 지난 멘토 변경 링크입니다." : redo ? "기존 신청번호와 배정 상태는 유지됩니다." : "멘토링을 요청하면 티켓 한 장이 배정됩니다. 이메일 주소당 한 번만 신청할 수 있습니다."}</p>
+        <p className="mt-3 text-[13px] leading-relaxed text-white/60">{used === null ? "신청 현황을 불러오지 못했습니다. 새로고침해 주세요." : invalidRedo && !state.ok ? "이미 처리되었거나 기한이 지난 멘토 변경 링크입니다." : redo ? "기존 신청번호와 배정 상태는 유지됩니다." : "이메일당 1회 · 티켓 1장"}</p>
       </div>
 
       {done ? (
@@ -142,11 +142,11 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
             신청 #{done.ticket} · {done.waitlist ? "대기 " + done.position + "번" : "티켓 배정"}
           </p>
           <p className="mt-3 text-[15px] leading-relaxed text-white/75">
-            {doneMentor ? `${doneMentor.name} 멘토` : "고른 멘토"}가 요청을 확인한 뒤, 남겨 주신 연락처로 비대면 멘토링 일정을 안내드립니다.
+            {doneMentor ? `${doneMentor.name} 멘토` : "고른 멘토"}가 남겨 주신 연락처로 비대면 멘토링 일정을 안내드립니다.
             {done.waitlist && " 자리가 생기면 먼저 연락드립니다."}
           </p>
           <Link className="mt-4 inline-flex rounded-full bg-white px-4 py-2 text-sm font-bold text-[#16134d]" href="/onair?tab=calendar">내 일정 보기<Orb small /></Link>
-          <p className="mt-2 text-xs text-white/75">신청한 이메일로 로그인하면 요청 내역을 볼 수 있습니다.</p>
+          <p className="mt-2 text-xs text-white/75">요청 내역은 신청한 이메일로 로그인해 확인합니다.</p>
           </div>
         </div>
       ) : (
@@ -169,7 +169,7 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
           {redo && !closed && (
             <p className="rounded-2xl bg-[#ffd77a]/10 px-4 py-3 text-sm leading-relaxed text-[#ffe9a8] ring-1 ring-[#ffd77a]/35">
               <b>{redo.name} 님 · 신청 #{redo.ticket} · {redo.position ? "대기 " + redo.position + "번" : "티켓 유지"}</b><br />
-              {mentors.length ? "기존 신청 정보로 다른 멘토를 선택해 주세요." : "현재 변경할 수 있는 멘토가 없습니다. 운영자에게 문의해 주세요."}
+              {mentors.length ? "멘토를 다시 선택해 주세요." : "현재 변경할 수 있는 멘토가 없습니다. 운영자에게 문의해 주세요."}
             </p>
           )}
           <div aria-hidden="true" className="absolute -left-[9999px] h-0 overflow-hidden">
@@ -179,9 +179,9 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
           {/* 1. 멘토단에서 고르기: 이력 보기는 창으로 (카드 자리가 움직이지 않는다) */}
           <fieldset ref={crewRef} disabled={!open || pending} className="scroll-mt-24">
             <legend className="text-base font-black">
-              <span className={CYAN}>1.</span> 멘토에게 멘토링 요청하기 <span className="text-[13px] font-semibold text-white/55">이력을 보고 멘토링 받고 싶은 멘토 한 분을 선택해 주세요</span>
+              <span className={CYAN}>1.</span> 멘토 선택
             </legend>
-            {needPick && <p role="alert" className="mt-2 text-sm font-bold text-[#ff9b9b]">먼저 요청할 멘토를 골라 주세요.</p>}
+            {needPick && <p role="alert" className="mt-2 text-sm font-bold text-[#ff9b9b]">멘토를 선택해 주세요.</p>}
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {mentors.map((m) => {
                 const on = picked === m.slug;
@@ -225,7 +225,7 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
               <span className={CYAN}>2.</span> 신청자 정보
             </legend>
             <p className={`mt-2 rounded-xl px-3.5 py-2.5 text-sm font-bold ring-1 ${pickedMentor ? "bg-[#3fc8f4]/10 ring-[#3fc8f4]/40" : "bg-white/[0.04] text-white/60 ring-white/10"}`}>
-              {pickedMentor ? <>요청할 멘토: <span className={CYAN}>{pickedMentor.name}</span> · {pickedMentor.title}</> : "위 멘토단에서 요청할 멘토를 먼저 골라 주세요."}
+              {pickedMentor ? <>요청할 멘토: <span className={CYAN}>{pickedMentor.name}</span> · {pickedMentor.title}</> : "멘토를 선택해 주세요."}
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               {FIELDS.map(({ name, label, type, autoComplete, maxLength, required, placeholder, hint }) => (
@@ -238,7 +238,7 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
             </div>
             <label className="text-sm font-bold">
               멘토링 받고 싶은 내용
-              <textarea name="message" required maxLength={INQUIRY_MESSAGE_LIMIT} rows={4} readOnly={!!redo} defaultValue={redo?.message ?? ""} placeholder="현재 상황과 이번 멘토링에서 함께 보고 싶은 것(사업계획서 보완, 재창업 준비 등)을 적어 주세요." className={`${fieldClass} min-h-28 resize-y`} />
+              <textarea name="message" required maxLength={INQUIRY_MESSAGE_LIMIT} rows={4} readOnly={!!redo} defaultValue={redo?.message ?? ""} placeholder="예: 사업계획서 보완, 재창업 준비" className={`${fieldClass} min-h-28 resize-y`} />
             </label>
             <Consent key={picked} kind="event" recipient={pickedMentor ? pickedMentor.name+" 멘토와 행사 운영 담당자" : "선택한 멘토와 행사 운영 담당자"} />
           </fieldset>

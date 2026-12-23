@@ -117,9 +117,9 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
         <span data-heart="">{heart.on ? "♥" : "♡"}</span> {heart.on ? "관심 투자사에서 빼기" : "관심 투자사로 담기"}
       </button>}
       {firm.src === "master" && <p className={styles.note}>
-        창업진흥원·한국벤처투자 공개 명단에는 아직 없어, 운영사·등록 명단을 모은 통합마스터 자료(2026-12)로 보완한 회사예요.
+        2026년 12월 운영사·등록 명단 기준
       </p>}
-      <p className={styles.note}>공개 자료로 정리한 정보예요. 연락하기 전에 회사 홈페이지와 투자 공시에서 최신 정보를 확인하세요.</p>
+      <p className={styles.note}>공개 자료 기준 · 연락 전 홈페이지에서 최신 정보 확인</p>
       <div className={styles.next}>
         <Link href={`/support?topic=${encodeURIComponent("투자 유치")}`}>투자 유치 지원사업 보기<Orb small /></Link>
         <Link href="/universe/mentor">IR 준비를 멘토와 상의하기<Orb small /></Link>
@@ -273,9 +273,7 @@ export default function Investors() {
 
       <div className={styles.workspace}>
         <section className={styles.explorer} aria-label="투자사 DNA와 조건">
-          <div ref={edge} className={styles.heading}>
-            <p>투자사 가닥과 우리 회사 가닥이 맞물린 나선이에요. 분야를 고르면 단계마다 맞는 투자사가 빛나요.</p>
-          </div>
+          <div ref={edge} className={styles.heading} aria-hidden="true" />
 
           {/* 넓은 화면: 투자사 유형은 나선 위 단계 버튼(씨앗 · 초기 · 성장)으로 고른다 */}
           {data && <Helix covered={covered || paused || loginRequired} className={styles.dna} firms={firms} shown={shown} kind={filters.kind} field={filters.field}
@@ -309,8 +307,8 @@ export default function Investors() {
                 </label>)}
               </div>
               {(filters.field || filters.region) && <p className={styles.hint}>
-                {filters.field && "분야를 따로 두지 않고 모든 분야에 투자하는 곳도 함께 보여요. "}
-                {filters.region && "벤처캐피탈은 공개된 펀드 자료에 소재지가 없어서, 지역을 고르면 액셀러레이터와 TIPS 운영사만 남아요."}
+                {filters.field && "모든 분야에 투자하는 곳 포함 "}
+                {filters.region && "벤처캐피탈은 소재지 자료가 없어 제외됩니다."}
               </p>}
             </Tune>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -339,15 +337,15 @@ export default function Investors() {
           </div>
           <div className={styles.list} ref={list}>
             {detail ? <Detail firm={detail} heart={{ busy: !ready || busy, on: saved.has(detail.id), toggle: () => toggle("investor:" + detail.id) }} />
-              : error ? <div role="alert">자료를 불러오지 못했어요.
+              : error ? <div role="alert">자료를 불러오지 못했습니다.
                 <button onClick={() => { setError(false); setRetry(n => n + 1); }}>다시 시도</button></div>
-                : !data ? <p role="status">투자사 자료를 불러오고 있어요.</p>
+                : !data ? <p role="status">투자사 불러오는 중…</p>
                   : <>
                     <AskedTerm query={filters.query} />
                     {!results.length && (mineOnly
-                      ? <div>아직 담은 투자사가 없어요. 투자사를 열고 하트를 누르면 여기에 모여요.
+                      ? <div>관심 투자사가 없습니다.
                         <button onClick={() => setMineChoice(false)}>전체 투자사 보기</button></div>
-                      : <div>조건에 맞는 투자사가 없어요.
+                      : <div>조건에 맞는 투자사가 없습니다.
                         <button onClick={() => update(initial)}>전체 투자사 보기</button></div>)}
                     {!!tools.length && !mineOnly && !dirty && <Toolbox tools={tools} firms={firms} onFirm={(f, el) => open(f, el)} />}
                     {results.slice(0, limit).map(f => <article key={f.id} className={styles.row}>
@@ -362,21 +360,20 @@ export default function Investors() {
                     </article>)}
                     {limit < results.length && <button className={styles.more} onClick={() => setLimit(n => n + 40)}>더 보기 ↓</button>}
                     <aside className={styles.angel}>
-                      <b>엔젤투자자는 왜 없나요?</b>
-                      <p>개인 엔젤투자자 명단은 공개되어 있지 않아요. 엔젤투자매칭펀드, 개인투자조합 같은 제도는 지원사업에서 찾을 수 있어요.</p>
-                      <Link href={`/support?q=${encodeURIComponent("엔젤")}`}>엔젤 관련 지원사업 보기<Orb small /></Link>
+                      <b>엔젤투자</b>
+                      <p>매칭펀드 · 개인투자조합</p>
+                      <Link href={`/support?q=${encodeURIComponent("엔젤")}`}>지원사업 보기<Orb small /></Link>
                     </aside>
                     <details className={styles.sources}>
                       <summary>자료 출처<Dawn size={20} /></summary>
                       <ul>{data.meta.sources.map(s => <li key={s.name}>
                         {s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a> : s.name}{s.date && <span> · {s.date} 기준</span>}
                       </li>)}</ul>
-                      <p>공공데이터포털 자료는 이용 제한이 없는 공개 자료예요. 대표자 이름과 연락처는 담지 않았어요.</p>
                     </details>
                   </>}
           </div>
           <footer>{syncError ? <button type="button" onClick={refresh}>{syncError} 다시 시도</button>
-            : "창업진흥원·한국벤처투자 공개 자료 기준 · 투자 문의 전에 최신 정보를 확인하세요."}<PolicyLinks/></footer>
+            : "창업진흥원·한국벤처투자 공개 자료 기준 · 문의 전 최신 정보 확인"}<PolicyLinks/></footer>
         </section>
       </div>
       {loginRequired && <CollectionLogin onClose={() => setLoginRequired(false)} />}

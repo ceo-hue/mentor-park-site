@@ -18,15 +18,15 @@ export default function Spotlight({ event, count, mentors, hasIdeas }: { event?:
       action:event.event?.tickets?.open?"멘토링 요청하기":"프로그램 안내 보기",
       href:event.href+(event.event?.tickets?.open?"#request":""),
     } : {
-      title:"창업 지원사업\n한눈에 보기", badge:"정부지원사업", line:"지역과 창업 단계에 맞는 지원사업을 찾아보세요.",
+      title:"창업 지원사업\n한눈에 보기", badge:"정부지원사업", line:"지역 · 창업 단계별 공고",
       info:count ? "상시·수시 포함 "+count+"건" : "지역별 · 분야별 공고 검색",
       action:"지원사업 찾기",href:count?"/onair?tab=support":"/support",
     },
     {
-      title:"내게 맞는\n창업 멘토 찾기", badge:"멘토링", line:"사업계획서부터 투자 발표까지 멘토와 상의하세요.",
+      title:"내게 맞는\n창업 멘토 찾기", badge:"멘토링", line:"사업계획서부터 투자 발표까지",
       info:mentors?"활동 멘토 "+mentors+"명":"분야별 멘토단", href:"/onair?tab=mentor#crew", action:"멘토 보기", shape:"mentor"
     },
-    {title:"아이디어를\n상세페이지로", badge:"PMF 참여", line:"겪어 본 사람들의 경험으로 아이디어의 방향을 잡으세요.",
+    {title:"아이디어를\n상세페이지로", badge:"PMF 참여", line:"쇼룸 공개와 시장 반응",
       info:"경험 응답 · 공명 점수",href:hasIdeas?"/onair?tab=pmf":"/pmf/new",action:hasIdeas?"아이디어 보기":"아이디어 올리기",shape:"pmf"},
   ];
   const current=slides[index];

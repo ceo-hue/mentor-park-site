@@ -85,8 +85,8 @@ export async function POST(request: Request) {
 
   const key = process.env.ANTHROPIC_API_KEY?.trim();
   if (!key) return fail(503, process.env.NODE_ENV === "development"
-    ? "Claude 연결을 기다리고 있어요. .env.local에 ANTHROPIC_API_KEY를 설정해 주세요."
-    : "AI 추천을 준비하고 있어요. 아래에서 상황을 선택해 보세요.");
+    ? "Claude 연결 설정이 없습니다. .env.local에 ANTHROPIC_API_KEY를 설정해 주세요."
+    : "지금은 AI 추천을 사용할 수 없습니다.");
   if (!takeSlot(request)) return fail(429, "요청이 많습니다. 1분 뒤 다시 시도해 주세요.");
 
   const timeout = AbortSignal.timeout(25_000);
@@ -119,7 +119,7 @@ export async function POST(request: Request) {
     const block = answer.content?.find((item: { type: string }) => item.type === "text");
     const intent = answer.stop_reason === "end_turn" && block ? parseIntent(block.text) : null;
     if (!intent || !(intent.stage || intent.region || intent.topic || intent.keywords.length || intent.status)) {
-      return fail(422, "무엇을 준비하고 계신지 조금 더 구체적으로 적어 주세요.");
+      return fail(422, "준비 중인 일을 더 구체적으로 적어 주세요.");
     }
     return Response.json(intent);
   } catch {

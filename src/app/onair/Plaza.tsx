@@ -234,7 +234,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
         <div className={s.top}>
           <Link href="/" aria-label="온에어플래닛 홈"><BrandLogo className={s.logo}/></Link>
           <form className={s.search} role="search" onSubmit={e=>{e.preventDefault();navigate("search",input.current?.value??"");input.current?.blur();}}>
-            <input type="search" ref={input} placeholder="행사, 멘토, 지원사업을 검색해 보세요" aria-label="광장 통합 검색"
+            <input type="search" ref={input} placeholder="행사, 멘토, 지원사업 검색" aria-label="광장 통합 검색"
               defaultValue={query} maxLength={100}
               onChange={e=>navigate(e.target.value?"search":"home",e.target.value)}/>
             <button aria-label="검색"><Icon name="search" size={23}/></button>
@@ -278,9 +278,9 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
         {currentLinks&&<nav aria-label="관련 서비스" className={s.links}>{currentLinks.map(([label,url])=><Link key={label} href={url}>{label}<Orb small /></Link>)}</nav>}
         {tab==="pmf"&&<MyPosts/>}
         {(tab==="saved"||tab==="calendar")&&ready&&<div className={s.links}>
-          <p>{member?tab==="calendar"?"가입한 이메일로 신청한 행사와 멘토링 예약을 자동으로 보여드립니다.":"로그인한 계정에 저장되어 다른 기기에서도 볼 수 있습니다.":"로그인하면 내 워크스페이스에서 관심 목록과 내 일정, 내 활동을 확인할 수 있어요."}</p>
+          {!member&&<p>로그인이 필요합니다.</p>}
           {member?<Link href={universeHref}>내 워크스페이스<Orb small /></Link>:<LoginLink>로그인<Orb small /></LoginLink>}
-          {member&&<button onClick={()=>setWorkspace("history")}>내 활동 보기<Orb small /></button>}
+          {member&&<button onClick={()=>setWorkspace("history")}>내 활동<Orb small /></button>}
           {member&&localCount>0&&<button disabled={busy} onClick={importLocal}>이 기기에 저장한 {localCount}개 가져오기</button>}
         </div>}
         {tab==="calendar"&&bookingsCount>0&&<section className={s.agenda}>
@@ -294,7 +294,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
           </Link>)}
           {!!items.length&&<h3>직접 담은 일정</h3>}
         </section>}
-        {(!ready&&!error&&(tab==="calendar"||tab==="saved"))?<p role="status">{tabs[tab]} 불러오는 중…</p>:loading&&<p role="status">전체 지원사업을 불러오고 있어요.</p>}
+        {(!ready&&!error&&(tab==="calendar"||tab==="saved"))?<p role="status">{tabs[tab]} 불러오는 중…</p>:loading&&<p role="status">지원사업 불러오는 중…</p>}
         {failed&&<Link href="/support">일부 공고를 불러오지 못했습니다. 지원사업에서 확인하기<Orb small /></Link>}
         {tab==="support"?<>
           <div hidden={investors}><GrantBoard conditions={conditions} change={changeGrants} items={items} minute={minute} open={open} heart={heart}/></div>
@@ -307,7 +307,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
         </section>}
         {tab!=="support"&&more&&<div className={s.load}>{more}</div>}
         {(member||(tab!=="saved"&&tab!=="calendar"))&&tab!=="support"&&tab!=="pmf"&&!items.length&&!bookingsCount&&!savedInvestors.length&&ready&&!showCrew&&!loading&&<div className={s.empty}>
-          <p>{tab==="calendar"?"아직 담은 일정이 없어요.":tab==="saved"?"관심 있는 항목의 하트를 눌러 보세요.":lookup?"검색어와 일치하는 결과가 없어요.":"해당하는 프로그램이 없습니다."}</p>
+          <p>{tab==="calendar"?"담은 일정이 없습니다.":tab==="saved"?"관심 항목이 없습니다.":lookup?"검색 결과가 없습니다.":"해당하는 프로그램이 없습니다."}</p>
           <button className={s.cta} onClick={()=>navigate("home")}>광장 둘러보기<Orb/></button>
         </div>}
       </section>}
@@ -349,7 +349,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
             </details>
           </div><p>주관 기관　{detail.notice.agency||detail.notice.host}</p><p>지원 분야　{detail.notice.form}</p>
             {!detail.notice.highlights && <p>지원 대상　{detail.notice.target || "공고문에서 확인하세요."}</p>}<p>신청 기간　{detail.notice.period}</p>
-            {getStatus(detail.notice,minute)==="수시 공고" && <p>모집 여부와 잔여 예산은 신청 전에 주관 기관에 확인해 주세요.</p>}</>:<p>{detail.body}</p>}
+            {getStatus(detail.notice,minute)==="수시 공고" && <p>모집 여부 · 잔여 예산은 주관 기관 확인</p>}</>:<p>{detail.body}</p>}
           {detail.event?.tickets?.open&&<Link className={s.request} href={detail.href+"#request"}>
             멘토링 요청하기 · {detail.event.tickets.left!==null&&detail.event.tickets.left+"장 남음 · "}{detail.event.tickets.until} 마감<Orb small />
           </Link>}
@@ -358,14 +358,13 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
             <Link className={s.cta} href={detail.href}>{detail.action}<Orb/></Link>}
           </div>
           {(dated||scheduled)&&<button className={s.saveDate} disabled={!ready||busy} onClick={()=>toggle(detail.id,"schedule")}>
-            <Moon full={!!scheduled}/>{scheduled?"내 일정에서 빼기":"내 일정에 담기"} · 신청과 별도로 저장됩니다
+            <Moon full={!!scheduled}/>{scheduled?"내 일정에서 빼기":"내 일정에 담기"}
           </button>}
           {member&&(canRecord||marked)&&<div className={c.record}>
             <button disabled={!ready||busy} aria-pressed={marked} onClick={()=>toggle(detail.id,"recorded")}>
               <Icon name="check" size={17}/>
               {marked?"내 활동에서 기록 삭제":detail.notice?"이미 신청한 사업으로 기록":"참석한 행사로 기록"}
             </button>
-            <small>{marked?"내 워크스페이스에 직접 기록한 활동입니다.":"내 활동에만 저장되며 실제 신청은 따로 해야 합니다."}</small>
           </div>}
           {error&&<p role="alert">{error}</p>}
           {!!related.length&&detail.id!=="crew"&&<div className={s.related}>
