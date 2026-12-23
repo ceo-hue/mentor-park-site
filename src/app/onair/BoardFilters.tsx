@@ -67,7 +67,7 @@ export function BoardFilters<T extends string>({label, title, en, all, search, p
       aria-label={`${name === label ? "" : name + " "}${label}: ${selected?.label ?? ""} ${selected?.count ?? 0}${unit}`} onClick={()=>setExpanded(!expanded)}>
       <span className={c.menuName}>{name}</span>
       <span className={c.menuSel}>{selected?.label} <b>{selected?.count}{unit}</b></span>
-      <Orb to="down" magnetic/>
+      <Orb to="down"/>
     </button>
     {panel}
   </div>;
