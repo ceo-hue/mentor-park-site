@@ -298,7 +298,7 @@
 .faces i,.crew li i{width:26px;height:26px;border-radius:50%;background:#dbe6fb center/cover;border:2px solid white;box-shadow:0 1px 3px #1a2b5426}
 .faces i+i{margin-left:-9px}
 .faces b{margin-left:-9px;min-width:26px;height:26px;border-radius:13px;padding:0 5px;display:grid;place-items:center;background:#e8efff;color:var(--blue);font-size:11px;border:2px solid white}
-.crew ul{position:absolute;left:-6px;right:-6px;top:calc(100% + 6px);z-index:6;display:grid;gap:2px;padding:6px;max-height:290px;overflow:auto;background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px #16295433}
+.crew ul{position:absolute;left:-6px;right:-6px;top:calc(100% + 6px);z-index:7;display:grid;gap:2px;padding:6px;max-height:290px;overflow:auto;background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px #16295433}
 .crew li a{display:flex;align-items:center;gap:9px;padding:6px;border-radius:10px}
 .crew li a:hover{background:#edf3ff}
 .crew li i{width:32px;height:32px;flex-shrink:0}

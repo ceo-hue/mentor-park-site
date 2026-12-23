@@ -155,9 +155,9 @@ export function GrantBoard({items, minute, open, heart, all, conditions, change}
       {!preview && <ToolSearch label="지원사업 검색" placeholder="사업명·기관·지역 검색" value={query}
         onChange={v=>{search(v);setLimit(pageSize);}}/>}
       <div className={c.grantPickers}>
-        <BoardFilters art="brainLeft" paired label="지원혜택" unit="건" options={benefitOptions} value={conditions.benefit}
+        <BoardFilters art="brain" paired label="지원혜택" unit="건" options={benefitOptions} value={conditions.benefit}
           onChange={benefit=>update({benefit})}/>
-        <BoardFilters art="brainRight" paired label="지원대상" unit="건" options={audienceOptions} value={conditions.audience}
+        <BoardFilters art="brain" paired label="지원대상" unit="건" options={audienceOptions} value={conditions.audience}
           onChange={audience=>update({audience})}/>
       </div>
     </div>

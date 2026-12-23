@@ -104,34 +104,29 @@
   background: var(--holo-ink); -webkit-background-clip: text; background-clip: text; color: transparent;
   user-select: none; -webkit-tap-highlight-color: transparent; /* 여러 번 눌러도 글자가 선택되지 않게 (이스터 에그) */
 }
-/* 밤하늘: 마우스를 올리면 오른쪽 행성에서 퍼져 나와 제목 줄을 덮는다. 목록을 펼친 동안에도 남는다.
-   퍼진 정도 --title-night(0~1) 하나로 하늘과 글자가 같은 자리에서 함께 바뀐다. */
-@property --title-night { syntax: "<number>"; inherits: true; initial-value: 0; }
-.filterHeading { container-type: inline-size; }
+/* 밤하늘: 마우스를 올리면 제목 줄 전체에 한꺼번에 떠오르고, 오른쪽 행성에는 고리가 생긴다. 목록을 펼친 동안에도 남는다.
+   한쪽 끝에서 밀고 가면 거리가 길어 불러오는 중처럼 보이므로 퍼뜨리지 않는다. */
 .filterHeading::after {
-  content: ""; position: absolute; z-index: -1; inset: -8px -16px; border-radius: 20px; pointer-events: none;
+  content: ""; position: absolute; z-index: -1; inset: -8px -16px; border-radius: 20px; pointer-events: none; opacity: var(--title-night, 0);
   background: linear-gradient(90deg,#0a123c80,#1a1a5530 55%,#0a123c80), url(/orbit/title-night.webp) 50%/cover #10183f;
-  clip-path: circle(calc(var(--title-night) * (100cqw + 60px)) at calc(100% - 31px) 50%);
 }
 .holoEn { position: relative; }
 .holoEn::after {
-  content: attr(data-text); position: absolute; inset: 0;
-  --edge: calc(100cqw - 15px - var(--title-night) * (100cqw + 60px));
+  content: attr(data-text); position: absolute; inset: 0; opacity: var(--title-night, 0);
   background: linear-gradient(108deg,#fff 6%,#c5d0ff 36%,#f3e2ff 54%,#82fff4 98%); -webkit-background-clip: text; background-clip: text;
-  -webkit-mask-image: linear-gradient(90deg,transparent var(--edge),black calc(var(--edge) + 14px)); mask-image: linear-gradient(90deg,transparent var(--edge),black calc(var(--edge) + 14px));
 }
-.filterHeading:is([data-night], :has([aria-expanded=true], :focus-visible)) { --title-night: 1; --title-name: white; --title-sub: #d5def5; --title-line: #ffffff4d; --title-count: #ffd9a0; }
+.filterHeading:is([data-night], :has([aria-expanded=true], :focus-visible)) { --title-name: white; --title-sub: #d5def5; --title-line: #ffffff4d; --title-count: #ffd9a0; --title-night: 1; --saturn: 1; --saturn-ring: #ffe3b0; }
+/* 펼친 목록이 아래 제목에 가리지 않게 */
+.filterHeading:has([aria-expanded=true]) { z-index: 7; }
 @media (hover:hover) {
-  .filterHeading:hover { --title-night: 1; --title-name: white; --title-sub: #d5def5; --title-line: #ffffff4d; --title-count: #ffd9a0; }
+  .filterHeading:hover { --title-name: white; --title-sub: #d5def5; --title-line: #ffffff4d; --title-count: #ffd9a0; --title-night: 1; --saturn: 1; --saturn-ring: #ffe3b0; }
 }
 .filterHeading .menuToggle { color: var(--title-name, var(--ink)); }
 .filterHeading .menuSel { color: var(--title-sub, #56647e); border-color: var(--title-line, #c9d3e8); }
 .filterHeading .menuSel b { color: var(--title-count, var(--blue)); }
 @media (prefers-reduced-motion:no-preference) {
-  .filterHeading { transition: --title-night .75s cubic-bezier(.4,.1,.4,1) .06s; }
-  /* 오른쪽 글자는 행성 바로 옆이라 펼칠 때 먼저, 걷힐 때 나중에 바뀐다 */
-  .filterHeading :is(.menuToggle, .menuSel, .menuSel b) { transition: color .15s .5s, border-color .15s .5s; }
-  .filterHeading:is(:hover, [data-night], :has([aria-expanded=true], :focus-visible)) :is(.menuToggle, .menuSel, .menuSel b) { transition-delay: .1s; }
+  .filterHeading::after, .holoEn::after { transition: opacity .28s ease-out .04s; }
+  .filterHeading :is(.menuToggle, .menuSel, .menuSel b) { transition: color .2s ease-out .04s, border-color .2s ease-out .04s; }
 }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .menuWrap { position: relative; flex-shrink: 0; margin-left: auto; }
@@ -145,7 +140,7 @@
 .menuSel { display: inline-flex; align-items: center; gap: 5px; padding-left: 10px; border-left: 1px solid #c9d3e8; color: #56647e; font-size: 14px; font-weight: 650; }
 .menuSel b { color: var(--blue); font-weight: 760; font-variant-numeric: tabular-nums; }
 .menuToggle { --orb: 30px; }
-.menuToggle > :last-child { margin-left: 11px; } /* 조형물이 건수를 가리지 않게 */
+.menuToggle > :last-child { margin-left: 11px; } /* 토성 고리가 건수를 가리지 않게 */
 /* 고른 항목은 그 토글의 색으로 */
 .menuWrap .filters button[aria-pressed=true] { background: var(--pick); }
 .menuWrap .filters:not([hidden]) { left: auto; right: 0; top: calc(100% + 8px); }

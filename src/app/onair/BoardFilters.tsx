@@ -1,5 +1,4 @@
-import { SculptureOrb } from "@/components/ui/toggles/SculptureOrb";
-import type { Sculpture } from "@/components/ui/toggles/sculptures";
+import { Saturn } from "@/components/ui/toggles/Marks";
 import t from "@/components/ui/toggles/toggles.module.css";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { HoloTitle } from "./HoloTitle";
@@ -7,8 +6,8 @@ import { Icon } from "./Icon";
 import c from "./sections.module.css";
 
 type Props<T extends string> = {
-  /** 토글이 품은 조형물: 워크스페이스의 같은 서비스와 짝 */
-  art: Sculpture;
+  /** 토성의 색: 워크스페이스의 같은 서비스와 짝 */
+  art: "galaxy" | "synapse" | "brain" | "dna" | "resonance";
   label: string;
   title?: string;
   paired?: boolean;
@@ -65,13 +64,13 @@ export function BoardFilters<T extends string>({art, label, title, en, all, sear
     {title && all && <div className={c.panelAll} onClick={()=>setExpanded(false)}>{all}</div>}
   </div>;
   const keys = (e: React.KeyboardEvent) => { if (e.key==="Escape" && expanded) close(); };
-  /** 한글 이름 + 고른 분류 + 조형물을 품은 행성. 누르면 목록이 열린다. */
+  /** 한글 이름 + 고른 분류 + 토성. 누르면 목록이 열린다. */
   const lens = (name: string) => <div className={c.menuWrap+" "+t.art} data-art={art}>
     <button className={c.menuToggle} type="button" ref={trigger} aria-controls={id} aria-expanded={expanded}
       aria-label={`${name === label ? "" : name + " "}${label}: ${selected?.label ?? ""} ${selected?.count ?? 0}${unit}`} onClick={()=>setExpanded(!expanded)}>
       <span className={c.menuName}>{name}</span>
       <span className={c.menuSel}>{selected?.label} <b>{selected?.count}{unit}</b></span>
-      <SculptureOrb kind={art}/>
+      <Saturn/>
     </button>
     {panel}
   </div>;

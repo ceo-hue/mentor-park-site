@@ -1,5 +1,8 @@
 import styles from "./toggles.module.css";
 
+/** 목록을 여는 토글 끝의 토성: 그 서비스 색의 행성에 고리가 뜬다. art 와 data-art 를 입힌 상자의 버튼 안에 둔다. */
+export const Saturn = () => <span className={styles.orb} aria-hidden="true"><i className={styles.ball} /></span>;
+
 /** 켜고 끄기: 끄면 초승달이 뜬 밤, 켜면 해가 떠오른다. aria-pressed(aria-checked) 버튼의 첫 자식으로 둔다. */
 export const Sunrise = () => <i className={styles.sun} aria-hidden="true"><i /></i>;
 
