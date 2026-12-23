@@ -1,10 +1,11 @@
 /*
  * 행성 버튼: 온에어플래닛의 시그니처. 끝에 빛나는 작은 행성을 달고 그 안에 갈 방향을 적는다.
+ * 손이 닿는 순간에만 우주가 열린다: 버튼 안에 은하수가 비치고 행성에 고리가 뜬다. 누르면 별이 튄다(Stardust.tsx).
  * 한 화면에서 가장 중요한 행동 하나에만 쓴다. 바탕은 우주(.sky)와 밝은 화면(.light) 두 가지뿐이다.
  * 화면마다의 자리와 크기는 각 화면이 정한다: composes 로 물려받고 --planet(높이) · font-size · margin 만 바꾼다.
  */
 .button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 1em; width: fit-content; max-width: 100%;
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 1em; width: fit-content; max-width: 100%;
   min-height: var(--planet, 52px); padding: 0 6px 0 1.55em; border: 0; border-radius: 99px;
   font-family: inherit; font-size: 16px; font-weight: 720; line-height: 1.25; letter-spacing: -.025em; text-align: left; color: #fff; cursor: pointer;
   transition: background-color .22s, box-shadow .22s;
@@ -21,22 +22,54 @@
 .wide { display: flex; width: 100%; justify-content: space-between; }
 .button:disabled { cursor: default; opacity: .55; }
 
+/* 버튼 안의 은하수: 글자 뒤는 어둡게 눌러 두고 행성 쪽으로 갈수록 환해진다 */
+.button::before {
+  content: ""; position: absolute; inset: 1px; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, #0b1440b8, #0b144085 55%, #0b144000), url("/orbit/taste.webp") 0 50% / auto 118%;
+  background-size: 100% 100%, auto 118%;
+}
+
 .orb {
-  position: relative; flex: none; display: grid; place-items: center; overflow: hidden; isolation: isolate;
-  width: calc(var(--planet, 52px) - 12px); height: calc(var(--planet, 52px) - 12px); border-radius: 50%; color: #0b1c45;
-  background: radial-gradient(circle at 32% 26%, #fff, #c9f6ff 24%, #8fdcff 46%, #a9b2ff 70%, #e3bcff);
+  position: relative; isolation: isolate; flex: none; display: grid; place-items: center;
+  width: var(--orb, calc(var(--planet, 52px) - 12px)); height: var(--orb, calc(var(--planet, 52px) - 12px)); border-radius: 50%; color: #0b1c45;
+}
+.ball {
+  position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: 50%;
+  background: var(--ball, radial-gradient(circle at 32% 26%, #fff, #c9f6ff 24%, #8fdcff 46%, #a9b2ff 70%, #e3bcff));
   box-shadow: 0 0 16px #9cc9ff80;
 }
-.orb::after {
-  content: ""; position: absolute; inset: -40%; z-index: -1; transform: translateX(-120%);
+.ball::after {
+  content: ""; position: absolute; inset: -40%; transform: translateX(-120%);
   background: linear-gradient(115deg, transparent 38%, #ffffffd9 50%, transparent 62%);
 }
-.orb svg { width: 45%; height: auto; }
-.button:is(:hover, :focus-visible) .orb { box-shadow: 0 0 24px #a9d4ffc7; }
+.orb svg { position: relative; z-index: 3; width: 45%; height: auto; }
+/* 토성 고리: 뒤쪽 반은 행성 뒤로, 앞쪽 반은 행성 앞으로 지나간다 */
+.orb::before, .orb::after {
+  content: ""; position: absolute; left: -27%; top: 31%; width: 154%; height: 38%; box-sizing: border-box; border-radius: 50%; pointer-events: none;
+  border: max(1.5px, .055em) solid #ffe3b0; box-shadow: 0 0 7px #ffd9a099, inset 0 0 3px #fff6;
+  opacity: 0; transform: rotate(-24deg) scale(.6);
+}
+.orb::before { z-index: 0; }
+.orb::after { z-index: 2; clip-path: inset(50% -12% -30%); }
+
+@media (hover: hover) {
+  .button:not(:disabled):hover::before { opacity: 1; }
+  .button:not(:disabled):hover .ball, .host:hover .ball { box-shadow: 0 0 24px #a9d4ffc7; }
+  .button:not(:disabled):hover .orb::before, .button:not(:disabled):hover .orb::after,
+  .host:hover .orb::before, .host:hover .orb::after { opacity: 1; transform: rotate(-24deg); }
+}
+.button:is(:focus-visible, :active)::before { opacity: 1; }
+.button:is(:focus-visible, :active) .orb::before, .button:is(:focus-visible, :active) .orb::after,
+.host:is(:focus-visible, :active) .orb::before, .host:is(:focus-visible, :active) .orb::after { opacity: 1; transform: rotate(-24deg); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .orb { transition: box-shadow .25s; }
-  .orb svg { transition: translate .25s; }
-  .button:is(:hover, :focus-visible) .orb svg { translate: 2px; }
-  .button:is(:hover, :focus-visible) .orb::after { transform: translateX(120%); transition: transform .8s; }
+  .button::before { transition: opacity .35s; }
+  .ball { transition: box-shadow .25s; }
+  .orb::before, .orb::after { transition: opacity .25s, transform .5s cubic-bezier(.2, 1.5, .4, 1); }
+  .orb svg { transition: translate .25s, transform .18s; }
 }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .button:not(:disabled):hover::before { animation: drift 14s linear infinite alternate; }
+  .button:not(:disabled):hover .ball::after { transform: translateX(120%); transition: transform .8s; }
+}
+@keyframes drift { to { background-position: 0 0, 100% 50%; } }

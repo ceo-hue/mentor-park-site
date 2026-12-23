@@ -1,3 +1,5 @@
+import { Orb } from "@/components/ui/Orb";
+import planet from "@/components/ui/planet.module.css";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 import c from "./sections.module.css";
@@ -61,11 +63,11 @@ export function BoardFilters<T extends string>({label, title, en, all, search, p
   const keys = (e: React.KeyboardEvent) => { if (e.key==="Escape" && expanded) close(); };
   /** 한글 이름 + 고른 분류 + 반짝이는 홀로그램 원. 누르면 목록이 열린다. */
   const lens = (name: string) => <div className={c.menuWrap}>
-    <button className={c.menuToggle} type="button" ref={trigger} aria-controls={id} aria-expanded={expanded}
+    <button className={c.menuToggle+" "+planet.host} type="button" ref={trigger} aria-controls={id} aria-expanded={expanded}
       aria-label={`${name === label ? "" : name + " "}${label}: ${selected?.label ?? ""} ${selected?.count ?? 0}${unit}`} onClick={()=>setExpanded(!expanded)}>
       <span className={c.menuName}>{name}</span>
       <span className={c.menuSel}>{selected?.label} <b>{selected?.count}{unit}</b></span>
-      <i aria-hidden="true" data-magnetic><Icon name="down" size={16}/></i>
+      <Orb to="down" magnetic/>
     </button>
     {panel}
   </div>;

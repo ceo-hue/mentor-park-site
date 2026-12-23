@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { Orb } from "@/components/ui/Orb";
-import { LoginLink, useLoginView } from "@/components/member/LoginLink";
+import glass from "@/app/support/glass.module.css";
+import { SiteNav } from "@/app/support/SiteNav";
+import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { services as ids, worlds, type Service, type World } from "@/app/support/worlds";
-import { MyButton, MyMenu } from "@/components/member/MyMenu";
-import { Icon } from "@/app/onair/Icon";
+import { MyMenu } from "@/components/member/MyMenu";
 import { useMember, type PersonalTab } from "@/components/member/useMember";
 import { WorkspaceDialog } from "@/app/universe/WorkspaceDialog";
 import { makePlanet } from "./planet";
@@ -75,10 +76,8 @@ export function OrbitHeader({ preview = false, rehearsal = false, flight = false
   return <>
     <header className={styles.header} data-fixed={!preview} data-scrolled={scrolled}>
       <a href={preview || rehearsal ? "/" : "#m-intro"} aria-label="온에어플래닛 처음으로"><BrandLogo className={styles.logo} /></a>
-      <nav className={styles.nav} aria-label="주 메뉴">
-        <Link href="/onair" className={styles.onair}><i aria-hidden="true" />ON AIR</Link>
-        {member ? <MyButton className={styles.contact} dialog={myDialog} />
-          : <LoginLink className={styles.contact} aria-label="MY · 로그인"><Icon name="user" />MY</LoginLink>}
+      <nav className={`${styles.nav} ${glass.frame}`} style={{ "--frost": "none" } as CSSProperties} aria-label="주 메뉴">
+        <SiteNav member={member} myDialog={myDialog} />
       </nav>
     </header>
     {member && <MyMenu member={member} dialog={myDialog} onPersonal={setPanel} />}

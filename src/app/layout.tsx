@@ -4,6 +4,7 @@ import { brand } from "@/content/site";
 import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 import { SiteBeacon } from "./SiteBeacon";
+import { Stardust } from "@/components/ui/Stardust";
 import RouteMotion from "./RouteMotion";
 
 // 거대 디스플레이 타이포 (OFL)
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="antialiased">
         <RouteMotion>{children}</RouteMotion>
         <SiteBeacon />
+        <Stardust />
       </body>
     </html>
   );

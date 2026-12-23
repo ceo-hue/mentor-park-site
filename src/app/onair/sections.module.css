@@ -116,21 +116,12 @@
 .menuName { font-size: 16px; font-weight: 780; }
 .menuSel { display: inline-flex; align-items: center; gap: 5px; padding-left: 10px; border-left: 1px solid #c9d3e8; color: #56647e; font-size: 14px; font-weight: 650; }
 .menuSel b { color: var(--blue); font-weight: 760; font-variant-numeric: tabular-nums; }
-.menuToggle i {
-  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
-  background: var(--holo-ink); color: white; box-shadow: inset 0 0 0 1px #ffffff40;
-}
+.menuToggle { --orb: 30px; --ball: var(--holo-ink); }
+.menuToggle [data-star] { color: white; }
 .menuToggle[aria-expanded=true] svg { transform: rotate(180deg); }
 .menuWrap .filters:not([hidden]) { left: auto; right: 0; top: calc(100% + 8px); }
 /* 색은 그대로 두고, 오른쪽 원만 반짝인다: 빛줄기가 원을 스치고 둘레에 은은한 빛이 맥박친다. */
-.menuToggle i { position: relative; overflow: hidden; isolation: isolate; }
-.menuToggle i::after {
-  content: ""; position: absolute; inset: -40%; z-index: -1;
-  background: linear-gradient(115deg,transparent 38%,#ffffffd9 50%,transparent 62%);
-  transform: translateX(-120%);
-}
 @media (prefers-reduced-motion:no-preference) {
-  .menuToggle svg { transition: transform .18s; }
   .menuToggle i { animation: orbGlow 2.6s ease-in-out infinite; }
   .menuToggle i::after { animation: orbShine 2.6s ease-in-out infinite; }
 }
@@ -327,6 +318,8 @@
   .switcher::before { transition: transform .22s ease, background-color .22s; }
   .switcher button,.switcher span { transition: color .15s, background-color .15s; }
 }
+/* 고른 쪽 알약에도 마우스를 올리면 은하수가 비친다 */
+@media (hover:hover) { .switcher:hover::before { background: linear-gradient(#0b144080,#0b144080),url(/orbit/taste.webp) 30% 50%/auto 130% #14204f; } }
 .switcher[data-investors=true]::before { transform: translateX(100%); background: #5844bc; }
 .switcher button {
   display: flex; gap: 6px; justify-content: center; align-items: center; min-height: 36px; padding: 0 14px;
@@ -364,7 +357,7 @@
   .menuToggle { min-height: 40px; gap: 7px; padding: 4px 0 4px 4px; }
   .menuName { font-size: 14px; }
   .menuSel { font-size: 12px; padding-left: 7px; gap: 4px; }
-  .menuToggle i { width: 26px; height: 26px; }
+  .menuToggle { --orb: 26px; }
   .menuWrap .filters:not([hidden]) {
     position: absolute; width: min(396px, calc(100vw - 32px)); padding: 10px;
     border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 12px 32px #18396b1a;
@@ -503,7 +496,8 @@
 @media(max-width:650px) {
   .grantPickers { gap:8px; }
   .grantPicker .menuToggle { grid-template-columns:1fr auto; gap:4px; padding:10px 11px; border-radius:14px; }
-  .grantPicker .menuToggle i { grid-column:2; grid-row:1; width:22px; height:22px; }
+  .grantPicker .menuToggle { --orb: 22px; }
+  .grantPicker .menuToggle [data-star] { grid-column:2; grid-row:1; }
   .grantPicker .menuSel { grid-column:1 / -1; border:0; padding:0; font-size:13px; white-space:normal; word-break:keep-all; }
   .grantPicker .menuSel b, .grantPicker .filters button span { white-space:nowrap; }
   .grantStatus { font-size:13px; gap:6px; }

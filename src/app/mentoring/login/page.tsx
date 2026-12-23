@@ -19,10 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   await mentorsReady();
   return (
     <main className="mx-auto max-w-xl px-5 pt-8 md:px-8">
-      <div className="holo relative flex min-h-24 items-end overflow-hidden rounded-2xl px-5 pb-3 pt-4 md:min-h-28 md:px-7">
-        <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />
-        <span aria-hidden="true" className="relative font-display text-[clamp(2.75rem,7vw,5rem)] leading-none text-white/90">ACCOUNT</span>
-      </div>
+      <p aria-hidden="true" className="px-1 pt-2"><span className="holo-ink font-display text-[42px] leading-none tracking-[0.01em]">ACCOUNT</span></p>
       <section className="motion-surface mt-4 p-5 sm:p-7">
         <h1 className="text-xl font-bold">로그인 · 회원가입</h1>
         <div className="mt-3 h-1 w-9 rounded-full bg-gradient-to-r from-[#3a74e0] to-[#5a63e6]" />

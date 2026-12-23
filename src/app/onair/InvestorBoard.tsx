@@ -24,10 +24,10 @@ export function SupportSwitch({investors, programs, firms, change}: SwitchProps)
       <span className={c.srOnly}>{investors?"투자사":"지원사업"}</span>
     </h2>
     <div role="group" aria-label="지원사업과 투자사 전환" className={c.switcher} data-investors={investors}>
-      <button type="button" aria-pressed={!investors} onClick={()=>{if(investors) change(false);}}>
+      <button type="button" data-star="" aria-pressed={!investors} onClick={()=>{if(investors) change(false);}}>
         지원사업 <span>{programs}</span>
       </button>
-      <button type="button" aria-pressed={investors} onClick={()=>{if(!investors) change(true);}}>
+      <button type="button" data-star="" aria-pressed={investors} onClick={()=>{if(!investors) change(true);}}>
         투자사 <span>{firms}</span>
       </button>
     </div>

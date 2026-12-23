@@ -32,7 +32,7 @@ export function SectionLabel({ en, ko, id, aside, enOnly = false, inset = false 
   return (
     <div className={`flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 ${inset ? "px-4" : ""}`}>
       <h2 id={id} className="flex flex-wrap items-baseline gap-x-2.5">
-        <span className="font-display text-[28px] leading-none tracking-[0.02em] text-planet-ink">{en}</span>
+        <span className="holo-ink font-display text-[30px] leading-none tracking-[0.02em]">{en}</span>
         <span className={enOnly ? "sr-only" : `${T.small} text-mute`}>{ko}</span>
       </h2>
       {aside}
