@@ -71,7 +71,7 @@ function Answer({ id, mine, done }: { id: string; mine: View["mine"]; done: () =
       <fieldset className="mt-4">
         <legend className="text-sm font-semibold">01 이런 상황을 겪어 봤나요?</legend>
         <div className="mt-2 flex flex-wrap gap-2">
-          {(Object.keys(MET) as Met[]).map(k => <label key={k} className={chip(met === k)}><input type="radio" name="met" className="sr-only" checked={met === k} onChange={() => { setMet(k); setMsg(null); }} />{MET[k]}</label>)}
+          {(Object.keys(MET) as Met[]).map(k => <label key={k} data-fx="wave" style={{ "--tone": "#b04cf0" } as React.CSSProperties} className={chip(met === k)}><input type="radio" name="met" className="sr-only" checked={met === k} onChange={() => { setMet(k); setMsg(null); }} />{MET[k]}</label>)}
         </div>
       </fieldset>
       <label className="mt-4 block text-sm font-semibold" htmlFor={`now-${id}`}>02 지금은 어떻게 해결하나요? <span className="font-normal text-mute">(선택 · 창업자에게만 보여요)</span></label>
@@ -80,7 +80,7 @@ function Answer({ id, mine, done }: { id: string; mine: View["mine"]; done: () =
       <fieldset className="mt-4">
         <legend className="text-sm font-semibold">03 이 제품이면 바꾸시겠어요?</legend>
         <div className="mt-2 flex flex-wrap gap-2">
-          {(Object.keys(SWITCH) as Switch[]).map(k => <label key={k} className={chip(sw === k)}><input type="radio" name="switch" className="sr-only" checked={sw === k} onChange={() => { setSw(k); setMsg(null); }} />{SWITCH[k]}</label>)}
+          {(Object.keys(SWITCH) as Switch[]).map(k => <label key={k} data-fx="wave" style={{ "--tone": "#b04cf0" } as React.CSSProperties} className={chip(sw === k)}><input type="radio" name="switch" className="sr-only" checked={sw === k} onChange={() => { setSw(k); setMsg(null); }} />{SWITCH[k]}</label>)}
         </div>
       </fieldset>
       {msg && <p role={msg.ok ? "status" : "alert"} className={`mt-4 text-sm ${msg.ok ? "text-[#0b7a63]" : "text-[#c2364b]"}`}>{msg.text}</p>}

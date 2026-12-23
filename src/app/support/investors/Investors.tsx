@@ -17,6 +17,9 @@ import { SiteNav } from "../SiteNav";
 import { Tune } from "../Tune";
 import { SubBrand } from "../SubBrand";
 import { AskedTerm, Terms } from "../glossary/Terms";
+import { Saturn } from "@/components/ui/toggles/Marks";
+import { Satellite } from "@/components/ui/toggles/Satellite";
+import fx from "@/components/ui/toggles/toggles.module.css";
 import glass from "../glass.module.css";
 import styles from "./investors.module.css";
 import { firmKey, fields, flags, fromParams, initial, kindLabel, kinds, matches, money, order, regions, searchText, sinceOf, sorts,
@@ -111,8 +114,8 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
         ? <a className={styles.primary} href={firm.home} target="_blank" rel="noopener noreferrer">홈페이지 열기<Orb to="out" /></a>
         : <a className={styles.primary} href={`https://search.naver.com/search.naver?query=${encodeURIComponent(firm.name)}`}
           target="_blank" rel="noopener noreferrer">회사 이름으로 검색하기<Orb to="out" /></a>}
-      {heart && <button type="button" className={styles.heart} disabled={heart.busy} aria-pressed={heart.on} onClick={heart.toggle}>
-        {heart.on ? "♥ 관심 투자사에서 빼기" : "♡ 관심 투자사로 담기"}
+      {heart && <button type="button" className={styles.heart} data-fx="star" disabled={heart.busy} aria-pressed={heart.on} onClick={heart.toggle}>
+        <span data-heart="">{heart.on ? "♥" : "♡"}</span> {heart.on ? "관심 투자사에서 빼기" : "관심 투자사로 담기"}
       </button>}
       {firm.src === "master" && <p className={styles.note}>
         창업진흥원·한국벤처투자 공개 명단에는 아직 없어, 운영사·등록 명단을 모은 통합마스터 자료(2026-12)로 보완한 회사예요.
@@ -237,11 +240,11 @@ export default function Investors() {
     setSelected(undefined);
     requestAnimationFrame(() => lastFocus.current?.focus({ preventScroll: innerWidth < 901 }));
   }
-  /** 목록 줄 끝과 상세 위의 하트: 관심 투자사로 담기 (로그인하지 않았으면 로그인 창) */
+  /** 목록 줄 끝과 상세 위의 하트: 관심 투자사로 담기 (로그인하지 않았으면 로그인 창). 처음 담아도 보던 목록은 그대로 둔다 */
   function heartButton(f: Firm) {
     const on = saved.has(f.id);
-    return <button type="button" className={styles.save} disabled={!ready || busy} aria-pressed={on}
-      onClick={() => { if (mineOnly && on && selected === f.id) setSelected(undefined); void toggle("investor:" + f.id); }}
+    return <button type="button" className={styles.save} data-fx="star" disabled={!ready || busy} aria-pressed={on}
+      onClick={() => { setMineChoice(mineOnly); if (mineOnly && on && selected === f.id) setSelected(undefined); void toggle("investor:" + f.id); }}
       aria-label={f.name + (on ? " 관심 해제" : " 관심 투자사로 담기")}><HeartIcon on={on} /></button>;
   }
 
@@ -256,6 +259,7 @@ export default function Investors() {
           <span><b>{k.label}</b><em>{data ? kindCounts[k.id].toLocaleString("ko-KR") : "–"}</em></span>
           <small>{k.hint}</small>
         </button>)}
+        <Satellite at={filters.kind} track tone="#fff" />
       </div>
     );
   }
@@ -292,6 +296,7 @@ export default function Investors() {
                   onClick={() => update({ field: filters.field === field ? "" : field })}>
                   {field} <span>{data ? (fieldCounts.get(field) ?? 0) : ""}</span>
                 </button>)}
+                <Satellite at={filters.field} track tone="#9ff3ff" />
               </div>
               <h3>지역 · 정렬 · 특화 조건</h3>
               <div className={styles.controls}>
@@ -303,7 +308,7 @@ export default function Investors() {
                   {sorts.map(s => <option key={s}>{s}</option>)}
                 </select>
                 {flags.map(({ key, label }) => <label key={key}>
-                  <input type="checkbox" checked={filters[key]} onChange={e => update({ [key]: e.target.checked })} />{label}
+                  <input type="checkbox" className={fx.sunBox} checked={filters[key]} onChange={e => update({ [key]: e.target.checked })} />{label}
                 </label>)}
               </div>
               {(filters.field || filters.region) && <p className={styles.hint}>
@@ -328,7 +333,7 @@ export default function Investors() {
               <h2 aria-live="polite">투자사 <span><strong>{data ? results.length.toLocaleString("ko-KR") : "–"}</strong>곳</span></h2>
               {/* 좁은 화면: 유형 카드를 건수 옆에, 휴대폰은 그 아래 줄에 나란히 */}
               {kindCards(styles.kindsTop)}
-              <button type="button" disabled={!ready} className={styles.mineTop} aria-pressed={mineOnly}
+              <button type="button" disabled={!ready} className={styles.mineTop} data-fx="wave" aria-pressed={mineOnly}
                 onClick={() => { if (!member) return setLoginRequired(true); setMineChoice(!mineOnly); setSelected(undefined); setLimit(40); }}
                 aria-label={`관심 투자사 ${saved.size}곳만 보기`} title="관심 투자사">
                 <HeartIcon on={mineOnly} /><b>{saved.size}</b>
@@ -365,7 +370,7 @@ export default function Investors() {
                       <Link href={`/support?q=${encodeURIComponent("엔젤")}`}>엔젤 관련 지원사업 보기 →</Link>
                     </aside>
                     <details className={styles.sources}>
-                      <summary>자료 출처</summary>
+                      <summary>자료 출처<Saturn size={20} /></summary>
                       <ul>{data.meta.sources.map(s => <li key={s.name}>
                         {s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a> : s.name}{s.date && <span> · {s.date} 기준</span>}
                       </li>)}</ul>

@@ -207,7 +207,7 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
                       <button type="button" onClick={() => setViewing(m)} aria-haspopup="dialog" className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl text-sm font-bold ring-1 ring-white/20 hover:bg-white/10">
                         이력 보기
                       </button>
-                      <label className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-xl text-sm font-black has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#3fc8f4] ${on ? "bg-[#3fc8f4] text-[#16134d]" : "bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/15"}`}>
+                      <label data-fx="wave" className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-xl text-sm font-black has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#3fc8f4] ${on ? "bg-[#3fc8f4] text-[#16134d]" : "bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/15"}`}>
                         <input type="radio" name="mentor" value={m.slug} checked={on} onChange={() => choose(m)} className="sr-only" />
                         {on ? "✓ 선택됨" : "이 멘토 선택"}
                       </label>

@@ -1,5 +1,6 @@
 "use client";
 
+import fx from "@/components/ui/toggles/toggles.module.css";
 import Link from "next/link";
 import { useId, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import { FORM_LIMITS, SCALE_MAX, type FormAnswer, type FormQuestion } from "@/lib/site/survey-form";
@@ -104,7 +105,7 @@ export function SurveyForm({ slug, eventName, questions }: { slug: string; event
               <>
                 <div className="grid grid-cols-5 gap-2">
                   {Array.from({ length: SCALE_MAX }, (_, k) => k + 1).map((n) => (
-                    <label key={n} className={`${option} justify-center px-0 text-lg`}>
+                    <label key={n} data-fx="wave" className={`${option} justify-center px-0 text-lg`}>
                       <input type="radio" name={q.id} value={n} checked={answers[q.id] === n} onChange={() => set(q.id, n)} className="sr-only" />
                       {n}
                       <span className="sr-only">점{n === 1 ? ` (${q.low})` : n === SCALE_MAX ? ` (${q.high})` : ""}</span>
@@ -123,7 +124,7 @@ export function SurveyForm({ slug, eventName, questions }: { slug: string; event
                   const cur = answers[q.id];
                   const on = q.multi ? Array.isArray(cur) && cur.includes(o) : cur === o;
                   return (
-                    <label key={o} className={option}>
+                    <label key={o} data-fx="wave" className={option}>
                       <input
                         type={q.multi ? "checkbox" : "radio"}
                         name={q.id}
@@ -134,7 +135,7 @@ export function SurveyForm({ slug, eventName, questions }: { slug: string; event
                           const list = Array.isArray(cur) ? cur : [];
                           set(q.id, ev.target.checked ? [...list, o] : list.filter((x) => x !== o));
                         }}
-                        className="size-5 shrink-0 accent-[#3fc8f4]"
+                        className={`size-5 text-[#3fc8f4] [--check:#1787b4] [--well:#ffffff14] ${q.multi ? fx.check : fx.landing}`}
                       />
                       <span className="min-w-0 wrap-anywhere">{o}</span>
                     </label>

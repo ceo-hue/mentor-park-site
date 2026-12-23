@@ -124,7 +124,7 @@ export function GroupSignup({
               const on = person === i;
               const count = joined[i]?.length ?? 0;
               return (
-                <label key={`${n}-${i}`} className={`flex cursor-pointer items-center gap-2.5 rounded-2xl border px-3 py-3 transition-colors ${on ? "border-ink bg-ink text-white" : "border-ink/10 bg-white hover:border-planet-ink"}`}>
+                <label key={`${n}-${i}`} data-fx="wave" className={`flex cursor-pointer items-center gap-2.5 rounded-2xl border px-3 py-3 transition-colors ${on ? "border-ink bg-ink text-white" : "border-ink/10 bg-white hover:border-planet-ink"}`}>
                   <input
                     type="radio"
                     name="person"
@@ -204,6 +204,7 @@ export function GroupSignup({
                   return (
                     <label
                       key={g.id}
+                      data-fx="wave"
                       className={`flex flex-col rounded-2xl border p-4 transition-colors ${
                         on ? "border-ink bg-ink text-white" : isMine ? "border-[#cae5d8] bg-[#edf8f1]" : can ? "cursor-pointer border-ink/10 bg-white hover:border-planet-ink" : "cursor-not-allowed border-ink/5 bg-sky-0 text-mute"
                       }`}

@@ -97,7 +97,7 @@ export function RoleApply() {
     <div className="motion-surface p-4 sm:p-6">
       <div className="grid gap-2 sm:grid-cols-2">
         {ROLES.map((r) => (
-          <button key={r.id} type="button" aria-pressed={kind === r.id} onClick={() => setKind(kind === r.id ? null : r.id)}
+          <button key={r.id} type="button" data-fx="wave" aria-pressed={kind === r.id} onClick={() => setKind(kind === r.id ? null : r.id)}
             className={`rounded-2xl border px-4 py-3 text-left transition ${kind === r.id ? "border-planet-ink bg-[#eef3ff]" : "border-ink/12 bg-white hover:border-ink/30"}`}>
             <span className={`block ${T.strong}`}>{r.label} →</span>
             <span className={`mt-0.5 block ${T.small} text-mute`}>{r.note}</span>

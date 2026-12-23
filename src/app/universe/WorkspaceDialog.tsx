@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { workspaceTabs, type PersonalTab } from "@/components/member/useMember";
 import type { Appointment } from "@/lib/mentoring/member-plaza";
 import type { WorkspaceItem } from "../mentoring/me/plaza/workspace";
+import { Satellite } from "@/components/ui/toggles/Satellite";
 import { Icon } from "../onair/Icon";
 import { MyProjects } from "./MyProjects";
 import { useWorkspaceLists } from "./useWorkspaceLists";
@@ -70,6 +71,7 @@ export function WorkspaceDialog({ initial, onClose, onNavigate }: Props) {
               {lists && id!=="projects" && <span>{lists[id].length}</span>}
             </button>
           ))}
+          <Satellite at={tab} track tone="#fff" />
         </div>
         <div key={tab} className={styles.body} aria-live="polite">
           {showProjects ? <MyProjects/> : error ? <div className={styles.message}>{error}

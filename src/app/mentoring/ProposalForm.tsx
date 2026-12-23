@@ -1,6 +1,8 @@
 "use client";
 
 import { Consent } from "@/components/Consent";
+import { Saturn } from "@/components/ui/toggles/Marks";
+import fx from "@/components/ui/toggles/toggles.module.css";
 
 import { useActionState, useState, useTransition } from "react";
 import { MAX_PROPOSAL_OPTIONS, SLOT_HOURS, slotLabel } from "@/lib/mentoring/config";
@@ -28,7 +30,7 @@ export function ProposalForm({ mentor, mentorName, today, startOpen, project = "
           <span className="mt-0.5 block text-lg font-black tracking-tight">원하는 시간이 없나요? 다른 시간을 제안하세요</span>
           <span className="mt-0.5 block text-xs text-mute">최대 {MAX_PROPOSAL_OPTIONS}개 후보를 보내면 {mentorName} 멘토가 하나를 골라 확정합니다.</span>
         </span>
-        <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-full bg-[#7454f0] text-lg text-white transition-transform ${open ? "rotate-45" : ""}`}>+</span>
+        <Saturn size={34} />
       </button>
 
       {open && (
@@ -74,7 +76,7 @@ export function ProposalForm({ mentor, mentorName, today, startOpen, project = "
                 ["", "협의", "border-ink/10 bg-sky-0 text-mute"],
               ].map(([v, label, tone]) => (
                 <label key={label} className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-bold ${tone}`}>
-                  <input type="radio" name="meeting_mode" value={v} defaultChecked={v === ""} className="size-4 accent-current" />
+                  <input type="radio" name="meeting_mode" value={v} defaultChecked={v === ""} className={`size-4 ${fx.landing}`} />
                   {label}
                 </label>
               ))}

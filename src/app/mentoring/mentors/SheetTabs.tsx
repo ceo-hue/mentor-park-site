@@ -1,3 +1,4 @@
+import { Satellite } from "@/components/ui/toggles/Satellite";
 import Link from "next/link";
 import { mentorSheetPath } from "@/lib/mentoring/access";
 import type { SheetTone } from "@/lib/mentoring/palette";
@@ -10,7 +11,7 @@ export type SheetInfo = { id: Sheet; label: string; tone: SheetTone; done?: bool
 export function SheetTabs({ mentor, mentorName, sheets, active }: { mentor: string; mentorName: string; sheets: SheetInfo[]; active: Sheet }) {
   return (
     <div className="sticky top-16 z-30 -mx-5 bg-sky-0/90 px-5 pt-2 backdrop-blur-md md:top-20 md:-mx-8 md:px-8">
-      <nav aria-label={`${mentorName} 멘토 시트`} className="flex items-end gap-1.5 overflow-x-auto [scrollbar-width:none]">
+      <nav aria-label={`${mentorName} 멘토 시트`} className="relative flex items-end gap-1.5 overflow-x-auto [scrollbar-width:none]">
         {sheets.map((s, i) => {
           const on = s.id === active;
           const c = s.tone;
@@ -32,6 +33,7 @@ export function SheetTabs({ mentor, mentorName, sheets, active }: { mentor: stri
             </Link>
           );
         })}
+        <Satellite at={active} className="bottom-1" />
       </nav>
     </div>
   );

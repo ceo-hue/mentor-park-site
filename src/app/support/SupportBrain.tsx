@@ -271,7 +271,7 @@ export default function SupportBrain() {
 
   function saveButton(entry: Entry) {
     const on = saved.includes(entry.id);
-    return <button className={styles.save} disabled={!ready || busy} onClick={() => save(entry)} aria-pressed={on}
+    return <button className={styles.save} data-fx="star" disabled={!ready || busy} onClick={() => save(entry)} aria-pressed={on}
       aria-label={entry.name + (on ? " 관심 해제" : " 관심사업 저장")}><Heart on={on} /></button>;
   }
 
@@ -335,7 +335,7 @@ export default function SupportBrain() {
               {saveButton(detail)}
             </> : <>
               <h2 aria-live="polite">{filters.savedOnly ? "관심사업" : "검색 결과"} <strong>{formatCount(results.length)}</strong>건</h2>
-              <button className={styles.saved} aria-pressed={filters.savedOnly} disabled={!ready} onClick={() => member ? update({ savedOnly: !filters.savedOnly }) : setLoginRequired(true)}
+              <button className={styles.saved} data-fx="wave" aria-pressed={filters.savedOnly} disabled={!ready} onClick={() => member ? update({ savedOnly: !filters.savedOnly }) : setLoginRequired(true)}
                 aria-label={`관심사업 ${saved.length}개만 보기`} title="관심사업">
                 <Heart on={filters.savedOnly} /><b>{saved.length}</b>
               </button>

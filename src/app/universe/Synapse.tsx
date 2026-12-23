@@ -13,6 +13,8 @@ import { useCollections } from "@/app/onair/collections";
 import WorldFrame from "./WorldFrame";
 import { easer, seeded, sphere, type Frame, type Space, type V3 } from "./space";
 import type { MentorNode } from "./data";
+import { Constellation } from "@/components/ui/toggles/Constellation";
+import fx from "@/components/ui/toggles/toggles.module.css";
 import styles from "./world.module.css";
 import own from "./synapse.module.css";
 
@@ -292,7 +294,7 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
         <p className={styles.eyebrow}>SYNAPSE · 멘토 연결망</p>
         <h2 className={styles.heading}>지금 가장 막힌 고민은 무엇인가요?</h2>
         <p className={styles.lead}>여러 개를 골라도 돼요. 고민에 맞는 멘토에게 신호가 닿아 밝게 빛납니다.</p>
-        <div className={styles.chips} role="group" aria-label="고민 고르기">
+        <div className={`${styles.chips} ${fx.sky}`} role="group" aria-label="고민 고르기">
           {needs.map(n => {
             const on = chosen.includes(n.id);
             return <button key={n.id} type="button" className={styles.chip} aria-pressed={on} title={n.hint}
@@ -301,6 +303,7 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
               {n.label}
             </button>;
           })}
+          <Constellation />
         </div>
         {chosen.length > 0 && <p className={styles.note}>{chosen.map(id => needOf[id].hint).join(" · ")}</p>}
       </div>
@@ -412,8 +415,8 @@ function MentorDetail({ n, chosen, back, step, onLogin, manage, gate, mine, hear
           if (!why.length || drafts.has(inquiry)) return;
           drafts.set(inquiry, new Map([["message", [`3D 멘토 연결망에서 고른 고민: ${why.join(", ")}\n\n`]]]));
         }}>상담 요청하기<Orb /></Link>}
-      {heart && <button type="button" className={styles.ghost} disabled={heart.busy} aria-pressed={heart.on} onClick={heart.toggle}>
-        {heart.on ? "♥ 관심 멘토에서 빼기" : "♡ 관심 멘토로 담기"}
+      {heart && <button type="button" className={styles.ghost} data-fx="star" disabled={heart.busy} aria-pressed={heart.on} onClick={heart.toggle}>
+        {heart.on ? "관심 멘토에서 빼기" : "관심 멘토로 담기"}<span data-heart="" aria-hidden="true">{heart.on ? "♥" : "♡"}</span>
       </button>}
       <Link className={styles.ghost} href={`/mentoring/mentors/${n.m.slug}`}>멘토 소개 자세히 보기 <span aria-hidden="true">↗</span></Link>
       <p className={styles.note}>{gate

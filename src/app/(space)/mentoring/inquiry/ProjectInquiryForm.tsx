@@ -1,5 +1,7 @@
 "use client";
 
+import { Constellation } from "@/components/ui/toggles/Constellation";
+import fx from "@/components/ui/toggles/toggles.module.css";
 import { drafts } from "@/app/support/journey";
 import { modes, inquiry } from "@/app/universe/project-design/packages";
 import { projectMode, recommend, type Expert } from "@/lib/mentoring/project-match";
@@ -111,7 +113,7 @@ export function ProjectInquiryForm({ submissionId, experts, contact, onPlan }: {
 
         <fieldset className={s.group}>
           <legend>현재 단계</legend>
-          <div className={s.pills}>
+          <div className={s.pills} data-fx="wave">
             {PROJECT_STAGES.map((stage, i) => (
               <label key={stage}>
                 <input type="radio" name="stage" value={stage} required={i === 0} />
@@ -123,19 +125,20 @@ export function ProjectInquiryForm({ submissionId, experts, contact, onPlan }: {
 
         <fieldset className={s.group}>
           <legend>관심 분야 <span>(여러 개 선택)</span></legend>
-          <div className={s.pills}>
+          <div className={`${s.pills} ${fx.sky}`}>
             {PROJECT_TOPICS.map((topic) => (
               <label key={topic}>
                 <input type="checkbox" name="topics" value={topic} />
                 {topic}
               </label>
             ))}
+            <Constellation />
           </div>
         </fieldset>
 
         <fieldset className={s.group}>
           <legend>협업 방식</legend>
-          <div className={s.modes}>
+          <div className={s.modes} data-fx="wave">
             {modes.map(m=><label key={m.name}>
               <b><input type="radio" required name="mode" value={m.name}/>{m.name}</b>
               <span>{m.text}</span>

@@ -8,6 +8,7 @@ import { useAccountMenu } from "@/app/support/Account";
 import { drafts } from "@/app/support/journey";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
 import { SubBrand } from "@/app/support/SubBrand";
+import { Satellite } from "@/components/ui/toggles/Satellite";
 import glass from "@/app/support/glass.module.css";
 import { useMember } from "@/components/member/useMember";
 import { projectScene } from "./scene";
@@ -121,6 +122,7 @@ export default function Project() {
       <section className={s.configure} aria-label="협업 방식 및 설계안">
         <div className={s.modes} role="group" aria-label="협업 방식">
           {modes.map((m,i)=><button key={m.name} type="button" aria-pressed={level===i} onClick={()=>setLevel(i)}>{m.name}</button>)}
+          <Satellite at={String(level)} track tone="#fff"/>
         </div>
         {!review?<div className={s.copy}>
           <p key={level+"-"+current} aria-live="polite">{current!==undefined?<><strong style={{color:packages[current].color}}>{packages[current].name}</strong> {packages[current].tasks[level]}</>:modes[level].text}</p>
@@ -134,7 +136,7 @@ export default function Project() {
             <button onClick={()=>inspect(false)}><Glyph size={16} path="M20 12H4m7-7-7 7 7 7"/> 돌아가기</button>
           </div>
           <p aria-live="polite">{modes[level].text}</p>
-          <div className={s.tasks} key={String(browse)}>
+          <div className={s.tasks} data-fx="wave" key={String(browse)}>
             {packages.map((p,i)=>(browse||!selected.length||selected.includes(i))&&<button key={p.name} type="button" aria-pressed={selected.includes(i)}
               style={{"--tone":p.color} as CSSProperties} onClick={()=>toggle(i)}>
               <strong>{p.name}<Glyph path={selected.includes(i)?"M5 12l5 5L20 7":"M5 12h14M12 5v14"} size={17}/></strong>

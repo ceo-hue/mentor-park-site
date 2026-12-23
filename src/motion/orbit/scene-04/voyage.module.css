@@ -103,7 +103,8 @@
   font-size:clamp(14px,1.08vw,20px); opacity:var(--arrived,0);
 }
 .base > details { order:1; position:relative; text-align:left; }
-.base summary { cursor:pointer; padding:10px 0; }
+.base summary { cursor:pointer; display:flex; align-items:center; gap:7px; list-style:none; padding:10px 0; }
+.base summary::-webkit-details-marker { display:none; }
 .base > details > div {
   position:absolute; bottom:calc(100% + 8px); right:0; width:min(380px,86vw);
   padding:16px 18px; border:1px solid #bccfff55; border-radius:16px; color:#eef6ff;

@@ -9,6 +9,8 @@ import { CollectionLogin } from "@/components/member/MyMenu";
 import { useCollections } from "@/app/onair/collections";
 import { Orb } from "@/components/ui/Orb";
 import { LoginLink, useLoginView } from "@/components/member/LoginLink";
+import { Satellite } from "@/components/ui/toggles/Satellite";
+import fx from "@/components/ui/toggles/toggles.module.css";
 import styles from "./world.module.css";
 import own from "./galaxy.module.css";
 
@@ -241,9 +243,9 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
       {current.star.external
         ? <a className={styles.cta} href={current.star.href} target="_blank" rel="noopener noreferrer">{current.star.linkLabel}<Orb to="out" /></a>
         : <Link className={styles.cta} href={current.star.href}>{current.star.linkLabel}<Orb /></Link>}
-      <button type="button" className={styles.ghost} disabled={!ready || busy} aria-pressed={!!mine.get(current.star.key)?.liked}
+      <button type="button" className={styles.ghost} data-fx="star" disabled={!ready || busy} aria-pressed={!!mine.get(current.star.key)?.liked}
         onClick={() => toggle("event:" + current.star.key)}>
-        {mine.get(current.star.key)?.liked ? "♥ 관심 행사에서 빼기" : "♡ 관심 행사에 담기"}
+        {mine.get(current.star.key)?.liked ? "관심 행사에서 빼기" : "관심 행사에 담기"}<span data-heart="" aria-hidden="true">{mine.get(current.star.key)?.liked ? "♥" : "♡"}</span>
       </button>
     </div>
   ) : (
@@ -252,11 +254,12 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
         <p className={styles.eyebrow}>{filter === "mine" ? "MY GALAXY · 내 프로그램" : "GALAXY · 프로그램"}</p>
         <h2 className={styles.heading}>{filter === "mine" ? "광장에서 담고 신청한 행사가 모여요" : "가운데가 지금, 바깥으로 갈수록 지난 기록이에요"}</h2>
         <p className={styles.lead}>{filter === "mine" ? "분홍 고리가 둘린 별이 내 행사예요. 관심을 담거나 멘토를 요청하면 여기에 바로 나타나요." : "금빛으로 맥박치는 별이 다가오는 행사예요. 별을 누르면 행사 내용을 볼 수 있어요."}</p>
-        <div className={styles.chips} role="group" aria-label="행사 거르기">
+        <div className={`${styles.chips} ${fx.sky}`} role="group" aria-label="행사 거르기">
           {filters.map(x => <button key={x.id} type="button" className={styles.chip} aria-pressed={filter === x.id}
             onClick={() => { setChosen(x.id); space.current?.touch(); }}>
             {x.label} <i>{ordered.filter(s => matches(s, x.id, mine)).length}</i>
           </button>)}
+          <Satellite at={filter} track tone="#fff" />
         </div>
       </div>
       <div className={styles.section}>

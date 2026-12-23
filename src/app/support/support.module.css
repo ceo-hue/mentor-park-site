@@ -186,7 +186,6 @@
 .guideFields { display: grid; gap: 10px; }
 .guideFields select { background: #232c5c; border: 1px solid var(--line); padding: 10px; border-radius: 9px; }
 .guideFields label { font-size: 14px; }
-.guideFields input { accent-color: var(--ice); }
 .guide .summary { color: #cae0ff; }
 .widen { font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .actions { gap: 16px; margin-top: 16px; }

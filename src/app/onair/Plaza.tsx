@@ -33,7 +33,6 @@ import { benefitOf } from "./benefits";
 import c from "./sections.module.css";
 import { useStagger } from "./useStagger";
 import { useParallax } from "./useParallax";
-import { Heart } from "./Heart";
 import { Moon, Saturn } from "@/components/ui/toggles/Marks";
 import { useMagnetic } from "./useMagnetic";
 import { EasterEgg } from "./EasterEgg";
@@ -148,7 +147,10 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   }, !lookup || !!extra || failed);
   function heart(item:Pick<Item,"id"|"title"|"notice">){
     const on=liked.includes(item.id);
-    return <Heart title={item.title} on={on} disabled={!ready||busy} toggle={()=>toggle(item.id)}/>;
+    return <button className={s.heart} data-fx="star" disabled={!ready||busy} aria-label={item.title+(on?" 관심 해제":" 관심 저장")} aria-pressed={on}
+      onClick={()=>toggle(item.id)}>
+      <Icon name="heart" size={19} filled={on}/>
+    </button>;
   }
 
   const crew=tab==="saved"?data.mentors.filter(m=>liked.includes("mentor:"+m.slug))

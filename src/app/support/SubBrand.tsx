@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { LogoMark } from "@/components/ui/LogoMark";
+import fx from "@/components/ui/toggles/toggles.module.css";
 import glass from "./glass.module.css";
 import { spaceOf, worlds, type World } from "./worlds";
 import styles from "./subBrand.module.css";
@@ -46,7 +47,7 @@ export function SubBrand({ current, heading }: { current: World; heading?: boole
       <Name className={styles.name}>
         <button ref={button} type="button" aria-expanded={open} aria-controls={open ? id : undefined} title={`${worlds[current].name} · 다른 메뉴로 이동`} onClick={() => setOpen(!open)}>
           <span>{worlds[current].label}</span><span className="sr-only">{worlds[current].name}</span>
-          <svg data-star="" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" /></svg>
+          <i className={fx.moonlet} aria-hidden="true"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" /></svg></i>
         </button>
       </Name>
       {open && <nav id={id} className={styles.rooms} aria-label="워크스페이스 메뉴">

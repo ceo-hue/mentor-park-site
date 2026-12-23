@@ -20,6 +20,7 @@
 .top button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #c5d5ed; }
 .top button:hover, .tabs button:hover { background: #ffffff0c; }
 .tabs {
+  position: relative;
   flex: none; padding: 4px; margin: 16px 0; gap: 4px; border-radius: 28px;
   background: #050d2099; border: 1px solid #a9caff26;
 }

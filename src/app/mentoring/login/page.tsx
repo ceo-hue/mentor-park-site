@@ -1,3 +1,4 @@
+import { Saturn } from "@/components/ui/toggles/Marks";
 import { returnPath } from "@/lib/mentoring/return-path";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -28,7 +29,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         {next && <p className="mt-2 text-sm text-planet-ink">로그인하면 보시던 화면으로 돌아갑니다.</p>}
         <LoginForm join={join === "1"} next={next} />
         <details className="mt-4">
-          <summary className={`w-fit cursor-pointer ${T.small} font-bold text-mute`}>멘토 비밀번호로 로그인</summary>
+          <summary className={`flex min-h-10 w-fit cursor-pointer list-none items-center gap-2 ${T.small} font-bold text-mute [&::-webkit-details-marker]:hidden`}>멘토 비밀번호로 로그인<Saturn size={22} /></summary>
           <div className="mt-4"><MentorLoginForm mentors={mentorLoginOptions} space next={next} /></div>
         </details>
       </section>

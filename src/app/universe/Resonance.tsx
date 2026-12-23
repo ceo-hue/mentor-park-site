@@ -217,7 +217,7 @@ export default function Resonance({ mentor, ideas = [] }: { mentor: string; idea
     {pmfQuestions.map((q, i) => <div key={i} id={"pmf-q" + i} className={styles.section}>
       <p className={styles.eyebrow}>질문 {i + 1} · {short[i]}</p>
       <p className={own.question}>{q}</p>
-      <div className={own.scale} role="radiogroup" aria-label={`질문 ${i + 1} 확신 정도`}>
+      <div className={own.scale} data-fx="wave" role="radiogroup" aria-label={`질문 ${i + 1} 확신 정도`}>
         {levels.map((l, n) => <button key={l} type="button" role="radio" aria-checked={answers[i] === n}
           className={own.step} data-on={answers[i] >= n} onClick={() => answer(i, n)}>
           <i aria-hidden="true" />{l}

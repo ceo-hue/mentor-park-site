@@ -1,6 +1,7 @@
 "use client";
 
 import { Consent } from "@/components/Consent";
+import fx from "@/components/ui/toggles/toggles.module.css";
 
 import { useActionState, useMemo, useState } from "react";
 import { requestBooking } from "./schedule-actions";
@@ -120,6 +121,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                 disabled={pending}
                 aria-label={`${dateLabel(d)} ${open ? `신청 가능한 시간 ${open}개` : "마감"}`}
                 aria-pressed={selected}
+                data-fx="moon"
                 onClick={() => pickDate(d)}
                 className={`relative h-14 rounded-xl p-1.5 text-left transition sm:h-16 ${
                   selected
@@ -191,6 +193,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                     type="button"
                     disabled={pending || !can}
                     aria-pressed={on}
+                    data-fx="moon"
                     onClick={() => {
                       setDate(activeDate);
                       setHour(h);
@@ -247,7 +250,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                         const free = freeParts.includes(x);
                         const on = activeMinute === x;
                         return (
-                          <button key={x} type="button" disabled={!free} aria-pressed={on} onClick={() => setMinute(x)} className={`rounded-lg border px-2.5 py-1.5 font-mono text-xs font-bold ${on ? "border-ink bg-ink text-white" : free ? "border-planet/35 bg-white text-planet-ink hover:border-planet-ink" : "cursor-not-allowed border-ink/5 bg-white/60 text-mute/60 line-through"}`}>
+                          <button key={x} type="button" disabled={!free} aria-pressed={on} data-fx="moon" onClick={() => setMinute(x)} className={`rounded-lg border px-2.5 py-1.5 font-mono text-xs font-bold ${on ? "border-ink bg-ink text-white" : free ? "border-planet/35 bg-white text-planet-ink hover:border-planet-ink" : "cursor-not-allowed border-ink/5 bg-white/60 text-mute/60 line-through"}`}>
                             {timeLabel(activeSlot.hour, x, partMinutes)}
                           </button>
                         );
@@ -315,7 +318,7 @@ function MeetingInfo({ modes, place }: { modes: MeetingMode[]; place: string }) 
         <div className="mt-1 grid gap-1.5">
           {places.map((x, i) => (
             <label key={x} className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border border-ink/10 bg-white px-3 py-2 text-sm font-semibold has-[:checked]:border-planet-ink has-[:checked]:ring-1 has-[:checked]:ring-planet-ink">
-              <input type="radio" name="meeting_place" value={x} defaultChecked={i === 0} className="size-4 shrink-0 accent-[#1f4f8f]" />
+              <input type="radio" name="meeting_place" value={x} defaultChecked={i === 0} className={`size-4 text-[#1f4f8f] ${fx.landing}`} />
               {x}
             </label>
           ))}
@@ -353,7 +356,7 @@ function BookingModeField({ modes }: { modes: MeetingMode[] }) {
       <div className="mt-2 flex flex-wrap gap-2">
         {modes.map((mode) => (
           <label key={mode} className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-bold ${MEETING_MODE_COLORS[mode]}`}>
-            <input type="radio" name="meeting_mode" value={mode} required className="size-4 accent-current" />
+            <input type="radio" name="meeting_mode" value={mode} required className={`size-4 ${fx.landing}`} />
             {MEETING_MODE_LABEL[mode]}
           </label>
         ))}

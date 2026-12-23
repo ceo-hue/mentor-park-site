@@ -1,5 +1,7 @@
 import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import { filterCatalog, formatCount, initial, relatedTags, stages, topics, type Entry } from "./catalog";
+import { Constellation } from "@/components/ui/toggles/Constellation";
+import fx from "@/components/ui/toggles/toggles.module.css";
 import styles from "./support.module.css";
 
 type Filters = typeof initial;
@@ -38,7 +40,7 @@ export function LocationFields({ entries, filters, update }: {
       {stages.map(stage => <option key={stage}>{stage}</option>)}
     </select>
     {filters.region && filters.region !== "전국" && <label>
-      <input type="checkbox" checked={filters.includeWider} onChange={e => update({ includeWider: e.target.checked })} />
+      <input type="checkbox" className={fx.sunBox} checked={filters.includeWider} onChange={e => update({ includeWider: e.target.checked })} />
       {filters.district ? "광역·전국 사업 포함" : "전국 사업 포함"}
     </label>}
   </>;
@@ -65,7 +67,7 @@ export function Suggestions({ results, filters, update }: {
   }
 
   return <div className={styles.suggestions} aria-label="추천 해시태그" role="group">
-    <div className={styles.tagStrip}>
+    <div className={`${styles.tagStrip} ${fx.sky}`}>
       {selected.map(tag => <button key={tag} aria-pressed="true" onClick={() => choose(tag)}>
         #{tag} <span aria-hidden="true">×</span>
       </button>)}
@@ -73,6 +75,7 @@ export function Suggestions({ results, filters, update }: {
         <button key={tag} aria-pressed="false" onClick={() => choose(tag)}>
           #{tag} <small>{formatCount(count)}</small>
         </button>)}
+      <Constellation />
     </div>
     {choices.length > size && <button className={styles.rotate} onClick={() => {
       setPage(start + size >= choices.length ? 0 : start / size + 1);
@@ -121,7 +124,7 @@ export function Discovery({ entries, filters, apply, ref }: {
         <h2 id="discovery-title" aria-live="polite">{questions[step]}</h2>
         {first && <>
           <p>여러 항목을 선택하면 모든 조건에 맞는 사업을 찾아요.</p>
-          <div className={styles.needs}>
+          <div className={`${styles.needs} ${fx.sky}`}>
             {needs.map((need, i) => {
               const selected = draft.topics.includes(i);
               return <button key={need} aria-pressed={selected}
@@ -130,16 +133,18 @@ export function Discovery({ entries, filters, apply, ref }: {
                 {need}
               </button>;
             })}
+            <Constellation />
           </div>
         </>}
         {step === 1 && <>
           <p>단어를 선택하면 검색 범위가 좁아져요. 이 단계는 건너뛸 수 있어요.</p>
-          <div className={styles.quick}>
+          <div className={`${styles.quick} ${fx.sky}`}>
             {draft.tags.map(tag => <button key={tag} aria-pressed="true" onClick={() => update({ tags: toggle(draft.tags, tag) })}>
               #{tag} ×
             </button>)}
             {choices.slice(0, 12).map(({ tag, count }) => <button key={tag} aria-pressed="false"
               onClick={() => update({ tags: [...draft.tags, tag] })}>#{tag} {formatCount(count)}</button>)}
+            <Constellation />
           </div>
           {!choices.length && <p>현재 조건에서 더 좁힐 수 있는 추천 단어가 없습니다.</p>}
         </>}

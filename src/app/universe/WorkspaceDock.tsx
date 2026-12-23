@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { workspaceTabs, type PersonalTab } from "@/components/member/useMember";
 import type { WorkspaceItem } from "../mentoring/me/plaza/workspace";
 import { watchCollections } from "../onair/collections";
+import { Satellite } from "@/components/ui/toggles/Satellite";
 import { Icon } from "../onair/Icon";
 import { MyProjects } from "./MyProjects";
 import { useWorkspaceLists } from "./useWorkspaceLists";
@@ -88,6 +89,7 @@ export function WorkspaceDock({ tab, select }: { tab: PersonalTab | undefined; s
           <Icon name={icon} size={17} />{label}<b>{counts[id] ?? ""}</b>
         </button>
       ))}
+      <Satellite at={tab ?? ""} track tone="#fff" />
     </nav>
     {tab && <section id="my-space" key={tab} className={s.panel} aria-label={title}>
       <header>

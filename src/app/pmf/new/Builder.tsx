@@ -76,7 +76,7 @@ function Form({ editing }: { editing?: MinePost }) {
           <legend className="text-sm font-bold">지금 단계</legend>
           <div className="mt-2 flex gap-2">
             {(Object.keys(STAGES) as Stage[]).map(s => (
-              <label key={s} className={`cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold ${stage === s ? "border-ink bg-ink text-white" : "border-ink/15 text-mute"}`}>
+              <label key={s} data-fx="wave" style={{ "--tone": "#b04cf0" } as React.CSSProperties} className={`cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold ${stage === s ? "border-ink bg-ink text-white" : "border-ink/15 text-mute"}`}>
                 <input type="radio" name="stage" value={s} checked={stage === s} onChange={() => setStage(s)} className="sr-only" />{STAGES[s]}
               </label>
             ))}

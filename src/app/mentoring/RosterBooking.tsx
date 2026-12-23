@@ -151,6 +151,7 @@ export function RosterBooking({
             return (
               <label
                 key={`${n}-${i}`}
+                data-fx="wave"
                 className={`flex cursor-pointer items-center gap-2.5 rounded-2xl border px-3 py-3 transition-colors ${on ? "border-ink bg-ink text-white" : "border-ink/10 bg-white hover:border-planet-ink"}`}
               >
                 <input
@@ -232,6 +233,7 @@ export function RosterBooking({
                               <button
                                 key={d}
                                 type="button"
+                                data-fx={on ? undefined : "moon"}
                                 onClick={() => setDay((x) => ({ ...x, [p.no]: d }))}
                                 className={`rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
                                   on ? "bg-ink text-white" : open ? "bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] text-white hover:brightness-110" : "bg-sky-1 text-mute"
@@ -249,6 +251,7 @@ export function RosterBooking({
                               <button
                                 key={value}
                                 type="button"
+                                data-fx={on ? undefined : "moon"}
                                 disabled={!can}
                                 onClick={() => setPicks((x) => (on ? Object.fromEntries(Object.entries(x).filter(([key]) => Number(key) !== p.no)) : { ...x, [p.no]: value }))}
                                 className={`rounded-xl border px-2.5 py-2 text-left transition-colors ${
@@ -279,6 +282,7 @@ export function RosterBooking({
                                     key={m}
                                     type="button"
                                     aria-pressed={sel}
+                                    data-fx="wave"
                                     onClick={() => setModePick((x) => ({ ...x, [p.no]: m }))}
                                     className={`min-h-9 rounded-full border px-3.5 text-xs font-extrabold transition-colors ${sel ? "border-ink bg-ink text-white" : `${MODE_TONE[m]} hover:brightness-95`}`}
                                   >
@@ -301,6 +305,7 @@ export function RosterBooking({
                                     key={x}
                                     type="button"
                                     aria-pressed={sel}
+                                    data-fx="wave"
                                     onClick={() => setPlacePick((v) => ({ ...v, [p.no]: x }))}
                                     className={`min-h-10 rounded-lg border px-3 py-2 text-left text-xs font-bold transition-colors ${sel ? "border-ink bg-ink text-white" : "border-ink/10 bg-white hover:border-planet-ink"}`}
                                   >

@@ -23,7 +23,7 @@ export function Tune({ count, title, done, reset, children }: {
   return (
     <div ref={box} className={styles.box}
       onKeyDown={e => { if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); } }}>
-      <button type="button" className={styles.toggle} aria-expanded={open} aria-controls={id}
+      <button type="button" className={styles.toggle} data-fx="wave" aria-expanded={open} aria-controls={id}
         aria-label={`${title}${count ? ` · ${count}개 적용 중` : ""}`} title={title} onClick={() => setOpen(o => !o)}>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
           <path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1" />
