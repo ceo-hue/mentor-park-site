@@ -97,3 +97,99 @@ export function moonrise(at: Element, calm = false) {
   layer(at).append(moon);
   window.setTimeout(() => moon.remove(), 1120);
 }
+
+/** 빠져나가는 데 걸리는 시간 (ms) */
+const FALL = 820;
+
+/** 블랙홀로 휘어 들어가는 조각 하나. 가까운 것부터 빨려 든다 */
+function fall(piece: Element, x: number, y: number, reach: number) {
+  const box = piece.getBoundingClientRect();
+  const dx = x - box.left - box.width / 2, dy = y - box.top - box.height / 2;
+  const late = Math.min(1, Math.hypot(dx, dy) / reach) * FALL * .3;
+  const small = Math.min(.62, 84 / box.width); // 넓은 버튼은 막대처럼 돌지 않게 더 작게
+  piece.animate([
+    { transform: "none", opacity: 1, easing: "cubic-bezier(.5,0,.9,.5)" },
+    { transform: `translate(${dx * .45 - dy * .16}px,${dy * .45 + dx * .16}px) rotate(-26deg) scale(${small})`, opacity: 1, offset: .6, easing: "ease-in" },
+    { transform: `translate(${dx}px,${dy}px) rotate(-150deg) scale(.02)`, opacity: .4 },
+  ], { duration: FALL * .56, delay: late, fill: "both" });
+}
+
+/**
+ * 로그아웃: 열려 있던 창이 블랙홀로 빨려 들어간다.
+ * 창을 똑같이 베껴 그 사본만 움직이므로, 진짜 창은 바로 닫히고 로그아웃과 화면 이동을 기다리게 하지 않는다.
+ * 창 밖의 버튼에서는 둘레의 별빛만 빨려 든다.
+ */
+export function engulf(button: HTMLElement) {
+  const real = button.closest<HTMLDialogElement>("dialog[open]");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { real?.close(); return; }
+  const core = (button.querySelector("[data-hole]") ?? button).getBoundingClientRect();
+  const x = core.left + core.width / 2, y = core.top + core.height / 2;
+  const hole = document.createElement("div");
+  hole.setAttribute("aria-hidden", "true");
+  hole.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:0;height:0;z-index:2147483000;pointer-events:none`;
+  const add = (size: number, look: string, frames: Keyframe[], timing: KeyframeAnimationOptions) => {
+    const el = document.createElement("i");
+    el.style.cssText = `position:absolute;left:${-size / 2}px;top:${-size / 2}px;width:${size}px;height:${size}px;border-radius:50%;${look}`;
+    el.animate(frames, { fill: "both", ...timing });
+    hole.append(el);
+  };
+  const wide = real ? 74 : 40, life = real ? FALL : FALL * .75;
+  const swell = (turn: number): Keyframe[] => [
+    { transform: `scale(${core.width / wide})`, easing: "cubic-bezier(.2,.8,.3,1)" },
+    { transform: `rotate(${turn * .55}deg) scale(1)`, offset: .45 },
+    { transform: `rotate(${turn * .85}deg) scale(.94)`, offset: .82, easing: "cubic-bezier(.6,0,.9,.4)" },
+    { transform: `rotate(${turn}deg) scale(0)` },
+  ];
+  // 별빛: 소용돌이치며 안으로
+  for (let i = 0; i < (real ? 26 : 14); i++) {
+    const a = i / (real ? 26 : 14) * Math.PI * 2, far = wide * (.9 + Math.random() * (real ? 1.5 : .8));
+    const at = (k: number, t: number, s: number) => `translate(${Math.cos(a + t) * far * k}px,${Math.sin(a + t) * far * k}px) scale(${s})`;
+    add(3 + Math.random() * 3, `background:${["#ffd28a", "#ff9a5a", "#8fb4ff", "#fff"][i % 4]};box-shadow:0 0 6px #ffb35c`, [
+      { transform: at(1, 0, .2), opacity: 0 },
+      { transform: at(.7, .8, 1), opacity: 1, offset: .4 },
+      { transform: at(.1, 2.6, .2), opacity: .6 },
+    ], { duration: life * .5, delay: Math.random() * life * .4, easing: "ease-in" });
+  }
+  add(wide, "background:conic-gradient(from 210deg,#fff3d2,#ffb347 18%,#ff7a3c 40%,#c94fb0 62%,#ff9a4a 82%,#fff3d2);box-shadow:0 0 30px 4px #ff9a4a80", swell(-300), { duration: life });
+  add(wide * .84, "background:radial-gradient(circle,#03050f 64%,#131a3c)", swell(0), { duration: life });
+  // 앞을 가로지르는 원반
+  const disc = document.createElement("i");
+  disc.style.cssText = `position:absolute;left:${-wide * .88}px;top:${-wide * .05}px;width:${wide * 1.76}px;height:${wide * .1}px;border-radius:50%;background:linear-gradient(90deg,transparent,#ff9a4a 18%,#fff6dd 50%,#ff9a4a 82%,transparent)`;
+  disc.animate(swell(0).map(k => ({ ...k, transform: `rotate(-14deg) ${k.transform}` })), { duration: life, fill: "both" });
+  hole.append(disc);
+
+  if (!real) {
+    document.body.append(hole);
+    window.setTimeout(() => hole.remove(), life + 40);
+    return;
+  }
+  const box = real.getBoundingClientRect(), reach = Math.hypot(Math.max(x - box.left, box.right - x), Math.max(y - box.top, box.bottom - y));
+  const ghost = real.cloneNode(true) as HTMLDialogElement;
+  ghost.removeAttribute("open");
+  ghost.inert = true;
+  ghost.setAttribute("aria-hidden", "true");
+  const top = real.scrollTop;
+  real.close();
+  document.body.append(ghost);
+  ghost.showModal();
+  ghost.scrollTop = top;
+  const panel = ghost.firstElementChild as HTMLElement;
+  if (panel.scrollHeight <= ghost.clientHeight) ghost.style.overflow = "visible";
+  Object.assign(ghost.style, { background: "none", boxShadow: "none" });
+  Object.assign(panel.style, { background: "white", borderRadius: getComputedStyle(real).borderRadius, overflow: "hidden" });
+  const inside = panel.getBoundingClientRect();
+  panel.style.transformOrigin = `${x - inside.left}px ${y - inside.top}px`;
+  for (const piece of panel.querySelectorAll("header > *, form span, :is(a, button)")) {
+    if (!piece.querySelector("[data-hole]")) fall(piece, x, y, reach);
+  }
+  panel.animate([
+    { transform: "none", easing: "ease-in" },
+    { transform: "rotate(-3deg) scale(.94,.9)", offset: .28, easing: "cubic-bezier(.5,0,.8,.5)" },
+    { transform: "rotate(-34deg) scale(.42,.5)", borderRadius: "45%", offset: .62, easing: "linear" },
+    { transform: "rotate(-150deg) scale(0)", borderRadius: "50%", offset: .86 },
+    { transform: "rotate(-150deg) scale(0)", borderRadius: "50%" },
+  ], { duration: FALL, fill: "both" });
+  ghost.animate([{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }], { duration: FALL, fill: "both", pseudoElement: "::backdrop" });
+  ghost.append(hole);
+  window.setTimeout(() => { ghost.close(); ghost.remove(); }, FALL + 20);
+}

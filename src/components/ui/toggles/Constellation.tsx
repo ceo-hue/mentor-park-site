@@ -14,6 +14,7 @@ export function Constellation() {
     const box = lines.current!.parentElement!;
     let before = new Set<string>();
     const draw = () => {
+      if (!lines.current || !stars.current) return; // 화면을 떠나는 중
       const o = box.getBoundingClientRect();
       const x0 = o.left + box.clientLeft - box.scrollLeft, y0 = o.top + box.clientTop - box.scrollTop;
       const picked = [...box.querySelectorAll<HTMLElement>("[aria-pressed=true],label:has(:checked)")].map(el => {
@@ -31,10 +32,10 @@ export function Constellation() {
         joined.push(near.b);
         rest.splice(rest.indexOf(near.b), 1);
       }
-      lines.current!.innerHTML = pairs.map(([a, b]) => {
+      lines.current.innerHTML = pairs.map(([a, b]) => {
         return `<path pathLength="1" d="M${a.x} ${a.y}L${b.x} ${b.y}"${fresh(a.name) || fresh(b.name)}/>`;
       }).join("");
-      stars.current!.innerHTML = picked.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.4"${fresh(p.name)}/>`).join("");
+      stars.current.innerHTML = picked.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.4"${fresh(p.name)}/>`).join("");
       before = new Set(picked.map(p => p.name));
       watch.takeRecords();
     };

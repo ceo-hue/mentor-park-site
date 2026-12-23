@@ -16,6 +16,7 @@ import { programMentoringsOf } from "@/lib/site/overrides";
 import { siteSettings } from "@/lib/site/settings";
 import { eventStatus, eventWhen } from "../events/format";
 import { orgLogout } from "./actions";
+import { LogoutButton } from "@/components/member/LogoutButton";
 import { OrgInfoForm } from "./OrgInfoForm";
 import { Pill, SectionLabel, T, Tag } from "../ui";
 
@@ -75,9 +76,7 @@ export default async function OrgPage() {
           <h1 className={`mt-2 ${T.title}`}>{me ? `${me.org ? `${me.org} · ` : ""}${me.name}${me.title ? ` ${me.title}` : ""}` : "기관 워크스페이스"}</h1>
           <p className={`mt-1 ${T.body} text-mute`}>{account ? "프로그램을 직접 열고, 진행 현황 · 보고서와 서류를 볼 수 있습니다." : "맡으신 프로그램의 진행 현황, 참여 기업, 보고서와 서류를 볼 수 있습니다."}</p>
         </div>
-        <form action={orgLogout}>
-          <button className={`rounded-full border border-ink/15 bg-white px-4 py-2 text-mute hover:text-ink ${T.strong}`}>로그아웃</button>
-        </form>
+        <LogoutButton action={orgLogout} className={`rounded-full border border-ink/15 bg-white px-4 py-2 text-mute hover:text-ink ${T.strong}`} />
       </div>
 
       {(programs.length > 0 || account) && (

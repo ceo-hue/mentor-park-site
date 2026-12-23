@@ -153,6 +153,28 @@
 }
 @media (forced-colors: active) { .eclipse { border: 1px solid; } .eclipse i { background: CanvasText; forced-color-adjust: none; } }
 
+/* 빠져나가기: 블랙홀. 바깥 i 가 휘어 보이는 빛의 고리, 안쪽 i 가 검은 원, ::after 가 앞을 가로지르는 원반 */
+.hole { --burn: 0; position: relative; isolation: isolate; flex: none; display: inline-block; width: 1.2em; height: 1.2em; }
+.hole::before {
+  content: ""; position: absolute; z-index: -1; inset: -.06em; border-radius: 50%; opacity: calc(.8 + .2 * var(--burn)); transform: scale(calc(.94 + .12 * var(--burn)));
+  background: conic-gradient(from 210deg, #fff3d2, #ffb347 18%, #ff7a3c 40%, #c94fb0 62%, #ff9a4a 82%, #fff3d2); box-shadow: 0 0 calc(.7em * var(--burn)) #ff9a4a99;
+}
+.hole > i { position: absolute; inset: .12em; border-radius: 50%; background: radial-gradient(circle, #03050f 62%, #131a3c); }
+.hole::after {
+  content: ""; position: absolute; left: -38%; top: 50%; width: 176%; height: .15em; margin-top: -.03em; border-radius: 50%; opacity: var(--burn); transform: rotate(-14deg) scaleX(calc(.4 + .6 * var(--burn)));
+  background: linear-gradient(90deg, transparent, #ff9a4a 18%, #fff6dd 50%, #ff9a4a 82%, transparent);
+}
+:is(a, button):is(:focus-visible, :active) .hole { --burn: 1; }
+@media (hover: hover) { :is(a, button):hover .hole { --burn: 1; } }
+@media (hover: none) { .hole { --burn: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .hole::before, .hole::after { transition: opacity .3s, transform .45s cubic-bezier(.2, .9, .3, 1), box-shadow .3s; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(a, button):hover .hole::before { animation: swirl 1.6s linear infinite; }
+}
+@keyframes swirl { from { rotate: 0deg; } to { rotate: -360deg; } }
+
 /* 관리 화면: 같은 모양을 짧고 차분하게. 체크 칸과 고르는 칸은 따로 표시하지 않아도 같은 모양이 된다 */
 .quiet :where(input:is([type="checkbox"], [type="radio"]):not([class~="sr-only"], [class~="hidden"])) { min-width: 16px; min-height: 16px; }
 .quiet { --check: var(--color-planet-ink, #215a98); }

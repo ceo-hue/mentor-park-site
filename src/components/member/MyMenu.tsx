@@ -2,6 +2,7 @@
 
 import { Orb } from "@/components/ui/Orb";
 import { LoginLink } from "@/components/member/LoginLink";
+import { LogoutButton } from "@/components/member/LogoutButton";
 import Link from "next/link";
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { memberLogout } from "@/app/mentoring/logout-action";
@@ -109,9 +110,7 @@ export function MyMenu({ dialog, member, onPersonal, marks, account }: Props) {
             ? <Link className={styles.workspace} href={universeHref} onClick={navigate}>내 워크스페이스<Orb /></Link>
             : <LoginLink className={styles.workspace} onClick={navigate}>로그인<Orb /></LoginLink>)}
         </div>
-        {member && <form action={memberLogout}>
-          <button className={styles.logout} type="submit">로그아웃</button>
-        </form>}
+        {member && <LogoutButton action={memberLogout} className={styles.logout} />}
       </div>
     </dialog>
   );

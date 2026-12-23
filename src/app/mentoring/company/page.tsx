@@ -7,6 +7,7 @@ import { companyOverview, companyProfile, companySession, type CompanyGroup, typ
 import { canPreviewMaterial } from "@/lib/mentoring/participants";
 import { getStore, mentorsReady } from "@/lib/mentoring/store";
 import { companyLogout } from "./actions";
+import { LogoutButton } from "@/components/member/LogoutButton";
 import { CompanyInfoForm, JoinProjectCard, RoleApply } from "./CompanyForms";
 import { CardLabel, Pill, SectionLabel, T, Tag } from "../ui";
 
@@ -144,9 +145,7 @@ export default async function CompanyPage({ searchParams }: { searchParams: Prom
           <h1 className={`mt-2 ${T.title}`}>{name}</h1>
           {profile.company && profile.person && <p className={`mt-1 ${T.body} text-mute`}>{profile.person}{profile.title ? ` ${profile.title}` : ""}</p>}
         </div>
-        <form action={companyLogout}>
-          <button className={`rounded-full border border-ink/15 bg-white px-4 py-2 text-mute hover:text-ink ${T.strong}`}>로그아웃</button>
-        </form>
+        <LogoutButton action={companyLogout} className={`rounded-full border border-ink/15 bg-white px-4 py-2 text-mute hover:text-ink ${T.strong}`} />
       </div>
 
       <section aria-labelledby="company-services" className="mt-10">

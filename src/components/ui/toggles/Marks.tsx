@@ -18,3 +18,6 @@ export const Dawn = ({ size = 26 }: { size?: number }) => <i className={styles.f
 
 /** 날짜 담기: 담으면 초승달이 보름달로 차오른다. */
 export const Moon = ({ full }: { full: boolean }) => <i className={styles.moon} data-full={full || undefined} aria-hidden="true" />;
+
+/** 빠져나가기(로그아웃): 평소에는 얇은 빛의 테두리, 마우스를 올리면 고리가 타오르고 글자가 끌려온다. 누르면 effects 의 engulf. 크기는 글자를 따른다. */
+export const BlackHole = () => <i className={styles.hole} data-hole="" aria-hidden="true"><i /></i>;

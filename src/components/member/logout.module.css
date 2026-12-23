@@ -1,0 +1,7 @@
+.out { display: inline-flex; align-items: center; justify-content: center; gap: .6em; }
+.out > span { transform-origin: 100% 50%; }
+/* 글자가 블랙홀 쪽으로 살짝 끌려간다 */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .out > span { transition: transform .45s cubic-bezier(.2, .9, .3, 1); }
+  .out:hover > span { transform: translateX(.18em) scaleX(.94) skewX(-5deg); }
+}
