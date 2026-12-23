@@ -15,7 +15,26 @@ export type Step = {
   /** 소상공인·로컬 길이 따로 있는 단계 */
   local?: number[];
   fits: (p: Entry) => boolean;
+  /** 이 단계에서 만나는 투자사 (등록 후부터) */
+  investors?: Backers;
+  localInvestors?: Backers;
 };
+
+/** 투자사 찾기 화면을 조건이 걸린 채로 연다. count 는 투자사 자료와 같아야 한다 (steps.test.ts) */
+export type Backers = { label: string; count: number; query: string; /** 소재지 자료가 있어 지역을 이어받는다 */ regional: boolean };
+const accelerators: Backers = { label: "액셀러레이터", count: 547, query: "kind=ac", regional: true };
+const tips: Backers = { label: "TIPS 운영사", count: 125, query: "kind=tips", regional: true };
+const lips: Backers = { label: "LIPS 운영사", count: 60, query: "lips=1", regional: true };
+const ventures: Backers = { label: "벤처캐피탈", count: 544, query: "kind=vc", regional: false };
+
+export const backersOf = (step: Step, local: boolean) => (local && step.localInvestors) || step.investors;
+/** 운영사가 먼저 투자해야 신청할 수 있는 사업이면 그 운영사 */
+export function operatorsOf(program: string) {
+  if (/LIPS|민간투자연계형 매칭융자/.test(program)) return lips;
+  return /팁스\(TIPS\)|TIPS연계형/.test(program) ? tips : undefined;
+}
+export const backersHref = (b: Backers, region: string) =>
+  `/support/investors?${b.query}${b.regional && region ? `&region=${encodeURIComponent(region)}` : ""}`;
 
 const words = (p: Entry) => (p.name + "|" + p.benefit.split("| 개요")[0]).replace(/\s/g, "");
 const has = (p: Entry, stage: string) => p.stage.includes(stage);
@@ -43,12 +62,15 @@ export const steps: Step[] = [
     core: [1436, 1437],
     fits: p => early(p) && /보육·입주공간/.test(p.form) },
   { id: 5, name: ["자리", "잡기"], when: "등록 후 0 ~ 1년", goal: "첫 매출", pass: "매출 자료",
+    investors: accelerators,
     core: [1419, 1459, 1447, 520, 519, 1479],
     fits: p => has(p, "초기") && /사업화패키지|정책자금|보육·입주공간/.test(p.form) },
   { id: 6, name: ["제품", "완성"], when: "등록 후 1 ~ 3년", goal: "반복 구매와 실증", pass: "재구매 · 실증 결과",
+    investors: tips, localInvestors: lips,
     core: [1421, 1478, 1477, 1458, 1442, 521], local: [475, 477, 479, 509],
     fits: p => grown(p) && !/보험/.test(p.name) && (/R&D/.test(p.form) || linked(p, 1) || /실증|인증/.test(words(p))) },
   { id: 7, name: ["시장", "진입"], when: "등록 후 3년부터", goal: "투자 유치와 판로", pass: "투자 계약 · 판매처",
+    investors: ventures, localInvestors: lips,
     core: [1420, 38, 1423, 1469, 1471, 1470, 48], local: [495, 486, 480, 489],
     fits: p => grown(p) && has(p, "도약") && linked(p, 3, 5, 7) },
 ];

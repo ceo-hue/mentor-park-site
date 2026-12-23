@@ -30,6 +30,8 @@
 .goal dl div { display: grid; grid-template-columns: 64px 1fr; align-items: baseline; }
 .goal dt { font-size: 13px; font-weight: 650; color: var(--muted); }
 .goal dd { font-size: 15px; font-weight: 650; color: #f2f7ff; word-break: keep-all; }
+.goal dd a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin: -9px 0; color: var(--ice); }
+.goal dd a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .goal p { margin-top: 12px; font-size: 13.5px; line-height: 1.6; color: #f6e3c0; word-break: keep-all; }
 .goal .track { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; padding: 3px; border-radius: 99px; background: #0a103080; }
 .track::before { content: ""; position: absolute; inset: 3px 50% 3px 3px; border-radius: 99px; background: #ffffff26; transition: translate .3s cubic-bezier(.2, .8, .3, 1); }

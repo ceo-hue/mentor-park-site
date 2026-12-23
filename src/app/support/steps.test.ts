@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { bySchedule, filterCatalog, indexCatalog, initial, type Program } from "./catalog";
-import { coreOf, isLocal, steps } from "./steps";
+import { backersHref, backersOf, coreOf, isLocal, operatorsOf, steps } from "./steps";
+import { fromParams, matches, regions, searchText, type Data } from "./investors/finder";
 
 const programs: Program[] = JSON.parse(readFileSync("public/support/programs.json", "utf8"));
 const catalog = indexCatalog(programs);
@@ -36,6 +37,29 @@ describe("창업 내비게이션", () => {
       expect(at("202701021000", s.id).some(isLocal)).toBe(false);
       expect(at("202701021000", s.id, true).length).toBeGreaterThan(10);
     }
+  });
+
+  it("투자사 링크가 적힌 수만큼 찾아 준다", () => {
+    const { firms }: Data = JSON.parse(readFileSync("public/support/investors.json", "utf8"));
+    const found = (href: string) => {
+      const filters = fromParams(href.split("?")[1])!;
+      return firms.filter(f => matches(f, filters, "9999", searchText(f))).length;
+    };
+    for (const [, step, local] of roads) {
+      const backers = backersOf(step, local);
+      expect(!!backers).toBe(step.id > 4);
+      if (!backers) continue;
+      expect(found(backersHref(backers, ""))).toBe(backers.count);
+      if (backers.regional) for (const region of regions.filter(r => r === "서울" || r === "경기" || r === "부산"))
+        expect(found(backersHref(backers, region))).toBeGreaterThan(0);
+    }
+  });
+
+  it("운영사가 먼저 투자하는 사업은 그 운영사로 잇는다", () => {
+    const label = (id: number) => operatorsOf(programs.find(p => p.id === id)!.name)?.label;
+    expect([1478, 1422, 185].map(label)).toEqual(Array(3).fill("TIPS 운영사"));
+    expect([479, 509, 1640].map(label)).toEqual(Array(3).fill("LIPS 운영사"));
+    expect([1421, 1423, 1467, 1419].map(label)).toEqual(Array(4).fill(undefined));
   });
 
   it("지역을 고르면 단계 안에서 그 지역과 전국만 남는다", () => {

@@ -26,7 +26,7 @@ import { Tune } from "./Tune";
 import tune from "./tune.module.css";
 import { SubBrand } from "./SubBrand";
 import { Route, StepGoal } from "./Route";
-import { coreOf, stepOf } from "./steps";
+import { backersHref, coreOf, operatorsOf, stepOf } from "./steps";
 import { regions } from "./investors/finder";
 import { AskedTerm, Terms } from "./glossary/Terms";
 import { InstitutionName, InstitutionStrip, LocalDesk } from "./institutions/InstitutionCards";
@@ -68,7 +68,9 @@ function Status({ entry }: { entry: Entry }) {
 
 const investing = topics.findIndex(t => t.label === "투자 유치");
 
-function Detail({ entry }: { entry: Entry }) {
+function Detail({ entry, remember }: { entry: Entry; remember: () => void }) {
+  const operators = operatorsOf(entry.name);
+  const region = regions.includes(entry.region) ? entry.region : "";
   const fields = [
     [noticeMonth(entry) ? "공고 시기" : "신청 기간", entry.period || "공고문 참고"],
     ["지원 대상", entry.target || "공고문 참고"],
@@ -86,9 +88,9 @@ function Detail({ entry }: { entry: Entry }) {
           : label === "주관 기관" || label === "수행 기관" ? <InstitutionName name={value} region={entry.region} /> : value}</dd></div>)}</dl>
       {entry.district && <LocalDesk region={entry.region} district={entry.district} />}
       {entry.url && <a className={styles.open} href={entry.url} target="_blank" rel="noopener noreferrer">공고·기관 사이트 열기<Orb /></a>}
-      {entry.links.includes(investing) && <Link className={styles.investorLink}
-        href={`/support/investors${regions.includes(entry.region) ? `?region=${encodeURIComponent(entry.region)}` : ""}`}>
-        이 사업과 함께 볼 투자사 찾기<Orb small />
+      {(operators || entry.links.includes(investing)) && <Link className={styles.investorLink} onClick={remember}
+        href={operators ? backersHref(operators, region) : `/support/investors${region ? `?region=${encodeURIComponent(region)}` : ""}`}>
+        {operators ? `${operators.label} 찾기` : "이 사업과 함께 볼 투자사 찾기"}<Orb small />
       </Link>}
     </article>
   );
@@ -360,7 +362,7 @@ export default function SupportBrain() {
                 <Link href="/onair?tab=support">← 광장 지원사업</Link>
                 <Link href="/onair?tab=mentor#crew">사업계획서 상담<Orb small /></Link>
               </div>
-              <Detail entry={detail} />
+              <Detail entry={detail} remember={remember} />
               <Link className={styles.nextStep} href={universeHref} onClick={remember}>
                 <b>{suggestion ? worlds[suggestion.id].name + " 추천" : "온에어플래닛 서비스"}<Orb small /></b>
                 <span>{suggestion?.reason ?? "멘토링 · 프로그램 · PMF 참여"}</span>
@@ -368,13 +370,13 @@ export default function SupportBrain() {
             </> : loading ? <p role="status">지원사업 불러오는 중…</p> : error ?
               <div role="alert">자료를 불러오지 못했습니다.<button onClick={() => { setError(false); setRetry(n => n + 1); }}>다시 시도</button></div>
               : !results.length ? <>
-                {step && <StepGoal step={step} local={filters.local} pick={local => update({ local })} />}
+                {step && <StepGoal step={step} local={filters.local} region={regions.includes(filters.region) ? filters.region : ""} pick={local => update({ local })} remember={remember} />}
                 <AskedTerm query={filters.query} />
                 <InstitutionStrip region={filters.region} district={filters.district} query={filters.query} />
                 <div>{filters.savedOnly && !saved.length ? "관심사업이 없습니다." : "선택한 조건에 맞는 사업이 없습니다."}
                   <button onClick={() => update(initial)}>전체 사업 보기</button></div></>
                 : <>
-                  {step && <StepGoal step={step} local={filters.local} pick={local => update({ local })} />}
+                  {step && <StepGoal step={step} local={filters.local} region={regions.includes(filters.region) ? filters.region : ""} pick={local => update({ local })} remember={remember} />}
                   <AskedTerm query={filters.query} />
                   <InstitutionStrip region={filters.region} district={filters.district} query={filters.query} />
                   {results.slice(0, limit).map(entry =>

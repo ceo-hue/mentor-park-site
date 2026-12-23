@@ -14,8 +14,8 @@ export const firmKey = (name: string) =>
 export type Firm = {
   id: number; name: string; kinds: Kind[]; region?: string; home?: string; focus?: string;
   fields?: string[]; early?: boolean; ac?: string; ir?: Ir;
-  /** 통합마스터에서 보완한 회사 (공개 명단엔 아직 없음) · LIPS(소상공인 투자연계) 운영사 */
-  src?: "master"; lips?: boolean;
+  /** 통합마스터나 립스 명단에서 보완한 회사 (공개 명단엔 아직 없음) · LIPS(소상공인 투자연계) 운영사 */
+  src?: "master" | "lips"; lips?: boolean; lipsFocus?: string;
   vc?: {
     type: string; live: number; total: number; liveSize: number; latest: string;
     early: boolean; local: boolean; women: boolean; recent: Fund[];
@@ -41,21 +41,22 @@ export const flags = [
   { key: "women", label: "여성기업 펀드" },
   { key: "recent", label: "최근 2년 새 펀드" },
   { key: "ir", label: "IR 바로 접수" },
+  { key: "lips", label: "LIPS 운영사" },
 ] as const;
 
 export type Filters = {
   query: string; kind: Kind | ""; field: string; region: string; sort: typeof sorts[number];
-  early: boolean; local: boolean; women: boolean; recent: boolean; ir: boolean;
+  early: boolean; local: boolean; women: boolean; recent: boolean; ir: boolean; lips: boolean;
 };
 export const initial: Filters = {
-  query: "", kind: "", field: "", region: "", sort: "추천순", early: false, local: false, women: false, recent: false, ir: false,
+  query: "", kind: "", field: "", region: "", sort: "추천순", early: false, local: false, women: false, recent: false, ir: false, lips: false,
 };
 
 const squash = (text: string) => text.replace(/\s+/g, "").toLowerCase();
 /** Funds formed in the two years before the data was built count as recent. */
 export const sinceOf = (built: string) => `${Number(built.slice(0, 4)) - 2}${built.slice(4, 7)}`;
 export const searchText = (f: Firm) => squash([f.name, f.focus, f.region, ...(f.fields ?? []), f.vc?.type,
-  ...(f.vc?.recent ?? []).map(r => r.name), f.ir?.service?.name, ...(f.ir?.tags ?? []), f.lips ? "LIPS 운영사" : ""].join(" "));
+  ...(f.vc?.recent ?? []).map(r => r.name), f.ir?.service?.name, ...(f.ir?.tags ?? []), f.lips ? "LIPS 립스 운영사" : "", f.lipsFocus].join(" "));
 
 /** Every filter applies except `skip`, so a control can count what choosing each of its options would show. */
 export function matches(f: Firm, x: Filters, since: string, text: string, skip?: "kind" | "field" | "region") {
@@ -67,6 +68,7 @@ export function matches(f: Firm, x: Filters, since: string, text: string, skip?:
   if (x.women && !f.vc?.women) return false;
   if (x.recent && !(f.vc && f.vc.latest >= since)) return false;
   if (x.ir && !f.ir) return false;
+  if (x.lips && !f.lips) return false;
   return !x.query.trim() || text.includes(squash(x.query));
 }
 
@@ -97,6 +99,7 @@ export function fromParams(search: string): Filters | null {
   if (region && regions.includes(region)) next.region = region;
   if (field && fields.includes(field)) next.field = field;
   if (kind && kind in kindLabel) next.kind = kind as Kind;
+  if (params.get("lips") === "1") next.lips = true;
   if (query) next.query = query.slice(0, 40);
   return JSON.stringify(next) === JSON.stringify(initial) ? null : next;
 }

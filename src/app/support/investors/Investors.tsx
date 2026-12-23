@@ -70,6 +70,7 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
   const rows: [string, string][] = [
     ["소재지", firm.region ?? ""],
     ["등록된 전문 분야", firm.focus ?? ""],
+    ["립스 투자 분야", firm.lipsFocus ?? ""],
     ["창업기획자 등록번호", firm.ac ? `${firm.ac} (${firm.ac.slice(0, 4)}년 등록)` : ""],
     ["운용사 구분", vc?.type ?? ""],
     ["운용 중인 펀드", vc ? `${vc.live}개 · ${money(vc.liveSize)}${vc.total > vc.live ? ` (만기된 펀드까지 ${vc.total}개)` : ""}` : ""],
@@ -100,9 +101,10 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
       {firm.kinds.includes("tips")&&<div className={styles.next}>
         <a href="https://jointips.or.kr/intro/support-process" target="_blank" rel="noopener noreferrer">TIPS 운영사 추천과 기술개발 지원 절차 ↗</a>
       </div>}
+      {firm.lips&&<div className={styles.next}><Link href="/support?notice=479">LIPS 지원사업 보기<Orb small /></Link></div>}
       {failed&&<button className={styles.stageSource} onClick={retry}>연계 공고 다시 불러오기</button>}
       <dl>{rows.filter(([, value]) => value).map(([label, value]) =>
-        <div key={label}><dt>{label}</dt><dd>{label === "등록된 전문 분야" ? <Terms text={value} /> : value}</dd></div>)}</dl>
+        <div key={label}><dt>{label}</dt><dd>{label === "등록된 전문 분야" || label === "립스 투자 분야" ? <Terms text={value} /> : value}</dd></div>)}</dl>
       {!!vc?.recent.length && <section className={styles.funds} aria-label="최근 결성한 펀드">
         <h3>최근 결성한 펀드</h3>
         <ul>{vc.recent.map(r => <li key={r.name + r.date}>
@@ -116,8 +118,8 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
       {heart && <button type="button" className={styles.heart} data-fx="star" disabled={heart.busy} aria-pressed={heart.on} onClick={heart.toggle}>
         <span data-heart="">{heart.on ? "♥" : "♡"}</span> {heart.on ? "관심 투자사에서 빼기" : "관심 투자사로 담기"}
       </button>}
-      {firm.src === "master" && <p className={styles.note}>
-        2026년 12월 운영사·등록 명단 기준
+      {firm.src && <p className={styles.note}>
+        {firm.src === "lips" ? "2026년 3월 립스 운영사 현황 기준" : "2026년 12월 운영사·등록 명단 기준"}
       </p>}
       <p className={styles.note}>공개 자료 기준 · 연락 전 홈페이지에서 최신 정보 확인</p>
       <div className={styles.next}>
@@ -151,7 +153,7 @@ export default function Investors() {
   // 로그인했고 담은 투자사가 있으면 처음부터 내 투자사만
   useLoginView("dna",{filters,selected,limit},saved=>{
     setMineChoice(false);
-    setFilters(saved.filters);
+    setFilters({ ...initial, ...saved.filters });
     setSelected(saved.selected);
     setLimit(saved.limit);
   },!!data);
