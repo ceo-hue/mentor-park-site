@@ -1,4 +1,4 @@
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import type { InstitutionRecord, InstitutionRecords } from "@/content/mentor-profile";
 import { Num, Pill, SectionLabel, T } from "../ui";
 import { FoldList } from "./FoldList";
@@ -82,7 +82,7 @@ export function InstitutionActivity({ records }: { records: InstitutionRecords }
           <summary className="flex w-fit cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden rounded-full border border-ink/15 bg-white px-4 py-2 text-[15px] font-bold transition-colors hover:border-planet-ink hover:text-planet-ink">
             <span className="group-open:hidden">이전 활동 펼치기</span>
             <span className="hidden group-open:inline">이전 활동 접기</span>
-            <Saturn size={22} />
+            <Dawn size={22} />
           </summary>
           <div className="mt-5 space-y-6">
             {older.map(([year, entries]) => <ActivityGroup key={year} title={String(year)} activities={ordered(entries)} />)}

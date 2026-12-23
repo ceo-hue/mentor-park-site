@@ -33,7 +33,7 @@ import { benefitOf } from "./benefits";
 import c from "./sections.module.css";
 import { useStagger } from "./useStagger";
 import { useParallax } from "./useParallax";
-import { Moon, Saturn } from "@/components/ui/toggles/Marks";
+import { Moon, Dawn } from "@/components/ui/toggles/Marks";
 import { EasterEgg } from "./EasterEgg";
 
 const pageSize=12;
@@ -342,7 +342,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
           {detail.notice?<><div className={c.benefit}>
             <GrantSummary notice={detail.notice}/>
             <details open={!detail.notice.highlights}>
-              <summary>공고의 지원 내용<Saturn size={24}/></summary>
+              <summary>공고의 지원 내용<Dawn size={24}/></summary>
               <p>{detail.notice.benefit?.split("| 개요:")[0].replace(/\s+\/\s+-\s+/g,"\n· ")||detail.notice.form}</p>
               {detail.notice.highlights && <p>지원 대상　{detail.notice.target || "공고문에서 확인하세요."}</p>}
             </details>

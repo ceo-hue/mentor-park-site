@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 
 /** 접었을 때 보이는 줄 수. 아래 nth-child(n+4)와 같이 바꾼다 */
 const SHOWN = 3;
@@ -26,7 +26,7 @@ export function FoldList({ name, count, children }: { /** 무엇의 목록인지
         className="mt-2 flex min-h-11 w-full items-center justify-center gap-2.5 text-[15px] font-bold text-planet-ink sm:hidden"
       >
         {open ? `${name} 접기` : `${name} ${count - SHOWN}개 더 보기`}
-        <Saturn size={26} />
+        <Dawn size={26} />
       </button>
     </>
   );

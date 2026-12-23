@@ -41,15 +41,23 @@
   .sun i { transition: left .4s, background-color .4s, box-shadow .4s; }
   :is([aria-pressed="true"], [aria-checked="true"]) > .sun i { animation: rise .55s ease-in-out; }
 }
-@keyframes rise { 40% { transform: translateY(15px); } }
+@keyframes rise { 40% { transform: translateY(95%); } }
 
-/* 펼치고 접기: 토성 고리 */
-.saturn { flex: none; overflow: visible; fill: none; stroke-width: 2; }
-.saturn g { transform-box: view-box; transform-origin: 16px 16px; transform: rotate(-14deg); stroke: #d9932b; }
-.saturn circle { fill: #7d9bff; }
-.saturn circle + circle { fill: #ffffff80; }
-[aria-expanded="true"] .saturn g, [open] > summary .saturn g { transform: rotate(76deg); }
-@media (prefers-reduced-motion: no-preference) { .saturn g { transition: transform .55s cubic-bezier(.3, 1.5, .4, 1); } }
+/* 펼치고 접기: 켜고 끄기와 같은 일출. 크기는 font-size (높이 1em) */
+.fold {
+  position: relative; flex: none; display: inline-block; vertical-align: -.16em; overflow: hidden; width: 1.8em; height: 1em; border-radius: 1em;
+  background: radial-gradient(circle at 64% 28%, #fff .7px, transparent 1.2px), radial-gradient(circle at 84% 60%, #cfe0ff .8px, transparent 1.3px), #1b2552; box-shadow: inset 0 0 0 1px #ffffff40;
+}
+.fold::before { content: ""; position: absolute; inset: 0; opacity: 0; background: linear-gradient(90deg, #4b63d8, #ff86a6 55%, #ffc266); }
+.fold i { position: absolute; left: .15em; top: .15em; width: .7em; height: .7em; border-radius: 50%; background: #28356d; box-shadow: inset .22em -.05em 0 #dfe8ff; }
+:is([aria-expanded="true"], [open] > summary) .fold::before { opacity: 1; }
+:is([aria-expanded="true"], [open] > summary) .fold i { left: .95em; background: #fff6dc; box-shadow: inset 0 0 0 #dfe8ff, 0 0 .4em .08em #fff2c4; }
+@media (prefers-reduced-motion: no-preference) {
+  .fold::before { transition: opacity .45s; }
+  .fold i { transition: left .4s, background-color .4s, box-shadow .4s; }
+  :is([aria-expanded="true"], [open] > summary) .fold i { animation: rise .55s ease-in-out; }
+}
+@media (forced-colors: active) { .fold { border: 1px solid; } .fold i { background: CanvasText; forced-color-adjust: none; } }
 
 /* 날짜 담기: 초승달에서 보름달로 */
 .moon { position: relative; flex: none; display: inline-block; width: 16px; height: 16px; overflow: hidden; border-radius: 50%; background: #f2b84b; }
@@ -127,9 +135,8 @@
 .quiet :is(.lines, .stars) { --star: #f0a020; }
 .quiet .stars { filter: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .quiet .saturn g { transition: transform .32s ease-out; }
-  .quiet :is(.sun::before, .sun i, .sunBox::before, .sunBox::after) { transition-duration: .25s; }
-  .quiet :is(.sun i, .sunBox:checked::after) { animation-duration: .35s; }
+  .quiet :is(.sun::before, .sun i, .fold::before, .fold i, .sunBox::before, .sunBox::after) { transition-duration: .25s; }
+  .quiet :is(.sun i, .fold i, .sunBox:checked::after) { animation-duration: .35s; }
   .quiet .lines [data-new] { animation-duration: .35s; }
   .quiet .stars [data-new] { animation-duration: .3s; }
 }

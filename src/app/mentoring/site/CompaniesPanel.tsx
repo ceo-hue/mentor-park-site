@@ -1,7 +1,7 @@
 "use client";
 
 import { Orb } from "@/components/ui/Orb";
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import Link from "next/link";
 import { useId, useMemo, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { COMPANY_LIMITS } from "@/lib/mentoring/company";
@@ -231,7 +231,7 @@ function CompanyItem({ row, open, onToggle }: { row: CompanyRow; open: boolean; 
             </span>
           </span>
         </span>
-        <Saturn size={24} />
+        <Dawn size={24} />
       </button>
 
       {open && (

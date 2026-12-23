@@ -1,4 +1,4 @@
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import { GROUP_MODE_LABEL, groupWhen, hasGroups, hasOneOnOne, joinModeOf, teamKey, todayKST, usesRoundKinds, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
 import { GroupBoard, type BoardGroup } from "./GroupBoard";
 import { DialogButton } from "./CenterDialog";
@@ -162,7 +162,7 @@ function ProjectCard({ open, mentorPool, places, project, mentorName, records, b
               <span className={`block h-full ${tone.solid}`} style={{ width: `${barPercent}%` }} />
             </span>
           </span>
-          <Saturn size={24} />
+          <Dawn size={24} />
         </span>
       </summary>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import { useState, useTransition } from "react";
 import type { History } from "@/lib/mentoring/network";
 import { NetworkHistory } from "../NetworkHistory";
@@ -32,7 +32,7 @@ export function ContactNetwork({ mentor, email }: { mentor: string; email: strin
         className="flex w-full items-center justify-between gap-2 text-left text-xs font-black text-mute"
       >
         온에어플래닛 연결 기록
-        <span className="flex items-center gap-1.5 text-xs font-bold text-planet-ink">{open ? "접기" : "보기"}<Saturn size={18} /></span>
+        <span className="flex items-center gap-1.5 text-xs font-bold text-planet-ink">{open ? "접기" : "보기"}<Dawn size={18} /></span>
       </button>
       {open && (
         <div className="mt-2 grid gap-3">

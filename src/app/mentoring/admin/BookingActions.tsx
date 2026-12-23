@@ -1,6 +1,6 @@
 "use client";
 
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import { useActionState, useState } from "react";
 import { useOnChange } from "../useOnChange";
 import { MAIL_LOG_LABEL, STATUS_LABEL, dateLabel, meetingPlaces, pickMeetingPlace, slotLabel, type Booking, type MailLogEntry, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
@@ -90,7 +90,7 @@ export function BookingCard({ b, defaults, project, today }: { b: Booking; defau
                 aria-controls={`extra-mail-${b.id}`}
                 className={`order-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-2 text-sm font-bold sm:px-4 ${extraOpen ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/15 bg-white text-mute hover:text-ink"}`}
               >
-                추가 안내 메일 <Saturn size={18} />
+                추가 안내 메일 <Dawn size={18} />
               </button>
               <CancelButton name={b.name} />
             </div>
@@ -175,7 +175,7 @@ function MailHistory({ log }: { log: MailLogEntry[] }) {
               <li key={`${m.at}-${i}`} className="min-w-0 rounded-lg bg-white/80 px-2 py-1.5 text-xs">
                 {m.note ? (
                   <details>
-                    <summary className="flex cursor-pointer list-none items-center gap-2">{head}<Saturn size={18} /></summary>
+                    <summary className="flex cursor-pointer list-none items-center gap-2">{head}<Dawn size={18} /></summary>
                     <p className="mt-1.5 whitespace-pre-wrap rounded-md bg-sky-0 p-2 text-[13px] text-ink">{m.note}</p>
                   </details>
                 ) : (

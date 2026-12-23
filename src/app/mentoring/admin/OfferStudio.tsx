@@ -2,7 +2,7 @@
 
 import { Orb } from "@/components/ui/Orb";
 import { Constellation } from "@/components/ui/toggles/Constellation";
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useOnChange } from "../useOnChange";
@@ -118,7 +118,7 @@ function Section({ title, hint, open = false, children }: { title: string; hint?
     <details open={open} className="group rounded-2xl border border-ink/10 bg-white">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-sm font-black [&::-webkit-details-marker]:hidden">
         <span>{title}{hint && <span className="ml-2 text-[11px] font-bold text-mute">{hint}</span>}</span>
-        <Saturn size={20} />
+        <Dawn size={20} />
       </summary>
       <div className="space-y-2.5 border-t border-ink/10 px-3.5 py-3">{children}</div>
     </details>

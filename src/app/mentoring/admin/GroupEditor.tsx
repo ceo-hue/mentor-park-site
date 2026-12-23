@@ -1,7 +1,7 @@
 "use client";
 
 import { Constellation } from "@/components/ui/toggles/Constellation";
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import { useActionState, useState, useTransition } from "react";
 import { MAX_GROUP_CAPACITY, MAX_GROUPS, nextGroupName, type ProjectGroup, type ProjectMentor } from "@/lib/mentoring/config";
@@ -237,7 +237,7 @@ export function GroupRowsEditor({
             + {noun} 추가
           </button>
           <button type="button" aria-expanded={bulkOpen} onClick={() => setBulkOpen(!bulkOpen)} className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink">
-            여러 개 한 번에 <Saturn size={16} />
+            여러 개 한 번에 <Dawn size={16} />
           </button>
         </span>
       </div>
@@ -278,7 +278,7 @@ export function GroupRowsEditor({
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${full ? "bg-[#fdecec] text-[#b33d3d]" : count ? "bg-[#e7f6ee] text-[#1d6a45]" : "bg-sky-0 text-mute"}`}>신청 {count}/{r.capacity}</span>
                 <span className="min-w-0 flex-1 truncate text-xs text-mute">{summary}</span>
                 {r.note && <span aria-label="안내 있음" className="shrink-0 text-xs">📝</span>}
-                <span aria-hidden="true" className="flex shrink-0 items-center gap-1 text-xs text-mute">{open ? "접기" : "✎"}<Saturn size={18} /></span>
+                <span aria-hidden="true" className="flex shrink-0 items-center gap-1 text-xs text-mute">{open ? "접기" : "✎"}<Dawn size={18} /></span>
               </button>
               <button
                 type="button"

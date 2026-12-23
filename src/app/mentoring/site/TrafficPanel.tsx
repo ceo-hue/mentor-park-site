@@ -4,7 +4,7 @@ import { Orb } from "@/components/ui/Orb";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Num, SectionLabel, T, Tag } from "@/app/mentoring/ui";
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import type { TrafficUser, UserKind } from "@/lib/site/traffic";
 import { ago, dotDate, KIND_LABEL, KIND_TONE, monthDay, num, pageLabel, shortTime, refName } from "./format";
 import { FlowCard, HourHeatmap, RevisitCard, ShareCard, sourceParts, VisitCalendar } from "./TrafficCharts";
@@ -117,7 +117,7 @@ function Fold({ id, en, ko, summary, startOpen = false, children }: { id: string
             </span>
             {summary && <span className={`mt-1 block truncate ${T.small} text-ink sm:ml-auto sm:mt-0`}>{summary}</span>}
           </span>
-          <Saturn size={26} />
+          <Dawn size={26} />
         </button>
       </h2>
       <div id={`${id}-body`}>{open && <div className="pb-5 pt-3">{children}</div>}</div>
@@ -792,7 +792,7 @@ function PagesSection({ pages, trafficReady }: { pages: TrafficData["summary"]["
               <div className="flex justify-center border-t border-ink/10 p-3">
                 <button type="button" aria-expanded={all} aria-controls={listId} onClick={() => setAll((x) => !x)} className={`${T.strong} inline-flex min-h-10 items-center gap-2 rounded-full border border-ink/15 bg-white px-5 hover:border-planet-ink`}>
                   {all ? "접기" : `${num(pages.length)}곳 모두 보기`}
-                  <Saturn size={18} />
+                  <Dawn size={18} />
                 </button>
               </div>
             )}

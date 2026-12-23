@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useId, useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
 import { setMentorBlacklist, setMentorHidden } from "./actions";
-import { Eclipse, Saturn } from "@/components/ui/toggles/Marks";
+import { Eclipse, Dawn } from "@/components/ui/toggles/Marks";
 import { MentorPassword } from "./MentorPassword";
 import { ago, num, shortTime } from "./format";
 import type { MentorRow, MentorsData } from "./types";
@@ -151,7 +151,7 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
             {open && row.profileEdited && <Pill>프로필 수정함</Pill>}
           </span>
         </span>
-        <Saturn size={26} />
+        <Dawn size={26} />
       </button>
 
       {/* 연락처 (관리자만 본다): 접혀 있어도 바로 전화하고 메일을 쓸 수 있게 */}

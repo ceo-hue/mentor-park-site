@@ -2,7 +2,7 @@ import { Orb } from "@/components/ui/Orb";
 import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import { MentorCard } from "@/app/mentoring/MentorCard";
 import type { Plaza, PlazaMentor } from "@/lib/site/onair";
 import { Icon } from "./Art";
@@ -128,7 +128,7 @@ export function EventCrew({slugs,mentors}:{slugs:string[];mentors:PlazaMentor[]}
     <button aria-expanded={open} onClick={()=>setOpen(!open)}>
       <span className={s.faces}>{crew.slice(0,4).map(m=><i key={m.slug} style={{backgroundImage:`url("${m.photo}")`}}/>)}
         {crew.length>4&&<b>+{crew.length-4}</b>}</span>
-      참여 멘토 {crew.length}명<Saturn size={24}/>
+      참여 멘토 {crew.length}명<Dawn size={24}/>
     </button>
     {open&&<ul>{crew.map(m=><li key={m.slug}>
       <Link prefetch={false} href={`/mentoring/mentors/${m.slug}`}>

@@ -1,7 +1,7 @@
 "use client";
 
 import { Consent } from "@/components/Consent";
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import fx from "@/components/ui/toggles/toggles.module.css";
 
 import { useActionState, useState, useTransition } from "react";
@@ -30,7 +30,7 @@ export function ProposalForm({ mentor, mentorName, today, startOpen, project = "
           <span className="mt-0.5 block text-lg font-black tracking-tight">원하는 시간이 없나요? 다른 시간을 제안하세요</span>
           <span className="mt-0.5 block text-xs text-mute">최대 {MAX_PROPOSAL_OPTIONS}개 후보를 보내면 {mentorName} 멘토가 하나를 골라 확정합니다.</span>
         </span>
-        <Saturn size={34} />
+        <Dawn size={34} />
       </button>
 
       {open && (

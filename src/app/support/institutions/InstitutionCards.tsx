@@ -2,7 +2,7 @@
 
 import { Orb } from "@/components/ui/Orb";
 import { useEffect, useId, useMemo, useState } from "react";
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import { findInstitution, firstTel, indexOf, loadDirectory, localOf, nearby, type Directory, type Institution, type Local } from "./institutions";
 import styles from "./institutions.module.css";
 
@@ -72,7 +72,7 @@ function Folded({ id, panel, kind, name, tel, open, local, onToggle }: {
 }) {
   return <div className={styles.fold} data-open={open || undefined} data-local={local || undefined}>
     <button type="button" id={id} aria-expanded={open} aria-controls={open ? panel : undefined} onClick={onToggle}>
-      <small>{kind}</small><b>{name}</b><i aria-hidden>{open ? "접기" : "자세히"}<Saturn size={20} /></i>
+      <small>{kind}</small><b>{name}</b><i aria-hidden>{open ? "접기" : "자세히"}<Dawn size={20} /></i>
     </button>
     <Tel tel={tel} />
   </div>;

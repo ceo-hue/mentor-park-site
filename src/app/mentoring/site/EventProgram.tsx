@@ -1,6 +1,6 @@
 "use client";
 
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { HOLO_BAND, T, Tag } from "@/app/mentoring/ui";
 import { inviteProgramReporter, removeProgramReporter, reviewOrgProgram, setProgramMentorings, type SiteActionResult } from "./actions";
@@ -58,7 +58,7 @@ function Mentorings({ row, options, disabled }: { row: EventRow; options: Events
         <button type="button" disabled={disabled || options.length === 0} onClick={() => { setOpen((v) => !v); setPicked(row.mentorings); setResult(null); }} aria-expanded={open}
           className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-white px-3.5 ${T.small} font-bold hover:border-planet-ink disabled:opacity-50`}>
           {open ? "닫기" : "멘토링 고르기"}
-          <Saturn size={18} />
+          <Dawn size={18} />
         </button>
       </div>
       {linked.length > 0 ? (
@@ -129,7 +129,7 @@ function Reporters({ row, disabled }: { row: EventRow; disabled: boolean }) {
         <button type="button" disabled={disabled} onClick={() => { setOpen((v) => !v); setResult(null); }} aria-expanded={open}
           className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-white px-3.5 ${T.small} font-bold hover:border-planet-ink disabled:opacity-50`}>
           {open ? "닫기" : "＋ 담당자 초대"}
-          <Saturn size={18} />
+          <Dawn size={18} />
         </button>
       </div>
       {row.reporters.length > 0 ? (

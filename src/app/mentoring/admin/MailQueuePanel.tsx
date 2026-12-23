@@ -1,6 +1,6 @@
 "use client";
 
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import { useActionState, useState, useTransition } from "react";
 import { QUEUE_SOURCE_LABEL, QUEUE_STATUS_LABEL, whenLabel, type MailSettings, type QueuedMailRow, type QueueSource } from "@/lib/mentoring/mailQueue";
@@ -74,7 +74,7 @@ export function MailQueuePanel({ mentor, rows, settings, mailReady, tableReady, 
             <h2 className="text-base font-black">
               최근 30일 기록 <span className="tabular-nums text-mute">{done.length}</span>
             </h2>
-            <Saturn size={24} />
+            <Dawn size={24} />
           </button>
           {showDone &&
             (done.length === 0 ? (

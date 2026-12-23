@@ -1,6 +1,6 @@
 "use client";
 
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import { useActionState, useRef, useState, useTransition, type ReactNode } from "react";
 import { ROUND_GROUP_TYPE_LABEL, ROUND_KIND_LABEL, SESSION_NOTE_MAX, sessionModes, type GroupMode, type JoinMode, type ProjectGroup, type RoundGroupType, type RoundKind, ProjectMentor, RosterEntry, SessionPlan } from "@/lib/mentoring/config";
 import { DEFAULT_MAIL, MAIL_KINDS, MAIL_VARS, mailTextFor, type MailKind, type MailText, type MailTexts } from "@/lib/mentoring/mailText";
@@ -294,7 +294,7 @@ function SettingsForm(props: Props) {
           ))}
         </div>
         <details className="mt-1.5 text-[11px] text-mute">
-          <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 font-bold text-planet-ink [&::-webkit-details-marker]:hidden">ⓘ 회차 계획 도움말<Saturn size={18} /></summary>
+          <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 font-bold text-planet-ink [&::-webkit-details-marker]:hidden">ⓘ 회차 계획 도움말<Dawn size={18} /></summary>
           <p className="mt-1">1:1 회차: 참가자가 기간 안에서 시간 칸을 골라 예약합니다. 회차 내용을 비우면 그 회차는 계획 없이 신청을 받습니다. 기간은 비워 두어도 됩니다. &lsquo;대면 (비대면도 가능)&rsquo;을 고르면 참가자가 신청할 때 대면·비대면 중 하나를 고릅니다 (일정 탭에서 그 시간에 두 방식을 모두 체크해 두세요). 대면 장소를 정하면 참가자는 고르지 않고 그 장소로 안내됩니다. 장소 목록은 설정 → 기본 진행 정보에서 바꿉니다. 회차 안내에 적은 글은 신청 페이지와 안내 메일의 그 회차 카드에 바로 보입니다. 일정이나 방식이 바뀌면 여기만 고쳐 저장하세요.</p>
           <p className="mt-1">그룹 회차: &lsquo;팀으로&rsquo;는 아래 팀이 그 회차를 함께 진행하고, &lsquo;이 회차 시간대 그룹&rsquo;은 그 회차 안에서 날짜·시간이 다른 그룹을 만들어 참가자가 하나를 고릅니다.</p>
         </details>
@@ -552,7 +552,7 @@ function RoundPlanRow({ no, plan: p, places, setup, onSetup, slots, taken, onSlo
         {!group && <span className="hidden shrink-0 text-xs text-mute sm:inline">{MODE_SHORT[mode] ?? ""}</span>}
         <span className={`shrink-0 text-xs tabular-nums ${from || until ? "text-ink" : "text-mute"}`}>{dates}</span>
         {note && <span aria-label="회차 안내 있음" className="shrink-0 text-xs">📝</span>}
-        <span aria-hidden="true" className="flex shrink-0 items-center gap-1 text-xs text-mute">{open ? "접기" : "✎"}<Saturn size={18} /></span>
+        <span aria-hidden="true" className="flex shrink-0 items-center gap-1 text-xs text-mute">{open ? "접기" : "✎"}<Dawn size={18} /></span>
       </button>
       <div hidden={!open} className="space-y-2 border-t border-ink/10 p-2.5">
         <div className="flex flex-wrap items-center gap-2">

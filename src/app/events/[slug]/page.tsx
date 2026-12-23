@@ -1,5 +1,5 @@
 import { Orb } from "@/components/ui/Orb";
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import { PolicyLinks } from "@/components/PolicyLinks";
 import { eventTickets, redoKey } from "@/lib/mentoring/event-tickets";
 import Link from "next/link";
@@ -477,7 +477,7 @@ function PersonCard({ m, talk }: { m: Mentor; talk?: EventSession }) {
       {(career.length > 0 || education.length > 0) && (
         <details className="group mt-auto pt-4">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-1 rounded-xl text-sm font-bold ring-1 ring-white/20 hover:bg-white/10 [&::-webkit-details-marker]:hidden">
-            이력 보기 <Saturn size={22} />
+            이력 보기 <span className="ml-1.5"><Dawn size={22} /></span>
           </summary>
           <ul className="mt-3 space-y-2 text-[13px] leading-snug">
             {career.map((c, i) => (

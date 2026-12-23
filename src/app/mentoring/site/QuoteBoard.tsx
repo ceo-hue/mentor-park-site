@@ -1,6 +1,6 @@
 "use client";
 
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import { useActionState, useState } from "react";
 import type { MentoringInquiry } from "@/lib/mentoring/inquiries";
 import { todayKST } from "@/lib/mentoring/config";
@@ -59,7 +59,7 @@ function QuoteSummary({q,quote,states,action,pending}:FormProps&{quote:ProjectQu
       <button name="intent" value="withdraw" disabled={pending} className="ml-auto px-2 py-2 font-semibold text-red-800">견적 회수</button>
     </form>}
     {!!quote.past?.length&&<details className="text-xs">
-      <summary className="flex w-fit list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden cursor-pointer font-bold text-mute">이전 견적 {quote.past.length}건<Saturn size={18}/></summary>
+      <summary className="flex w-fit list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden cursor-pointer font-bold text-mute">이전 견적 {quote.past.length}건<Dawn size={18}/></summary>
       <ul className="mt-2 grid gap-1">{quote.past.toReversed().map(p=><li key={p.no} className="wrap-anywhere">{p.no}차 · {krw(quoteTotal(p).total)} · {p.status==="sent"?"답변 전 교체":QUOTE_STATUS_LABEL[p.status]} · {date.format(new Date(p.sentAt))}{p.request&&" · "+p.request}</li>)}</ul>
     </details>}
   </div>;

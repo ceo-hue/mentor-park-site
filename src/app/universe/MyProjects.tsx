@@ -1,5 +1,5 @@
 import { Orb } from "@/components/ui/Orb";
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { MyProject } from "../mentoring/me/projects/route";
@@ -32,7 +32,7 @@ function ProjectCard({project:p,first,reload}:{project:MyProject;first:boolean;r
         <small>{date.format(new Date(p.submitted))} 접수 {p.mode&&" · "+p.mode}</small>
         <strong>{p.topics.join(" · ")||"사업개발 프로젝트"}</strong>
       </span>
-      <b>{waiting?"견적 확인":p.phase}</b><Saturn size={24}/>
+      <b>{waiting?"견적 확인":p.phase}</b><Dawn size={24}/>
     </button>
     {expanded&&<div className={s.content}>
       {current!==undefined&&<ol className={s.steps} aria-label="프로젝트 진행상황">

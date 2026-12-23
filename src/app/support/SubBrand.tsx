@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { LogoMark } from "@/components/ui/LogoMark";
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import glass from "./glass.module.css";
 import { spaceOf, worlds, type World } from "./worlds";
 import styles from "./subBrand.module.css";
@@ -47,7 +47,7 @@ export function SubBrand({ current, heading }: { current: World; heading?: boole
       <Name className={styles.name}>
         <button ref={button} type="button" aria-expanded={open} aria-controls={open ? id : undefined} title={`${worlds[current].name} · 다른 메뉴로 이동`} onClick={() => setOpen(!open)}>
           <span>{worlds[current].label}</span><span className="sr-only">{worlds[current].name}</span>
-          <Saturn size={22} />
+          <Dawn size={22} />
         </button>
       </Name>
       {open && <nav id={id} className={styles.rooms} aria-label="워크스페이스 메뉴">

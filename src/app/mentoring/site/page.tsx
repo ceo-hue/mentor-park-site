@@ -1,4 +1,4 @@
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import { ProjectRequests } from "./ProjectRequests";
 import { allEvents } from "@/lib/site/custom-events";
@@ -59,7 +59,7 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
             <div className="mt-5"><MentorLoginForm mentors={mentorLoginOptions} selectedMentor="park-yonggeun" /></div>
             {adminEnabled() && (
               <details className="mt-6 border-t border-ink/10 pt-4">
-                <summary className="flex w-fit cursor-pointer list-none items-center gap-2 text-sm font-bold text-mute [&::-webkit-details-marker]:hidden">관리자 로그인<Saturn size={20} /></summary>
+                <summary className="flex w-fit cursor-pointer list-none items-center gap-2 text-sm font-bold text-mute [&::-webkit-details-marker]:hidden">관리자 로그인<Dawn size={20} /></summary>
                 <LoginForm />
               </details>
             )}

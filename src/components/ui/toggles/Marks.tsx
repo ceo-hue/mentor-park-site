@@ -7,15 +7,8 @@ export const Sunrise = () => <i className={styles.sun} aria-hidden="true"><i /><
 export const Eclipse = ({ open, size = 24, className = "" }: { open: boolean; size?: number; className?: string }) =>
   <i className={styles.eclipse + " " + className} data-open={open || undefined} style={{ fontSize: size }} aria-hidden="true"><i /></i>;
 
-/** 펼치고 접기: 고리가 누워 있으면 접힘, 서면 펼침. aria-expanded 버튼이나 summary 안에 둔다. */
-export function Saturn({ size = 26 }: { size?: number }) {
-  return <svg className={styles.saturn} viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
-    <g><path d="M2 16a14 4.8 0 0 1 28 0" /></g>
-    <circle cx="16" cy="16" r="7.6" />
-    <circle cx="13.6" cy="13.4" r="3" />
-    <g><path d="M2 16a14 4.8 0 0 0 28 0" /></g>
-  </svg>;
-}
+/** 펼치고 접기: 접으면 초승달이 뜬 밤, 펼치면 해가 떠오른다. aria-expanded 버튼이나 summary 안에 둔다. */
+export const Dawn = ({ size = 26 }: { size?: number }) => <i className={styles.fold} style={{ fontSize: Math.round(size * .74) }} aria-hidden="true"><i /></i>;
 
 /** 날짜 담기: 담으면 초승달이 보름달로 차오른다. */
 export const Moon = ({ full }: { full: boolean }) => <i className={styles.moon} data-full={full || undefined} aria-hidden="true" />;

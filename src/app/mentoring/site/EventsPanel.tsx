@@ -1,7 +1,7 @@
 "use client";
 
 import { Orb } from "@/components/ui/Orb";
-import { Eclipse, Saturn } from "@/components/ui/toggles/Marks";
+import { Eclipse, Dawn } from "@/components/ui/toggles/Marks";
 import Link from "next/link";
 import { useId, useState, useTransition, type FormEvent, type KeyboardEvent } from "react";
 import { HOLO_BAND, Pill, SectionLabel, T, Tag } from "@/app/mentoring/ui";
@@ -132,7 +132,7 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
             </span>
           </span>
           <span className={`inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-ink/15 bg-white px-4 ${T.strong} text-planet-ink`}>
-            펼치기 <Saturn size={20} />
+            펼치기 <Dawn size={20} />
           </span>
         </button>
       </article>
@@ -167,7 +167,7 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
     <article aria-labelledby={headingId} id={bodyId} className="motion-surface relative overflow-hidden">
       <button type="button" onClick={() => setOpen(false)} aria-expanded={true} aria-controls={bodyId}
         className={`absolute right-4 top-4 z-10 inline-flex min-h-9 items-center gap-1 rounded-full border border-ink/15 bg-white px-3.5 ${T.small} font-bold text-mute hover:border-planet-ink hover:text-planet-ink sm:right-5 sm:top-5`}>
-        접기 <Saturn size={20} />
+        접기 <Dawn size={20} />
       </button>
       {/* 넓은 화면: 포스터 · 정보 · 숫자 칸 · 접기가 한 줄. 좁은 화면: 숫자 칸은 아래로 */}
       <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:gap-6">

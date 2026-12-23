@@ -1,7 +1,7 @@
 "use client";
 
 import { Orb } from "@/components/ui/Orb";
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import { EnvelopeIcon } from "./MailToggle";
 import type { MentorDocument } from "@/lib/mentoring/documents";
 import Link from "next/link";
@@ -697,7 +697,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                       지난 기록
                       <span className="text-xs font-semibold text-mute">{monthLabel(month)} {monthPast.length}건</span>
                     </span>
-                    <Saturn size={22} />
+                    <Dawn size={22} />
                   </summary>
                   <div className="border-t border-ink/10 p-3">
                     <p className="mb-2 text-xs font-semibold text-mute">{pastDay ? `${dateLabel(pastDay)} 기록 ${shownPast.length}건` : "거절·취소된 신청과 지난 예약 · 달력의 지난 날짜를 누르면 그날만 봅니다"}</p>
@@ -1074,7 +1074,7 @@ function ProjectSummary({ project, plans, look, mentor, bookings, openSlots, ban
           <h3 id="project-summary-heading" className="flex items-center gap-1.5 text-base font-black">
             <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${look.tone.solid}`} />
             <span className="truncate">{project.name}</span>
-            <Saturn size={20} />
+            <Dawn size={20} />
             <span className="sr-only">{folded ? "펼치기" : "접기"}</span>
           </h3>
           <span className="mt-0.5 block text-xs font-semibold text-mute">

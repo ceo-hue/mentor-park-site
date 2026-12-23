@@ -17,7 +17,7 @@ import { SiteNav } from "../SiteNav";
 import { Tune } from "../Tune";
 import { SubBrand } from "../SubBrand";
 import { AskedTerm, Terms } from "../glossary/Terms";
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import glass from "../glass.module.css";
 import styles from "./investors.module.css";
@@ -367,7 +367,7 @@ export default function Investors() {
                       <Link href={`/support?q=${encodeURIComponent("엔젤")}`}>엔젤 관련 지원사업 보기<Orb small /></Link>
                     </aside>
                     <details className={styles.sources}>
-                      <summary>자료 출처<Saturn size={20} /></summary>
+                      <summary>자료 출처<Dawn size={20} /></summary>
                       <ul>{data.meta.sources.map(s => <li key={s.name}>
                         {s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a> : s.name}{s.date && <span> · {s.date} 기준</span>}
                       </li>)}</ul>

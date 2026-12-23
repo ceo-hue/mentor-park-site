@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 
 /** 하나를 열면 열려 있던 다른 토글은 닫는다 */
 const OPENED = "phone-menu-opened";
@@ -70,7 +70,7 @@ export function PhoneMenu({ name, icon, label, note, badge = 0, badgeLabel, fold
           {badge > 0 && (
             <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#ff3d61] px-1.5 text-xs font-black text-white" aria-label={badgeLabel}>{badge}</span>
           )}
-          <Saturn size={26} />
+          <Dawn size={26} />
         </span>
       </button>
       <div

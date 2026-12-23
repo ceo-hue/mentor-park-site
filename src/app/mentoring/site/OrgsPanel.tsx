@@ -1,6 +1,6 @@
 "use client";
 
-import { Saturn, Sunrise } from "@/components/ui/toggles/Marks";
+import { Dawn, Sunrise } from "@/components/ui/toggles/Marks";
 import { useState, useTransition } from "react";
 import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
 import { approveOrgApplication, dismissApplication, setOrgAccount, type SiteActionResult } from "./actions";
@@ -73,7 +73,7 @@ export function OrgsPanel({ data }: { data: OrgsData }) {
 
       {done.length > 0 && (
         <details className="mt-10">
-          <summary className={`flex w-fit cursor-pointer list-none items-center gap-2 ${T.strong} text-mute [&::-webkit-details-marker]:hidden`}>처리한 신청 {done.length}건<Saturn size={20} /></summary>
+          <summary className={`flex w-fit cursor-pointer list-none items-center gap-2 ${T.strong} text-mute [&::-webkit-details-marker]:hidden`}>처리한 신청 {done.length}건<Dawn size={20} /></summary>
           <ul className="mt-3 grid gap-2">
             {done.map((a) => (
               <li key={`${a.kind}:${a.email}`} className={`flex flex-wrap items-baseline gap-x-2 rounded-xl border border-ink/10 px-4 py-2.5 ${T.small}`}>

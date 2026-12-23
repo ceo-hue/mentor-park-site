@@ -2,7 +2,7 @@
 
 import { Orb } from "@/components/ui/Orb";
 import { Constellation } from "@/components/ui/toggles/Constellation";
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import { useActionState, useState } from "react";
 import { PROJECT_PHASES, PROJECT_UPDATE_LIMIT, INQUIRY_STATUS_LABEL, type MentoringInquiry } from "@/lib/mentoring/inquiries";
@@ -54,7 +54,7 @@ export function AssignmentBoard({requests,pool,noEmail,states,mailReady}:MailInf
           </span>
           {d?.quote&&<span className={"rounded-full px-3 py-1 text-xs font-bold "+(d.quote.status==="changes"?"bg-amber-50 text-amber-900":d.quote.status==="approved"?"bg-emerald-50 text-emerald-800":"bg-ink/5 text-mute")}>견적 {d.quote.status==="sent"?"답변 대기":QUOTE_STATUS_LABEL[d.quote.status]}</span>}
           <span className="font-semibold text-planet-ink">{members.length?name(members[0])+" 멘토"+(members.length>1?" 외 "+(members.length-1)+"명":""):"담당자 선택"}</span>
-          <span className="text-xs text-mute">{date.format(new Date(q.created_at))}</span><Saturn size={22}/>
+          <span className="text-xs text-mute">{date.format(new Date(q.created_at))}</span><Dawn size={22}/>
         </summary>
         <div className="grid min-w-0 gap-5 border-t border-ink/10 p-4 sm:p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="min-w-0 text-sm leading-relaxed wrap-anywhere">

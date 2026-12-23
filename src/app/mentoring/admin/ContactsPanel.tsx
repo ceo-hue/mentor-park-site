@@ -2,7 +2,7 @@
 
 import { Orb } from "@/components/ui/Orb";
 import { Constellation } from "@/components/ui/toggles/Constellation";
-import { Saturn } from "@/components/ui/toggles/Marks";
+import { Dawn } from "@/components/ui/toggles/Marks";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import { useActionState, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useOnChange } from "../useOnChange";
@@ -401,7 +401,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                       <div className={`flex items-center gap-2 bg-sky-0/60 px-2 py-1 sm:px-3 ${on ? "border-b border-ink/[0.07]" : "last:rounded-b-2xl"}`}>
                         <MailToggle all label={pick.all ? `${sec.label} 고르기 풀기` : `${sec.label} 모두 고르기 (한 번에 ${MAX_CAMPAIGN_RECIPIENTS}명까지)`} checked={pick.all} mixed={!pick.all && pick.n > 0} onChange={() => pickAll(sec.people)} className={pick.ok ? "relative" : "pointer-events-none relative opacity-40"} />
                         <button type="button" aria-expanded={on} onClick={() => setFolds((f) => ({ ...f, [sec.key]: !on }))} className="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left">
-                          <Saturn size={20} />
+                          <Dawn size={20} />
                           <span className="min-w-0 truncate text-sm font-black">{sec.label}</span>
                           {sec.note && <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${sec.note === "진행 중" ? "bg-[#ecf7f1] text-[#1f7a50]" : "bg-ink/[0.06] text-mute"}`}>{sec.note}</span>}
                           <span className="shrink-0 text-xs font-bold tabular-nums text-mute">{sec.people.length}명</span>
@@ -734,7 +734,7 @@ function SegmentMenu({ tab, value, counts, picked, boardCount, onPick }: { tab: 
             return (
               <>
                 <button type="button" aria-expanded={!shut} onClick={() => fold(g.section)} className="hidden w-full items-center gap-1 rounded-lg px-3 pb-1 pt-3 text-left text-[11px] font-black text-mute hover:text-ink sm:flex">
-                  <Saturn size={16} />
+                  <Dawn size={16} />
                   <span className="flex-1">{g.section}</span>
                   {shut && <span className="tabular-nums font-bold">{total}</span>}
                 </button>
