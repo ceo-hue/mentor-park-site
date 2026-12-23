@@ -7,6 +7,7 @@ import { destinations, finish, legs, route } from "./route";
 import { tones } from "../scene-03/timeline";
 import { BusinessInfo } from "@/components/BusinessInfo";
 import { Orb } from "@/components/ui/Orb";
+import { Satellite } from "@/components/ui/toggles/Satellite";
 import { SpaceLink } from "./SpaceLink";
 import { OnAirGate } from "./OnAirGate";
 import { Sunrise } from "./Sunrise";
@@ -36,6 +37,7 @@ export function Voyage() {
         {destinations.map(({id,href,label,short},i)=>
           <SpaceLink key={id} href={href} aria-label={`${label} 둘러보기`} style={{"--tone":tones[i]} as CSSProperties}>{short}</SpaceLink>)}
         <a href={"#"+finish}>시작하기 ↗</a>
+        <Satellite follow track tone="#fff"/>
       </nav>
     </div>
     <footer data-landing="" className={s.landing} inert>

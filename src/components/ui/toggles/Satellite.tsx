@@ -6,15 +6,16 @@ import styles from "./toggles.module.css";
 /**
  * 메뉴와 탭: 작은 위성이 지금 화면의 메뉴 아래에 머물다가, 다른 메뉴를 고르면 포물선으로 날아간다.
  * 자리 잡을 상자(position이 있는 부모)의 자식으로 두고 at 에 지금 화면을 넘긴다.
+ * 스크롤처럼 화면 밖에서 고른 것이 바뀌는 메뉴는 at 대신 follow 를 켠다.
  * 여러 줄로 놓이는 묶음은 track 을 켜면 고른 것의 아랫선을 따라간다. 색은 고른 글자의 색, 바꾸려면 tone.
  */
-export function Satellite({ at, className = "", track = false, tone }: { at: string; className?: string; track?: boolean; tone?: string }) {
+export function Satellite({ at = "", follow = false, className = "", track = false, tone }: { at?: string; follow?: boolean; className?: string; track?: boolean; tone?: string }) {
   const dot = useRef<HTMLElement>(null);
   const spot = useRef<[number, number]>(undefined);
   const place = (fly: boolean) => {
     const el = dot.current, box = el?.parentElement;
     if (!el || !box) return; // 화면이 바뀌며 이미 사라진 뒤
-    const on = (box.querySelector<HTMLElement>("[aria-current=page],[aria-current=true],[aria-selected=true],[aria-pressed=true]")
+    const on = (box.querySelector<HTMLElement>("[aria-current=page],[aria-current=step],[aria-current=true],[aria-selected=true],[aria-pressed=true]")
       ?? box.querySelector<HTMLElement>("[aria-expanded=true]"));
     el.hidden = !on || !box.offsetWidth;
     if (!on || el.hidden) { spot.current = undefined; return; }
@@ -37,7 +38,9 @@ export function Satellite({ at, className = "", track = false, tone }: { at: str
   useEffect(() => {
     const watch = new ResizeObserver(() => place(false));
     watch.observe(dot.current!.parentElement!);
-    return () => watch.disconnect();
-  }, []);
+    const moved = new MutationObserver(() => place(true));
+    if (follow) moved.observe(dot.current!.parentElement!, { subtree: true, attributeFilter: ["aria-current"] });
+    return () => { watch.disconnect(); moved.disconnect(); };
+  }, [follow]);
   return <i ref={dot} className={styles.satellite + " " + className} aria-hidden="true" data-own="" hidden />;
 }
