@@ -83,7 +83,7 @@ export async function saveContact(_prev: Result, form: FormData): Promise<Result
     });
   } catch (error) {
     console.error(error);
-    return { error: "저장하지 못했습니다. 데이터베이스에 고객 표가 있는지 확인해 주세요. (이메일을 바꿀 때는 supabase/mentor_contacts_old_emails.sql도 필요합니다)" };
+    return { error: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요. (고객)" };
   }
   revalidatePath("/mentoring/admin");
   return { ok: true };
@@ -109,7 +109,7 @@ export async function addContactLog(_prev: Result, form: FormData): Promise<Resu
     });
   } catch (error) {
     console.error(error);
-    return { error: "기록을 저장하지 못했습니다. 데이터베이스에 고객 표가 있는지 확인해 주세요." };
+    return { error: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요. (고객 기록)" };
   }
   revalidatePath("/mentoring/admin");
   return { ok: true };
@@ -153,7 +153,7 @@ export async function saveFollowUp(_prev: Result, form: FormData): Promise<Resul
     });
   } catch (error) {
     console.error(error);
-    return { error: "저장하지 못했습니다. 데이터베이스에 다음 연락 칸이 있는지 확인해 주세요 (supabase/mentor_crm_sales.sql)." };
+    return { error: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요. (다음 연락)" };
   }
   revalidatePath("/mentoring/admin");
   return { ok: true };

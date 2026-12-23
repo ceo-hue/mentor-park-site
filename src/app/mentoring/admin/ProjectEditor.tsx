@@ -47,7 +47,7 @@ const FIELDS: { key: keyof MailText; label: string; rows?: number }[] = [
   { key: "title", label: "큰 제목" },
   { key: "sub", label: "부제" },
   { key: "greeting", label: "인사" },
-  { key: "body", label: "본문 (빈 줄로 문단을 나눕니다)", rows: 6 },
+  { key: "body", label: "본문", rows: 6 },
 ];
 
 /** 멘토 관리: 멘토링 정보와 메일 문구를 고친다 (디자인은 그대로, 글만 바뀐다) */
@@ -269,15 +269,14 @@ function SettingsForm(props: Props) {
           소개 문구
           <textarea name="intro" defaultValue={intro} rows={5} maxLength={2000} className={INPUT} placeholder="운영 기관 인사, 프로그램 목적, 회차별 일정 등" />
         </label>
-        <p className="mt-1 text-[11px] text-mute">여기 적은 글이 신청 페이지 맨 위와 메일의 {"{멘토링}"}·{"{소개}"}에 그대로 들어갑니다.</p>
+        <p className="mt-1 text-[11px] text-mute">신청 페이지와 메일에 표시</p>
       </section>
       </div>
 
       <div role="tabpanel" hidden={view !== "ops"} className="space-y-3">
 
       <Card no={++no} title={`회차 계획 (팀당 ${sessions}회차)`}>
-        <p className="mb-2 text-[11px] text-mute">회차마다 1:1과 그룹 중 하나를 고릅니다. 줄을 누르면 그 회차를 고칩니다.</p>
-        {keepLegacy && <p className="mb-2 rounded-xl bg-[#fff5e4] px-3 py-2 text-[11px] font-semibold text-[#865510]">이 멘토링은 예전 방식(1:1 + {props.groupMode === "session" ? "세션형" : "팀형"} 그룹)으로 만들었습니다. 그룹으로 진행할 회차를 &lsquo;그룹&rsquo;으로 바꿔 주세요. 바꾸기 전까지 그룹 설정은 그대로 유지됩니다.</p>}
+        {keepLegacy && <p className="mb-2 rounded-xl bg-[#fff5e4] px-3 py-2 text-[11px] font-semibold text-[#865510]">예전 방식(1:1 + {props.groupMode === "session" ? "세션형" : "팀형"} 그룹)입니다. 그룹 회차를 &lsquo;그룹&rsquo;으로 바꿔 주세요.</p>}
         <div className="grid gap-1.5">
           {rounds.map((r, i) => (
             <RoundPlanRow
@@ -295,14 +294,15 @@ function SettingsForm(props: Props) {
         </div>
         <details className="mt-1.5 text-[11px] text-mute">
           <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 font-bold text-planet-ink [&::-webkit-details-marker]:hidden">ⓘ 회차 계획 도움말<Dawn size={18} /></summary>
-          <p className="mt-1">1:1 회차: 참가자가 기간 안에서 시간 칸을 골라 예약합니다. 회차 내용을 비우면 그 회차는 계획 없이 신청을 받습니다. 기간은 비워 두어도 됩니다. &lsquo;대면 (비대면도 가능)&rsquo;을 고르면 참가자가 신청할 때 대면·비대면 중 하나를 고릅니다 (일정 탭에서 그 시간에 두 방식을 모두 체크해 두세요). 대면 장소를 정하면 참가자는 고르지 않고 그 장소로 안내됩니다. 장소 목록은 설정 → 기본 진행 정보에서 바꿉니다. 회차 안내에 적은 글은 신청 페이지와 안내 메일의 그 회차 카드에 바로 보입니다. 일정이나 방식이 바뀌면 여기만 고쳐 저장하세요.</p>
-          <p className="mt-1">그룹 회차: &lsquo;팀으로&rsquo;는 아래 팀이 그 회차를 함께 진행하고, &lsquo;이 회차 시간대 그룹&rsquo;은 그 회차 안에서 날짜·시간이 다른 그룹을 만들어 참가자가 하나를 고릅니다.</p>
+          <p className="mt-1">1:1 · 기간 안에서 참가자가 시간 선택 · 내용과 기간은 비워도 됩니다.</p>
+          <p className="mt-1">대면 (비대면도 가능) · 참가자가 방식 선택 · 일정 탭에서 두 방식을 모두 열어야 합니다.</p>
+          <p className="mt-1">그룹 · &lsquo;팀으로&rsquo;는 같은 팀이 진행, &lsquo;이 회차 시간대 그룹&rsquo;은 참가자가 시간대 선택</p>
         </details>
       </Card>
 
       {showTeams && (
         <Card no={++no} title="팀">
-          <p className="text-[11px] text-mute">{teamRounds.length ? `${teamRounds.map((r) => r.no).join("·")}회차를 이 팀으로 진행합니다. 참가자는 처음에 팀을 고릅니다.` : "예전 방식의 그룹입니다."}</p>
+          <p className="text-[11px] text-mute">{teamRounds.length ? `${teamRounds.map((r) => r.no).join("·")}회차` : "예전 방식의 그룹"}</p>
           <p className="mt-2 text-xs font-bold tabular-nums">팀 {teams.length}개 · 총 정원 {teamCap}명</p>
           {teams.length > 0 && (
             <ul className="mt-2 flex flex-wrap gap-1.5">
@@ -341,11 +341,11 @@ function SettingsForm(props: Props) {
       </div>
 
       {/* 팀·시간대 그룹 창: 늘 붙어 있어 닫혀 있어도 칸이 폼에 남는다 (지우지 않는 한 저장된 그룹이 사라지지 않는다) */}
-      <KeptDialog open={teamOpen} onClose={() => setTeamOpen(false)} wide label="팀 설정" title="✎ 팀 설정" hint="팀 이름·정원·방식·담당 멘토를 정합니다" footer={footer}>
+      <KeptDialog open={teamOpen} onClose={() => setTeamOpen(false)} wide label="팀 설정" title="✎ 팀 설정" footer={footer}>
         <GroupRowsEditor rows={rows} setRows={setRows} crew={crew} taken={groupTaken} />
       </KeptDialog>
       {rounds.map((_, i) => (
-        <KeptDialog key={i} open={slotOpen === i + 1} onClose={() => setSlotOpen(0)} wide label={`${i + 1}회차 시간대 그룹`} title={`✎ ${i + 1}회차 시간대 그룹`} hint="이 회차에서 참가자가 고를 그룹(날짜·시간·장소)을 만듭니다" footer={footer}>
+        <KeptDialog key={i} open={slotOpen === i + 1} onClose={() => setSlotOpen(0)} wide label={`${i + 1}회차 시간대 그룹`} title={`✎ ${i + 1}회차 시간대 그룹`} footer={footer}>
           <GroupRowsEditor round={i + 1} rows={rows} setRows={setRows} crew={crew} taken={groupTaken} />
         </KeptDialog>
       ))}
@@ -509,8 +509,8 @@ function MailForm({ id, mail }: Props) {
 }
 
 const JOIN_MODE_HINT: Record<JoinMode, string> = {
-  roster: "명단에 있는 사람만 이름을 골라 신청합니다. 명단은 멘토링 카드 위쪽 참가자 카드의 '+ 참가자 추가'로 채웁니다.",
-  open: "비밀번호를 아는 누구나 참가 등록할 수 있고, 등록한 사람은 명단에 자동으로 들어옵니다.",
+  roster: "명단에 있는 사람만 신청",
+  open: "비밀번호를 아는 누구나 신청 · 명단 자동 추가",
 };
 
 
@@ -586,7 +586,6 @@ function RoundPlanRow({ no, plan: p, places, setup, onSetup, slots, taken, onSlo
             </select>
           </label>
         )}
-        {group && !slot && <p className="rounded-lg bg-white px-2.5 py-2 text-[11px] font-semibold text-mute">아래 &lsquo;팀&rsquo;에서 정한 팀이 이 회차를 함께 진행합니다.</p>}
         {slot && (
           <div className="rounded-lg bg-white px-2.5 py-2">
             {slots.length ? (
@@ -606,7 +605,7 @@ function RoundPlanRow({ no, plan: p, places, setup, onSetup, slots, taken, onSlo
         {noteOpen ? (
           <label className="flex flex-wrap items-start gap-2 text-xs font-bold text-mute">
             회차 안내
-            <textarea name={`note_${no}`} value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={SESSION_NOTE_MAX} aria-label={`${no}회차 안내·변경사항`} placeholder="변경사항·안내 (예: 11~13일은 비대면, 14·15일은 대면입니다)" className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm font-normal text-ink" />
+            <textarea name={`note_${no}`} value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={SESSION_NOTE_MAX} aria-label={`${no}회차 안내·변경사항`} placeholder="변경사항·안내 (예: 11~13일 비대면, 14·15일 대면)" className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-white px-2.5 py-1.5 text-sm font-normal text-ink" />
           </label>
         ) : (
           <>

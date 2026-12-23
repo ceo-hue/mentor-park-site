@@ -224,7 +224,6 @@ export function PaperSurveys({ row }: { row: EventRow }) {
           <span id={headingId} className={`block ${T.strong}`}>
             현장 종이 설문 {paper.length > 0 && <span className="text-mute">· {num(paper.length)}장</span>}
           </span>
-          <span className={`block ${T.caption} text-mute`}>현장에서 종이로 받은 설문을 한 장씩 옮겨 적으면 위 결과에 함께 들어갑니다.</span>
         </p>
         {!open && (
           <button type="button" onClick={() => setOpen(true)} className={`${btn} border border-planet-ink/25 bg-sky-1 text-planet-ink hover:border-planet-ink`}>
@@ -280,7 +279,7 @@ export function PaperSurveys({ row }: { row: EventRow }) {
               )}
             </fieldset>
           ))}
-          <p className={`${T.caption} text-mute`}>종이에 적힌 대로만 넣어 주세요. 넣은 장마다 &lsquo;종이&rsquo; 표시와 넣은 사람 · 시간이 남습니다.</p>
+          <p className={`${T.caption} text-mute`}>입력한 사람 · 시간 기록</p>
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={pending} className={primary}>
               {pending ? "넣는 중…" : "이 장 넣기"}

@@ -39,11 +39,11 @@ export function MentorChips({ chips, current, tabQuery }: { chips: MentorChip[];
 
   function toggle(c: MentorChip) {
     const hidden = !hiddenNow[c.slug];
-    if (hidden && !window.confirm(`${c.name} 멘토를 숨길까요?\n광장과 멘토 목록에서 빠지고, 창업자가 새로 신청할 수 없어요. 기록은 그대로 남고 언제든 다시 보이게 할 수 있어요.`)) return;
+    if (hidden && !window.confirm(`${c.name} 멘토를 숨길까요?\n멘토 목록에서 빠지고 새 신청이 중지됩니다. 기록은 남습니다.`)) return;
     start(async () => {
       change({ slug: c.slug, hidden });
       const r = await setMentorHidden(c.slug, hidden);
-      setMessage(r.error ? { text: r.error, error: true } : { text: r.message ?? "저장했어요." });
+      setMessage(r.error ? { text: r.error, error: true } : { text: r.message ?? "저장했습니다." });
     });
   }
 
@@ -113,7 +113,7 @@ export function MentorChips({ chips, current, tabQuery }: { chips: MentorChip[];
       </div>
       {(editing || message) && (
         <p className={`mt-2 text-xs ${message?.error ? "text-[#c8243f]" : "text-mute"}`} role="status">
-          {message?.text ?? `멘토 ${chips.length}명 · 공개 ${chips.length - hiddenCount} · 숨김 ${hiddenCount}. 숨긴 멘토는 광장과 멘토 목록에서 빠지고 새 신청을 받지 않아요. 사이트 관리 → 멘토의 스위치와 같은 값이에요.`}
+          {message?.text ?? `멘토 ${chips.length}명 · 공개 ${chips.length - hiddenCount} · 숨김 ${hiddenCount}`}
         </p>
       )}
       </PhoneMenu>

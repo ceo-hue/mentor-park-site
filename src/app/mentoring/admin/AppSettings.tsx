@@ -69,7 +69,7 @@ export function AppSettings({ mentor, publicKey, calendarUrl }: { mentor: string
         const result = await subscribePush(mentor, { endpoint: sub.endpoint, p256dh: json.keys?.p256dh ?? "", auth: json.keys?.auth ?? "", device: deviceLabel() });
         if (result.error) return setMessage({ error: result.error });
         setPush((p) => ({ state: "on", endpoint: sub.endpoint, devices: p.state === "on" ? p.devices : p.devices + 1 }));
-        setMessage({ ok: "알림을 켰습니다. 방금 시험 알림을 보냈어요." });
+        setMessage({ ok: "알림을 켰습니다. 시험 알림을 보냈습니다." });
       } catch (e) {
         console.error(e);
         setMessage({ error: "알림을 켜지 못했습니다. 잠시 후 다시 눌러 주세요." });
@@ -107,7 +107,6 @@ export function AppSettings({ mentor, publicKey, calendarUrl }: { mentor: string
       {/* 1. 홈 화면 앱 */}
       <section className="motion-surface min-w-0 p-4 sm:p-5">
         <h2 className="text-lg font-black">홈 화면 앱</h2>
-        <p className="mt-1 text-sm text-mute">스마트폰 홈 화면에 아이콘을 두고, 주소창 없이 앱처럼 엽니다. 안드로이드·아이폰 모두 됩니다.</p>
 
         {device.standalone ? (
           <p className="mt-4 rounded-xl bg-sky-0 px-3.5 py-3 text-sm font-bold text-planet-ink">✓ 지금 홈 화면 앱으로 열려 있습니다.</p>
@@ -116,13 +115,13 @@ export function AppSettings({ mentor, publicKey, calendarUrl }: { mentor: string
             {device.canInstall ? (
               <button type="button" className={primary} onClick={() => void install()}>홈 화면에 앱 설치</button>
             ) : (
-              <Steps items={["크롬 오른쪽 위 ⋮ 메뉴를 누릅니다.", "'홈 화면에 추가' 또는 '앱 설치'를 누릅니다.", "'설치'를 누르면 홈 화면에 '멘토링 관리' 아이콘이 생깁니다."]} />
+              <Steps items={["크롬 ⋮ 메뉴", "'홈 화면에 추가' 또는 '앱 설치'", "'설치'"]} />
             )}
           </div>
         ) : device.platform === "ios" ? (
           <div className="mt-4">
-            <Steps items={["사파리 아래쪽 가운데의 공유 버튼(□↑)을 누릅니다.", "목록을 올려 '홈 화면에 추가'를 누릅니다.", "오른쪽 위 '추가'를 누르면 홈 화면에 '멘토링 관리' 아이콘이 생깁니다.", "그 아이콘으로 다시 열고, 아래 '새 신청 알림'을 켭니다."]} />
-            <p className="mt-2 text-xs text-mute">크롬 앱이라면 주소창 오른쪽 공유 버튼에서 같은 메뉴를 고릅니다.</p>
+            <Steps items={["사파리 공유 버튼(□↑)", "'홈 화면에 추가'", "'추가'", "새 아이콘으로 열어 '새 신청 알림' 켜기"]} />
+            <p className="mt-2 text-xs text-mute">크롬 앱 · 주소창 오른쪽 공유 버튼</p>
           </div>
         ) : (
           <div className="mt-4 flex flex-wrap items-center gap-4">
@@ -132,7 +131,7 @@ export function AppSettings({ mentor, publicKey, calendarUrl }: { mentor: string
             ) : (
               <div className="size-36 rounded-xl border border-ink/10 bg-sky-0" />
             )}
-            <p className="min-w-0 flex-1 text-sm text-mute">휴대폰 카메라로 QR을 찍어 이 화면을 연 뒤, 휴대폰에 나오는 안내대로 홈 화면에 추가하세요.</p>
+            <p className="min-w-0 flex-1 text-sm text-mute">휴대폰으로 QR 열기</p>
           </div>
         )}
       </section>
@@ -140,20 +139,20 @@ export function AppSettings({ mentor, publicKey, calendarUrl }: { mentor: string
       {/* 2. 새 신청 알림 */}
       <section className="motion-surface min-w-0 p-4 sm:p-5">
         <h2 className="text-lg font-black">새 신청 알림</h2>
-        <p className="mt-1 text-sm text-mute">새 멘토링 신청, 시간 제안, 문의, 그룹 신청이 오면 이 기기에 알림을 띄웁니다. 알림을 누르면 바로 그 화면이 열립니다.</p>
+        <p className="mt-1 text-sm text-mute">멘토링 신청 · 시간 제안 · 문의 · 그룹 신청</p>
 
         <div className="mt-4 space-y-3">
           {!publicKey ? (
-            <p className="rounded-xl bg-[#fff4e0] px-3.5 py-3 text-sm text-[#865510]">알림 열쇠(VAPID)가 아직 등록되지 않았습니다. 관리자가 등록하면 켤 수 있습니다.</p>
+            <p className="rounded-xl bg-[#fff4e0] px-3.5 py-3 text-sm text-[#865510]">알림 준비 중</p>
           ) : iosBrowser ? (
-            <p className="rounded-xl bg-sky-0 px-3.5 py-3 text-sm text-ink">아이폰은 <b>홈 화면에 추가한 앱</b>에서만 알림을 받을 수 있습니다. 왼쪽 순서대로 추가한 뒤 그 앱에서 이 화면을 열어 주세요. (iOS 16.4 이상)</p>
+            <p className="rounded-xl bg-sky-0 px-3.5 py-3 text-sm text-ink">아이폰은 <b>홈 화면에 추가한 앱</b>에서만 켤 수 있습니다. (iOS 16.4 이상)</p>
           ) : !device.push ? (
-            <p className="rounded-xl bg-sky-0 px-3.5 py-3 text-sm text-ink">이 브라우저는 알림을 받을 수 없습니다. 크롬·사파리 최신 버전에서 열어 주세요.</p>
+            <p className="rounded-xl bg-sky-0 px-3.5 py-3 text-sm text-ink">이 브라우저는 알림을 받을 수 없습니다. 크롬·사파리 최신 버전이 필요합니다.</p>
           ) : push.state === "loading" ? (
             <p className="text-sm text-mute">알림 상태를 확인하는 중입니다…</p>
           ) : push.state === "denied" ? (
             <p className="rounded-xl bg-[#fff4e0] px-3.5 py-3 text-sm text-[#865510]">
-              이 기기에서 알림이 차단되어 있습니다. {device.platform === "ios" ? "아이폰 설정 → 알림 → '멘토링 관리'" : device.platform === "android" ? "휴대폰 설정 → 앱 → 크롬(또는 멘토링 관리) → 알림" : "브라우저 주소창 왼쪽 자물쇠 → 알림"}에서 허용으로 바꾼 뒤 이 화면을 새로 열어 주세요.
+              알림이 차단되어 있습니다. {device.platform === "ios" ? "아이폰 설정 → 알림 → '멘토링 관리'" : device.platform === "android" ? "휴대폰 설정 → 앱 → 크롬(또는 멘토링 관리) → 알림" : "브라우저 주소창 왼쪽 자물쇠 → 알림"}에서 허용해 주세요.
             </p>
           ) : push.state === "on" ? (
             <>

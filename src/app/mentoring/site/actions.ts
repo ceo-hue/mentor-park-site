@@ -30,7 +30,7 @@ export type SiteActionResult = { ok?: boolean; error?: string; message?: string 
 
 const DENIED = { error: "권한이 없습니다. 다시 로그인해 주세요." };
 const NO_STORE = { error: "저장소가 연결되지 않았습니다." };
-const NO_TABLE = { error: "사이트 관리 표가 아직 없습니다. supabase/site_admin.sql을 먼저 실행해 주세요." };
+const NO_TABLE = { error: "저장 공간이 준비되지 않았습니다. (사이트 관리)" };
 const FAILED = { error: "저장하지 못했습니다. 잠시 뒤 다시 해 주세요." };
 
 async function ready(): Promise<{ denied: SiteActionResult } | { store: NonNullable<ReturnType<typeof getStore>> }> {
@@ -106,11 +106,11 @@ export async function changeEventTicket(slug: string, id: string, input: TicketA
   const { kind, version, position } = input;
   if (!["hold", "release", "resend", "match"].includes(kind)) return FAILED;
   const mentor = kind === "match" ? String(input.mentor ?? "") : "";
-  if (kind === "match" && !openCrew(e, settings).includes(mentor)) return { error: "이 행사에서 요청을 받고 있는 멘토를 골라 주세요. 멘토단에 없거나 숨긴 멘토는 매칭할 수 없습니다." };
+  if (kind === "match" && !openCrew(e, settings).includes(mentor)) return { error: "멘토단에 없거나 숨긴 멘토는 매칭할 수 없습니다." };
   const notify = kind === "resend" || input.notify === true;
   const reason = String(input.reason ?? "").trim().slice(0, CANCEL_REASON_LIMIT);
   if (kind !== "resend" && reason.length < 2) return { error: "처리 사유를 두 글자 이상 적어 주세요." };
-  if (notify && !mailEnabled()) return { error: "메일 발송 설정을 확인하거나 안내 메일 선택을 해제해 주세요. 아직 처리되지 않았습니다." };
+  if (notify && !mailEnabled()) return { error: "처리하지 못했습니다. 메일 발송이 꺼져 있습니다. 안내 메일을 끄고 다시 시도해 주세요." };
   const by = access.self?.slug ?? "admin";
   const at = new Date().toISOString();
   try {
@@ -190,7 +190,7 @@ export async function changeEventTicket(slug: string, id: string, input: TicketA
   } catch (err) {
     if (err instanceof TicketError) return { error: err.message };
     if (err instanceof Error && err.message.includes("commit_event_requests"))
-      return { error: "티켓 저장 기능을 확인해 주세요. Supabase에 event_tickets.sql을 적용해야 합니다." };
+      return { error: "저장 공간이 준비되지 않았습니다. (행사 티켓)" };
     return FAILED;
   }
 }
@@ -214,7 +214,7 @@ export async function setEventMentorPaused(slug: string, mentor: string, paused:
   const empty = !Object.keys(data).length;
   return saving(
     () => r.store.saveSiteOverride("event", e.slug, empty ? null : data),
-    paused ? `${name} 멘토를 이 행사에서 잠깐 숨겼습니다. 다시 켜면 요청을 받습니다.` : `${name} 멘토를 이 행사에 다시 보입니다. 요청을 받습니다.`,
+    paused ? `${name} 멘토를 이 행사에서 숨겼습니다.` : `${name} 멘토를 이 행사에 다시 공개했습니다.`,
   );
 }
 
@@ -230,7 +230,7 @@ export async function setMentorHidden(slug: string, hidden: boolean): Promise<Si
   // 처음부터 숨겨 둔 멘토가 아니면 '공개'는 기본값이라 따로 적지 않는다
   if (!hidden && !m.hiddenByDefault) delete next.hidden;
   const empty = !Object.keys(next).length;
-  return saving(() => r.store.saveSiteOverride("mentor", m.slug, empty ? null : next), hidden ? `${m.name} 멘토를 숨겼습니다. 멘토 페이지를 닫고 새 신청을 받지 않습니다.` : `${m.name} 멘토를 다시 공개했습니다. 신청을 받습니다.`);
+  return saving(() => r.store.saveSiteOverride("mentor", m.slug, empty ? null : next), hidden ? `${m.name} 멘토를 숨겼습니다.` : `${m.name} 멘토를 다시 공개했습니다.`);
 }
 
 /** 블랙리스트 딱지: 관리자에게만 보인다. 붙이면 숨기고, 풀어도 숨긴 채로 둔다 (공개는 따로 켠다) */
@@ -242,7 +242,7 @@ export async function setMentorBlacklist(slug: string, on: boolean): Promise<Sit
   const cur = (await siteSettings(true)).mentors.get(m.slug) ?? {};
   const next: SiteOverrideData = on ? { ...cur, blacklist: true, hidden: true } : { ...cur };
   if (!on) delete next.blacklist;
-  return saving(() => r.store.saveSiteOverride("mentor", m.slug, next), on ? `${m.name} 멘토에 블랙리스트 딱지를 붙이고 숨겼습니다.` : `${m.name} 멘토의 블랙리스트를 풀었습니다. 공개는 아직 꺼져 있습니다.`);
+  return saving(() => r.store.saveSiteOverride("mentor", m.slug, next), on ? `${m.name} 멘토에 블랙리스트 딱지를 붙이고 숨겼습니다.` : `${m.name} 멘토의 블랙리스트를 풀었습니다. 아직 비공개입니다.`);
 }
 
 /**
@@ -292,8 +292,8 @@ export async function saveEventSurvey(slug: string, summary: unknown | null): Pr
       await r.store.saveSiteOverride("event", surveyKey(e.slug), rest.attendance ? rest : null);
     }, "설문 요약을 지웠습니다.");
   const clean = sanitizeSurvey(summary);
-  if (!clean) return { error: "설문 요약이 너무 크거나 모양이 맞지 않습니다. 파일을 다시 확인해 주세요." };
-  if (!clean.questions.length) return { error: "파일에서 질문을 찾지 못했습니다. 첫 줄에 질문 제목이 있는지 확인해 주세요." };
+  if (!clean) return { error: "설문 요약을 저장할 수 없습니다. 파일을 확인해 주세요." };
+  if (!clean.questions.length) return { error: "질문을 찾지 못했습니다. 첫 줄에 질문 제목이 있어야 합니다." };
   return saving(async () => r.store.saveSiteOverride("event", surveyKey(e.slug), { ...(await keep()), survey: clean }), `설문 응답 ${clean.responses}개를 요약해 저장했습니다.`);
 }
 
@@ -325,7 +325,7 @@ export async function saveCustomEvent(slug: string | null, draft: unknown): Prom
   const res = await saving(async () => {
     await r.store.saveSiteOverride("event", customKey(event.slug), { custom: { event, created_by: who, created_at: now, updated_by: who, updated_at: now } });
     await r.store.saveSiteOverride("event", event.slug, { hidden: true });
-  }, "행사를 만들었습니다. 내용을 확인한 뒤 '행사 페이지 공개'를 켜 주세요.");
+  }, "행사를 만들었습니다. 아직 비공개입니다.");
   return { ...res, slug: event.slug };
 }
 
@@ -338,7 +338,7 @@ export async function deleteCustomEvent(slug: string): Promise<SiteActionResult>
   if (!settings.events.get(slug)?.hidden) return { error: "공개 중인 행사는 지울 수 없습니다. 먼저 행사 페이지를 닫아 주세요." };
   const answered = await r.store.listSurveyResponses().then((rows) => rows.some((x) => x.event === slug), () => false);
   const record = settings.events.get(surveyKey(slug));
-  if (answered || record?.survey || record?.attendance) return { error: "설문 응답이나 참석 기록이 있는 행사는 지울 수 없습니다. 닫아 두면 보이지 않습니다." };
+  if (answered || record?.survey || record?.attendance) return { error: "설문 응답이나 참석 기록이 있는 행사는 지울 수 없습니다." };
   return saving(async () => {
     await r.store.saveSiteOverride("event", customKey(slug), null);
     await r.store.saveSiteOverride("event", slug, null);
@@ -414,7 +414,7 @@ export async function saveCompanyAdmin(email: string, fields: Partial<Record<key
   try {
     await r.store.saveCompany(c);
   } catch (e) {
-    if (missingTable(e)) return { error: "기업 정보 표가 아직 없습니다. supabase/mentor_companies.sql을 먼저 실행해 주세요." };
+    if (missingTable(e)) return { error: "저장 공간이 준비되지 않았습니다. (기업 정보)" };
     console.error("[site admin company]", e);
     return FAILED;
   }
@@ -522,7 +522,7 @@ export async function removeProgramReporter(slug: string, email: string): Promis
   if (!e) return { error: "없는 프로그램입니다." };
   const key = cleanEmail(email);
   const reporters = (settings.events.get(e.slug)?.reporters ?? []).filter((x) => teamKey(x.email) !== key);
-  return saving(() => saveProgram(r.store, e.slug, { reporters }), "보고 담당자를 뺐습니다. 이제 이 프로그램 현황을 보지 못합니다.");
+  return saving(() => saveProgram(r.store, e.slug, { reporters }), "보고 담당자를 뺐습니다.");
 }
 
 /** 기관 가입 신청을 승인한다: 고른 프로그램의 보고 담당자로 초대하고 신청을 처리함으로 옮긴다 */
@@ -582,7 +582,7 @@ export async function setOrgAccount(email: string, change: { trusted?: boolean; 
   const next = { ...base, trusted, trusted_at: trusted ? (base.trusted ? base.trusted_at ?? now : now) : null };
   return saving(
     () => r.store.saveSiteOverride("company", key, { org_account: next }),
-    !before ? `${base.name} 님 기관 계정을 만들었습니다. 이제 프로그램을 직접 열 수 있습니다.` : trusted ? `${base.name} 님을 신뢰 기관으로 정했습니다. 만든 프로그램이 승인 없이 바로 게시됩니다.` : `${base.name} 님 신뢰 기관을 껐습니다. 이제 만든 프로그램은 검토 뒤 게시됩니다.`,
+    !before ? `${base.name} 님 기관 계정을 만들었습니다.` : trusted ? `${base.name} 님을 신뢰 기관으로 정했습니다.` : `${base.name} 님 신뢰 기관을 껐습니다.`,
   );
 }
 

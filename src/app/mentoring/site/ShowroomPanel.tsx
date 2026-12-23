@@ -9,7 +9,7 @@ import { setShowStatus } from "./showroom-actions";
 export function ShowroomPanel({ posts, ready }: { posts: PublicPost[]; ready: boolean }) {
   const [msg, setMsg] = useState<string>("");
   const [pending, start] = useTransition();
-  if (!ready) return <p className="rounded-2xl bg-white p-5 text-sm text-mute">PMF 쇼룸 표가 아직 없습니다. Supabase에서 <code>supabase/pmf_showroom.sql</code>을 실행하면 시작돼요.</p>;
+  if (!ready) return <p className="rounded-2xl bg-white p-5 text-sm text-mute">PMF 쇼룸 준비 중</p>;
   const order: Status[] = ["pending", "public", "hidden"];
   const list = [...posts].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || b.created_at.localeCompare(a.created_at));
   const act = (id: string, status: Status) => start(async () => {
@@ -18,7 +18,6 @@ export function ShowroomPanel({ posts, ready }: { posts: PublicPost[]; ready: bo
   });
   return (
     <section className="space-y-3">
-      <p className="text-sm text-mute">처음 올린 아이디어는 확인 중으로 들어와요. 내용을 보고 공개하면 PMF 쇼룸에 보이고 응답을 받기 시작해요.</p>
       {msg && <p role="status" className="text-sm font-bold text-planet-ink">{msg}</p>}
       {!list.length && <p className="rounded-2xl bg-white p-5 text-sm text-mute">아직 올라온 아이디어가 없습니다.</p>}
       <ul className="space-y-3">

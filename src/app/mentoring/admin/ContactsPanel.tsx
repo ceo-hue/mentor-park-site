@@ -389,7 +389,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                 </div>
               )}
               {shown.length === 0 ? (
-                <p className="px-4 py-8 text-center text-sm text-mute">{contacts.length ? "이 묶음에 맞는 고객이 없습니다." : "아직 모인 고객이 없습니다. 멘토링 명단이나 담당자를 등록하면 자동으로 들어옵니다."}</p>
+                <p className="px-4 py-8 text-center text-sm text-mute">{contacts.length ? "이 묶음에 맞는 고객이 없습니다." : "아직 모인 고객이 없습니다."}</p>
               ) : sections ? (
                 sections.map((sec) => {
                   const on = isOpen(sec);
@@ -534,7 +534,6 @@ function TagDialog({ tags, base, initial, initialMode, onApply, onClose }: { tag
     <CenterDialog
       label="태그로 고객 좁히기"
       title="# 태그로 좁히기"
-      hint="여러 개를 고를 수 있습니다. 고르는 대로 맞는 고객이 아래에 바로 보이고, 확인을 누르면 목록에 적용됩니다."
       onClose={onClose}
       footer={
         <div className="flex flex-wrap items-center gap-2">
@@ -566,7 +565,7 @@ function TagDialog({ tags, base, initial, initialMode, onApply, onClose }: { tag
         </div>
         <div className="max-h-[min(40dvh,20rem)] overflow-y-auto rounded-2xl border border-ink/10 p-2.5">
           {list.length === 0 ? (
-            <p className="py-4 text-center text-xs text-mute">{tags.length ? "맞는 태그가 없습니다." : "이 묶음의 고객에게는 아직 태그가 없습니다. 고객 상세의 '정보 수정'에서 태그를 붙일 수 있습니다."}</p>
+            <p className="py-4 text-center text-xs text-mute">{tags.length ? "맞는 태그가 없습니다." : "아직 태그가 없습니다."}</p>
           ) : (
             <div className={`flex flex-wrap gap-1.5 ${fx.sky}`}>
               {list.map(([t, n]) => {
@@ -583,7 +582,7 @@ function TagDialog({ tags, base, initial, initialMode, onApply, onClose }: { tag
         </div>
         {/* 바로 보이는 결과: 처음 몇 명 */}
         <div>
-          <p className="mb-1.5 text-xs font-black text-mute">{sel.length ? `고른 태그 ${sel.length}개 · ${mode === "all" ? "모두 있는" : "하나라도 있는"} 고객` : "태그를 고르면 맞는 고객이 여기에 보입니다"}</p>
+          <p className="mb-1.5 text-xs font-black text-mute">{sel.length ? `고른 태그 ${sel.length}개 · ${mode === "all" ? "모두 있는" : "하나라도 있는"} 고객` : "고른 태그 없음"}</p>
           {sel.length > 0 && (matched.length === 0 ? (
             <p className="rounded-xl bg-sky-0 px-3 py-3 text-xs text-mute">조건에 맞는 고객이 없습니다. {mode === "all" && "'하나라도 있음'으로 바꿔 보세요."}</p>
           ) : (
@@ -639,7 +638,6 @@ function BulkTagDialog({ mentor, chosen, contacts, onClose }: { mentor: string; 
     <CenterDialog
       label="고른 고객에게 태그 붙이기"
       title={`# 태그 ${remove ? "떼기" : "붙이기"} · ${chosen.length}명`}
-      hint="검색용 태그를 고른 고객 모두에게 한 번에 붙이거나 뗍니다. 붙인 태그는 목록 위 검색창의 '# 태그로 찾기'나 '#태그'로 찾을 수 있습니다."
       onClose={onClose}
       footer={
         <div className="flex flex-wrap items-center gap-2">
@@ -667,7 +665,7 @@ function BulkTagDialog({ mentor, chosen, contacts, onClose }: { mentor: string; 
         )}
         <div className="max-h-[min(40dvh,18rem)] overflow-y-auto rounded-2xl border border-ink/10 p-2.5">
           {pool.length + custom.length === 0 ? (
-            <p className="py-4 text-center text-xs text-mute">{remove ? "고른 고객에게 붙은 태그가 없습니다." : "아직 쓰던 태그가 없습니다. 위 칸에 새 태그를 적어 주세요."}</p>
+            <p className="py-4 text-center text-xs text-mute">{remove ? "고른 고객에게 붙은 태그가 없습니다." : "아직 태그가 없습니다."}</p>
           ) : (
             <div data-fx="none" className={`flex flex-wrap gap-1.5 ${fx.sky}`}>
               {[...custom.map((t) => [t, 0] as [string, number]), ...pool].map(([t]) => {
@@ -684,7 +682,7 @@ function BulkTagDialog({ mentor, chosen, contacts, onClose }: { mentor: string; 
             </div>
           )}
         </div>
-        <p className="text-[11px] text-mute">태그 옆 숫자는 고른 {chosen.length}명 중 이미 그 태그가 있는 사람 수입니다.</p>
+        <p className="text-[11px] text-mute">숫자 = 고른 {chosen.length}명 중 태그가 있는 사람</p>
       </div>
     </CenterDialog>
   );
@@ -848,9 +846,9 @@ function ContactDetail({ mentor, c, today, onNewDeal, onOpenDeal, narrow }: { me
               {c.item && <Row label="아이템·분야">{c.item}</Row>}
               {c.expertise && <Row label="전문분야">{c.expertise}</Row>}
               {c.unsubscribed && <Row label="메일"><span className="font-bold text-[#9a3030]">수신거부 · 고객 메일을 보내지 않습니다</span></Row>}
-              <Row label="관계">{c.relation || <span className="text-mute">멘티, 선배기업, 투자사, 협력사 등 어떤 관계인지 적어 두세요</span>}</Row>
+              <Row label="관계">{c.relation || <span className="text-mute">미입력</span>}</Row>
               <Row label="만난 곳">{c.met || <span className="text-mute">아직 적지 않았습니다 · 자동 출처: {c.sources.map((s) => CONTACT_SOURCE_LABEL[s]).join(", ")}</span>}</Row>
-              <Row label="주요 특징">{c.traits ? <span className="whitespace-pre-wrap">{c.traits}</span> : <span className="text-mute">사람·기관의 성향, 관심사, 의사결정 방식 등을 적어 두세요</span>}</Row>
+              <Row label="주요 특징">{c.traits ? <span className="whitespace-pre-wrap">{c.traits}</span> : <span className="text-mute">미입력</span>}</Row>
             </dl>
             {c.projects.length > 0 && (
               <div>
@@ -986,7 +984,7 @@ function ProfileForm({ mentor, contact, onDone }: { mentor: string; contact?: Co
       <label className="col-span-2 text-xs font-bold @min-[44rem]:col-span-4">
         이메일 *<input name="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} className={input} />
         {contact && <input type="hidden" name="original_email" value={contact.email} />}
-        {moving && <span className="mt-1 block text-[11px] font-normal leading-relaxed text-[#865510]">예전 주소({contact!.email})로 모인 명단·예약·문의 기록도 이 고객으로 이어집니다. 고객 메일은 새 주소로 갑니다. 프로젝트 명단·예약에 적힌 주소(일정 안내 메일)는 그대로라, 필요하면 그쪽도 고쳐 주세요.</span>}
+        {moving && <span className="mt-1 block text-[11px] font-normal leading-relaxed text-[#865510]">기존 기록 유지 · 멘토링 명단과 예약의 이메일은 바뀌지 않습니다.</span>}
       </label>
       <label className="text-xs font-bold @min-[44rem]:col-span-3">연락처<input name="phone" defaultValue={contact?.phone} maxLength={30} className={input} /></label>
       <label className="text-xs font-bold @min-[44rem]:col-span-3">내선번호<input name="extension" defaultValue={contact?.extension} maxLength={20} placeholder="예: 02-000-0000" className={input} /></label>
@@ -1006,14 +1004,14 @@ function ProfileForm({ mentor, contact, onDone }: { mentor: string; contact?: Co
             disabled={kind === "pre" && noOrg}
             maxLength={120}
             aria-label="기관·회사명"
-            placeholder={kind === "pre" && noOrg ? "‘예비창업’으로 표시됩니다" : kind === "org" ? "기관명" : "회사명"}
+            placeholder={kind === "pre" && noOrg ? "예비창업" : kind === "org" ? "기관명" : "회사명"}
             className={`${field} min-w-0 flex-1 disabled:bg-sky-1 disabled:text-mute`}
           />
         </div>
         {kind === "pre" && (
           <label className="mt-1.5 flex items-center gap-2 text-xs font-bold">
             <input type="checkbox" name="noOrg" checked={noOrg} onChange={(e) => setNoOrg(e.target.checked)} className="size-4 accent-planet-ink" />
-            회사명 없음 (아직 회사를 세우지 않았어요)
+            회사명 없음 (창업 전)
           </label>
         )}
       </div>
@@ -1025,7 +1023,7 @@ function ProfileForm({ mentor, contact, onDone }: { mentor: string; contact?: Co
       <label className="text-xs font-bold col-span-2 @min-[44rem]:col-span-5">만난 곳<input name="met" defaultValue={contact?.met} maxLength={200} placeholder="예: 관악중소벤처진흥원 IR 컨설팅 프로그램, ○○ 데모데이 소개" className={input} /></label>
       <label className="flex items-center gap-2 text-xs font-bold col-span-2 @min-[44rem]:col-span-12">
         <input type="checkbox" name="unsubscribed" defaultChecked={contact?.unsubscribed} className="size-4 accent-planet-ink" />
-        안내·홍보 메일 수신거부 (체크하면 웹진·제안서 등 고객 메일에서 빠집니다)
+        안내·홍보 메일 수신거부
       </label>
       <label className="text-xs font-bold col-span-2 @min-[44rem]:col-span-12">주요 특징 (사람·기관)<textarea name="traits" defaultValue={contact?.traits} maxLength={2000} rows={2} placeholder="예: 숫자 근거를 중시함, 의사결정은 팀장 → 원장 순, 연말 예산 집행 시기에 사업 공고" className={input} /></label>
       <div className="flex flex-wrap items-center gap-2 col-span-2 @min-[44rem]:col-span-12">
@@ -1040,7 +1038,7 @@ function ProfileForm({ mentor, contact, onDone }: { mentor: string; contact?: Co
             name="id"
             value={contact.id}
             onClick={(e) => {
-              if (!window.confirm(contact.sources.includes("manual") ? "이 고객을 목록에서 지울까요? 남긴 기록도 함께 지워집니다." : "직접 적은 만난 곳·특징·태그·기록을 모두 지울까요?\n자동으로 모인 정보와 자동 기록은 그대로 남습니다.")) e.preventDefault();
+              if (!window.confirm(contact.sources.includes("manual") ? "이 고객을 지울까요? 기록도 함께 지워집니다." : "직접 적은 만난 곳·특징·태그·기록을 모두 지울까요?\n자동 기록은 남습니다.")) e.preventDefault();
             }}
             className="ml-auto rounded-full px-3 py-2 text-xs font-bold text-mute hover:text-[#b33d3d]"
           >

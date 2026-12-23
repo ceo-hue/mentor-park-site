@@ -10,14 +10,14 @@ import { getStore, missingTable } from "@/lib/mentoring/store";
 export type PushResult = { ok?: boolean; error?: string };
 export type DeviceSubscription = { endpoint: string; p256dh: string; auth: string; device: string };
 
-const TABLE_HINT = "알림 기기를 저장하지 못했습니다. 데이터베이스에 알림 표가 있는지 확인해 주세요 (supabase/mentor_push_subscriptions.sql).";
+const TABLE_HINT = "저장하지 못했습니다. 잠시 후 다시 시도해 주세요. (알림)";
 
 async function context(mentorSlug: string) {
   const mentor = findMentor(mentorSlug);
   if (!mentor || !(await canManageMentor(mentor.slug))) return { error: "권한이 없습니다. 다시 로그인해 주세요." } as const;
   const store = getStore();
   if (!store) return { error: "저장소가 연결되지 않았습니다." } as const;
-  if (!pushEnabled()) return { error: "알림 열쇠(VAPID)가 아직 등록되지 않았습니다." } as const;
+  if (!pushEnabled()) return { error: "알림이 준비되지 않았습니다." } as const;
   return { mentor, store } as const;
 }
 
@@ -68,7 +68,7 @@ export async function testPush(mentorSlug: string, endpoint: string): Promise<Pu
   const subs = await c.store.listPushSubscriptions(c.mentor.slug).catch(() => []);
   const sub = subs.find((x) => x.endpoint === endpoint);
   if (!sub) return { error: "이 기기는 아직 알림이 켜져 있지 않습니다. '알림 켜기'를 눌러 주세요." };
-  const sent = await pushTo(sub, { title: "시험 알림", body: "알림이 잘 옵니다. 새 신청·문의가 오면 이렇게 알려 드립니다.", url: `/mentoring/admin?mentor=${c.mentor.slug}&tab=settings&sub=app`, tag: "push-test" });
+  const sent = await pushTo(sub, { title: "시험 알림", body: "정상 수신", url: `/mentoring/admin?mentor=${c.mentor.slug}&tab=settings&sub=app`, tag: "push-test" });
   if (sent === "gone") {
     await c.store.deletePushSubscription(c.mentor.slug, endpoint);
     return { error: "이 기기의 알림이 꺼져 있습니다. '알림 켜기'를 다시 눌러 주세요." };

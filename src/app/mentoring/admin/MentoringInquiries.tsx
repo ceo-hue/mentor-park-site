@@ -15,7 +15,7 @@ export function MentoringInquiries({ inquiries }: { inquiries: MentoringInquiry[
   const [kind, setKind] = useState<"all" | InquiryKind>("all");
   const [status, setStatus] = useState<"open" | InquiryStatus>("open");
   if (inquiries === null) {
-    return <p className="rounded-2xl bg-white px-4 py-6 text-sm text-mute">문의를 불러오지 못했습니다. 데이터베이스에 문의 표가 있는지 확인해 주세요.</p>;
+    return <p className="rounded-2xl bg-white px-4 py-6 text-sm text-mute">문의를 불러오지 못했습니다. 새로고침해 주세요.</p>;
   }
   const byKind = inquiries.filter((q) => kind === "all" || q.kind === kind);
   const shown = byKind.filter((q) => (status === "open" ? q.status !== "done" : q.status === status));
@@ -27,7 +27,6 @@ export function MentoringInquiries({ inquiries }: { inquiries: MentoringInquiry[
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="inquiries-heading" className="text-lg font-black">문의함</h2>
-          <p className="mt-1 text-sm text-mute">사이트의 프로젝트 문의와 멘토 카드의 멘토링 요청이 모입니다. 새 문의가 오면 메일로도 알려 드립니다.</p>
         </div>
       </div>
       <div data-fx="none" className="flex flex-wrap items-center gap-1.5">
@@ -113,7 +112,7 @@ function InquiryCard({ inquiry }: { inquiry: MentoringInquiry }) {
         <input type="hidden" name="mentor" value={mentor} />
         <input type="hidden" name="id" value={id} />
         <label className="text-xs font-bold text-mute" htmlFor={`note-${id}`}>멘토 메모 (나만 보기)</label>
-        <textarea id={`note-${id}`} name="note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={INQUIRY_NOTE_LIMIT} rows={2} placeholder="통화 내용, 다음 할 일 등을 적어 두세요." className="w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink" />
+        <textarea id={`note-${id}`} name="note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={INQUIRY_NOTE_LIMIT} rows={2} placeholder="통화 내용, 다음 할 일" className="w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink" />
         <div className="flex flex-wrap items-center gap-2">
           <button type="submit" disabled={saving || note === (inquiry.note ?? "")} className={`${btn} border border-ink/15 bg-white hover:border-planet-ink disabled:opacity-50`}>{saving ? "저장 중…" : "메모 저장"}</button>
           {noteState.error && <span role="alert" className="text-xs font-semibold text-[#9a3030]">{noteState.error}</span>}

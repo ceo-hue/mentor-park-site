@@ -90,7 +90,7 @@ export function HourHeatmap({ heat, today }: { heat: TrafficSummary["heat"]; tod
           ))}
         </div>
       </div>
-      <p className={`${T.caption} mt-1 text-mute`}>가로는 한국 시간 0시~23시입니다. 칸에 마우스를 올리면 숫자가 보입니다.</p>
+      <p className={`${T.caption} mt-1 text-mute`}>한국 시간 0~23시</p>
 
       <table className="sr-only">
         <caption>시간대별 페이지뷰 (기간 전체를 더한 값)</caption>
@@ -149,14 +149,14 @@ function Funnel({ title, steps, empty }: { title: string; steps: readonly [numbe
 export function FlowCard({ flow, bookings }: { flow: TrafficSummary["flow"]; bookings: number }) {
   return (
     <figure className={CARD}>
-      <Head en="FLOW" ko="어디까지 둘러봤는지" />
+      <Head en="FLOW" ko="둘러본 단계" />
       <div className="mt-3 grid gap-5">
         <Funnel title="전체 방문자" steps={flow.all} empty="이 기간에는 아직 방문이 없습니다." />
         <Funnel title="행사 페이지로 온 사람" steps={flow.event} empty="이 기간에는 행사 페이지를 본 사람이 없습니다." />
       </div>
       <p className={`${T.small} mt-4 rounded-2xl bg-sky-0 px-4 py-3`}>
         이 기간 예약 신청 <strong>{num(bookings)}건</strong>
-        <span className={`${T.caption} block text-mute`}>예약은 멘토 페이지 안에서 하므로 위 사람 수와 따로 셉니다.</span>
+        <span className={`${T.caption} block text-mute`}>위 사람 수와 별도 집계</span>
       </p>
     </figure>
   );
@@ -204,7 +204,7 @@ export function RevisitCard({ revisit }: { revisit: TrafficSummary["revisit"] })
               <dd className={`${T.strong} mt-0.5`}>{num(revisit.once)}명</dd>
             </div>
           </dl>
-          <p className={`${T.caption} mt-2 text-mute`}>같은 브라우저로 서로 다른 날 들어왔으면 다시 온 사람입니다.</p>
+          <p className={`${T.caption} mt-2 text-mute`}>다시 온 사람 = 같은 브라우저로 다른 날 방문</p>
         </>
       )}
     </figure>

@@ -16,7 +16,7 @@ import { getStore, mentorsReady, missingTable } from "@/lib/mentoring/store";
 export type ProfileResult = { ok?: boolean; error?: string };
 
 const DENIED = { error: "권한이 없습니다. 다시 로그인해 주세요." };
-const NO_TABLE = { error: "프로필 저장 표가 아직 없습니다. Supabase에서 mentor_profiles.sql을 먼저 실행해 주세요." };
+const NO_TABLE = { error: "저장 공간이 준비되지 않았습니다. (프로필)" };
 const TRY_AGAIN = { error: "저장하지 못했습니다. 잠시 후 다시 해 주세요." };
 /** 사진은 화면에서 줄여서 보낸다 (가로 600 · JPEG). 그래도 너무 크면 받지 않는다 */
 const MAX_PHOTO = 1_400_000;
@@ -124,7 +124,7 @@ export async function removeChannelImage(mentor: string): Promise<ProfileResult>
 
 export async function saveMentorPhoto(mentor: string, photo: string | null): Promise<ProfileResult> {
   if (photo !== null && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo) || photo.length > MAX_PHOTO)) {
-    return { error: "사진을 읽지 못했습니다. JPG·PNG 사진으로 다시 올려 주세요." };
+    return { error: "사진을 읽지 못했습니다. JPG·PNG만 가능합니다." };
   }
   const store = getStore();
   if (!store) return TRY_AGAIN;

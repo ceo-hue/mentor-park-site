@@ -55,7 +55,7 @@ export function ChannelEditor({ mentor, name, initial, photo, tableReady }: { me
         }
         setMsg(r.ok ? { ok: true } : r);
       } catch {
-        setMsg({ error: "그림을 읽지 못했습니다. JPG · PNG 그림으로 다시 올려 주세요." });
+        setMsg({ error: "그림을 읽지 못했습니다. JPG · PNG만 가능합니다." });
       } finally {
         if (file.current) file.current.value = "";
       }
@@ -74,7 +74,7 @@ export function ChannelEditor({ mentor, name, initial, photo, tableReady }: { me
   }
 
   if (!tableReady) {
-    return <p className={`motion-surface p-5 ${T.small} text-mute`}>프로필 저장 표가 아직 없어 채널을 저장할 수 없습니다. Supabase에서 mentor_profiles.sql을 먼저 실행해 주세요.</p>;
+    return <p className={`motion-surface p-5 ${T.small} text-mute`}>채널 준비 중</p>;
   }
 
   return (
@@ -104,7 +104,7 @@ export function ChannelEditor({ mentor, name, initial, photo, tableReady }: { me
       <div className="grid gap-4">
         <section className="motion-surface p-4 sm:p-5">
           <h3 className="flex items-baseline gap-2"><Tag>CONTACT</Tag><span className={T.heading}>내 연락처</span></h3>
-          <p className={`mt-1 ${T.small} text-mute`}>새 신청 알림과 참가자 메일의 회신이 이 이메일로 옵니다. 비워 두면 운영 메일로 갑니다.</p>
+          <p className={`mt-1 ${T.small} text-mute`}>신청 알림 · 회신 받는 곳 (비우면 운영 메일)</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className={`${T.small} font-bold`}>이메일</span>
@@ -130,7 +130,7 @@ export function ChannelEditor({ mentor, name, initial, photo, tableReady }: { me
               </label>
             </div>
             <p className={`mt-2 ${T.small} text-mute`}>
-              개인정보라 처음에는 비공개입니다. 체크하고 저장하면 명함 · 채널에 보이고, 끄면 관리 화면에서만 보입니다. 비공개일 때 명함에는 온에어플래닛 문의 메일이 대신 보입니다.
+              비공개 시 명함에 온에어플래닛 메일 표시
             </p>
           </fieldset>
         </section>
@@ -187,7 +187,7 @@ export function ChannelEditor({ mentor, name, initial, photo, tableReady }: { me
                 그림 내리기
               </button>
             )}
-            <span className={`${T.small} text-mute`}>가로로 긴 사진이 잘 어울립니다. 올리면 바로 저장됩니다.</span>
+            <span className={`${T.small} text-mute`}>가로로 긴 사진 권장 · 즉시 저장</span>
           </div>
         </section>
 

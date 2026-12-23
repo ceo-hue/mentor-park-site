@@ -31,7 +31,7 @@ export function MentorPassword({ row }: { row: MentorRow }) {
   const p = row.password;
 
   const statusText =
-    p.source === "site" ? `사이트 관리에서 정함 · ${kstDot(p.updatedAt)}` : p.source === "env" ? "Vercel 설정에 있음" : "없음 · 아직 로그인할 수 없습니다";
+    p.source === "site" ? `사이트 관리에서 정함 · ${kstDot(p.updatedAt)}` : p.source === "env" ? "초기 비밀번호 사용 중" : "없음 · 로그인 불가";
 
   function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -53,7 +53,7 @@ export function MentorPassword({ row }: { row: MentorRow }) {
   }
 
   function clear() {
-    if (!window.confirm(`${row.name} 멘토의 사이트 관리 비밀번호를 지울까요?\nVercel 설정에 비밀번호가 있으면 그것으로, 없으면 로그인할 수 없게 됩니다.`)) return;
+    if (!window.confirm(`${row.name} 멘토의 사이트 관리 비밀번호를 지울까요?\n초기 비밀번호가 없으면 로그인할 수 없습니다.`)) return;
     setMsg(null);
     setSaved(null);
     start(async () => {
@@ -123,7 +123,7 @@ export function MentorPassword({ row }: { row: MentorRow }) {
             </button>
           </div>
           <p id={helpId} className={`${T.caption} text-mute`}>
-            8자 이상. 저장하면 이 멘토가 쓰던 로그인은 풀리고, 새 비밀번호로 다시 들어와야 합니다.
+            8자 이상 · 저장 시 기존 로그인 해제
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={pending || value.length < 8} className={`${btn} bg-planet-ink px-5 text-white hover:brightness-110`}>

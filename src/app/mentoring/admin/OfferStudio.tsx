@@ -63,7 +63,7 @@ export function OfferStudio({ mentor, offers: initial, mentorOptions, selected, 
       </div>
       {offers.length === 0 ? (
         <p className="rounded-xl bg-sky-0 px-3 py-3 text-xs leading-relaxed text-mute">
-          아직 제안서가 없습니다. &lsquo;IR 덱 일정 제안 견본&rsquo;으로 시작하면 처음 만든 제안서와 같은 내용이 채워집니다. 대상·인원·방식·가능일만 바꿔 저장하세요.
+          아직 제안서가 없습니다.
         </p>
       ) : (
         <ul className="space-y-1.5">
@@ -86,7 +86,7 @@ export function OfferStudio({ mentor, offers: initial, mentorOptions, selected, 
                   <button type="button" onClick={() => setEditing({ id: o.id, title: o.title, data: { ...blankOffer(), ...o.data }, profiles: o.profiles })} className={btn}>편집</button>
                   <a href={`/mentoring/offer/${o.token}`} target="_blank" rel="noopener" className={btn}>문서 보기<Orb small /></a>
                   <button type="button" disabled={busy} onClick={() => act(() => duplicateOffer(mentor, o.id), (n) => n && setOffers((l) => [n, ...l]))} className={btn}>복제</button>
-                  <button type="button" disabled={busy} onClick={() => window.confirm(`'${o.title}' 제안서를 지울까요?\n이미 보낸 문서 링크도 더 이상 열리지 않습니다.`) && act(() => deleteOffer(mentor, o.id), () => { setOffers((l) => l.filter((x) => x.id !== o.id)); if (on) onSelect(""); })} className={`${btn} text-[#9a3030]`}>삭제</button>
+                  <button type="button" disabled={busy} onClick={() => window.confirm(`'${o.title}' 제안서를 지울까요?\n이미 보낸 링크도 열리지 않습니다.`) && act(() => deleteOffer(mentor, o.id), () => { setOffers((l) => l.filter((x) => x.id !== o.id)); if (on) onSelect(""); })} className={`${btn} text-[#9a3030]`}>삭제</button>
                 </div>
               </li>
             );
@@ -194,7 +194,7 @@ function OfferEditor({ mentor, mentorOptions, draft, onClose, onSaved }: {
       <div className="flex h-full flex-col">
         <header className="holo holo-dots flex flex-wrap items-center gap-2 border-b border-ink/10 px-4 py-3">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-planet-ink">제안서 편집 · 디자인은 그대로, 내용만 바꿉니다</p>
+            <p className="text-xs font-bold text-planet-ink">제안서 편집</p>
             <input value={d.title} onChange={(e) => { setD((x) => ({ ...x, title: e.target.value })); setDirty(true); }} placeholder="목록에 보일 이름 (예: 관악S밸리 IR 덱 일정 제안)" maxLength={120} aria-label="제안서 이름" className="mt-1 w-full max-w-xl rounded-xl border border-ink/15 bg-white/90 px-3 py-1.5 text-base font-black outline-none focus:border-planet-ink" />
           </div>
           {msg.error && <p role="alert" className="text-xs font-semibold text-[#9a3030]">{msg.error}</p>}
@@ -206,7 +206,7 @@ function OfferEditor({ mentor, mentorOptions, draft, onClose, onSaved }: {
         <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
           <div className="min-h-0 space-y-2 overflow-y-auto p-3">
             <Section title="문서 탭 · 멘토 프로필" hint={`제안 내용 + 프로필 ${d.profiles.length}개`} open>
-              <p className="text-xs text-mute">고른 멘토마다 &lsquo;멘토 프로필&rsquo; 탭이 하나씩 붙습니다. 프로필은 사이트 프로필 그대로 들어가며 생년월일·주소·서명은 넣지 않습니다.</p>
+              <p className="text-xs text-mute">멘토별 프로필 탭 추가 · 생년월일·주소·서명 제외</p>
               <div className={`flex flex-wrap gap-1.5 ${fx.sky}`}>
                 {mentorOptions.map((m) => {
                   const on = d.profiles.includes(m.slug);
@@ -301,7 +301,7 @@ function OfferEditor({ mentor, mentorOptions, draft, onClose, onSaved }: {
                       <Field label="장점 (+, 한 줄에 하나)"><textarea value={p.good} onChange={(e) => put({ good: e.target.value })} rows={2} maxLength={400} className={input} /></Field>
                       <Field label="주의 (–, 한 줄에 하나)"><textarea value={p.watch} onChange={(e) => put({ watch: e.target.value })} rows={2} maxLength={400} className={input} /></Field>
                     </div>
-                    <p className="pt-1 text-[11px] font-bold text-mute">추천 날짜 배치 · 날짜(일)를 쉼표로 (예: 4, 8, 15) · 비우면 배치표에서 빠집니다</p>
+                    <p className="pt-1 text-[11px] font-bold text-mute">추천 날짜 (예: 4, 8, 15)</p>
                     <div className="grid grid-cols-2 gap-1.5">
                       <Field label="A 날짜"><input value={p.setA} onChange={(e) => put({ setA: e.target.value })} maxLength={60} inputMode="numeric" className={input} /></Field>
                       <Field label="A 예비일"><input value={p.reserveA} onChange={(e) => put({ reserveA: e.target.value })} maxLength={60} inputMode="numeric" className={input} /></Field>
@@ -329,7 +329,7 @@ function OfferEditor({ mentor, mentorOptions, draft, onClose, onSaved }: {
                 <Field label="하루 시간"><input value={data.timeLabel} onChange={(e) => set({ timeLabel: e.target.value })} placeholder="14:00 ~ 18:00" maxLength={40} className={input} /></Field>
               </div>
               <div>
-                <p className="text-xs font-bold">멘토 가능일 <span className="font-normal text-mute">(눌러서 켜고 끕니다)</span></p>
+                <p className="text-xs font-bold">멘토 가능일</p>
                 <div className="mt-1 grid grid-cols-7 gap-1 text-center">
                   {DOW.map((w, i) => <span key={w} className={`text-[10px] font-bold ${i === 0 ? "text-[#c95b5b]" : i === 6 ? "text-[#4a6fb5]" : "text-mute"}`}>{w}</span>)}
                   {Array.from({ length: firstDow }, (_, i) => <span key={`e${i}`} />)}
@@ -370,7 +370,7 @@ function OfferEditor({ mentor, mentorOptions, draft, onClose, onSaved }: {
             </Section>
 
             <Section title="회신 요청">
-              <p className="text-xs text-mute">진행 방식·가능일 체크박스와 멘토 연락처(전화·이메일)는 자동으로 들어갑니다.</p>
+              <p className="text-xs text-mute">진행 방식 · 가능일 · 멘토 연락처 자동 포함</p>
               <Field label="안내 문장"><textarea value={data.reply} onChange={(e) => set({ reply: e.target.value })} rows={3} maxLength={600} className={input} /></Field>
             </Section>
           </div>
@@ -396,7 +396,7 @@ function Preview({ html }: { html: string }) {
   }, []);
   return (
     <div ref={box} className="hidden min-h-0 overflow-hidden border-l border-ink/10 bg-[#e9edf6] p-3 lg:block">
-      <p className="mb-2 text-[11px] font-bold text-mute">미리보기 · 위쪽 탭으로 프로필도 볼 수 있습니다 (저장 전 내용)</p>
+      <p className="mb-2 text-[11px] font-bold text-mute">미리보기 (저장 전)</p>
       <div style={{ width: W * scale, height: `calc(100% - 1.5rem)` }} className="overflow-hidden rounded-xl bg-white shadow">
         {html ? (
           <iframe title="제안서 미리보기" srcDoc={html} sandbox="allow-scripts allow-same-origin allow-modals" style={{ width: W, height: `${100 / scale}%`, transform: `scale(${scale})`, transformOrigin: "0 0" }} className="block border-0" />

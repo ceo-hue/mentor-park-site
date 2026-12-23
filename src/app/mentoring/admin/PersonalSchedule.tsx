@@ -30,7 +30,7 @@ const waitingRecord = (e: PersonalEvent, records: Records) => {
 };
 
 const input = "min-h-10 w-full min-w-0 rounded-lg border border-ink/15 bg-white px-3 text-sm outline-none focus:border-planet-ink";
-const MISSING = "개인 일정 표가 아직 없습니다. 데이터베이스에 supabase/mentor_personal_events.sql을 실행하면 쓸 수 있습니다.";
+const MISSING = "개인 일정 준비 중";
 
 /** 한 줄: 시간 · 구분 · 이름 (장소) */
 function EventLine({ e, compact }: { e: PersonalEvent; compact?: boolean }) {
@@ -78,11 +78,9 @@ export function PersonalUpcoming({ events, today, missing, records, onPick }: { 
   const waiting = events.filter((e) => personalEnded(e, today, nowHm) && waitingRecord(e, records)).reverse();
   return (
     <div className="space-y-3 bg-white/55 p-4 sm:p-5">
-      <p className="text-xs leading-relaxed text-mute">달력에서 날짜를 고르면 시간표에서 시간을 골라 강의·멘토링·중요한 일정을 넣을 수 있습니다. 멘토만 보고, 고객 예약 화면에는 보이지 않습니다.</p>
       {waiting.length > 0 && (
         <div className="rounded-xl border border-planet-ink/25 bg-sky-0 p-3">
           <h4 className="text-xs font-black text-planet-ink">이력에 올릴 끝난 일정 {waiting.length}</h4>
-          <p className="mt-0.5 text-[11px] text-mute">누르면 아래 &lsquo;예약&rsquo; 탭에 열리고, &lsquo;이력에 올리기&rsquo;로 프로필에 올릴 수 있습니다.</p>
           <ul className="mt-2 divide-y divide-ink/10 rounded-lg border border-ink/10 bg-white">
             {waiting.slice(0, 8).map((e) => (
               <li key={e.id}>
@@ -176,7 +174,6 @@ export function PersonalDayGrid({ mentor, date, events, missing, others, onSaved
         <button type="button" onClick={() => setTimes({ start: "10:00", end: "", allDay: true })} aria-pressed={Boolean(times?.allDay)} className={`min-h-9 rounded-lg px-3 text-xs font-bold ${times?.allDay ? "bg-[#283247] text-white" : "border border-[#283247]/30 bg-white text-[#283247] hover:border-[#283247]"}`}>하루 종일 일정</button>
         {times && <button type="button" onClick={() => setTimes(null)} className="min-h-9 rounded-lg border border-ink/15 bg-white/90 px-3 text-xs font-bold text-mute hover:border-planet-ink hover:text-planet-ink">선택 해제</button>}
       </div>
-      <p className="mt-2 text-xs leading-relaxed text-mute"><b className="text-[#283247]">개인 일정</b> 시간을 고르고 내용을 적어 저장하세요. 저장하면 아래 &lsquo;예약&rsquo; 탭에 열립니다.</p>
       {outside.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {outside.map((e) => (
@@ -269,8 +266,6 @@ export function PersonalEventCard({ mentor, event, today, records }: { mentor: s
             <div className="mt-2 border-t border-ink/10 pt-2">
               <RecordButton mentor={mentor} kinds={recordKindsOf(event)} chooseKind records={records} draft={recordDraftOf(event)} />
             </div>
-          ) : waitingRecord(event, records) ? (
-            <p className="mt-2 border-t border-ink/10 pt-2 text-[11px] text-mute">일정이 끝나면 여기서 프로필 이력에 올릴 수 있습니다.</p>
           ) : null}
         </>
       )}
@@ -307,8 +302,8 @@ function PersonalForm({ mentor, date, event, times, onTimes, onDone, onCancel }:
       {event && <input type="hidden" name="id" value={event.id} />}
       {kinds.map((k) => <input key={k} type="hidden" name="kinds" value={k} />)}
       <div>
-        <p className="text-xs font-bold">구분 <span className="font-normal text-mute">· 여러 개 고를 수 있습니다</span></p>
-        <div className={`mt-1 flex flex-wrap items-center gap-1.5 ${fx.sky}`} role="group" aria-label="구분 (여러 개 고를 수 있습니다)">
+        <p className="text-xs font-bold">구분 <span className="font-normal text-mute">· 여러 개 선택</span></p>
+        <div className={`mt-1 flex flex-wrap items-center gap-1.5 ${fx.sky}`} role="group" aria-label="구분 (여러 개 선택)">
           {PERSONAL_KINDS.map((k) => {
             const on = kinds.includes(k.kind);
             return (

@@ -170,8 +170,8 @@ export function InvitePanel({
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-mute">
             {round
-              ? `${round - 1}회차가 끝나고 ${round}회차를 시작한다는 안내입니다. ${round}회차 일정과 신청 링크·QR·비밀번호가 들어갑니다.`
-              : "전체 회차 일정과 신청 링크·QR·비밀번호를 처음 안내합니다. 이 메일의 문구는 '멘토링 설정 → 메일 문구 → 신청 안내'에서 고칩니다."}
+              ? `${round - 1}회차 종료 → ${round}회차 시작 · 일정 · 신청 링크 · QR · 비밀번호`
+              : "전체 일정 · 신청 링크 · QR · 비밀번호"}
           </p>
         </div>
       )}
@@ -179,7 +179,7 @@ export function InvitePanel({
       {round > 0 && (
         <div className="mt-3 rounded-xl border border-ink/10 bg-sky-0 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-black">{round}회차 안내 문구 <span className="font-semibold text-mute">· 고쳐서 보낼 수 있습니다</span></p>
+            <p className="text-xs font-black">{round}회차 안내 문구</p>
             {textDirty && <button type="button" onClick={() => { setText(roundNotice(projectName, round)); setShowPreview(false); }} className="text-xs font-bold text-planet-ink hover:text-ink">기본 문구로</button>}
           </div>
           <label className="mt-2 block text-xs font-bold text-mute">
@@ -193,7 +193,7 @@ export function InvitePanel({
               <textarea value={text.body} rows={6} maxLength={ROUND_BODY_MAX} onChange={(e) => { setText((t) => ({ ...t, body: e.target.value })); setShowPreview(false); }} className="block w-full resize-y border-0 bg-white px-2.5 py-2 text-sm font-normal leading-relaxed text-ink focus:outline-none" />
             </div>
           </label>
-          <p className="mt-1 text-[11px] text-mute">본문 아래에 {round}회차 일정, 신청 링크·QR·비밀번호가 붙습니다.</p>
+          <p className="mt-1 text-[11px] text-mute">자동 포함 · {round}회차 일정 · 신청 링크 · QR · 비밀번호</p>
         </div>
       )}
 
@@ -238,7 +238,7 @@ export function InvitePanel({
       </>)}
 
       <p className={`mt-3 rounded-xl px-3 py-2 text-xs font-semibold ${password ? "bg-[#edf8f1] text-[#1d6a45]" : "bg-[#fff5e4] text-[#865510]"}`}>
-        {password ? <>2단계에 들어갈 시트 비밀번호: <b className="font-mono tracking-wider">{password}</b></> : "2단계에 비밀번호가 들어가지 않고 '따로 안내드린 비밀번호를 입력해 주세요'로 나갑니다. '멘토링 설정 → 시트 비밀번호'에서 비밀번호를 저장하고 '안내 메일에 넣기'를 체크하세요."}
+        {password ? <>2단계에 들어갈 시트 비밀번호: <b className="font-mono tracking-wider">{password}</b></> : "메일에 비밀번호 없음 · '멘토링 설정 → 시트 비밀번호'에서 넣을 수 있습니다."}
       </p>
 
       {/* 자료는 맨 아래 */}
@@ -313,7 +313,7 @@ export function InvitePanel({
       )}
       {!mailReady && (
         <p className="mt-2 text-xs leading-relaxed text-mute">
-          자동 발송은 Gmail 앱 비밀번호를 등록하면 켜집니다. 지금은 <b>Gmail로 쓰기</b>로 받는 사람(숨은 참조)·제목·본문이 채워진 메일을 열어 QR 이미지를 첨부해 보내세요.
+          자동 발송 꺼짐 · <b>Gmail로 쓰기</b>로 보내 주세요. QR은 직접 첨부해야 합니다.
         </p>
       )}
       {state.error && (
@@ -323,7 +323,7 @@ export function InvitePanel({
       )}
       {state.sent && (
         <p role="status" className="mt-2 rounded-xl bg-[#edf8f1] px-3 py-2 text-xs font-semibold text-[#1d6a45]">
-          {state.test ? "나에게 보냈습니다: " : state.scheduled ? `${state.sent.length}명에게 ${state.scheduled}에 보내도록 예약했습니다 ('예약메일' 탭에서 바꾸거나 취소할 수 있습니다): ` : `${state.sent.length}명에게 보냈습니다: `}
+          {state.test ? "나에게 보냈습니다: " : state.scheduled ? `${state.sent.length}명에게 ${state.scheduled}에 보내도록 예약했습니다: ` : `${state.sent.length}명에게 보냈습니다: `}
           {state.sent.join(", ")}
           {state.failed?.length ? ` · 실패: ${state.failed.join(", ")}` : ""}
         </p>
@@ -358,7 +358,7 @@ export function DocChoice({ mentor, documents, ids, onChange, startOpen = false,
       </div>
       {before}
       {documents.length === 0 ? (
-        !before && <p className="mt-1.5 text-xs text-mute">자료함이 비어 있습니다. 설정 → 자료함에 개인자료·멘토 콘텐츠를 올려 두면 여기서 골라 보낼 수 있습니다.</p>
+        !before && <p className="mt-1.5 text-xs text-mute">자료함이 비어 있습니다.</p>
       ) : !open ? (
         chosen.length ? (
           <p className="mt-1.5 text-xs text-ink">{chosen.map((d) => `📎 ${d.name}`).join("  ")}</p>
@@ -385,7 +385,7 @@ export function DocChoice({ mentor, documents, ids, onChange, startOpen = false,
           ))}
         </div>
       )}
-      {ids.length > 0 && <p className="mt-1.5 text-[11px] text-mute">메일에 자료마다 &lsquo;다운로드&rsquo; 버튼이 들어갑니다 (보낸 날부터 90일).{gmailNote && <> 자동 발송·예약에만 들어가고, &lsquo;Gmail로 쓰기&rsquo;에는 들어가지 않습니다.</>}</p>}
+      {ids.length > 0 && <p className="mt-1.5 text-[11px] text-mute">다운로드 버튼 · 90일 유효{gmailNote && <> · &lsquo;Gmail로 쓰기&rsquo;에는 포함되지 않습니다.</>}</p>}
     </div>
   );
 }

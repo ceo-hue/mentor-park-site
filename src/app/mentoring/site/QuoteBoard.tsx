@@ -28,7 +28,7 @@ export function QuoteBoard({q,states}:{q:MentoringInquiry;states:Record<string,Q
     </div>
     {quote&&<QuoteSummary q={q} quote={quote} states={states} action={action} pending={pending}/>}
     {writing?<QuoteForm q={q} quote={quote} action={action} pending={pending} close={()=>setWriting(false)}/>
-      :!quote&&<p className="text-mute">견적을 보내면 의뢰인이 ‘내 의뢰’에서 승인하거나 수정을 요청합니다. 배정된 멘토에게는 금액이 보이지 않습니다.</p>}
+      :!quote&&<p className="text-mute">금액은 멘토에게 비공개</p>}
     {result}
   </section>;
 }
@@ -103,7 +103,7 @@ function QuoteForm({q,quote,action,pending,close}:FormProps&{quote?:ProjectQuote
     </fieldset>
     <Lines body={{items,vat,valid,memo}} brief={!confirm}/>
     {confirm&&<p className="whitespace-pre-wrap wrap-anywhere text-mute">{memo.trim()&&memo.trim()+"\n"}{valid.replaceAll("-",". ")}까지 유효</p>}
-    {confirm&&<p className="font-bold">{q.name} 님께 이 견적을 보낼까요? {quote?.status==="approved"?"이미 승인된 견적을 대신하며 다시 승인받아야 합니다.":"보낸 뒤에는 고칠 수 없고, 새 견적으로 바꿀 수 있습니다."}</p>}
+    {confirm&&<p className="font-bold">{q.name} 님께 이 견적을 보낼까요? {quote?.status==="approved"?"승인된 견적을 대체하며 다시 승인받아야 합니다.":"보낸 뒤에는 고칠 수 없습니다."}</p>}
     <div className="flex flex-wrap gap-2">
       {confirm?<button key="send" disabled={pending} className="rounded-full bg-planet-ink px-5 py-3 font-bold text-white disabled:opacity-45">{pending?"보내는 중…":"견적 보내기"}</button>
         :<button key="check" type="button" disabled={!ready} onClick={()=>setConfirm(true)} className="rounded-full bg-planet-ink px-5 py-3 font-bold text-white disabled:opacity-45">내용 확인</button>}

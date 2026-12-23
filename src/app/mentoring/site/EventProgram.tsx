@@ -20,7 +20,7 @@ export function EventProgram({ row, options, settingsReady }: { row: EventRow; o
       <h4 id={headingId} className={`flex flex-wrap items-baseline gap-x-2 ${HOLO_BAND}`}>
         <Tag>PROGRAM</Tag>
         <span className={T.heading}>프로그램 구성</span>
-        <span className={`${T.small} text-mute`}>멘토링을 넣고, 기관 담당자를 보고 형태로 초대합니다</span>
+        <span className={`${T.small} text-mute`}>멘토링 · 보고 담당자</span>
       </h4>
       <div className="mt-3 grid gap-4 lg:grid-cols-2">
         <Mentorings row={row} options={options} disabled={!settingsReady} />
@@ -117,7 +117,7 @@ function Reporters({ row, disabled }: { row: EventRow; disabled: boolean }) {
     });
   };
   const remove = (email: string, name: string) => {
-    if (!window.confirm(`${name} 님을 이 프로그램 보고에서 뺄까요? 이 프로그램 현황을 더 보지 못합니다.`)) return;
+    if (!window.confirm(`${name} 님을 이 프로그램 보고에서 뺄까요?`)) return;
     setResult(null);
     start(async () => setResult(await removeProgramReporter(row.slug, email)));
   };
@@ -178,7 +178,7 @@ export function OrgReview({ row, settingsReady }: { row: EventRow; settingsReady
   if (!o) return null;
   const status = o.review?.status ?? "pending";
   const act = (approve: boolean) => {
-    if (approve && !window.confirm(`'${row.name}'을 승인하고 게시할까요? 프로그램 페이지가 열리고 광장에 보입니다.`)) return;
+    if (approve && !window.confirm(`'${row.name}'을 승인하고 광장에 게시할까요?`)) return;
     setResult(null);
     start(async () => {
       const r = await reviewOrgProgram(row.slug, approve, note);

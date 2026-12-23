@@ -38,7 +38,7 @@ export function EventsPanel({ data }: { data: EventsData }) {
       <SectionLabel
         id="site-events-heading"
         en="PROGRAMS"
-        ko="프로그램 공개와 구성, 멘토 목록 위 안내 기간을 정합니다"
+        ko="프로그램"
         aside={
           rows.length > 0 ? (
             <p className={`${T.caption} text-mute`}>
@@ -64,20 +64,19 @@ export function EventsPanel({ data }: { data: EventsData }) {
 
       {reviewing > 0 && (
         <p role="status" className={`mt-4 rounded-2xl border border-[#f1d9a8] bg-[#fff8ea] px-4 py-3 ${T.small} font-semibold text-[#865510]`}>
-          기관이 연 프로그램 {num(reviewing)}개가 검토를 기다립니다. 카드의 &lsquo;기관이 연 프로그램&rsquo;에서 승인하거나 반려해 주세요.
+          승인 대기 프로그램 {num(reviewing)}개
         </p>
       )}
       {(!settingsReady || !trafficReady) && (
         <div className="mt-4 rounded-2xl border border-[#f1d9a8] bg-[#fff8ea] px-4 py-3 text-[#865510]">
-          {!settingsReady && <p className={T.small}>공개 설정 저장은 준비가 끝나면 쓸 수 있습니다. 그때까지는 처음 정해 둔 대로 행사가 보입니다.</p>}
-          {!trafficReady && <p className={T.small}>방문 기록은 준비가 끝나면 이때부터 쌓입니다.</p>}
+          {!settingsReady && <p className={T.small}>공개 설정 준비 중</p>}
+          {!trafficReady && <p className={T.small}>방문 기록 준비 중</p>}
         </div>
       )}
 
       {rows.length === 0 ? (
         <div className="motion-surface mt-4 px-5 py-10 text-center">
           <p className={T.strong}>아직 등록된 행사가 없습니다</p>
-          <p className={`mt-1 ${T.small} text-mute`}>행사가 생기면 여기에서 행사 페이지를 열고 닫거나, 멘토 목록 위 안내 기간을 정할 수 있습니다.</p>
         </div>
       ) : (
         <ul className="mt-4 grid gap-4">
@@ -211,7 +210,7 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
               </button>
             )}
             {row.custom && row.hidden && <DeleteEventButton slug={row.slug} name={row.name} onDone={onDeleted} />}
-            {row.hidden && <span className={`${T.caption} text-mute`}>지금은 닫혀 있어 열면 &lsquo;페이지 없음&rsquo;이 보입니다</span>}
+            {row.hidden && <span className={`${T.caption} text-mute`}>비공개</span>}
           </div>
         </div>
       </div>
@@ -371,7 +370,7 @@ function Crew({ event, people, disabled }: { event: string; people: EventPerson[
               );
             })}
           </ul>
-          <p className={`mt-1.5 ${T.caption} text-mute`}>스위치를 끄면 이 행사에서 잠깐 숨겨져 요청을 받지 않아요. 다시 켜면 바로 요청을 받아요.</p>
+          <p className={`mt-1.5 ${T.caption} text-mute`}>끄면 이 행사에서 숨김 · 요청 중지</p>
           {result && (
             <p role="status" className={`mt-1 ${T.small} ${result.error ? "text-[#b33d3d]" : "text-planet-ink"}`}>
               {result.error ?? result.message}
@@ -431,7 +430,7 @@ function EventSettings({ row, settingsReady }: { row: EventRow; settingsReady: b
           <span className="min-w-0">
             <span className={`block ${T.strong}`}>행사 페이지 공개</span>
             <span aria-hidden="true" className={`block ${T.caption} ${open ? "text-planet-ink" : "text-mute"}`}>
-              {open ? "누구나 볼 수 있습니다" : "닫혀 있습니다"}
+              {open ? "전체 공개" : "비공개"}
             </span>
           </span>
           <input
@@ -449,7 +448,7 @@ function EventSettings({ row, settingsReady }: { row: EventRow; settingsReady: b
         </label>
         {!open && (
           <p id={warnId} className={`mt-2 rounded-xl border border-[#f1d9a8] bg-[#fff8ea] px-3 py-2 ${T.small} text-[#865510]`}>
-            닫으면 행사 페이지 주소로 들어와도 &lsquo;페이지 없음&rsquo;이 보이고, 멘토 페이지의 행사 버튼도 사라집니다.
+            행사 페이지와 멘토 페이지의 행사 버튼이 닫힙니다.
           </p>
         )}
 
@@ -482,7 +481,7 @@ function EventSettings({ row, settingsReady }: { row: EventRow; settingsReady: b
             </button>
           </div>
           <p id={helpId} className={`mt-1 ${T.caption} text-mute`}>
-            이 날까지 멘토 목록 맨 위에 행사 안내가 보입니다. 원래 날짜 {dotDate(row.featuredDefault)}
+            원래 날짜 {dotDate(row.featuredDefault)}
           </p>
           {!date && <p className={`mt-1 ${T.caption} text-[#b33d3d]`}>안내 마지막 날을 골라 주세요.</p>}
         </div>
@@ -492,8 +491,8 @@ function EventSettings({ row, settingsReady }: { row: EventRow; settingsReady: b
           <div className="mt-1 grid gap-1.5">
             {(
               [
-                ["site", "사이트 설문", "행사 페이지에서 바로 답하고, 결과가 아래에 바로 쌓입니다"],
-                ["link", "구글 · 네이버 폼", row.surveyLink ? "코드에 적힌 설문 링크로 보냅니다. 결과는 파일로 올려 봅니다" : "이 행사에는 설문 링크가 없습니다"],
+                ["site", "사이트 설문", "결과 자동 집계"],
+                ["link", "구글 · 네이버 폼", row.surveyLink ? "결과 파일 업로드" : "설문 링크 없음"],
               ] as const
             ).map(([value, label, help]) => (
               <label

@@ -30,7 +30,7 @@ async function docsFor(mentorSlug: string, input: CampaignInput): Promise<{ file
     return null;
   });
   if (!found) return { attachments: [], error: "서류를 불러오지 못했습니다. 잠시 후 다시 해 주세요." };
-  if (!found.length) return { attachments: [], error: "고른 서류를 찾지 못했습니다. 설정 탭에서 서류를 확인해 주세요." };
+  if (!found.length) return { attachments: [], error: "고른 서류를 찾지 못했습니다. 자료함을 확인해 주세요." };
   const total = found.reduce((n, f) => n + f.bytes.length, 0);
   if (total > MAX_MAIL_DOCUMENT_BYTES) return { attachments: [], error: `첨부 합계가 ${fileSize(total)}입니다. 한 통에 ${fileSize(MAX_MAIL_DOCUMENT_BYTES)}까지 보낼 수 있으니 나눠서 보내 주세요.` };
   return { files: found.map((f) => ({ id: f.doc.id, name: f.doc.name, size: f.doc.size })), attachments: found.map((f) => ({ filename: f.doc.name, content: f.bytes })) };

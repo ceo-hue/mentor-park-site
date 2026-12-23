@@ -9,7 +9,7 @@ import { getStore } from "@/lib/mentoring/store";
 
 export type PersonalResult = { error?: string; ok?: boolean; id?: string };
 const field = (form: FormData, name: string, max: number) => String(form.get(name) ?? "").trim().slice(0, max);
-const TABLE_HINT = "저장하지 못했습니다. 데이터베이스에 개인 일정 표가 있는지 확인해 주세요 (supabase/mentor_personal_events.sql).";
+const TABLE_HINT = "저장하지 못했습니다. 잠시 후 다시 시도해 주세요. (개인 일정)";
 
 async function context(form: FormData) {
   const mentor = findMentor(field(form, "mentor", 60));

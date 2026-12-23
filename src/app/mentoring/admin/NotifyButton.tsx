@@ -15,7 +15,7 @@ export function NotifyButton({ name, children }: { name: string; children?: Reac
         formAction={action}
         disabled={pending}
         onClick={(e) => {
-          if (!window.confirm(`${name} 대표님께 "멘토가 일정을 최종 확인했습니다" 안내 메일을 보낼까요?\n장소·접속 링크·메모가 함께 저장되고 메일에 들어갑니다.`)) e.preventDefault();
+          if (!window.confirm(`${name} 대표님께 "멘토가 일정을 최종 확인했습니다" 안내 메일을 보낼까요?\n장소·접속 링크·메모가 메일에 포함됩니다.`)) e.preventDefault();
         }}
         className="min-w-0 flex-1 whitespace-nowrap rounded-full bg-planet-ink px-3 py-2 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60"
       >

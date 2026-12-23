@@ -112,7 +112,7 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
 
       {orphans.length > 0 && (
         <p className="mt-3 rounded-xl border border-[#f0d49a] bg-[#fff8e6] px-3 py-2 text-sm leading-relaxed text-[#6b4a10]">
-          <b>멘토단에서 빠진 멘토에게 들어온 요청 {orphans.length}건</b>이 남아 있어요 ({[...new Set(orphans.map((r) => r.mentorName))].join(" · ")}). 신청 내역에서 &lsquo;다른 멘토 매칭&rsquo;으로 직접 연결하거나, &lsquo;멘토 변경 요청&rsquo;으로 신청자가 다시 고르게 해 주세요.
+          <b>멘토단에서 빠진 멘토의 요청 {orphans.length}건</b> ({[...new Set(orphans.map((r) => r.mentorName))].join(" · ")}) · 다른 멘토를 매칭해 주세요.
         </p>
       )}
 
@@ -196,7 +196,7 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
       {[held, released].map((rows, i) => rows.length > 0 && (
         <section key={i} className="mt-6">
           <h5 className="text-sm font-black">{i ? "신청 취소 내역" : "멘토 변경 대기"} · {rows.length}명</h5>
-          <p className="mt-1 text-xs text-mute">{i ? "신청번호와 기록은 남고, 기존 멘토 변경 링크는 만료됩니다." : "신청자가 다른 멘토를 선택하거나 관리자가 매칭하면 같은 신청번호로 위 목록에 돌아옵니다."}</p>
+          <p className="mt-1 text-xs text-mute">{i ? "멘토 변경 링크 만료" : "새 멘토 선택 전"}</p>
           <ul className="mt-3 grid gap-2">
             {rows.map(r => {
               const action = r.released ?? r.cancelled!;
@@ -260,20 +260,20 @@ function TicketControls({ row, first, crew, pending, run }: {
     </div> : <div className="grid gap-3 rounded-xl border border-ink/15 bg-white p-4 text-sm">
       <strong>#{row.ticket} {row.name} · {match ? "다른 멘토 매칭" : resend ? "안내 메일 보내기" : release ? cancelLabel : "멘토 변경 요청"}</strong>
       <p className={release ? "text-red-800" : "text-planet-ink"}>{resend ? row.email + " 주소로 " + (row.released ? "신청 취소 안내를" : matchedMail ? row.mentorName + " 멘토와 매칭되었다는 안내를" : "멘토 변경 링크를") + " 보냅니다. 신청 상태는 유지됩니다."
-        : match ? "신청자가 다시 고르지 않아도 바로 새 멘토에게 연결됩니다. " + (row.waitlist ? "대기 순번" : "신청번호와 티켓") + "은 그대로이고, " + row.mentorName + " 멘토의 문의함에서는 빠집니다."
-        : release ? effects + " 신청번호와 기록은 남습니다. 취소 후에는 멘토를 변경할 수 없습니다. 별도로 확정된 상담 예약은 유지됩니다."
+        : match ? (row.waitlist ? "대기 순번" : "신청번호와 티켓") + "은 그대로이고, " + row.mentorName + " 멘토의 문의함에서는 빠집니다."
+        : release ? effects + " 취소 후에는 멘토를 변경할 수 없습니다. 확정된 상담 예약은 유지됩니다."
         : (row.waitlist ? "대기 순번" : "기존 티켓") + "을 유지합니다. 신청자가 다른 멘토를 선택할 때까지 기존 멘토의 문의함에서 제외됩니다."}</p>
       {match && (others.length ? <label className="grid gap-1 font-bold">새 멘토
           <select className="min-h-11 w-full rounded-xl border border-ink/20 bg-white px-3 font-normal sm:max-w-sm" value={mentor} onChange={e => setMentor(e.target.value)}>
             <option value="">멘토를 골라 주세요</option>
             {others.map(m => <option key={m.slug} value={m.slug}>{m.name} 멘토 · 현재 {m.count}명</option>)}
           </select>
-          <span className="text-xs font-normal text-mute">신청자의 이름 · 연락처 · 요청 내용이 새 멘토에게 전달됩니다. 신청자에게 먼저 물어본 뒤 매칭해 주세요.</span>
-        </label> : <p className="text-[#865510]">매칭할 수 있는 다른 멘토가 없습니다. 멘토단에 멘토를 넣거나 숨긴 멘토를 다시 켜 주세요.</p>)}
+          <span className="text-xs font-normal text-mute">신청자의 이름 · 연락처 · 요청 내용이 새 멘토에게 전달됩니다. 신청자 동의를 먼저 받아 주세요.</span>
+        </label> : <p className="text-[#865510]">매칭할 수 있는 다른 멘토가 없습니다.</p>)}
       {!resend && <>
         <div className="flex flex-wrap gap-2">{(match ? MATCH_REASONS : CANCEL_REASONS.filter((_, i) => release ? i !== 0 : i === 0 || i === 2)).map(text => <button key={text} type="button" className="rounded-lg bg-sky-0 px-2 py-1.5 text-left text-xs text-planet-ink" onClick={() => setReason(text)}>{text}</button>)}</div>
         <label className="grid gap-1 font-bold">처리 사유
-          <textarea rows={2} maxLength={CANCEL_REASON_LIMIT} className="w-full rounded-xl border border-ink/20 p-3 font-normal" placeholder={match ? "신청자와 새 멘토가 받는 메일에 같은 내용이 표시됩니다." : "안내 메일에도 같은 내용이 표시됩니다."} value={reason} onChange={e => setReason(e.target.value)} />
+          <textarea rows={2} maxLength={CANCEL_REASON_LIMIT} className="w-full rounded-xl border border-ink/20 p-3 font-normal" placeholder={match ? "신청자와 새 멘토에게 공개" : "신청자에게 공개"} value={reason} onChange={e => setReason(e.target.value)} />
         </label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} />{match ? "신청자와 새 멘토에게 매칭 안내를" : release ? "신청 취소 안내를" : "멘토 변경 링크를"} 이메일로 보내기</label>
       </>}

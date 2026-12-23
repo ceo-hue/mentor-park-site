@@ -104,7 +104,6 @@ export function ShareKit({ path, title, mentorName, sessions, fileName, embedded
         <button type="button" onClick={generate} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 text-xs font-bold hover:border-planet-ink hover:text-planet-ink">
           <span aria-hidden="true">▦</span> 링크·QR 만들기
         </button>
-        <span className="text-xs text-mute">멘티에게 보낼 메일에 넣을 링크, QR, 안내 문구를 만듭니다.</span>
         {error && <span role="alert" className="text-xs font-semibold text-[#b33d3d]">{error}</span>}
       </div>
     );
@@ -138,7 +137,7 @@ export function ShareKit({ path, title, mentorName, sessions, fileName, embedded
         </div>
         <div>
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold text-mute">메일 안내 문구 (비밀번호 자리는 직접 채워 주세요)</p>
+            <p className="text-xs font-bold text-mute">메일 안내 문구 (비밀번호는 직접 입력)</p>
             <button type="button" onClick={() => copy(invite, "text")} className="shrink-0 rounded-full bg-planet-ink px-4 py-1.5 text-xs font-bold text-white hover:brightness-110">
               {copied === "text" ? "복사됨 ✓" : "문구 복사"}
             </button>

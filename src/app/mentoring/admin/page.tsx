@@ -309,7 +309,7 @@ function MeetingSettings({ mentor, defaults, documents }: { mentor: string; defa
     <div className="grid items-start gap-4 min-[840px]:grid-cols-2">
       <div className="motion-surface min-w-0 p-4 sm:p-5">
         <h2 className="text-lg font-black">기본 진행 정보</h2>
-        <p className="mt-1 text-sm text-mute">대면 장소와 비대면 접속 링크를 등록하면 새 신청에 자동으로 입력됩니다. 예약을 확정할 때 바꿀 수 있습니다.</p>
+        <p className="mt-1 text-sm text-mute">새 신청의 기본 장소 · 접속 링크</p>
         <MeetingDefaultsForm mentor={mentor} defaults={defaults} />
       </div>
       <DocumentLibrary mentor={mentor} documents={documents} />

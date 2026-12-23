@@ -389,11 +389,6 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
               );
             })}
           </div>
-          {!overview && !personalSheet && (
-            <p className="mt-3 px-1 text-xs leading-relaxed text-mute">
-              날짜를 선택해 <b className={active.tone.text}>{active.name}</b> 시간을 편성하세요. 칸 아래 색은 열린 시간의 멘토링입니다.
-            </p>
-          )}
           <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-mute sm:gap-2.5">
             {WEEKDAYS.map((day, i) => <div key={day} className={i === 0 ? "text-[#a94949]" : i === 6 ? "text-planet-ink" : ""}>{day}</div>)}
           </div>
@@ -533,7 +528,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                 <h3 ref={panelHeading} id="availability-times-heading" tabIndex={-1} className="text-base font-black focus:outline-none">
                   {overview ? (selected ? `${dateLabel(selected)} 일정` : "한눈에 보기") : personalSheet ? (selected ? `${dateLabel(selected)} 개인 일정` : "개인 일정") : selected ? `${dateLabel(selected)} 시간 편성` : "시간 편성"}
                 </h3>
-                {selected && <p className="mt-0.5 text-xs font-semibold text-mute">{personalSheet ? <>09:00–22:00 · 멘토만 봅니다 · 저장하면 &lsquo;예약&rsquo; 탭에 열립니다</> : <>09:00–22:00 · 예약을 누르면 &lsquo;예약&rsquo; 탭에 열립니다</>}</p>}
+                {selected && <p className="mt-0.5 text-xs font-semibold text-mute">{personalSheet ? <>09:00–22:00 · 나만 보기</> : <>09:00–22:00</>}</p>}
               </div>
               {selected && <button type="button" aria-label={overview || personalSheet ? "하루 일정 닫기" : "시간 편성 닫기"} onClick={closeDay} className="grid size-10 shrink-0 place-items-center rounded-lg text-xl text-mute hover:bg-sky-1 hover:text-ink"><span aria-hidden="true">×</span></button>}
             </div>
@@ -555,7 +550,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
               <DaySchedule date={selected} open={open} saved={saved} busy={busy} busyCount={busyCount} active={active} places={meetingPlaces(defaults.place)} projects={projects} saving={saving} onEdit={(changes) => edit(selected, changes)} onOpen={openBooking} />
               </>
             ) : (
-              <p className="px-4 py-5 text-sm text-mute sm:px-5">달력에서 날짜를 선택하면 이곳에서 시간을 열고 진행 방식을 지정할 수 있습니다.</p>
+              <p className="px-4 py-5 text-sm text-mute sm:px-5">날짜를 선택해 주세요.</p>
             )}
           </div>}
             {/* 저장 줄: 하루 일정 탭에서, 또는 저장 안 한 편성이 있으면 어느 탭에서나 */}
@@ -700,7 +695,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                     <Dawn size={22} />
                   </summary>
                   <div className="border-t border-ink/10 p-3">
-                    <p className="mb-2 text-xs font-semibold text-mute">{pastDay ? `${dateLabel(pastDay)} 기록 ${shownPast.length}건` : "거절·취소된 신청과 지난 예약 · 달력의 지난 날짜를 누르면 그날만 봅니다"}</p>
+                    <p className="mb-2 text-xs font-semibold text-mute">{pastDay ? `${dateLabel(pastDay)} 기록 ${shownPast.length}건` : "거절·취소·지난 예약"}</p>
                     {pastDay && <button type="button" onClick={() => setPastDay(null)} className="mb-2 text-xs font-bold text-planet-ink hover:text-ink">‹ {monthLabel(month)} 전체 보기</button>}
                     <PastList past={shownPast} projects={projects} focusedId={focusedBooking?.id} onOpen={openBooking} />
                   </div>
@@ -762,7 +757,6 @@ function DaySchedule({ date, open, saved, busy, busyCount, active, places, proje
           <button type="button" disabled={saving} onClick={() => onEdit(onThisSheet.map((hour) => ({ hour, after: null })))} className="min-h-9 rounded-lg border border-ink/15 bg-white/90 px-3 text-xs font-bold text-mute hover:border-planet-ink hover:text-planet-ink disabled:opacity-50">{active.name} 시간 닫기</button>
         )}
       </div>
-      <p className="mt-2 text-xs leading-relaxed text-mute"><b className={active.tone.text}>{active.name}</b> 시트의 시간과 방식을 편성하세요. 저장하면 멘티 화면에 반영됩니다.</p>
       <ul className="mt-3 grid grid-cols-2 gap-1.5 @min-[19rem]:grid-cols-3">
         {SLOT_HOURS.map((hour) => {
           const key = keyFor(hour);
@@ -870,7 +864,7 @@ function DayOverview({ date, open, busy, busyCount, bookings, personal, projects
     ...slotRows.map((x) => ({ ...x, at: x.hour * 60 + (x.booking?.minute ?? 0), event: undefined as PersonalEvent | undefined })),
     ...personal.map((e) => ({ hour: -1, slot: undefined, booking: undefined, rowKey: `p-${e.id}`, at: minuteOf(e.start_time), event: e })),
   ].sort((a, b) => a.at - b.at || (a.event ? -1 : 0) - (b.event ? -1 : 0));
-  if (!rows.length) return <p className="px-4 py-5 text-sm text-mute sm:px-5">이 날은 열린 시간이 없습니다. 시간을 열려면 위에서 멘토링 시트를 고르세요.</p>;
+  if (!rows.length) return <p className="px-4 py-5 text-sm text-mute sm:px-5">열린 시간이 없습니다.</p>;
   return (
     <ul className="divide-y divide-ink/10 bg-white/55">
       {rows.map(({ hour, slot, booking, rowKey, event }) => {
@@ -924,7 +918,7 @@ function DayOverview({ date, open, busy, busyCount, bookings, personal, projects
                   <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${booking.status === "confirmed" ? "bg-[#edf8f1] text-[#1d6a45]" : "bg-[#fff5e4] text-[#865510]"}`}>{booking.status === "confirmed" ? "확정" : "신청 대기"}</span>
                 </span>
               ) : (
-                <span className="mt-1 block text-xs font-semibold text-mute">{unassigned ? "멘티에게 보이지 않는 시간입니다" : "예약 가능"}</span>
+                <span className="mt-1 block text-xs font-semibold text-mute">{unassigned ? "멘티에게 비공개" : "예약 가능"}</span>
               )}
             </span>
           </>
@@ -967,7 +961,7 @@ function TodoList({ todo, projects, focusedId, onOpen, onOpenProposal, followUps
   todo: Todo; projects: Project[]; focusedId?: string; onOpen: (booking: Booking) => void; onOpenProposal: (id: string) => void; followUps: FollowUp[]; mentor: string; today: string;
 }) {
   if (!todo.pending.length && !todo.proposals.length && !todo.toNotify.length && !followUps.length) {
-    return <p className="rounded-xl bg-[#e7f6ee] px-3 py-2 text-sm font-semibold text-[#1d6a45]">✓ 확인할 신청, 역제안, 보낼 최종 안내, 연락할 고객이 없습니다.</p>;
+    return <p className="rounded-xl bg-[#e7f6ee] px-3 py-2 text-sm font-semibold text-[#1d6a45]">✓ 처리할 일이 없습니다.</p>;
   }
   return (
     <ul className="divide-y divide-ink/10 rounded-xl border border-ink/10 bg-white">
@@ -1152,10 +1146,10 @@ function ProjectSummary({ project, plans, look, mentor, bookings, openSlots, ban
               />
             </div>
           )}
-          <p className="border-t border-ink/10 px-4 py-2 text-[11px] font-semibold text-mute sm:px-5">회차를 누르면 달력에 그 기간이 칠해집니다 · 숫자는 신청·확정한 팀{kit ? " · ✉ 메일로 그 회차 안내를 보냅니다" : ""}</p>
+          <p className="border-t border-ink/10 px-4 py-2 text-[11px] font-semibold text-mute sm:px-5">숫자 = 신청·확정한 팀{kit ? " · ✉ 회차 안내 메일" : ""}</p>
         </div>
       ) : (
-        <p id="project-summary-body" className="mt-2 px-4 pb-3.5 text-xs font-semibold text-mute sm:px-5">그룹 멘토링입니다. 그룹 편성은 멘토링 탭에서 합니다.</p>
+        <p id="project-summary-body" className="mt-2 px-4 pb-3.5 text-xs font-semibold text-mute sm:px-5">그룹 멘토링 · 편성은 멘토링 탭</p>
       )}
     </section>
   );
@@ -1196,7 +1190,7 @@ function Summary({ today, open, bookings, hasRoom, projects, editable, onOpen }:
       )}
       {unassigned.length > 0 && (
         <p role="note" className="rounded-xl border border-[#f0dfc1] bg-[#fff5e4] px-3 py-2 text-xs font-semibold leading-relaxed text-[#865510]">
-          멘토링이 지정되지 않은 열린 시간이 {unassigned.length}개 있습니다. 멘티에게 보이지 않으니 날짜를 눌러 닫거나, 멘토링 시트에서 다시 여세요.
+          멘토링이 지정되지 않은 시간 {unassigned.length}개 · 멘티에게 보이지 않습니다.
         </p>
       )}
       <div>

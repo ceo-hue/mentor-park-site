@@ -44,11 +44,11 @@ export function EventSurvey({ row, settingsReady }: { row: EventRow; settingsRea
             </a>
           )}
         </div>
-        {row.surveyMode !== "site" && <p className={`${T.small} mt-1 text-mute`}>지금은 구글 · 네이버 폼을 쓰고 있어 사이트 설문은 닫혀 있습니다. 공개 설정의 &lsquo;설문 방식&rsquo;에서 바꿀 수 있습니다.</p>}
+        {row.surveyMode !== "site" && <p className={`${T.small} mt-1 text-mute`}>사이트 설문 닫힘 · 구글 · 네이버 폼 사용 중</p>}
         {!live ? (
-          <p className={`${T.small} mt-2 text-mute`}>설문 답을 둘 표를 만든 뒤에 쓸 수 있습니다.</p>
+          <p className={`${T.small} mt-2 text-mute`}>준비 중</p>
         ) : live.responses === 0 ? (
-          <p className={`${T.small} mt-2 text-mute`}>아직 응답이 없습니다. 행사 페이지의 설문 버튼과 QR이 이 설문으로 이어집니다.</p>
+          <p className={`${T.small} mt-2 text-mute`}>아직 응답이 없습니다.</p>
         ) : (
           <SurveyResults summary={live} />
         )}
@@ -101,10 +101,10 @@ function FileSurvey({ slug, eventName, survey, settingsReady }: { slug: string; 
     try {
       const rows = readSurveyBytes(file.name, new Uint8Array(await file.arrayBuffer()));
       const s = summarizeSurvey(rows, file.name);
-      if (!s.questions.length) setMsg({ error: "파일에서 질문을 찾지 못했습니다. 첫 줄에 질문 제목이 있는 파일인지 확인해 주세요." });
+      if (!s.questions.length) setMsg({ error: "질문을 찾지 못했습니다. 첫 줄에 질문 제목이 있어야 합니다." });
       else setDraft(s);
     } catch (err) {
-      setMsg({ error: err instanceof Error && /[가-힣]/.test(err.message) ? err.message : "파일을 읽지 못했습니다. 구글 폼 CSV · 엑셀(.xlsx)이나 네이버 폼 엑셀 파일인지 확인해 주세요." });
+      setMsg({ error: err instanceof Error && /[가-힣]/.test(err.message) ? err.message : "파일을 읽지 못했습니다. CSV · 엑셀(.xlsx)만 가능합니다." });
     } finally {
       setReading(false);
     }
@@ -118,7 +118,7 @@ function FileSurvey({ slug, eventName, survey, settingsReady }: { slug: string; 
         setMsg(r);
         if ("ok" in r) setDraft(null);
       } catch {
-        setMsg({ error: "저장하지 못했습니다. 인터넷 연결을 확인하고, 안 되면 화면을 새로 고친 뒤 다시 해 주세요." });
+        setMsg({ error: "저장하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요." });
       }
     });
   }
@@ -167,7 +167,7 @@ function FileSurvey({ slug, eventName, survey, settingsReady }: { slug: string; 
         </div>
       </div>
 
-      {!settingsReady && <p className={`${T.small} mt-2 text-mute`}>설정 표를 만든 뒤에 올릴 수 있습니다.</p>}
+      {!settingsReady && <p className={`${T.small} mt-2 text-mute`}>준비 중</p>}
 
       {draft && (
         <div className="mt-3 rounded-2xl border border-planet-ink/25 bg-sky-0 p-3 sm:p-4">
@@ -176,7 +176,7 @@ function FileSurvey({ slug, eventName, survey, settingsReady }: { slug: string; 
           </p>
           <p className={`${T.small} mt-1 text-mute`}>
             {draft.dropped.length ? `개인정보 칸 ${draft.dropped.length}개(${draft.dropped.join(", ")})는 빼고 ` : "개인정보 칸은 찾지 못했습니다. "}
-            아래 요약만 저장합니다. 원본 파일은 서버로 보내지 않습니다.
+            요약만 저장합니다.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" disabled={pending} onClick={() => save(draft)} className={`min-h-10 rounded-full bg-planet-ink px-5 ${T.strong} text-white hover:brightness-110 disabled:opacity-50`}>
@@ -200,12 +200,11 @@ function FileSurvey({ slug, eventName, survey, settingsReady }: { slug: string; 
 
       {!shown && (
         <div className={`${T.small} mt-3 rounded-2xl bg-sky-0 px-4 py-3 text-mute`}>
-          <p>설문 응답 파일을 올리면 질문마다 결과를 그림으로 보여 줍니다.</p>
-          <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
+          <ul className="list-disc space-y-0.5 pl-5">
             <li>구글 폼: 응답 탭 → 점 세 개(⋮) → &lsquo;응답 다운로드(.csv)&rsquo; (zip 그대로 올려도 됩니다)</li>
             <li>네이버 폼: 결과 → &lsquo;엑셀 다운로드&rsquo;</li>
           </ul>
-          <p className="mt-1.5">이름 · 연락처 · 이메일 칸은 자동으로 빼고 요약만 저장합니다.</p>
+          <p className="mt-1.5">이름 · 연락처 · 이메일은 저장하지 않습니다.</p>
         </div>
       )}
 

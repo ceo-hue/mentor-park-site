@@ -38,9 +38,6 @@ export function OverviewPanel({ data }: { data: OverviewData }) {
             <Pill tone="blue">준비 중</Pill>
             <span className={T.strong}>방문 기록을 준비하고 있습니다</span>
           </p>
-          <p className={`mt-2 ${T.small} text-mute`}>
-            방문 기록은 준비가 끝나면 그때부터 쌓입니다. 그 전까지 방문자 수와 많이 본 페이지는 0으로 보이고, 멘토·멘토링·예약·행사 숫자는 지금도 그대로 볼 수 있습니다.
-          </p>
         </div>
       )}
 
@@ -57,7 +54,7 @@ export function OverviewPanel({ data }: { data: OverviewData }) {
             value={bookings.pending}
             unit="건"
             flag={bookings.pending > 0 ? <Pill tone="ink">확인 필요</Pill> : undefined}
-            sub={bookings.pending > 0 ? "멘토가 확인하면 확정됩니다" : "모두 확인했습니다"}
+            sub={bookings.pending > 0 ? "멘토 확인 전" : "모두 확인했습니다"}
           />
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -195,19 +192,18 @@ function DailyChart({ daily, ready }: { daily: DayCount[]; ready: boolean }) {
         <ul className={`flex flex-wrap gap-x-4 gap-y-1 ${T.caption} text-mute`}>
           <li className="flex items-center gap-1.5">
             <span aria-hidden="true" className="size-2.5 rounded-sm bg-planet-soft/60" />
-            페이지뷰 (페이지를 연 횟수)
+            페이지뷰
           </li>
           <li className="flex items-center gap-1.5">
             <span aria-hidden="true" className="size-2.5 rounded-sm bg-planet-ink" />
             방문자 (들어온 사람 수)
           </li>
         </ul>
-        <span className={`hidden ${T.caption} text-mute [@media(hover:hover)]:inline`}>막대에 마우스를 올리면 그날 숫자가 보입니다</span>
       </div>
 
       {max === 0 && (
         <p className={`mt-3 rounded-xl bg-sky-0 px-3.5 py-2.5 ${T.small} text-mute`}>
-          {ready ? "아직 쌓인 방문이 없습니다. 오늘부터 하루씩 막대가 채워집니다." : "방문 기록이 준비되면 그날부터 하루씩 막대가 채워집니다."}
+          {ready ? "아직 방문이 없습니다." : "방문 기록 준비 중"}
         </p>
       )}
     </div>
@@ -251,7 +247,7 @@ function TopPages({ pages, ready }: { pages: OverviewData["traffic"]["pages"]; r
           })}
         </ol>
       ) : (
-        <Empty>{ready ? "아직 본 페이지 기록이 없습니다. 방문이 생기면 많이 본 순서로 보입니다." : "방문 기록이 준비되면 많이 본 페이지가 여기에 보입니다."}</Empty>
+        <Empty>{ready ? "아직 방문이 없습니다." : "방문 기록 준비 중"}</Empty>
       )}
     </div>
   );
@@ -285,7 +281,7 @@ function Referrers({ referrers, ready }: { referrers: OverviewData["traffic"]["r
           ))}
         </ol>
       ) : (
-        <Empty>{ready ? "아직 다른 사이트에서 들어온 방문이 없습니다." : "방문 기록이 준비되면 어느 사이트에서 들어왔는지 여기에 보입니다."}</Empty>
+        <Empty>{ready ? "아직 다른 사이트에서 들어온 방문이 없습니다." : "방문 기록 준비 중"}</Empty>
       )}
     </div>
   );
@@ -324,7 +320,7 @@ function RecentPeople({ people, ready, className = "" }: { people: OverviewData[
           ))}
         </ul>
       ) : (
-        <Empty>{ready ? "최근 30일 동안 로그인해서 들어온 사람이 없습니다." : "방문 기록이 준비되면 로그인해서 들어온 멘토·기업이 여기에 보입니다."}</Empty>
+        <Empty>{ready ? "최근 30일 로그인 방문이 없습니다." : "방문 기록 준비 중"}</Empty>
       )}
     </div>
   );

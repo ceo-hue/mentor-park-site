@@ -152,7 +152,7 @@ export function ProfileEditor({
       }
     });
   const reset = () => {
-    if (!confirm("고친 내용을 모두 지우고 처음 프로필로 되돌릴까요? 사진은 그대로 둡니다.")) return;
+    if (!confirm("고친 내용을 모두 지우고 처음 프로필로 되돌릴까요? 사진은 유지됩니다.")) return;
     start(async () => {
       const r = await resetMentorProfile(mentor);
       setResult({ ...r, what: "reset" });
@@ -170,7 +170,7 @@ export function ProfileEditor({
       try {
         data = await shrinkPhoto(file);
       } catch {
-        setResult({ error: "이 사진은 열 수 없습니다. JPG·PNG 사진으로 올려 주세요.", what: "photo" });
+        setResult({ error: "사진을 읽지 못했습니다. JPG·PNG만 가능합니다.", what: "photo" });
         return;
       }
       const r = await saveMentorPhoto(mentor, data);
@@ -204,7 +204,6 @@ export function ProfileEditor({
       {!tableReady && (
         <div className="motion-surface border-[#e8c97a] bg-[#fff8e6] p-4">
           <p className={T.strong}>아직 저장할 수 없습니다</p>
-          <p className={`mt-1 ${T.small} text-mute`}>Supabase SQL Editor에서 <b>supabase/mentor_profiles.sql</b>을 한 번 실행하면 저장할 수 있습니다. 지금은 사이트 코드에 적힌 프로필이 보입니다.</p>
         </div>
       )}
 
@@ -212,7 +211,7 @@ export function ProfileEditor({
       <div className="motion-surface flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
           <Tag>PROFILE</Tag>
-          <span className={`${T.small} text-mute`}>프로필 페이지 · 메일의 멘토 카드 · 제안서에 함께 보입니다</span>
+          <span className={`${T.small} text-mute`}>프로필 페이지 · 메일 · 제안서에 반영</span>
           <Pill tone={custom ? "blue" : "soft"}>{custom ? "직접 고친 프로필" : "처음 프로필"}</Pill>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -233,7 +232,7 @@ export function ProfileEditor({
             <CameraButton label="사진 찍기" facing="user" onPhoto={uploadPhoto} disabled={pending || !tableReady} className={SMALL_BTN} />
             {customPhoto && <button type="button" onClick={resetPhoto} disabled={pending} className={SMALL_BTN}>처음 사진으로</button>}
           </div>
-          <p className={`mt-2 ${T.caption} text-mute`}>세로 3:4로 맞춰 줄여서 저장합니다. 올리면 바로 바뀝니다.</p>
+          <p className={`mt-2 ${T.caption} text-mute`}>세로 3:4 · 즉시 반영</p>
         </div>
 
         {/* 기본 정보 */}
@@ -247,18 +246,18 @@ export function ProfileEditor({
           <div className="mt-3 grid gap-3">
             <Text label="직함 (이름 아래 한 줄)" value={d.title} onChange={(v) => set("title", v)} />
             <Text label="소개" area value={d.summary} onChange={(v) => set("summary", v)} />
-            <Text label="연구·추가 소개 (비우면 안 보입니다)" area value={d.research} onChange={(v) => set("research", v)} />
+            <Text label="연구·추가 소개 (비우면 숨김)" area value={d.research} onChange={(v) => set("research", v)} />
           </div>
         </div>
       </div>
 
       <Group en="CONTACT" ko="연락처 · 회사" count={d.info.length} open>
-        <p className={`mb-3 ${T.small} text-mute`}>이름 칸이 &lsquo;전화&rsquo;인 번호는 메일 속 멘토 카드의 연락처로도 쓰입니다.</p>
+        <p className={`mb-3 ${T.small} text-mute`}>&lsquo;전화&rsquo; 번호는 메일에도 표시</p>
         <Rows items={d.info} onChange={(v) => set("info", v)} add="연락처 추가" blank={{ label: "", value: "" }} fields={[{ key: "label", label: "이름", placeholder: "예: 전화" }, { key: "value", label: "내용", placeholder: "예: 010-0000-0000", w: 2.5 }]} />
       </Group>
 
       <Group en="SNS" ko="SNS 채널" count={(d.sns ?? []).length}>
-        <p className={`mb-3 ${T.small} text-mute`}>채널 주소를 넣으면 프로필 연락처 아래에 아이콘으로 보입니다. 인스타그램·유튜브·블로그·링크드인·페이스북·카카오톡 채널·스레드·X는 주소를 보고 아이콘을 자동으로 고릅니다.</p>
+        <p className={`mb-3 ${T.small} text-mute`}>인스타그램 · 유튜브 · 블로그 · 링크드인 · 페이스북 · 카카오톡 채널 · 스레드 · X</p>
         <Rows items={d.sns ?? []} onChange={(v) => set("sns", v)} add="SNS 추가" blank={{ url: "" }} fields={[{ key: "url", label: "주소", placeholder: "예: https://www.instagram.com/아이디" }]} />
       </Group>
 
@@ -279,7 +278,6 @@ export function ProfileEditor({
       </Group>
 
       <Group en="VIDEOS" ko="강의 영상" count={d.videos.length}>
-        <p className={`mb-3 ${T.small} text-mute`}>유튜브 주소면 미리보기 사진을 자동으로 붙입니다.</p>
         <Rows items={d.videos} onChange={(v) => set("videos", v)} add="강의 영상 추가" blank={{ channel: "", topic: "", note: "", url: "", image: "" }} fields={[{ key: "channel", label: "채널" }, { key: "topic", label: "강의 제목", w: 1.6 }, { key: "note", label: "비고", placeholder: "2023년 · 14차시", w: 0.9 }, { key: "url", label: "주소", placeholder: "https://", w: 1.2 }]} />
       </Group>
 

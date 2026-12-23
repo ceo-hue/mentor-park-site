@@ -32,7 +32,7 @@ export function ChangeConfirm({ lines, onSave, onClose }: { lines: string[] | nu
       onClose={onClose}
       label="저장 전 확인"
       title="신청자가 있는 그룹이 바뀝니다"
-      hint="저장하면 신청 페이지와 앞으로 나갈 일정 알림 메일에 바로 반영됩니다"
+      hint="저장 즉시 반영"
       footer={
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => onSave(notify)} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110">{notify ? "저장하고 안내 메일 보내기" : "메일 없이 저장"}</button>
@@ -49,12 +49,12 @@ export function ChangeConfirm({ lines, onSave, onClose }: { lines: string[] | nu
         <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-planet-ink" />
         <span className="text-sm">
           <span className="block font-bold">이 그룹 신청자에게 변경 안내 메일 보내기</span>
-          <span className="mt-0.5 block text-xs text-mute">바뀐 칸과 새 그룹 정보(일정·장소·담당 멘토)를 한 사람에게 한 통씩 보냅니다. 보낸 기록은 신청자 메일 기록에 남습니다.</span>
+          <span className="mt-0.5 block text-xs text-mute">바뀐 내용 · 일정 · 장소 · 담당 멘토</span>
         </span>
       </label>
       {!notify && (
         <p className="mt-2 rounded-xl bg-[#fffaf4] px-3 py-2 text-xs font-semibold leading-relaxed text-[#9a4b14]">
-          메일을 보내지 않으면, 이미 받은 신청 확인 메일에는 예전 내용이 남아 있습니다. 다음 일정 알림 메일부터는 새 내용으로 나갑니다.
+          신청자는 변경 사실을 모를 수 있습니다.
         </p>
       )}
     </KeptDialog>
@@ -76,7 +76,7 @@ function crewChanges(saved: ProjectMentor[], rows: ProjectMentor[], busy: Record
 
 /** 저장 뒤 알림 글: 안내 메일을 보냈는지까지 */
 export const savedText = (state: SaveState, plain: string) =>
-  state.mailFailed ? "저장했습니다. 다만 변경 안내 메일은 보내지 못했습니다. 신청자에게 따로 알려 주세요."
+  state.mailFailed ? "저장했습니다. 변경 안내 메일은 보내지 못했습니다. 신청자에게 따로 알려 주세요."
     : state.notified ? `저장했고, 신청자 ${state.notified}명에게 변경 안내 메일을 보냅니다.`
     : plain;
 
@@ -110,12 +110,11 @@ export function CrewForm({ id, crew, pool = [], busy = {} }: { id: string; crew:
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-3">
       <input type="hidden" name="id" value={id} />
-      <p className="text-xs text-mute">이 멘토링에 참여하는 멘토 명단입니다. 운영 방식의 팀·시간대 그룹 설정에서 그룹마다 담당 멘토를 배정하면, 신청 페이지와 확정 메일에 이름·소속이 보입니다 (연락처는 보이지 않습니다).</p>
       {pool.length > 0 && (
         <div className="rounded-2xl border border-ink/10 bg-white p-3">
           <div className="mb-2 flex flex-wrap items-baseline gap-x-2">
             <p className="text-sm font-black">멘토단에서 고르기</p>
-            <p className="text-[11px] text-mute">누르면 멘토진에 들어오고, 한 번 더 누르면 빠집니다 · {pool.length}명 중 {inCrew}명</p>
+            <p className="text-[11px] text-mute">{pool.length}명 중 {inCrew}명</p>
           </div>
           <div className={`grid grid-cols-1 gap-1.5 min-[420px]:grid-cols-2 md:grid-cols-3 ${fx.sky}`}>
             {pool.map((m) => {
@@ -139,7 +138,7 @@ export function CrewForm({ id, crew, pool = [], busy = {} }: { id: string; crew:
       {rows.length > 0 && <p className="pt-1 text-xs font-black">이 멘토링의 멘토진 <span className="tabular-nums text-mute">{rows.length}명</span></p>}
       {rows.some((r) => r.name.trim() && !r.email) && (
         <p className="rounded-xl bg-[#fffaf4] px-3 py-2 text-[11px] font-semibold text-[#9a4b14]">
-          이메일이 빈 멘토가 있습니다. 행사 멘토는 등록 정보에 운영 메일만 있어 개인 이메일이 비어 있습니다. 칸에 적고 저장하면, 다음 멘토링에서 같은 멘토를 고를 때 자동으로 채워집니다.
+          이메일이 빈 멘토가 있습니다.
         </p>
       )}
       <div className="grid gap-1.5">
@@ -172,7 +171,7 @@ export function CrewForm({ id, crew, pool = [], busy = {} }: { id: string; crew:
         <button type="submit" disabled={pending} className="rounded-full bg-planet-ink px-5 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-60">
           {pending ? "저장 중…" : "멘토진 저장"}
         </button>
-        <Status state={state} ok={savedText(state, "저장했습니다. 운영 방식의 팀·그룹 설정에서 담당 멘토를 배정할 수 있습니다.")} />
+        <Status state={state} ok={savedText(state, "저장했습니다.")} />
       </div>
       <ChangeConfirm key={ask ? "ask" : "idle"} lines={ask?.lines ?? null} onClose={() => setAsk(null)} onSave={(notify) => { if (ask) { if (notify) ask.data.set("notify", "on"); send(ask.data); } setAsk(null); }} />
     </form>
@@ -257,9 +256,9 @@ export function GroupRowsEditor({
         </div>
       )}
 
-      {crew.length === 0 && rows.length > 0 && <p className="text-[11px] font-semibold text-[#865510]">담당 멘토를 배정하려면 먼저 멘토진 탭에서 멘토를 등록해 주세요.</p>}
+      {crew.length === 0 && rows.length > 0 && <p className="text-[11px] font-semibold text-[#865510]">멘토진을 먼저 등록해 주세요.</p>}
 
-      {rows.length === 0 && <p className="rounded-xl bg-sky-0 px-3 py-4 text-center text-xs font-semibold text-mute">아직 {noun}이 없습니다. &lsquo;+ {noun} 추가&rsquo;나 &lsquo;여러 개 한 번에&rsquo;로 만들어 주세요.</p>}
+      {rows.length === 0 && <p className="rounded-xl bg-sky-0 px-3 py-4 text-center text-xs font-semibold text-mute">아직 {noun}이 없습니다.</p>}
       <div className="grid gap-1.5">
       {rows.map((r) => {
         const count = taken[r.id] ?? 0;

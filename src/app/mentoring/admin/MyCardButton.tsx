@@ -64,7 +64,7 @@ export function MyCardButton({ path, name }: { path: string; name: string }) {
             <h2 className="text-lg font-black">내 디지털 명함</h2>
             <button type="button" onClick={() => dialog.current?.close()} aria-label="닫기" className="grid size-9 place-items-center rounded-full text-xl text-mute hover:bg-sky-0 hover:text-ink">×</button>
           </div>
-          <p className="mt-1 text-sm text-mute">상대방이 휴대폰 카메라로 찍으면 명함이 열립니다. 연락처 저장과 명함 교환을 할 수 있습니다.</p>
+          <p className="mt-1 text-sm text-mute">휴대폰 카메라로 열기 · 연락처 저장 · 명함 교환</p>
           <div className="mx-auto mt-4 grid size-64 place-items-center rounded-2xl border border-ink/10 bg-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {qr ? <img src={qr} alt={`${name} 명함 QR 코드`} width={256} height={256} className="size-64 rounded-2xl" /> : <span className="text-sm text-mute">QR을 만드는 중…</span>}

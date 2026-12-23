@@ -49,9 +49,9 @@ export function CreateProjectForm({ mentor }: { mentor: string }) {
         <div className="mt-1.5 grid gap-2 sm:grid-cols-3">
           {(
             [
-              ["one", "1:1 회차 예약", "팀마다 회차별 시간을 골라 예약합니다."],
-              ["group", "그룹 멘토링", "그룹 A·B…를 만들고 정원만큼 신청을 받습니다."],
-              ["both", "둘 다", "1:1 회차 예약과 그룹 멘토링을 함께 운영합니다."],
+              ["one", "1:1 회차 예약", "팀별 시간 선택"],
+              ["group", "그룹 멘토링", "그룹별 정원 신청"],
+              ["both", "둘 다", "1:1 + 그룹"],
             ] as const
           ).map(([value, label, hint]) => (
             <label key={value} className={`cursor-pointer rounded-xl border px-3 py-2.5 ${method === value ? "border-planet-ink bg-planet-ink text-white" : "border-ink/15 bg-white hover:border-planet-ink"}`}>
@@ -74,7 +74,7 @@ export function CreateProjectForm({ mentor }: { mentor: string }) {
               </label>
             ))}
           </div>
-          <p className="mt-1 text-xs text-mute">만든 뒤 멘토링 설정 → 그룹에서 그룹 수·정원·담당 멘토를 정합니다.</p>
+          <p className="mt-1 text-xs text-mute">그룹 수·정원·담당 멘토는 만든 뒤 설정</p>
         </fieldset>
       )}
       <div className={`mt-3 grid gap-3 ${method === "group" ? "md:grid-cols-[1.4fr_1fr]" : "md:grid-cols-[1.4fr_0.6fr_1fr]"}`}>
@@ -91,7 +91,7 @@ export function CreateProjectForm({ mentor }: { mentor: string }) {
         <label className="block text-sm font-bold">
           시트 비밀번호
           <input name="password" type="password" required minLength={SCHEDULE_PASSWORD_MIN_LENGTH} autoComplete="new-password" className={INPUT} />
-          <span className="mt-1 block text-xs font-normal text-mute">이 멘토링 참가자에게만 알려 주세요.</span>
+          <span className="mt-1 block text-xs font-normal text-mute">참가자 전용</span>
         </label>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -149,9 +149,9 @@ export function ProjectPasswordForm({ id, password, inMail }: { id: string; pass
           안내 메일 2단계에 이 비밀번호 넣기
         </label>
         <p className={`text-xs font-semibold ${mailOn ? "text-[#1d6a45]" : "text-[#865510]"}`}>
-          {mailState.error ?? (mailOn ? "안내 메일에 이 비밀번호가 들어갑니다." : "안내 메일에는 '따로 안내드린 비밀번호를 입력해 주세요'로 나갑니다.")}
+          {mailState.error ?? (mailOn ? "안내 메일에 비밀번호 포함" : "안내 메일에 비밀번호 없음")}
         </p>
-        {state.ok && <p role="status" className="text-xs font-semibold text-planet-ink">저장하고 잠갔습니다. 비밀번호를 바꿨다면 참가자에게 새 비밀번호를 알려 주세요.</p>}
+        {state.ok && <p role="status" className="text-xs font-semibold text-planet-ink">저장했습니다. 바뀐 비밀번호를 참가자에게 알려 주세요.</p>}
       </div>
     );
   }
@@ -168,8 +168,8 @@ export function ProjectPasswordForm({ id, password, inMail }: { id: string; pass
       <input type="hidden" name="id" value={id} />
       <p className="text-xs font-semibold text-mute">
         {password
-          ? "🔓 잠금을 풀었습니다. 새 비밀번호를 쓰고 저장하면 다시 잠깁니다."
-          : "아직 이 화면에 보일 비밀번호가 없습니다. 지금 쓰는 비밀번호(또는 새 비밀번호)를 입력해 저장하면 여기에 보이고 잠깁니다."}
+          ? "🔓 잠금 해제"
+          : "저장된 비밀번호가 없습니다."}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <input

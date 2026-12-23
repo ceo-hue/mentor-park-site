@@ -122,7 +122,7 @@ export async function saveReminderSettings(_prev: MailQueueResult, form: FormDat
     await c.store.saveMailSettings(c.mentor, { reminder, reminder_hour: hour, sms });
   } catch (e) {
     console.error(e);
-    return { error: "저장하지 못했습니다. 예약 메일 표(SQL)를 먼저 만들어야 합니다." };
+    return { error: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요. (예약 메일)" };
   }
   const now = Date.now();
   const rows = await c.store.listMailQueue(c.mentor).catch((e) => {

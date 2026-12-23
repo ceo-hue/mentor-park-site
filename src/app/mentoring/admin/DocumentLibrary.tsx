@@ -49,7 +49,7 @@ export function DocumentLibrary({ mentor, documents }: { mentor: string; documen
       setList((x) => [...x, ...added]);
       router.refresh();
     }
-    setMessage(error ? { error } : { text: `${added.length}개를 올렸습니다. 고객관리 탭(기관·기업)과 멘토링의 참가자 안내 메일(멘티)에서 골라 보낼 수 있습니다.` });
+    setMessage(error ? { error } : { text: `${added.length}개를 올렸습니다.` });
   }
 
   async function move(doc: MentorDocument, kind: DocumentKind) {
@@ -65,7 +65,7 @@ export function DocumentLibrary({ mentor, documents }: { mentor: string; documen
   }
 
   async function remove(doc: MentorDocument) {
-    if (!window.confirm(`'${doc.name}'을(를) 지울까요? 이미 보낸 메일의 첨부에는 영향이 없지만, 메일 속 다운로드 버튼은 더 이상 열리지 않습니다.`)) return;
+    if (!window.confirm(`'${doc.name}'을(를) 지울까요? 이미 보낸 메일의 다운로드 버튼도 열리지 않습니다.`)) return;
     setBusy(`${doc.name} 지우는 중…`);
     const r = await fetch(`${base}/${doc.id}`, { method: "DELETE" }).catch(() => null);
     setBusy("");
@@ -79,10 +79,10 @@ export function DocumentLibrary({ mentor, documents }: { mentor: string; documen
     <div className="motion-surface min-w-0 p-4 sm:p-5">
       <h2 className="text-lg font-black">자료함</h2>
       <p className="mt-1 text-sm text-mute">
-        한 번 올려 두면 고객관리 탭 &lsquo;고객에게 보내기 → 서류&rsquo;(기관·기업)와 멘토링 &lsquo;참가자 안내 메일&rsquo;(멘티)에서 골라 보낼 수 있습니다. PDF, 한글, 워드, 파워포인트, 엑셀, 마크다운(.md), 이미지 · 한 개당 4MB.
+        PDF · 한글 · 워드 · 파워포인트 · 엑셀 · 마크다운(.md) · 이미지 · 4MB 이하
       </p>
       {documents === null ? (
-        <p className="mt-3 rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">자료를 저장할 표가 아직 없습니다. Supabase에서 mentor_documents.sql을 먼저 실행해 주세요.</p>
+        <p className="mt-3 rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">자료함 준비 중</p>
       ) : (
         <div className="mt-3 space-y-3">
           {DOCUMENT_KINDS.map(({ kind, label, hint }) => {

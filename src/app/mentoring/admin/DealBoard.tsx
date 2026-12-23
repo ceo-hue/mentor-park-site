@@ -65,15 +65,13 @@ export function DealBoard({ mentor, deals, contacts, offers, projects, today, ed
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-mute">카드를 누르면 고치고, &lsquo;다음 단계&rsquo;로 옮깁니다. 담당자의 다음 연락일이 카드에 함께 보입니다.</p>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <button type="button" onClick={() => onEdit({})} className="inline-flex min-h-9 items-center rounded-full bg-planet-ink px-3.5 text-xs font-bold text-white hover:brightness-110">+ 영업 카드</button>
       </div>
 
       {deals.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-ink/20 bg-white px-4 py-8 text-center">
           <p className="text-sm font-black">아직 영업 카드가 없습니다</p>
-          <p className="mt-1 text-sm text-mute">기관과 이야기가 오가면 카드를 만들어 두세요. 제안 → 협의 → 계약까지 어디쯤인지, 예상 금액과 시기를 한눈에 봅니다.</p>
           <button type="button" onClick={() => onEdit({})} className="mt-3 inline-flex min-h-9 items-center rounded-full bg-planet-ink px-4 text-xs font-bold text-white hover:brightness-110">첫 영업 카드 만들기</button>
         </div>
       ) : (
@@ -251,7 +249,7 @@ function DealDialog({ mentor, deal, prefill, contacts, offers, projects, today, 
             </>
           ) : (
             <p className="rounded-xl bg-sky-0 px-3 py-2 text-xs leading-relaxed text-mute">
-              담당자를 정해 저장하면 여기서 <b>다음 연락</b>을 잡을 수 있습니다. 날짜가 되면 일정 탭 &lsquo;처리할 일&rsquo;에 뜹니다.
+              담당자 저장 후 <b>다음 연락</b> 등록 가능
             </p>
           )}
           {deal && deal.history?.length > 0 && (
@@ -306,7 +304,7 @@ function DealForm({ mentor, deal, prefill, contacts, offers, projects, onDone }:
     if (c?.org && !org.trim()) setOrg(c.org);
   }
   function remove() {
-    if (!deal || !window.confirm(`'${deal.title}' 영업 카드를 지울까요? 담당자 고객 정보와 기록은 그대로 남습니다.`)) return;
+    if (!deal || !window.confirm(`'${deal.title}' 영업 카드를 지울까요? 고객 정보는 남습니다.`)) return;
     const data = new FormData();
     data.set("mentor", mentor);
     data.set("id", deal.id);
@@ -352,7 +350,6 @@ function DealForm({ mentor, deal, prefill, contacts, offers, projects, onDone }:
       {who === "__new" && (
         <fieldset className="grid gap-2 rounded-xl bg-sky-0 p-2.5 sm:col-span-2 sm:grid-cols-2">
           <legend className="sr-only">새 담당자</legend>
-          <p className="text-[11px] font-semibold text-mute sm:col-span-2">새 담당자는 고객 목록에 기관 담당자로 함께 들어갑니다.</p>
           <label className="text-xs font-bold">이름 *<input name="cperson" required maxLength={60} className={input} /></label>
           <label className="text-xs font-bold">이메일 *<input name="cemail" type="email" required maxLength={120} className={input} /></label>
           <label className="text-xs font-bold">직책<input name="ctitle" maxLength={30} placeholder="예: 팀장" className={input} /></label>
@@ -380,7 +377,7 @@ function DealForm({ mentor, deal, prefill, contacts, offers, projects, onDone }:
       </label>
       <label className="text-xs font-bold sm:col-span-2">이어진 멘토링
         <select name="project" defaultValue={deal?.project ?? ""} className={input}>
-          <option value="">없음 (계약 뒤 멘토링을 만들면 골라 주세요)</option>
+          <option value="">없음</option>
           {projects.map((p) => <option key={p.id} value={p.id}>{p.name}{p.status === "completed" ? " (완료)" : ""}</option>)}
         </select>
       </label>

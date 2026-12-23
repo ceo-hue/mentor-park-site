@@ -17,7 +17,7 @@ export function OrgsPanel({ data }: { data: OrgsData }) {
   const done = data.applications.filter((a) => a.done);
   return (
     <section aria-labelledby="site-orgs-heading">
-      <SectionLabel id="site-orgs-heading" en="AGENCIES" ko="기관 가입 신청과 담당자를 관리합니다" />
+      <SectionLabel id="site-orgs-heading" en="AGENCIES" ko="기관" />
 
       <h3 className={`mt-6 ${T.heading}`}>가입 신청 <span className="tabular-nums text-mute">{waiting.length}건</span></h3>
       {waiting.length ? (
@@ -29,11 +29,11 @@ export function OrgsPanel({ data }: { data: OrgsData }) {
           ))}
         </ul>
       ) : (
-        <p className={`motion-surface mt-3 px-5 py-6 ${T.small} text-mute`}>새 가입 신청이 없습니다. 회원이 MY에서 기관 · 멘토 신청을 보내면 여기에 보입니다.</p>
+        <p className={`motion-surface mt-3 px-5 py-6 ${T.small} text-mute`}>새 가입 신청이 없습니다.</p>
       )}
 
       <h3 className={`mt-10 ${T.heading}`}>기관 담당자 <span className="tabular-nums text-mute">{data.people.length}명</span></h3>
-      <p className={`mt-1 ${T.small} text-mute`}>기관 계정이 있으면 기관 워크스페이스에서 프로그램을 직접 엽니다. <b>신뢰 기관</b>을 켜면 그 기관이 연 프로그램은 운영자 승인 없이 바로 게시됩니다 (정부사업 운영 기관처럼 사업성 정보를 올리지 않는 곳).</p>
+      <p className={`mt-1 ${T.small} text-mute`}><b>신뢰 기관</b> · 프로그램을 승인 없이 바로 게시</p>
       {data.people.length ? (
         <ul className="mt-3 grid gap-3 md:grid-cols-2">
           {data.people.map((p) => (
@@ -137,7 +137,7 @@ function Application({ a, options, disabled }: { a: ApplicationRow; options: Org
             </button>
           </>
         ) : (
-          <p className={`${T.small} text-mute`}>멘토 탭에서 멘토를 등록하고 로그인 이메일을 넣으면 승인됩니다.</p>
+          <p className={`${T.small} text-mute`}>멘토 탭에서 등록 후 승인</p>
         )}
         <button type="button" onClick={dismiss} disabled={disabled || pending} className={`${button} border border-ink/15 bg-white text-mute hover:text-ink`}>
           {a.kind === "org" ? "넘기기" : "처리함으로"}
@@ -154,13 +154,13 @@ function AccountControls({ p, disabled }: { p: OrgPersonRow; disabled: boolean }
   const [result, setResult] = useState<SiteActionResult | null>(null);
   const [pending, start] = useTransition();
   const create = () => {
-    if (!window.confirm(`${p.name} 님에게 기관 계정을 만들까요? 기관 워크스페이스에서 프로그램을 직접 열 수 있게 됩니다.`)) return;
+    if (!window.confirm(`${p.name} 님에게 기관 계정을 만들까요?`)) return;
     setResult(null);
     start(async () => setResult(await setOrgAccount(p.email, { create: { name: p.name, org: p.org, title: p.title } })));
   };
   const toggle = () => {
     const next = !trusted;
-    if (next && !window.confirm(`${p.org || p.name}을 신뢰 기관으로 정할까요? 이 기관이 여는 프로그램은 운영자 승인 없이 바로 게시됩니다.`)) return;
+    if (next && !window.confirm(`${p.org || p.name}을 신뢰 기관으로 정할까요?\n프로그램이 승인 없이 바로 게시됩니다.`)) return;
     setTrusted(next);
     setResult(null);
     start(async () => {

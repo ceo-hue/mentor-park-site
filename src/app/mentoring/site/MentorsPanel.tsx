@@ -45,12 +45,12 @@ export function MentorsPanel({ data }: { data: MentorsData }) {
         <div className="mt-4 grid gap-2">
           {!settingsReady && (
             <p className={`${T.small} rounded-2xl border border-[#f1d9a8] bg-[#fff4e0] px-4 py-3 text-[#865510]`}>
-              공개 설정 저장은 준비가 끝나면 쓸 수 있습니다. 그때까지는 모든 멘토가 멘토 목록에 보이고, 아래 스위치는 잠겨 있습니다.
+              공개 설정 준비 중
             </p>
           )}
           {!trafficReady && (
             <p className={`${T.small} rounded-2xl border border-ink/10 bg-sky-0 px-4 py-3 text-mute`}>
-              방문 기록은 준비가 끝나면 그때부터 쌓입니다. 그전까지 프로필 방문과 마지막 접속은 비어 있습니다.
+              방문 기록 준비 중
             </p>
           )}
         </div>
@@ -59,7 +59,6 @@ export function MentorsPanel({ data }: { data: MentorsData }) {
       {rows.length === 0 ? (
         <div className="motion-surface mt-4 p-8 text-center">
           <p className={T.heading}>등록된 멘토가 없습니다</p>
-          <p className={`${T.small} mt-1 text-mute`}>멘토가 등록되면 이곳에 카드로 보입니다.</p>
         </div>
       ) : (
         <ul className="mt-4 grid items-start gap-2.5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
@@ -74,7 +73,7 @@ export function MentorsPanel({ data }: { data: MentorsData }) {
   );
 }
 
-const FAILED = "저장하지 못했습니다. 인터넷 연결을 확인하고 다시 해 주세요.";
+const FAILED = "저장하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.";
 
 function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row: MentorRow; hidden: boolean; locked: boolean; trafficReady: boolean; onChange: (c: Change) => void }) {
   const [pending, start] = useTransition();
@@ -89,7 +88,7 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
   const toggleBlack = () => {
     if (locked || pending) return;
     const next = !black;
-    if (next && !window.confirm(`${row.name} 멘토에 블랙리스트 딱지를 붙일까요?\n바로 숨겨지고, 딱지를 풀기 전에는 공개할 수 없어요. 딱지는 관리자에게만 보여요.`)) return;
+    if (next && !window.confirm(`${row.name} 멘토에 블랙리스트 딱지를 붙일까요?\n바로 비공개로 바뀝니다. 딱지는 관리자에게만 보입니다.`)) return;
     setMsg({});
     start(async () => {
       try {
@@ -177,7 +176,7 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
           <Link href={`/mentoring/admin?mentor=${slug}&tab=settings&sub=channel`} className="font-bold text-planet-ink underline-offset-2 hover:underline">
             내 채널 → 내 연락처
           </Link>
-          에 적으면 여기에 보여요 (비공개로 두어도 돼요)
+          {" "}미등록
         </p>
       )}
 
@@ -234,7 +233,7 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
           <Eclipse open={shown} size={28} />
         </button>
         <p id={noteId} className={`${T.caption} mt-1 px-1 text-mute`}>
-          끄면 광장 · 행사 · 멘토 목록에서 빠지고, 멘토 페이지는 그 멘토와 관리자만 볼 수 있어요. 새 멘토링 신청 · 일정 예약 · 행사 요청도 받지 않아요. 이미 들어온 신청과 잡힌 일정은 그대로예요. 숨긴 멘토는 멘토 목록 맨 아래 &lsquo;멘토 로그인&rsquo;으로 들어옵니다.
+          끄면 광장 · 행사 · 멘토 목록에서 숨김 · 새 신청 중지 · 기존 일정 유지
         </p>
         <button
           type="button"

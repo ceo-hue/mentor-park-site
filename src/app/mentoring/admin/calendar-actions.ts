@@ -10,7 +10,7 @@ import { getStore, missingTable } from "@/lib/mentoring/store";
 
 export type CalendarResult = { url?: string; error?: string };
 
-const TABLE_HINT = "캘린더 연동 정보를 저장하지 못했습니다. 데이터베이스에 캘린더 표가 있는지 확인해 주세요 (supabase/mentor_calendar_feeds.sql).";
+const TABLE_HINT = "저장 공간이 준비되지 않았습니다. (캘린더)";
 
 async function context(mentorSlug: string) {
   const mentor = findMentor(mentorSlug);

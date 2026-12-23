@@ -103,7 +103,7 @@ export function FollowUpBox({ mentor, c, today }: { mentor: string; c: Contact; 
   return (
     <form onSubmit={submit(saveAction)} className="grid gap-1.5 rounded-xl border border-dashed border-ink/20 bg-sky-0 p-2.5">
       <ContactHidden mentor={mentor} c={c} />
-      <p className="text-xs font-black text-mute">다음 연락 잡기 <span className="font-semibold">· 그날 일정 탭 &lsquo;처리할 일&rsquo;에 뜹니다</span></p>
+      <p className="text-xs font-black text-mute">다음 연락 잡기</p>
       <div className="flex flex-wrap gap-1">
         {QUICK.map((q) => (
           <button key={q.days} type="button" data-fx="moon" onClick={() => setDay(addDays(today, q.days))} aria-pressed={day === addDays(today, q.days)} className={`min-h-8 rounded-full px-2.5 text-[11px] font-bold ${day === addDays(today, q.days) ? "bg-planet-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`}>

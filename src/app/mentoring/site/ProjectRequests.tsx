@@ -12,7 +12,7 @@ export async function ProjectRequests({store}:{store:AnyStore}) {
     store.listSiteOverrides().catch(()=>null),
     mentorsReady(),
   ]);
-  if(!rows||!overrides) return <p role="alert" className="my-6">프로젝트 의뢰 또는 멘토 공개 설정을 확인할 수 없습니다. 새로고침해 주세요.</p>;
+  if(!rows||!overrides) return <p role="alert" className="my-6">불러오지 못했습니다. 새로고침해 주세요.</p>;
   // 원본 문의함에만 있는 개인 메모와 과거 담당자의 기록은 브라우저에 전달하지 않는다.
   const requests=rows.map(({id,kind,mentor,created_at,name,organization,email,phone,message,status,details})=>{
     const {stage,topics,mode,link,assignment,recommendations,quote}=details??{};

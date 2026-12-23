@@ -42,7 +42,7 @@ export async function saveManagers(_prev: Result, form: FormData): Promise<Resul
     await store.updateProject(project.id, { managers: managers.length ? managers : null }, project.mentor);
   } catch (error) {
     console.error(error);
-    return { error: "담당자를 저장하지 못했습니다. 데이터베이스에 담당자 열이 있는지 확인해 주세요." };
+    return { error: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요. (담당자)" };
   }
   revalidatePath("/mentoring/admin");
   return { ok: true };

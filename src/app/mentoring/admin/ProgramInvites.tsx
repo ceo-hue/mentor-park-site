@@ -16,7 +16,7 @@ export function ProgramInvites({ mentor, invites }: { mentor: string; invites: P
     start(async () => {
       const r = await answerProgramInvite(mentor, x.slug, x.role, accept);
       if (r.error) setError(r.error);
-      else setDone((d) => ({ ...d, [`${x.role}:${x.slug}`]: accept ? "수락했어요" : "거절했어요" }));
+      else setDone((d) => ({ ...d, [`${x.role}:${x.slug}`]: accept ? "수락했습니다" : "거절했습니다" }));
     });
   };
   return (
@@ -24,7 +24,7 @@ export function ProgramInvites({ mentor, invites }: { mentor: string; invites: P
       <h2 id="program-invites" className="text-base font-black text-ink">
         <span aria-hidden="true">✉️ </span>프로그램 초대 <span className="tabular-nums text-planet-ink">{invites.length}건</span>
       </h2>
-      <p className="mt-1 text-xs text-mute">기관이 연 프로그램에 멘토님을 초대했어요. 수락하면 프로그램 페이지에 보이고 멘토 요청을 받을 수 있어요.</p>
+      <p className="mt-1 text-xs text-mute">수락 시 프로그램 페이지에 공개 · 멘토 요청 접수</p>
       <ul className="mt-3 grid gap-2">
         {invites.map((x) => {
           const k = `${x.role}:${x.slug}`;

@@ -17,7 +17,7 @@ export async function setShowStatus(id: string, status: Status): Promise<SiteAct
     if (!post) return { error: "없는 아이디어입니다." };
     await store.saveShowPost({ ...post, status, updated_at: new Date().toISOString() });
   } catch (e) {
-    if (missingTable(e)) return { error: "PMF 쇼룸 표가 아직 없습니다. Supabase에서 표를 먼저 만들어 주세요." };
+    if (missingTable(e)) return { error: "저장 공간이 준비되지 않았습니다. (PMF 쇼룸)" };
     return { error: "저장하지 못했습니다. 잠시 뒤 다시 해 주세요." };
   }
   revalidatePath("/mentoring/site");

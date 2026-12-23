@@ -54,7 +54,7 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
           </div>
           <div className="p-6">
             <h1 className="text-xl font-black">사이트 관리 로그인</h1>
-            <p className="mt-1 text-sm text-mute">사이트 관리자 멘토로 로그인한 뒤 위쪽 MY 메뉴에서 &lsquo;사이트 관리&rsquo;를 누릅니다.</p>
+            <p className="mt-1 text-sm text-mute">사이트 관리자 멘토로 로그인해 주세요.</p>
             <div className="mt-5"><MentorLoginForm mentors={mentorLoginOptions} selectedMentor="park-yonggeun" /></div>
             {adminEnabled() && (
               <details className="mt-6 border-t border-ink/10 pt-4">

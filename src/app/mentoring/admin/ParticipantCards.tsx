@@ -150,7 +150,7 @@ export function ParticipantCards({ project, participants, today, mailReady, show
           {(() => {
             const onRoster = new Set(bulk.files.people.map((p) => p.email.trim().toLowerCase()));
             const off = participants.filter((p) => sending.includes(p.email) && !onRoster.has(p.email));
-            return off.length > 0 && <p className="mb-3 rounded-lg bg-[#fff5e4] px-2.5 py-1.5 text-xs font-semibold text-[#865510]">멘토링 명단에 없는 {off.map((p) => p.name).join(", ")}은(는) 메일 받는 사람에서 빠집니다. &lsquo;+ 참가자 추가&rsquo;로 명단에 넣으면 함께 보낼 수 있습니다.</p>;
+            return off.length > 0 && <p className="mb-3 rounded-lg bg-[#fff5e4] px-2.5 py-1.5 text-xs font-semibold text-[#865510]">명단에 없어 메일 제외 · {off.map((p) => p.name).join(", ")}</p>;
           })()}
           <MailComposer
             files={bulk.files}
@@ -346,7 +346,7 @@ function ParticipantInfoForm({ projectId, person, onGone }: { projectId: string;
         </div>
         <div className="min-w-0 min-[380px]:col-span-2 sm:col-span-1">
           {field("email", "이메일 *", "이메일")}
-          {booked && <p className="mt-1.5 text-[11px] leading-snug text-mute">신청한 참가자라 이메일은 바꿀 수 없고 명단에서 뺄 수도 없습니다.</p>}
+          {booked && <p className="mt-1.5 text-[11px] leading-snug text-mute">신청 완료 · 이메일 변경과 삭제 불가</p>}
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-ink/10 pt-4">
@@ -388,7 +388,7 @@ function AddParticipantsDialog({ projectId, onClose }: { projectId: string; onCl
   return (
     <dialog ref={dialog} onClose={onClose} aria-label="참가자 추가" className="m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100%-1.5rem))] max-w-none overflow-y-auto rounded-3xl border border-ink/10 bg-white p-0 text-ink shadow-xl backdrop:bg-ink/45">
       <header className="holo holo-dots flex items-start justify-between gap-3 rounded-t-[inherit] border-b border-ink/10 px-4 py-4 sm:px-6">
-        <div><h3 className="text-xl font-black">참가자 추가</h3><p className="mt-1 text-xs text-ink/70">여러 명을 한 번에 적을 수 있습니다. 신청 페이지에는 이름만 보입니다.</p></div>
+        <div><h3 className="text-xl font-black">참가자 추가</h3><p className="mt-1 text-xs text-ink/70">신청 페이지에는 이름만 공개</p></div>
         <button type="button" onClick={() => dialog.current?.close()} className={outline}>닫기</button>
       </header>
       <form
@@ -495,7 +495,7 @@ function BookForForm({ no, projectId, email, booking, mailReady, onDone }: { no:
         });
       }}
     >
-      <p className="text-xs font-bold text-planet-ink">{booking ? `${no}회차 날짜 바꾸기` : `${no}회차 날짜 잡기`} <span className="font-semibold text-mute">· 참가자 대신 멘토가 정합니다</span></p>
+      <p className="text-xs font-bold text-planet-ink">{booking ? `${no}회차 날짜 바꾸기` : `${no}회차 날짜 잡기`}</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <label className={label}>날짜<input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={box} /></label>
         <label className={label}>시간
@@ -574,7 +574,7 @@ function ParticipantMail({ project, person, mailReady, sharedCount, ownFiles, me
       <label className="block text-sm font-bold">안내 내용<textarea name="message" required maxLength={6000} rows={5} defaultValue={`${person.name} 대표님, 안녕하세요.\n${project.name} 멘토링 안내드립니다.\n${project.status === "active" ? "메일 아래 일정 링크에서 멘토링 일정을 확인해 주세요.\n" : ""}감사합니다.`} className={field} /></label>
       {/* 자료는 맨 아래 */}
       {loadingFiles ? <p className="text-xs text-mute">자료를 확인하는 중입니다.</p> : <div className="border-t border-ink/10">{ownFiles}{mentorFiles && <section aria-label="멘토 자료" className="mt-3 rounded-xl border border-ink/10 bg-white p-3"><p className="text-xs font-black">멘토 자료</p>{mentorFiles}</section>}</div>}
-      {!mailReady && <p className="text-sm text-mute">서버에 메일 발송 설정이 필요합니다.</p>}
+      {!mailReady && <p className="text-sm text-mute">메일 발송 꺼짐</p>}
       {result.error && <p role="alert" className="text-sm font-semibold text-[#9a3030]">{result.error}</p>}
       {result.ok && <p role="status" className="text-sm font-semibold text-[#1d6a45]">{result.scheduled ? `${person.name} 대표님께 ${result.scheduled}에 보내도록 예약했습니다.` : `${person.name} 대표님께 메일을 보냈습니다.`}</p>}
       <div className="flex flex-wrap justify-end gap-2"><button className={primary} type="submit" disabled={!mailReady || loadingFiles || pending || result.ok}>{pending ? "발송 중…" : sendButtonLabel(sendAt, "메일 발송")}</button>{mailReady && !result.ok && <ScheduleToggle value={sendAt} onChange={setSendAt} disabled={pending} shape="inline-flex min-h-10 items-center justify-center rounded-xl px-3 text-xs font-bold" />}</div>

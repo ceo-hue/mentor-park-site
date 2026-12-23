@@ -14,7 +14,7 @@ const messages: Record<string,string> = {
 
 export async function SupportUsage({store,month}:{store:Store;month?:string}) {
   const feed = await store.getSupportFeed().catch(()=>undefined);
-  if (feed === undefined) return <p role="alert">수집 기록을 읽지 못했습니다. 저장소 연결과 support_feed 테이블을 확인하세요.</p>;
+  if (feed === undefined) return <p role="alert">수집 기록을 읽지 못했습니다. 잠시 후 다시 시도해 주세요.</p>;
   return <UsageView feed={feed} month={month} current={koreaMinute().slice(0,6)}/>;
 }
 
@@ -51,7 +51,7 @@ export function UsageView({feed,month,current}:{feed:SupportFeed|null;month?:str
       {total.held>0 && <p className="text-sm text-amber-800">예약 또는 응답 미확인 {price(total.held)} · 중복 지출 방지를 위해 남은 예산에서 차감했습니다.</p>}
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">{([["입력 토큰",total.input],["출력 토큰",total.output],["API 요청",total.requests],["이미지 판독 요청",total.scans]] as const).map(([name,n])=>
         <div className="rounded-xl bg-slate-50 p-4" key={name}><dt className="text-xs font-semibold text-slate-600">{name}</dt><dd className="mt-2 text-xl font-extrabold">{number(n)}</dd></div>)}</dl>
-      <p className="text-xs leading-5 text-slate-600">공고 자동 분석 전용 · {MODEL} · 1달러당 1,500원 고정 환산 · 매월 1일 한국 시간 기준 초기화<br/>지원사업 검색 상담, 서버 비용, 세금과 환율 차이는 포함하지 않습니다.</p>
+      <p className="text-xs leading-5 text-slate-600">공고 자동 분석 · {MODEL} · 1달러 1,500원 환산 · 매월 1일 초기화<br/>검색 상담, 서버 비용, 세금 제외</p>
     </section>
     <div className="motion-surface p-5">
       <h3 className="font-extrabold">최근 수집 결과</h3>

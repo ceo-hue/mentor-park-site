@@ -27,7 +27,6 @@ export function ProjectMailPanel({ files, invite, emails, kind: asked, own }: { 
   // 신청 안내만 고칠 칸이 없어 문구를 어디서 고치는지 알린다
   return (
     <div>
-      {kind === 0 && invite && <p className="text-xs leading-relaxed text-mute">문구는 &lsquo;멘토링 설정 → 메일 문구 → 신청 안내&rsquo;에서 고칩니다.</p>}
       <div className={kind === 0 && invite ? "mt-2" : ""}>
         {kind === "general" || !invite ? (
           <FilesMailPanel {...files} emails={emails} {...own} />

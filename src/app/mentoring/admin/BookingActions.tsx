@@ -109,7 +109,7 @@ function FinalNoticeStatus({ b }: { b: Booking }) {
   const done = Boolean(b.final_notified_at);
   return (
     <div className={`flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl px-3 py-2 text-xs font-semibold ${done ? "bg-[#e7f6ee] text-[#1d6a45]" : "bg-[#fff5e4] text-[#865510]"}`}>
-      <span>{done ? `✓ 최종 안내 완료 · ${stamp(b.final_notified_at!)}` : "● 최종 안내 전 · 아직 일정 최종 확인 메일을 보내지 않았습니다"}</span>
+      <span>{done ? `✓ 최종 안내 완료 · ${stamp(b.final_notified_at!)}` : "● 최종 안내 전"}</span>
       <button formAction={done ? markFinalNotifiedUndo : markFinalNotifiedDone} formNoValidate className="rounded-full border border-current/30 bg-white/70 px-2.5 py-1 text-[11px] font-bold hover:bg-white">
         {done ? "안내 전으로 되돌리기" : "메일 없이 완료 표시"}
       </button>
@@ -128,7 +128,7 @@ function ExtraMailForm({ b, action, pending, state }: { b: Booking; action: (for
   return (
     <form id={`extra-mail-${b.id}`} action={action} className="mt-3 space-y-2 rounded-xl border border-planet/25 bg-sky-0 p-3">
       <input type="hidden" name="id" value={b.id} />
-      <p className="text-xs font-bold text-planet-ink">추가 안내 메일 <span className="font-semibold text-mute">· {b.email} · 예약 일정 카드가 함께 들어갑니다</span></p>
+      <p className="text-xs font-bold text-planet-ink">추가 안내 메일 <span className="font-semibold text-mute">· {b.email}</span></p>
       <label className="block text-xs font-bold">
         제목
         <input name="subject" required maxLength={150} value={subject} onChange={(e) => setSubject(e.target.value)} className={FIELD} />
@@ -159,7 +159,7 @@ function MailHistory({ log }: { log: MailLogEntry[] }) {
     <div className="mt-3 border-t border-ink/10 pt-3">
       <p className="text-xs font-black text-mute">보낸 메일 {items.length > 0 && <span className="tabular-nums">{items.length}</span>}</p>
       {items.length === 0 ? (
-        <p className="mt-1 text-xs text-mute">기록된 메일이 없습니다. 메일 기록은 이 기능을 추가한 뒤 보낸 메일부터 남습니다.</p>
+        <p className="mt-1 text-xs text-mute">기록된 메일이 없습니다.</p>
       ) : (
         <ol className="mt-1.5 grid min-w-0 grid-cols-1 gap-1">
           {items.map((m, i) => {
@@ -258,7 +258,7 @@ export function ProposalCard({ x, busyTimes, today, project }: { x: Proposal; bu
         <form className="mt-3 space-y-2">
           <input type="hidden" name="id" value={x.id} />
           <fieldset>
-            <legend className="text-xs font-bold text-mute">제안된 시간 (하나를 고르세요)</legend>
+            <legend className="text-xs font-bold text-mute">제안된 시간</legend>
             <div className="mt-1.5 grid gap-1.5">
               {x.options.map((o, i) => (
                 <label

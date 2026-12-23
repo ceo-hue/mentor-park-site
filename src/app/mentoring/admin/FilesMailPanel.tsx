@@ -167,7 +167,7 @@ export function FilesMailPanel({ mentor, projectId, projectName, people, documen
           <ScheduleFields value={sendAt} onChange={setSendAt} disabled={pending} />
         </div>
       )}
-      {!mailReady && <p className="mt-2 text-xs text-mute">메일 발송 설정(Gmail 앱 비밀번호)이 있어야 보낼 수 있습니다.</p>}
+      {!mailReady && <p className="mt-2 text-xs text-mute">메일 발송 꺼짐</p>}
 
       {showPreview && (preview.html || preview.error) && (
         <div className="mt-3 overflow-hidden rounded-2xl border border-ink/10">

@@ -67,9 +67,9 @@ export function RecordButton({ mentor, kinds: initialKinds, draft, records, choo
   return (
     <div role="group" aria-label="프로필 이력에 올리기" className={`w-full rounded-xl border border-planet-ink/25 bg-sky-0 p-3 text-left ${className}`}>
       <p className="text-xs font-black text-planet-ink">{title}에 올리기</p>
-      <p className="mt-0.5 text-[11px] leading-relaxed text-mute">저장하면 멘토 프로필(공개)의 활동 이력에 바로 보입니다. 나중에 설정 › 프로필 관리에서 고치거나 지울 수 있습니다.</p>
+      <p className="mt-0.5 text-[11px] leading-relaxed text-mute">저장 즉시 멘토 프로필에 공개</p>
       {chooseKind && (
-        <div className={`mt-2 flex flex-wrap gap-1.5 ${fx.sky}`} role="group" aria-label="올릴 이력 (둘 다 고를 수 있습니다)">
+        <div className={`mt-2 flex flex-wrap gap-1.5 ${fx.sky}`} role="group" aria-label="올릴 이력 (여러 개 선택)">
           {(["lecture", "mentoring"] as const).map((k) => (
             <button key={k} type="button" onClick={() => toggle(k)} aria-pressed={kinds.includes(k)} className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-bold ${kinds.includes(k) ? "bg-planet-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`}>
               <span aria-hidden="true">{kinds.includes(k) ? "✓" : "+"}</span>{RECORD_KIND_LABEL[k]}

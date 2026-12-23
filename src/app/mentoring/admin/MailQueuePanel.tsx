@@ -41,7 +41,6 @@ export function MailQueuePanel({ mentor, rows, settings, mailReady, tableReady, 
     return (
       <section className="motion-surface mt-6 p-6 text-center">
         <p className="text-lg font-black">예약 메일을 준비하고 있습니다</p>
-        <p className="mt-2 text-sm text-mute">Supabase에 예약 메일 표(supabase/mentor_mail_queue.sql)를 만들면 켜집니다.</p>
       </section>
     );
   }
@@ -53,12 +52,11 @@ export function MailQueuePanel({ mentor, rows, settings, mailReady, tableReady, 
             <h2 className="text-lg font-black">
               예약메일 발송 리스트 <span className="tabular-nums text-planet-ink">{upcoming.length}</span>
             </h2>
-            <p className="text-xs text-mute">정한 시각이 되면 5분 안에 자동으로 보냅니다. 사이트를 열어 두지 않아도 됩니다.</p>
           </div>
-          {!mailReady && <p className="mt-3 rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">이 서버에 메일 발송 설정이 없어 예약 메일이 나가지 않습니다.</p>}
+          {!mailReady && <p className="mt-3 rounded-xl bg-[#fff5e4] px-3 py-2 text-xs font-semibold text-[#865510]">메일 발송 꺼짐 · 예약 메일이 나가지 않습니다.</p>}
           {upcoming.length === 0 ? (
             <p className="mt-4 rounded-xl bg-sky-0 p-4 text-sm text-mute">
-              예약한 메일이 없습니다. 메일을 쓰는 곳(참가 안내, 추가 안내, 보고 메일, 참가자 안내, 고객 메일)에서 <b>⏰ 예약 발송</b>를 누르면 여기에 모입니다.
+              예약한 메일이 없습니다.
             </p>
           ) : (
             <ul className="mt-3 grid gap-2">
@@ -211,7 +209,7 @@ function ReminderSettings({ mentor, settings, upcoming, sms }: { mentor: string;
       <input type="hidden" name="mentor" value={mentor} />
       <div>
         <h2 className="text-base font-black">멘토링 전날 알림</h2>
-        <p className="mt-1 text-xs leading-relaxed text-mute">확정된 1:1 멘토링과 날짜가 정해진 그룹 멘토링에 전날 일정·장소·접속 링크를 자동으로 보냅니다. 보내기 직전에 예약이 취소되거나 바뀌었는지 확인합니다.</p>
+        <p className="mt-1 text-xs leading-relaxed text-mute">확정된 1:1 · 그룹 멘토링 · 일정 · 장소 · 접속 링크</p>
       </div>
       <SmsNote sms={sms} mentor={mentor} on={texts} onChange={setTexts} changed={texts !== settings.sms} />
       <label className="flex items-center gap-2 text-sm font-bold">
@@ -229,7 +227,7 @@ function ReminderSettings({ mentor, settings, upcoming, sms }: { mentor: string;
         </select>
         {!on && <input type="hidden" name="hour" value={hour} />}
       </label>
-      <p className="text-xs text-mute">앞으로 7일 안의 알림이 목록에 미리 올라옵니다 (지금 {upcoming}통). 한 통씩 취소할 수도 있습니다.</p>
+      <p className="text-xs text-mute">7일 안에 보낼 알림 {upcoming}통</p>
       <button type="submit" disabled={pending || (on === settings.reminder && hour === settings.reminder_hour && texts === settings.sms)} className={dark}>
         {pending ? "저장하는 중…" : "저장"}
       </button>
@@ -257,11 +255,11 @@ function SmsNote({ sms, mentor, on, onChange, changed }: { sms: SmsStatus; mento
       )}
       <p className="mt-0.5 text-mute">
         {ready && !on
-          ? "문자를 꺼 두어 예약 안내와 전날 알림을 메일로만 보냅니다."
+          ? "문자 꺼짐 · 메일만 발송"
           : ready
-          ? "전날 알림과 예약 확정·거절·취소·진행 정보 변경 안내를 휴대폰 번호가 있는 멘티에게 문자로도 보냅니다. 메일이 나간 뒤에만 보내며, 보낸 안내는 메일 기록에 '+문자'로 표시됩니다."
-          : "Vercel에 솔라피 API 키(SOLAPI_API_KEY, SOLAPI_API_SECRET)와 등록한 발신번호(SMS_FROM)를 넣으면 전날 알림과 예약 확정·변경 안내가 문자로도 나갑니다."}
-        {sms.dev && on && " 지금은 실제로 보내지 않고 .data/sms-outbox 에 남깁니다."}
+          ? "전날 알림 · 예약 확정·거절·취소·변경을 문자로도 발송"
+          : "문자 발송 준비 중"}
+        {sms.dev && on && " · 개발 모드 (실제 발송 안 함)"}
         {changed && <b className="text-planet-ink"> 아래 저장을 눌러야 반영됩니다.</b>}
       </p>
       {ready && <TestText mentor={mentor} />}

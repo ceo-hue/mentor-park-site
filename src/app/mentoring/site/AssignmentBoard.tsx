@@ -32,9 +32,8 @@ export function AssignmentBoard({requests,pool,noEmail,states,mailReady}:MailInf
   return <section className="mt-6 grid gap-4">
     <div>
       <h2 className="text-xl font-black">프로젝트 의뢰</h2>
-      <p className="mt-1 text-sm text-mute">의뢰를 열고 담당 멘토 한 명과 함께할 팀원을 선택하세요. 배정은 저장 후 멘토 문의함에 반영됩니다.</p>
     </div>
-    {!mailReady&&<p role="alert" className="text-sm text-amber-900">메일 발송 설정이 꺼져 있습니다. 알림은 대기열에 등록되며 설정을 마친 뒤 발송됩니다.</p>}
+    {!mailReady&&<p role="alert" className="text-sm text-amber-900">메일 발송 꺼짐 · 설정 후 발송</p>}
     <div className="relative flex flex-wrap items-center gap-2">
       {labels.map(label=><button key={label} type="button" aria-pressed={filter===label} onClick={()=>setFilter(label)}
         className="rounded-full border border-ink/10 bg-white px-3 py-2 text-sm font-bold aria-pressed:bg-planet-ink aria-pressed:text-white">
@@ -137,7 +136,7 @@ function TeamEditor({q,pool,noEmail}:{q:MentoringInquiry;pool:Expert[];noEmail:s
     <input type="hidden" name="version" value={d?.assignment?.version??0}/>
     <fieldset disabled={pending||release} className="grid min-w-0 gap-3">
       <legend className="mb-2 font-black">추천 전문가</legend>
-      {!!changedList&&<p className="text-xs text-mute">접수 당시 추천한 멘토는 {intake.map(id=>pool.find(m=>m.slug===id)?.name??"현재 비공개").join(", ")}입니다. 아래는 현재 공개된 프로필 기준입니다.</p>}
+      {!!changedList&&<p className="text-xs text-mute">접수 당시 추천 멘토 · {intake.map(id=>pool.find(m=>m.slug===id)?.name??"현재 비공개").join(", ")}</p>}
       <div className="grid gap-2 sm:grid-cols-3">
         {suggestions.map(({expert,reason})=><button key={expert.slug} type="button" aria-pressed={lead===expert.slug} onClick={()=>choose(expert.slug)}
           className="rounded-xl border border-ink/10 p-3 text-left hover:border-planet-ink aria-pressed:border-planet-ink aria-pressed:bg-sky-1">
@@ -146,7 +145,7 @@ function TeamEditor({q,pool,noEmail}:{q:MentoringInquiry;pool:Expert[];noEmail:s
         </button>)}
       </div>
       {!suggestions.length&&<p className="text-mute">일치하는 전문 분야가 없습니다. 직접 선택해 주세요.</p>}
-      {!!unavailable.length&&<p role="alert" className="text-amber-900">비공개로 변경된 멘토가 있습니다. 담당자를 다시 선택하면 배정 명단에서 제외됩니다.</p>}
+      {!!unavailable.length&&<p role="alert" className="text-amber-900">비공개로 바뀐 멘토가 있습니다. 담당자를 다시 선택해 주세요.</p>}
       <label className="grid gap-1.5 font-bold">담당 멘토
         <select className={input+" w-full"} name="lead" required value={lead} onChange={e=>choose(e.target.value)}>
           <option value="">담당 멘토 한 명 선택</option>
@@ -172,14 +171,14 @@ function TeamEditor({q,pool,noEmail}:{q:MentoringInquiry;pool:Expert[];noEmail:s
           <textarea name="update" rows={3} className={input+" py-3 font-normal"} value={update}
             maxLength={PROJECT_UPDATE_LIMIT} onChange={e=>setUpdate(e.target.value)} placeholder="다음 일정이나 준비할 자료를 안내해 주세요."/>
         </label>
-        <p className="text-xs leading-relaxed text-mute">저장하면 의뢰인의 ‘내 의뢰’에 담당자, 진행 단계와 이 안내가 표시됩니다. 내부 메모는 원본 문의함에 남겨 주세요.</p>
+        <p className="text-xs leading-relaxed text-mute">의뢰인에게 공개</p>
       </div>
     </fieldset>
-    <p className="text-xs leading-relaxed text-mute">저장하면 의뢰인에게 배정과 진행상황 변경을 메일로 안내합니다. 멘토에게는 처음 배정되거나 역할이 바뀔 때만 보냅니다.</p>
+    <p className="text-xs leading-relaxed text-mute">저장 시 메일 발송 · 의뢰인, 새로 배정된 멘토</p>
     {!release&&[lead,...team].some(id=>noEmail.includes(id))&&<p className="text-xs text-amber-900">
-      {[lead,...team].filter(id=>noEmail.includes(id)).map(id=>pool.find(m=>m.slug===id)?.name).join(", ")} 멘토의 수신 주소가 없습니다. 멘토 채널에 이메일을 등록한 뒤 누락된 알림을 등록해 주세요.
+      {[lead,...team].filter(id=>noEmail.includes(id)).map(id=>pool.find(m=>m.slug===id)?.name).join(", ")} 멘토의 이메일이 없습니다.
     </p>}
-    {release&&<p className="font-bold text-red-800">배정을 해제하고 공개 안내를 지울까요? 의뢰인에게는 ‘재배정 대기’로 표시되며 의뢰 원문은 그대로 남습니다.</p>}
+    {release&&<p className="font-bold text-red-800">배정을 해제하고 공개 안내를 지울까요? 의뢰인 화면은 ‘재배정 대기’로 바뀝니다.</p>}
     <div className="flex flex-wrap gap-2">
       <button disabled={pending||(!release&&(!lead||(!changed&&!progressChanged)))} name="intent" value={release?"release":"save"}
         className="rounded-full bg-planet-ink px-5 py-3 font-bold text-white disabled:opacity-45">{pending?"저장 중…":release?"해제 확정":changed?"배정 저장":"진행상황 저장"}</button>

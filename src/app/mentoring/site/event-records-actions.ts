@@ -30,7 +30,7 @@ async function run(work: () => Promise<void>, message: string, table: string): P
   try {
     await work();
   } catch (err) {
-    if (missingTable(err)) return { error: `${table} 표가 아직 없습니다. Supabase에서 표를 먼저 만들어 주세요.` };
+    if (missingTable(err)) return { error: `저장 공간이 준비되지 않았습니다. (${table})` };
     console.error("[event records]", err);
     return { error: "저장하지 못했습니다. 잠시 뒤 다시 해 주세요." };
   }

@@ -105,9 +105,6 @@ export function CompaniesPanel({ data, query }: { data: CompaniesData; query: st
       {rows.length === 0 ? (
         <div className="motion-surface px-5 py-10 text-center">
           <p className={T.heading}>아직 멘토링에 참여한 기업이 없습니다</p>
-          <p className={`mx-auto mt-2 max-w-md ${T.small} text-mute`}>
-            멘토링을 예약하거나 그룹 멘토링을 신청한 기업, 멘토링 명단에 들어간 기업이 생기면 여기에 이메일별로 모입니다.
-          </p>
         </div>
       ) : (
         <div className="@container motion-surface min-w-0 overflow-hidden [--surface-radius:1.25rem]">
@@ -143,14 +140,13 @@ export function CompaniesPanel({ data, query }: { data: CompaniesData; query: st
             </label>
             <p aria-live="polite" className={`basis-full ${T.small} text-mute`}>
               {q ? `${num(shown.length)}곳 찾음` : `모두 ${num(shown.length)}곳`}
-              {!trafficReady && " · 마지막 접속은 방문 기록이 준비되면 이때부터 보입니다."}
+              {!trafficReady && " · 방문 기록 준비 중"}
             </p>
           </div>
 
           {shown.length === 0 ? (
             <div className="px-5 py-10 text-center">
               <p className={T.strong}>&lsquo;{search.trim()}&rsquo;에 맞는 기업이 없습니다</p>
-              <p className={`mt-1 ${T.small} text-mute`}>회사 이름, 담당자, 이메일, 아이템, 멘토 이름, 멘토링 이름으로 찾을 수 있습니다.</p>
               <button type="button" onClick={() => { setSearch(""); setLimit(PAGE); }} className={`mt-4 inline-flex min-h-10 items-center rounded-full border border-ink/15 bg-white px-4 text-planet-ink hover:border-planet-ink ${T.strong}`}>
                 찾기 지우기
               </button>
@@ -370,7 +366,7 @@ function CompanyEditForm({ row }: { row: CompanyRow }) {
         setResult(await saveCompanyAdmin(row.email, v));
       } catch {
         // 연결이 끊겼거나 새로 배포되어 화면이 오래된 경우: 적은 내용은 그대로 둔다
-        setResult({ error: "저장하지 못했습니다. 인터넷 연결을 확인하고, 안 되면 화면을 새로 고친 뒤 다시 해 주세요." });
+        setResult({ error: "저장하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요." });
       }
     });
   }
@@ -378,7 +374,7 @@ function CompanyEditForm({ row }: { row: CompanyRow }) {
   return (
     <form onSubmit={submit} aria-labelledby={headingId} className="mt-6 rounded-2xl border border-ink/10 bg-white p-3 sm:p-4">
       <h4 id={headingId} className={T.heading}>기업 정보 고치기</h4>
-      <p className={`mt-0.5 ${T.small} text-mute`}>저장하면 그 기업이 로그인했을 때 보는 기업 정보도 바뀝니다.</p>
+      <p className={`mt-0.5 ${T.small} text-mute`}>기업 화면에도 반영</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {FIELDS.map((f) => (
           <label key={f.key} className={`block min-w-0 ${f.wide ? "sm:col-span-2" : ""}`}>

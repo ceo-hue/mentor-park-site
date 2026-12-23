@@ -57,7 +57,7 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
       wide
       label={isNew ? (org ? "새 프로그램 만들기" : "새 행사 만들기") : `${initial.title} 고치기`}
       title={<><span aria-hidden="true">🎟️ </span>{isNew ? (org ? "새 프로그램 만들기" : "새 행사 만들기") : org ? "프로그램 내용 고치기" : "행사 내용 고치기"}</>}
-      hint={org ? "고른 멘토에게는 초대가 가고, 멘토가 수락하면 프로그램 페이지에 보입니다." : isNew ? "만든 행사는 '준비 중'(닫힘)으로 시작합니다. 내용을 확인한 뒤 행사 카드에서 공개해 주세요." : "저장하면 행사 페이지에 바로 반영됩니다."}
+      hint={org ? "저장 시 멘토에게 초대 발송" : isNew ? "비공개로 저장" : "저장 즉시 반영"}
       onClose={onClose}
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -86,14 +86,14 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
             </label>
           </div>
           <label className={`mt-3 ${label}`}>한 줄 소개 <Opt />
-            <textarea value={d.tagline} onChange={(e) => set("tagline", e.target.value)} maxLength={EVENT_LIMITS.tagline} rows={2} placeholder="행사 첫 화면에 제목 아래로 보입니다." className={field} />
+            <textarea value={d.tagline} onChange={(e) => set("tagline", e.target.value)} maxLength={EVENT_LIMITS.tagline} rows={2} placeholder="제목 아래 한 줄 소개" className={field} />
           </label>
           <div className="mt-3 grid grid-cols-2 gap-3">
             <label className={label}>날짜 (첫날) <Req /><input type="date" value={d.date} onChange={(e) => set("date", e.target.value)} className={field} /></label>
             <label className={label}>마지막 날 <span className="font-normal text-mute">(여러 날 행사만)</span><input type="date" value={d.until} min={d.date} onChange={(e) => set("until", e.target.value)} className={field} /></label>
           </div>
           {d.until && d.until > d.date ? (
-            <p className="mt-2 text-xs text-mute">여러 날 행사는 일시가 &lsquo;첫날 – 마지막 날&rsquo;로 보이고 시간은 보이지 않습니다.</p>
+            <p className="mt-2 text-xs text-mute">시간 표시 없음</p>
           ) : (
             <div className="mt-3 grid grid-cols-2 gap-3">
               <label className={label}>시작 <Req /><input type="time" value={d.start} onChange={(e) => set("start", e.target.value)} step={300} className={field} /></label>
@@ -102,10 +102,10 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
           )}
           <label className="mt-3 flex min-h-10 items-center gap-2 text-sm font-bold">
             <input type="checkbox" checked={d.online} onChange={(e) => set("online", e.target.checked)} className="size-4 accent-planet-ink" />
-            비대면 온라인 행사 <span className="text-xs font-normal text-mute">(장소 칸에 &lsquo;비대면 온라인&rsquo;으로 보입니다)</span>
+            비대면 온라인 행사
           </label>
           <label className={`mt-3 ${label}`}>강조 안내 <Opt />
-            <textarea value={d.highlight} onChange={(e) => set("highlight", e.target.value)} maxLength={EVENT_LIMITS.highlight} rows={2} placeholder="첫 화면에 눈에 띄게 보입니다. 예: 2027년 재창업을 돕기 위해 OO이 마련한 프로그램입니다." className={field} />
+            <textarea value={d.highlight} onChange={(e) => set("highlight", e.target.value)} maxLength={EVENT_LIMITS.highlight} rows={2} placeholder="예: 2027년 재창업을 돕기 위해 OO이 마련한 프로그램입니다." className={field} />
           </label>
           {isNew && (
             <label className={`mt-3 ${label}`}>행사 주소 <Opt /> <span className="font-normal text-mute">onairplanet.com/events/<b>여기</b> · 영문 소문자 · 숫자 · - (비우면 날짜로 자동)</span>
@@ -114,7 +114,7 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
           )}
         </Section>
 
-        <Section title="배경" hint="행사 페이지 전체에 깔리는 배경입니다. 화면에 고정되어 글이 그 위로 지나갑니다.">
+        <Section title="배경">
           <div role="radiogroup" aria-label="행사 페이지 배경" className="grid gap-2 sm:grid-cols-3">
             {EVENT_BACKDROPS.map((b) => {
               const on = d.backdrop === b.id;
@@ -150,14 +150,14 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
         </Section>
 
         {isNew ? (
-          <Section title="포스터" hint="행사를 만든 뒤 '내용 고치기'에서 포스터를 올릴 수 있습니다. 없으면 날짜 · 제목이 든 남색 칸이 그려집니다.">
+          <Section title="포스터" hint="행사를 만든 뒤 등록 가능">
             <span />
           </Section>
         ) : (
           <PosterUpload slug={initial.slug} title={d.title || initial.title} date={d.date} poster={poster} api={api} />
         )}
 
-        <Section title="멘토 요청 티켓" hint="신청자가 멘토단에서 한 명을 골라 '요청하기'를 누르면 그 순간 티켓이 한 장 줄어듭니다. 요청은 고른 멘토의 문의함으로 갑니다.">
+        <Section title="멘토 요청 티켓" hint="요청 1건 = 티켓 1장">
           <div className="grid grid-cols-2 gap-3">
             <label className={label}>티켓 수 <span className="font-normal text-mute">(0이면 받지 않음)</span>
               <input type="number" min={0} max={EVENT_LIMITS.tickets} value={d.tickets} onChange={(e) => set("tickets", Math.max(0, Math.min(EVENT_LIMITS.tickets, Math.floor(Number(e.target.value) || 0))))} className={field} />
@@ -166,10 +166,10 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
               <input type="date" value={d.ticketsUntil} min={d.date} onChange={(e) => set("ticketsUntil", e.target.value)} disabled={!d.tickets} className={field} />
             </label>
           </div>
-          {d.tickets > 0 && d.mentors.length === 0 && <p className="mt-2 text-xs font-semibold text-[#9a3030]">아래 &lsquo;멘토단&rsquo;에서 요청받을 멘토를 골라 주세요.</p>}
+          {d.tickets > 0 && d.mentors.length === 0 && <p className="mt-2 text-xs font-semibold text-[#9a3030]">멘토단에 멘토가 없습니다.</p>}
         </Section>
 
-        <Section title="프로그램" hint="첫 화면에 작은 꼬리표로 보입니다 (예: 🎤 특강, 🤝 1:1 멘토링).">
+        <Section title="프로그램" hint="예: 🎤 특강, 🤝 1:1 멘토링">
           <ul className="grid gap-2">
             {d.program.map((p, i) => (
               <li key={i} className="grid grid-cols-[4rem_minmax(0,1fr)_2.5rem] gap-2">
@@ -182,7 +182,7 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
           {d.program.length < EVENT_LIMITS.programs && <button type="button" onClick={() => set("program", [...d.program, { icon: "", label: "" }])} className={`mt-2 ${outline}`}>+ 꼬리표 추가</button>}
         </Section>
 
-        <Section title="연사 · 멘토" hint={org ? "고르면 그 멘토에게 초대 메일이 갑니다. 멘토가 수락하면 프로그램 페이지에 카드가 보이고, 멘토 요청도 수락한 멘토만 받습니다." : "고른 멘토의 카드가 행사 페이지에 보입니다."}>
+        <Section title="연사 · 멘토" hint={org ? "저장 시 초대 메일 발송 · 수락한 멘토만 공개" : undefined}>
           <PeoplePicker label={org ? "초대할 연사" : "연사"} mentors={mentors} picked={d.speakers} onToggle={(s) => togglePerson("speakers", s)} status={invites && ((s) => invites[`speaker:${s}`])} />
           <PeoplePicker label={org ? "초대할 멘토단" : "멘토단"} mentors={mentors} picked={d.mentors} onToggle={(s) => togglePerson("mentors", s)} status={invites && ((s) => invites[`mentor:${s}`])} />
           {(() => {
@@ -192,9 +192,9 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
             const nameOf = (s: string) => mentors.find((m) => m.slug === s)?.name ?? s;
             return (
               <p role="status" className="mt-2 rounded-xl border border-[#f0d49a] bg-[#fff8e6] px-3 py-2 text-xs leading-relaxed text-[#6b4a10]">
-                <b>멘토단에서 빠지는 멘토에게 들어온 요청이 있어요:</b> {leaving.map((s) => `${nameOf(s)} ${requests[s]}건`).join(" · ")}.
+                <b>멘토단에서 빠지는 멘토의 기존 요청</b> {leaving.map((s) => `${nameOf(s)} ${requests[s]}건`).join(" · ")}.
                 <br />
-                저장하면 이 멘토에게는 새 요청이 더 들어오지 않지만, 이미 받은 요청은 그대로 남습니다. 저장한 뒤 행사 카드의 &lsquo;멘토 요청&rsquo;에서 요청을 열어 &lsquo;멘토 변경 요청&rsquo;을 선택하세요. 기존 티켓이나 대기 순번을 유지한 채 다른 멘토를 고를 수 있습니다.
+                기존 요청은 그대로 남습니다. 저장 후 &lsquo;멘토 요청&rsquo;에서 다른 멘토를 매칭해 주세요.
               </p>
             );
           })()}
@@ -203,7 +203,7 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
           </label>
         </Section>
 
-        <Section title="시간표" hint="시작 시간 순서로 정리해 보여 줍니다.">
+        <Section title="시간표">
           <ul className="grid gap-3">
             {d.sessions.map((s, i) => {
               const up = (k: keyof EventDraft["sessions"][number], v: string) => set("sessions", d.sessions.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
@@ -240,7 +240,7 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
           )}
         </Section>
 
-        <Section title="장소" hint="장소 이름을 비워 두면 장소 칸과 오시는 길이 숨겨집니다.">
+        <Section title="장소" hint="비우면 숨김">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={label}>장소 이름<input value={d.venue.name} onChange={(e) => setVenue("name", e.target.value)} maxLength={EVENT_LIMITS.venueName} placeholder="예: 한성대학교 창업보육센터" className={field} /></label>
             <label className={label}>호실 <Opt /><input value={d.venue.room} onChange={(e) => setVenue("room", e.target.value)} maxLength={EVENT_LIMITS.venueRoom} placeholder="예: 3층 세미나실" className={field} /></label>
@@ -254,7 +254,7 @@ export function EventEditor({ initial, isNew, poster = "", mentors, requests = {
           </div>
         </Section>
 
-        <Section title="제출 · 설문" hint="설문은 행사 카드의 '사이트 설문'을 그대로 씁니다. 사업계획서 등을 메일로 받으려면 주소를 적어 주세요.">
+        <Section title="제출 · 설문" hint="사업계획서 등 제출받을 메일">
           <label className={label}>제출 받을 메일 <Opt />
             <input type="email" value={d.submitEmail} onChange={(e) => set("submitEmail", e.target.value)} maxLength={EVENT_LIMITS.email} placeholder="예: contact@onairplanet.com" className={field} />
           </label>
@@ -285,14 +285,14 @@ function PosterUpload({ slug, title, date, poster, api }: { slug: string; title:
         setMsg(r);
         if (r.ok) router.refresh();
       } catch {
-        setMsg({ error: "그림을 읽지 못했습니다. JPG · PNG 그림으로 다시 골라 주세요." });
+        setMsg({ error: "그림을 읽지 못했습니다. JPG · PNG만 가능합니다." });
       }
       if (input.current) input.current.value = "";
     });
   }
 
   return (
-    <Section title="포스터" hint="세로 포스터(A4 비율)가 가장 잘 맞습니다. 큰 그림은 올리기 전에 알맞게 줄입니다.">
+    <Section title="포스터" hint="세로 A4 비율 권장">
       <div className="flex flex-wrap items-end gap-4">
         <PosterTile poster={current} title={title} date={date} />
         <div className="grid gap-2">

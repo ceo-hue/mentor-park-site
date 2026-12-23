@@ -136,21 +136,21 @@ export function TrafficPanel({ data }: { data: TrafficData }) {
   return (
     <div className="grid min-w-0 gap-6">
       <section aria-labelledby="traffic-heading" className="min-w-0">
-        <SectionLabel id="traffic-heading" en="TRAFFIC" ko="누가 언제 어떤 페이지를 봤는지" aside={<PeriodSwitch period={period} user={selectedKey} />} />
+        <SectionLabel id="traffic-heading" en="TRAFFIC" ko="방문 기록" aside={<PeriodSwitch period={period} user={selectedKey} />} />
         <p className={`${T.caption} mt-2 text-mute`}>
           기간 {range}
         </p>
 
         {(!trafficReady || capped) && (
           <div className="mt-4 grid gap-2">
-            {!trafficReady && <Notice>방문 기록은 준비가 끝나면 그때부터 쌓입니다. 그전까지는 아래 숫자가 모두 0으로 보입니다.</Notice>}
-            {capped && <Notice tone="warn">방문이 많아 최근 기록부터 셌습니다. 오래된 날의 숫자는 실제보다 조금 적을 수 있습니다.</Notice>}
+            {!trafficReady && <Notice>방문 기록 준비 중</Notice>}
+            {capped && <Notice tone="warn">최근 기록만 집계 · 오래된 날은 실제보다 적을 수 있습니다.</Notice>}
           </div>
         )}
 
         <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard en="VISITORS" ko="방문자" value={summary.total.visitors} note="같은 사람은 한 번만 셉니다" />
-          <StatCard en="VIEWS" ko="페이지뷰" value={summary.total.views} note="페이지를 연 횟수" />
+          <StatCard en="VISITORS" ko="방문자" value={summary.total.visitors} note="중복 제외" />
+          <StatCard en="VIEWS" ko="페이지뷰" value={summary.total.views} note="열어 본 페이지 수" />
           <StatCard en="MEMBERS" ko="로그인한 사람" value={loggedIn} note="멘토 · 기업 · 관리자" />
           <StatCard en="TODAY" ko="오늘 방문자" value={summary.today.visitors} note={`오늘 페이지뷰 ${num(summary.today.views)}`} />
         </ul>
@@ -173,7 +173,7 @@ export function TrafficPanel({ data }: { data: TrafficData }) {
               parts={sourceParts(summary.sources)}
               unit="명"
               empty="이 기간에는 아직 방문이 없습니다."
-              note="사람마다 이 기간에 처음 들어올 때 거쳐 온 곳입니다. 주소를 직접 치거나 카카오톡 앱 안에서 열면 '직접 · 알 수 없음'이 됩니다."
+              note="'직접 · 알 수 없음' = 주소 입력, 카카오톡 앱"
             />
             <ShareCard
               en="DEVICE"
@@ -181,7 +181,7 @@ export function TrafficPanel({ data }: { data: TrafficData }) {
               parts={summary.deviceKinds.map((d) => ({ key: d.kind, label: d.kind, value: d.people }))}
               unit="명"
               empty="이 기간에는 아직 방문이 없습니다."
-              note="사람마다 마지막으로 들어온 기기입니다."
+              note="마지막 접속 기기 기준"
             />
           </div>
         </div>
@@ -200,9 +200,9 @@ export function TrafficPanel({ data }: { data: TrafficData }) {
               const label = refName(r.host);
               return { key: r.host, label, sub: label !== r.host ? r.host : undefined, value: r.views };
             })}
-            empty="다른 사이트에서 들어온 방문이 아직 없습니다. 주소를 직접 입력하거나 즐겨찾기로 들어오면 여기에 보이지 않습니다."
+            empty="다른 사이트에서 들어온 방문이 아직 없습니다."
           />
-          <RankCard en="DEVICES" ko="기기" items={summary.devices.map((d) => ({ key: d.device, label: d.device, value: d.views }))} empty="아직 기기 기록이 없습니다. 방문이 생기면 휴대폰·PC와 브라우저별로 보입니다." />
+          <RankCard en="DEVICES" ko="기기" items={summary.devices.map((d) => ({ key: d.device, label: d.device, value: d.views }))} empty="아직 기기 기록이 없습니다." />
         </div>
       </Fold>
       </div>
@@ -363,7 +363,7 @@ function UsersSection({ data }: { data: TrafficData }) {
   return (
     <Fold id="traffic-users" en="USERS" ko="사용자별 트래픽" summary={`${PERIOD_LONG[period]} ${num(users.length)}명`} startOpen={Boolean(selected)}>
       <p className={`${T.small} text-mute`}>
-        한 사람씩 언제 들어와 어떤 페이지를 봤는지 보여 줍니다. 이름을 누르면 그 사람의 방문 기록이 열립니다. 로그인한 적이 있는 브라우저는 로그인하기 전 방문도 그 사람으로 셉니다.
+        로그인 전 방문 포함
       </p>
 
       {selected && <SelectedCard key={selected.person.key} selected={selected} period={period} stats={stats} today={data.today} />}
@@ -430,7 +430,7 @@ function UsersSection({ data }: { data: TrafficData }) {
             </div>
             {users.length < summary.total.visitors && (
               <p className={`${T.caption} text-mute`}>
-                로그인한 사람은 모두, 로그인하지 않은 방문자는 최근에 들어온 {num(users.filter((u) => u.kind === "visitor").length)}명까지 보입니다 (이 기간 방문자 {num(summary.total.visitors)}명).
+                비로그인 방문자는 최근 {num(users.filter((u) => u.kind === "visitor").length)}명까지 · 전체 {num(summary.total.visitors)}명
               </p>
             )}
           </div>
@@ -439,11 +439,6 @@ function UsersSection({ data }: { data: TrafficData }) {
         {users.length === 0 ? (
           <div className="px-4 py-10 text-center">
             <p className={T.heading}>{trafficReady ? "이 기간에 들어온 사람이 아직 없습니다" : "방문 기록을 모을 준비 중입니다"}</p>
-            <p className={`${T.small} mx-auto mt-1 max-w-md text-mute`}>
-              {trafficReady
-                ? "방문 기록은 사이트를 새로 올린 때부터 쌓입니다. 누군가 들어오면 이곳에 한 사람씩 보입니다."
-                : "준비가 끝나면 그때부터 들어온 사람이 이곳에 한 사람씩 보입니다."}
-            </p>
             {trafficReady && period === 1 && (
               <Link href={trafficHref(7)} scroll={false} className={`${T.strong} mt-4 inline-flex min-h-10 items-center rounded-full border border-ink/15 bg-white px-5 text-planet-ink hover:border-planet-ink`}>
                 최근 7일 보기
@@ -682,7 +677,7 @@ function SelectedCard({ selected, period, stats, today }: { selected: NonNullabl
         <div className="mt-5 border-t border-ink/10 pt-4">
           <h4 className={T.strong}>방문 기록</h4>
           <p className={`${T.caption} mt-0.5 text-mute`}>
-            최근 30일 · 최근 것부터 · {num(visits.length)}번{visits.length >= VISIT_LIMIT ? ` (최근 ${VISIT_LIMIT}번까지 보입니다)` : ""}
+            최근 30일 · 최근 것부터 · {num(visits.length)}번{visits.length >= VISIT_LIMIT ? ` (최근 ${VISIT_LIMIT}번까지)` : ""}
           </p>
           {visits.length === 0 ? (
             <p className={`${T.small} mt-3 text-mute`}>아직 방문 기록이 없습니다.</p>
@@ -756,7 +751,7 @@ function PagesSection({ pages, trafficReady }: { pages: TrafficData["summary"]["
       <div className="motion-surface min-w-0 overflow-hidden [--surface-radius:1.25rem]">
         {pages.length === 0 ? (
           <p className={`${T.small} px-4 py-8 text-center text-mute`}>
-            {trafficReady ? "이 기간에 본 페이지가 아직 없습니다. 방문이 생기면 많이 본 페이지부터 보입니다." : "방문 기록 준비가 끝나면 많이 본 페이지부터 보입니다."}
+            {trafficReady ? "이 기간에 본 페이지가 없습니다." : "방문 기록 준비 중"}
           </p>
         ) : (
           <>

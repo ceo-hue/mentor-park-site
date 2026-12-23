@@ -109,7 +109,7 @@ function ProjectCard({ open, mentorPool, places, project, mentorName, records, b
       <summary className={`flex list-none cursor-pointer flex-wrap items-center justify-between gap-3 p-4 sm:px-5 [&::-webkit-details-marker]:hidden ${done ? "hover:bg-sky-0" : "holo hover:brightness-105"}`}>
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           <span className={`max-w-full rounded-full ${tone.solid} px-3 py-1 text-sm font-black wrap-anywhere text-white`}>{project.name}</span>
-          <DialogButton label="설정" heading="멘토링 설정" icon="✎" hint="멘토링 정보·참가 방식·운영 방식, 멘토진, 메일 문구, 링크·QR, 시트 비밀번호를 정합니다. 참가자는 보드의 참가자 카드에서 고치고 더합니다." className="inline-flex min-h-8 items-center gap-1 rounded-full border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">
+          <DialogButton label="설정" heading="멘토링 설정" icon="✎" className="inline-flex min-h-8 items-center gap-1 rounded-full border border-ink/15 bg-white px-3 text-xs font-bold hover:border-planet-ink">
 
                   <ProjectEditor
                     embedded
@@ -133,14 +133,14 @@ function ProjectCard({ open, mentorPool, places, project, mentorName, records, b
                     groupTaken={groupTaken}
                     extraTabs={[
                       ...(!done
-                        ? [{ id: "share", label: "링크·QR", node: (<><p className="mb-3 text-xs text-mute">직접 보낼 메일이나 문자에 넣을 신청 링크, QR, 안내 문구입니다.</p><ShareKit embedded path={sheet} title={project.name} mentorName={mentorName} sessions={project.sessions} fileName={project.id} /></>) }]
+                        ? [{ id: "share", label: "링크·QR", node: (<><ShareKit embedded path={sheet} title={project.name} mentorName={mentorName} sessions={project.sessions} fileName={project.id} /></>) }]
                         : []),
                       {
                         id: "password",
                         label: "시트 비밀번호",
                         node: (
                           <>
-                            <p className="mb-3 text-xs text-mute">참가자가 신청 페이지를 열 때 쓰는 비밀번호입니다. 안내 메일에 넣을지도 여기서 정합니다.</p>
+                            <p className="mb-3 text-xs text-mute">신청 페이지 비밀번호</p>
                             <ProjectPasswordForm id={project.id} password={sheetPassword.password} inMail={sheetPassword.inMail} />
                           </>
                         ),
@@ -170,7 +170,7 @@ function ProjectCard({ open, mentorPool, places, project, mentorName, records, b
         {/* 마무리: 1:1 멘토링은 회차가 모두 끝나야(100%) 나타난다. 완료한 멘토링은 이력·다시 진행 */}
         {(done || !showRounds || (barTotal > 0 && barDone >= barTotal)) && (
           <div className={`mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 ${done ? "border border-ink/10 bg-white" : "border border-[#bfe3cd] bg-[#eef9f2]"}`}>
-            <p className="text-sm font-black">{done ? "완료한 멘토링입니다" : showRounds ? "🎉 모든 회차가 끝났습니다" : "멘토링 마무리"} {!done && <span className="text-xs font-semibold text-mute">· 이력에 올리고 멘토링을 완료하세요</span>}</p>
+            <p className="text-sm font-black">{done ? "완료한 멘토링" : showRounds ? "🎉 모든 회차 종료" : "멘토링 마무리"} {!done && <span className="text-xs font-semibold text-mute">· 이력 올리기 → 완료</span>}</p>
             <span className="flex flex-wrap items-center justify-end gap-2">
               <RecordButton mentor={project.mentor} kinds={["mentoring"]} draft={recordDraft} records={records} />
               <PendingButton action={setProjectStatus} fields={{ id: project.id, status: done ? "active" : "completed" }} pendingText="저장 중…" className={`rounded-full px-4 py-2 text-xs font-bold disabled:opacity-60 ${done ? "border border-ink/15 bg-white text-mute hover:text-ink" : "bg-planet-ink text-white hover:brightness-110"}`}>
@@ -180,7 +180,7 @@ function ProjectCard({ open, mentorPool, places, project, mentorName, records, b
           </div>
         )}
         {/* 참가자 명단: 카드를 눌러 정보(아이템명 등)를 고치고, 끝의 '+ 참가자 추가'로 사람을 더한다 */}
-        {participants.length === 0 && <p className="mb-2 text-sm text-mute">아직 등록된 참가자가 없습니다. &lsquo;+ 참가자 추가&rsquo;로 명단을 채워 주세요.</p>}
+        {participants.length === 0 && <p className="mb-2 text-sm text-mute">아직 등록된 참가자가 없습니다.</p>}
         <ParticipantCards project={{ id: project.id, name: project.name, sessions: project.sessions, plan: project.plan, status: project.status, mentor: project.mentor, library: documents }} participants={participants} today={todayKST()} mailReady={ready} showRounds={showRounds} bulk={filesKit ? { files: filesKit, invite: inviteKit } : undefined}
           tools={[
               {
@@ -188,7 +188,7 @@ function ProjectCard({ open, mentorPool, places, project, mentorName, records, b
                 label: "담당자 공유",
                 icon: "📊",
                 badge: String(managers.length),
-                hint: "담당자는 참가자별 회차 현황과 보고 메일에 고른 자료만 봅니다. 연락처·메모는 보이지 않습니다.",
+                hint: "담당자 공개 범위 · 회차 현황, 고른 자료 (연락처·메모 제외)",
                 node: <ManagerPanel embedded projectId={project.id} managers={managers} mailReady={ready} mentorEmail={mentorEmail} />,
               },
           ]}
@@ -198,7 +198,7 @@ function ProjectCard({ open, mentorPool, places, project, mentorName, records, b
             <GroupBoard projectId={project.id} modeLabel={usesRoundKinds(project) ? "회차별 그룹" : GROUP_MODE_LABEL[project.group_mode!]} groups={board} roster={(project.roster ?? []).map((r) => r.name)} waiting={waiting} mailReady={ready} done={done} title={oneOnOne} />
           </div>
         )}
-        {!oneOnOne && !grouped && <p className="mt-3 text-sm text-mute">멘토링 설정 → 멘토링 정보의 운영 방식·그룹에서 그룹을 만들어 주세요.</p>}
+        {!oneOnOne && !grouped && <p className="mt-3 text-sm text-mute">등록된 그룹이 없습니다.</p>}
       </div>
     </details>
   );

@@ -112,7 +112,7 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
   }
 
   function removeFile(file: ParticipantMaterial) {
-    if (!window.confirm(`'${file.name}' 자료를 지울까요?\n멘티 자료 화면과 담당자 보고에서도 사라지며, 되돌릴 수 없습니다.`)) return;
+    if (!window.confirm(`'${file.name}' 자료를 지울까요?\n멘티와 담당자 화면에서도 사라지며, 되돌릴 수 없습니다.`)) return;
     setFileNotice({});
     startFile(async () => {
       try {
@@ -129,7 +129,7 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
     try {
       await navigator.clipboard.writeText(new URL(sharePath, window.location.origin).href);
       setFileNotice({ text: "멘티에게 보낼 자료 링크를 복사했습니다." });
-    } catch { setFileNotice({ error: "링크를 복사하지 못했습니다. 자료 화면 열기에서 주소를 복사해 주세요." }); }
+    } catch { setFileNotice({ error: "링크를 복사하지 못했습니다. 다시 시도해 주세요." }); }
   }
 
   return (
@@ -137,7 +137,7 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
       <section aria-label="멘토 메모" className={panel}>
         <div className={head}><h4 className="text-sm font-black">멘토 메모</h4><span className="rounded-md bg-sky-0 px-2 py-1 text-xs font-bold text-mute">멘토만 보기</span></div>
         <form onSubmit={saveNote}>
-          <label className="block text-xs font-bold text-mute">멘토링 준비 사항<textarea className={input} value={value} onChange={(event) => { setValue(event.target.value); setNoteNotice({}); }} placeholder="다음 회차에서 확인할 내용을 적어 두세요." rows={5} maxLength={2000} /></label>
+          <label className="block text-xs font-bold text-mute">멘토링 준비 사항<textarea className={input} value={value} onChange={(event) => { setValue(event.target.value); setNoteNotice({}); }} placeholder="다음 회차에서 확인할 내용" rows={5} maxLength={2000} /></label>
           <div className={foot}><span className="mr-auto"><Feedback notice={noteNotice} /></span><button className={primary} type="submit" disabled={noteBusy || value.trim() === saved}>{noteBusy ? "저장 중…" : "메모 저장"}</button></div>
         </form>
       </section>
@@ -186,7 +186,7 @@ export function ParticipantPreparation({ project, email, note, files, sharePath,
               <button type="button" disabled={fileBusy} onClick={() => removeFile(file)} className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-xs font-bold text-[#9a3030] hover:bg-[#fdecec] disabled:opacity-60">지우기</button>
             </div>
           </li>)}
-        </ul> : <p className="text-sm text-mute">첨부한 자료가 없습니다. 위 버튼으로 올리거나 자료함에서 가져오세요.</p>}
+        </ul> : <p className="text-sm text-mute">첨부한 자료가 없습니다.</p>}
         {sharePath && files.some((file) => file.shared) && <div className={foot}><button type="button" className={secondary} onClick={copyLink}>멘티용 자료 링크 복사</button><a className={secondary} href={sharePath} target="_blank" rel="noreferrer">자료 화면 열기</a></div>}
         {preview && <div className="mt-3 rounded-xl border border-ink/10 bg-sky-0 p-2.5">
           <p className="wrap-anywhere text-xs font-bold">{preview.name}</p>

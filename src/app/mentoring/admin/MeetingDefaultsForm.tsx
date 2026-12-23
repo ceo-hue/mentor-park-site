@@ -56,7 +56,7 @@ export function MeetingDefaultsForm({ mentor, defaults }: { mentor: string; defa
               + 장소 추가
             </button>
           )}
-          <span className="mt-1.5 block text-xs text-mute">두 곳 이상이면 멘티가 대면으로 신청할 때 장소를 고릅니다. 확정 메일에 지도 링크와 함께 갑니다.</span>
+          <span className="mt-1.5 block text-xs text-mute">두 곳 이상이면 멘티가 선택</span>
         </fieldset>
         <label className="block rounded-2xl border border-ink/10 bg-white p-3.5">
           <span className="flex items-center gap-2 text-sm font-bold">

@@ -35,7 +35,7 @@ export function ManagerPanel({ projectId, managers, mailReady, mentorEmail, embe
     <details className="rounded-2xl border border-ink/10 bg-white" open={managers.length > 0 || undefined}>
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
         <span className="text-sm font-black">담당자 진행 보고 <span className="font-semibold text-mute">({managers.length}명)</span></span>
-        <span className="text-xs font-semibold text-mute">담당자는 참가자별 회차 현황과 보고 메일에 고른 자료만 봅니다 · 연락처·메모는 보이지 않습니다</span>
+        <span className="text-xs font-semibold text-mute">담당자 공개 범위 · 회차 현황, 고른 자료 (연락처·메모 제외)</span>
         <Dawn size={22} />
       </summary>
       {body}
@@ -71,7 +71,7 @@ function ManagerRow({ projectId, manager, mailReady, mentorEmail }: { projectId:
   function send(test: boolean) {
     const later = !test && sendAt;
     const withFiles = files.length ? `\n참가자 자료 ${files.length}개의 내려받기 링크가 함께 갑니다.` : "";
-    if (!test && !window.confirm((later ? `${managerCall(manager)}께 ${scheduleLabel(sendAt)}에 진행 현황 메일을 보내도록 예약할까요? 그때의 최신 현황이 담깁니다.` : `${managerCall(manager)}(${manager.email})께 진행 현황 메일을 보낼까요?`) + withFiles)) return;
+    if (!test && !window.confirm((later ? `${managerCall(manager)}께 ${scheduleLabel(sendAt)}에 진행 현황 메일을 보내도록 예약할까요?` : `${managerCall(manager)}(${manager.email})께 진행 현황 메일을 보낼까요?`) + withFiles)) return;
     setNotice({});
     start(async () => {
       const r = await sendReport(projectId, manager.email, note, test, later ? sendAt : undefined, files);
@@ -101,14 +101,14 @@ function ManagerRow({ projectId, manager, mailReady, mentorEmail }: { projectId:
           </label>
           <ReportFilePicker projectId={projectId} picked={files} onChange={setFiles} />
           <p className="text-xs text-mute">요약 수치와 참가자별 회차 상태, 진행 현황 링크{files.length ? `, 고른 자료 ${files.length}개의 내려받기 링크` : ""}가 함께 갑니다.</p>
-          {!mailReady && <p className="text-xs font-semibold text-[#9a3030]">이 서버에 메일 발송 설정이 필요합니다.</p>}
+          {!mailReady && <p className="text-xs font-semibold text-[#9a3030]">메일 발송 꺼짐</p>}
           <div className="flex flex-wrap gap-1.5">
             <button type="button" className={btn} disabled={busy || !mailReady} onClick={() => send(true)}>나에게 보내기</button>
             <button type="button" className={dark} disabled={busy || !mailReady} onClick={() => send(false)}>{busy ? "보내는 중…" : sendButtonLabel(sendAt, "담당자에게 보내기")}</button>
             {mailReady && <ScheduleToggle value={sendAt} onChange={setSendAt} disabled={busy} shape="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-bold" />}
           </div>
           {mailReady && <ScheduleFields value={sendAt} onChange={setSendAt} disabled={busy} />}
-          {sendAt && <p className="text-xs text-mute">예약한 보고 메일은 보내는 순간의 최신 진행 현황으로 나갑니다.</p>}
+          {sendAt && <p className="text-xs text-mute">발송 시점의 최신 현황으로 발송</p>}
         </div>
       )}
       {notice.error && <p role="alert" className="mt-2 text-xs font-semibold text-[#9a3030]">{notice.error}</p>}
@@ -138,7 +138,7 @@ function ReportFilePicker({ projectId, picked, onChange }: { projectId: string; 
 
   if (error) return <p role="alert" className="text-xs font-semibold text-[#9a3030]">{error}</p>;
   if (!groups) return <p className="text-xs text-mute">참가자 자료를 불러오는 중…</p>;
-  if (!groups.length) return <p className="rounded-lg bg-sky-0 px-3 py-2 text-xs text-mute">함께 보낼 참가자 자료가 아직 없습니다. 참가자 카드에서 자료를 올리면 여기서 골라 보낼 수 있습니다.</p>;
+  if (!groups.length) return <p className="rounded-lg bg-sky-0 px-3 py-2 text-xs text-mute">참가자 자료가 없습니다.</p>;
 
   const all = groups.flatMap((g) => g.files.map((f) => f.id));
   const has = new Set(picked);
@@ -229,7 +229,7 @@ function ManagerForm({ projectId, managers, onSaved }: { projectId: string; mana
         <button type="submit" className={dark} disabled={pending}>{pending ? "저장 중…" : "담당자 저장"}</button>
         {state.error && <p role="alert" className="text-xs font-semibold text-[#9a3030]">{state.error}</p>}
       </div>
-      <p className="text-xs text-mute">메일과 보고서에는 &lsquo;이름 + 직책 + 님&rsquo;(예: 양효정 팀장님)으로 표시됩니다. 직책을 비우면 &lsquo;이름 + 님&rsquo;입니다. 이메일이 같으면 기존 링크가 유지되고, 담당자를 빼면 그 링크는 열리지 않습니다.</p>
+      <p className="text-xs text-mute">담당자를 빼면 기존 링크는 열리지 않습니다.</p>
     </form>
   );
 }

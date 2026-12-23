@@ -32,7 +32,7 @@ export function CalendarSettings({ mentor, initialUrl }: { mentor: string; initi
       const result = await turnOnCalendar(mentor, renew);
       if (result.error || !result.url) return setMessage({ error: result.error ?? "주소를 만들지 못했습니다." });
       setUrl(result.url);
-      setMessage({ ok: renew ? "새 주소를 만들었습니다. 예전 주소로 구독한 캘린더는 지우고 아래 버튼으로 다시 추가해 주세요." : "캘린더 연동을 켰습니다. 아래 버튼으로 캘린더에 추가해 주세요." });
+      setMessage({ ok: renew ? "새 주소를 만들었습니다. 기존 구독을 지우고 다시 추가해 주세요." : "캘린더 연동을 켰습니다. 캘린더에 추가해 주세요." });
     });
 
   const turnOff = () =>
@@ -68,7 +68,7 @@ export function CalendarSettings({ mentor, initialUrl }: { mentor: string; initi
   return (
     <section className="motion-surface min-w-0 p-4 sm:p-5">
       <h2 className="text-lg font-black">캘린더 연동</h2>
-      <p className="mt-1 text-sm text-mute">확정된 멘토링, 확인을 기다리는 신청, 그룹 일정, 개인 일정이 휴대폰 캘린더에 저절로 뜹니다. 일정을 바꾸거나 취소하면 캘린더에도 따라 바뀝니다.</p>
+      <p className="mt-1 text-sm text-mute">확정 · 대기 · 그룹 · 개인 일정 자동 반영</p>
 
       <div className="mt-4 space-y-3">
         {!url ? (
@@ -82,18 +82,18 @@ export function CalendarSettings({ mentor, initialUrl }: { mentor: string; initi
               <button type="button" className={outline} onClick={copy}>{copied ? "복사됨 ✓" : "주소 복사"}</button>
             </div>
             <ul className="space-y-1.5 text-xs text-mute">
-              <li>· 아이폰: 버튼을 누르고 &lsquo;구독&rsquo; → &lsquo;추가&rsquo;를 누르면 됩니다. 보통 15분~1시간 안에 새 일정이 들어옵니다.</li>
-              <li>· 구글 캘린더: 열린 화면에서 &lsquo;추가&rsquo;를 누릅니다. 구글은 새로 가져오는 데 몇 시간 걸릴 수 있습니다.</li>
-              <li>· 다른 캘린더(아웃룩 등)는 &lsquo;주소 복사&rsquo; 후 &lsquo;URL로 구독&rsquo;에 붙여 넣습니다.</li>
+              <li>· 아이폰: &lsquo;구독&rsquo; → &lsquo;추가&rsquo; · 15분~1시간마다 반영</li>
+              <li>· 구글 캘린더: &lsquo;추가&rsquo; · 반영까지 몇 시간</li>
+              <li>· 아웃룩 등: &lsquo;주소 복사&rsquo; → &lsquo;URL로 구독&rsquo;</li>
             </ul>
             <p className="rounded-xl bg-[#fff4e0] px-3.5 py-3 text-xs text-[#865510]">
-              이 주소를 아는 사람은 예약자 이름·연락처가 담긴 일정을 볼 수 있습니다. 다른 사람에게 보내지 마세요. 주소가 새어 나갔다면 &lsquo;새 주소 만들기&rsquo;를 누르세요.
+              주소에 예약자 이름·연락처가 담겨 있습니다. 다른 사람에게 보내지 마세요. 유출 시 &lsquo;새 주소 만들기&rsquo;
             </p>
             <div className="flex flex-wrap gap-4">
-              <button type="button" className={quiet} disabled={pending} onClick={() => { if (window.confirm("새 주소를 만들면 지금 구독한 캘린더는 더 이상 새로 고쳐지지 않습니다. 새 주소로 다시 추가해야 합니다. 만들까요?")) turnOn(true); }}>
+              <button type="button" className={quiet} disabled={pending} onClick={() => { if (window.confirm("새 주소를 만들까요? 기존 구독은 끊기고, 다시 추가해야 합니다.")) turnOn(true); }}>
                 새 주소 만들기
               </button>
-              <button type="button" className={quiet} disabled={pending} onClick={() => { if (window.confirm("캘린더 연동을 끌까요? 구독한 캘린더에 새 일정이 더 들어오지 않습니다.")) turnOff(); }}>
+              <button type="button" className={quiet} disabled={pending} onClick={() => { if (window.confirm("캘린더 연동을 끌까요?")) turnOff(); }}>
                 연동 끄기
               </button>
             </div>

@@ -26,7 +26,7 @@ async function finish(work: () => Promise<void>, self: boolean, mentor: NonNulla
   try {
     await work();
   } catch (e) {
-    if (missingTable(e)) return { error: "비밀번호 표가 아직 없습니다. supabase/mentor_passwords.sql을 먼저 실행해 주세요." };
+    if (missingTable(e)) return { error: "저장 공간이 준비되지 않았습니다. (비밀번호)" };
     console.error("[mentor password]", e);
     return { error: "저장하지 못했습니다. 잠시 뒤 다시 해 주세요." };
   }
@@ -40,7 +40,7 @@ async function finish(work: () => Promise<void>, self: boolean, mentor: NonNulla
 export async function setMentorPassword(slug: string, password: string): Promise<SiteActionResult> {
   const r = await prepare(slug);
   if ("error" in r) return { error: r.error };
-  if (!mentorLoginConfigured()) return { error: "멘토 로그인 설정(MENTOR_LOGIN_SECRET)이 없어 비밀번호를 쓸 수 없습니다." };
+  if (!mentorLoginConfigured()) return { error: "멘토 로그인이 준비되지 않았습니다." };
   const pw = typeof password === "string" ? password : "";
   if (pw.length < MENTOR_PASSWORD_LIMITS.min) return { error: `비밀번호는 ${MENTOR_PASSWORD_LIMITS.min}자 이상으로 정해 주세요.` };
   if (pw.length > MENTOR_PASSWORD_LIMITS.max) return { error: `비밀번호는 ${MENTOR_PASSWORD_LIMITS.max}자까지 쓸 수 있습니다.` };

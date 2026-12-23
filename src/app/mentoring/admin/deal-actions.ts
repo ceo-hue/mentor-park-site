@@ -11,7 +11,7 @@ import { getStore } from "@/lib/mentoring/store";
 export type DealResult = { error?: string; ok?: boolean };
 const field = (form: FormData, name: string, max: number) => String(form.get(name) ?? "").trim().slice(0, max);
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
-const TABLE_HINT = "저장하지 못했습니다. 데이터베이스에 영업 표가 있는지 확인해 주세요 (supabase/mentor_crm_sales.sql).";
+const TABLE_HINT = "저장하지 못했습니다. 잠시 후 다시 시도해 주세요. (영업)";
 
 async function context(form: FormData) {
   const mentor = findMentor(field(form, "mentor", 60));
