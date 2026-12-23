@@ -2,6 +2,7 @@ import { SculptureOrb } from "@/components/ui/toggles/SculptureOrb";
 import type { Sculpture } from "@/components/ui/toggles/sculptures";
 import t from "@/components/ui/toggles/toggles.module.css";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { HoloTitle } from "./HoloTitle";
 import { Icon } from "./Icon";
 import c from "./sections.module.css";
 
@@ -80,12 +81,7 @@ export function BoardFilters<T extends string>({art, label, title, en, all, sear
   }
   if (title) {
     // 왼쪽은 홀로그램 영문, 오른쪽 끝 토글이 한글 제목과 지금 고른 분류를 함께 보여 준다 (누르면 목록이 열린다).
-    return <div ref={box} className={c.filterHeading} data-parallax onKeyDown={keys}>
-      <h2 className={c.holoTitle}>
-        {en ? <><span className={c.holoEn} aria-hidden="true" data-egg>{en}</span><span className={c.srOnly}>{title}</span></> : <span>{title}</span>}
-      </h2>
-      {lens(title)}
-    </div>;
+    return <HoloTitle box={box} en={en} ko={title} onKeyDown={keys}>{lens(title)}</HoloTitle>;
   }
   const toggle = <button className={c.hamburger} type="button" ref={trigger} aria-controls={id} aria-expanded={expanded}
     onClick={()=>setExpanded(!expanded)}>

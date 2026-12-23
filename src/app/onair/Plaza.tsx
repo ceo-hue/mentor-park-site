@@ -12,6 +12,7 @@ import { brand } from "@/content/site";
 import { universeHref } from "@/app/support/journey";
 import { CollectionLogin, MyButton, MyMenu } from "@/components/member/MyMenu";
 import { loginHref } from "@/components/member/useMember";
+import { HoloTitle } from "./HoloTitle";
 import { defaultGrants } from "./grantFilters";
 import { getStatus, koreaMinute } from "@/app/support/catalog";
 import type { Plaza as Data } from "@/lib/site/onair";
@@ -175,8 +176,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
     all={home&&<All tab="pmf" navigate={navigate}/>}
     options={pmfKeys.map(id=>({id,label:pmfViews[id],
       count:id==="home"?lists.pmf.length:lists.pmf.filter(i=>i.idea?.stage===id).length}))}
-    onChange={id=>home?setPreviewStage(id):navigate("pmf","",id)}/> : <div className={c.filterHeading} data-parallax>
-      <h2 className={c.holoTitle}><span className={c.holoEn} aria-hidden="true" data-egg>PMF SHOWROOM</span><span className={c.srOnly}>PMF 참여</span></h2></div>;
+    onChange={id=>home?setPreviewStage(id):navigate("pmf","",id)}/> : <HoloTitle en="PMF SHOWROOM" ko="PMF 참여"/>;
   const items=(()=>{
     switch(tab){
       case "home":

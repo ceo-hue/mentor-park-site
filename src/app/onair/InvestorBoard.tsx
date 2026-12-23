@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { initial, kinds, money, order, searchText, sinceOf, type Data, type Kind } from "../support/investors/finder";
 import { FirmPrograms, useFirmPrograms } from "../support/investors/FirmPrograms";
 import { opportunities, sectorsOf, stageOf, type Opportunity } from "../support/investors/profile";
+import { HoloTitle } from "./HoloTitle";
 import { BoardFilters, ToolSearch } from "./BoardFilters";
 import { Icon } from "./Icon";
 import s from "./plaza.module.css";
@@ -34,11 +35,7 @@ export function SupportSwitch({investors, programs, firms, change}: SwitchProps)
     warp(box.current!,next);
     change(next);
   };
-  return <div className={c.filterHeading} data-parallax>
-    <h2 className={c.holoTitle}>
-      <span className={c.holoEn} aria-hidden="true" data-egg>{investors?"INVESTORS":"GRANTS"}</span>
-      <span className={c.srOnly}>{investors?"투자사":"지원사업"}</span>
-    </h2>
+  return <HoloTitle en={investors?"INVESTORS":"GRANTS"} ko={investors?"투자사":"지원사업"}>
     <div ref={box} role="group" aria-label="지원사업과 투자사 전환" className={c.switcher} data-investors={investors}>
       <button type="button" aria-pressed={!investors} onClick={()=>go(false)}>
         지원사업 <span>{programs}</span>
@@ -47,7 +44,7 @@ export function SupportSwitch({investors, programs, firms, change}: SwitchProps)
         투자사 <span>{firms}</span>
       </button>
     </div>
-  </div>;
+  </HoloTitle>;
 }
 
 type Props = {

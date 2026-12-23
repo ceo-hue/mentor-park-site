@@ -4,6 +4,7 @@ import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { coverBackground } from "@/app/pmf/_ui/Cover";
+import { HoloTitle } from "./HoloTitle";
 import { Icon, Shape } from "./Art";
 import { BoardFilters, ToolSearch } from "./BoardFilters";
 import { defaultGrants, grantRows, grantPreview, filterGrants } from "./grantFilters";
@@ -149,11 +150,7 @@ export function GrantBoard({items, minute, open, heart, all, conditions, change}
     setLimit(pageSize);
   }
   return <>
-    {preview && <div className={c.filterHeading} data-parallax>
-      <h2 className={c.holoTitle}><span className={c.holoEn} aria-hidden="true" data-egg>GRANTS</span>
-        <span className={c.srOnly}>정부지원사업</span></h2>
-      {all}
-    </div>}
+    {preview && <HoloTitle en="GRANTS" ko="정부지원사업">{all}</HoloTitle>}
     <div className={c.grantTools}>
       {!preview && <ToolSearch label="지원사업 검색" placeholder="사업명·기관·지역 검색" value={query}
         onChange={v=>{search(v);setLimit(pageSize);}}/>}
