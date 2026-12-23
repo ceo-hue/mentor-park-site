@@ -1,5 +1,7 @@
 "use client";
 
+import { Constellation } from "@/components/ui/toggles/Constellation";
+import fx from "@/components/ui/toggles/toggles.module.css";
 import { useState, useTransition } from "react";
 import type { ProfileRecord } from "@/lib/mentoring/profileData";
 import { RECORD_KIND_LABEL, inRecords, type RecordDraft, type RecordKind } from "@/lib/mentoring/records";
@@ -67,12 +69,13 @@ export function RecordButton({ mentor, kinds: initialKinds, draft, records, choo
       <p className="text-xs font-black text-planet-ink">{title}에 올리기</p>
       <p className="mt-0.5 text-[11px] leading-relaxed text-mute">저장하면 멘토 프로필(공개)의 활동 이력에 바로 보입니다. 나중에 설정 › 프로필 관리에서 고치거나 지울 수 있습니다.</p>
       {chooseKind && (
-        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="올릴 이력 (둘 다 고를 수 있습니다)">
+        <div className={`mt-2 flex flex-wrap gap-1.5 ${fx.sky}`} role="group" aria-label="올릴 이력 (둘 다 고를 수 있습니다)">
           {(["lecture", "mentoring"] as const).map((k) => (
             <button key={k} type="button" onClick={() => toggle(k)} aria-pressed={kinds.includes(k)} className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-bold ${kinds.includes(k) ? "bg-planet-ink text-white" : "border border-ink/15 bg-white text-mute hover:text-ink"}`}>
               <span aria-hidden="true">{kinds.includes(k) ? "✓" : "+"}</span>{RECORD_KIND_LABEL[k]}
             </button>
           ))}
+          <Constellation />
         </div>
       )}
       <div className="mt-2 grid gap-2 sm:grid-cols-[7rem_1fr]">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Saturn, Sunrise } from "@/components/ui/toggles/Marks";
 import { useState, useTransition } from "react";
 import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
 import { approveOrgApplication, dismissApplication, setOrgAccount, type SiteActionResult } from "./actions";
@@ -72,7 +73,7 @@ export function OrgsPanel({ data }: { data: OrgsData }) {
 
       {done.length > 0 && (
         <details className="mt-10">
-          <summary className={`cursor-pointer ${T.strong} text-mute`}>처리한 신청 {done.length}건</summary>
+          <summary className={`flex w-fit cursor-pointer list-none items-center gap-2 ${T.strong} text-mute [&::-webkit-details-marker]:hidden`}>처리한 신청 {done.length}건<Saturn size={20} /></summary>
           <ul className="mt-3 grid gap-2">
             {done.map((a) => (
               <li key={`${a.kind}:${a.email}`} className={`flex flex-wrap items-baseline gap-x-2 rounded-xl border border-ink/10 px-4 py-2.5 ${T.small}`}>
@@ -177,9 +178,7 @@ function AccountControls({ p, disabled }: { p: OrgPersonRow; disabled: boolean }
           </span>
           <button type="button" role="switch" aria-checked={trusted} disabled={disabled || pending} onClick={toggle}
             className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 ${T.small} font-bold disabled:opacity-50 ${trusted ? "border-planet-ink bg-planet-ink text-white" : "border-ink/15 bg-white text-mute hover:text-ink"}`}>
-            <span aria-hidden="true" className={`relative inline-block h-4 w-7 rounded-full ${trusted ? "bg-white/40" : "bg-ink/15"}`}>
-              <span className={`absolute top-0.5 size-3 rounded-full bg-white shadow transition-all ${trusted ? "left-3.5" : "left-0.5"}`} />
-            </span>
+            <Sunrise />
             신뢰 기관 {trusted ? "· 바로 게시" : "· 검토 후 게시"}
           </button>
         </div>

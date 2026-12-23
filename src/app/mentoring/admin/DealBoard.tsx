@@ -1,5 +1,6 @@
 "use client";
 
+import { Saturn } from "@/components/ui/toggles/Marks";
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { DEAL_STAGES, DEAL_STAGE_LABEL, OPEN_STAGES, WON_STAGES, monthLabel, nextStage, won, type Deal, type DealStage } from "@/lib/mentoring/deals";
 import { shortDate, type Contact } from "@/lib/mentoring/contacts";
@@ -102,8 +103,8 @@ export function DealBoard({ mentor, deals, contacts, offers, projects, today, ed
 
       {lost.length > 0 && (
         <div>
-          <button type="button" onClick={() => setShowLost((v) => !v)} aria-expanded={showLost} className="text-xs font-bold text-mute hover:text-ink">
-            무산·보류 {lost.length}건 {showLost ? "접기 ▴" : "보기 ▾"}
+          <button type="button" onClick={() => setShowLost((v) => !v)} aria-expanded={showLost} className="inline-flex items-center gap-1.5 text-xs font-bold text-mute hover:text-ink">
+            무산·보류 {lost.length}건 {showLost ? "접기" : "보기"} <Saturn size={18} />
           </button>
           {showLost && (
             <ul className="mt-1.5 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">

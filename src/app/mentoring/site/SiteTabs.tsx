@@ -1,5 +1,6 @@
 "use client";
 
+import { Satellite } from "@/components/ui/toggles/Satellite";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { PhoneMenu } from "@/components/ui/PhoneMenu";
@@ -29,14 +30,14 @@ export function SiteTabs({ tabs, current, children }: { tabs: readonly (readonly
     <>
       <div className="relative mt-5">
       <PhoneMenu name="사이트 관리 메뉴" label={tabs.find(([id]) => id === active)?.[1] ?? "메뉴"}>
-      <nav aria-label="사이트 관리 메뉴" aria-busy={pending ? true : undefined} className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:border-b sm:border-ink/10 sm:pb-2">
+      <nav aria-label="사이트 관리 메뉴" aria-busy={pending ? true : undefined} className="relative grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:border-b sm:border-ink/10 sm:pb-2">
         {tabs.map(([id, label]) => {
           const on = id === active;
           return (
             <Link
               key={id}
               href={id === "events" ? "/mentoring/site" : `/mentoring/site?tab=${id}`}
-              aria-current={id === current ? "page" : undefined}
+              aria-current={on ? "page" : undefined}
               scroll={false}
               onClick={(e) => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -49,6 +50,7 @@ export function SiteTabs({ tabs, current, children }: { tabs: readonly (readonly
             </Link>
           );
         })}
+        <Satellite at={active} track tone="var(--color-planet-ink)" />
       </nav>
       </PhoneMenu>
         {pending && (

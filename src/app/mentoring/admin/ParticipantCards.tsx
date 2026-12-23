@@ -1,5 +1,6 @@
 "use client";
 
+import { Satellite } from "@/components/ui/toggles/Satellite";
 import type { FilesMailProps } from "./FilesMailPanel";
 import { MailComposer, type InviteKit } from "./ProjectMailPanel";
 import { CenterDialog } from "./CenterDialog";
@@ -214,10 +215,11 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
         </div>
       </header>
       <div className="p-4 sm:p-6">
-        {view !== "mail" && <nav aria-label="참가자 상세 메뉴" className="mb-4 flex flex-wrap gap-2 border-b border-ink/10 pb-2">
+        {view !== "mail" && <nav aria-label="참가자 상세 메뉴" className="relative mb-4 flex flex-wrap gap-2 border-b border-ink/10 pb-2">
           {([["info", "참가자 정보"], ["prep", "메모·자료"]] as const).map(([id, label]) => <button
             onClick={() => openView(id)} aria-pressed={view === id} type="button" key={id}
             className={`min-h-10 rounded-xl px-3 text-sm font-bold ${view === id ? "holo text-planet-ink" : "text-mute hover:bg-sky-0"}`}>{label}</button>)}
+          <Satellite at={view} track tone="var(--color-planet-ink)" />
         </nav>}
         {view === "info" && <>
           <ParticipantInfoForm projectId={project.id} person={person} onGone={() => dialog.current?.close()} />

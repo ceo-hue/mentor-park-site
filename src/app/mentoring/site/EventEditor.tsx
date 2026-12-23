@@ -1,5 +1,7 @@
 "use client";
 
+import { Constellation } from "@/components/ui/toggles/Constellation";
+import fx from "@/components/ui/toggles/toggles.module.css";
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { PosterTile } from "@/app/mentoring/events/PosterTile";
@@ -361,7 +363,7 @@ function PeoplePicker({ label: text, mentors, picked, onToggle, status }: { labe
   return (
     <fieldset className="mt-2 first:mt-0">
       <legend className="text-xs font-bold text-ink/80">{text} <span className="font-normal text-mute">{picked.length ? `${picked.length}명` : "고르지 않음"}</span></legend>
-      <div className="mt-1.5 flex flex-wrap gap-1.5">
+      <div className={`mt-1.5 flex flex-wrap gap-1.5 ${fx.sky}`}>
         {mentors.map((m) => {
           const on = picked.includes(m.slug);
           return (
@@ -371,6 +373,7 @@ function PeoplePicker({ label: text, mentors, picked, onToggle, status }: { labe
             </button>
           );
         })}
+        <Constellation />
       </div>
     </fieldset>
   );

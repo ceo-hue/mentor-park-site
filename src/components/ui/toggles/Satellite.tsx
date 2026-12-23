@@ -12,8 +12,10 @@ export function Satellite({ at, className = "", track = false, tone }: { at: str
   const dot = useRef<HTMLElement>(null);
   const spot = useRef<[number, number]>(undefined);
   const place = (fly: boolean) => {
-    const el = dot.current!, box = el.parentElement!;
-    const on = box.querySelector<HTMLElement>("[aria-current=page],[aria-pressed=true],[aria-expanded=true]");
+    const el = dot.current, box = el?.parentElement;
+    if (!el || !box) return; // 화면이 바뀌며 이미 사라진 뒤
+    const on = (box.querySelector<HTMLElement>("[aria-current=page],[aria-current=true],[aria-selected=true],[aria-pressed=true]")
+      ?? box.querySelector<HTMLElement>("[aria-expanded=true]"));
     el.hidden = !on || !box.offsetWidth;
     if (!on || el.hidden) { spot.current = undefined; return; }
     const r = on.getBoundingClientRect();
@@ -37,5 +39,5 @@ export function Satellite({ at, className = "", track = false, tone }: { at: str
     watch.observe(dot.current!.parentElement!);
     return () => watch.disconnect();
   }, []);
-  return <i ref={dot} className={styles.satellite + " " + className} aria-hidden="true" hidden />;
+  return <i ref={dot} className={styles.satellite + " " + className} aria-hidden="true" data-own="" hidden />;
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { Constellation } from "@/components/ui/toggles/Constellation";
+import fx from "@/components/ui/toggles/toggles.module.css";
 import { useState, useTransition } from "react";
 import { useOnChange } from "../useOnChange";
 import { CAMPAIGN_KINDS, MAX_ARTICLES, MAX_CAMPAIGN_RECIPIENTS, MAX_PROFILE_MENTORS, MAX_REQUEST_ITEMS, QUICK_LINKS, REQUEST_PRESETS, emptyCampaign, profileSubject, type CampaignInput, type CampaignKind } from "@/lib/mentoring/campaign";
@@ -292,7 +294,7 @@ function ProfilePicker({ sender, options, value, onChange }: { sender: string; o
     <fieldset className="rounded-xl bg-sky-0 px-3 py-2.5">
       <legend className="sr-only">소개할 멘토</legend>
       <p className="text-xs font-black">소개할 멘토 <span className="font-semibold text-mute">· 한 통에 {MAX_PROFILE_MENTORS}명까지 · 고른 순서대로 들어갑니다</span></p>
-      <div className="mt-2 flex flex-wrap gap-1.5">
+      <div className={`mt-2 flex flex-wrap gap-1.5 ${fx.sky}`}>
         {ordered.map((o) => {
           const on = picked.includes(o.slug);
           const order = picked.indexOf(o.slug) + 1;
@@ -316,6 +318,7 @@ function ProfilePicker({ sender, options, value, onChange }: { sender: string; o
             </button>
           );
         })}
+        <Constellation />
       </div>
       <p className="mt-2 text-xs text-mute">
         {picked.length === 1 && picked[0] !== sender

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Num, SectionLabel, T, Tag } from "@/app/mentoring/ui";
-import { FoldOrb } from "@/components/ui/PhoneMenu";
+import { Satellite } from "@/components/ui/toggles/Satellite";
+import { Saturn } from "@/components/ui/toggles/Marks";
 import type { TrafficUser, UserKind } from "@/lib/site/traffic";
 import { ago, dotDate, KIND_LABEL, KIND_TONE, monthDay, num, pageLabel, shortTime, refName } from "./format";
 import { FlowCard, HourHeatmap, RevisitCard, ShareCard, sourceParts, VisitCalendar } from "./TrafficCharts";
@@ -116,7 +117,7 @@ function Fold({ id, en, ko, summary, startOpen = false, children }: { id: string
             </span>
             {summary && <span className={`mt-1 block truncate ${T.small} text-ink sm:ml-auto sm:mt-0`}>{summary}</span>}
           </span>
-          <FoldOrb open={open} />
+          <Saturn size={26} />
         </button>
       </h2>
       <div id={`${id}-body`}>{open && <div className="pb-5 pt-3">{children}</div>}</div>
@@ -212,7 +213,7 @@ export function TrafficPanel({ data }: { data: TrafficData }) {
 /** 기간 고르기: 오늘 · 7일 · 30일 (고른 사람이 있으면 그대로 둔다) */
 function PeriodSwitch({ period, user }: { period: Period; user: string | null }) {
   return (
-    <div role="group" aria-label="기간 고르기" className="inline-flex max-w-full rounded-full border border-ink/10 bg-white p-1">
+    <div role="group" aria-label="기간 고르기" className="relative inline-flex max-w-full rounded-full border border-ink/10 bg-white p-1">
       {PERIODS.map((p) => {
         const on = p === period;
         return (
@@ -227,6 +228,7 @@ function PeriodSwitch({ period, user }: { period: Period; user: string | null })
           </Link>
         );
       })}
+      <Satellite at={String(period)} track tone="var(--color-planet-ink)" />
     </div>
   );
 }
@@ -370,7 +372,7 @@ function UsersSection({ data }: { data: TrafficData }) {
       <div className="motion-surface mt-4 min-w-0 overflow-hidden [--surface-radius:1.25rem]">
         {users.length > 0 && (
           <div className="grid gap-3 border-b border-ink/10 p-3 sm:p-4">
-            <div role="group" aria-label="사람 구분으로 좁히기" className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label="사람 구분으로 좁히기" className="relative flex flex-wrap gap-1.5">
               {KIND_FILTERS.map(([k, label]) => {
                 const on = kind === k;
                 return (
@@ -386,6 +388,7 @@ function UsersSection({ data }: { data: TrafficData }) {
                   </button>
                 );
               })}
+              <Satellite at={kind} track tone="var(--color-planet-ink)" />
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <div className="relative min-w-0 flex-1">
@@ -789,8 +792,9 @@ function PagesSection({ pages, trafficReady }: { pages: TrafficData["summary"]["
             </div>
             {pages.length > PAGES_FOLDED && (
               <div className="flex justify-center border-t border-ink/10 p-3">
-                <button type="button" aria-expanded={all} aria-controls={listId} onClick={() => setAll((x) => !x)} className={`${T.strong} inline-flex min-h-10 items-center rounded-full border border-ink/15 bg-white px-5 hover:border-planet-ink`}>
+                <button type="button" aria-expanded={all} aria-controls={listId} onClick={() => setAll((x) => !x)} className={`${T.strong} inline-flex min-h-10 items-center gap-2 rounded-full border border-ink/15 bg-white px-5 hover:border-planet-ink`}>
                   {all ? "접기" : `${num(pages.length)}곳 모두 보기`}
+                  <Saturn size={18} />
                 </button>
               </div>
             )}

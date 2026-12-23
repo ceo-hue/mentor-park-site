@@ -1,5 +1,6 @@
 "use client";
 
+import { Satellite } from "@/components/ui/toggles/Satellite";
 import { useActionState, useState, useTransition } from "react";
 import { INQUIRY_KIND_LABEL, INQUIRY_NOTE_LIMIT, INQUIRY_STATUS_LABEL, type InquiryKind, type InquiryStatus, type MentoringInquiry } from "@/lib/mentoring/inquiries";
 import { saveInquiryNote, setInquiryStatus } from "../inquiry-actions";
@@ -30,19 +31,25 @@ export function MentoringInquiries({ inquiries }: { inquiries: MentoringInquiry[
           <p className="mt-1 text-sm text-mute">사이트의 프로젝트 문의와 멘토 카드의 멘토링 요청이 모입니다. 새 문의가 오면 메일로도 알려 드립니다.</p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div data-fx="none" className="flex flex-wrap items-center gap-1.5">
+        <div className="relative flex flex-wrap items-center gap-1.5">
         {(["all", "project", "mentoring"] as const).map((k) => (
           <button key={k} type="button" onClick={() => setKind(k)} aria-pressed={kind === k} className={chip(kind === k)}>
             {k === "all" ? "전체" : INQUIRY_KIND_LABEL[k]}
             {count(k) > 0 && <span className={`ml-1.5 rounded-full px-1.5 text-[10px] ${kind === k ? "bg-white/25" : "bg-[#fff5e4] text-[#865510]"}`}>새 {count(k)}</span>}
           </button>
         ))}
+        <Satellite at={kind} track tone="#f5a524" />
+        </div>
         <span className="mx-1 h-5 w-px bg-ink/10" aria-hidden="true" />
+        <div className="relative flex flex-wrap items-center gap-1.5">
         {(["open", "requested", "reviewed", "done"] as const).map((s) => (
           <button key={s} type="button" onClick={() => setStatus(s)} aria-pressed={status === s} className={chip(status === s)}>
             {s === "open" ? "진행 중" : INQUIRY_STATUS_LABEL[s]} <span className="ml-1 tabular-nums opacity-70">{byKind.filter((q) => (s === "open" ? q.status !== "done" : q.status === s)).length}</span>
           </button>
         ))}
+        <Satellite at={status} track tone="#f5a524" />
+        </div>
       </div>
       {shown.length === 0 ? (
         <p className="rounded-2xl bg-white px-4 py-6 text-center text-sm text-mute">{status === "done" ? "완료한 문의가 없습니다." : "처리할 문의가 없습니다."}</p>

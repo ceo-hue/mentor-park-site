@@ -1,5 +1,6 @@
 "use client";
 
+import { Saturn } from "@/components/ui/toggles/Marks";
 import { useActionState, useState } from "react";
 import { useOnChange } from "../useOnChange";
 import { MAIL_LOG_LABEL, STATUS_LABEL, dateLabel, meetingPlaces, pickMeetingPlace, slotLabel, type Booking, type MailLogEntry, type MeetingDefaults, type Project, type Proposal } from "@/lib/mentoring/config";
@@ -87,9 +88,9 @@ export function BookingCard({ b, defaults, project, today }: { b: Booking; defau
                 onClick={() => setExtraOpen((x) => !x)}
                 aria-expanded={extraOpen}
                 aria-controls={`extra-mail-${b.id}`}
-                className={`order-1 shrink-0 whitespace-nowrap rounded-full border px-3 py-2 text-sm font-bold sm:px-4 ${extraOpen ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/15 bg-white text-mute hover:text-ink"}`}
+                className={`order-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-2 text-sm font-bold sm:px-4 ${extraOpen ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/15 bg-white text-mute hover:text-ink"}`}
               >
-                추가 안내 메일 <span aria-hidden="true">{extraOpen ? "▴" : "▾"}</span>
+                추가 안내 메일 <Saturn size={18} />
               </button>
               <CancelButton name={b.name} />
             </div>
@@ -174,7 +175,7 @@ function MailHistory({ log }: { log: MailLogEntry[] }) {
               <li key={`${m.at}-${i}`} className="min-w-0 rounded-lg bg-white/80 px-2 py-1.5 text-xs">
                 {m.note ? (
                   <details>
-                    <summary className="flex cursor-pointer list-none items-center gap-2">{head}<span aria-hidden="true" className="shrink-0 text-mute">▾</span></summary>
+                    <summary className="flex cursor-pointer list-none items-center gap-2">{head}<Saturn size={18} /></summary>
                     <p className="mt-1.5 whitespace-pre-wrap rounded-md bg-sky-0 p-2 text-[13px] text-ink">{m.note}</p>
                   </details>
                 ) : (
@@ -264,7 +265,7 @@ export function ProposalCard({ x, busyTimes, today, project }: { x: Proposal; bu
                   key={`${o.date}-${o.hour}`}
                   className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-sm ${usable[i] ? "cursor-pointer border-ink/10 bg-white has-[:checked]:border-[#7454f0] has-[:checked]:bg-[#f0e8ff]" : "border-ink/5 bg-sky-0 text-mute line-through"}`}
                 >
-                  <input type="radio" name="choice" value={i} required disabled={!usable[i]} className="size-4 accent-[#7454f0]" />
+                  <input type="radio" name="choice" value={i} required disabled={!usable[i]} className="size-4 [--check:#7454f0]" />
                   <span className="font-mono text-xs font-semibold text-[#4f30b8]">{i + 1}안</span>
                   <b>{dateLabel(o.date)}</b> {slotLabel(o.hour)}
                   {!usable[i] && <span className="ml-auto text-[11px] font-bold no-underline">이미 예약됨</span>}

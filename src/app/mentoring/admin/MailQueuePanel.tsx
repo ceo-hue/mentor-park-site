@@ -1,5 +1,7 @@
 "use client";
 
+import { Saturn } from "@/components/ui/toggles/Marks";
+import fx from "@/components/ui/toggles/toggles.module.css";
 import { useActionState, useState, useTransition } from "react";
 import { QUEUE_SOURCE_LABEL, QUEUE_STATUS_LABEL, whenLabel, type MailSettings, type QueuedMailRow, type QueueSource } from "@/lib/mentoring/mailQueue";
 import { cancelQueuedMail, previewQueuedMail, rescheduleQueuedMail, saveReminderSettings, sendQueuedNow, sendTestText, type MailQueueResult } from "./mail-actions";
@@ -72,7 +74,7 @@ export function MailQueuePanel({ mentor, rows, settings, mailReady, tableReady, 
             <h2 className="text-base font-black">
               최근 30일 기록 <span className="tabular-nums text-mute">{done.length}</span>
             </h2>
-            <span aria-hidden="true" className="text-mute">{showDone ? "▴" : "▾"}</span>
+            <Saturn size={24} />
           </button>
           {showDone &&
             (done.length === 0 ? (
@@ -213,7 +215,7 @@ function ReminderSettings({ mentor, settings, upcoming, sms }: { mentor: string;
       </div>
       <SmsNote sms={sms} mentor={mentor} on={texts} onChange={setTexts} changed={texts !== settings.sms} />
       <label className="flex items-center gap-2 text-sm font-bold">
-        <input type="checkbox" name="reminder" checked={on} onChange={(e) => setOn(e.target.checked)} className="size-4 accent-planet-ink" />
+        <input type="checkbox" name="reminder" checked={on} onChange={(e) => setOn(e.target.checked)} className={fx.sunBox} />
         전날 알림 보내기
       </label>
       <label className={`flex items-center gap-2 text-sm font-bold ${on ? "" : "opacity-50"}`}>
@@ -249,7 +251,7 @@ function SmsNote({ sms, mentor, on, onChange, changed }: { sms: SmsStatus; mento
       {ready && (
         <label className="mt-1.5 flex items-center gap-2 text-sm font-bold">
           <input type="hidden" name="smsShown" value="1" />
-          <input type="checkbox" name="sms" checked={on} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-planet-ink" />
+          <input type="checkbox" name="sms" checked={on} onChange={(e) => onChange(e.target.checked)} className={fx.sunBox} />
           문자로도 보내기
         </label>
       )}

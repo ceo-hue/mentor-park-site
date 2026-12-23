@@ -1,5 +1,6 @@
 "use client";
 
+import { Satellite } from "@/components/ui/toggles/Satellite";
 import { PhoneMenu } from "@/components/ui/PhoneMenu";
 import { AdminTabLink, useAdminNav } from "./AdminNavigation";
 
@@ -9,7 +10,7 @@ export function SettingsNav({ mentor, active, tabs }: { mentor: string; active: 
   const shown = going?.startsWith("settings:") ? going.slice("settings:".length) : active;
   return (
     <PhoneMenu name="설정 메뉴" note="설정" label={tabs.find(([id]) => id === shown)?.[1] ?? "설정"} className="max-sm:-mt-3">
-      <nav aria-label="설정 메뉴" className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
+      <nav aria-label="설정 메뉴" className="relative grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
         {tabs.map(([id, label]) => (
           <AdminTabLink
             key={id}
@@ -22,6 +23,7 @@ export function SettingsNav({ mentor, active, tabs }: { mentor: string; active: 
             {label}
           </AdminTabLink>
         ))}
+        <Satellite at={shown ?? ""} track tone="#f5a524" />
       </nav>
     </PhoneMenu>
   );

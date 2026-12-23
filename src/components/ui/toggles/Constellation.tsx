@@ -47,6 +47,6 @@ export function Constellation() {
   }, []);
   return <>
     <svg ref={lines} className={styles.lines} aria-hidden="true" />
-    <svg ref={stars} className={styles.stars} aria-hidden="true" />
+    <svg ref={stars} className={styles.stars} aria-hidden="true" data-own="" />
   </>;
 }

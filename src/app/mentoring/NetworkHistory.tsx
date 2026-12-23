@@ -1,3 +1,4 @@
+import { Saturn } from "@/components/ui/toggles/Marks";
 import type { ReactNode } from "react";
 import type { History } from "@/lib/mentoring/network";
 import { T } from "./ui";
@@ -78,8 +79,8 @@ export function NetworkHistory({ history, knownBy, introAction }: { history: His
       </div>
       {timeline.length > 0 && (
         <details className="rounded-2xl border border-ink/10 bg-white p-4">
-          <summary className={`cursor-pointer ${T.strong}`}>
-            히스토리 <span className="text-mute">{timeline.length}</span>
+          <summary className={`flex w-fit list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden cursor-pointer ${T.strong}`}>
+            히스토리 <span className="text-mute">{timeline.length}</span><Saturn size={20} />
           </summary>
           <ol className="mt-2 grid gap-1.5">
             {timeline.map((t, n) => (

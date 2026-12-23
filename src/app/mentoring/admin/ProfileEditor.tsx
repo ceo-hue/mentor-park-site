@@ -1,5 +1,6 @@
 "use client";
 
+import { Saturn } from "@/components/ui/toggles/Marks";
 import { useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { ProfileData, ProfileRecord } from "@/lib/mentoring/profileData";
@@ -62,7 +63,7 @@ function Group({ en, ko, count, open, children }: { en: string; ko: string; coun
         <SectionLabel en={en} ko={ko} aside={null} />
         <span className="flex items-center gap-2">
           {count !== undefined && <Pill>{count}줄</Pill>}
-          <span aria-hidden="true" className="text-mute transition-transform group-open:rotate-180">▾</span>
+          <Saturn size={22} />
         </span>
       </summary>
       <div className="mt-4">{children}</div>

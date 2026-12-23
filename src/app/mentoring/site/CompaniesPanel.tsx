@@ -1,5 +1,6 @@
 "use client";
 
+import { Saturn } from "@/components/ui/toggles/Marks";
 import Link from "next/link";
 import { useId, useMemo, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { COMPANY_LIMITS } from "@/lib/mentoring/company";
@@ -229,9 +230,7 @@ function CompanyItem({ row, open, onToggle }: { row: CompanyRow; open: boolean; 
             </span>
           </span>
         </span>
-        <svg aria-hidden="true" viewBox="0 0 24 24" className={`mt-0.5 size-5 shrink-0 text-mute transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
+        <Saturn size={24} />
       </button>
 
       {open && (

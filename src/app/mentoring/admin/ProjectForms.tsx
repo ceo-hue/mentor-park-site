@@ -1,5 +1,6 @@
 "use client";
 
+import fx from "@/components/ui/toggles/toggles.module.css";
 import { useActionState, useState, useTransition } from "react";
 import { useOnChange } from "../useOnChange";
 import { GROUP_MODE_HINT, GROUP_MODE_LABEL, MAX_PROJECT_SESSIONS, SCHEDULE_PASSWORD_MIN_LENGTH, type GroupMode } from "@/lib/mentoring/config";
@@ -144,7 +145,7 @@ export function ProjectPasswordForm({ id, password, inMail }: { id: string; pass
           </button>
         </div>
         <label className="flex items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" checked={mailOn} disabled={toggling} onChange={(e) => toggleMail(e.target.checked)} className="size-4 accent-planet-ink" />
+          <input type="checkbox" checked={mailOn} disabled={toggling} onChange={(e) => toggleMail(e.target.checked)} className={fx.sunBox} />
           안내 메일 2단계에 이 비밀번호 넣기
         </label>
         <p className={`text-xs font-semibold ${mailOn ? "text-[#1d6a45]" : "text-[#865510]"}`}>

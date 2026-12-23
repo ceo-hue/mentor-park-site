@@ -60,21 +60,22 @@ export function starBirth(at: HTMLElement) {
   window.setTimeout(() => sky.remove(), 800);
 }
 
-/** 고른 것의 둘레로 번지는 공명 두 겹. 색은 그 화면의 --tone */
-export function ripple(at: Element) {
+/** 고른 것의 둘레로 번지는 공명 두 겹 (관리 화면은 calm: 짧고 옅은 한 겹). 색은 그 화면의 --tone */
+export function ripple(at: Element, calm = false) {
   const box = at.getBoundingClientRect(), look = getComputedStyle(at);
   const color = look.getPropertyValue("--tone").trim() || "#6f9dff";
   const sky = document.createElement("div");
   sky.setAttribute("aria-hidden", "true");
   sky.style.cssText = `position:fixed;left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;z-index:2147483000;pointer-events:none`;
   const round = parseFloat(look.borderTopLeftRadius) || 10;
-  for (const delay of [0, 130]) {
+  const reach = calm ? 6 : 13;
+  for (const delay of calm ? [0] : [0, 130]) {
     const ring = document.createElement("i");
     ring.style.cssText = `position:absolute;box-sizing:border-box;border:2px solid ${color}`;
     ring.animate([
-      { inset: "0px", borderRadius: `${round}px`, opacity: .9 },
-      { inset: "-13px", borderRadius: `${round + 13}px`, opacity: 0 },
-    ], { duration: 560, delay, easing: "ease-out", fill: "both" });
+      { inset: "0px", borderRadius: `${round}px`, opacity: calm ? .6 : .9 },
+      { inset: `-${reach}px`, borderRadius: `${round + reach}px`, opacity: 0 },
+    ], { duration: calm ? 340 : 560, delay, easing: "ease-out", fill: "both" });
     sky.append(ring);
   }
   layer(at).append(sky);
@@ -82,8 +83,8 @@ export function ripple(at: Element) {
 }
 
 /** 날짜와 시간을 고르면 그 모서리에 초승달이 떠서 보름달로 찬다 */
-export function moonrise(at: Element) {
-  const box = at.getBoundingClientRect(), size = 18;
+export function moonrise(at: Element, calm = false) {
+  const box = at.getBoundingClientRect(), size = calm ? 14 : 18;
   const moon = document.createElement("i");
   moon.setAttribute("aria-hidden", "true");
   moon.style.cssText = `position:fixed;left:${box.right - size * .8}px;top:${box.top - size * .4}px;width:${size}px;height:${size}px;border-radius:50%;z-index:2147483000;pointer-events:none;background:#ffd778`;
@@ -92,7 +93,7 @@ export function moonrise(at: Element) {
     { transform: "none", opacity: 1, boxShadow: "inset -11px 2px 0 #26346b, 0 0 0 #ffd77800", offset: .25 },
     { transform: "none", opacity: 1, boxShadow: "inset 0 0 0 #26346b, 0 0 12px 3px #ffd778b0", offset: .7 },
     { transform: "none", opacity: 0, boxShadow: "inset 0 0 0 #26346b, 0 0 16px 5px #ffd77800" },
-  ], { duration: 1100, easing: "ease-out", fill: "both" });
+  ], { duration: calm ? 650 : 1100, easing: "ease-out", fill: "both" });
   layer(at).append(moon);
   window.setTimeout(() => moon.remove(), 1120);
 }

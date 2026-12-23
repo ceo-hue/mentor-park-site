@@ -1,3 +1,4 @@
+import { Satellite } from "@/components/ui/toggles/Satellite";
 import { publicBoards } from "@/lib/support/special-feeds";
 import Link from "next/link";
 import { koreaMinute } from "@/app/support/catalog";
@@ -34,9 +35,9 @@ export function UsageView({feed,month,current}:{feed:SupportFeed|null;month?:str
   return <div className="space-y-5 text-slate-900">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 className="text-xl font-extrabold">지원사업 AI 사용량</h2>
-      <nav className="flex flex-wrap gap-2" aria-label="조회 월">{months.map(m=>
+      <nav className="relative flex flex-wrap gap-2" aria-label="조회 월">{months.map(m=>
         <Link key={m} aria-current={m===selected?"page":undefined} href={"/mentoring/site?tab=support-ai&month="+m}
-          className={"rounded-full px-4 py-2 text-sm font-bold "+(m===selected?"bg-blue-700 text-white":"bg-white text-blue-800")}>{monthLabel(m)}</Link>)}</nav>
+          className={"rounded-full px-4 py-2 text-sm font-bold "+(m===selected?"bg-blue-700 text-white":"bg-white text-blue-800")}>{monthLabel(m)}</Link>)}<Satellite at={selected} track tone="#f5a524" /></nav>
     </div>
     {!!missing.length && <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">자동 분석을 시작하려면 {missing.join(", ")} 설정이 필요합니다.</p>}
     <section className="motion-surface space-y-4 p-5 sm:p-7">

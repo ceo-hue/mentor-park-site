@@ -1,5 +1,9 @@
 "use client";
 
+import { Constellation } from "@/components/ui/toggles/Constellation";
+import { Satellite } from "@/components/ui/toggles/Satellite";
+import { Saturn } from "@/components/ui/toggles/Marks";
+import fx from "@/components/ui/toggles/toggles.module.css";
 import { useActionState, useState } from "react";
 import { PROJECT_PHASES, PROJECT_UPDATE_LIMIT, INQUIRY_STATUS_LABEL, type MentoringInquiry } from "@/lib/mentoring/inquiries";
 import { recommend, type Expert } from "@/lib/mentoring/project-match";
@@ -31,18 +35,19 @@ export function AssignmentBoard({requests,pool,noEmail,states,mailReady}:MailInf
       <p className="mt-1 text-sm text-mute">의뢰를 열고 담당 멘토 한 명과 함께할 팀원을 선택하세요. 배정은 저장 후 멘토 문의함에 반영됩니다.</p>
     </div>
     {!mailReady&&<p role="alert" className="text-sm text-amber-900">메일 발송 설정이 꺼져 있습니다. 알림은 대기열에 등록되며 설정을 마친 뒤 발송됩니다.</p>}
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="relative flex flex-wrap items-center gap-2">
       {labels.map(label=><button key={label} type="button" aria-pressed={filter===label} onClick={()=>setFilter(label)}
         className="rounded-full border border-ink/10 bg-white px-3 py-2 text-sm font-bold aria-pressed:bg-planet-ink aria-pressed:text-white">
         {label} {requests.filter(q=>label==="전체"||status(q)===label).length}
       </button>)}
+      <Satellite at={filter} track tone="#f5a524"/>
       <input className={input+" ml-auto w-full sm:w-72"} type="search" aria-label="의뢰 검색" placeholder="이름, 기업, 분야, 협업 방식, 멘토" value={query} onChange={e=>setQuery(e.target.value)}/>
     </div>
     {!rows.length&&<p className="rounded-2xl bg-white py-12 text-center text-sm text-mute">{requests.length?"검색 조건에 맞는 의뢰가 없습니다.":"접수된 프로젝트 의뢰가 없습니다."}</p>}
     {rows.map(q=>{
       const d=q.details, members=d?.assignment?.members??[];
       return <details key={q.id} className="min-w-0 overflow-hidden rounded-2xl border border-ink/10 bg-white">
-        <summary className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-2 p-4 text-sm sm:p-5">
+        <summary className="flex cursor-pointer list-none flex-wrap [&::-webkit-details-marker]:hidden items-center gap-x-4 gap-y-2 p-4 text-sm sm:p-5">
           <span className={"rounded-full px-3 py-1 text-xs font-bold "+(members.length?"bg-sky-1 text-planet-ink":"bg-amber-50 text-amber-900")}>{members.length ? d?.assignment?.phase??status(q) : status(q)}</span>
           <span className="min-w-0 flex-1 basis-52 wrap-anywhere">
             <strong className="text-base">{q.name} {q.organization&&"· "+q.organization}</strong>
@@ -50,7 +55,7 @@ export function AssignmentBoard({requests,pool,noEmail,states,mailReady}:MailInf
           </span>
           {d?.quote&&<span className={"rounded-full px-3 py-1 text-xs font-bold "+(d.quote.status==="changes"?"bg-amber-50 text-amber-900":d.quote.status==="approved"?"bg-emerald-50 text-emerald-800":"bg-ink/5 text-mute")}>견적 {d.quote.status==="sent"?"답변 대기":QUOTE_STATUS_LABEL[d.quote.status]}</span>}
           <span className="font-semibold text-planet-ink">{members.length?name(members[0])+" 멘토"+(members.length>1?" 외 "+(members.length-1)+"명":""):"담당자 선택"}</span>
-          <span className="text-xs text-mute">{date.format(new Date(q.created_at))}</span><span aria-hidden>⌄</span>
+          <span className="text-xs text-mute">{date.format(new Date(q.created_at))}</span><Saturn size={22}/>
         </summary>
         <div className="grid min-w-0 gap-5 border-t border-ink/10 p-4 sm:p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="min-w-0 text-sm leading-relaxed wrap-anywhere">
@@ -151,10 +156,11 @@ function TeamEditor({q,pool,noEmail}:{q:MentoringInquiry;pool:Expert[];noEmail:s
       </label>
       <fieldset>
         <legend className="mb-2 font-bold">프로젝트팀 {team.length}명 <span className="font-normal text-mute">선택 사항 · 여러 명 선택 가능</span></legend>
-        <div className="flex flex-wrap gap-1.5">
+        <div className={"flex flex-wrap gap-1.5 "+fx.sky}>
           {pool.filter(m=>m.slug!==lead).map(m=><label key={m.slug} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink/15 px-3 py-2 font-semibold has-checked:border-planet-ink has-checked:bg-sky-1">
             <input type="checkbox" name="team" value={m.slug} checked={team.includes(m.slug)} onChange={e=>setTeam(e.target.checked?[...team,m.slug]:team.filter(id=>id!==m.slug))} className="accent-planet-ink"/>{m.name}
           </label>)}
+          <Constellation/>
         </div>
       </fieldset>
       <div className="grid gap-3 rounded-xl bg-sky-0 p-4">

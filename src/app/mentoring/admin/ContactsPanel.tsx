@@ -1,5 +1,9 @@
 "use client";
 
+import { Constellation } from "@/components/ui/toggles/Constellation";
+import { Satellite } from "@/components/ui/toggles/Satellite";
+import { Saturn } from "@/components/ui/toggles/Marks";
+import fx from "@/components/ui/toggles/toggles.module.css";
 import { useActionState, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useOnChange } from "../useOnChange";
 import { CONTACT_KIND_LABEL, CONTACT_KIND_SHORT, CONTACT_SOURCE_LABEL, contactOrg, shortDate, type Contact, type ContactKind, type ContactProject } from "@/lib/mentoring/contacts";
@@ -299,13 +303,14 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
         <aside aria-label="고객관리 메뉴" className="mb-3 min-w-0 sm:sticky sm:top-24 sm:mb-0 sm:rounded-2xl sm:border sm:border-ink/10 sm:bg-white sm:p-2">
           <div className="flex gap-1.5 sm:flex-col">
             <button type="button" onClick={() => setOpen(open === "new" ? null : "new")} aria-expanded={open === "new"} className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-planet-ink px-3 text-sm font-bold text-white hover:brightness-110">+&nbsp;<span className="hidden sm:inline">직접&nbsp;</span>추가</button>
-            <div role="group" aria-label="고객관리 보기" className="grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-xl bg-ink/[0.05] p-1">
+            <div role="group" aria-label="고객관리 보기" className="relative grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-xl bg-ink/[0.05] p-1">
               {([["contacts", "고객", contacts.length, "all"], ["deals", "영업", liveDeals, "board"]] as const).map(([k, label, n, first]) => (
                 <button key={k} type="button" aria-pressed={screen === k} onClick={() => { if (screen !== k) pickSegment(first); }} className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-bold transition-colors ${screen === k ? "bg-white text-planet-ink shadow-sm" : "text-ink/60 hover:text-ink"}`}>
                   {label}
                   <span className={`text-[11px] tabular-nums ${screen === k ? "text-planet-ink/70" : "text-mute"}`}>{n}</span>
                 </button>
               ))}
+              <Satellite at={screen} track tone="var(--color-planet-ink)" />
             </div>
           </div>
           <SegmentMenu tab={screen} value={seg} counts={counts} picked={picked.size} boardCount={liveDeals} onPick={pickSegment} />
@@ -397,7 +402,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
                       <div className={`flex items-center gap-2 bg-sky-0/60 px-2 py-1 sm:px-3 ${on ? "border-b border-ink/[0.07]" : "last:rounded-b-2xl"}`}>
                         <MailToggle all label={pick.all ? `${sec.label} 고르기 풀기` : `${sec.label} 모두 고르기 (한 번에 ${MAX_CAMPAIGN_RECIPIENTS}명까지)`} checked={pick.all} mixed={!pick.all && pick.n > 0} onChange={() => pickAll(sec.people)} className={pick.ok ? "relative" : "pointer-events-none relative opacity-40"} />
                         <button type="button" aria-expanded={on} onClick={() => setFolds((f) => ({ ...f, [sec.key]: !on }))} className="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left">
-                          <svg aria-hidden="true" viewBox="0 0 24 24" className={`size-4 shrink-0 text-mute transition-transform ${on ? "" : "-rotate-90"}`} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+                          <Saturn size={20} />
                           <span className="min-w-0 truncate text-sm font-black">{sec.label}</span>
                           {sec.note && <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${sec.note === "진행 중" ? "bg-[#ecf7f1] text-[#1f7a50]" : "bg-ink/[0.06] text-mute"}`}>{sec.note}</span>}
                           <span className="shrink-0 text-xs font-bold tabular-nums text-mute">{sec.people.length}명</span>
@@ -564,7 +569,7 @@ function TagDialog({ tags, base, initial, initialMode, onApply, onClose }: { tag
           {list.length === 0 ? (
             <p className="py-4 text-center text-xs text-mute">{tags.length ? "맞는 태그가 없습니다." : "이 묶음의 고객에게는 아직 태그가 없습니다. 고객 상세의 '정보 수정'에서 태그를 붙일 수 있습니다."}</p>
           ) : (
-            <div className="flex flex-wrap gap-1.5">
+            <div className={`flex flex-wrap gap-1.5 ${fx.sky}`}>
               {list.map(([t, n]) => {
                 const on = sel.includes(t);
                 return (
@@ -573,6 +578,7 @@ function TagDialog({ tags, base, initial, initialMode, onApply, onClose }: { tag
                   </button>
                 );
               })}
+              <Constellation />
             </div>
           )}
         </div>
@@ -664,7 +670,7 @@ function BulkTagDialog({ mentor, chosen, contacts, onClose }: { mentor: string; 
           {pool.length + custom.length === 0 ? (
             <p className="py-4 text-center text-xs text-mute">{remove ? "고른 고객에게 붙은 태그가 없습니다." : "아직 쓰던 태그가 없습니다. 위 칸에 새 태그를 적어 주세요."}</p>
           ) : (
-            <div className="flex flex-wrap gap-1.5">
+            <div data-fx="none" className={`flex flex-wrap gap-1.5 ${fx.sky}`}>
               {[...custom.map((t) => [t, 0] as [string, number]), ...pool].map(([t]) => {
                 const on = sel.includes(t);
                 const n = has(t);
@@ -675,6 +681,7 @@ function BulkTagDialog({ mentor, chosen, contacts, onClose }: { mentor: string; 
                   </button>
                 );
               })}
+              {!remove && <Constellation />}
             </div>
           )}
         </div>
@@ -705,7 +712,7 @@ function SegmentMenu({ tab, value, counts, picked, boardCount, onPick }: { tab: 
     );
   };
   return (
-    <nav aria-label={tab === "deals" ? "영업 메뉴" : "고객 묶음"} className="mt-2 flex gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] sm:mt-1 sm:flex-col sm:overflow-visible sm:[mask-image:none]">
+    <nav aria-label={tab === "deals" ? "영업 메뉴" : "고객 묶음"} data-fx="none" className="relative mt-2 flex max-sm:pb-1.5 gap-1 overflow-x-auto max-sm:overflow-y-hidden [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] sm:mt-1 sm:flex-col sm:overflow-visible sm:[mask-image:none]">
       {tab === "deals" && (
         <button type="button" aria-pressed={value === "board"} onClick={() => onPick("board")} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold transition-colors sm:mt-1 ${value === "board" ? "bg-sky-0 text-planet-ink" : "text-ink/75 hover:bg-ink/[0.03] hover:text-ink"}`}>
           <span aria-hidden="true">📊</span>
@@ -728,7 +735,7 @@ function SegmentMenu({ tab, value, counts, picked, boardCount, onPick }: { tab: 
             return (
               <>
                 <button type="button" aria-expanded={!shut} onClick={() => fold(g.section)} className="hidden w-full items-center gap-1 rounded-lg px-3 pb-1 pt-3 text-left text-[11px] font-black text-mute hover:text-ink sm:flex">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className={`size-3.5 shrink-0 transition-transform ${shut ? "-rotate-90" : ""}`} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+                  <Saturn size={16} />
                   <span className="flex-1">{g.section}</span>
                   {shut && <span className="tabular-nums font-bold">{total}</span>}
                 </button>
@@ -741,6 +748,7 @@ function SegmentMenu({ tab, value, counts, picked, boardCount, onPick }: { tab: 
           })()}
         </div>
       ))}
+      <Satellite at={value} track tone="var(--color-planet-ink)" />
     </nav>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { Constellation } from "@/components/ui/toggles/Constellation";
+import fx from "@/components/ui/toggles/toggles.module.css";
 import { useActionState, useState, useTransition } from "react";
 import { SLOT_HOURS, dateLabel, slotLabel } from "@/lib/mentoring/config";
 import { PERSONAL_KINDS, TIME as TIME_RE, kindsOf, kstNowHm, personalEnded, personalKindOf, personalTimeLabel, type PersonalEvent, type PersonalKind } from "@/lib/mentoring/personal";
@@ -201,7 +203,7 @@ export function PersonalDayGrid({ mentor, date, events, missing, others, onSaved
           const other = others.get(hour);
           return (
             <li key={hour}>
-              <button type="button" onClick={() => pick(hour)} aria-pressed={on} aria-label={`${time} ${on ? "선택 해제" : "고르기"}${other ? ` (${other})` : ""}`} className={`w-full rounded-lg border px-2 py-2 text-left transition-colors ${on ? "border-[#283247] bg-[#eceef3] text-[#283247] ring-1 ring-[#283247]" : "border-ink/10 bg-white text-mute hover:border-planet-ink hover:bg-sky-0"}`}>
+              <button type="button" data-fx="moon" onClick={() => pick(hour)} aria-pressed={on} aria-label={`${time} ${on ? "선택 해제" : "고르기"}${other ? ` (${other})` : ""}`} className={`w-full rounded-lg border px-2 py-2 text-left transition-colors ${on ? "border-[#283247] bg-[#eceef3] text-[#283247] ring-1 ring-[#283247]" : "border-ink/10 bg-white text-mute hover:border-planet-ink hover:bg-sky-0"}`}>
                 <span className="block text-xs font-bold tabular-nums">{time}</span>
                 <span className="block truncate text-xs font-semibold">{on ? `✓ 선택${other ? ` · 겹침: ${other}` : ""}` : other ?? "비어 있음"}</span>
               </button>
@@ -305,7 +307,7 @@ function PersonalForm({ mentor, date, event, times, onTimes, onDone, onCancel }:
       {kinds.map((k) => <input key={k} type="hidden" name="kinds" value={k} />)}
       <div>
         <p className="text-xs font-bold">구분 <span className="font-normal text-mute">· 여러 개 고를 수 있습니다</span></p>
-        <div className="mt-1 flex flex-wrap items-center gap-1.5" role="group" aria-label="구분 (여러 개 고를 수 있습니다)">
+        <div className={`mt-1 flex flex-wrap items-center gap-1.5 ${fx.sky}`} role="group" aria-label="구분 (여러 개 고를 수 있습니다)">
           {PERSONAL_KINDS.map((k) => {
             const on = kinds.includes(k.kind);
             return (
@@ -314,6 +316,7 @@ function PersonalForm({ mentor, date, event, times, onTimes, onDone, onCancel }:
               </button>
             );
           })}
+          <Constellation />
         </div>
       </div>
       <label className="text-xs font-bold">일정 이름 *

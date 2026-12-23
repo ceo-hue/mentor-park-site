@@ -1,5 +1,6 @@
 "use client";
 
+import { Saturn } from "@/components/ui/toggles/Marks";
 import { useId, useRef, useState, useTransition, type ChangeEvent } from "react";
 import { HOLO_BAND, T, Tag } from "@/app/mentoring/ui";
 import { readSurveyBytes, summarizeSurvey, type SurveyQuestion, type SurveySummary } from "@/lib/site/survey";
@@ -304,8 +305,9 @@ function Answers({ q }: { q: Extract<SurveyQuestion, { kind: "text" }> }) {
         ))}
       </ul>
       {q.answers.length > 5 && (
-        <button type="button" onClick={() => setAll((x) => !x)} aria-expanded={all} className={`mt-2 min-h-10 rounded-full border border-ink/15 bg-white px-4 ${T.small} text-ink hover:border-planet-ink`}>
+        <button type="button" onClick={() => setAll((x) => !x)} aria-expanded={all} className={`mt-2 inline-flex min-h-10 items-center gap-2 rounded-full border border-ink/15 bg-white px-4 ${T.small} text-ink hover:border-planet-ink`}>
           {all ? "접기" : `${num(q.answers.length - 5)}개 더 보기`}
+          <Saturn size={18} />
         </button>
       )}
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Satellite } from "@/components/ui/toggles/Satellite";
 import type { ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { PhoneMenu } from "@/components/ui/PhoneMenu";
@@ -32,7 +33,7 @@ export function ManagementNav({ view, mentor, pending, inquiries = 0, scheduledM
       badge={todo}
       badgeLabel={`확인할 일 ${todo}건`}
     >
-    <nav aria-label="멘토링 관리 메뉴" className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:border-b sm:border-ink/10 sm:pb-2">
+    <nav aria-label="멘토링 관리 메뉴" className="relative grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:border-b sm:border-ink/10 sm:pb-2">
       {menus.map(([id, label]) => {
         const params = new URLSearchParams(search.toString());
         params.set("mentor", mentor);
@@ -68,6 +69,7 @@ export function ManagementNav({ view, mentor, pending, inquiries = 0, scheduledM
           </AdminTabLink>
         );
       })}
+      <Satellite at={shown} track tone="var(--color-planet-ink)" />
       {end && <div className="ml-auto">{end}</div>}
     </nav>
     </PhoneMenu>

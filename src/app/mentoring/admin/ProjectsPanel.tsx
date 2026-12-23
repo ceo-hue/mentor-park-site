@@ -1,3 +1,4 @@
+import { Saturn } from "@/components/ui/toggles/Marks";
 import { GROUP_MODE_LABEL, groupWhen, hasGroups, hasOneOnOne, joinModeOf, teamKey, todayKST, usesRoundKinds, type Booking, type GroupSignup, type Project } from "@/lib/mentoring/config";
 import { GroupBoard, type BoardGroup } from "./GroupBoard";
 import { DialogButton } from "./CenterDialog";
@@ -161,7 +162,7 @@ function ProjectCard({ open, mentorPool, places, project, mentorName, records, b
               <span className={`block h-full ${tone.solid}`} style={{ width: `${barPercent}%` }} />
             </span>
           </span>
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 text-mute transition-transform group-open/project:rotate-180" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+          <Saturn size={24} />
         </span>
       </summary>
 

@@ -1,5 +1,8 @@
 "use client";
 
+import { Constellation } from "@/components/ui/toggles/Constellation";
+import { Saturn } from "@/components/ui/toggles/Marks";
+import fx from "@/components/ui/toggles/toggles.module.css";
 import { useActionState, useState, useTransition } from "react";
 import { MAX_GROUP_CAPACITY, MAX_GROUPS, nextGroupName, type ProjectGroup, type ProjectMentor } from "@/lib/mentoring/config";
 import { saveCrew, type SaveState } from "../group-actions";
@@ -114,7 +117,7 @@ export function CrewForm({ id, crew, pool = [], busy = {} }: { id: string; crew:
             <p className="text-sm font-black">멘토단에서 고르기</p>
             <p className="text-[11px] text-mute">누르면 멘토진에 들어오고, 한 번 더 누르면 빠집니다 · {pool.length}명 중 {inCrew}명</p>
           </div>
-          <div className="grid grid-cols-1 gap-1.5 min-[420px]:grid-cols-2 md:grid-cols-3">
+          <div className={`grid grid-cols-1 gap-1.5 min-[420px]:grid-cols-2 md:grid-cols-3 ${fx.sky}`}>
             {pool.map((m) => {
               const on = rows.some((r) => samePerson(r, m));
               return (
@@ -129,6 +132,7 @@ export function CrewForm({ id, crew, pool = [], busy = {} }: { id: string; crew:
                 </button>
               );
             })}
+            <Constellation />
           </div>
         </div>
       )}
@@ -232,8 +236,8 @@ export function GroupRowsEditor({
           <button type="button" onClick={() => add(1, rows[rows.length - 1]?.capacity ?? 6)} disabled={all.length >= MAX_GROUPS} className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink disabled:opacity-50">
             + {noun} 추가
           </button>
-          <button type="button" aria-expanded={bulkOpen} onClick={() => setBulkOpen(!bulkOpen)} className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink">
-            여러 개 한 번에
+          <button type="button" aria-expanded={bulkOpen} onClick={() => setBulkOpen(!bulkOpen)} className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold hover:border-planet-ink">
+            여러 개 한 번에 <Saturn size={16} />
           </button>
         </span>
       </div>
@@ -274,7 +278,7 @@ export function GroupRowsEditor({
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${full ? "bg-[#fdecec] text-[#b33d3d]" : count ? "bg-[#e7f6ee] text-[#1d6a45]" : "bg-sky-0 text-mute"}`}>신청 {count}/{r.capacity}</span>
                 <span className="min-w-0 flex-1 truncate text-xs text-mute">{summary}</span>
                 {r.note && <span aria-label="안내 있음" className="shrink-0 text-xs">📝</span>}
-                <span aria-hidden="true" className="shrink-0 text-xs text-mute">{open ? "접기" : "✎"}</span>
+                <span aria-hidden="true" className="flex shrink-0 items-center gap-1 text-xs text-mute">{open ? "접기" : "✎"}<Saturn size={18} /></span>
               </button>
               <button
                 type="button"

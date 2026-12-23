@@ -1,5 +1,7 @@
 "use client";
 
+import { Satellite } from "@/components/ui/toggles/Satellite";
+import { Eclipse, Saturn } from "@/components/ui/toggles/Marks";
 import Link from "next/link";
 import { useId, useState, useTransition, type FormEvent, type KeyboardEvent } from "react";
 import { HOLO_BAND, Pill, SectionLabel, T, Tag } from "@/app/mentoring/ui";
@@ -130,7 +132,7 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
             </span>
           </span>
           <span className={`inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-ink/15 bg-white px-4 ${T.strong} text-planet-ink`}>
-            펼치기 <span aria-hidden="true">▾</span>
+            펼치기 <Saturn size={20} />
           </span>
         </button>
       </article>
@@ -165,7 +167,7 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
     <article aria-labelledby={headingId} id={bodyId} className="motion-surface relative overflow-hidden">
       <button type="button" onClick={() => setOpen(false)} aria-expanded={true} aria-controls={bodyId}
         className={`absolute right-4 top-4 z-10 inline-flex min-h-9 items-center gap-1 rounded-full border border-ink/15 bg-white px-3.5 ${T.small} font-bold text-mute hover:border-planet-ink hover:text-planet-ink sm:right-5 sm:top-5`}>
-        접기 <span aria-hidden="true">▴</span>
+        접기 <Saturn size={20} />
       </button>
       {/* 넓은 화면: 포스터 · 정보 · 숫자 칸 · 접기가 한 줄. 좁은 화면: 숫자 칸은 아래로 */}
       <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:gap-6">
@@ -228,7 +230,7 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
       <OrgReview row={row} settingsReady={settingsReady} />
 
       {/* 탭: 한 번에 한 칸만 보여 화면이 짧고, 무엇을 보고 있는지 분명하다 */}
-      <div role="tablist" aria-label={`${row.name} 관리`} className="flex gap-1 overflow-x-auto border-y border-ink/10 px-2 sm:px-3">
+      <div role="tablist" aria-label={`${row.name} 관리`} className="relative flex gap-1 overflow-x-auto overflow-y-hidden border-y border-ink/10 px-2 sm:px-3">
         {tabs.map((t, i) => {
           const on = tab === t.id;
           return (
@@ -250,6 +252,7 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
             </button>
           );
         })}
+        <Satellite at={tab} track className="-translate-y-1" tone="var(--color-planet-ink)" />
       </div>
 
       {row.requests && (
@@ -363,9 +366,7 @@ function Crew({ event, people, disabled }: { event: string; people: EventPerson[
                       </span>
                     )}
                     <span className={`min-w-0 truncate ${T.small} ${off ? "line-through" : ""}`}>{p.name}</span>
-                    <span aria-hidden="true" className={`relative inline-flex h-4 w-7 shrink-0 rounded-full transition-colors ${off ? "bg-ink/25" : "bg-planet-ink"}`}>
-                      <span className={`absolute top-0.5 size-3 rounded-full bg-white transition-transform ${off ? "left-0.5" : "left-3.5"}`} />
-                    </span>
+                    <Eclipse open={!off} size={17} />
                   </button>
                 </li>
               );
@@ -445,10 +446,7 @@ function EventSettings({ row, settingsReady }: { row: EventRow; settingsReady: b
             aria-describedby={open ? undefined : warnId}
             className="peer sr-only"
           />
-          <span
-            aria-hidden="true"
-            className="relative h-7 w-12 shrink-0 rounded-full bg-ink/20 transition-colors after:absolute after:left-1 after:top-1 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-planet-ink peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-planet-ink peer-disabled:opacity-50"
-          />
+          <Eclipse open={open} size={28} className="peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-planet-ink" />
         </label>
         {!open && (
           <p id={warnId} className={`mt-2 rounded-xl border border-[#f1d9a8] bg-[#fff8ea] px-3 py-2 ${T.small} text-[#865510]`}>

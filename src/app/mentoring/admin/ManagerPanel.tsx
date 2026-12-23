@@ -1,5 +1,6 @@
 "use client";
 
+import { Saturn } from "@/components/ui/toggles/Marks";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { managerCall } from "@/lib/mentoring/config";
 import { listReportFiles, renewManagerLink, saveManagers, sendReport } from "./report-actions";
@@ -34,6 +35,7 @@ export function ManagerPanel({ projectId, managers, mailReady, mentorEmail, embe
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
         <span className="text-sm font-black">담당자 진행 보고 <span className="font-semibold text-mute">({managers.length}명)</span></span>
         <span className="text-xs font-semibold text-mute">담당자는 참가자별 회차 현황과 보고 메일에 고른 자료만 봅니다 · 연락처·메모는 보이지 않습니다</span>
+        <Saturn size={22} />
       </summary>
       {body}
     </details>

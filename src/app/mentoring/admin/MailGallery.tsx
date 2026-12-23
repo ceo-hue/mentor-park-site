@@ -1,5 +1,6 @@
 "use client";
 
+import { Satellite } from "@/components/ui/toggles/Satellite";
 import { useState } from "react";
 import type { MailSample } from "@/lib/mentoring/mail";
 
@@ -22,7 +23,7 @@ export function MailGallery({ samples }: { samples: MailSample[] }) {
       <h2 className="text-lg font-black">메일 견본</h2>
       <p className="mt-1 text-sm text-mute">모든 메일은 같은 머리·꼬리 띠와 글자 체계를 씁니다. 예시 값으로 그린 모양이며, 보내지 않습니다.</p>
       <div className="mt-4 grid gap-4 min-[840px]:grid-cols-[220px_minmax(0,1fr)]">
-        <nav aria-label="메일 견본 목록" className="grid content-start gap-3">
+        <nav aria-label="메일 견본 목록" data-fx="none" className="relative grid content-start gap-3">
           {TYPES.map((t) => {
             const list = samples.filter((s) => s.type === t.type);
             if (!list.length) return null;
@@ -45,6 +46,7 @@ export function MailGallery({ samples }: { samples: MailSample[] }) {
               </div>
             );
           })}
+          <Satellite at={current.id} track tone="#f5a524" />
         </nav>
         <div className="min-w-0">
           <div className="rounded-xl border border-ink/10 bg-white px-3 py-2 text-sm">

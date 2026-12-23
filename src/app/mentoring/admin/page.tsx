@@ -1,3 +1,5 @@
+import { Saturn } from "@/components/ui/toggles/Marks";
+import fx from "@/components/ui/toggles/toggles.module.css";
 import { AssignedProjects } from "./AssignedProjects";
 import { mentorInbox } from "@/lib/mentoring/event-tickets";
 import type { Metadata } from "next";
@@ -66,7 +68,7 @@ export const metadata: Metadata = {
 };
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="calm-motion mx-auto max-w-7xl px-4 pt-6 sm:px-6 md:px-8">{children}</main>;
+  return <main data-quiet="" className={`${fx.quiet} calm-motion mx-auto max-w-7xl px-4 pt-6 sm:px-6 md:px-8`}>{children}</main>;
 }
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ m?: string; mentor?: string; date?: string; proj?: string; tab?: string; booking?: string; proposal?: string; contact?: string; sub?: string; link?: string }> }) {
@@ -86,7 +88,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <div className="mt-5"><MentorLoginForm mentors={mentorLoginOptions} selectedMentor={sp.mentor} /></div>
             {adminEnabled() && (
               <details className="mt-6 border-t border-ink/10 pt-4">
-                <summary className="w-fit cursor-pointer text-sm font-bold text-mute">관리자 로그인</summary>
+                <summary className="flex w-fit cursor-pointer list-none items-center gap-2 text-sm font-bold text-mute [&::-webkit-details-marker]:hidden">관리자 로그인<Saturn size={20} /></summary>
                 <LoginForm />
               </details>
             )}

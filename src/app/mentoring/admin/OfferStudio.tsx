@@ -1,5 +1,8 @@
 "use client";
 
+import { Constellation } from "@/components/ui/toggles/Constellation";
+import { Saturn } from "@/components/ui/toggles/Marks";
+import fx from "@/components/ui/toggles/toggles.module.css";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useOnChange } from "../useOnChange";
 import { DOW, MAX_DECK, MAX_FACTS, MAX_PLANS, blankOffer, sampleOffer, type Offer, type OfferData, type OfferPlan } from "@/lib/mentoring/offer";
@@ -114,7 +117,7 @@ function Section({ title, hint, open = false, children }: { title: string; hint?
     <details open={open} className="group rounded-2xl border border-ink/10 bg-white">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-sm font-black [&::-webkit-details-marker]:hidden">
         <span>{title}{hint && <span className="ml-2 text-[11px] font-bold text-mute">{hint}</span>}</span>
-        <span aria-hidden="true" className="text-mute group-open:rotate-180">▾</span>
+        <Saturn size={20} />
       </summary>
       <div className="space-y-2.5 border-t border-ink/10 px-3.5 py-3">{children}</div>
     </details>
@@ -203,7 +206,7 @@ function OfferEditor({ mentor, mentorOptions, draft, onClose, onSaved }: {
           <div className="min-h-0 space-y-2 overflow-y-auto p-3">
             <Section title="문서 탭 · 멘토 프로필" hint={`제안 내용 + 프로필 ${d.profiles.length}개`} open>
               <p className="text-xs text-mute">고른 멘토마다 &lsquo;멘토 프로필&rsquo; 탭이 하나씩 붙습니다. 프로필은 사이트 프로필 그대로 들어가며 생년월일·주소·서명은 넣지 않습니다.</p>
-              <div className="flex flex-wrap gap-1.5">
+              <div className={`flex flex-wrap gap-1.5 ${fx.sky}`}>
                 {mentorOptions.map((m) => {
                   const on = d.profiles.includes(m.slug);
                   return (
@@ -212,6 +215,7 @@ function OfferEditor({ mentor, mentorOptions, draft, onClose, onSaved }: {
                     </button>
                   );
                 })}
+                <Constellation />
               </div>
             </Section>
 
@@ -332,7 +336,7 @@ function OfferEditor({ mentor, mentorOptions, draft, onClose, onSaved }: {
                     const day = i + 1;
                     const on = data.available.includes(day);
                     return (
-                      <button key={day} type="button" aria-pressed={on} onClick={() => set({ available: on ? data.available.filter((x) => x !== day) : [...data.available, day].sort((a, b) => a - b) })} className={`min-h-9 rounded-lg text-xs font-bold ${on ? "bg-planet-ink text-white" : "bg-white ring-1 ring-ink/10 hover:ring-planet-ink"}`}>
+                      <button key={day} type="button" data-fx="moon" aria-pressed={on} onClick={() => set({ available: on ? data.available.filter((x) => x !== day) : [...data.available, day].sort((a, b) => a - b) })} className={`min-h-9 rounded-lg text-xs font-bold ${on ? "bg-planet-ink text-white" : "bg-white ring-1 ring-ink/10 hover:ring-planet-ink"}`}>
                         {day}
                       </button>
                     );

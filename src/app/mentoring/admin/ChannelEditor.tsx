@@ -1,5 +1,6 @@
 "use client";
 
+import { Eclipse } from "@/components/ui/toggles/Marks";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { brandFont, CHANNEL_BACKGROUNDS, CHANNEL_COLORS, CHANNEL_LIMITS, channelCover, emptyChannel, prettyPhone, type ChannelBackground, type ChannelColor, type MentorChannel } from "@/lib/mentoring/channel";
@@ -116,12 +117,14 @@ export function ChannelEditor({ mentor, name, initial, photo, tableReady }: { me
           <fieldset className="mt-3 rounded-xl border border-ink/10 bg-sky-0 p-3">
             <legend className={`px-1 ${T.small} font-bold`}>공개 여부</legend>
             <div className="grid gap-2">
-              <label className={`flex items-start gap-2 ${T.small} ${c.email ? "" : "opacity-60"}`}>
-                <input type="checkbox" checked={c.showEmail} disabled={!c.email} onChange={(e) => set("showEmail", e.target.checked)} className="mt-1 h-4 w-4 accent-planet-ink" />
+              <label className={`relative flex items-start gap-2 ${T.small} ${c.email ? "" : "opacity-60"}`}>
+                <input type="checkbox" checked={c.showEmail} disabled={!c.email} onChange={(e) => set("showEmail", e.target.checked)} className="peer sr-only" />
+                <Eclipse open={c.showEmail} size={18} className="mt-0.5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-planet-ink" />
                 <span>이메일을 채널 · 명함에 보이기 <b className={c.showEmail ? "text-planet-ink" : "text-mute"}>· {c.showEmail ? "공개" : "비공개"}</b></span>
               </label>
-              <label className={`flex items-start gap-2 ${T.small} ${c.phone ? "" : "opacity-60"}`}>
-                <input type="checkbox" checked={c.showPhone} disabled={!c.phone} onChange={(e) => set("showPhone", e.target.checked)} className="mt-1 h-4 w-4 accent-planet-ink" />
+              <label className={`relative flex items-start gap-2 ${T.small} ${c.phone ? "" : "opacity-60"}`}>
+                <input type="checkbox" checked={c.showPhone} disabled={!c.phone} onChange={(e) => set("showPhone", e.target.checked)} className="peer sr-only" />
+                <Eclipse open={c.showPhone} size={18} className="mt-0.5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-planet-ink" />
                 <span>휴대폰을 채널 · 명함 · 참가자 메일에 보이기 <b className={c.showPhone ? "text-planet-ink" : "text-mute"}>· {c.showPhone ? "공개" : "비공개"}</b></span>
               </label>
             </div>

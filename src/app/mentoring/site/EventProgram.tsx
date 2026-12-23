@@ -1,5 +1,6 @@
 "use client";
 
+import { Saturn } from "@/components/ui/toggles/Marks";
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { HOLO_BAND, T, Tag } from "@/app/mentoring/ui";
 import { inviteProgramReporter, removeProgramReporter, reviewOrgProgram, setProgramMentorings, type SiteActionResult } from "./actions";
@@ -55,8 +56,9 @@ function Mentorings({ row, options, disabled }: { row: EventRow; options: Events
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className={T.strong}>멘토링 <span className="tabular-nums text-mute">{linked.length}개</span></p>
         <button type="button" disabled={disabled || options.length === 0} onClick={() => { setOpen((v) => !v); setPicked(row.mentorings); setResult(null); }} aria-expanded={open}
-          className={`inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-3.5 ${T.small} font-bold hover:border-planet-ink disabled:opacity-50`}>
+          className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-white px-3.5 ${T.small} font-bold hover:border-planet-ink disabled:opacity-50`}>
           {open ? "닫기" : "멘토링 고르기"}
+          <Saturn size={18} />
         </button>
       </div>
       {linked.length > 0 ? (
@@ -125,8 +127,9 @@ function Reporters({ row, disabled }: { row: EventRow; disabled: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className={T.strong}>기관 보고 <span className="tabular-nums text-mute">{row.reporters.length}명</span></p>
         <button type="button" disabled={disabled} onClick={() => { setOpen((v) => !v); setResult(null); }} aria-expanded={open}
-          className={`inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-white px-3.5 ${T.small} font-bold hover:border-planet-ink disabled:opacity-50`}>
+          className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-white px-3.5 ${T.small} font-bold hover:border-planet-ink disabled:opacity-50`}>
           {open ? "닫기" : "＋ 담당자 초대"}
+          <Saturn size={18} />
         </button>
       </div>
       {row.reporters.length > 0 ? (

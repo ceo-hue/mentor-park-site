@@ -1,5 +1,7 @@
 "use client";
 
+import { Satellite } from "@/components/ui/toggles/Satellite";
+import { Saturn } from "@/components/ui/toggles/Marks";
 import Link from "next/link";
 import { useId, useMemo, useState, useTransition } from "react";
 import { CANCEL_REASON_LIMIT, CANCEL_REASONS, INQUIRY_STATUS_LABEL, MATCH_REASONS } from "@/lib/mentoring/inquiries";
@@ -121,7 +123,7 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
       ) : (
         <>
           {/* 멘토별 요청 수: 누르면 그 멘토 요청만 */}
-          <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="멘토별로 보기">
+          <div className="relative mt-3 flex flex-wrap gap-1.5" role="group" aria-label="멘토별로 보기">
             {[["", { name: "전체", count: list.length }] as const, ...(todo ? [[TODO, { name: "처리할 일", count: todo }] as const] : []), ...byMentor].map(([slugKey, m]) => {
               const on = mentor === slugKey;
               return (
@@ -130,6 +132,7 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
                 </button>
               );
             })}
+            <Satellite at={mentor || "all"} track tone="#f5a524" />
           </div>
 
           {/* 카드 격자: 누른 카드의 상세는 그 줄 바로 아래에 넓게 열리고, 뒤 카드는 빈칸을 채운다 (grid-flow dense) */}
@@ -148,7 +151,7 @@ export function EventRequests({ slug, name, requests }: { slug: string; name: st
                     className={`flex h-full w-full flex-col rounded-2xl border px-3 py-2.5 text-left transition-colors ${expanded ? "border-planet-ink bg-white ring-2 ring-planet-ink/15" : fresh ? "border-[#f1d9a8] bg-[#fffbf2] hover:border-[#d9a74a]" : "border-ink/10 bg-white hover:border-planet-ink"}`}
                   >
                     <span className="flex w-full items-center justify-between gap-2">
-                      <span className={`text-sm font-black tabular-nums ${r.waitlist ? "text-[#865510]" : "text-planet-ink"}`}>#{r.ticket}</span>
+                      <span className={`text-sm font-black tabular-nums ${r.waitlist ? "text-[#865510]" : "text-planet-ink"} flex items-center gap-1.5`}>#{r.ticket}<Saturn size={18} /></span>
                       <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${fresh ? "bg-[#fff4dc] text-[#865510]" : r.status === "done" ? "bg-[#e3f5ea] text-[#1d6a45]" : "bg-sky-1 text-planet-ink"}`}>{INQUIRY_STATUS_LABEL[r.status]}</span>
                     </span>
                     <span className="mt-1.5 truncate text-[15px] font-bold">
@@ -242,7 +245,7 @@ function TicketControls({ row, first, crew, pending, run }: {
     : first ? "티켓 1장을 반환하면 대기 1번(신청 #" + first.ticket + ")에게 자동 배정됩니다." : "티켓 1장을 반환해 남은 티켓이 한 장 늘어납니다.";
   return <fieldset disabled={pending} className="mt-2 min-w-0">
     {!!row.history.length && <details className="mb-2 text-xs leading-6 text-mute">
-      <summary className="cursor-pointer font-bold">처리 이력 {row.history.length}건</summary>
+      <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 font-bold [&::-webkit-details-marker]:hidden">처리 이력 {row.history.length}건<Saturn size={18} /></summary>
       {row.history.map((h, i) => <p key={i} className="wrap-anywhere">
         {when(h.at)} · {h.kind === "move" && h.by !== "applicant" ? "관리자 멘토 매칭" : labels[h.kind]} · {h.mentor} 멘토 · {h.by === "admin" ? "사이트 관리자" : h.by === "applicant" ? "신청자" : h.by === "system" ? "자동 배정" : h.by}
         {h.reason && " · " + h.reason}{h.mail && " · " + mailLabels[h.mail]}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Saturn } from "@/components/ui/toggles/Marks";
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { T } from "@/app/mentoring/ui";
 import { SCALE_MAX, type FormAnswer } from "@/lib/site/survey-form";
@@ -146,7 +147,7 @@ export function Attendance({ row }: { row: EventRow }) {
 
       {a && a.history.length > 0 && (
         <details className="mt-2">
-          <summary className={`${T.small} cursor-pointer text-mute hover:text-ink`}>바꾼 기록 {a.history.length}건</summary>
+          <summary className={`${T.small} flex w-fit list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden cursor-pointer text-mute hover:text-ink`}>바꾼 기록 {a.history.length}건<Saturn size={18} /></summary>
           <ul className={`${T.small} mt-1 grid gap-0.5 text-mute`}>
             {a.history.map((h, i) => (
               <li key={`${h.at}-${i}`}>
@@ -302,7 +303,7 @@ export function PaperSurveys({ row }: { row: EventRow }) {
 
       {paper.length > 0 && (
         <details className="mt-2">
-          <summary className={`${T.small} cursor-pointer text-mute hover:text-ink`}>넣은 종이 설문 {num(paper.length)}장 보기</summary>
+          <summary className={`${T.small} flex w-fit list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden cursor-pointer text-mute hover:text-ink`}>넣은 종이 설문 {num(paper.length)}장 보기<Saturn size={18} /></summary>
           <ul className="mt-1 grid gap-1">
             {paper.map((p, i) => (
               <li key={p.id} className={`flex flex-wrap items-center justify-between gap-2 ${T.small} text-mute`}>

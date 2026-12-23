@@ -78,6 +78,7 @@ export function ScheduleToggle({ value, onChange, disabled = false, shape }: { v
       type="button"
       disabled={disabled}
       aria-pressed={on}
+      data-fx="moon"
       title={on ? "다시 누르면 예약을 끄고 바로 보냅니다" : "보낼 날짜와 시각을 정합니다"}
       onClick={() => onChange(on ? "" : `${plusDays(1)}T09:00`)}
       className={`${shape} border transition-colors disabled:opacity-50 ${on ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/15 bg-white text-ink hover:border-planet-ink hover:text-planet-ink"}`}
@@ -103,7 +104,7 @@ export function SendTiming({ value, onChange, name, disabled = false, compact = 
         <button type="button" className={chip(!value)} aria-pressed={!value} onClick={() => onChange("")}>
           지금 보내기
         </button>
-        <button type="button" className={chip(Boolean(value))} aria-pressed={Boolean(value)} onClick={() => !value && onChange(`${plusDays(1)}T09:00`)}>
+        <button type="button" className={chip(Boolean(value))} aria-pressed={Boolean(value)} data-fx="moon" onClick={() => !value && onChange(`${plusDays(1)}T09:00`)}>
           ⏰ 예약 발송
         </button>
         {value && <span className="text-xs font-semibold text-planet-ink">{scheduleLabel(value)}에 자동으로 보냅니다</span>}

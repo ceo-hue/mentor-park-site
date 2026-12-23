@@ -1,5 +1,7 @@
 "use client";
 
+import { Satellite } from "@/components/ui/toggles/Satellite";
+import { Saturn } from "@/components/ui/toggles/Marks";
 import { EnvelopeIcon } from "./MailToggle";
 import type { MentorDocument } from "@/lib/mentoring/documents";
 import Link from "next/link";
@@ -370,7 +372,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
             </nav>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 px-1">
+          <div className="relative mt-3 flex flex-wrap items-center gap-1.5 px-1">
             {[OVERVIEW, PERSONAL, ...editable.map((x) => lookOf(editable, x.id))].map((s) => {
               const on = s.id === active.id;
               return (
@@ -386,6 +388,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                 </button>
               );
             })}
+            <Satellite at={active.id || "overview"} track tone="#f5a524" />
           </div>
           {!overview && !personalSheet && (
             <p className="mt-3 px-1 text-xs leading-relaxed text-mute">
@@ -395,7 +398,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
           <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-mute sm:gap-2.5">
             {WEEKDAYS.map((day, i) => <div key={day} className={i === 0 ? "text-[#a94949]" : i === 6 ? "text-planet-ink" : ""}>{day}</div>)}
           </div>
-          <div className="mt-2 grid grid-cols-7 gap-1.5 sm:gap-2.5" aria-label={`${monthLabel(month)} 달력`}>
+          <div data-fx="moon" className="mt-2 grid grid-cols-7 gap-1.5 sm:gap-2.5" aria-label={`${monthLabel(month)} 달력`}>
             {Array.from({ length: firstWeekday }, (_, i) => <div key={`empty-${i}`} aria-hidden="true" />)}
             {dates.map((date, i) => {
               const isPast = date < today;
@@ -495,7 +498,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
           aria-label="일정 내용"
           className={`motion-surface min-w-0 scroll-mt-24 overflow-hidden ${tab === "day" && selected ? "motion-spectrum" : ""}`}
         >
-          <div role="tablist" aria-label="일정 내용 고르기" className="flex gap-0.5 overflow-x-auto border-b border-ink/10 bg-white/75 p-1 sm:gap-1 sm:p-1.5">
+          <div role="tablist" aria-label="일정 내용 고르기" className="relative flex gap-0.5 overflow-x-auto overflow-y-hidden border-b border-ink/10 bg-white/75 p-1 sm:gap-1 sm:p-1.5">
             {panelTabs.map(({ id, label, count, tone }) => {
               const on = tab === id;
               return (
@@ -514,6 +517,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                 </button>
               );
             })}
+            <Satellite at={tab} track tone="var(--color-planet-ink)" />
           </div>
           {tab === "day" && <div
             id="panel-day"
@@ -695,7 +699,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                       지난 기록
                       <span className="text-xs font-semibold text-mute">{monthLabel(month)} {monthPast.length}건</span>
                     </span>
-                    <span aria-hidden="true" className="text-mute transition-transform group-open:rotate-90">›</span>
+                    <Saturn size={22} />
                   </summary>
                   <div className="border-t border-ink/10 p-3">
                     <p className="mb-2 text-xs font-semibold text-mute">{pastDay ? `${dateLabel(pastDay)} 기록 ${shownPast.length}건` : "거절·취소된 신청과 지난 예약 · 달력의 지난 날짜를 누르면 그날만 봅니다"}</p>
@@ -784,7 +788,7 @@ function DaySchedule({ date, open, saved, busy, busyCount, active, places, proje
                 </button>
               ) : (
                 <>
-                  <button type="button" disabled={saving} onClick={() => onEdit([availability ? { hour, after: null } : openEdit(hour)])} aria-label={`${time} 예약 ${availability ? "닫기" : "열기"}`} className={`w-full rounded-lg border px-2 py-2 text-left transition-colors hover:border-planet-ink disabled:opacity-50 ${availability ? `border-transparent ${look.tone.solid} text-white hover:brightness-110` : "border-ink/10 bg-white text-mute hover:bg-sky-0"}`}>
+                  <button type="button" disabled={saving} data-fx={availability ? undefined : "moon"} onClick={() => onEdit([availability ? { hour, after: null } : openEdit(hour)])} aria-label={`${time} 예약 ${availability ? "닫기" : "열기"}`} className={`w-full rounded-lg border px-2 py-2 text-left transition-colors hover:border-planet-ink disabled:opacity-50 ${availability ? `border-transparent ${look.tone.solid} text-white hover:brightness-110` : "border-ink/10 bg-white text-mute hover:bg-sky-0"}`}>
                     <span className="block text-xs font-bold tabular-nums">{time}</span>
                     <span className="block truncate text-xs font-semibold">{availability ? look.name : "닫힘"}</span>
                   </button>
@@ -1072,7 +1076,7 @@ function ProjectSummary({ project, plans, look, mentor, bookings, openSlots, ban
           <h3 id="project-summary-heading" className="flex items-center gap-1.5 text-base font-black">
             <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${look.tone.solid}`} />
             <span className="truncate">{project.name}</span>
-            <span aria-hidden="true" className={`ml-0.5 shrink-0 text-sm text-mute transition-transform ${folded ? "" : "rotate-90"}`}>›</span>
+            <Saturn size={20} />
             <span className="sr-only">{folded ? "펼치기" : "접기"}</span>
           </h3>
           <span className="mt-0.5 block text-xs font-semibold text-mute">

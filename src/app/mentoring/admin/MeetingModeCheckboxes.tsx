@@ -14,7 +14,7 @@ export function MeetingModeCheckboxes({ hour, modes, disabled, onChange }: {
           const checked = modes.includes(mode);
           return (
             <label key={mode} className={`inline-flex min-h-6 cursor-pointer items-center gap-0.5 whitespace-nowrap rounded-md border px-1 text-[11px] font-bold ${checked ? MEETING_MODE_COLORS[mode] : "border-ink/10 bg-white text-mute"}`}>
-              <input type="checkbox" checked={checked} onChange={(event) => onChange(mode, event.target.checked)} className={`size-3 shrink-0 ${mode === "in_person" ? "accent-[#204b83]" : "accent-[#59368f]"}`} />
+              <input type="checkbox" checked={checked} onChange={(event) => onChange(mode, event.target.checked)} className={`size-3 shrink-0 ${mode === "in_person" ? "[--check:#204b83]" : "[--check:#59368f]"}`} />
               {MEETING_MODE_LABEL[mode]}
             </label>
           );

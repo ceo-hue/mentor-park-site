@@ -1,5 +1,6 @@
 "use client";
 
+import fx from "@/components/ui/toggles/toggles.module.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -24,7 +25,8 @@ export function KeptDialog({ open, title, label, hint, wide = false, onClose, ch
       ref={dialog}
       // 안쪽 창(그룹 설정)이 닫힐 때의 close도 React에서는 바깥 창까지 올라온다: 이 창 자신이 닫힐 때만
       onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      aria-label={label} className={`m-auto max-h-[calc(100dvh-2rem)] ${wide ? "w-[min(60rem,calc(100%-1.5rem))]" : "w-[min(46rem,calc(100%-1.5rem))]"} max-w-none overflow-y-auto rounded-3xl border border-ink/10 bg-white p-0 text-ink shadow-xl backdrop:bg-ink/45`}>
+      data-quiet=""
+      aria-label={label} className={`${fx.quiet} m-auto max-h-[calc(100dvh-2rem)] ${wide ? "w-[min(60rem,calc(100%-1.5rem))]" : "w-[min(46rem,calc(100%-1.5rem))]"} max-w-none overflow-y-auto rounded-3xl border border-ink/10 bg-white p-0 text-ink shadow-xl backdrop:bg-ink/45`}>
       <header className="holo holo-dots sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-ink/10 px-4 py-3.5 sm:px-6">
         <div className="min-w-0">
           <h3 className="text-lg font-black">{title}</h3>
