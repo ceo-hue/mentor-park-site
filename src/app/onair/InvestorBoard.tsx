@@ -35,7 +35,7 @@ export function SupportSwitch({investors, programs, firms, change}: SwitchProps)
     warp(box.current!,next);
     change(next);
   };
-  return <HoloTitle en={investors?"INVESTORS":"GRANTS"} ko={investors?"투자사":"지원사업"}>
+  return <HoloTitle en={investors?"INVESTORS":"GRANTS"} ko={investors?"투자사":"지원사업"} sky={investors?"nebula":"way"}>
     <div ref={box} role="group" aria-label="지원사업과 투자사 전환" className={c.switcher} data-investors={investors}>
       <button type="button" aria-pressed={!investors} onClick={()=>go(false)}>
         지원사업 <span>{programs}</span>
@@ -54,22 +54,8 @@ type Props = {
 };
 
 function DnaBanner() {
-  const points=Array.from({length:43},(_,i)=>{
-    const angle=i*Math.PI/11;
-    return {x:6+i*4, y:Math.round(Math.cos(angle)*28), near:Math.sin(angle)>0};
-  });
-  return <Link className={c.brain+" "+c.dna} href="/support/investors" prefetch={false}>
-    <svg viewBox="0 0 180 130" aria-hidden="true">
-      <g transform="rotate(-28 90 65)">
-        {points.map(({x,y,near})=><g key={x}>
-          <line x1={x} x2={x} y1={65+y} y2={65-y} stroke="#accbff" strokeWidth=".9" opacity=".65"/>
-          <circle cx={x} cy={65+y} r={near?2.5:1.6} fill="#88ffe8"/>
-          <circle cx={x} cy={65-y} r={near?1.6:2.5} fill="#d5b7ff"/>
-        </g>)}
-        {[1,-1].map(sign=><polyline key={sign} points={points.map(p=>p.x+","+(65+p.y*sign)).join(" ")}
-          stroke={sign===1?"#93ffef":"#cea5ff"} strokeWidth="1.5" fill="none"/>)}
-      </g>
-    </svg>
+  return <Link className={c.brain+" "+c.dna} href="/support/investors" prefetch={false} data-once>
+    <i aria-hidden="true"/>
     <span><strong>투자사 DNA</strong>투자 분야 · 펀드 조건</span>
     <b className={c.go}>DNA 탐색하기<Orb /></b>
   </Link>;

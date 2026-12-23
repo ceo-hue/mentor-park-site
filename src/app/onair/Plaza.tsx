@@ -66,7 +66,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   const dialog=useRef<HTMLDialogElement>(null);
   const input=useRef<HTMLInputElement>(null);
   const root=useRef<HTMLDivElement>(null);
-  useStagger(root,"main article");
+  useStagger(root,"main :is(article, [data-once])");
   useParallax(root);
   const {member,liked,schedule,recorded,toggle,ready,busy,refresh,error,activity,importLocal,localCount,loginRequired,setLoginRequired}=useCollections(tab==="calendar",tab==="saved");
   const savedInvestors=tab==="saved"?liked.filter(id=>id.startsWith("investor:")):[];

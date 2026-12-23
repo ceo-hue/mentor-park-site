@@ -8,6 +8,8 @@ type Props = {
   en?: string;
   /** 화면 읽기용 한글 이름. 영문이 없으면 그대로 보인다 */
   ko: string;
+  /** 마우스를 올렸을 때 떠오르는 하늘. 지원사업은 은하수, 투자사는 성운, 나머지는 별밤 */
+  sky?: "way" | "nebula";
   /** 오른쪽 토글이나 버튼 */
   children?: ReactNode;
   box?: RefObject<HTMLDivElement | null>;
@@ -22,7 +24,7 @@ const GLANCE = 1600;
  * 마우스를 올리면 줄 전체에 밤하늘이 떠오르고 오른쪽 행성에 고리가 생긴다.
  * 마우스가 없는 기기에서는 제목이 화면에 들어올 때 한 번 보여 주고 돌아간다.
  */
-export function HoloTitle({ en, ko, children, box, onKeyDown }: Props) {
+export function HoloTitle({ en, ko, sky, children, box, onKeyDown }: Props) {
   const own = useRef<HTMLDivElement>(null);
   const row = box ?? own;
   const [night, setNight] = useState(false);
@@ -40,7 +42,7 @@ export function HoloTitle({ en, ko, children, box, onKeyDown }: Props) {
     return () => { seen.disconnect(); clearTimeout(timer); };
   }, [row]);
 
-  return <div ref={row} className={c.filterHeading} data-parallax data-night={night || undefined} onKeyDown={onKeyDown}>
+  return <div ref={row} className={c.filterHeading} data-parallax data-sky={sky} data-night={night || undefined} onKeyDown={onKeyDown}>
     <h2 className={c.holoTitle}>
       {en ? <><span className={c.holoEn} aria-hidden="true" data-egg data-text={en}>{en}</span><span className={c.srOnly}>{ko}</span></> : <span>{ko}</span>}
     </h2>

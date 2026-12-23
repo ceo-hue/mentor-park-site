@@ -107,16 +107,8 @@ const symbols: Record<Benefit,string> = {
 
 
 function BrainLink() {
-  return <Link prefetch={false} className={c.brain} href="/support">
-    <svg viewBox="-90 -90 180 180" aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeWidth=".65">
-        {Array.from({length:12},(_,i)=><ellipse key={i} rx="74" ry={17+i*3} transform={"rotate("+15*i+")"}/>)}
-      </g>
-      {Array.from({length:62},(_,i)=>{
-        const a=i*2.4, d=Math.sqrt(i+1)*9.2;
-        return <circle key={i} cx={(Math.cos(a)*d).toFixed(2)} cy={(Math.sin(a)*d).toFixed(2)} r={i%5?1.3:2.6} fill="white"/>;
-      })}
-    </svg>
+  return <Link prefetch={false} className={c.brain} href="/support" data-once>
+    <i aria-hidden="true"/>
     <span><strong>지원사업 브레인</strong>지역 · 창업 단계</span>
     <b className={c.go}>조건으로 찾기<Orb/></b>
   </Link>;
@@ -171,7 +163,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
     setLimit(pageSize);
   }
   return <>
-    {navigate && <HoloTitle en="GRANTS" ko="정부지원사업">
+    {navigate && <HoloTitle en="GRANTS" ko="정부지원사업" sky="way">
       <TitleLink tab="support" navigate={navigate} name="지원사업" count={rows.length+"건"}/>
     </HoloTitle>}
     <div className={c.grantTools}>
