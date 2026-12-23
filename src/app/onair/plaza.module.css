@@ -6,7 +6,7 @@
 .plaza button,.plaza a{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .plaza button:focus-visible,.plaza a:focus-visible{outline:3px solid #448be9;outline-offset:2px}
 .header{background:#fff}
-.top,.tools,.tools button,.tools .my,.search,.search button,.heading,.more,.filters,.links,.links>a,.links>button,.when,.eyebrow,.controls,.controls button,.heart,.cta,.actions,.close,.person,.foot{display:flex;align-items:center}
+.top,.tools,.tools button,.tools .my,.search,.search button,.heading,.more,.filters,.links,.links>a,.links>button,.when,.eyebrow,.controls,.controls button,.heart,.actions,.close,.person,.foot{display:flex;align-items:center}
 .top,.foot{justify-content:space-between}
 .top{height:81px;gap:5%}
 .logo{width:132px;vertical-align:middle}
@@ -32,8 +32,7 @@
 .line{font-size:17px;font-weight:610}
 .when{font-weight:540;font-size:15px;color:#3e5274;margin-top:4px;gap:10px}
 .when i,.cardBody>p i{width:1px;height:.78em;background:currentColor;opacity:.46}
-.cta{width:fit-content;justify-content:center;gap:16px;color:white;background:#112249;border-radius:30px;min-height:43px;padding:0 21px;font-size:14px;font-weight:700;transition:background .2s}
-.cta:hover{background:#245ccc}
+.cta{composes:light from "@/components/ui/planet.module.css";--planet:50px;font-size:15px}
 .copy .cta{margin-top:21px}
 .controls{position:absolute;right:25px;bottom:20px;gap:3px;font-size:13px;letter-spacing:.02em;font-variant-numeric:tabular-nums;font-weight:730;background:#ffffffe0;color:#172950;border-radius:25px;box-shadow:0 2px 15px #1528660f}
 .controls em{font-style:normal;color:#627397}
@@ -41,7 +40,6 @@
 .controls button:hover,.close:hover{background:#e8f0ff}
 .hero[data-dark=true]{background:linear-gradient(90deg,#0b1237cc,#101c4980),url('/orbit/sky.webp') center/cover;color:white}
 .hero[data-dark=true] :is(.eyebrow,.when){color:#d9e9ff}
-.hero[data-dark=true] .cta{color:#172950;background:white}
 .slide canvas{position:absolute;right:4%;width:50%;height:100%;object-fit:contain}
 .art{position:absolute;inset:0 0 0 auto;width:59%;display:grid;place-items:center;perspective:1100px}
 .art:before{position:absolute;content:"";width:58%;height:42%;top:48%;left:25%;background:#4055d573;filter:blur(27px);border-radius:50%;transform:rotate(-11deg)}
@@ -147,7 +145,7 @@
   .copy h1{font-size:clamp(24px,6.5vw,33px);margin:12px 0 11px;line-height:1.14}
   .eyebrow{font-size:12px;gap:3px}
   .when{gap:6px;font-size:12px}
-  .copy .cta{margin-top:19px;padding:0 15px;font-size:12px;gap:9px;min-height:37px}
+  .copy .cta{--planet:42px;margin-top:17px;font-size:13px;gap:10px}
   .art{width:51%;top:7%;right:0%;height:80%}
   .ticket{width:min(88%,230px);transform:rotateZ(-14deg) rotateY(-14deg) rotateX(10deg)}
   .art i{top:14%;left:19%;width:9%}.art i:nth-of-type(2){top:79%;width:7%}
@@ -322,5 +320,5 @@
 }
 /* 마그네틱 버튼 (useMagnetic이 --mx, --my를 적는다): 가까이 온 마우스 쪽으로 살짝 끌려갔다가 부드럽게 돌아온다. */
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
-  .plaza [data-magnetic]{translate:var(--mx,0) var(--my,0);transition:translate .28s cubic-bezier(.2,.7,.2,1),background-color .2s}
+  .plaza [data-magnetic]{translate:var(--mx,0) var(--my,0);transition:translate .28s cubic-bezier(.2,.7,.2,1),background-color .2s,box-shadow .22s}
 }

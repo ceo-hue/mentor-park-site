@@ -1,6 +1,7 @@
 "use client";
 
 import { PolicyLinks } from "@/components/PolicyLinks";
+import { Orb } from "@/components/ui/Orb";
 import { useLoginView } from "@/components/member/LoginLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -107,9 +108,9 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
         </li>)}</ul>
       </section>}
       {firm.home
-        ? <a className={styles.primary} href={firm.home} target="_blank" rel="noopener noreferrer">홈페이지 열기 ↗</a>
+        ? <a className={styles.primary} href={firm.home} target="_blank" rel="noopener noreferrer">홈페이지 열기<Orb to="out" /></a>
         : <a className={styles.primary} href={`https://search.naver.com/search.naver?query=${encodeURIComponent(firm.name)}`}
-          target="_blank" rel="noopener noreferrer">회사 이름으로 검색하기 ↗</a>}
+          target="_blank" rel="noopener noreferrer">회사 이름으로 검색하기<Orb to="out" /></a>}
       {heart && <button type="button" className={styles.heart} disabled={heart.busy} aria-pressed={heart.on} onClick={heart.toggle}>
         {heart.on ? "♥ 관심 투자사에서 빼기" : "♡ 관심 투자사로 담기"}
       </button>}
@@ -263,7 +264,7 @@ export default function Investors() {
     <main ref={page} className={`${styles.page} ${glass.frame} ${glass.sky}`}
       onKeyDown={e => { if (e.key === "Escape" && detail && !paused && !loginRequired) close(); }}>
       <header ref={head} className={styles.header}>
-        <SubBrand name="INVESTOR DNA" current="investor" />
+        <SubBrand current="investor" />
         <h1 className="sr-only">투자자 찾기</h1>
         <SiteNav member={member} myDialog={myDialog} />
       </header>

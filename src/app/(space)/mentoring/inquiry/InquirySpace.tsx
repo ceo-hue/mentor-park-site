@@ -59,7 +59,7 @@ export function InquirySpace({ submissionId, experts, contact, children }: Props
   return <main className={`${s.page} ${glass.frame} ${glass.sky}`}>
     <ScrollUnlock/>
     <header className={s.header}>
-      <SubBrand name="온에어플래닛" current="project"/>
+      <SubBrand current="project"/>
       <SiteNav member={member} myDialog={myDialog}/>
     </header>
     {dialogs}

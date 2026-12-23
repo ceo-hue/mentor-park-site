@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { SiteNav } from "@/app/support/SiteNav";
@@ -73,7 +74,7 @@ export default function Project() {
   return <main className={`${s.page} ${glass.frame}`} data-mode={level} data-review={review} onKeyDown={e=>{if(review&&e.key==="Escape"&&!paused)inspect(false);}}>
     <ScrollUnlock/>
     <header className={s.header}>
-      <SubBrand name="온에어플래닛" current="project"/>
+      <SubBrand current="project"/>
       <SiteNav member={member} myDialog={myDialog}/>
     </header>
     {dialogs}
@@ -125,7 +126,7 @@ export default function Project() {
           <p key={level+"-"+current} aria-live="polite">{current!==undefined?<><strong style={{color:packages[current].color}}>{packages[current].name}</strong> {packages[current].tasks[level]}</>:modes[level].text}</p>
           <button ref={next} className={s.action} onClick={()=>inspect(true)}>
             {selected.length?"설계안 확인하기":"패키지 살펴보기"}
-            {!!selected.length&&<b>{selected.length}</b>}<Glyph path={arrow} size={22}/>
+            {!!selected.length&&<b>{selected.length}</b>}<Orb/>
           </button>
         </div>:<div className={s.review} ref={panel} tabIndex={-1}>
           <div className={s.reviewHead}>
@@ -144,7 +145,7 @@ export default function Project() {
             {browse?"선택한 분야만 보기 ("+selected.length+")":"다른 분야 추가하기"}<Glyph size={16} path={browse?arrow:"M5 12h14M12 5v14"}/>
           </button>}
           {selected.length?<Link className={s.action} href={inquiry} prefetch={false} onNavigate={prepare}>
-            의뢰서 작성·전문가 추천 <Glyph path={arrow}/></Link>:<p>함께할 분야를 하나 이상 선택해 주세요.</p>}
+            의뢰서 작성·전문가 추천<Orb/></Link>:<p>함께할 분야를 하나 이상 선택해 주세요.</p>}
         </div>}
       </section>
     </div>

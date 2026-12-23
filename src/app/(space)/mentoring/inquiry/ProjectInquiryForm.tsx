@@ -3,6 +3,7 @@
 import { drafts } from "@/app/support/journey";
 import { modes, inquiry } from "@/app/universe/project-design/packages";
 import { projectMode, recommend, type Expert } from "@/lib/mentoring/project-match";
+import { Orb } from "@/components/ui/Orb";
 import { LoginLink } from "@/components/member/LoginLink";
 import { useMember } from "@/components/member/useMember";
 import { Consent } from "@/components/Consent";
@@ -58,7 +59,7 @@ export function ProjectInquiryForm({ submissionId, experts, contact, onPlan }: {
         <h2>프로젝트 의뢰를 잘 받았습니다.</h2>
         <p className={s.note}>내용을 확인한 뒤 남겨 주신 연락처로 안내드리겠습니다. {state.linked?"내 워크스페이스에서 담당자와 진행상황을 확인할 수 있습니다.":"접수 이메일로 기업·기관 계정에 로그인하면 내 의뢰를 확인할 수 있습니다. 계정이 없다면 같은 이메일로 회원가입해 주세요."}</p>
         <div className={s.links}>
-          <Link href={state.linked?"/universe?tab=projects":"/mentoring/login?next=%2Funiverse%3Ftab%3Dprojects"} className={s.primary}>{state.linked?"내 의뢰 확인하기":"로그인하고 내 의뢰 보기"}</Link>
+          <Link href={state.linked?"/universe?tab=projects":"/mentoring/login?next=%2Funiverse%3Ftab%3Dprojects"} className={s.primary}>{state.linked?"내 의뢰 확인하기":"로그인하고 내 의뢰 보기"}<Orb/></Link>
           <Link href="/" className={s.secondary}>홈으로</Link>
           <Link href="/onair#crew" className={s.secondary}>멘토 소개 보기</Link>
         </div>
@@ -156,7 +157,7 @@ export function ProjectInquiryForm({ submissionId, experts, contact, onPlan }: {
           {topics.includes("법인 설립")&&<p className={s.accent}>법인 설립 준비에 대한 추천입니다. 등기·세무 업무는 해당 전문가와 별도로 조율합니다.</p>}
         </section>
         {step===1&&<button type="submit" className={s.primary}>
-          다음: {STEPS[1]} <span aria-hidden="true">→</span>
+          다음: {STEPS[1]}<Orb/>
         </button>}
       </div>
 
@@ -203,7 +204,7 @@ export function ProjectInquiryForm({ submissionId, experts, contact, onPlan }: {
             <span aria-hidden="true">←</span> 이전
           </button>
           <button type="submit" disabled={pending} className={s.primary}>
-            {pending ? "접수 중…" : "프로젝트 의뢰 보내기"}
+            {pending ? "접수 중…" : "프로젝트 의뢰 보내기"}<Orb/>
           </button>
         </div>
       </fieldset>

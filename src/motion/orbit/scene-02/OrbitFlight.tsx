@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import OrbitHero, { OrbitHeader } from "../OrbitHero";
 import { problem } from "@/motion/content";
 import { fly } from "./flight";
@@ -35,7 +36,7 @@ export default function OrbitFlight({ rehearsal = false, withMethod = false }: {
               </div>
             </li>)}
           </ol>
-          <a className={styles.action} href={withMethod ? "#m-method" : "/#m-method"}>멘토링 과정 보기 <span>→</span></a>
+          <a data-jump="" className={styles.action} href={withMethod ? "#m-method" : "/#m-method"}>멘토링 과정 보기<Orb /></a>
         </section>
       </div>
       {withMethod && <><MethodOrbit /><Voyage /></>}

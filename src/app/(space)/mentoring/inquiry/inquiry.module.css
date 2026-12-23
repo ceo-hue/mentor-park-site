@@ -88,9 +88,8 @@
 .step > fieldset:not(.group) :is(a, dd strong) { color: var(--ice); }
 .step > fieldset:not(.group) :is(label, div) { border-color: var(--rule); }
 
-.primary, .secondary { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; border-radius: 28px; padding: 0 26px; font-size: 15.5px; font-weight: 730; }
-.primary { color: #fff; background: linear-gradient(116deg, #1b78e8, #5553dc); box-shadow: inset 0 0 0 1px #a2d1ff82, 0 7px 28px #2153df47; transition: box-shadow .24s; }
-.primary:hover { box-shadow: inset 0 0 0 1px #c9e6ff, 0 5px 35px #386aff8f; }
+.primary { composes: sky from "@/components/ui/planet.module.css"; width: auto; justify-content: space-between; }
+.secondary { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; border-radius: 28px; padding: 0 26px; font-size: 15.5px; font-weight: 730; }
 .secondary { flex: none; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff33; }
 .secondary:hover { background: #ffffff26; }
 .page :is(.primary, .secondary):disabled { opacity: .6; }
@@ -127,7 +126,7 @@
   .back { margin-top: 6px; }
   .sheet { max-width: 760px; margin: auto; padding: 24px 18px 30px; border-radius: 28px; background: var(--sheet); box-shadow: 0 -1px 0 #ffffff33; }
   .send { flex-wrap: nowrap; }
-  .send .primary { padding-inline: 14px; }
+  .send .primary { padding-left: 18px; gap: 8px; }
 }
 @media (min-width: 540px) and (max-width: 899.98px) { .modes { grid-template-columns: repeat(3, 1fr); } .contact > div { grid-template-columns: 1fr 1fr; } .sheet { padding-inline: 30px; } }
 @media (max-width: 360px) { .steps li { font-size: 13.5px; gap: 6px; } .send .secondary { padding-inline: 16px; } }

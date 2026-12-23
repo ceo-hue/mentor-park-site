@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type MouseEvent } from "react";
@@ -34,6 +35,6 @@ export function OnAirGate() {
 
   return <Link href="/onair" prefetch className={s.gate} onClick={go}>
     <b><i aria-hidden="true"/>ON AIR</b>
-    <span>광장 입장하기 <em aria-hidden="true">→</em></span>
+    <span>광장 입장하기</span><Orb />
   </Link>;
 }

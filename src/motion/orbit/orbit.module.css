@@ -94,13 +94,10 @@ button.contact:focus-visible { outline: 2px solid #96fff0; outline-offset: 3px; 
 .description h2 { margin-top: 13px; font-weight: 690; font-size: clamp(19px, 1.65vw, 37px); line-height: 1.4; letter-spacing: -.047em; }
 .description p { color: #b5c2db; font-size: clamp(14px, 1.12vw, 21px); line-height: 1.6; margin-top: 7px; }
 .action {
-  pointer-events: auto; margin-top: 28px; width: fit-content; gap: 34px; border-radius: 50px;
-  padding: 15px 23px 15px 27px; font-size: clamp(15px, 1.1vw, 20px); font-weight: 760;
-  background: linear-gradient(107deg,#c1d2ff, #ebdbff 39%,var(--focus) 76%,#a1ffeb); color: #071832;
-  box-shadow: 0 8px 38px color-mix(in srgb, var(--focus) 12%, transparent);
+  composes: sky from "@/components/ui/planet.module.css";
+  --planet: clamp(54px, 3.7vw, 66px);
+  pointer-events: auto; margin-top: 28px; font-size: clamp(16px, 1.1vw, 20px);
 }
-.action:hover { filter: brightness(1.08); }
-.action:hover svg { translate: 4px; }
 .space { position: relative; grid-area: 1/2/3/3; height: clamp(545px,min(48vw,75vh),900px); align-self: center; }
 .space canvas { position: absolute; width: 194%; height: 166%; left: -82%; top: -33%; pointer-events: none; }
 .nodes { position: absolute; inset: 0; }
@@ -137,7 +134,7 @@ button.contact:focus-visible { outline: 2px solid #96fff0; outline-offset: 3px; 
 .switcher svg { width: 19px; fill: none; stroke: currentColor; stroke-width: 1.4; }
 @media(prefers-reduced-motion:no-preference) {
   .description { animation: settle .36s ease-out; }
-  .action svg, .nodes button, .bottom button { transition: box-shadow .24s, translate .24s, color .24s, border-color .24s; }
+  .nodes button, .bottom button { transition: box-shadow .24s, translate .24s, color .24s, border-color .24s; }
   @keyframes settle { from {opacity: .28; transform: translateY(6px)} }
 }
 @media(max-width:1120px){
@@ -167,7 +164,7 @@ button.contact:focus-visible { outline: 2px solid #96fff0; outline-offset: 3px; 
   .discover { padding: 0 0 21px; }
   .description h2 { margin-top: 7px; font-size: clamp(17px,4.5vw,23px); }
   .description p { margin: 5px auto 0; max-width: none; font-size: 14px; min-height: 0; }
-  .action { margin: 17px auto 0; min-height: 46px; padding: 11px 21px; gap: 22px; }
+  .action { --planet: 50px; margin: 17px auto 0; }
   .nodes button { height: 44px; padding-inline: 11px; font-size: 13px; }
   .nodes button svg { width: 17px; }
   .page[data-layout=bar] .nodes { bottom: 6%; gap: 4px; flex-wrap: wrap; }

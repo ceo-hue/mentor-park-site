@@ -1,6 +1,7 @@
 "use client";
 
 import { PolicyLinks } from "@/components/PolicyLinks";
+import { Orb } from "@/components/ui/Orb";
 import { useLoginView } from "@/components/member/LoginLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchSheet } from "./useSearchSheet";
@@ -82,7 +83,7 @@ function Detail({ entry }: { entry: Entry }) {
         <div key={label}><dt>{label}</dt><dd>{label === "지원 대상" || label === "지원 내용" ? <Terms text={value} />
           : label === "주관 기관" || label === "수행 기관" ? <InstitutionName name={value} region={entry.region} /> : value}</dd></div>)}</dl>
       {entry.district && <LocalDesk region={entry.region} district={entry.district} />}
-      {entry.url && <a href={entry.url} target="_blank" rel="noopener noreferrer">공고·기관 사이트 열기 ↗</a>}
+      {entry.url && <a className={styles.open} href={entry.url} target="_blank" rel="noopener noreferrer">공고·기관 사이트 열기<Orb to="out" /></a>}
       {entry.links.includes(investing) && <Link className={styles.investorLink}
         href={`/support/investors${regions.includes(entry.region) ? `?region=${encodeURIComponent(entry.region)}` : ""}`}>
         이 사업과 함께 볼 투자사 찾기 →
@@ -279,7 +280,7 @@ export default function SupportBrain() {
   return (
     <main ref={page} className={`${styles.page} ${glass.frame} ${glass.sky}`} onKeyDown={e => { if (e.key === "Escape" && detail && !paused && !loginRequired) close(); }}>
       <header ref={head} className={styles.header}>
-        <SubBrand name="SUPPORT BRAIN" current="support" />
+        <SubBrand current="support" />
         <h1 className="sr-only">정부지원사업 찾기</h1>
         <SiteNav member={member} remember={remember} myDialog={myDialog} />
       </header>

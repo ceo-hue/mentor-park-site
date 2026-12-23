@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { Orb } from "@/components/ui/Orb";
 import { LoginLink, useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -193,8 +194,8 @@ export default function OrbitHero({ preview = false, rehearsal = false, planetRe
           <p>{copy.detail}</p>
         </div>
         {journeyLinks[selected]
-          ? <a href={(preview || rehearsal ? "/#" : "#")+journeyLinks[selected]} className={styles.action} onClick={follow}>{copy.action}<Arrow /></a>
-          : <Link href={worlds[selected].href} className={styles.action} onClick={follow}>{copy.action}<Arrow /></Link>}
+          ? <a href={(preview || rehearsal ? "/#" : "#")+journeyLinks[selected]} className={styles.action} onClick={follow}>{copy.action}<Orb /></a>
+          : <Link href={worlds[selected].href} className={styles.action} onClick={follow}>{copy.action}<Orb /></Link>}
       </div>
     </div>
     {sculpted && <span data-orbit-sky="" aria-hidden="true" />}

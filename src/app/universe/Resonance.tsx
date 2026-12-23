@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { useLoginView } from "@/components/member/LoginLink";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -237,7 +238,7 @@ export default function Resonance({ mentor, ideas = [] }: { mentor: string; idea
       {done === 3 && <>
         <p className={own.tip}><b>다음 한 걸음 · {short[weakest]}</b>{advice[weakest]}</p>
         <Link className={styles.cta} href={`/mentoring/mentors/${mentor}/inquiry`} onClick={() => { context.question = weakest; }}>
-          이 질문으로 멘토와 상의하기 <span aria-hidden="true">→</span>
+          이 질문으로 멘토와 상의하기<Orb />
         </Link>
       </>}
       <p className={styles.note}>답은 이 화면에만 머물고 어디에도 저장되지 않아요.</p>

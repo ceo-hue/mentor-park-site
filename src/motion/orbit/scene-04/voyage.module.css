@@ -22,17 +22,15 @@
 .scene i { width:2em; height:1px; background:currentColor; opacity:.55; }
 .scene h2 { font-size:min(4.58vw,8vh); font-weight:790; line-height:1.25; letter-spacing:-.06em; }
 .scene:not(:first-child) h2 { font-size:min(3.76vw,7.7vh); }
-.scene span { display:block; width:max-content; }
+.scene h2 span { display:block; width:max-content; }
 .scene h2 span:last-child {
   background:linear-gradient(116deg,#e5eaff 3%,var(--tone) 78%); background-clip:text; color:transparent;
 }
 .go {
-  pointer-events:auto; display:inline-flex; align-items:center; gap:.55em; margin-top:3.4vh;
-  min-height:2.9em; padding-inline:1.3em; border-radius:40px; letter-spacing:-.02em;
-  font-size:clamp(14px,min(1.15vw,2.1vh),20px); font-weight:700; color:#081227;
-  background:linear-gradient(118deg,#eef4ff,var(--tone)); box-shadow:0 0 26px color-mix(in srgb,var(--tone) 30%,transparent);
+  composes:sky from "@/components/ui/planet.module.css";
+  --planet:clamp(46px,min(3.7vw,6.6vh),64px); pointer-events:auto; margin-top:3.4vh;
+  font-size:clamp(15px,min(1.15vw,2.1vh),20px);
 }
-.go:hover { filter:brightness(1.06); }
 .selector {
   pointer-events:auto; position:absolute; left:50%; bottom:6.5%; transform:translateX(-50%);
   border:1px solid #ccdbff42; padding:5px; display:flex; align-items:center;
@@ -77,19 +75,14 @@
 }
 .mark { display:flex; width:clamp(190px,19vw,330px); margin:4.6vh auto 0; filter:brightness(0) invert(1) drop-shadow(0 6px 22px #06102890); }
 .gate {
-  display:inline-flex; align-items:center; margin-top:5vh; min-height:3.2em; padding:0 1.5em 0 1.35em; border-radius:99px;
-  font-size:clamp(15px,1.22vw,21px); letter-spacing:-.03em; color:#fff; white-space:nowrap;
-  background:#0b1440a6; border:1px solid #ffffff57; backdrop-filter:blur(14px);
-  box-shadow:0 12px 40px #03071f66; transition:background-color .25s,border-color .25s,box-shadow .25s;
+  composes:sky from "@/components/ui/planet.module.css";
+  --planet:clamp(52px,3.9vw,68px); margin-top:5vh; padding-left:1.35em;
+  font-size:clamp(15px,1.22vw,21px); white-space:nowrap;
 }
-.gate b { display:flex; align-items:center; gap:.7em; font:600 .74em/1 var(--font-mono); letter-spacing:.17em; }
+.gate b { display:flex; align-items:center; gap:.7em; margin-right:-.35em; font:600 .74em/1 var(--font-mono); letter-spacing:.17em; }
 .gate b::after { content:""; width:1px; height:1.5em; margin:0 .9em 0 .2em; background:#ffffff4d; }
 .gate i { width:.72em; height:.72em; border-radius:50%; background:#ff4d68; box-shadow:0 0 0 .32em #ff4d682e,0 0 1em #ff4d68; transition:box-shadow .25s; animation:onairPulse 2.4s ease-in-out infinite; }
-.gate span { font-weight:680; }
-.gate em { display:inline-block; font-style:normal; margin-left:.25em; transition:transform .25s; }
-.gate:hover,.gate:focus-visible { background:#111d55cc; border-color:#ffffff94; box-shadow:0 12px 44px #ffb27a4d; }
 .gate:hover i,.gate:focus-visible i { box-shadow:0 0 0 .45em #ff4d6847,0 0 1.7em .2em #ff4d68; }
-.gate:hover em { transform:translateX(.22em); }
 /* 누르면 지평선의 햇빛이 번져 광장의 밝은 바탕으로 차오른다. */
 .landing::after {
   content:""; position:absolute; inset:0; z-index:4; pointer-events:none; opacity:0;
@@ -131,7 +124,7 @@
 @media(max-aspect-ratio:1/1) {
   .scene,.scene:nth-child(even) { left:0; width:100%; text-align:center; top:62%; }
   .scene p { justify-content:center; margin-bottom:2.1vh; font-size:clamp(13px,min(3.8vw,2.2vh),22px); }
-  .scene span { margin-inline:auto; }
+  .scene h2 span { margin-inline:auto; }
   .scene h2 { font-size:min(8vw,5.9vh); }
   .scene:not(:first-child) h2 { font-size:min(6.94vw,5.45vh); }
   .messages::before { background:linear-gradient(0deg,#030613bd,transparent 63%); }
@@ -165,6 +158,6 @@
   .selector { bottom:4%; font-size:12px; }
   .approach { top:43%; }
   .mark { width:112px; margin-top:8px; }
-  .gate { margin-top:10px; font-size:13px; }
+  .gate { --planet:44px; margin-top:10px; font-size:13px; }
   .base { display:flex; flex-wrap:wrap; justify-content:center; gap:0 18px; font-size:12px; }
 }

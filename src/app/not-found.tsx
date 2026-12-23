@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Orb } from "@/components/ui/Orb";
+import planet from "@/components/ui/planet.module.css";
 import { LogoMark } from "@/components/ui/LogoMark";
 import { MentoringShell } from "./mentoring/MentoringShell";
 
@@ -26,8 +28,8 @@ export default function NotFound() {
           <div className="px-6 pb-8 pt-7">
             <h1 id="not-found-heading" className="text-2xl font-black tracking-tight sm:text-3xl">페이지를 찾을 수 없어요</h1>
             <p className="mt-3 text-balance break-keep text-[15px] leading-relaxed text-mute">주소가 잘못됐거나, 지금은 열 수 없는 페이지예요.</p>
-            <Link href="/onair" className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-planet-ink px-6 text-[15px] font-bold text-white hover:brightness-110">
-              온에어 광장으로 가기 <span aria-hidden="true">→</span>
+            <Link href="/onair" className={`mt-6 ${planet.light}`}>
+              온에어 광장으로 가기<Orb />
             </Link>
           </div>
         </section>

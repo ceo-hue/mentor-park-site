@@ -1,3 +1,5 @@
+import { Orb } from "@/components/ui/Orb";
+import planet from "@/components/ui/planet.module.css";
 import { mentorPageClosed } from "@/lib/site/mentor-closed";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -238,8 +240,8 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-3">
               <SpaceLink to="project" label="3D로 범위 설계하기" />
-              <Link href="/mentoring/inquiry" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-planet-ink px-5 text-sm font-bold text-white hover:brightness-110">
-                프로젝트 의뢰하기 <span aria-hidden="true">→</span>
+              <Link href="/mentoring/inquiry" className={planet.light}>
+                프로젝트 의뢰하기<Orb />
               </Link>
             </div>
           </div>

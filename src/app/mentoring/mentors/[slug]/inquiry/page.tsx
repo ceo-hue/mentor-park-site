@@ -1,9 +1,11 @@
 import { currentMember } from "@/lib/mentoring/member";
 import { LoginLink } from "@/components/member/LoginLink";
+import { BackLink } from "@/components/ui/BackLink";
+import { Orb } from "@/components/ui/Orb";
+import planet from "@/components/ui/planet.module.css";
 import { mentorPageClosed } from "@/lib/site/mentor-closed";
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findMentor } from "@/content/mentors";
 import { InquiryForm } from "./InquiryForm";
@@ -27,9 +29,11 @@ export default async function MentoringInquiryPage({ params }: { params: Promise
 
   return (
     <main className="mx-auto max-w-3xl px-5 py-8 md:px-8">
-      <Link href="/onair?tab=mentor" className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white px-5 py-2.5 text-sm font-bold hover:border-ink">
-        <span aria-hidden="true">←</span> 멘토 목록
-      </Link>
+      <BackLink href="/onair?tab=mentor" label="멘토 목록" places={[
+        { path: "/universe/mentor", label: "3D 멘토 연결망" },
+        { path: "/universe/pmf", label: "PMF 자가 진단" },
+        { path: "/onair", label: "멘토 목록" },
+      ]} className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white px-5 py-2.5 text-sm font-bold hover:border-ink" />
       <section className="motion-surface mt-5 overflow-hidden" aria-labelledby="inquiry-heading">
         <header className="holo relative overflow-hidden px-5 py-6 sm:px-8">
           <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />
@@ -45,7 +49,7 @@ export default async function MentoringInquiryPage({ params }: { params: Promise
         <div className="p-5 sm:p-8">
           {await currentMember() ? <InquiryForm mentor={mentor.slug} mentorName={mentor.name} submissionId={randomUUID()} /> : <>
             <p className="text-sm leading-relaxed text-mute">로그인하면 {mentor.name} 멘토에게 상담을 신청할 수 있습니다. 로그인 후 이 화면에서 신청서를 작성해 주세요.</p>
-            <LoginLink className="mt-5 inline-flex rounded-full bg-planet-ink px-6 py-3 text-sm font-bold text-white">로그인하고 상담 신청하기</LoginLink>
+            <LoginLink className={`mt-5 ${planet.light}`}>로그인하고 상담 신청하기<Orb /></LoginLink>
           </>}
         </div>
       </section>

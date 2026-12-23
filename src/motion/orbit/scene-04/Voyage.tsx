@@ -6,6 +6,7 @@ import { brand } from "../../content";
 import { destinations, finish, legs, route } from "./route";
 import { tones } from "../scene-03/timeline";
 import { BusinessInfo } from "@/components/BusinessInfo";
+import { Orb } from "@/components/ui/Orb";
 import { SpaceLink } from "./SpaceLink";
 import { OnAirGate } from "./OnAirGate";
 import { Sunrise } from "./Sunrise";
@@ -26,7 +27,7 @@ export function Voyage() {
         <section key={id} className={s.scene} style={{"--tone":tones[i]} as CSSProperties} inert>
           <p>{label}<i/>{name}</p>
           <h2>{lines.map(line=><span key={line}>{line}</span>)}</h2>
-          <SpaceLink href={href} className={s.go}>{action} <span aria-hidden="true">→</span></SpaceLink>
+          <SpaceLink href={href} className={s.go}>{action}<Orb /></SpaceLink>
         </section>)}
       <nav className={s.selector} aria-label="여정 이동">
         <a href="#m-fields" aria-label="네 행성으로 돌아가기">

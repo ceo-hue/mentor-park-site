@@ -25,7 +25,7 @@ export const fly = (canvas: HTMLCanvasElement) => {
   const arrival=track.querySelector<HTMLElement>("#m-problem")!;
   const footer=element(hero.bottom), hint=element(styles.start);
   const caption=element(styles.question), answer=element(styles.resolve);
-  const jump=element(styles.action), tools=element(styles.tools);
+  const jump=stage.querySelector<HTMLElement>("[data-jump]")!, tools=element(styles.tools);
   const next=tools.querySelector("a"), fields=tools.querySelectorAll("a")[1];
   const counter=tools.querySelector("span")!;
   const narration=element(styles.narration);

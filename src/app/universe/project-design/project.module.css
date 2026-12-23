@@ -31,7 +31,7 @@
 :global(body):has(.page) :global(nextjs-portal){display:none}
 .page button{cursor:pointer}
 .page :is(button,a):focus-visible{outline:2px solid var(--ice);outline-offset:5px}
-.header,.bottom,.controls,.bottom a,.action,.reviewHead,.reviewHead button,.tasks strong,.eyebrow,.node,.modes{display:flex;align-items:center}
+.header,.bottom,.controls,.bottom a,.reviewHead,.reviewHead button,.tasks strong,.eyebrow,.node,.modes{display:flex;align-items:center}
 .header,.bottom{padding-inline:var(--inset);justify-content:space-between;position:relative;z-index:3}
 .header{height:var(--bar);padding-inline:var(--edge)}
 .layout{
@@ -58,9 +58,8 @@
 .copy p,.review>p{font-size:clamp(15px,1.14vw,19px);line-height:1.7;color:#c3d1ea}
 .copy p{margin:20px 0 24px;min-height:5.1em}
 .copy strong{font-weight:700;margin-right:4px}
-.action{height:56px;width:fit-content;gap:22px;border-radius:32px;font-size:16px;letter-spacing:-.02em;line-height:1;padding:0 23px 0 27px;color:white;font-weight:730;background:linear-gradient(116deg,#1b78e8,#5553dc);border:1px solid #a2d1ff82;box-shadow:inset 0 1px 8px #c1f5ff26,0 7px 28px #2153df47;transition:box-shadow .24s,transform .24s}
-.action b{margin-left:-13px;background:#ffffffed;color:#2549ae;border-radius:22px;min-width:21px;padding:4px 5px;font-size:13px}
-.action:hover{transform:translateY(-2px);box-shadow:0 5px 35px #386aff8f}
+.action{composes:sky from "@/components/ui/planet.module.css";--planet:56px}
+.action b{margin-left:-6px;text-align:center;background:#ffffffed;color:#2549ae;border-radius:22px;min-width:21px;padding:4px 5px;font-size:13px}
 .scene{position:relative;grid-row:1/-1;grid-column:2;align-self:center;height:clamp(535px,min(78svh,58vw),1000px);user-select:none}
 .scene canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 .scene canvas:active{cursor:grabbing}
@@ -89,7 +88,7 @@
 .review{outline:none}
 .more{display:flex;align-items:center;gap:6px;margin:-3px 0 14px;color:#bcdfff;font-size:14px;font-weight:600;min-height:32px}
 .more:hover{color:white}
-.review .action{height:51px}
+.review .action{--planet:52px}
 .reviewHead,.tasks strong{justify-content:space-between}
 .reviewHead{margin:22px 0 8px}
 .reviewHead h2{font-size:20px;font-weight:730}
@@ -130,8 +129,8 @@
   .configure,.page[data-review=true] .configure{margin:8px 0 0}
   .modes button{min-height:40px;font-size:14px}
   .copy p{margin:13px 0;min-height:5.1em;font-size:14px}
-  .action{height:51px;width:100%;justify-content:center;font-size:15px;gap:14px}
-  .action b{margin-left:-5px}
+  .action{--planet:52px;width:100%;justify-content:space-between;font-size:15px}
+  .action b{margin:0 auto 0 -8px}
   .bottom{font-size:13px;padding-block:14px max(18px,env(safe-area-inset-bottom))}
   .controls span{display:none}
   .review{text-align:left}

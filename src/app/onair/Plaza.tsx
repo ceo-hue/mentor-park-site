@@ -1,6 +1,7 @@
 "use client";
 
 import { PolicyLinks } from "@/components/PolicyLinks";
+import { Orb } from "@/components/ui/Orb";
 import { LoginLink, useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -306,7 +307,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
         {tab!=="support"&&more&&<div className={s.load}>{more}</div>}
         {(member||(tab!=="saved"&&tab!=="calendar"))&&tab!=="support"&&tab!=="pmf"&&!items.length&&!bookingsCount&&!savedInvestors.length&&ready&&!showCrew&&!loading&&<div className={s.empty}>
           <p>{tab==="calendar"?"아직 담은 일정이 없어요.":tab==="saved"?"관심 있는 항목의 하트를 눌러 보세요.":lookup?"검색어와 일치하는 결과가 없어요.":"해당하는 프로그램이 없습니다."}</p>
-          <button className={s.cta} onClick={()=>navigate("home")}>광장 둘러보기</button>
+          <button className={s.cta} onClick={()=>navigate("home")}>광장 둘러보기<Orb/></button>
         </div>}
       </section>}
       {people}
@@ -352,8 +353,8 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
             멘토링 요청하기 → {detail.event.tickets.left!==null&&detail.event.tickets.left+"장 남음"} · {detail.event.tickets.until} 마감
           </Link>}
           <div className={s.actions}>{heart(detail)}
-            {detail.event?.external?<a className={s.cta} href={detail.href} target="_blank" rel="noopener noreferrer">{detail.action} ↗</a>:
-            <Link className={s.cta} href={detail.href}>{detail.action} →</Link>}
+            {detail.event?.external?<a className={s.cta} href={detail.href} target="_blank" rel="noopener noreferrer">{detail.action}<Orb to="out"/></a>:
+            <Link className={s.cta} href={detail.href}>{detail.action}<Orb/></Link>}
           </div>
           {(dated||scheduled)&&<button className={s.saveDate} disabled={!ready||busy} onClick={()=>toggle(detail.id,"schedule")}>
             {scheduled?"내 일정에서 빼기":"내 일정에 담기"} · 신청과 별도로 저장됩니다

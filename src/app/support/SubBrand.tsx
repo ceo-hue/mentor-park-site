@@ -13,9 +13,10 @@ const rooms: World[] = ["support", "investor", "mentor", "event", "pmf"];
 /**
  * 머리 왼쪽 로고 자리: 행성 심볼(홈으로) 옆에 이 화면의 이름.
  * 이름을 누르면 워크스페이스 메뉴가 열려, 밖으로 나가지 않고 다른 메뉴로 옮겨 간다.
- * 영문 이름(SUPPORT BRAIN · INVESTOR DNA)은 로고 글꼴로 쓴다. heading: 이 이름이 화면의 제목일 때
+ * 이름은 worlds의 영문 이름(SUPPORT BRAIN · SYNAPSE …)을 로고 글꼴로 쓰고, 한글 이름은 메뉴와 화면 낭독기가 알려 준다.
+ * heading: 이 이름이 화면의 제목일 때
  */
-export function SubBrand({ name, current, heading }: { name: string; current: World; heading?: boolean }) {
+export function SubBrand({ current, heading }: { current: World; heading?: boolean }) {
   const Name = heading ? "h1" : "div";
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -34,7 +35,7 @@ export function SubBrand({ name, current, heading }: { name: string; current: Wo
   }, [open]);
 
   return (
-    <div ref={box} className={`${styles.brand} ${glass.island}`} data-latin={/^[A-Z ]+$/.test(name) || undefined} data-open={open || undefined}
+    <div ref={box} className={`${styles.brand} ${glass.island}`} data-open={open || undefined}
       onKeyDown={e => {
         if (e.key !== "Escape" || !open) return;
         e.stopPropagation();
@@ -43,8 +44,8 @@ export function SubBrand({ name, current, heading }: { name: string; current: Wo
       }}>
       <Link className={styles.home} href="/" aria-label="온에어플래닛 홈" title="온에어플래닛 홈"><LogoMark className={styles.mark} /></Link>
       <Name className={styles.name}>
-        <button ref={button} type="button" aria-expanded={open} aria-controls={open ? id : undefined} title="다른 메뉴로 이동" onClick={() => setOpen(!open)}>
-          <span>{name}</span>
+        <button ref={button} type="button" aria-expanded={open} aria-controls={open ? id : undefined} title={`${worlds[current].name} · 다른 메뉴로 이동`} onClick={() => setOpen(!open)}>
+          <span>{worlds[current].label}</span><span className="sr-only">{worlds[current].name}</span>
           <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" /></svg>
         </button>
       </Name>

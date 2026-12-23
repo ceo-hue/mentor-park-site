@@ -1,5 +1,7 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
+import planet from "@/components/ui/planet.module.css";
 import { Consent } from "@/components/Consent";
 
 import Link from "next/link";
@@ -62,8 +64,8 @@ export function InquiryForm({ mentor, mentorName, submissionId }: { mentor: stri
       </label>
       <Consent kind="mentor" recipient={mentorName+" 멘토와 운영 담당자"} />
       {state.error && <p role="alert" className="text-sm font-bold text-red-700">{state.error}</p>}
-      <button type="submit" disabled={pending} className="rounded-full bg-ink px-6 py-3 text-sm font-black text-white transition-colors hover:bg-planet disabled:opacity-60 sm:justify-self-end">
-        {pending ? "접수 중…" : "상담 신청 보내기"}
+      <button type="submit" disabled={pending} className={`${planet.light} max-sm:w-full max-sm:justify-between sm:justify-self-end`}>
+        {pending ? "접수 중…" : "상담 신청 보내기"}<Orb />
       </button>
     </form>
   );

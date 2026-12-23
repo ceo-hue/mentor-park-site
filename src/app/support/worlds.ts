@@ -9,7 +9,7 @@ export const worlds = {
     description: "창업 행사에 참여하고, 강의와 실무 가이드로 직접 준비해 보세요." },
   pmf: { name: "PMF 참여", label: "RESONANCE", tone: "#e1b4ff", href: "/onair?tab=pmf", action: "3D 공명 진단 시작하기",
     description: "고객은 어떤 순간에 제품을 선택할까요? 자가 진단과 매거진으로 확인해 보세요." },
-  investor: { name: "투자자 찾기", label: "DNA", tone: "#b8a8ff", href: "/support/investors", action: "투자자 DNA 들어가기",
+  investor: { name: "투자자 찾기", label: "INVESTOR DNA", tone: "#b8a8ff", href: "/support/investors", action: "투자자 DNA 들어가기",
     description: "액셀러레이터, TIPS 운영사, 벤처캐피탈을 투자 단계와 분야별로 찾아보세요." },
   project: { name: "사업개발 프로젝트", label: "CORE", tone: "#9abaff", href: "/mentoring/inquiry", action: "3D로 프로젝트 설계하기",
     description: "사업개발 분야와 협업 방식을 고르고 프로젝트에 적합한 전문가를 추천받으세요." },

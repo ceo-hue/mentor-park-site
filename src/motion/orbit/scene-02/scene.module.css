@@ -76,12 +76,9 @@
 .action {
   position: absolute; bottom: 10%; left: 50%; opacity: var(--finish); pointer-events: auto;
   transform: translate(-50%,calc((1 - var(--finish))*15px));
-  display: flex; align-items: center; gap: 20px; border-radius: 40px; padding: 0 25px;
-  height: clamp(44px,6.1vh,62px); background: linear-gradient(110deg,#b8d3ff,#eddefe,#91ffea);
-  color: #0b172f; white-space: nowrap; font-size: clamp(15px,1.15vw,20px); font-weight: 730;
+  composes: sky from "@/components/ui/planet.module.css";
+  --planet: clamp(46px,6.1vh,62px); white-space: nowrap; font-size: clamp(15px,1.15vw,20px);
 }
-.action span { font-size: 20px; }
-.action:hover { box-shadow: 0 0 26px #95faff52; }
 .start, .tools { position: absolute; bottom: 0; display: flex; align-items: center; z-index: 5; }
 .start {
   left: 50%; height: clamp(80px,11vh,117px); transform: translateX(-50%); gap: 10px;
@@ -157,7 +154,7 @@
   .answer { top: 3%; }
   .answer .kicker { display:none; }
   .tracks { top:22%; }
-  .action { height: 36px; bottom:13%; }
+  .action { --planet: 40px; bottom:13%; }
 }
 
 /* 홈 첫 화면 아래 막대(이전·다음, 01/04, 다음 장면 보기, 지금 ON AIR 보기, 일시 정지)는 쓰지 않는다.

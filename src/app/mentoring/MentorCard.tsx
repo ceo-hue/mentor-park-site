@@ -38,10 +38,10 @@ export function MentorCard({ m, label = "MENTOR", corner, note }: { m: PublicMen
           ))}
         </ul>
         <div className="grid grid-cols-2 gap-2 pt-5">
-          <Link prefetch={false} href={profile} className="inline-flex min-h-11 items-center justify-center rounded-full bg-planet-ink px-2 text-center text-sm font-bold text-white hover:brightness-110">
+          <Link prefetch={false} href={profile} className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#112249] px-2 text-center text-sm font-bold text-white transition-colors hover:bg-[#1d3a7c]">
             프로필 보기 →
           </Link>
-          <Link prefetch={false} href={`${profile}/inquiry`} className="inline-flex min-h-11 items-center justify-center rounded-full border border-planet-ink/25 bg-sky-1 px-2 text-center text-sm font-bold text-planet-ink hover:border-planet-ink hover:bg-sky-2">
+          <Link prefetch={false} href={`${profile}/inquiry`} className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#112249]/20 bg-white px-2 text-center text-sm font-bold text-[#112249] transition-colors hover:border-[#112249]">
             상담 신청
           </Link>
         </div>

@@ -1,12 +1,13 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
+import planet from "@/components/ui/planet.module.css";
 import { Consent } from "@/components/Consent";
 import { useActionState, useState } from "react";
 import { requestLogin, signupCompany, type MemberState } from "./member-actions";
 import { T, Tag } from "./ui";
 
 const INPUT = "w-full rounded-xl border border-ink/15 bg-white px-3.5 py-2.5 text-base leading-snug outline-none focus:border-planet-ink";
-const PRIMARY = `rounded-full bg-gradient-to-r from-[#3a74e0] to-[#5a63e6] px-6 py-2.5 text-white disabled:opacity-50 ${T.strong}`;
 const LINK = "font-bold text-planet-ink underline-offset-4 hover:underline";
 
 function Message({ state, onJoin }: { state: MemberState; onJoin?: () => void }) {
@@ -50,7 +51,7 @@ export function LoginForm({ join = false, next }: { join?: boolean; next?: strin
             <a href="/privacy#signup" target="_blank" rel="noopener noreferrer" className={LINK}>개인정보처리방침 보기 ↗</a>
           </p>
         )}
-        <div><button type="submit" disabled={pending} className={PRIMARY}>{pending ? "보내는 중…" : joining ? "이메일로 가입하기" : "로그인 링크 받기"}</button></div>
+        <div><button type="submit" disabled={pending} className={planet.light}>{pending ? "보내는 중…" : joining ? "이메일로 가입하기" : "로그인 링크 받기"}<Orb /></button></div>
         <Message state={state} onJoin={joining ? undefined : () => setJoining(true)} />
       </form>
       <p className={`mt-5 border-t border-ink/10 pt-4 ${T.small} text-mute`}>

@@ -31,7 +31,7 @@ export function MentorLoginForm({ mentors, selectedMentor, space = false, next }
         <p className="mt-1 text-[13px] leading-relaxed text-mute">등록한 이메일로 로그인 링크를 보내 드립니다. 메일의 링크를 누르면 비밀번호 없이 들어옵니다.</p>
         {linkState.error && <p role="alert" className="mt-2 text-sm font-semibold text-[#b33d3d]">{linkState.error}</p>}
         {linkState.message && <p role="status" className="mt-2 text-sm font-semibold text-planet-ink">{linkState.message}</p>}
-        <button type="submit" disabled={linkPending || !mentor} className="mt-3 w-full rounded-full bg-planet-ink px-4 py-2.5 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60">
+        <button type="submit" disabled={linkPending || !mentor} className="mt-3 w-full rounded-full bg-[#112249] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#1d3a7c] disabled:opacity-60">
           {linkPending ? "보내는 중…" : "이메일로 로그인 링크 받기"}
         </button>
       </form>
@@ -44,7 +44,7 @@ export function MentorLoginForm({ mentors, selectedMentor, space = false, next }
           <input name="password" type="password" required autoComplete="current-password" maxLength={128} aria-invalid={Boolean(state.error)} className={field} />
         </label>
         {state.error && <p role="alert" className="text-sm font-semibold text-[#b33d3d]">{state.error}</p>}
-        <button type="submit" disabled={pending} className="w-full rounded-full bg-ink px-4 py-2.5 text-sm font-bold text-white hover:bg-planet-ink disabled:opacity-60">
+        <button type="submit" disabled={pending} className="w-full rounded-full bg-[#112249] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#1d3a7c] disabled:opacity-60">
           {pending ? "로그인 중…" : "비밀번호로 로그인"}
         </button>
       </form>

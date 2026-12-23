@@ -1,3 +1,4 @@
+import { Orb } from "@/components/ui/Orb";
 import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
@@ -96,7 +97,7 @@ function BrainLink() {
       })}
     </svg>
     <span><strong>지원사업 브레인</strong>지역과 창업 단계에 맞는 공고를 찾아보세요.</span>
-    <b>조건으로 찾기 <Icon name="arrow" size={17}/></b>
+    <b className={c.go}>조건으로 찾기<Orb/></b>
   </Link>;
 }
 
@@ -225,7 +226,7 @@ export function Showroom({items,heart,preview,filtered}:Cards & {filtered:boolea
       <div>
         <strong>내 아이디어가 필요한 순간은 언제일까요?</strong>
         <p>아이디어를 소개하고, 비슷한 상황을 겪은 사람들의 이야기를 들어보세요.</p>
-        <Link href="/pmf/new">아이디어 올리기 <Icon name="arrow" size={17}/></Link>
+        <Link className={c.go} href="/pmf/new">아이디어 올리기<Orb/></Link>
       </div>
     </div>}
   </>;

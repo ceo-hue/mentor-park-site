@@ -7,6 +7,7 @@ import { easer, seeded, type Frame, type Space, type V3 } from "./space";
 import type { EventStar } from "./data";
 import { CollectionLogin } from "@/components/member/MyMenu";
 import { useCollections } from "@/app/onair/collections";
+import { Orb } from "@/components/ui/Orb";
 import { LoginLink, useLoginView } from "@/components/member/LoginLink";
 import styles from "./world.module.css";
 import own from "./galaxy.module.css";
@@ -238,8 +239,8 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
       </dl>
       <p className={styles.lead}>{current.star.line}</p>
       {current.star.external
-        ? <a className={styles.cta} href={current.star.href} target="_blank" rel="noopener noreferrer">{current.star.linkLabel} <span aria-hidden="true">↗</span></a>
-        : <Link className={styles.cta} href={current.star.href}>{current.star.linkLabel} <span aria-hidden="true">→</span></Link>}
+        ? <a className={styles.cta} href={current.star.href} target="_blank" rel="noopener noreferrer">{current.star.linkLabel}<Orb to="out" /></a>
+        : <Link className={styles.cta} href={current.star.href}>{current.star.linkLabel}<Orb /></Link>}
       <button type="button" className={styles.ghost} disabled={!ready || busy} aria-pressed={!!mine.get(current.star.key)?.liked}
         onClick={() => toggle("event:" + current.star.key)}>
         {mine.get(current.star.key)?.liked ? "♥ 관심 행사에서 빼기" : "♡ 관심 행사에 담기"}

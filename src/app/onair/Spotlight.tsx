@@ -1,3 +1,4 @@
+import { Orb } from "@/components/ui/Orb";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Shape, Icon } from "./Art";
@@ -40,7 +41,7 @@ export default function Spotlight({ event, count, mentors, hasIdeas }: { event?:
         <h1>{current.title}</h1>
         <p className={s.line}>{current.line}</p>
         <p className={s.when}>{current.info}</p>
-        <Link className={s.cta} data-magnetic href={current.href}>{current.action} <Icon name="arrow" size={17}/></Link>
+        <Link className={s.cta} data-magnetic href={current.href}>{current.action}<Orb/></Link>
       </div>
     </div>
     <div className={s.controls}>

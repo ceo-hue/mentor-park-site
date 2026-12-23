@@ -1,5 +1,6 @@
 "use client";
 
+import { Orb } from "@/components/ui/Orb";
 import { useLoginView } from "@/components/member/LoginLink";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -406,11 +407,11 @@ function MentorDetail({ n, chosen, back, step, onLogin, manage, gate, mine, hear
       </div>}
       {/* 상담 요청은 기업 회원 서비스: 로그인 전에는 로그인 창을 연다 */}
       {gate
-        ? <button type="button" className={styles.cta} onClick={gate}>로그인하고 상담 요청하기 <span aria-hidden="true">→</span></button>
+        ? <button type="button" className={styles.cta} onClick={gate}>로그인하고 상담 요청하기<Orb /></button>
         : <Link className={styles.cta} href={inquiry} onClick={() => {
           if (!why.length || drafts.has(inquiry)) return;
           drafts.set(inquiry, new Map([["message", [`3D 멘토 연결망에서 고른 고민: ${why.join(", ")}\n\n`]]]));
-        }}>상담 요청하기 <span aria-hidden="true">→</span></Link>}
+        }}>상담 요청하기<Orb /></Link>}
       {heart && <button type="button" className={styles.ghost} disabled={heart.busy} aria-pressed={heart.on} onClick={heart.toggle}>
         {heart.on ? "♥ 관심 멘토에서 빼기" : "♡ 관심 멘토로 담기"}
       </button>}
