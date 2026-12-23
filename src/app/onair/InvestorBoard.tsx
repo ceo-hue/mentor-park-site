@@ -148,10 +148,12 @@ export function InvestorBoard({active, saved, heart}: Props) {
       {results.slice(0,limit).map(({f,stage,sectors,items})=>{
         const primary=term?items.find(p=>p.title.replace(/\s/g,"").toLowerCase().includes(term))??items[0]:items[0];
         return <article key={f.id} className={c.grant+" "+c.firm} data-type="investment">
-          <div className={c.firmKinds}>
-            {kinds.filter(k=>f.kinds.includes(k.id)).map(k=><span data-kind={k.id} key={k.id}>{k.label}</span>)}
+          <div className={c.nebula}>
+            <div className={c.firmKinds}>
+              {kinds.filter(k=>f.kinds.includes(k.id)).map(k=><span data-kind={k.id} key={k.id}>{k.label}</span>)}
+            </div>
+            <h3>{f.name}</h3>
           </div>
-          <h3>{f.name}</h3>
           <dl className={c.facts}>
             <div><dt>투자 분야</dt><dd>
               {sectors.length?sectors.slice(0,3).map((field,i)=><span key={i}>{field}

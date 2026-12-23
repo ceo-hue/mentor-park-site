@@ -189,10 +189,10 @@
 .sky .topline > span { padding: 3px 9px; border-radius: 8px; color: white; background: #0a123880; }
 .sky h3 { max-width: 77%; min-height: 2.8em; margin-bottom: 0; color: white; }
 .sky + * { margin-top: 0; }
-.grant:has(.sky) { background: white; }
-.grant:has(.sky) > button:last-child:not([aria-pressed=true]) { color: white; background: #0a123866; }
-.grant:has(.sky) > button:last-child:not([aria-pressed=true]):hover { background: #0a1238b3; }
-.grant:has(.sky) > button:last-child[aria-pressed=true] { background: #fff4f7; }
+.grant:has(.sky, .nebula) { background: white; }
+.grant:has(.sky, .nebula) > button:last-child:not([aria-pressed=true]) { color: white; background: #0a123866; }
+.grant:has(.sky, .nebula) > button:last-child:not([aria-pressed=true]):hover { background: #0a1238b3; }
+.grant:has(.sky, .nebula) > button:last-child[aria-pressed=true] { background: #fff4f7; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .grant[data-flow] .sky::before { animation: way 44s linear infinite paused; }
   .grant[data-flow]:hover .sky::before { animation-play-state: running; }
@@ -451,6 +451,30 @@
 .programTools button span { color:#6651bc; font-size:13px; }
 .firm { padding:22px 24px 0; display:flex; flex-direction:column; min-width:0; }
 .firm h3 { margin:15px 0 16px; font-size:21px; line-height:1.3; font-weight:780; letter-spacing:-.04em; overflow-wrap:anywhere; }
+/* 투자사 카드의 머리: 별이 태어나는 성운. 마우스를 올리면 가스 속에서 별 하나가 켜진다 */
+.nebula { position:relative; isolation:isolate; overflow:hidden; margin:-22px -24px 18px; padding:20px 24px; border-radius:19px 19px 0 0; background:#141a4a var(--gas,url("/orbit/card-nebula-rose.webp")) 100% 50%/cover; }
+.grant:nth-child(3n+2) .nebula { --gas:url("/orbit/card-nebula-dawn.webp"); --x:74%; --y:46%; }
+.grant:nth-child(3n) .nebula { --gas:url("/orbit/card-nebula-violet.webp"); --x:77%; --y:52%; }
+.nebula::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(95deg,#0a1238b8 8%,#0a123870 45%,#0a123800 78%); }
+.nebula::after {
+  content:""; position:absolute; z-index:-1; left:var(--x,72%); top:var(--y,50%); width:190px; height:190px; margin:-95px 0 0 -95px; opacity:0;
+  background:linear-gradient(90deg,transparent 10%,#ffffffd9,transparent 90%) 50%/100% 1.5px no-repeat,linear-gradient(transparent 10%,#ffffffd9,transparent 90%) 50%/1.5px 100% no-repeat,
+    radial-gradient(circle,#fff 2%,#ffe3f6d9 5%,#ff9fe08c 14%,#b06bff40 34%,transparent 68%);
+}
+.nebula h3 { max-width:82%; margin:14px 0 0; color:white; }
+.nebula .firmKinds span { color:white; background:#ffffff26; }
+@media(hover:hover) {
+  .grant:is(:hover,:has(:focus-visible)) .nebula::after { opacity:1; }
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .nebula::after { transform:scale(.1); transition:transform .8s cubic-bezier(.2,.9,.3,1),opacity .45s; }
+  .grant:is(:hover,:has(:focus-visible)) .nebula::after { transform:none; }
+}
+/* 마우스가 없는 휴대폰: 카드가 화면에 들어올 때 별이 한 번 켜졌다 잦아든다 */
+@media(hover:none) and (prefers-reduced-motion:no-preference) {
+  .grant[data-shown] .nebula::after { animation:born 2.8s .45s ease-out; }
+}
+@keyframes born { from { transform:scale(.1); } 30%,55% { transform:none; opacity:1; } to { transform:scale(.7); opacity:0; } }
 .facts { display:grid; gap:10px; font-size:14px; margin-bottom:19px; }
 .facts > div { display:grid; grid-template-columns:66px minmax(0,1fr); align-items:baseline; gap:9px; }
 .facts dt { font-size:13px; color:#5c6d89; font-weight:590; }
@@ -488,6 +512,9 @@
 @media(max-width:1000px) {
   .firm { padding:18px 18px 0; }
   .firm h3 { font-size:19px; }
+  .nebula { margin:-18px -18px 15px; padding:16px 18px; }
+  .nebula::before { background:linear-gradient(95deg,#0a1238b8 8%,#0a1238a8 58%,#0a123800 92%); }
+  .nebula::after { width:140px; height:140px; margin:-70px 0 0 -70px; }
   .facts > div { grid-template-columns:58px minmax(0,1fr); gap:6px; }
   .facts dd { gap:4px; }
   .facts dd span { word-break:keep-all; }
