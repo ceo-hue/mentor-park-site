@@ -1,0 +1,8 @@
+/* 멘토 카드의 머리: 왼쪽(얼굴·이름)은 어둡게 눌러 글이 읽히고, 오른쪽으로 갈수록 은하수가 드러난다 */
+.head {
+  border-radius: 19px 19px 0 0;
+  background: linear-gradient(100deg, #0a123acc, #1a226059 70%), url("/orbit/milkyway-head.webp") var(--sky, 8%) 50% / auto 230% #151d4f;
+}
+/* 나란한 카드끼리 다른 하늘: 푸른 별밭, 은하수 가운데, 보랏빛 성운 */
+article:nth-child(3n + 2) > .head { --sky: 45%; }
+article:nth-child(3n) > .head { --sky: 82%; }

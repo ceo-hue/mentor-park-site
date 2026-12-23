@@ -228,9 +228,9 @@
   .mentorNav .controls span{min-width:62px}
 }
 .mentorGrid>article:hover{border-color:#669aea}
-.mentorGrid .heart{position:relative;flex:none;margin:-4px -6px 0 0;background:#f3f6fc;box-shadow:none}
+.mentorGrid .heart{position:relative;flex:none;margin:-4px -6px 0 0;color:white;background:#ffffff26;box-shadow:none}
 .mentorGrid .heart:after{content:"";position:absolute;inset:-4px}
-.mentorGrid .heart[aria-pressed=true]{background:#fff4f7}
+.mentorGrid .heart[aria-pressed=true]{color:#eb3361;background:#fff4f7}
 .meet{display:block;border-radius:14px;background:#edf3ff;color:var(--blue);font-size:13px;font-weight:680;padding:9px 12px;word-break:keep-all}
 .meet:hover{text-decoration:underline}
 @media(max-width:1060px){.mentorGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -281,7 +281,7 @@
 .photo[data-poster=true]:after{content:"";position:absolute;inset:0;z-index:-1;background:inherit;background-size:contain;background-repeat:no-repeat;background-position:center}
 .card[data-portrait] .photo{aspect-ratio:.72}
 /* 행사 카드는 폭이 좁다: 날짜와 장소를 한 줄씩 */
-.card[data-portrait] .cardBody>p{flex-direction:column;align-items:flex-start;gap:1px}
+.card[data-portrait] .cardBody>p{flex-flow:column nowrap;align-items:flex-start;gap:1px}
 .card[data-portrait] .cardBody>p i{display:none}
 .card[data-portrait] .heart{top:calc(100cqw / .72 - 46px)}
 /* 포스터가 없는 행사의 포스터 스킨 */
