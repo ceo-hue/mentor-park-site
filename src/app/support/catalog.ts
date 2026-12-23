@@ -1,3 +1,5 @@
+import { coreOf, inStep, stepOf } from "./steps";
+
 export const savedKey = "onairplanet.support.saved.v1";
 
 export type Program = {
@@ -134,6 +136,9 @@ export const initial = {
   tags: [] as string[],
   keywords: [] as string[],
   recommended: false,
+  /** 창업 내비게이션 단계 (0 = 고르지 않음) */
+  step: 0,
+  local: false,
 };
 
 export function relatedTags(entries: Entry[], selected: string[], branches: number[]) {
@@ -165,6 +170,7 @@ export function intentFilters(intent: SearchIntent, entries: IndexedProgram[]) {
 export function filterCatalog(entries: Entry[], filters: typeof initial, saved: number[]) {
   const { region, district, stage, status, query, includeWider, savedOnly } = filters;
   const words = query.trim().split(/\s+/).map(normalize).filter(Boolean);
+  const step = stepOf(filters.step);
   const counts = topics.map(() => 0);
   const matches = new Map<number, string[]>();
   const candidates = entries.filter(p => {
@@ -173,6 +179,7 @@ export function filterCatalog(entries: Entry[], filters: typeof initial, saved: 
     if (district && district !== p.district && !(includeWider && !p.district)) return false;
     if (stage && !p.stage.includes(stage.replace("창업", ""))) return false;
     if (status && p.status !== status) return false;
+    if (step && !inStep(p, step, filters.local)) return false;
     if (!words.every(word => p.search.includes(word))) return false;
     if (!filters.topics.every(i => p.links.includes(i))) return false;
     if (filters.recommended && filters.keywords.length) {
@@ -195,6 +202,12 @@ export function filterCatalog(entries: Entry[], filters: typeof initial, saved: 
       return terms * 4 + local + (entry.status === "접수 중" ? 3 : 0);
     };
     results.sort((a, b) => Number(a.status === "마감") - Number(b.status === "마감") || score(b) - score(a));
+  }
+  // 단계의 핵심 사업을 정해 둔 순서대로 맨 앞에
+  if (step && !filters.recommended) {
+    const core = coreOf(step, filters.local);
+    const rank = (p: Entry) => core.includes(p.id) ? core.indexOf(p.id) : core.length;
+    results.sort((a, b) => rank(a) - rank(b));
   }
   return { results, counts, matches };
 }

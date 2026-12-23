@@ -25,6 +25,8 @@ import { SiteNav } from "./SiteNav";
 import { Tune } from "./Tune";
 import tune from "./tune.module.css";
 import { SubBrand } from "./SubBrand";
+import { Route, StepGoal } from "./Route";
+import { coreOf, stepOf } from "./steps";
 import { regions } from "./investors/finder";
 import { AskedTerm, Terms } from "./glossary/Terms";
 import { InstitutionName, InstitutionStrip, LocalDesk } from "./institutions/InstitutionCards";
@@ -120,7 +122,7 @@ export default function SupportBrain() {
   const offset = useRef(0);
   const resume = useRef<Journey | null>(null);
   useLoginView("brain",{filters,selected,limit},saved=>{
-    setFilters(saved.filters);
+    setFilters({ ...initial, ...saved.filters });
     setSelected(saved.selected);
     setLimit(saved.limit);
   },!!data.length);
@@ -140,7 +142,7 @@ export default function SupportBrain() {
         || !Array.isArray(f.topics) || !f.topics.every(i => Number.isInteger(i) && topics[i])
         || ![f.tags, f.keywords].every(a => Array.isArray(a) && a.every(s => typeof s === "string"))) return;
       resume.current = journey;
-      setFilters(f);
+      setFilters({ ...initial, ...f });
       setSelected(journey.selected);
       setLimit(journey.limit);
       offset.current = journey.previousY;
@@ -206,6 +208,8 @@ export default function SupportBrain() {
   const catalog = useMemo(() => indexCatalog(data), [data]);
   const scheduled = useMemo(() => bySchedule(catalog, minute), [catalog, minute]);
   const { counts, results, matches } = useMemo(() => filterCatalog(scheduled, filters, saved), [scheduled, filters, saved]);
+  const step = stepOf(filters.step);
+  const core = step ? coreOf(step, filters.local) : [];
   const detail = results.find(p => p.id === selected);
   const focused = detail ?? results.find(p => p.id === hover);
   const loading = !data.length && !error;
@@ -334,13 +338,15 @@ export default function SupportBrain() {
               <button ref={back} className={styles.back} onClick={close}>← 목록으로</button>
               {saveButton(detail)}
             </> : <>
-              <h2 aria-live="polite">{filters.savedOnly ? "관심사업" : "검색 결과"} <strong>{formatCount(results.length)}</strong>건</h2>
+              <h2 aria-live="polite">{filters.savedOnly ? "관심사업" : step ? step.name.join(" ") : "검색 결과"} <strong>{formatCount(results.length)}</strong>건</h2>
               <button className={styles.saved} data-fx="wave" aria-pressed={filters.savedOnly} disabled={!ready} onClick={() => member ? update({ savedOnly: !filters.savedOnly }) : setLoginRequired(true)}
                 aria-label={`관심사업 ${saved.length}개만 보기`} title="관심사업">
                 <Heart on={filters.savedOnly} /><b>{saved.length}</b>
               </button>
             </>}
           </div>
+          {!detail && !!data.length && <Route step={filters.step} choose={id => update({ ...initial, region: filters.region,
+            district: filters.district, includeWider: filters.includeWider, local: filters.local, step: id })} />}
           {!detail && filters.recommended && <div className={styles.applied}>
             <div><b>✦ Claude 검색 조건</b><button onClick={() => update(initial)}>전체 보기</button></div>
             <p>{[filters.region, filters.district, filters.stage, filters.status,
@@ -362,11 +368,13 @@ export default function SupportBrain() {
             </> : loading ? <p role="status">지원사업 불러오는 중…</p> : error ?
               <div role="alert">자료를 불러오지 못했습니다.<button onClick={() => { setError(false); setRetry(n => n + 1); }}>다시 시도</button></div>
               : !results.length ? <>
+                {step && <StepGoal step={step} local={filters.local} pick={local => update({ local })} />}
                 <AskedTerm query={filters.query} />
                 <InstitutionStrip region={filters.region} district={filters.district} query={filters.query} />
                 <div>{filters.savedOnly && !saved.length ? "관심사업이 없습니다." : "선택한 조건에 맞는 사업이 없습니다."}
                   <button onClick={() => update(initial)}>전체 사업 보기</button></div></>
                 : <>
+                  {step && <StepGoal step={step} local={filters.local} pick={local => update({ local })} />}
                   <AskedTerm query={filters.query} />
                   <InstitutionStrip region={filters.region} district={filters.district} query={filters.query} />
                   {results.slice(0, limit).map(entry =>
@@ -377,7 +385,7 @@ export default function SupportBrain() {
                         <strong>{entry.name}</strong>
                         {matches.get(entry.id)?.length ?
                           <span className={styles.reason}>일치하는 검색어 · {matches.get(entry.id)?.join(" · ")}</span> :
-                          <span className={styles.caption}>{entry.links.slice(0, 2).map(i => topics[i].label).join(" · ") || entry.form || entry.host}</span>}
+                          <span className={styles.caption}>{core.includes(entry.id) && <b className={styles.core}>핵심 사업</b>}{entry.links.slice(0, 2).map(i => topics[i].label).join(" · ") || entry.form || entry.host}</span>}
                       </button>
                       {saveButton(entry)}
                     </article>)}

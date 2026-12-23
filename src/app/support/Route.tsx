@@ -1,0 +1,33 @@
+import { steps, type Step } from "./steps";
+import styles from "./route.module.css";
+
+/** 창업 내비게이션: 등록 전은 밤, 등록은 해돋이, 등록 후는 낮. 누른 단계의 사업만 목록에 남는다 */
+export function Route({ step, choose }: { step: number; choose: (step: number) => void }) {
+  return <nav className={styles.route} aria-label="창업 내비게이션">
+    <p>창업 내비게이션{!!step && <button type="button" onClick={() => choose(0)}>전체 사업</button>}</p>
+    <ol data-fx="wave">
+      {steps.map(s => <li key={s.id} data-after={s.id > 4 || undefined} data-gate={s.id === 4 || undefined}>
+        <button type="button" aria-current={step === s.id ? "step" : undefined} onClick={() => choose(step === s.id ? 0 : s.id)}>
+          <i aria-hidden="true" />
+          <span>{s.name[0]}<br />{s.name[1]}</span>
+        </button>
+      </li>)}
+    </ol>
+  </nav>;
+}
+
+/** 고른 단계의 목표와 통과 기준 */
+export function StepGoal({ step, local, pick }: { step: Step; local: boolean; pick: (local: boolean) => void }) {
+  return <div className={styles.goal}>
+    <dl>
+      <div><dt>시기</dt><dd>{step.when}</dd></div>
+      <div><dt>목표</dt><dd>{step.goal}</dd></div>
+      <div><dt>통과 기준</dt><dd>{step.pass}</dd></div>
+    </dl>
+    {step.note && <p>{step.note}</p>}
+    {step.local && <div className={styles.track} role="group" aria-label="창업 유형" data-local={local || undefined}>
+      <button type="button" aria-pressed={!local} onClick={() => pick(false)}>기술창업</button>
+      <button type="button" aria-pressed={local} onClick={() => pick(true)}>소상공인 · 로컬</button>
+    </div>}
+  </div>;
+}

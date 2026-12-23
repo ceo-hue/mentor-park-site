@@ -359,6 +359,7 @@
 .meta span[data-status="접수 예정"] { color: #abb3ff; }
 .meta time { font-size: 13px; color: #bccae4; }
 .caption { color: #bfcce4; font-size: 13.5px; }
+.core { margin-right: 8px; color: #f3dcb2; font-weight: 700; }
 .save { width: 44px; height: 44px; display: grid; place-items: center; flex: none; color: #b6c5de; }
 .save:hover, .save[aria-pressed=true] { color: #ff8fb1 !important; }
 .row .save { margin: 9px 9px 0 0; }

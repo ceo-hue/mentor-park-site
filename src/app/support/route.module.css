@@ -1,0 +1,41 @@
+/* 창업 내비게이션: 결과 판 위의 항로 */
+.route { flex: none; padding: 14px 12px 12px; border-bottom: 1px solid var(--line); }
+.route p { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 0 8px 0 10px; font-size: 13px; font-weight: 650; color: #d5e0f5; }
+.route p button { min-height: 40px; margin: -6px 0; padding: 0 4px; font-weight: 650; color: var(--ice); }
+.route ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 6px; }
+.route li { position: relative; }
+
+/* 항로: 등록 전은 별빛 점선, 등록 후는 햇빛 실선 */
+.route li + li::before { content: ""; position: absolute; top: 17px; right: 50%; width: 100%; border-top: 2px dotted #a9bcf080; }
+.route li[data-after]::before { border-top: 2px solid #f3dcb2a6; }
+.route li button { position: relative; display: grid; justify-items: center; gap: 5px; width: 100%; padding: 6px 0 5px; border-radius: 14px; }
+.route li span { font-size: 12.5px; font-weight: 600; line-height: 1.32; text-align: center; color: #c6d3ea; letter-spacing: -.04em; }
+
+/* 행성 */
+.route i { display: block; width: 14px; height: 14px; margin: 4px; border-radius: 50%; transition: scale .25s, box-shadow .25s;
+  background: radial-gradient(circle at 34% 30%, #eef3ff, #8ea6ec 46%, #3a4b96); box-shadow: 0 0 0 4px #1a2150; }
+.route li[data-after] i { background: radial-gradient(circle at 34% 30%, #fffbf0, #f3cf8c 50%, #a8743c); }
+/* 사업자 등록: 지평선 위로 뜨는 해 */
+.route li[data-gate] i { width: 28px; height: 22px; margin: 0; border-radius: 14px 14px 5px 5px; border-bottom: 3px solid #6fb7ff;
+  background: radial-gradient(circle at 50% 100%, #fff6da 0 6px, #ffc067 8px, #ff8f6b66 13px, #202a63 19px); }
+.route li button:hover span { color: #fff; }
+.route li button:hover i { scale: 1.12; }
+.route [aria-current] { background: #ffffff17; }
+.route [aria-current] span { color: #fff; font-weight: 750; }
+.route [aria-current] i { scale: 1.2; box-shadow: 0 0 0 3px #1a2150, 0 0 0 4.5px var(--ice), 0 0 16px 3px #78eee08c; }
+.route [data-gate] [aria-current] i { scale: 1; }
+
+.goal.goal { padding: 18px 24px; border-bottom: 1px solid var(--line); }
+.goal dl { display: grid; gap: 8px; }
+.goal dl div { display: grid; grid-template-columns: 64px 1fr; align-items: baseline; }
+.goal dt { font-size: 13px; font-weight: 650; color: var(--muted); }
+.goal dd { font-size: 15px; font-weight: 650; color: #f2f7ff; word-break: keep-all; }
+.goal p { margin-top: 12px; font-size: 13.5px; line-height: 1.6; color: #f6e3c0; word-break: keep-all; }
+.goal .track { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; padding: 3px; border-radius: 99px; background: #0a103080; }
+.track::before { content: ""; position: absolute; inset: 3px 50% 3px 3px; border-radius: 99px; background: #ffffff26; transition: translate .3s cubic-bezier(.2, .8, .3, 1); }
+.track[data-local]::before { translate: 100%; }
+.goal .track button { display: block; margin: 0; position: relative; min-height: 40px; border-radius: 99px; font-size: 14px; font-weight: 650; color: #b9c7e2; }
+.goal .track button[aria-pressed=true] { color: #fff; }
+
+@media (max-width: 540px) { .goal.goal { padding-inline: 18px; } .route { padding-inline: 6px; } .route p { padding-inline: 12px; } }
+@media (prefers-reduced-motion: reduce) { .route i, .track::before { transition: none; } }
