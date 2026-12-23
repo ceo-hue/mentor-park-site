@@ -1,14 +1,12 @@
 "use client";
 
-import { PolicyLinks } from "@/components/PolicyLinks";
 import { Orb } from "@/components/ui/Orb";
 import { LoginLink, useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BrandLogo } from "@/components/ui/LogoMark";
-import { BusinessInfo } from "@/components/BusinessInfo";
-import { brand } from "@/content/site";
+import { SiteFooter } from "@/components/footer/SiteFooter";
 import { universeHref } from "@/app/support/journey";
 import { CollectionLogin, MyButton, MyMenu } from "@/components/member/MyMenu";
 import { loginHref } from "@/components/member/useMember";
@@ -313,19 +311,8 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
       </section>}
       {people}
       </>}
-      <footer className={s.foot}>
-        <div className={s.company}>
-          <strong>{brand.nameKo}<span>{brand.nameEn}</span></strong>
-          <BusinessInfo/>
-          <PolicyLinks/>
-          <p>
-            <a href={"mailto:"+brand.email}>{brand.email}</a>
-            <a href={"tel:"+brand.phone.replaceAll(".","")}>{brand.phone}</a>
-          </p>
-        </div>
-        <small>© {new Date().getFullYear()} {brand.nameEn}</small>
-      </footer>
     </main>
+    <SiteFooter/>
     <PlazaDock className={s.dock} tab={tab} active={!lookup} navigate={navigate}/>
     <EasterEgg root={root}/>
     {loginRequired&&<CollectionLogin onClose={()=>setLoginRequired(false)}/>}

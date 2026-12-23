@@ -6,8 +6,8 @@
 .plaza button,.plaza a{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .plaza button:focus-visible,.plaza a:focus-visible{outline:3px solid #448be9;outline-offset:2px}
 .header{background:#fff}
-.top,.tools,.tools button,.tools .my,.search,.search button,.heading,.more,.filters,.links,.links>a,.links>button,.when,.eyebrow,.controls,.controls button,.heart,.actions,.close,.person,.foot{display:flex;align-items:center}
-.top,.foot{justify-content:space-between}
+.top,.tools,.tools button,.tools .my,.search,.search button,.heading,.more,.filters,.links,.links>a,.links>button,.when,.eyebrow,.controls,.controls button,.heart,.actions,.close,.person{display:flex;align-items:center}
+.top{justify-content:space-between}
 .top{height:81px;gap:5%}
 .logo{width:132px;vertical-align:middle}
 .top>a{display:inline-flex;align-items:center;min-height:44px;flex-shrink:0}
@@ -87,18 +87,6 @@
 .person>div:first-child{height:66px;width:53px;flex-shrink:0;background-size:cover;background-position:center 18%;border-radius:14px}
 .person p{font-size:13px;margin-top:3px;line-height:1.45}
 .person strong{font-weight:740}
-.foot{border-top:1px solid var(--line);margin-top:46px;padding:26px 0 40px;color:var(--sub);font-size:13px;gap:14px 24px;flex-wrap:wrap;align-items:flex-end}
-.company{display:grid;gap:5px;line-height:1.5}
-.company strong{display:flex;align-items:baseline;gap:8px;color:var(--ink);font-size:15px;font-weight:780;letter-spacing:-.02em}
-.company strong span{color:#5f6d86;font-size:12px;font-weight:700;letter-spacing:.08em}
-.company p{margin:0;display:flex;flex-wrap:wrap;gap:2px 14px}
-.company a{color:inherit}
-.company p a{display:inline-flex;align-items:center;min-height:26px}
-@media(max-width:700px){.company p a{min-height:40px}}
-.company a+a{position:relative}
-.company a+a:before{content:"";position:absolute;left:-8px;top:50%;width:1px;height:10px;margin-top:-5px;background:#c9d3e3}
-@media(hover:hover){.company a:hover{color:var(--blue)}}
-.foot small{font-size:12px;color:#5f6d86;font-weight:600;letter-spacing:.02em}
 .empty{padding:65px 0;display:grid;justify-items:center;gap:20px}
 .dock{display:none}
 .modal{border-radius:28px;box-shadow:0 14px 72px #00102e41;margin:auto;color:var(--ink);width:min(92%,455px);max-height:90dvh}
@@ -171,8 +159,6 @@
   .cardBody>p{gap:5px;font-size:clamp(12px,3.3vw,13px);flex-wrap:wrap}
   .person{padding:12px;gap:9px;flex-wrap:wrap}.person strong{font-size:15px}
   .person p{font-size:12px}
-  .foot{font-size:12px;margin-top:26px;padding-bottom:28px}
-  .company strong{font-size:14px}
   .dock{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fffffff5;backdrop-filter:blur(16px);border-top:1px solid var(--line);box-shadow:0 -5px 20px #19346808;padding:0 5px env(safe-area-inset-bottom);z-index:9}
   .dock button{height:65px;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:12px;color:var(--sub);font-weight:650;letter-spacing:-.04em}
   .dock button svg{width:22px;height:22px}
@@ -273,7 +259,6 @@
   .cardBody>p span{display:inline-block}
   .photo b{bottom:12%}
   .photo em{font-size:12px}
-  .foot{padding-bottom:16px}
 }
 .block>.filters{margin:-4px 0 14px}
 /* 프로그램 첫 줄과 행사·교육 카드는 세로형으로, 포스터는 원본 비율로 표시한다. */

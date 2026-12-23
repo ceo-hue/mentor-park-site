@@ -135,7 +135,7 @@ export default function Plaza({crew}:{crew:Mentor[]}) {
           <div style={{backgroundImage:`url("${m.photo}")`}}/><div><strong>{m.name} 멘토</strong><p>{m.tags.slice(0,2).join(" · ")}</p></div>
         </Link>)}</div>
       </section>}
-      <footer className={s.foot}>온에어광장 디자인 시안 · 프로그램과 일정은 예시입니다.<Link href="/universe">3D로 둘러보기 ↗</Link></footer>
+      <footer style={{padding:"26px 0 40px",color:"var(--sub)",fontSize:13}}>온에어광장 디자인 시안 · 프로그램과 일정은 예시입니다.<Link href="/universe">3D로 둘러보기 ↗</Link></footer>
     </main>
     <nav className={s.dock} aria-label="바로가기">
       <button aria-pressed={home} onClick={()=>navigate("광장")}><Icon name="home"/>광장</button>
