@@ -257,7 +257,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
         {people}
         <section className={s.block} id="grants">
           <GrantBoard conditions={conditions} change={changeGrants} items={lists.support} minute={minute} open={open} heart={heart}
-            all={<All tab="support" navigate={navigate}/>}/>
+            navigate={navigate}/>
         </section>
         {hasIdeas&&<section className={s.block} id="showroom">
           {pmfTitle}

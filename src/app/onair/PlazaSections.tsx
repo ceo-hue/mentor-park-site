@@ -1,5 +1,6 @@
 import { Orb } from "@/components/ui/Orb";
-import { Sunrise } from "@/components/ui/toggles/Marks";
+import { Saturn, Sunrise } from "@/components/ui/toggles/Marks";
+import t from "@/components/ui/toggles/toggles.module.css";
 import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
@@ -41,6 +42,18 @@ export function All({tab, navigate}: {tab: Destination; navigate: Navigate}) {
   return <a className={c.viewAll} aria-label={title+" 전체 보기"} {...pageLink(tab,navigate)}>
     전체 보기<Orb small />
   </a>;
+}
+
+/** 섹션 제목 줄 오른쪽 끝에서 전체 화면으로 가는 링크. 목록을 여는 다른 제목의 토글과 같은 모양이다. */
+export function TitleLink({tab, navigate, name, count}: {tab: Destination; navigate: Navigate; name: string; count: string}) {
+  const title = destinations.find(d=>d.tab===tab)?.title;
+  return <div className={c.menuWrap+" "+t.art} data-art="brain">
+    <a className={c.menuToggle} aria-label={title+" 전체 보기"} {...pageLink(tab,navigate)}>
+      <span className={c.menuName}>{name}</span>
+      <span className={c.menuSel}>전체 <b>{count}</b></span>
+      <Saturn/>
+    </a>
+  </div>;
 }
 
 /** 광장 메뉴: 메뉴 이름만 (건수 같은 아랫줄 설명 없이). */
@@ -130,11 +143,13 @@ export function GrantSummary({notice, fallback}: {notice: NonNullable<Item["noti
   </div>;
 }
 
-export function GrantBoard({items, minute, open, heart, all, conditions, change}: Cards & {
-  minute:string; open:(item:Item)=>void; all?:ReactNode;
+export function GrantBoard({items, minute, open, heart, navigate, conditions, change}: Cards & {
+  minute:string; open:(item:Item)=>void;
+  /** 광장 미리 보기일 때만: 제목 줄에서 전체 화면으로 간다 */
+  navigate?:Navigate;
   conditions:typeof defaultGrants; change:(next:typeof defaultGrants)=>void;
 }) {
-  const preview=!!all;
+  const preview=!!navigate;
   const pageSize=preview?6:12;
   const [limit, setLimit]=useState(pageSize);
   const [query, search]=useState("");
@@ -150,7 +165,9 @@ export function GrantBoard({items, minute, open, heart, all, conditions, change}
     setLimit(pageSize);
   }
   return <>
-    {preview && <HoloTitle en="GRANTS" ko="정부지원사업">{all}</HoloTitle>}
+    {navigate && <HoloTitle en="GRANTS" ko="정부지원사업">
+      <TitleLink tab="support" navigate={navigate} name="지원사업" count={rows.length+"건"}/>
+    </HoloTitle>}
     <div className={c.grantTools}>
       {!preview && <ToolSearch label="지원사업 검색" placeholder="사업명·기관·지역 검색" value={query}
         onChange={v=>{search(v);setLimit(pageSize);}}/>}

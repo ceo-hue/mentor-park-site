@@ -22,6 +22,16 @@
 .wide { display: flex; width: 100%; justify-content: space-between; }
 .button:disabled { cursor: default; opacity: .55; }
 
+/* 카드마다 되풀이되는 버튼: 행성을 달면 너무 많아지므로 배경만 쓴다. 손이 닿으면 별이 뜬 밤하늘이 비친다 */
+.night { position: relative; isolation: isolate; }
+.night::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: url("/orbit/title-night.webp") 24% 50% / auto 190% #10183f;
+}
+.night:is(:focus-visible, :active)::before { opacity: 1; }
+@media (hover: hover) { .night:hover::before { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) { .night::before { transition: opacity .28s ease-out; } }
+
 /* 버튼 안의 은하수: 글자 뒤는 어둡게 눌러 두고 행성 쪽으로 갈수록 환해진다 */
 .button::before {
   content: ""; position: absolute; inset: 1px; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0;

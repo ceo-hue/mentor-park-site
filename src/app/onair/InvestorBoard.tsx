@@ -165,11 +165,11 @@ export function InvestorBoard({active, saved, heart}: Props) {
             onClick={()=>{setSelected({name:f.name,items:[primary,...items.filter(p=>p!==primary)]});dialog.current?.showModal();}}>
             <span>{primary.status==="마감"?"지난 공고":primary.status==="프로그램 소개"?"프로그램":primary.status}</span>
             <strong>{primary.title}</strong>
-            {items.length>1&&<small>+{items.length-1}</small>}<Orb small />
+            {items.length>1&&<small>+{items.length-1}</small>}
           </button>}
           <Link href={"/support/investors?firm="+f.id} prefetch={false} className={c.firmDetail} aria-label={f.name+" 상세 보기"}>
             <span>{[f.region, f.vc?.live?"운용 펀드 "+f.vc.live+"개 · "+money(f.vc.liveSize):""].filter(Boolean).join("　")}</span>
-            <span className={c.firmAction}>상세 보기<Orb small /></span>
+            <span className={c.firmAction}>상세 보기</span>
           </Link>
           {heart({id:"investor:"+f.id,title:f.name})}
         </article>;
