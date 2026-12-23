@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { memberLogout } from "@/app/mentoring/logout-action";
 import { Icon } from "@/app/onair/Icon";
+import { Horizon } from "@/components/ui/toggles/Marks";
 import { universeHref } from "@/app/support/journey";
 import { infoHref, officesOf, workspaceTabs, PLAZA_ROLE, type Member, type PersonalTab } from "./useMember";
 import styles from "./myMenu.module.css";
@@ -33,8 +34,10 @@ export function CollectionLogin({ onClose, remember }: { onClose: () => void; re
     onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
     <div>
       <button type="button" className={styles.close} aria-label="닫기" onClick={() => ref.current?.close()}><Icon name="close" /></button>
-      <h2>로그인이 필요합니다</h2>
-      <p>{loginMessage}</p>
+      <header className={`night-head ${styles.head}`}>
+        <h2 className={styles.ask}>로그인이 필요합니다</h2>
+        <p>{loginMessage}</p>
+      </header>
       <div className={styles.go}>
         <LoginLink className={styles.workspace} onClick={() => remember?.()}>로그인하기<Orb /></LoginLink>
       </div>
@@ -56,7 +59,7 @@ type Props = {
 };
 
 /**
- * MY 메뉴. 위에서 아래로: 누구인지 → 내 것(관심 · 내 일정 · 내 활동 · 내 정보) → 관리(멘토 · 운영자만) → 내 워크스페이스 → 로그아웃.
+ * MY 메뉴. 위에서 아래로: 누구인지(밤하늘) → 내 것(관심 · 내 일정 · 내 활동 · 내 의뢰 · 내 정보) → 관리(멘토 · 운영자만) → 내 워크스페이스 → 로그아웃.
  */
 export function MyMenu({ dialog, member, onPersonal, marks, account }: Props) {
   const offices = officesOf(member);
@@ -71,37 +74,32 @@ export function MyMenu({ dialog, member, onPersonal, marks, account }: Props) {
       onClick={e => { if (e.target === e.currentTarget) close(); }}>
       <div>
         <button type="button" className={styles.close} aria-label="닫기" onClick={close}><Icon name="close" /></button>
-        <h2>MY</h2>
-        {member ? <p className={styles.identity}>
-          <strong>{member.name || "회원"}</strong><em>{PLAZA_ROLE[member.role]}</em>
-          {member.email && <span>{member.email}</span>}
-        </p> : <p>{loginMessage}</p>}
+        <header className={`night-head ${styles.head}`}>
+          <h2 className="night-word font-display">MY</h2>
+          {member ? <p className={styles.identity}>
+            <strong>{member.name || "회원"}</strong><em>{PLAZA_ROLE[member.role]}</em>
+            {member.email && <span>{member.email}</span>}
+          </p> : <p>{loginMessage}</p>}
+        </header>
 
-        {member && <>
-          <p className={styles.label}>내 것</p>
-          <div className={styles.mine} data-count={workspaceTabs.length + 1}>
-            {workspaceTabs.map(({ id, icon, label }) => (
-              <button type="button" key={id} onClick={() => { close(); onPersonal(id); }}>
-                <Icon name={icon} size={20} />{label}
-                {(account?.[id] ?? marks?.[id]) && <i className={styles.dot} aria-hidden="true" />}
-              </button>
-            ))}
-            <Link href={infoHref(member)} prefetch={false} onClick={navigate}>
-              <Icon name="user" size={20} />내 정보
+        {member && <div className={styles.mine}>
+          {workspaceTabs.map(({ id, icon, label }) => (
+            <button type="button" key={id} onClick={() => { close(); onPersonal(id); }}>
+              <span><Icon name={icon} size={21} />{(account?.[id] ?? marks?.[id]) && <i className={styles.dot} aria-hidden="true" />}</span>{label}
+            </button>
+          ))}
+          <Link href={infoHref(member)} prefetch={false} onClick={navigate}>
+            <span><Icon name="user" size={21} /></span>내 정보
+          </Link>
+        </div>}
+
+        {offices.length > 0 && <div className={styles.offices}>
+          {offices.map(office => (
+            <Link key={office.id} href={office.href} prefetch={false} onClick={navigate}>
+              <Horizon /><Icon name={office.id === "mentor" ? "mentor" : "settings"} size={18} />{office.name}
             </Link>
-          </div>
-        </>}
-
-        {offices.length > 0 && <>
-          <p className={styles.label}>관리</p>
-          <div className={styles.offices}>
-            {offices.map(office => (
-              <Link key={office.id} href={office.href} prefetch={false} onClick={navigate}>
-                <Icon name={office.id === "mentor" ? "mentor" : "settings"} size={17} />{office.name}
-              </Link>
-            ))}
-          </div>
-        </>}
+          ))}
+        </div>}
 
         <div className={styles.go}>
           {member && !offices.length && account && <Link className={account.inWorkspace ? styles.workspace : styles.personal} href={member.home} onClick={navigate}>

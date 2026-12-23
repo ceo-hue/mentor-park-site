@@ -29,7 +29,7 @@
   .bottom .play { display: none; }
 }
 .universe {
-  display: flex; gap: 9px; align-items: center; margin-left: auto; padding: 10px 0;
+  --orb-gap: 0; display: flex; gap: 9px; align-items: center; margin-left: auto; padding: 10px 0;
   font-size: 14px; color: #c0d8f4; font-weight: 630;
 }
 .live { width: 8px; height: 8px; border-radius: 50%; background: #ff5a6e; box-shadow: 0 0 0 3px #ff5a6e40; animation: live 1.6s ease-in-out infinite; }
@@ -139,7 +139,7 @@
       linear-gradient(#050c2a99, #050c2a4d 27%, transparent 46%, #050c2a73 70%, #040917),
       url("/orbit/milkyway-mobile.webp") center center / cover, #081232;
   }
-  .universe { font-size: 13px; }
+  .universe { --orb-gap: .35em; font-size: 13px; }
   .page, .header { --gutter: 6vw; --head: 70px; }
   .hero { display:flex; flex-direction:column; align-items:stretch; justify-content:center; min-height:0; }
   .intro,.discover { align-self:stretch; text-align:center; }

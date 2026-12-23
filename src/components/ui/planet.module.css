@@ -3,10 +3,11 @@
  * 손이 닿는 순간에만 우주가 열린다: 버튼 안에 은하수가 비치고 행성에 고리가 뜬다. 누르면 별이 튄다(Stardust.tsx).
  * 한 화면에서 가장 중요한 행동 하나에만 쓴다. 바탕은 우주(.sky)와 밝은 화면(.light) 두 가지뿐이다.
  * 화면마다의 자리와 크기는 각 화면이 정한다: composes 로 물려받고 --planet(높이) · font-size · margin 만 바꾼다.
+ * 토성은 버튼 높이가 아니라 글자를 따른다: 지름은 글자의 1.6배, 글자와의 사이는 0.9배 (고리가 떠도 글자에 닿지 않는다). 어느 화면에서나 같은 비율이다.
  */
 .button {
-  position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 1em; width: fit-content; max-width: 100%;
-  min-height: var(--planet, 52px); padding: 0 6px 0 1.55em; border: 0; border-radius: 99px;
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: .9em; width: fit-content; max-width: 100%;
+  min-height: var(--planet, 52px); padding: 0 1.4em 0 1.55em; border: 0; border-radius: 99px;
   font-family: inherit; font-size: 16px; font-weight: 720; line-height: 1.25; letter-spacing: -.025em; text-align: left; color: #fff; cursor: pointer;
   transition: background-color .22s, box-shadow .22s;
 }
@@ -18,8 +19,8 @@
 .sky:is(:hover, :focus-visible) { background-color: #37458ff0; box-shadow: inset 0 0 0 1px #ffffff94, 0 10px 38px #6fa8ff4d; }
 .light { composes: button; background: #112249; box-shadow: 0 8px 22px #1122491f; }
 .light:is(:hover, :focus-visible) { background: #1d3a7c; box-shadow: 0 10px 26px #11224938; }
-/* 좁은 판을 꽉 채울 때: 글자는 왼쪽, 행성은 오른쪽 끝 */
-.wide { display: flex; width: 100%; justify-content: space-between; }
+/* 좁은 판을 꽉 채울 때: 글자와 토성을 떼어 놓지 않고 한 덩어리로 가운데에 둔다 */
+.wide { display: flex; width: 100%; }
 .button:disabled { cursor: default; opacity: .55; }
 
 /* 카드마다 되풀이되는 버튼: 행성을 달면 너무 많아지므로 배경만 쓴다. 손이 닿으면 별이 뜬 밤하늘이 비친다 */
@@ -40,11 +41,11 @@
 }
 
 /* 토성: 평소에는 행성만 보이고, 마우스를 올리면 고리가 떠오른다. 뒤쪽 고리는 행성 뒤로, 앞쪽은 앞으로 지나간다 */
-.orb { --ring: #ffe3b0; position: relative; isolation: isolate; flex: none; display: block; width: calc(var(--planet, 52px) - 12px); height: calc(var(--planet, 52px) - 12px); }
+.orb { --ring: #ffe3b0; position: relative; isolation: isolate; flex: none; display: block; width: 1.6em; height: 1.6em; }
 .ball {
   position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: 50%;
   background: linear-gradient(158deg, transparent 36%, #ffffff52 41% 46%, transparent 50% 56%, #7f8cff3d 61% 67%, transparent 72%), radial-gradient(circle at 32% 26%, #fff, #c9f6ff 24%, #8fdcff 46%, #a9b2ff 70%, #e3bcff);
-  box-shadow: 0 0 16px #9cc9ff80;
+  box-shadow: 0 0 .75em #9cc9ff73;
 }
 .ball::after {
   content: ""; position: absolute; inset: -40%; transform: translateX(-120%);
@@ -52,25 +53,22 @@
 }
 .orb::before, .orb::after, .small::before, .small::after {
   content: ""; position: absolute; left: -27%; top: 31%; width: 154%; height: 38%; box-sizing: border-box; border-radius: 50%; pointer-events: none;
-  border: 2.5px solid var(--ring); box-shadow: 0 0 7px #ffd9a099; opacity: 0; transform: rotate(-24deg) scale(.6);
+  border: 2px solid var(--ring); box-shadow: 0 0 5px #ffd9a099; opacity: 0; transform: rotate(-24deg) scale(.6);
 }
 .orb::before, .small::before { z-index: 0; }
 .orb::after, .small::after { z-index: 2; clip-path: inset(50% -12% -30%); }
-/* 작은 버튼과 메뉴: 밝은 바탕에서도 보이게 고리와 행성이 진하다 */
-.small { --ring: #e2a03f; position: relative; isolation: isolate; flex: none; display: inline-block; width: 1em; height: 1em; margin: 0 .3em 0 .65em; vertical-align: -.13em; }
+/* 작은 버튼과 메뉴: 밝은 바탕에서도 보이게 고리와 행성이 진하다. 이미 gap 이 있는 줄에서는 --orb-gap: 0 으로 겹치는 간격을 없앤다 */
+.small { --ring: #e2a03f; position: relative; isolation: isolate; flex: none; display: inline-block; width: 1em; height: 1em; margin: 0 .3em 0 var(--orb-gap, .65em); vertical-align: -.13em; }
 .small .ball { background: linear-gradient(158deg, transparent 38%, #ffffff66 44% 52%, transparent 58%), radial-gradient(circle at 32% 26%, #e9fbff, #84d3ff 34%, #6c86f6 70%, #9a68ee); box-shadow: none; }
 .small::before, .small::after { border-width: 1.6px; box-shadow: none; }
-/* 마우스가 없는 휴대폰과 태블릿: 고리를 볼 기회가 없으니 버튼 안에 맞춘 토성을 늘 보여 준다 */
+/* 마우스가 없는 휴대폰과 태블릿: 고리를 볼 기회가 없으니 늘 보여 준다 */
 @media (hover: none) {
-  .ball { inset: 20%; }
-  .small .ball { inset: 0; }
-  .orb::before, .orb::after { left: -4%; top: 34%; width: 108%; height: 32%; }
   .orb::before, .orb::after, .small::before, .small::after { opacity: 1; transform: rotate(-22deg); }
 }
 
 @media (hover: hover) {
   .button:not(:disabled):hover::before { opacity: 1; }
-  .button:not(:disabled):hover .ball { box-shadow: 0 0 24px #a9d4ffc7; }
+  .button:not(:disabled):hover .ball { box-shadow: 0 0 1.1em #a9d4ffc7; }
   .button:not(:disabled):hover .orb::before, .button:not(:disabled):hover .orb::after,
   :is(a, button):not(:disabled):hover .small::before, :is(a, button):not(:disabled):hover .small::after { opacity: 1; transform: rotate(-24deg); }
 }

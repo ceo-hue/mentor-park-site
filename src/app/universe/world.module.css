@@ -119,7 +119,7 @@
 }
 .cta[aria-disabled=true] { opacity: .45; pointer-events: none; }
 .ghost {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  --orb-gap: 0; display: flex; align-items: center; justify-content: center; gap: 10px;
   width: 100%; min-height: 44px; margin-top: 8px; padding: 0 18px; border-radius: 14px;
   border: 1px solid #c9ddff3d; font-size: 14px; font-weight: 650; color: #e2ecff;
 }

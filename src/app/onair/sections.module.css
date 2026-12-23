@@ -141,16 +141,16 @@
 .menuName { font-size: 16px; font-weight: 780; }
 .menuSel { display: inline-flex; align-items: center; gap: 5px; padding-left: 10px; border-left: 1px solid #c9d3e8; color: #56647e; font-size: 14px; font-weight: 650; }
 .menuSel b { color: var(--blue); font-weight: 760; font-variant-numeric: tabular-nums; }
-.menuToggle { --orb: 30px; }
-.filterHeading .menuToggle > :last-child { margin-left: 11px; } /* 토성 고리가 건수를 가리지 않게 */
+.menuToggle { --orb: 24px; }
+.filterHeading .menuToggle > :last-child { margin: 0 6px 0 4px; } /* 토성 고리가 건수를 가리지 않게 */
 /* 고른 항목은 그 토글의 색으로 */
 .menuWrap .filters button[aria-pressed=true] { background: var(--pick); }
 .menuWrap .filters:not([hidden]) { left: auto; right: 0; top: calc(100% + 8px); }
 /* 목록 맨 아래: 전체 보기 (전체 목록 화면으로 이동) */
 .panelAll { grid-column: 1 / -1; padding-top: 7px; margin-top: 3px; border-top: 1px solid var(--line); }
-.panelAll .viewAll { display: flex; width: 100%; justify-content: space-between; margin: 0; min-height: 44px; border-radius: 14px; }
+.panelAll .viewAll { display: flex; width: 100%; justify-content: center; margin: 0; min-height: 44px; border-radius: 14px; }
 .viewAll {
-  composes: night from "@/components/ui/planet.module.css";
+  composes: night from "@/components/ui/planet.module.css"; --orb-gap: 0;
   display: inline-flex; justify-content: center; align-items: center; gap: 10px;
   margin-left: auto; min-height: 44px; padding: 6px 14px 6px 17px;
   border-radius: 99px; background: #e8f0ff; color: #1a50ab;
@@ -407,15 +407,13 @@
   .menuToggle { min-height: 40px; gap: 7px; padding: 4px 0 4px 4px; }
   .menuName { font-size: 14px; }
   .menuSel { font-size: 12px; padding-left: 7px; gap: 4px; }
-  .menuToggle { --orb: 26px; }
-  .filterHeading .menuToggle > :last-child { margin-left: 10px; }
+  .menuToggle { --orb: 21px; }
+  .filterHeading .menuToggle > :last-child { margin: 0 5px 0 5px; }
   .menuWrap .filters:not([hidden]) {
     position: absolute; width: min(396px, calc(100vw - 32px)); padding: 10px;
     border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px #18396b1a;
   }
-  .viewAll { font-size: 13px; gap: 6px; padding: 5px 6px 5px 12px; }
-  .viewAll span { width: 26px; height: 26px; }
-  .viewAll svg { width: 14px; }
+  .viewAll { font-size: 13px; gap: 8px; padding: 5px 12px; }
   .hamburger { gap: 8px; min-height: 46px; padding-inline: 13px; font-size: 14px; }
   .hamburger span { font-size: 13px; }
   .filters:not([hidden]) {
@@ -436,8 +434,7 @@
 @media(max-width: 370px) {
   .filterHeading::before, .filterHeading::after { inset-inline:-12px; }
   .holoEn { font-size: 28px; }
-  .viewAll { padding-inline: 10px 5px; gap: 4px; font-size: 12px; }
-  .viewAll span { width: 24px; height: 24px; }
+  .viewAll { padding-inline: 10px; gap: 7px; font-size: 12px; }
 }
 @media(max-width: 360px) {
   .hamburger { gap: 5px; padding-inline: 9px; font-size: 13px; }

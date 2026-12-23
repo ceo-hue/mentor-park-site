@@ -63,7 +63,7 @@ export function InquiryForm({ mentor, mentorName, submissionId }: { mentor: stri
       </label>
       <Consent kind="mentor" recipient={mentorName+" 멘토와 운영 담당자"} />
       {state.error && <p role="alert" className="text-sm font-bold text-red-700">{state.error}</p>}
-      <button type="submit" disabled={pending} className={`${planet.light} max-sm:w-full max-sm:justify-between sm:justify-self-end`}>
+      <button type="submit" disabled={pending} className={`${planet.light} max-sm:w-full sm:justify-self-end`}>
         {pending ? "접수 중…" : "상담 신청 보내기"}<Orb />
       </button>
     </form>

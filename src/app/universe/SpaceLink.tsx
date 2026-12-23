@@ -6,7 +6,7 @@ export default function SpaceLink({ to, label, dark = false, className = "" }: {
   return (
     <Link
       href={`/universe/${to}`}
-      className={`group inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-bold transition-colors ${
+      className={`group inline-flex min-h-10 items-center gap-2 rounded-full [--orb-gap:.1em] border px-4 text-sm font-bold transition-colors ${
         dark ? "border-white/25 bg-white/5 text-white hover:border-[#94f4e3] hover:text-[#94f4e3]" : "border-planet-ink/25 bg-white text-planet-ink hover:border-planet-ink"
       } ${className}`}
     >
