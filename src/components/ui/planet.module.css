@@ -31,11 +31,11 @@
 
 .orb {
   position: relative; isolation: isolate; flex: none; display: grid; place-items: center;
-  width: var(--orb, calc(var(--planet, 52px) - 12px)); height: var(--orb, calc(var(--planet, 52px) - 12px)); border-radius: 50%; color: #0b1c45;
+  width: calc(var(--planet, 52px) - 12px); height: calc(var(--planet, 52px) - 12px); border-radius: 50%; color: #0b1c45;
 }
 .ball {
   position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: 50%;
-  background: var(--ball, radial-gradient(circle at 32% 26%, #fff, #c9f6ff 24%, #8fdcff 46%, #a9b2ff 70%, #e3bcff));
+  background: radial-gradient(circle at 32% 26%, #fff, #c9f6ff 24%, #8fdcff 46%, #a9b2ff 70%, #e3bcff);
   box-shadow: 0 0 16px #9cc9ff80;
 }
 .ball::after {
@@ -54,13 +54,11 @@
 
 @media (hover: hover) {
   .button:not(:disabled):hover::before { opacity: 1; }
-  .button:not(:disabled):hover .ball, .host:hover .ball { box-shadow: 0 0 24px #a9d4ffc7; }
-  .button:not(:disabled):hover .orb::before, .button:not(:disabled):hover .orb::after,
-  .host:hover .orb::before, .host:hover .orb::after { opacity: 1; transform: rotate(-24deg); }
+  .button:not(:disabled):hover .ball { box-shadow: 0 0 24px #a9d4ffc7; }
+  .button:not(:disabled):hover .orb::before, .button:not(:disabled):hover .orb::after { opacity: 1; transform: rotate(-24deg); }
 }
 .button:is(:focus-visible, :active)::before { opacity: 1; }
-.button:is(:focus-visible, :active) .orb::before, .button:is(:focus-visible, :active) .orb::after,
-.host:is(:focus-visible, :active) .orb::before, .host:is(:focus-visible, :active) .orb::after { opacity: 1; transform: rotate(-24deg); }
+.button:is(:focus-visible, :active) .orb::before, .button:is(:focus-visible, :active) .orb::after { opacity: 1; transform: rotate(-24deg); }
 
 @media (prefers-reduced-motion: no-preference) {
   .button::before { transition: opacity .35s; }

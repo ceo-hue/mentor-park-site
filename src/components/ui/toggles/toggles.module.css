@@ -1,0 +1,65 @@
+/* 토글마다 자기 우주: 하는 일에 맞춘 효과. 움직임은 손이 닿는 순간에만, 움직임 줄이기에서는 결과만 보인다. */
+
+/* 조형물 토글의 색 (바깥 상자에 art 와 data-art) */
+.art { --ball: linear-gradient(130deg, #37b6f2, #2352d0); --glow: #3b8cff; --pick: #2352d0; }
+.art[data-art="galaxy"] { --ball: linear-gradient(130deg, #ff9f3e, #cf3f93 55%, #5e33b8); --glow: #e0589b; --pick: #a8327f; }
+.art[data-art="synapse"] { --ball: linear-gradient(130deg, #18c9a5, #0b86a8); --glow: #12b99c; --pick: #0b7a74; }
+.art[data-art="dna"] { --ball: linear-gradient(130deg, #947dff, #4c32bd); --glow: #7c5cff; --pick: #5038bc; }
+.art[data-art="resonance"] { --ball: linear-gradient(130deg, #d96cff, #6f2bcb); --glow: #b04cf0; --pick: #7a2fd0; }
+
+.orb { position: relative; flex: none; display: grid; place-items: center; width: var(--orb, 30px); height: var(--orb, 30px); color: #fff; }
+.ball { position: absolute; inset: 0; overflow: hidden; border-radius: 50%; background: var(--ball); box-shadow: inset 0 0 0 1px #ffffff50; }
+.ball::after {
+  content: ""; position: absolute; inset: -40%; transform: translateX(-120%);
+  background: linear-gradient(115deg, transparent 38%, #ffffffd9 50%, transparent 62%);
+}
+.orb canvas { position: absolute; left: 50%; top: 50%; translate: -50% -50%; pointer-events: none; max-width: none; }
+.orb svg { position: relative; width: 50%; height: auto; }
+[aria-expanded="true"] > .orb svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .orb svg { transition: transform .3s; }
+  .ball { animation: pulse 2.6s ease-in-out infinite; }
+  .ball::after { animation: shine 2.6s ease-in-out infinite; }
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: inset 0 0 0 1px #ffffff40, 0 0 0 0 transparent; }
+  50% { box-shadow: inset 0 0 0 1px #ffffff80, 0 0 12px 2px color-mix(in srgb, var(--glow) 40%, transparent); }
+}
+@keyframes shine { 0%, 45% { transform: translateX(-120%); } 75%, 100% { transform: translateX(120%); } }
+
+/* 켜고 끄기: 일출 */
+.sun {
+  position: relative; flex: none; display: block; width: 40px; height: 22px; overflow: hidden; border-radius: 11px;
+  background: radial-gradient(circle at 66% 30%, #fff .8px, transparent 1.4px), radial-gradient(circle at 84% 62%, #cfe0ff .9px, transparent 1.5px), radial-gradient(circle at 56% 74%, #fff .6px, transparent 1.2px), #1b2552;
+}
+.sun::before { content: ""; position: absolute; inset: 0; opacity: 0; background: linear-gradient(90deg, #4b63d8, #ff86a6 55%, #ffc266); }
+.sun i { position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #28356d; box-shadow: inset 5px -1px 0 #dfe8ff; }
+:is([aria-pressed="true"], [aria-checked="true"]) > .sun::before { opacity: 1; }
+:is([aria-pressed="true"], [aria-checked="true"]) > .sun i { left: 21px; background: #fff6dc; box-shadow: inset 0 0 0 #dfe8ff, 0 0 9px 2px #fff2c4; }
+@media (prefers-reduced-motion: no-preference) {
+  .sun::before { transition: opacity .45s; }
+  .sun i { transition: left .4s, background-color .4s, box-shadow .4s; }
+  :is([aria-pressed="true"], [aria-checked="true"]) > .sun i { animation: rise .55s ease-in-out; }
+}
+@keyframes rise { 40% { transform: translateY(15px); } }
+
+/* 펼치고 접기: 토성 고리 */
+.saturn { flex: none; overflow: visible; fill: none; stroke-width: 2; }
+.saturn g { transform-box: view-box; transform-origin: 16px 16px; transform: rotate(-14deg); stroke: #d9932b; }
+.saturn circle { fill: #7d9bff; }
+.saturn circle + circle { fill: #ffffff80; }
+[aria-expanded="true"] > .saturn g, [open] > summary > .saturn g { transform: rotate(76deg); }
+@media (prefers-reduced-motion: no-preference) { .saturn g { transition: transform .55s cubic-bezier(.3, 1.5, .4, 1); } }
+
+/* 메뉴와 탭: 위성 */
+.satellite {
+  position: absolute; z-index: 2; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; pointer-events: none;
+  background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent);
+}
+.satellite[hidden] { display: none; }
+
+/* 날짜 담기: 초승달에서 보름달로 */
+.moon { position: relative; flex: none; display: inline-block; width: 16px; height: 16px; overflow: hidden; border-radius: 50%; background: #f2b84b; }
+.moon::after { content: ""; position: absolute; inset: -1px; translate: 4px -2px; border-radius: 50%; background: #cddaf1; }
+.moon[data-full]::after { translate: 120% -2px; }
+@media (prefers-reduced-motion: no-preference) { .moon::after { transition: translate .5s cubic-bezier(.3, .8, .3, 1); } }

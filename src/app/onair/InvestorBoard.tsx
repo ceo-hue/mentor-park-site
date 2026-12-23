@@ -1,3 +1,4 @@
+import { Sunrise } from "@/components/ui/toggles/Marks";
 import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -16,18 +17,32 @@ type SwitchProps = {
   change: (investors: boolean) => void;
 };
 
+/** 다른 우주로 건너가는 워프: 알약이 길게 늘어나고 빛줄기가 뒤따른다. */
+function warp(box: HTMLElement, right: boolean) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  box.animate([{scale:"1"},{scale:"1.3 .74",offset:.45},{scale:"1"}],{duration:380,easing:"cubic-bezier(.5,0,.2,1)",pseudoElement:"::before"});
+  const [from,to]=right?["-70%","170%"]:["170%","-70%"];
+  box.animate([{backgroundPositionX:from,opacity:0},{opacity:1,offset:.35},{backgroundPositionX:to,opacity:0}],{duration:520,easing:"ease-out",pseudoElement:"::after"});
+}
+
 /** 지원사업·투자사 머리말: 다른 섹션처럼 왼쪽 홀로그램 영문, 오른쪽에 작은 알약형 전환. */
 export function SupportSwitch({investors, programs, firms, change}: SwitchProps) {
+  const box=useRef<HTMLDivElement>(null);
+  const go=(next:boolean)=>{
+    if(next===investors) return;
+    warp(box.current!,next);
+    change(next);
+  };
   return <div className={c.filterHeading} data-parallax>
     <h2 className={c.holoTitle}>
       <span className={c.holoEn} aria-hidden="true" data-egg>{investors?"INVESTORS":"GRANTS"}</span>
       <span className={c.srOnly}>{investors?"투자사":"지원사업"}</span>
     </h2>
-    <div role="group" aria-label="지원사업과 투자사 전환" className={c.switcher} data-investors={investors}>
-      <button type="button" data-star="" aria-pressed={!investors} onClick={()=>{if(investors) change(false);}}>
+    <div ref={box} role="group" aria-label="지원사업과 투자사 전환" className={c.switcher} data-investors={investors}>
+      <button type="button" aria-pressed={!investors} onClick={()=>go(false)}>
         지원사업 <span>{programs}</span>
       </button>
-      <button type="button" data-star="" aria-pressed={investors} onClick={()=>{if(!investors) change(true);}}>
+      <button type="button" aria-pressed={investors} onClick={()=>go(true)}>
         투자사 <span>{firms}</span>
       </button>
     </div>
@@ -119,13 +134,13 @@ export function InvestorBoard({active, saved, heart}: Props) {
   ];
   const results=kind==="all"?base:base.filter(({f})=>f.kinds.includes(kind));
   return <>
-    {!saved&&<BoardFilters label="투자사 유형" unit="곳" options={options} value={kind}
+    {!saved&&<BoardFilters art="dna" label="투자사 유형" unit="곳" options={options} value={kind}
       onChange={id=>{select(id);setLimit(pageSize);}}
       search={<ToolSearch label="투자사 검색" placeholder="투자사·분야·단계 검색" value={query}
         onChange={v=>{search(v);setLimit(pageSize);}}/>}/>}
     {!saved&&<div className={c.programTools}>
       <button type="button" aria-pressed={programOnly} onClick={()=>{setProgramOnly(!programOnly);setLimit(pageSize);}}>
-        <Icon name="check" size={16}/> 프로그램 있는 곳만
+        <Sunrise/>프로그램 있는 곳만
         <span>{matches.filter(r=>r.items.length&&(kind==="all"||r.f.kinds.includes(kind))).length}곳</span>
       </button>
       {programOnly&&<span>지난 공고와 운영 사례 포함</span>}

@@ -250,6 +250,7 @@
   .copy:has(.eyebrow) h1{font-size:clamp(20px,5.55vw,32px);max-width:78%}
 }
 .record span{display:flex;align-items:center;gap:5px;font-size:14px;color:var(--sub)}
+.saveDate i{margin-right:8px;vertical-align:-3px}
 .saveDate,.request{display:block;margin-top:14px;text-align:center;color:var(--blue);font-weight:650;font-size:14px;padding:9px;width:100%;border-radius:10px;background:#eef5ff}
 .related{margin-top:22px;display:grid;gap:8px}
 .related .person>div:first-child{width:43px;height:53px}
@@ -291,8 +292,8 @@
 /* 행사 카드: 참여 멘토 (얼굴 줄을 누르면 펼쳐진다) */
 .crew{position:relative;margin-top:10px;border-top:1px solid var(--line);padding-top:9px}
 .crew>button{display:flex;align-items:center;gap:8px;width:100%;font-size:13px;font-weight:700;color:var(--blue);text-align:left}
-.crew>button svg{margin-left:auto;transition:transform .2s}
-.crew>button[aria-expanded=true] svg{transform:rotate(180deg)}
+.crew>button svg{margin-left:auto}
+@media(max-width:700px){.crew>button{gap:5px}.crew>button svg{width:19px;height:19px}}
 .faces{display:flex;align-items:center}
 .faces i,.crew li i{width:26px;height:26px;border-radius:50%;background:#dbe6fb center/cover;border:2px solid white;box-shadow:0 1px 3px #1a2b5426}
 .faces i+i{margin-left:-9px}

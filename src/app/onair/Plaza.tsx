@@ -33,6 +33,8 @@ import { benefitOf } from "./benefits";
 import c from "./sections.module.css";
 import { useStagger } from "./useStagger";
 import { useParallax } from "./useParallax";
+import { Heart } from "./Heart";
+import { Moon, Saturn } from "@/components/ui/toggles/Marks";
 import { useMagnetic } from "./useMagnetic";
 import { EasterEgg } from "./EasterEgg";
 
@@ -146,10 +148,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   }, !lookup || !!extra || failed);
   function heart(item:Pick<Item,"id"|"title"|"notice">){
     const on=liked.includes(item.id);
-    return <button className={s.heart} disabled={!ready||busy} aria-label={item.title+(on?" 관심 해제":" 관심 저장")} aria-pressed={on}
-      onClick={()=>toggle(item.id)}>
-      <Icon name="heart" size={19} filled={on}/>
-    </button>;
+    return <Heart title={item.title} on={on} disabled={!ready||busy} toggle={()=>toggle(item.id)}/>;
   }
 
   const crew=tab==="saved"?data.mentors.filter(m=>liked.includes("mentor:"+m.slug))
@@ -167,12 +166,12 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
     past:lists.past,
   };
   const pmfItems=stage==="home"?lists.pmf:lists.pmf.filter(i=>i.idea?.stage===stage);
-  const programTitle=<BoardFilters title="프로그램" en="PROGRAMS" label="진행 상태" unit="건" value={view}
+  const programTitle=<BoardFilters art="galaxy" title="프로그램" en="PROGRAMS" label="진행 상태" unit="건" value={view}
     all={home&&<All tab="event" navigate={navigate}/>}
     options={eventKeys.map(id=>({id,label:eventViews[id],count:eventsByView[id].length}))}
     onChange={id=>home?setPreviewEvent(id):navigate("event","",id)}/>;
   const hasIdeas=lists.pmf.length>0;
-  const pmfTitle=hasIdeas?<BoardFilters title="PMF 참여" en="PMF SHOWROOM" label="제품 단계" unit="개" value={stage}
+  const pmfTitle=hasIdeas?<BoardFilters art="resonance" title="PMF 참여" en="PMF SHOWROOM" label="제품 단계" unit="개" value={stage}
     all={home&&<All tab="pmf" navigate={navigate}/>}
     options={pmfKeys.map(id=>({id,label:pmfViews[id],
       count:id==="home"?lists.pmf.length:lists.pmf.filter(i=>i.idea?.stage===id).length}))}
@@ -343,7 +342,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
           {detail.notice?<><div className={c.benefit}>
             <GrantSummary notice={detail.notice}/>
             <details open={!detail.notice.highlights}>
-              <summary>공고의 지원 내용</summary>
+              <summary>공고의 지원 내용<Saturn size={24}/></summary>
               <p>{detail.notice.benefit?.split("| 개요:")[0].replace(/\s+\/\s+-\s+/g,"\n· ")||detail.notice.form}</p>
               {detail.notice.highlights && <p>지원 대상　{detail.notice.target || "공고문에서 확인하세요."}</p>}
             </details>
@@ -358,7 +357,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
             <Link className={s.cta} href={detail.href}>{detail.action}<Orb/></Link>}
           </div>
           {(dated||scheduled)&&<button className={s.saveDate} disabled={!ready||busy} onClick={()=>toggle(detail.id,"schedule")}>
-            {scheduled?"내 일정에서 빼기":"내 일정에 담기"} · 신청과 별도로 저장됩니다
+            <Moon full={!!scheduled}/>{scheduled?"내 일정에서 빼기":"내 일정에 담기"} · 신청과 별도로 저장됩니다
           </button>}
           {member&&(canRecord||marked)&&<div className={c.record}>
             <button disabled={!ready||busy} aria-pressed={marked} onClick={()=>toggle(detail.id,"recorded")}>

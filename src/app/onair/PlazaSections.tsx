@@ -1,4 +1,6 @@
 import { Orb } from "@/components/ui/Orb";
+import { Sunrise } from "@/components/ui/toggles/Marks";
+import { Satellite } from "@/components/ui/toggles/Satellite";
 import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
@@ -57,6 +59,7 @@ export function PlazaIndex({tab, navigate}: { tab: Tab; navigate: (tab: Tab) => 
         </a>
       ))}
     </nav>
+    <Satellite at={tab} className={c.satellite}/>
   </div>;
 }
 
@@ -69,6 +72,7 @@ export function PlazaDock({tab, active, navigate, className}: {
     {destinations.map(d => <button key={d.tab} data-tab={d.tab} aria-pressed={active && tab===d.tab} onClick={()=>navigate(d.tab)}>
       <Icon name={d.icon}/>{d.short}
     </button>)}
+    <Satellite at={active?tab:""} className={c.dockSatellite}/>
   </nav>;
 }
 
@@ -157,16 +161,16 @@ export function GrantBoard({items, minute, open, heart, all, conditions, change}
       {!preview && <ToolSearch label="지원사업 검색" placeholder="사업명·기관·지역 검색" value={query}
         onChange={v=>{search(v);setLimit(pageSize);}}/>}
       <div className={c.grantPickers}>
-        <BoardFilters paired label="지원혜택" unit="건" options={benefitOptions} value={conditions.benefit}
+        <BoardFilters art="brainLeft" paired label="지원혜택" unit="건" options={benefitOptions} value={conditions.benefit}
           onChange={benefit=>update({benefit})}/>
-        <BoardFilters paired label="지원대상" unit="건" options={audienceOptions} value={conditions.audience}
+        <BoardFilters art="brainRight" paired label="지원대상" unit="건" options={audienceOptions} value={conditions.audience}
           onChange={audience=>update({audience})}/>
       </div>
     </div>
     <div className={c.grantStatus}>
       <strong role="status">공고 {filtered.length}건</strong>
       <button type="button" aria-pressed={conditions.rolling} onClick={()=>update({rolling:!conditions.rolling})}>
-        상시·수시만 <b>{rollingCount}건</b>
+        <Sunrise/>상시·수시만 <b>{rollingCount}건</b>
       </button>
       {active && <button type="button" onClick={()=>{search("");update(defaultGrants);}}>초기화</button>}
     </div>

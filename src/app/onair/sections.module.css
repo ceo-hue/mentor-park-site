@@ -6,6 +6,9 @@
 }
 /* 휴대폰은 섹션 이동을 아래 탭이 맡는다. */
 @media (max-width:700px) { .menuBar { display: none; } }
+/* 지금 화면을 도는 위성: 메뉴 줄에서는 이름 아래, 휴대폰 아래 탭에서는 윗선 위 */
+.satellite { bottom: 12px; }
+.dockSatellite { top: -4px; }
 .index {
   display: flex; align-items: stretch; padding: 8px; border: 1px solid var(--line);
   border-radius: 20px; background: white; box-shadow: 0 8px 24px #28467208;
@@ -110,29 +113,17 @@
 .menuToggle {
   display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 5px 0 5px 6px;
   border-radius: 30px; color: var(--ink); white-space: nowrap; letter-spacing: -.03em;
-  /* 배경·테두리 없이 글자만: 오른쪽 홀로그램 원이 '열 수 있음'을 알린다. */
+  /* 배경·테두리 없이 글자만: 오른쪽 행성이 '열 수 있음'을 알린다. */
   background: transparent;
 }
 .menuName { font-size: 16px; font-weight: 780; }
 .menuSel { display: inline-flex; align-items: center; gap: 5px; padding-left: 10px; border-left: 1px solid #c9d3e8; color: #56647e; font-size: 14px; font-weight: 650; }
 .menuSel b { color: var(--blue); font-weight: 760; font-variant-numeric: tabular-nums; }
-.menuToggle { --orb: 30px; --ball: var(--holo-ink); }
-.menuToggle [data-star] { color: white; }
-.menuToggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.menuToggle { --orb: 30px; }
+.menuToggle > :last-child { margin-left: 11px; } /* 조형물이 건수를 가리지 않게 */
+/* 고른 항목은 그 토글의 색으로 */
+.menuWrap .filters button[aria-pressed=true] { background: var(--pick); }
 .menuWrap .filters:not([hidden]) { left: auto; right: 0; top: calc(100% + 8px); }
-/* 색은 그대로 두고, 오른쪽 원만 반짝인다: 빛줄기가 원을 스치고 둘레에 은은한 빛이 맥박친다. */
-@media (prefers-reduced-motion:no-preference) {
-  .menuToggle i { animation: orbGlow 2.6s ease-in-out infinite; }
-  .menuToggle i::after { animation: orbShine 2.6s ease-in-out infinite; }
-}
-@keyframes orbGlow {
-  0%, 100% { box-shadow: inset 0 0 0 1px #ffffff40, 0 0 0 0 #7c5cff00; filter: saturate(1); }
-  50% { box-shadow: inset 0 0 0 1px #ffffff80, 0 0 12px 2px #7c5cff5c; filter: saturate(1.25) brightness(1.08); }
-}
-@keyframes orbShine {
-  0%, 45% { transform: translateX(-120%); }
-  75%, 100% { transform: translateX(120%); }
-}
 /* 목록 맨 아래: 전체 보기 (전체 목록 화면으로 이동) */
 .panelAll { grid-column: 1 / -1; padding-top: 7px; margin-top: 3px; border-top: 1px solid var(--line); }
 .panelAll .viewAll { display: flex; width: 100%; justify-content: space-between; margin: 0; min-height: 44px; border-radius: 11px; }
@@ -205,7 +196,8 @@
 .aiNote { grid-column: 1/-1; font-size: 12px; color: #53678a; }
 .compactOffer { color: #30599b; font-size: 13px; line-height: 1.5; margin-bottom: 10px; overflow-wrap: anywhere; }
 .benefit .offer { margin: 0 0 12px; --tone: #1c55b4; --tint: white; }
-.benefit summary { cursor: pointer; font-size: 14px; font-weight: 650; }
+.benefit summary { cursor: pointer; display: flex; align-items: center; gap: 9px; min-height: 36px; list-style: none; font-size: 14px; font-weight: 650; }
+.benefit summary::-webkit-details-marker { display: none; }
 .benefit p { margin-top: 6px; white-space: pre-line; overflow-wrap: anywhere; }
 .brain, .invite { position: relative; overflow: hidden; margin-top: 20px; color: white; border-radius: 22px; background: radial-gradient(ellipse 24% 220% at 10% 68%,#2662aa8a,transparent),linear-gradient(104deg,#111d3b30,#0c2046dd 40%,#11275030),url(/orbit/sky-mobile.webp) center 48%/cover #0c1b3c; }
 .brain { display: flex; align-items: center; gap: 24px; padding: 25px 4% 25px 17%; }
@@ -303,6 +295,9 @@
 .record { margin: 16px 0; display: grid; gap: 6px; text-align: center; }
 .record button { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 14px; color: #214577; font-weight: 700; min-height: 42px; border: 1px solid #dce6f6; border-radius: 12px; }
 .record button[aria-pressed=true] { background: #e2faf2; color: #00735f; border-color: #caeee2; }
+/* 활동 기록: 우주선이 도킹하듯 체크가 또렷하게 맞물린다 */
+@media (prefers-reduced-motion:no-preference) { .record button[aria-pressed=true] path { stroke-dasharray: 24; animation: dock .35s ease-out; } }
+@keyframes dock { from { stroke-dashoffset: 24; } }
 .record small { color: var(--sub); font-size: 12px; word-break: keep-all; }
 
 /* 지원사업과 투자사 전환: 머리말 오른쪽의 작은 알약. 고른 쪽만 진하게 칠해진다. */
@@ -318,8 +313,12 @@
   .switcher::before { transition: transform .22s ease, background-color .22s; }
   .switcher button,.switcher span { transition: color .15s, background-color .15s; }
 }
-/* 고른 쪽 알약에도 마우스를 올리면 은하수가 비친다 */
-@media (hover:hover) { .switcher:hover::before { background: linear-gradient(#0b144080,#0b144080),url(/orbit/taste.webp) 30% 50%/auto 130% #14204f; } }
+/* 건너갈 때만 스치는 빛줄기 (InvestorBoard의 warp) */
+.switcher::after {
+  --ray: linear-gradient(90deg,transparent,#7fd6ff,#fff);
+  content: ""; position: absolute; inset: 3px; border-radius: 20px; opacity: 0; pointer-events: none;
+  background: var(--ray) 0 18%/42% 2px no-repeat, var(--ray) 0 50%/30% 1px no-repeat, var(--ray) 0 84%/42% 2px no-repeat;
+}
 .switcher[data-investors=true]::before { transform: translateX(100%); background: #5844bc; }
 .switcher button {
   display: flex; gap: 6px; justify-content: center; align-items: center; min-height: 36px; padding: 0 14px;
@@ -358,6 +357,7 @@
   .menuName { font-size: 14px; }
   .menuSel { font-size: 12px; padding-left: 7px; gap: 4px; }
   .menuToggle { --orb: 26px; }
+  .menuToggle > :last-child { margin-left: 10px; }
   .menuWrap .filters:not([hidden]) {
     position: absolute; width: min(396px, calc(100vw - 32px)); padding: 10px;
     border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 12px 32px #18396b1a;
@@ -399,9 +399,7 @@
 /* 투자 분야와 단계는 비교하기 쉽도록 모든 카드에서 같은 행에 둔다. */
 .programTools { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:-4px 0 17px; color:var(--sub); font-size:13px; }
 .programTools button { display:flex; align-items:center; gap:7px; min-height:36px; font-size:14px; font-weight:650; }
-.programTools button svg { color:transparent; width:18px; height:18px; padding:1px; border:1px solid #bac9dd; border-radius:6px; background:white; }
 .programTools [aria-pressed=true] { color:#5340ad; }
-.programTools [aria-pressed=true] svg { color:white; background:#5944c4; border-color:#5944c4; }
 .programTools button span { color:#6651bc; font-size:13px; }
 .firm { padding:22px 24px 0; display:flex; flex-direction:column; min-width:0; }
 .firm h3 { margin:15px 0 16px; font-size:21px; line-height:1.3; font-weight:780; letter-spacing:-.04em; overflow-wrap:anywhere; }
@@ -484,9 +482,7 @@
 .grantStatus { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:12px 0 17px; font-size:14px; }
 .grantStatus button { padding:7px 10px; color:#465974; border-radius:20px; font-weight:650; }
 .grantStatus button[aria-pressed] { display:inline-flex; align-items:center; gap:6px; background:#e7eefc; color:#2253a0; }
-.grantStatus button[aria-pressed]::before { content:""; width:26px; height:16px; background:radial-gradient(circle at 8px 50%, white 5px, transparent 6px),#92a5c5; border-radius:12px; }
-.grantStatus button[aria-pressed=true] { background:var(--blue); color:white; }
-.grantStatus button[aria-pressed=true]::before { background:radial-gradient(circle at 18px 50%, var(--blue) 5px, transparent 6px),white; }
+.grantStatus button[aria-pressed=true] { background:#112249; color:white; }
 .grantStatus button:last-child:not([aria-pressed]) { margin-left:auto; text-decoration:underline; text-underline-offset:3px; }
 .topline span[data-rolling] { color:#007573; }
 @media(max-width:900px) {
@@ -497,7 +493,7 @@
   .grantPickers { gap:8px; }
   .grantPicker .menuToggle { grid-template-columns:1fr auto; gap:4px; padding:10px 11px; border-radius:14px; }
   .grantPicker .menuToggle { --orb: 22px; }
-  .grantPicker .menuToggle [data-star] { grid-column:2; grid-row:1; }
+  .grantPicker .menuToggle > :last-child { grid-column:2; grid-row:1; }
   .grantPicker .menuSel { grid-column:1 / -1; border:0; padding:0; font-size:13px; white-space:normal; word-break:keep-all; }
   .grantPicker .menuSel b, .grantPicker .filters button span { white-space:nowrap; }
   .grantStatus { font-size:13px; gap:6px; }

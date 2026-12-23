@@ -1,17 +1,20 @@
-import { Orb } from "@/components/ui/Orb";
-import planet from "@/components/ui/planet.module.css";
+import { SculptureOrb } from "@/components/ui/toggles/SculptureOrb";
+import type { Sculpture } from "@/components/ui/toggles/sculptures";
+import t from "@/components/ui/toggles/toggles.module.css";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 import c from "./sections.module.css";
 
 type Props<T extends string> = {
+  /** 토글이 품은 조형물: 워크스페이스의 같은 서비스와 짝 */
+  art: Sculpture;
   label: string;
   title?: string;
   paired?: boolean;
   /** 제목 위 홀로그램 영문 (예: MENTORS) */
   en?: string;
   all?: ReactNode;
-  /** 도구 줄: 왼쪽에 검색창, 오른쪽에 같은 홀로그램 토글 (제목 없이) */
+  /** 도구 줄: 왼쪽에 검색창, 오른쪽에 같은 토글 (제목 없이) */
   search?: ReactNode;
   unit: "건" | "명" | "곳" | "개";
   options: { id: T; label: string; count: number }[];
@@ -30,7 +33,7 @@ export function ToolSearch({label, placeholder, value, onChange}: {
   </label>;
 }
 
-export function BoardFilters<T extends string>({label, title, en, all, search, paired, unit, options, value, onChange}: Props<T>) {
+export function BoardFilters<T extends string>({art, label, title, en, all, search, paired, unit, options, value, onChange}: Props<T>) {
   const [expanded, setExpanded] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -61,13 +64,13 @@ export function BoardFilters<T extends string>({label, title, en, all, search, p
     {title && all && <div className={c.panelAll} onClick={()=>setExpanded(false)}>{all}</div>}
   </div>;
   const keys = (e: React.KeyboardEvent) => { if (e.key==="Escape" && expanded) close(); };
-  /** 한글 이름 + 고른 분류 + 반짝이는 홀로그램 원. 누르면 목록이 열린다. */
-  const lens = (name: string) => <div className={c.menuWrap}>
-    <button className={c.menuToggle+" "+planet.host} type="button" ref={trigger} aria-controls={id} aria-expanded={expanded}
+  /** 한글 이름 + 고른 분류 + 조형물을 품은 행성. 누르면 목록이 열린다. */
+  const lens = (name: string) => <div className={c.menuWrap+" "+t.art} data-art={art}>
+    <button className={c.menuToggle} type="button" ref={trigger} aria-controls={id} aria-expanded={expanded}
       aria-label={`${name === label ? "" : name + " "}${label}: ${selected?.label ?? ""} ${selected?.count ?? 0}${unit}`} onClick={()=>setExpanded(!expanded)}>
       <span className={c.menuName}>{name}</span>
       <span className={c.menuSel}>{selected?.label} <b>{selected?.count}{unit}</b></span>
-      <Orb to="down"/>
+      <SculptureOrb kind={art}/>
     </button>
     {panel}
   </div>;
