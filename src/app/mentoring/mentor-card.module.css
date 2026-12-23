@@ -1,8 +1,8 @@
-/* 멘토 카드의 머리: 왼쪽(얼굴·이름)은 어둡게 눌러 글이 읽히고, 오른쪽으로 갈수록 은하수가 드러난다 */
+/* 멘토 카드의 머리: 사람은 스스로 빛나는 별. 사진 뒤에서 별빛이 새어 나온다 */
 .head {
   border-radius: 19px 19px 0 0;
-  background: linear-gradient(100deg, #0a123acc, #1a226059 70%), url("/orbit/milkyway-head.webp") var(--sky, 8%) 50% / auto 230% #151d4f;
+  background: var(--star, url("/orbit/card-star-blue.webp")) 0 50% / auto max(100%, 136px) no-repeat #131b4c;
 }
-/* 나란한 카드끼리 다른 하늘: 푸른 별밭, 은하수 가운데, 보랏빛 성운 */
-article:nth-child(3n + 2) > .head { --sky: 45%; }
-article:nth-child(3n) > .head { --sky: 82%; }
+/* 나란한 카드끼리 다른 빛: 푸른 별, 흰 별, 금빛 별 */
+article:nth-child(3n + 2) > .head { --star: url("/orbit/card-star-white.webp"); }
+article:nth-child(3n) > .head { --star: url("/orbit/card-star-gold.webp"); }

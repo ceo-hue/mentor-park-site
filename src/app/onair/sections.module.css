@@ -162,18 +162,47 @@
 }
 .grids { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
 .grant { position: relative; --tone: #3053ac; --tint: #edf3ff; background: linear-gradient(115deg,var(--tint) -60%,white 38%); border-radius: 20px; border: 1px solid var(--line); transition: border-color .2s, box-shadow .2s, transform .2s; }
-.grant[data-type=grant] { --tone: #007863; --tint: #daf9ee; }
-.grant[data-type=space] { --tone: #215fc5; --tint: #e5efff; }
-.grant[data-type=investment] { --tone: #7537b0; --tint: #f3e7ff; }
-.grant[data-type=loan] { --tone: #99560a; --tint: #fff1d9; }
-.grant[data-type=training] { --tone: #00758a; --tint: #def7fc; }
-.grant[data-type=market] { --tone: #b13b6e; --tint: #ffebf1; }
-.grant[data-type=global] { --tone: #2e509c; --tint: #eaefff; }
-.grant[data-type=other] { --tone: #415477; --tint: #edf1f8; }
+.grant[data-type=grant] { --tone: #007863; --tint: #daf9ee; --hue: #0fae88; }
+.grant[data-type=space] { --tone: #215fc5; --tint: #e5efff; --hue: #3f7dff; }
+.grant[data-type=investment] { --tone: #7537b0; --tint: #f3e7ff; --hue: #9550ff; }
+.grant[data-type=loan] { --tone: #99560a; --tint: #fff1d9; --hue: #f0a02a; }
+.grant[data-type=training] { --tone: #00758a; --tint: #def7fc; --hue: #12b4d8; }
+.grant[data-type=market] { --tone: #b13b6e; --tint: #ffebf1; --hue: #f05088; }
+.grant[data-type=global] { --tone: #2e509c; --tint: #eaefff; --hue: #5570ff; }
+.grant[data-type=other] { --tone: #415477; --tint: #edf1f8; --hue: #8fa3cc; }
 .read { width: 100%; height: 100%; text-align: left; display: flex; flex-direction: column; padding: 22px 24px 18px; border-radius: inherit; }
 .topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding-right: 44px; color: var(--tone); }
 .topline strong { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; background: var(--tint); border-radius: 8px; font-size: 15px; font-weight: 775; }
 .topline svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linejoin: round; stroke-linecap: round; }
+/* 지원사업 카드의 머리: 은하수 한 줄기가 나란한 두 카드를 이어서 지나가고, 오른쪽으로 갈수록 분야 색으로 물든다 */
+.sky { position: relative; isolation: isolate; overflow: hidden; margin: -22px -24px 16px; padding: 20px 24px 18px; border-radius: 19px 19px 0 0; background: #0d1744; }
+.sky::before {
+  content: ""; position: absolute; z-index: -2; inset: -58px auto -58px -30px; width: 2700px; --at: -70px;
+  background: url("/orbit/card-way.webp") 0 50% / 1500px auto repeat-x; transform-origin: 320px 50%; transform: rotate(-6deg) translateX(var(--at));
+}
+.grant:nth-child(even) .sky::before { --at: -678px; }
+.sky::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(95deg, #0a1238d9 8%, #0a12388c 46%, var(--veil, #0a12381f) 72%, #0a123800 88%), linear-gradient(90deg, transparent 20%, color-mix(in srgb, var(--hue, #3f7dff) 40%, transparent)); }
+.sky .topline { color: white; }
+.sky .topline { padding-right: 48px; }
+.sky .topline strong { background: #ffffff26; }
+/* 밝은 구름이 뒤로 지나가도 마감일과 하트가 읽히게 어두운 바탕을 깐다 */
+.sky .topline > span { padding: 3px 9px; border-radius: 8px; color: white; background: #0a123880; }
+.sky h3 { max-width: 77%; min-height: 2.8em; margin-bottom: 0; color: white; }
+.sky + * { margin-top: 0; }
+.grant:has(.sky) { background: white; }
+.grant:has(.sky) > button:last-child:not([aria-pressed=true]) { color: white; background: #0a123866; }
+.grant:has(.sky) > button:last-child:not([aria-pressed=true]):hover { background: #0a1238b3; }
+.grant:has(.sky) > button:last-child[aria-pressed=true] { background: #fff4f7; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .grant[data-flow] .sky::before { animation: way 44s linear infinite paused; }
+  .grant[data-flow]:hover .sky::before { animation-play-state: running; }
+}
+/* 마우스가 없는 휴대폰: 카드가 화면에 들어올 때 한 번 흐르고 멈춘다 */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .grant[data-shown] .sky::before { animation: way-in 5s cubic-bezier(.2,.6,.3,1); }
+}
+@keyframes way { to { transform: rotate(-6deg) translateX(calc(var(--at) - 1500px)); } }
+@keyframes way-in { from { transform: rotate(-6deg) translateX(calc(var(--at) - 170px)); } }
 .topline > span { color: var(--blue); font-size: 14px; font-weight: 760; font-variant-numeric: tabular-nums; }
 .grant > button:last-child, .idea > button { position: absolute; top: 19px; right: 17px; width: 42px; height: 42px; border-radius: 50%; }
 .grant > button:last-child { box-shadow: none; background: transparent; }
@@ -249,6 +278,8 @@
   .ideas { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .index > * { --sun: 20px; --sun-right: 4px; font-size: 15px; gap: 8px; padding: 9px 1.5%; }
   .read { padding: 18px; }
+  .sky { --veil: #0a123852; margin: -18px -18px 14px; padding: 16px 18px; }
+  .sky h3 { max-width: 88%; }
   .grant > button:last-child { top: 15px; right: 11px; }
   .read h3 { font-size: 17px; }
   .read p { font-size: 14px; }
@@ -504,6 +535,7 @@
 .grantStatus button[aria-pressed=true] { background:#112249; color:white; }
 .grantStatus button:last-child:not([aria-pressed]) { margin-left:auto; text-decoration:underline; text-underline-offset:3px; }
 .topline span[data-rolling] { color:#007573; }
+.sky .topline span[data-rolling] { color:white; }
 @media(max-width:900px) {
   .grantTools { display:grid; grid-template-columns:100%; gap:10px; }
   .grantTools .toolSearch { height:44px; }

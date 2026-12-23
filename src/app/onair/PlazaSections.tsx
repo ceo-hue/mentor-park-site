@@ -14,6 +14,11 @@ import type { Item, Tab } from "./directory";
 import s from "./plaza.module.css";
 import c from "./sections.module.css";
 
+/** 마우스가 닿은 카드의 은하수만 흐르게 한다. 닿은 적 없는 카드에는 애니메이션을 만들지 않아 가볍다. */
+function flow(event: React.PointerEvent) {
+  if (event.pointerType === "mouse") (event.target as Element).closest("article")?.setAttribute("data-flow", "");
+}
+
 type Cards = { items: Item[]; heart: (item: Item) => ReactNode; preview?: boolean };
 
 const destinations = [
@@ -186,17 +191,19 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
       </button>
       {active && <button type="button" onClick={()=>{search("");update(defaultGrants);}}>초기화</button>}
     </div>
-    <div className={c.grids} aria-live="polite">
+    <div className={c.grids} aria-live="polite" onPointerOver={flow}>
       {shown.map(({item,type:primary,label,detail,rolling})=>{
         const p=item.notice!;
         const type=conditions.benefit==="all"?primary:conditions.benefit;
         return <article key={item.id} className={c.grant} data-type={type}>
           <div className={c.read}>
-            <div className={c.topline}>
-              <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d={symbols[type]}/></svg>{type===primary?label:benefits[type]}</strong>
-              <span data-rolling={rolling||undefined}>{rolling?(/상\s*시/.test(p.period)?"상시":/수\s*시/.test(p.period)?"수시":"연중"):deadlineLabel(p.end,minute)}</span>
+            <div className={c.sky}>
+              <div className={c.topline}>
+                <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d={symbols[type]}/></svg>{type===primary?label:benefits[type]}</strong>
+                <span data-rolling={rolling||undefined}>{rolling?(/상\s*시/.test(p.period)?"상시":/수\s*시/.test(p.period)?"수시":"연중"):deadlineLabel(p.end,minute)}</span>
+              </div>
+              <h3><button className={c.openNotice} onClick={()=>open(item)}>{item.title}</button></h3>
             </div>
-            <h3><button className={c.openNotice} onClick={()=>open(item)}>{item.title}</button></h3>
             <GrantSummary notice={p} fallback={detail}/>
             <footer><span>{item.place||"지역 확인"}</span><span>{p.agency||p.host}</span><span>{item.date}</span></footer>
           </div>
