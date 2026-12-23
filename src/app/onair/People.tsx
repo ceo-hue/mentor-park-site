@@ -127,7 +127,7 @@ export function EventCrew({slugs,mentors}:{slugs:string[];mentors:PlazaMentor[]}
   return <div className={s.crew} ref={box}>
     <button aria-expanded={open} onClick={()=>setOpen(!open)}>
       <span className={s.faces}>{crew.slice(0,4).map(m=><i key={m.slug} style={{backgroundImage:`url("${m.photo}")`}}/>)}
-        {crew.length>4&&<b>+{crew.length-4}</b>}</span>
+        {crew.length>2&&<b data-few={crew.length<5||undefined}><em>+{crew.length-4}</em><em>+{crew.length-2}</em></b>}</span>
       참여 멘토 {crew.length}명<Dawn size={24}/>
     </button>
     {open&&<ul>{crew.map(m=><li key={m.slug}>

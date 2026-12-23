@@ -2,7 +2,7 @@
 .now span {
   position: absolute; top: 22px; left: 50%; translate: -50% 0; width: max-content;
   padding: 2px 10px; border-radius: 999px; background: #fff3e2; color: #2a1706;
-  font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  font-size: 12px; font-weight: 800; letter-spacing: .06em;
 }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 12px var(--tone); }
 .year + .year { margin-top: 18px; }
@@ -12,7 +12,7 @@
 }
 .yearLabel::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #ffd9a855, transparent); }
 .poster {
-  margin-top: 14px; border-radius: 18px; overflow: hidden; aspect-ratio: 4 / 3;
+  margin-top: 14px; border-radius: 20px; overflow: hidden; aspect-ratio: 4 / 3;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent), 0 14px 40px #01040d99;
 }
 .poster img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
@@ -22,6 +22,6 @@
 .facts dd { color: #eef4ff; font-weight: 600; word-break: keep-all; }
 
 /* 내 행사 (개인 공간) */
-.mine { display: inline-block; margin: 0 0 8px; padding: 4px 11px; border-radius: 20px; font-size: 12px; font-weight: 750; color: #2a0c18; background: #ff8fb1; }
+.mine { display: inline-block; margin: 0 0 8px; padding: 4px 11px; border-radius: 99px; font-size: 12px; font-weight: 750; color: #2a0c18; background: #ff8fb1; }
 .empty { display: grid; gap: 12px; justify-items: start; }
 .mineTag { color: #ff8fb1 !important; font-weight: 750; }

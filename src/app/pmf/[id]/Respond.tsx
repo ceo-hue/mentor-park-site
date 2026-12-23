@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { MET, SWITCH, type Met, type Summary, type Switch } from "@/lib/pmf/showroom";
+import planet from "@/components/ui/planet.module.css";
 import { tone } from "../_ui/Shell";
 import { ERRORS, postShowroom, showroomApi } from "../useShowroom";
 
@@ -37,7 +38,7 @@ export function Respond({ id }: { id: string }) {
     <div className="mt-4 rounded-3xl border border-ink/15 p-5">
       <p className="font-bold">이 상황을 겪어 봤나요?</p>
       <p className="mt-1 text-sm text-mute">로그인하면 세 질문에 내 경험으로 답할 수 있어요. 1분이면 돼요.</p>
-      <LoginLink className="mt-4 inline-flex rounded-full px-5 py-2.5 text-sm font-bold text-white" style={{ background: tone }}>로그인하고 답하기</LoginLink>
+      <LoginLink className={`${planet.night} mt-4 inline-flex min-h-11 items-center rounded-full bg-[#112249] px-5 text-sm font-bold text-white`}>로그인하고 답하기</LoginLink>
     </div>
   );
   return (
@@ -84,7 +85,7 @@ function Answer({ id, mine, done }: { id: string; mine: View["mine"]; done: () =
         </div>
       </fieldset>
       {msg && <p role={msg.ok ? "status" : "alert"} className={`mt-4 text-sm ${msg.ok ? "text-[#0b7a63]" : "text-[#c2364b]"}`}>{msg.text}</p>}
-      <button disabled={busy} className="mt-5 inline-flex min-h-11 items-center rounded-full px-6 text-sm font-bold text-white disabled:opacity-60" style={{ background: tone }}>
+      <button disabled={busy} className={`${planet.night} mt-5 inline-flex min-h-11 items-center rounded-full bg-[#112249] px-6 text-sm font-bold text-white disabled:opacity-60`}>
         {busy ? "보내는 중…" : mine ? "다시 보내기" : "경험 보내기"}
       </button>
     </form>

@@ -5,7 +5,7 @@
   margin: auto;
   border: 0;
   padding: 0;
-  border-radius: 25px;
+  border-radius: 28px;
   background: white;
   color: #101c35;
   box-shadow: 0 14px 72px #00102e41;
@@ -18,7 +18,7 @@
 .menu p { margin-bottom: 14px; color: #56647e; font-size: 15px; font-weight: 500; line-height: 1.65; }
 .identity { overflow-wrap: anywhere; }
 .identity strong { color: #101c35; }
-.identity em { margin-left: 8px; padding: 2px 9px; border-radius: 20px; background: #eef3fb; color: #4c5a72; font-size: 12px; font-style: normal; font-weight: 650; vertical-align: 1px; }
+.identity em { margin-left: 8px; padding: 2px 9px; border-radius: 99px; background: #eef3fb; color: #4c5a72; font-size: 12px; font-style: normal; font-weight: 650; vertical-align: 1px; }
 .identity span { display: block; font-size: 13px; }
 .dot { width: 6px; height: 6px; border-radius: 50%; background: #f15479; }
 .logout { margin: 10px auto -8px; padding: 0 18px; min-height: 42px; font-weight: 600; color: #56647e; }
@@ -28,7 +28,7 @@
   align-items: center;
   justify-content: center;
   font-size: 14px;
-  border-radius: 50px;
+  border-radius: 99px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -49,7 +49,7 @@
   gap: 6px;
   min-height: 72px;
   padding: 10px 4px;
-  border-radius: 16px;
+  border-radius: 14px;
   font-weight: 650;
   color: #34425c;
   background: #f6f8fc;

@@ -20,10 +20,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   await mentorsReady();
   return (
     <main className="mx-auto max-w-xl px-5 pt-8 md:px-8">
-      <p aria-hidden="true" className="px-1 pt-2"><span className="holo-ink font-display text-[42px] leading-none tracking-[0.01em]">ACCOUNT</span></p>
-      <section className="motion-surface mt-4 p-5 sm:p-7">
-        <h1 className="text-xl font-bold">로그인 · 회원가입</h1>
-        <div className="mt-3 h-1 w-9 rounded-full bg-gradient-to-r from-[#3a74e0] to-[#5a63e6]" />
+      <section className="motion-surface overflow-hidden">
+        <header className="night-head px-5 pb-5 pt-7 sm:px-7">
+          <span aria-hidden="true" className="night-word inline-block font-display text-[44px] leading-none tracking-[0.01em]">ACCOUNT</span>
+          <h1 className="mt-2 text-lg font-bold">로그인 · 회원가입</h1>
+        </header>
+        <div className="p-5 pt-1 sm:p-7 sm:pt-2">
         <p className={`mt-4 ${T.body} text-mute`}>이메일 주소가 아이디입니다. 메일로 받은 링크를 열어 본인 인증을 완료해 주세요.</p>
         {expired && <p role="alert" className={`mt-3 rounded-xl bg-[#fdecec] px-3.5 py-2.5 ${T.small} text-[#9a3030]`}>링크가 만료되었거나 올바르지 않습니다. 새 링크를 받아 주세요.</p>}
         {next && <p className="mt-2 text-sm text-planet-ink">로그인하면 보시던 화면으로 돌아갑니다.</p>}
@@ -32,6 +34,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <summary className={`flex min-h-10 w-fit cursor-pointer list-none items-center gap-2 ${T.small} font-bold text-mute [&::-webkit-details-marker]:hidden`}>멘토 비밀번호로 로그인<Dawn size={22} /></summary>
           <div className="mt-4"><MentorLoginForm mentors={mentorLoginOptions} space next={next} /></div>
         </details>
+        </div>
       </section>
     </main>
   );

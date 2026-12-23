@@ -118,7 +118,7 @@ export function InvestorBoard({active, saved, heart}: Props) {
   if (failed) return <><div className={c.none} role="alert">
     투자사 정보를 불러오지 못했어요. <button onClick={()=>setFailed(false)}>다시 시도</button>
   </div><DnaBanner/></>;
-  if (!data) return <p className={c.none} role="status">투자사 정보를 불러오는 중…</p>;
+  if (!data) return <p className={c.none} style={{ marginBottom: "100svh" }} role="status">투자사 정보를 불러오는 중…</p>;
 
   const term=query.replace(/\s/g,"").toLowerCase();
   const matches=saved?rows.filter(({f})=>saved.includes("investor:"+f.id)):

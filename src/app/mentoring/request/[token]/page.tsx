@@ -38,9 +38,8 @@ export default async function RequestStatusPage({ params }: { params: Promise<{ 
   return (
     <main className="mx-auto max-w-2xl px-5 pt-10 md:px-8">
       <section className="motion-surface overflow-hidden">
-        <div className="holo relative flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
-          <span className="font-display text-5xl leading-none text-white/90">REQUEST</span>
-          <span className="dots absolute inset-0 opacity-40" />
+        <div className="night-head flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
+          <span className="night-word font-display text-5xl leading-none">REQUEST</span>
         </div>
         <div className="p-6 md:p-8">
           <p className="motion-kicker">멘토링 신청 상태</p>
@@ -78,7 +77,7 @@ export default async function RequestStatusPage({ params }: { params: Promise<{ 
           {b.status === "declined" && <p className="mt-5 text-sm leading-relaxed">신청하신 시간에는 진행이 어렵습니다. 다른 가능한 시간으로 다시 신청해 주세요.</p>}
           {b.status === "confirmed" && (b.meeting_place || b.meeting_link) && (
             <div className="mt-5 overflow-hidden rounded-2xl border border-planet/30">
-              <p className="bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] px-4 py-2 font-mono text-[11px] font-semibold tracking-[0.16em] text-white">MEETING · 진행 정보</p>
+              <p className="bg-[#225fca] px-4 py-2 font-mono text-[11px] font-semibold tracking-[0.16em] text-white">MEETING · 진행 정보</p>
               <dl className="grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-3 p-4 text-sm">
                 {b.meeting_place && (
                   <>
@@ -139,9 +138,8 @@ function ProposalStatusView({ p }: { p: Proposal }) {
   return (
     <main className="mx-auto max-w-2xl px-5 pt-10 md:px-8">
       <section className="motion-surface overflow-hidden">
-        <div className="holo relative flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
-          <span className="font-display text-5xl leading-none text-white/90">PROPOSAL</span>
-          <span className="dots absolute inset-0 opacity-40" />
+        <div className="night-head flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
+          <span className="night-word font-display text-5xl leading-none">PROPOSAL</span>
         </div>
         <div className="p-6 md:p-8">
           <p className="motion-kicker">시간 역제안 상태</p>

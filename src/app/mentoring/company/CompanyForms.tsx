@@ -10,7 +10,7 @@ import { signupApplication, type MemberState } from "../member-actions";
 import { T, Tag } from "../ui";
 
 const INPUT = "w-full rounded-xl border border-ink/15 bg-white px-3.5 py-2.5 text-base leading-snug outline-none focus:border-planet-ink";
-const PRIMARY = `rounded-full bg-gradient-to-r from-[#3a74e0] to-[#5a63e6] px-6 py-2.5 text-white disabled:opacity-50 ${T.strong}`;
+const PRIMARY = `rounded-full bg-[#112249] px-6 py-2.5 text-white disabled:opacity-50 ${T.strong}`;
 
 function Message({ state }: { state: CompanyState }) {
   if (state.error) return <p role="alert" className={`rounded-xl bg-[#fdecec] px-3.5 py-2.5 ${T.small} font-semibold text-[#b33d3d]`}>{state.error}</p>;

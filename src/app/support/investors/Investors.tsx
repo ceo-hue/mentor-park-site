@@ -52,7 +52,7 @@ function Toolbox({ tools, firms, onFirm }: { tools: Tool[]; firms: Firm[]; onFir
           <span>{t.desc}</span>
         </a>
         {firm
-          ? <button type="button" onClick={e => onFirm(firm, e.currentTarget)}>{t.org.replace(/\(.*\)$/, "")} 보기<Orb small /></button>
+          ? <button type="button" onClick={e => onFirm(firm, e.currentTarget)}>{t.org.replace(/\(.*\)$/, "")} 보기</button>
           : <em>{t.org}</em>}
       </li>;
     })}</ul>

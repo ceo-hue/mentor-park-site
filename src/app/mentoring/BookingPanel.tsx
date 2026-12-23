@@ -127,7 +127,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                   selected
                     ? "bg-ink text-white shadow-lg ring-2 ring-planet-soft ring-offset-2"
                     : open
-                      ? "bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] text-white shadow-[0_8px_16px_-10px_rgba(58,116,224,0.9)] hover:brightness-110"
+                      ? "bg-[#225fca] text-white shadow-[0_8px_16px_-10px_rgba(58,116,224,0.9)] hover:brightness-110"
                       : "bg-sky-1 text-mute"
                 }`}
               >
@@ -236,7 +236,7 @@ export function BookingPanel({ mentor, mentorName, slots, place = "", project = 
                 <div>
                   <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-planet-ink">STEP 03 · 멘토링 신청</p>
                   <h3 id="booking-application" className="sr-only">멘토링 신청</h3>
-                  <p className="mt-2 rounded-xl bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] px-3.5 py-2.5 text-sm font-bold text-white shadow-[0_8px_16px_-10px_rgba(58,116,224,0.9)]">
+                  <p className="mt-2 rounded-xl bg-[#225fca] px-3.5 py-2.5 text-sm font-bold text-white shadow-[0_8px_16px_-10px_rgba(58,116,224,0.9)]">
                     {mentorName} 멘토 · {dateLabel(activeDate)} · {activeMinute !== null ? timeLabel(activeSlot.hour, activeMinute, partMinutes) : slotLabel(activeSlot.hour)}
                     {activeSlot.split > 1 && <span className="mt-0.5 block text-xs font-semibold text-white/85">1:1로 {partMinutes}분씩 진행하는 시간입니다. 아래에서 시작 시간을 골라 주세요</span>}
                     {activeSlot.split === 1 && activeSlot.capacity > 1 && <span className="mt-0.5 block text-xs font-semibold text-white/85">최대 {activeSlot.capacity}명이 함께 참여하는 시간입니다 · 남은 자리 {activeSlot.capacity - activeSlot.taken}</span>}

@@ -12,13 +12,13 @@ import { AccountLinks } from "@/components/member/AccountLinks";
 export default function PrimaryNav() {
   const onair = placeOf(usePathname())?.service === "onair";
   return (
-    <nav aria-label="주 메뉴" className="flex items-center gap-0.5 rounded-full bg-white p-1 text-[13px] font-bold text-[#112249] shadow-[inset_0_0_0_1px_#11224921,0_6px_20px_#1122490f] md:p-1.5 md:text-sm">
+    <nav aria-label="주 메뉴" className="flex items-center gap-0.5 rounded-full bg-white p-[3px] text-[13px] font-bold text-[#112249] shadow-[inset_0_0_0_1px_#11224921,0_6px_20px_#1122490f] md:p-1.5 md:text-sm">
       {/* ON AIR 광장: 지금 열린 행사와 멘토단이 모이는 입구 */}
       <Link href="/onair" aria-current={onair ? "page" : undefined}
-        className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-3 transition-colors hover:bg-[#f0f4fc] md:h-10 md:px-4">
+        className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-3 transition-colors hover:bg-[#f0f4fc] md:px-4">
         <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-[#ff5a6e] motion-reduce:animate-none" />ON AIR
       </Link>
-      <AccountLinks pillClass="h-9 whitespace-nowrap rounded-full bg-[#e8eefb] px-3 transition-colors hover:bg-[#dbe5f9] md:h-10 md:px-4" />
+      <AccountLinks pillClass="h-10 whitespace-nowrap rounded-full bg-[#e8eefb] px-3 transition-colors hover:bg-[#dbe5f9] md:px-4" />
     </nav>
   );
 }

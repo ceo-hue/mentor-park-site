@@ -2,7 +2,7 @@
 .list[data-dark=true] { --accent:#c2b7ff; --badge:#322c58; --muted:#c0cfe8; --rule:#ffffff26; }
 .item { padding: 17px 0; overflow-wrap:anywhere; word-break:keep-all; }
 .item + .item { border-top:1px solid var(--rule); }
-.item span { font-size:12px; font-weight:700; color:var(--accent); background:var(--badge); border-radius:7px; padding:4px 8px; }
+.item span { font-size:12px; font-weight:700; color:var(--accent); background:var(--badge); border-radius:8px; padding:4px 8px; }
 .item span[data-status="접수 중"] { color:#08735b; background:#d4fbf0; }
 .item strong { display:block; font-size:17px; line-height:1.45; margin:10px 0 7px; }
 .item p { color:var(--muted); line-height:1.65; font-size:14px; margin-top:4px; }

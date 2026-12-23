@@ -46,7 +46,7 @@ export function InstitutionCard({ inst, onClose, id }: { inst: Institution; onCl
     </dl>
     <div className={styles.actions}>
       <Home home={inst.home} />
-      <a className={styles.link} href={`/support?q=${encodeURIComponent(inst.name.replace(/\(.*\)$/, ""))}`}>이 기관 사업 찾기<Orb small /></a>
+      <a className={styles.link} href={`/support?q=${encodeURIComponent(inst.name.replace(/\(.*\)$/, ""))}`}>이 기관 사업 찾기</a>
     </div>
   </aside>;
 }

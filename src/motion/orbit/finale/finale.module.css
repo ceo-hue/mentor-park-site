@@ -120,7 +120,7 @@
 }
 @media(max-height:670px) and (orientation:portrait) {
   .sky { padding:78px 4vw 97px; }
-  .eyebrow { font-size:10px; margin-bottom:9px; }
+  .eyebrow { font-size:12px; margin-bottom:9px; }
   .message h2 { font-size:min(7.05vw,4.3svh); line-height:1.21; }
   .message p { margin-top:12px; font-size:13px; line-height:1.45; max-width:100%; }
   .actions { margin-top:16px; }

@@ -99,7 +99,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   ].filter((x): x is { href: string; label: string } => Boolean(x));
 
   return (
-    <div className="relative overflow-x-clip">
+    <div className="event-page relative overflow-x-clip">
       {/* 바탕: 행사마다 고른 배경 (기본은 온에어플래닛 우주). 화면에 고정되어 글이 그 위로 지나간다 */}
       <EventBackdrop kind={backdropOf(e)} />
 
@@ -114,23 +114,23 @@ export default async function EventPage({ params, searchParams }: { params: Prom
         />
 
         {/* 맨 위 작은 줄: 주최 · 행사 상태 (사이트 머리글 대신) */}
-        <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-5 pt-[2.2svh] md:px-8">
-          <Link href="/onair?tab=event" className="shrink-0 rounded-full bg-white/10 px-3 py-2 text-sm font-bold text-white hover:bg-white/20">← 온에어광장</Link>
+        <header className={`relative mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-5 pt-[2.2svh] md:px-8 ${uploadedPoster ? "xl:max-w-6xl" : ""}`}>
+          <Link href="/onair?tab=event" className="shrink-0 rounded-full bg-white/10 px-3.5 py-2.5 text-sm font-bold text-white hover:bg-white/20">← 온에어광장</Link>
           <p className="truncate whitespace-nowrap text-xs font-bold tracking-tight text-white/70 sm:text-[13px]">{e.hosts.join(" × ")}</p>
           <LiveStatus date={liveDate} label={status.label} />
         </header>
 
         {/* 포스터처럼 큰 제목 + 일시 · 장소 · 프로그램 */}
-        <section className="relative mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-5 pb-[3svh] pt-[2.5svh] md:px-8">
+        <section className={`relative mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-5 pb-[3svh] pt-[2.5svh] md:px-8 ${uploadedPoster ? "xl:max-w-6xl xl:pr-[19rem]" : ""}`}>
           {uploadedPoster && (
-            <a href={uploadedPoster} target="_blank" rel="noopener" className="absolute right-8 top-1/2 hidden w-56 -translate-y-1/2 rotate-2 transition-transform hover:rotate-0 xl:block">
+            <a href={uploadedPoster} target="_blank" rel="noopener" className="absolute inset-y-0 right-8 my-auto hidden h-[318px] w-56 rotate-2 transition-transform hover:rotate-0 xl:block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={uploadedPoster} alt={`${eventName(e)} ${e.subtitle} 포스터`} width={874} height={1240} className="w-full rounded-2xl shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/15" />
+              <img src={uploadedPoster} alt={`${eventName(e)} ${e.subtitle} 포스터`} width={874} height={1240} className="h-full w-full rounded-2xl shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/15" />
             </a>
           )}
           <Chevrons />
           {e.titleLead && <p className="mt-[1.6svh] text-[length:clamp(1.2rem,min(5.4vw,3.6svh),2.1rem)] font-black tracking-tight text-white/85">{e.titleLead}</p>}
-          <h1 className="mt-[1.8svh] whitespace-nowrap text-[length:clamp(1.6rem,min(9.6vw,11.5svh),7.25rem)] font-black leading-[0.95] tracking-[-0.03em]">
+          <h1 className={`mt-[1.8svh] whitespace-nowrap text-[length:clamp(1.6rem,min(9.6vw,11.5svh),7.25rem)] font-black leading-[0.95] tracking-[-0.03em] ${uploadedPoster ? "xl:whitespace-normal xl:text-balance xl:text-[length:min(11.5svh,6.25rem)]" : ""}`}>
             <TitleWithColon text={e.title} />
           </h1>
           <p className={`mt-[1.6svh] text-[length:clamp(1.35rem,min(6vw,4.2svh),2.4rem)] font-black tracking-tight ${CYAN}`}>{e.subtitle}</p>
@@ -382,7 +382,7 @@ function SessionRow({ s, live, first, form, wrapLabel }: { s: EventSession; live
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2">
           <span className="text-lg font-bold leading-snug">{s.title}</span>
-          {s.stage && <span className={`rounded-md bg-[#3fc8f4]/12 px-1.5 py-0.5 text-[11px] font-black sm:hidden ${CYAN}`}>{s.stage}</span>}
+          {s.stage && <span className={`rounded-md bg-[#3fc8f4]/12 px-1.5 py-0.5 text-xs font-black sm:hidden ${CYAN}`}>{s.stage}</span>}
           {live && <span className="rounded-full bg-[#3fc8f4] px-2.5 py-0.5 text-xs font-black text-[#16134d]">진행 중</span>}
         </p>
         {s.detail && <p className="mt-0.5 text-[13px] leading-relaxed text-white/65">{s.detail}</p>}
@@ -394,22 +394,22 @@ function SessionRow({ s, live, first, form, wrapLabel }: { s: EventSession; live
           </a>
         )}
         {s.crew && (
-          <a href="#mentors" className={`mt-2 inline-flex min-h-8 items-center rounded-full bg-white/10 px-3 text-[13px] font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
+          <a href="#mentors" className={`mt-2 inline-flex min-h-10 sm:min-h-8 items-center rounded-full bg-white/10 px-3 text-[13px] font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
             멘토단 보기 ↓
           </a>
         )}
         {s.form && form && (
-          <a href={form.href} download={form.name} className={`mt-2 inline-flex min-h-8 items-center gap-1 rounded-full bg-white/10 px-3 text-[13px] font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
+          <a href={form.href} download={form.name} className={`mt-2 inline-flex min-h-10 sm:min-h-8 items-center gap-1 rounded-full bg-white/10 px-3 text-[13px] font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
             사업계획서 양식 받기 <span aria-hidden="true">↓</span>
           </a>
         )}
         {s.link && (
-          <a href={s.link.href} target="_blank" rel="noopener" className="mt-2 inline-flex min-h-8 items-center gap-1 rounded-full bg-[#f6d98c]/10 px-3 text-[13px] font-bold text-[#f6d98c] ring-1 ring-[#f6d98c]/45 hover:ring-[#f6d98c]/80">
+          <a href={s.link.href} target="_blank" rel="noopener" className="mt-2 inline-flex min-h-10 sm:min-h-8 items-center gap-1 rounded-full bg-[#f6d98c]/10 px-3 text-[13px] font-bold text-[#f6d98c] ring-1 ring-[#f6d98c]/45 hover:ring-[#f6d98c]/80">
             {s.link.label}<Orb small />
           </a>
         )}
         {s.wrap && (
-          <a href="#submit" className={`mt-2 inline-flex min-h-8 items-center rounded-full bg-white/10 px-3 text-[13px] font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
+          <a href="#submit" className={`mt-2 inline-flex min-h-10 sm:min-h-8 items-center rounded-full bg-white/10 px-3 text-[13px] font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
             {wrapLabel} ↓
           </a>
         )}
@@ -424,12 +424,12 @@ function SessionRow({ s, live, first, form, wrapLabel }: { s: EventSession; live
             {(s.place.tel || s.place.map) && (
               <p className="mt-1.5 flex flex-wrap gap-2">
                 {s.place.tel && (
-                  <a href={`tel:${s.place.tel.replace(/[^0-9]/g, "")}`} className="inline-flex min-h-8 items-center rounded-full bg-white/10 px-3 font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60">
+                  <a href={`tel:${s.place.tel.replace(/[^0-9]/g, "")}`} className="inline-flex min-h-10 sm:min-h-8 items-center rounded-full bg-white/10 px-3 font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60">
                     📞 {s.place.tel}
                   </a>
                 )}
                 {s.place.map && (
-                  <a href={s.place.map} target="_blank" rel="noopener" className={`inline-flex min-h-8 items-center rounded-full bg-white/10 px-3 font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
+                  <a href={s.place.map} target="_blank" rel="noopener" className={`inline-flex min-h-10 sm:min-h-8 items-center rounded-full bg-white/10 px-3 font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
                     지도 보기<Orb small />
                   </a>
                 )}
@@ -577,7 +577,7 @@ function WrapUp({ w, survey }: { w: NonNullable<MentorEvent["wrapUp"]>; survey: 
           {w.form && (
             <div className="mt-5 border-t border-white/10 pt-4">
               <a href={w.form.href} download={w.form.name} className="group flex items-center gap-3 rounded-xl bg-white/[0.06] p-3 ring-1 ring-white/15 hover:ring-[#3fc8f4]/60">
-                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#3fc8f4]/15 text-[11px] font-black text-[#3fc8f4] ring-1 ring-[#3fc8f4]/40">
+                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#3fc8f4]/15 text-xs font-black text-[#3fc8f4] ring-1 ring-[#3fc8f4]/40">
                   HWP
                 </span>
                 <span className="min-w-0 flex-1">

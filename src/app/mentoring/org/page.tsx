@@ -66,9 +66,8 @@ export default async function OrgPage() {
   const others = list.filter((x) => !shown.has(x.project.id));
   return (
     <main className="mx-auto max-w-5xl px-5 pt-6 md:px-8">
-      <div className="holo relative flex min-h-24 items-end overflow-hidden rounded-2xl px-5 pb-3 pt-4 md:min-h-28 md:px-7">
-        <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />
-        <span aria-hidden="true" className="relative font-display text-[clamp(2.75rem,7vw,5rem)] leading-none text-white/90">AGENCY</span>
+      <div className="night-head flex min-h-24 items-end overflow-hidden rounded-2xl px-5 pb-3 pt-4 md:min-h-28 md:px-7">
+        <span aria-hidden="true" className="night-word font-display text-[clamp(2.75rem,7vw,5rem)] leading-none">AGENCY</span>
       </div>
       <div className="mt-6 flex flex-wrap items-end justify-between gap-4 px-1">
         <div className="min-w-0">

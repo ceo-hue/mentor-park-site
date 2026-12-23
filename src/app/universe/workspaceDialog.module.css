@@ -4,7 +4,7 @@
   max-height: 88dvh;
   margin: auto;
   border: 1px solid #bcd7ff42;
-  border-radius: 26px;
+  border-radius: 28px;
   color: #f6f9ff;
   background: radial-gradient(ellipse at 88% 0, #54378147, transparent 55%),
     linear-gradient(145deg, #14284b, #0b142b 55%, #0b1326);
@@ -21,11 +21,11 @@
 .top button:hover, .tabs button:hover { background: #ffffff0c; }
 .tabs {
   position: relative;
-  flex: none; padding: 4px; margin: 16px 0; gap: 4px; border-radius: 28px;
+  flex: none; padding: 4px; margin: 16px 0; gap: 4px; border-radius: 99px;
   background: #050d2099; border: 1px solid #a9caff26;
 }
 .tabs button {
-  min-width: 0; flex: 1; gap: 8px; height: 42px; border-radius: 24px; justify-content: center;
+  min-width: 0; flex: 1; gap: 8px; height: 42px; border-radius: 99px; justify-content: center;
   font-size: 14px; font-weight: 700; color: #cedbf2;
 }
 .tabs span { font-size: 12px; font-variant-numeric: tabular-nums; opacity: .8; }
@@ -34,7 +34,7 @@
 .body ul { display: grid; gap: 10px; padding: 0 0 22px; }
 .row {
   display: flex; gap: 16px; justify-content: space-between; min-height: 84px;
-  padding: 15px 17px; border-radius: 18px; background: #b2ceff0b; border: 1px solid #b2ceff26;
+  padding: 15px 17px; border-radius: 20px; background: #b2ceff0b; border: 1px solid #b2ceff26;
 }
 a.row:is(:hover,:focus-visible) { background: #93d1ff12; border-color: #88dfec88; }
 .row > svg { flex: none; color: #a9c9f9; }
@@ -47,9 +47,9 @@ a.row:is(:hover,:focus-visible) { background: #93d1ff12; border-color: #88dfec88
 .body li[data-past] .meta b { color: #b1bcd3; }
 .message { justify-content: center; flex-direction: column; gap: 16px; padding: 46px 4px 58px; color: #c0d0ec; font-size: 15px; }
 .message svg { color: #aebfff; }
-.message button { padding: 9px 18px; border: 1px solid #aacfff50; border-radius: 22px; color: #e7f4ff; }
+.message button { padding: 9px 18px; border: 1px solid #aacfff50; border-radius: 99px; color: #e7f4ff; }
 @media (max-width: 520px) {
-  .dialog { width: calc(100% - 24px); border-radius: 22px; }
+  .dialog { width: calc(100% - 24px); border-radius: 20px; }
   .panel { padding: 13px 14px 0; }
   .top h2 { font-size: 18px; margin-left: 4px; }
   .tabs { margin: 10px 0 14px; }

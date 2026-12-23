@@ -61,7 +61,7 @@ export function JoinProjectForm({ mentor, projectId, startOpen, prefill }: { men
         ))}
         <Consent kind="join" checked={consent} onChange={setConsent} />
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-          <button type="submit" disabled={!consent || pending || moving} className={`rounded-full bg-gradient-to-r from-[#3a74e0] to-[#5a63e6] px-6 py-2.5 text-white disabled:opacity-50 ${T.strong}`}>
+          <button type="submit" disabled={!consent || pending || moving} className={`rounded-full bg-[#112249] px-6 py-2.5 text-white disabled:opacity-50 ${T.strong}`}>
             {pending || moving ? "등록 중…" : "참가 등록"}
           </button>
           {!startOpen && <button type="button" onClick={() => setOpen(false)} className={`${T.small} text-mute hover:text-ink`}>닫기</button>}

@@ -27,8 +27,8 @@
 .form .accent { color: var(--ice); }
 .error { font-size: 14.5px; font-weight: 700; color: #ffb3bd; }
 
-.steps { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 5px; border-radius: 30px; background: #ffffff0f; box-shadow: inset 0 0 0 1px var(--rule); }
-.steps li { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; border-radius: 24px; font-size: 14.5px; font-weight: 680; color: var(--soft); }
+.steps { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 5px; border-radius: 99px; background: #ffffff0f; box-shadow: inset 0 0 0 1px var(--rule); }
+.steps li { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; border-radius: 99px; font-size: 14.5px; font-weight: 680; color: var(--soft); }
 .steps span { display: grid; place-items: center; flex: none; width: 23px; height: 23px; border-radius: 50%; font-size: 12.5px; background: #ffffff1f; }
 .steps [aria-current] { color: #061a37; background: linear-gradient(120deg, #d5fbff, #88ebff); }
 .steps [aria-current] span { color: #e9fbff; background: #0d3560; }
@@ -37,7 +37,7 @@
 .group legend span { font-weight: 500; color: var(--soft); }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .pills label, .modes label { cursor: pointer; background: #ffffff0f; box-shadow: inset 0 0 0 1px #ffffff2e; transition: background .2s, box-shadow .2s; }
-.pills label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 14px; border-radius: 22px; font-size: 14.5px; font-weight: 620; }
+.pills label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 14px; border-radius: 99px; font-size: 14.5px; font-weight: 620; }
 .form :is(.pills, .modes) label:hover { background: #ffffff1c; }
 .form :is(.pills, .modes) label:has(:checked) { background: #6fdcff29; box-shadow: inset 0 0 0 1.5px #88ebff; }
 .pills label:has(:checked) { color: #d5f8ff; }
@@ -45,7 +45,7 @@
 .page input:is([type=radio], [type=checkbox]) {
   appearance: none; flex: none; width: 18px; height: 18px; border-radius: 50%; background: #0a123666 center / 12px no-repeat; box-shadow: inset 0 0 0 1.5px #a9bbdd; cursor: pointer;
 }
-.page input[type=checkbox] { border: 0; border-radius: 6px; }
+.page input[type=checkbox] { border: 0; border-radius: 8px; }
 .page input[type=checkbox]::before { display: none; }
 .page input[type=radio]:checked { box-shadow: inset 0 0 0 5px #88ebff; background-color: #0a1f45; }
 .page input[type=checkbox]:checked {
@@ -59,13 +59,13 @@
 .modes b { display: flex; align-items: center; gap: 9px; font-size: 15.5px; font-weight: 720; }
 .modes span { display: block; margin-top: 8px; font-size: 14px; line-height: 1.6; color: var(--soft); }
 
-.experts { padding: 18px; border-radius: 22px; background: #0a123673; box-shadow: inset 0 0 0 1px var(--rule); }
+.experts { padding: 18px; border-radius: 20px; background: #0a123673; box-shadow: inset 0 0 0 1px var(--rule); }
 .experts h2 { font-size: 15.5px; font-weight: 750; }
 .experts p { margin-top: 9px; font-size: 14px; line-height: 1.6; color: var(--soft); }
 .experts > div { display: grid; gap: 8px; margin-top: 13px; }
-.experts a { display: flex; align-items: center; gap: 13px; padding: 11px 14px 11px 11px; border-radius: 17px; background: #ffffff0f; transition: background .2s; }
+.experts a { display: flex; align-items: center; gap: 13px; padding: 11px 14px 11px 11px; border-radius: 20px; background: #ffffff0f; transition: background .2s; }
 .experts a:hover { background: #ffffff21; }
-.experts img { flex: none; width: 44px; height: 52px; border-radius: 11px; object-fit: cover; }
+.experts img { flex: none; width: 44px; height: 52px; border-radius: 14px; object-fit: cover; }
 .experts a > span:nth-of-type(1) { flex: 1; min-width: 0; }
 .experts strong { margin-right: 8px; font-size: 15px; font-weight: 720; }
 .experts em { font-size: 12.5px; font-style: normal; font-weight: 650; color: var(--ice); }
@@ -75,7 +75,7 @@
 .field > span { font-size: 14.5px; font-weight: 700; }
 .field small { font-size: inherit; font-weight: 500; color: var(--soft); }
 .field :is(input, textarea) {
-  width: 100%; min-height: 50px; padding: 12px 16px; border-radius: 16px; font-size: 16px; color: #fff; background: #0a1236b3; box-shadow: inset 0 0 0 1px #ffffff33;
+  width: 100%; min-height: 50px; padding: 12px 16px; border-radius: 14px; font-size: 16px; color: #fff; background: #0a1236b3; box-shadow: inset 0 0 0 1px #ffffff33;
 }
 .field textarea { min-height: 150px; line-height: 1.6; resize: vertical; }
 .field ::placeholder { color: #a5b3d1; opacity: 1; }
@@ -84,20 +84,20 @@
 .contact > div { display: grid; gap: 18px 14px; }
 
 /* 개인정보 동의 칸: 여러 화면이 함께 쓰는 밝은 칸이라 색만 여기서 바꾼다 */
-.step > fieldset:not(.group) { border-color: var(--rule); background: #0a123673; color: #eef4ff; border-radius: 22px; }
+.step > fieldset:not(.group) { border-color: var(--rule); background: #0a123673; color: #eef4ff; border-radius: 20px; }
 .step > fieldset:not(.group) :is(dt, p) { color: var(--soft); }
 .step > fieldset:not(.group) :is(a, dd strong) { color: var(--ice); }
 .step > fieldset:not(.group) :is(label, div) { border-color: var(--rule); }
 
 .primary { composes: sky from "@/components/ui/planet.module.css"; width: auto; justify-content: space-between; }
-.secondary { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; border-radius: 28px; padding: 0 26px; font-size: 15.5px; font-weight: 730; }
+.secondary { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; border-radius: 99px; padding: 0 26px; font-size: 15.5px; font-weight: 730; }
 .secondary { flex: none; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff33; }
 .secondary:hover { background: #ffffff26; }
 .page :is(.primary, .secondary):disabled { opacity: .6; }
 .send, .links { display: flex; flex-wrap: wrap; gap: 9px; }
 .send .primary { flex: 1; }
 .done h2 { margin: 16px 0 10px; font-size: 23px; font-weight: 760; }
-.badge { display: inline-flex; padding: 6px 14px; border-radius: 20px; font-size: 14px; font-weight: 750; color: #06302a; background: #8bf9e9; }
+.badge { display: inline-flex; padding: 6px 14px; border-radius: 99px; font-size: 14px; font-weight: 750; color: #06302a; background: #8bf9e9; }
 .links { margin-top: 24px; }
 
 .footer { display: grid; justify-items: center; gap: 12px; padding: 34px 20px calc(30px + env(safe-area-inset-bottom)); font-size: 12.5px; line-height: 1.6; text-align: center; color: #b9c6e0; }

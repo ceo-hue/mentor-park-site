@@ -1,18 +1,18 @@
 /* 검색창 안 조건 버튼과 그 위로 열리는 조건 창 (지원사업 · 투자자 찾기 공통) */
 .box { position: static; display: flex; align-items: center; flex: none; }
 .toggle {
-  position: relative; display: grid; place-items: center; width: 38px; height: 38px; margin-left: -10px;
+  position: relative; display: grid; place-items: center; width: 40px; height: 40px; margin-left: -10px;
   border-radius: 50%; color: #cfe0ff; transition: background .2s, color .2s;
 }
 .toggle:hover, .toggle[aria-expanded="true"] { background: #ffffff14; color: #fff; }
 .toggle b {
-  position: absolute; top: 1px; right: 0; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+  position: absolute; top: 1px; right: 0; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 8px;
   display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #071225; background: #8bf9e9;
 }
 .panel {
   position: absolute; z-index: 10; left: 0; right: 0; bottom: calc(100% + 10px);
   display: flex; flex-direction: column; max-height: min(70svh, 560px);
-  border: 1px solid #ffffff33; border-radius: 22px; background: linear-gradient(150deg, #2a3567, #161e45 45%); backdrop-filter: blur(14px);
+  border: 1px solid #ffffff33; border-radius: 20px; background: linear-gradient(150deg, #2a3567, #161e45 45%); backdrop-filter: blur(14px);
   box-shadow: 0 -10px 50px #01040db3; color: #eef4ff; text-align: left; cursor: default;
 }
 .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 6px; }
@@ -30,7 +30,7 @@
 .done:hover { filter: brightness(1.06); }
 /* 조건 창 맨 위: 질문으로 찾기 (상황별 찾기) */
 .ask {
-  display: flex; align-items: center; gap: 12px; width: 100%; margin: 4px 0 6px; padding: 12px 14px; border-radius: 16px;
+  display: flex; align-items: center; gap: 12px; width: 100%; margin: 4px 0 6px; padding: 12px 14px; border-radius: 14px;
   text-align: left; border: 1px solid #8bf9e94d; background: linear-gradient(135deg, #8bf9e914, #b7d5ff0d);
   transition: border-color .2s, background .2s;
 }

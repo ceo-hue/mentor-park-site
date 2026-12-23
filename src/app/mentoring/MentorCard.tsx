@@ -6,22 +6,17 @@ import type { Mentor } from "@/content/mentors";
 type PublicMentor = Pick<Mentor, "slug" | "name" | "photo" | "title" | "summary" | "tags">;
 
 /**
- * 멘토 카드 하나 (멘토 목록과 행사 페이지가 함께 쓴다).
- * - label: 머리 띠의 큰 영문 단어 (MENTOR · SPEAKER)
- * - corner: 머리 띠 오른쪽에 둘 것 (멘토 관리 바로 가기)
+ * 멘토 카드 하나. 카드마다 되풀이되는 장식을 두지 않고 얼굴과 이름부터 보이게 한다.
+ * - corner: 이름 오른쪽 위에 둘 것 (관심 하트)
  * - note: 소개 아래 행사 안내
  */
-export function MentorCard({ m, label = "MENTOR", corner, note }: { m: PublicMentor; label?: string; corner?: ReactNode; note?: ReactNode }) {
+export function MentorCard({ m, corner, note }: { m: PublicMentor; corner?: ReactNode; note?: ReactNode }) {
   const profile = `/mentoring/mentors/${m.slug}`;
   return (
     <article className="motion-surface relative flex flex-col overflow-hidden has-[details[open]]:overflow-visible">
-      <div className="holo relative flex h-16 items-end justify-between rounded-t-[inherit] px-5 pb-1.5">
-        <span aria-hidden="true" className="dots absolute inset-0 rounded-t-[inherit] opacity-40" />
-        <span aria-hidden="true" className="relative font-display text-4xl leading-none text-white/90">{label}</span>
-        {corner}
-      </div>
       <div className="flex flex-1 flex-col p-5">
-        <Link prefetch={false} href={profile} className="flex items-center gap-4 rounded-xl">
+        <div className="flex items-start gap-1">
+        <Link prefetch={false} href={profile} className="flex min-w-0 flex-1 items-center gap-4 rounded-xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img loading="lazy" src={m.photo} alt={`${m.name} 멘토 사진`} width={600} height={800} className="h-24 w-[4.5rem] shrink-0 rounded-xl object-cover shadow-md" />
           <div className="min-w-0">
@@ -29,6 +24,8 @@ export function MentorCard({ m, label = "MENTOR", corner, note }: { m: PublicMen
             <p className="mt-0.5 text-sm font-bold text-planet-ink">{m.title}</p>
           </div>
         </Link>
+        {corner}
+        </div>
         <p className="mt-4 mb-auto break-keep text-sm leading-relaxed text-mute">{m.summary}</p>
         {note && <div className="pt-4">{note}</div>}
         <ul className="mt-3 flex flex-wrap gap-1.5">

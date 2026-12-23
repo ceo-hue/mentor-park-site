@@ -70,21 +70,22 @@
 }
 @keyframes rise { 40% { transform: translateY(95%); } }
 
-/* 펼치고 접기: 켜고 끄기와 같은 일출. 크기는 font-size (높이 1em) */
+/* 펼치고 접기: 밤색 동그라미의 ＋. 펼치면 해가 뜨며 － 가 된다. 크기는 font-size (지름 1.2em) */
 .fold {
-  position: relative; flex: none; display: inline-block; vertical-align: -.16em; overflow: hidden; width: 1.8em; height: 1em; border-radius: 1em;
-  background: radial-gradient(circle at 64% 28%, #fff .7px, transparent 1.2px), radial-gradient(circle at 84% 60%, #cfe0ff .8px, transparent 1.3px), #1b2552; box-shadow: inset 0 0 0 1px #ffffff40;
+  position: relative; isolation: isolate; flex: none; display: inline-block; vertical-align: -.24em; overflow: hidden; width: 1.2em; height: 1.2em; border-radius: 50%;
+  color: #fff; background: #1b2552; box-shadow: inset 0 0 0 1px #ffffff40;
 }
-.fold::before { content: ""; position: absolute; inset: 0; opacity: 0; background: linear-gradient(90deg, #4b63d8, #ff86a6 55%, #ffc266); }
-.fold i { position: absolute; left: .15em; top: .15em; width: .7em; height: .7em; border-radius: 50%; background: #28356d; box-shadow: inset .22em -.05em 0 #dfe8ff; }
-:is([aria-expanded="true"], [open] > summary) .fold::before { opacity: 1; }
-:is([aria-expanded="true"], [open] > summary) .fold i { left: .95em; background: #fff6dc; box-shadow: inset 0 0 0 #dfe8ff, 0 0 .4em .08em #fff2c4; }
+.fold::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; opacity: 0; transform: translateY(70%); background: radial-gradient(circle at 50% 34%, #fff8dc, #ffdf8f 52%, #ffc04d); }
+.fold i, .fold::after { content: ""; position: absolute; left: 50%; top: 50%; width: .56em; height: .13em; margin: -.065em 0 0 -.28em; border-radius: 1em; background: currentColor; }
+.fold::after { transform: rotate(90deg); }
+:is([aria-expanded="true"], [open] > summary) .fold { color: #6b3f00; }
+:is([aria-expanded="true"], [open] > summary) .fold::before { opacity: 1; transform: none; }
+:is([aria-expanded="true"], [open] > summary) .fold::after { transform: rotate(180deg); }
 @media (prefers-reduced-motion: no-preference) {
-  .fold::before { transition: opacity .45s; }
-  .fold i { transition: left .4s, background-color .4s, box-shadow .4s; }
-  :is([aria-expanded="true"], [open] > summary) .fold i { animation: rise .55s ease-in-out; }
+  .fold::before { transition: opacity .25s, transform .4s cubic-bezier(.2, .9, .3, 1.1); }
+  .fold::after { transition: transform .3s; }
 }
-@media (forced-colors: active) { .fold { border: 1px solid; } .fold i { background: CanvasText; forced-color-adjust: none; } }
+@media (forced-colors: active) { .fold { border: 1px solid; } .fold i, .fold::after { background: CanvasText; forced-color-adjust: none; } }
 
 /* 날짜 담기: 초승달에서 보름달로 */
 .moon { position: relative; flex: none; display: inline-block; width: 16px; height: 16px; overflow: hidden; border-radius: 50%; background: #f2b84b; }
@@ -162,8 +163,8 @@
 .quiet :is(.lines, .stars) { --star: #f0a020; }
 .quiet .stars { filter: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .quiet :is(.sun::before, .sun i, .fold::before, .fold i, .sunBox::before, .sunBox::after) { transition-duration: .25s; }
-  .quiet :is(.sun i, .fold i, .sunBox:checked::after) { animation-duration: .35s; }
+  .quiet :is(.sun::before, .sun i, .fold::before, .fold::after, .sunBox::before, .sunBox::after) { transition-duration: .25s; }
+  .quiet :is(.sun i, .sunBox:checked::after) { animation-duration: .35s; }
   .quiet .lines [data-new] { animation-duration: .35s; }
   .quiet .stars [data-new] { animation-duration: .3s; }
 }

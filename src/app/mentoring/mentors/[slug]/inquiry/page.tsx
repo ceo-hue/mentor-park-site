@@ -35,8 +35,7 @@ export default async function MentoringInquiryPage({ params }: { params: Promise
         { path: "/onair", label: "멘토 목록" },
       ]} className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white px-5 py-2.5 text-sm font-bold hover:border-ink" />
       <section className="motion-surface mt-5 overflow-hidden" aria-labelledby="inquiry-heading">
-        <header className="holo relative overflow-hidden px-5 py-6 sm:px-8">
-          <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />
+        <header className="night-head px-5 py-6 sm:px-8">
           <div className="relative flex items-center gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={mentor.photo} alt="" width={600} height={800} className="h-16 w-12 shrink-0 rounded-xl object-cover" />

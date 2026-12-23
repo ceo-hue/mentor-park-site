@@ -1,16 +1,15 @@
 .page {max-width:1152px; margin:auto; padding:30px 32px 0; color:#142342; line-height:1.8; letter-spacing:-.025em; overflow-wrap:anywhere; word-break:keep-all; }
 .page,.body section,.body [id] {scroll-margin-top:100px;}
-.hero {position:relative; isolation:isolate; overflow:hidden; border-radius:26px; padding:34px 44px; background-color:#e2eeff;}
-.hero>div {position:relative; z-index:1;}
-.hero small {font-weight:800; font-size:12px; letter-spacing:.12em; color:#234f94;}
+.hero {border-radius:28px; padding:34px 44px;}
+.hero small {font-weight:800; font-size:12px; letter-spacing:.12em; color:#a9c6ff;}
 .hero h1 {margin:9px 0 14px; font-weight:850; font-size:clamp(30px,4vw,46px); line-height:1.23; letter-spacing:-.06em;}
 .hero p {max-width:680px; font-weight:550; line-height:1.65; margin:0;}
-.hero div>span {display:block; margin-top:16px; font-size:13px; color:#374c70;}
+.hero div>span {display:block; margin-top:16px; font-size:13px; color:#c4d1ee;}
 .tabs {display:flex; gap:24px; border-bottom:1px solid #dce6f7; margin:8px 0 26px;}
-.tabs a {padding:13px 0 11px; border-bottom:3px solid transparent; font-size:16px; font-weight:700; color:#5d6c88;}
+.tabs a {min-height:44px; padding:13px 0 11px; border-bottom:3px solid transparent; font-size:16px; font-weight:700; color:#5d6c88;}
 .tabs [aria-current] {border-color:#225fca; color:#1a57ba;}
 .columns {display:grid; grid-template-columns:240px minmax(0,1fr); align-items:start; gap:26px;}
-.toc,.body {background:white; border:1px solid #dee7f6; border-radius:22px;}
+.toc,.body {background:white; border:1px solid #dee7f6; border-radius:20px;}
 .toc {display:grid; position:sticky; top:99px; padding:22px 19px; max-height:calc(100dvh - 120px);overflow:auto;}
 .toc strong {margin:0 6px 9px;}
 .toc a {padding:7px 6px; font-size:14px; font-weight:600; line-height:1.55; display:flex; gap:9px; color:#364c6a; border-radius:8px;}
@@ -29,11 +28,11 @@
 .body a {color:#1856b6; font-weight:650; text-decoration:underline; text-underline-offset:3px;}
 .body section:target h2 {color:#165cc4;}
 .body [id]:target {border-color:#7da7eb; background:#f1f6ff;}
-.row,.contact {background:#f7faff; padding:18px 20px; border:1px solid #e1eaf8; border-radius:16px; margin-top:14px;}
+.row,.contact {background:#f7faff; padding:18px 20px; border:1px solid #e1eaf8; border-radius:14px; margin-top:14px;}
 .row dl {display:grid; grid-template-columns:78px 1fr; gap:4px 10px; font-size:15px; margin-top:9px; line-height:1.65;}
 .row dt {font-weight:650; color:#435b7e;}
 .contact {font-size:15px;}
-.contact>a {display:inline-block; margin-top:12px;}
+.contact>a {display:inline-block; margin-top:12px; padding:4px 0;}
 @media(max-width:850px){
   .page {padding:18px 16px 0;}
   .columns {display:block;}
@@ -41,7 +40,8 @@
   .hero p {font-size:15px;}
   .toc {position:static; grid-template-columns:1fr 1fr; padding:15px 12px; margin-bottom:16px; max-height:none;}
   .toc strong {grid-column:1/-1; margin-bottom:5px;}
-  .toc a {font-size:13px; gap:6px;}
+  .toc a {font-size:13px; gap:6px; min-height:42px; align-items:center;}
+  .contact>a,.body section>p>a:only-child {display:inline-flex; align-items:center; min-height:40px;}
   .body {padding:0 18px 18px; font-size:15px;}
   .body h2 {font-size:19px; gap:9px;}
   .row,.contact {padding:14px;}

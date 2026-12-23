@@ -198,7 +198,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   const visible=items.slice(0,home?4:shown);
   // 한 줄에 행사와 다른 프로그램이 섞여도 이미지와 제목의 시작선을 맞춘다.
   const posterRows=new Set(visible.flatMap((item,index)=>item.event?[Math.floor(index/4)]:[]));
-  const currentLinks=home?undefined:links[tab];
+  const currentLinks=home||(tab==="pmf"&&!hasIdeas)?undefined:links[tab];
   const dated=detail && (detail.notice ? !!detail.notice.end && detail.notice.end >= minute : !!dateOf(detail));
   const related=detail?relatedMentors(data,detail):[];
   const scheduled=detail&&schedule.includes(detail.id);
@@ -247,6 +247,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
     </header>
     <PlazaIndex tab={tab} navigate={navigate}/>
     <main className={s.width}>
+      {!home&&<h1 className={c.srOnly}>{lookup?"광장 검색":tabs[tab]}</h1>}
       {error&&<button role="alert" className={s.request} onClick={refresh}>{error} 다시 시도</button>}
       {home?<div className={c.square}>
         <Spotlight event={eventList[0]} count={lists.support.length} mentors={data.mentors.length} hasIdeas={hasIdeas}/>

@@ -278,7 +278,7 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
                 <span className={own.dot} aria-hidden="true" />
                 <span><b>{s.name}</b><small>{when(s, today)} · {s.line}</small></span>
                 <em className={mine.has(s.key) ? own.mineTag : undefined}>{mine.get(s.key)?.request ? "신청 · " + mine.get(s.key)!.request
-                  : mine.get(s.key)?.liked ? "♥ 관심" : mine.get(s.key)?.planned ? "일정" : dday(s, today) || (s.kind === "record" ? "기록" : <Orb small />)}</em>
+                  : mine.get(s.key)?.liked ? "♥ 관심" : mine.get(s.key)?.planned ? "일정" : dday(s, today) || (s.kind === "record" ? "기록" : null)}</em>
               </button>;
             })}
           </div>

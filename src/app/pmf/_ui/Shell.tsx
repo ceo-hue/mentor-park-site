@@ -9,7 +9,7 @@ export function Shell({ children, back }: { children: ReactNode; back?: { href: 
   return (
     <MentoringShell>
       <main className="mx-auto max-w-6xl px-5 pb-10 md:px-8">
-        {back && <Link href={back.href} className="mt-6 inline-flex text-sm font-bold text-mute hover:text-planet-ink">← {back.label}</Link>}
+        {back && <Link href={back.href} className="mt-4 inline-flex min-h-10 items-center text-sm font-bold text-mute hover:text-planet-ink">← {back.label}</Link>}
         {children}
       </main>
     </MentoringShell>

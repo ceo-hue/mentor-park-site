@@ -21,9 +21,8 @@ export default async function UnsubscribePage({ params, searchParams }: { params
   return (
     <main className="mx-auto max-w-xl px-5 py-12">
       <section className="motion-surface overflow-hidden">
-        <div className="holo relative flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
-          <span className="font-display text-5xl leading-none text-white/90">MAIL</span>
-          <span className="dots absolute inset-0 opacity-40" />
+        <div className="night-head flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
+          <span className="night-word font-display text-5xl leading-none">MAIL</span>
         </div>
         <div className="p-6 sm:p-8">
           <h1 className="text-2xl font-black">메일 수신거부</h1>

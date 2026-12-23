@@ -16,9 +16,8 @@ export default async function SharedMaterialsPage({ params }: { params: Promise<
   return (
     <main className="mx-auto max-w-3xl px-4 pt-8 sm:px-6">
       <section className="motion-surface overflow-hidden">
-        <div className="holo relative flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
-          <span className="font-display text-5xl leading-none text-white/90">FILES</span>
-          <span className="dots absolute inset-0 opacity-40" />
+        <div className="night-head flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
+          <span className="night-word font-display text-5xl leading-none">FILES</span>
         </div>
         <div className="p-5 sm:p-7">
           <p className="text-sm font-bold text-planet-ink">{context.project.name}</p>

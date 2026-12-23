@@ -44,14 +44,14 @@
 .lead,.configure{position:relative;z-index:1;grid-column:1;max-width:440px}
 .lead{grid-row:2}
 .configure{grid-row:3;margin-top:clamp(22px,4.5vh,52px)}
-.eyebrow{gap:13px;color:var(--accent);font:600 clamp(11px,.88vw,15px) var(--font-mono);letter-spacing:.18em}
+.eyebrow{gap:13px;color:var(--accent);font:600 clamp(12px,.88vw,15px) var(--font-mono);letter-spacing:.18em}
 .eyebrow i{height:1px;width:30px;background:currentColor;position:relative}
 .eyebrow i::after{content:"";position:absolute;right:0;top:-2px;width:5px;height:5px;border-radius:100%;background:currentColor;box-shadow:0 0 12px 2px currentColor}
 .lead h1{font-size:clamp(60px,min(6.8vw,11.3vh),118px);font-weight:850;letter-spacing:-.068em;line-height:1.09;margin:24px 0}
 .lead h1 span{display:block;background:linear-gradient(109deg,#c8ffff 0%,#77dcff 30%,#8bacff 56%,#e7bcff 88%);background-clip:text;color:transparent;width:fit-content;padding-right:.07em}
 .subtitle{font-size:clamp(15px,1.22vw,20px);font-weight:530;color:#d4e1fa;line-height:1.6}
-.modes{position:relative;background:var(--glass);border:1px solid #ffffff33;border-radius:50px;padding:5px;gap:2px;backdrop-filter:var(--frost)}
-.modes button{flex:1;min-height:46px;border-radius:30px;font-weight:660;color:#c8d7ee;font-size:clamp(14px,1.12vw,18px);transition:color .2s,background-color .2s}
+.modes{position:relative;background:var(--glass);border:1px solid #ffffff33;border-radius:99px;padding:5px;gap:2px;backdrop-filter:var(--frost)}
+.modes button{flex:1;min-height:46px;border-radius:99px;font-weight:660;color:#c8d7ee;font-size:clamp(14px,1.12vw,18px);transition:color .2s,background-color .2s}
 .modes button:nth-child(2){flex:1.25}
 .modes button:hover{background-color:#ffffff0c;color:white}
 .modes button[aria-pressed=true]{background:linear-gradient(120deg,#d5fbff,var(--accent));color:#061a37;box-shadow:0 0 24px #88cdff38}
@@ -59,14 +59,14 @@
 .copy p{margin:20px 0 24px;min-height:5.1em}
 .copy strong{font-weight:700;margin-right:4px}
 .action{composes:sky from "@/components/ui/planet.module.css";--planet:56px}
-.action b{margin-left:-6px;text-align:center;background:#ffffffed;color:#2549ae;border-radius:22px;min-width:21px;padding:4px 5px;font-size:13px}
+.action b{margin-left:-6px;text-align:center;background:#ffffffed;color:#2549ae;border-radius:99px;min-width:21px;padding:4px 5px;font-size:13px}
 .scene{position:relative;grid-row:1/-1;grid-column:2;align-self:center;height:clamp(535px,min(78svh,58vw),1000px);user-select:none}
 .scene canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 .scene canvas:active{cursor:grabbing}
 .node{
   position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);
   font-size:clamp(14px,1.13vw,19px);gap:9px;white-space:nowrap;
-  padding:10px 12px 10px 16px;min-height:48px;border-radius:40px;
+  padding:10px 12px 10px 16px;min-height:48px;border-radius:99px;
   border:1px solid color-mix(in srgb,var(--tone) 48%,transparent);
   background:linear-gradient(125deg,color-mix(in srgb,var(--tone) 13%,#071126f5),#050d22ed 86%);
   box-shadow:0 6px 18px #02061355,inset 0 1px 9px #bbeaff0d;
@@ -83,7 +83,7 @@
 .bottom a:hover,.controls button:hover,.reviewHead button:hover{color:white}
 .controls{gap:6px}
 .controls span{margin-right:10px;font-size:13px}
-.controls button{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;border:1px solid #ffffff33;background:var(--glass)}
+.controls button{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid #ffffff33;background:var(--glass)}
 .controls button:hover{background:#24375e}
 .review{outline:none}
 .more{display:flex;align-items:center;gap:6px;margin:-3px 0 14px;color:#bcdfff;font-size:14px;font-weight:600;min-height:32px}
@@ -95,7 +95,7 @@
 .reviewHead button{font-size:14px;color:#afbedc;gap:6px}
 .review>p,.tasks span{font-size:14px}
 .tasks{display:grid;gap:7px;max-height:clamp(175px,29svh,370px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#6681ac33 transparent;margin-block:13px 18px;padding:5px}
-.tasks button{padding:13px 16px;border:1px solid var(--line);border-radius:16px;text-align:left;background:#0a1431b8}
+.tasks button{padding:13px 16px;border:1px solid var(--line);border-radius:14px;text-align:left;background:#0a1431b8}
 .tasks strong{font-size:15px;color:var(--tone);font-weight:700;margin-bottom:5px}
 .tasks span{color:#d4dff4;line-height:1.55}
 .tasks button:is(:hover,[aria-pressed=true]){border-color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,#051227)}
@@ -116,7 +116,7 @@
   .layout{display:flex;flex-direction:column;align-items:center;padding:0}
   .lead,.configure{width:90%;max-width:530px;text-align:center}
   .lead{margin-top:12px}
-  .eyebrow{justify-content:center;font-size:10px}
+  .eyebrow{justify-content:center;font-size:12px}
   .eyebrow i{display:none}
   .lead h1,.page[data-review=true] .lead h1{font-size:clamp(32px,8.5vw,48px);margin:9px 0}
   .lead h1 span{display:inline}
@@ -138,7 +138,7 @@
   .tasks{max-height:none;overflow:visible;padding:0}
 }
 @media(max-width:530px){
-  .node{padding:7px 9px;gap:5px;font-size:12px;min-height:38px}
+  .node{padding:7px 9px;gap:5px;font-size:12px;min-height:40px}
   .node>svg{width:15px}
   .node:nth-of-type(3){left:calc(98% - 47px)}
   .node:nth-of-type(6){left:calc(2% + 48px)}

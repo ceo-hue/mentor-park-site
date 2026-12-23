@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FIELDS, STAGES, type Field, type Stage } from "@/lib/pmf/showroom";
 import { Cover } from "../_ui/Cover";
+import { Orb } from "@/components/ui/Orb";
+import planet from "@/components/ui/planet.module.css";
 import { tone } from "../_ui/Shell";
 import { ERRORS, postShowroom, useMyPosts, type MinePost } from "../useShowroom";
 
@@ -19,14 +21,19 @@ export function Builder({ edit }: { edit: string }) {
   const editing = edit ? mine?.posts.find(p => p.id === edit) : undefined;
   if (mine === undefined) return <p className="py-16 text-mute">불러오는 중…</p>;
   if (mine === null) return (
-    <div className="mx-auto max-w-lg py-20 text-center">
-      <h1 className="text-2xl font-black">로그인하고 아이디어를 올려 주세요</h1>
-      <p className="mt-3 text-sm text-mute">아이디어 상세페이지는 기업 회원(예비창업 포함)이 올릴 수 있어요. 가입은 바로 돼요.</p>
-      <div className="mt-6 flex justify-center gap-3">
-        <LoginLink className="rounded-full px-5 py-2.5 text-sm font-bold text-white" style={{ background: tone }}>로그인</LoginLink>
-        <LoginLink join className="rounded-full border border-ink/15 px-5 py-2.5 text-sm font-bold">회원가입</LoginLink>
+    <section className="motion-surface mx-auto mt-6 max-w-xl overflow-hidden">
+      <header className="night-head px-6 pb-6 pt-8 sm:px-8">
+        <span aria-hidden="true" className="night-word inline-block font-display text-[44px] leading-none tracking-[0.01em]">PMF SHOWROOM</span>
+        <h1 className="mt-3 text-xl font-bold">로그인하고 아이디어를 올려 주세요</h1>
+      </header>
+      <div className="p-6 sm:p-8">
+        <p className="text-[15px] leading-relaxed text-mute">아이디어 상세페이지는 기업 회원(예비창업 포함)이 올릴 수 있어요. 가입은 바로 돼요.</p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <LoginLink className={planet.light}>로그인<Orb /></LoginLink>
+          <LoginLink join className="inline-flex min-h-[52px] items-center rounded-full border border-[#112249]/20 px-6 text-base font-bold text-[#112249] hover:border-[#112249]">회원가입</LoginLink>
+        </div>
       </div>
-    </div>
+    </section>
   );
   if (mine.role !== "company" && mine.role !== "admin") return (
     <p className="mx-auto max-w-lg py-20 text-center text-mute">아이디어는 기업 회원(예비창업 포함)이 올릴 수 있어요. 멘토는 각 상세페이지에 한마디를 남길 수 있어요.</p>
@@ -46,7 +53,7 @@ function Form({ editing }: { editing?: MinePost }) {
       <h1 className="text-2xl font-black">{editing ? "고쳐 올렸어요" : "아이디어를 올렸어요"}</h1>
       <p className="mt-3 text-sm text-mute">{editing ? "내용이 바뀌었으면 새 버전으로 응답을 다시 모아요. 이전 버전 점수와 비교할 수 있어요." : "운영자가 확인하면 쇼룸에 공개되고, 회원들의 경험 응답이 모이기 시작해요."}</p>
       <div className="mt-6 flex justify-center gap-3">
-        {editing?.status === "public" && <Link href={`/pmf/${done}`} className="rounded-full px-5 py-2.5 text-sm font-bold text-white" style={{ background: tone }}>상세페이지 보기</Link>}
+        {editing?.status === "public" && <Link href={`/pmf/${done}`} className={`${planet.night} inline-flex min-h-11 items-center rounded-full bg-[#112249] px-5 text-sm font-bold text-white`}>상세페이지 보기</Link>}
         <Link href="/onair?tab=pmf" className="rounded-full border border-ink/15 px-5 py-2.5 text-sm font-bold">PMF 참여로</Link>
       </div>
     </div>
@@ -105,7 +112,7 @@ function Form({ editing }: { editing?: MinePost }) {
           );
         })}
         {error && !error.field && <p role="alert" className="mt-4 text-sm text-[#c2364b]">{error.text}</p>}
-        <button disabled={busy} className="mt-8 inline-flex min-h-12 items-center rounded-full px-7 text-sm font-bold text-white disabled:opacity-60" style={{ background: tone }}>
+        <button disabled={busy} className={`${planet.night} mt-8 inline-flex min-h-12 items-center rounded-full bg-[#112249] px-7 text-sm font-bold text-white disabled:opacity-60`}>
           {busy ? "올리는 중…" : editing ? "고쳐 올리기" : "상세페이지 올리기"}
         </button>
         <p className="mt-3 text-xs text-mute">처음 올린 아이디어는 운영자가 확인한 뒤 공개돼요. 연락처는 적지 마세요.</p>

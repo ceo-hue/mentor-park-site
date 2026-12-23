@@ -31,7 +31,7 @@ export function FirmPrograms({items, dark=false}: {items:Opportunity[];dark?:boo
         {item.summary&&<p>{item.summary}</p>}
         {item.target&&<p>대상　{item.target}</p>}
         {item.period&&<p>공고 일정　{item.period}</p>}
-        {local?<Link href={item.url} prefetch={false}>공고 상세 보기<Orb small /></Link>:
+        {local?<Link href={item.url} prefetch={false}>공고 상세 보기</Link>:
           <a href={item.url} target="_blank" rel="noopener noreferrer">공식 안내 보기 ↗</a>}
       </div>;
     })}

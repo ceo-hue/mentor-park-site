@@ -129,7 +129,7 @@ export const fly = (canvas: HTMLCanvasElement) => {
     voyage?.measure();
     const field=space.getBoundingClientRect();
     const dpi=Math.min(2,devicePixelRatio,2150/Math.max(w,h));
-    Object.assign(canvas.style,{left:view.left-field.left+"px",top:view.top-field.top+"px",width:w+"px",height:h+"px"});
+    Object.assign(canvas.style,{visibility:"visible",left:view.left-field.left+"px",top:view.top-field.top+"px",width:w+"px",height:h+"px"});
     mobile.invalidate();
     canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi);
     ctx.setTransform(dpi,0,0,dpi,0,0);

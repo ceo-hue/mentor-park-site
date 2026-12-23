@@ -247,7 +247,7 @@ export function GroupSignup({
               {groups
                 .filter((g) => chosen.includes(g.id))
                 .map((g) => (
-                  <li key={g.id} className="rounded-xl bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] px-3.5 py-2.5 font-bold text-white">
+                  <li key={g.id} className="rounded-xl bg-[#225fca] px-3.5 py-2.5 font-bold text-white">
                     {g.name}
                     {g.when ? ` · ${g.when}` : ""}
                   </li>

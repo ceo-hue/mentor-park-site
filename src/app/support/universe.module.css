@@ -108,7 +108,7 @@
 .side { display: flex; flex: none; align-items: center; gap: 4px; margin-left: auto; padding: 0 8px; }
 .chip {
   --glow: #b7d5ff;
-  display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 8px; border-radius: 22px;
+  display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 8px; border-radius: 99px;
   color: #eef6ff; transition: background .2s; white-space: nowrap;
 }
 .chip[data-tone="onair"] { --glow: #ff7896; }

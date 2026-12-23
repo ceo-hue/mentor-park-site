@@ -187,7 +187,7 @@ export async function ScheduleSheet({ mentor, project, me }: { mentor: Mentor; p
           <div>
             <Tag>ACCESS</Tag>
             <h2 className="mt-2 text-xl font-bold tracking-tight">비밀번호 확인</h2>
-            <span aria-hidden="true" className="mt-3 block h-1 w-9 rounded-full bg-gradient-to-r from-[#3a74e0] to-[#5a63e6]" />
+            <span aria-hidden="true" className="mt-3 block h-1 w-9 rounded-full bg-[#112249]" />
             <p className={`mt-3 max-w-sm ${T.body} text-mute`}>안내받은 비밀번호를 입력하면 이 멘토링의 신청 일정이 열립니다.</p>
           </div>
           <AccessForm key={`${mentor.slug}-${project?.id ?? ""}`} mentor={mentor.slug} project={project?.id ?? ""} />

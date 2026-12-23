@@ -56,8 +56,8 @@ export function LoginForm({ join = false, next }: { join?: boolean; next?: strin
       </form>
       <p className={`mt-5 border-t border-ink/10 pt-4 ${T.small} text-mute`}>
         {joining
-          ? <>이미 회원이신가요? <button type="button" onClick={() => setJoining(false)} className={LINK}>로그인 링크 받기</button></>
-          : <>처음이신가요? <button type="button" onClick={() => setJoining(true)} className={LINK}>이메일로 회원가입</button></>}
+          ? <>이미 회원이신가요? <button type="button" onClick={() => setJoining(false)} className={`${LINK} inline-flex min-h-10 items-center`}>로그인 링크 받기</button></>
+          : <>처음이신가요? <button type="button" onClick={() => setJoining(true)} className={`${LINK} inline-flex min-h-10 items-center`}>이메일로 회원가입</button></>}
       </p>
     </div>
   );

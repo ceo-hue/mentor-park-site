@@ -78,9 +78,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     return (
       <Shell>
         <div className="motion-surface mx-auto max-w-md overflow-hidden">
-          <div className="holo relative flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
-            <span className="font-display text-5xl leading-none text-white/90">MENTOR</span>
-            <span className="dots absolute inset-0 opacity-40" />
+          <div className="night-head flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
+            <span className="night-word font-display text-5xl leading-none">MENTOR</span>
           </div>
           <div className="p-6">
             <h1 className="text-xl font-black">멘토 로그인</h1>

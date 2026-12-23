@@ -19,11 +19,10 @@ export default function NotFound() {
     <MentoringShell>
       <main className="mx-auto max-w-xl px-5 pt-8 md:pt-14">
         <section className="motion-surface overflow-hidden text-center" aria-labelledby="not-found-heading">
-          <div className="holo relative flex h-44 items-center justify-center gap-3 overflow-hidden md:h-52" aria-hidden="true">
-            <span className="dots absolute inset-0 opacity-40" />
-            <span className="relative font-display text-[6.5rem] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)] md:text-[8rem]">4</span>
-            <LogoMark className="relative h-auto w-28 md:w-36" />
-            <span className="relative font-display text-[6.5rem] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)] md:text-[8rem]">4</span>
+          <div className="night-head flex h-44 items-center justify-center gap-3 md:h-52" aria-hidden="true">
+            <span className="night-word font-display text-[6.5rem] leading-none md:text-[8rem]">4</span>
+            <LogoMark className="h-auto w-28 brightness-0 invert md:w-36" />
+            <span className="night-word font-display text-[6.5rem] leading-none md:text-[8rem]">4</span>
           </div>
           <div className="px-6 pb-8 pt-7">
             <h1 id="not-found-heading" className="text-2xl font-black tracking-tight sm:text-3xl">페이지를 찾을 수 없어요</h1>

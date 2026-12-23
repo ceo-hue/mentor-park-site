@@ -31,13 +31,13 @@
 }
 
 /* 떠 있는 유리 조각: 로고와 이름, ON AIR 와 MY */
-.island { position: relative; height: 60px; border-radius: 30px; background: var(--glass); backdrop-filter: var(--frost); box-shadow: var(--glass-shadow); }
+.island { position: relative; height: 60px; border-radius: 99px; background: var(--glass); backdrop-filter: var(--frost); box-shadow: var(--glass-shadow); }
 @media (max-width: 650px) { .island { height: 54px; } }
 @media (orientation: landscape) and (max-height: 500px) { .island { height: 50px; } }
 
 /* 옆 유리판 (넓은 화면) */
 @media (min-width: 900px) {
-  .pane { border-radius: 30px; background: var(--glass-deep); backdrop-filter: var(--frost); box-shadow: var(--glass-shadow); }
+  .pane { border-radius: 28px; background: var(--glass-deep); backdrop-filter: var(--frost); box-shadow: var(--glass-shadow); }
 }
 /* 목록을 읽는 유리판: 뒤의 은하수가 글씨에 섞이지 않게 더 진하고 더 흐리게 */
 @media (min-width: 900px) {

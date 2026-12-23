@@ -297,7 +297,7 @@ export function ProfileEditor({
           <div className="min-w-0">{message ?? <p className={`${T.small} text-mute`}>{dirty ? "저장하지 않은 변경이 있습니다." : "변경 없음"}</p>}</div>
           <div className="flex gap-2">
             {dirty && <button type="button" onClick={() => setD(saved)} disabled={pending} className={SMALL_BTN}>변경 취소</button>}
-            <button type="button" onClick={save} disabled={pending || !dirty || !tableReady} className={`rounded-full bg-gradient-to-r from-[#3a74e0] to-[#5a63e6] px-6 py-2.5 text-white disabled:opacity-40 ${T.strong}`}>
+            <button type="button" onClick={save} disabled={pending || !dirty || !tableReady} className={`rounded-full bg-[#112249] px-6 py-2.5 text-white disabled:opacity-40 ${T.strong}`}>
               {pending ? "저장 중…" : "프로필 저장"}
             </button>
           </div>

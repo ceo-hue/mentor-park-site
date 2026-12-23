@@ -5,7 +5,7 @@ import { saveOrgInfo, type OrgInfoState } from "./actions";
 import { T, Tag } from "../ui";
 
 const INPUT = "w-full rounded-xl border border-ink/15 bg-white px-3.5 py-2.5 text-base leading-snug outline-none focus:border-planet-ink";
-const PRIMARY = `rounded-full bg-gradient-to-r from-[#3a74e0] to-[#5a63e6] px-6 py-2.5 text-white disabled:opacity-50 ${T.strong}`;
+const PRIMARY = `rounded-full bg-[#112249] px-6 py-2.5 text-white disabled:opacity-50 ${T.strong}`;
 
 type Fields = { name: string; org: string; title: string };
 const FIELDS: { key: keyof Fields; en: string; label: string; max: number; placeholder?: string }[] = [

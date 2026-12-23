@@ -14,7 +14,7 @@ export function MentoringShell({ children }: { children: React.ReactNode }) {
       <ScrollUnlock />
       <header id="mentoring-site-header" className="sticky top-0 z-40 border-b border-ink/5 bg-sky-0/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-3 min-[400px]:px-5 md:h-20 md:px-8">
-          <Link href="/" aria-label={`${brand.nameKo} 홈`} className="mr-3 shrink-0">
+          <Link href="/" aria-label={`${brand.nameKo} 홈`} className="mr-3 inline-flex min-h-11 shrink-0 items-center">
             <BrandLogo className="w-[4.5rem] min-[400px]:w-28 md:w-[8.5rem]" />
           </Link>
           <nav className="flex items-center gap-2.5 whitespace-nowrap text-xs font-semibold min-[400px]:gap-4 min-[400px]:text-[13px] md:gap-6" aria-label="주 메뉴">
@@ -29,9 +29,9 @@ export function MentoringShell({ children }: { children: React.ReactNode }) {
           <BusinessInfo />
           <PolicyLinks />
         </div>
-        <p className="flex gap-4">
-          <Link href="/universe/project" className="hover:text-planet-ink">프로젝트 의뢰</Link>
-          <LoginLink className="hover:text-planet-ink">로그인</LoginLink>
+        <p className="flex gap-5 md:gap-4">
+          <Link href="/universe/project" className="inline-flex min-h-10 items-center hover:text-planet-ink md:min-h-6">프로젝트 의뢰</Link>
+          <LoginLink className="inline-flex min-h-10 min-w-10 items-center hover:text-planet-ink md:min-h-6">로그인</LoginLink>
         </p>
         <p>© {new Date().getFullYear()} {brand.nameEn}</p>
       </footer>

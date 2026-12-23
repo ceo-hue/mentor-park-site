@@ -8,9 +8,8 @@ export default async function DocumentLinkPage({ searchParams }: { searchParams:
   return (
     <main className="mx-auto max-w-xl px-5 py-12">
       <section className="motion-surface overflow-hidden">
-        <div className="holo relative flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
-          <span className="font-display text-5xl leading-none text-white/90">DOCUMENTS</span>
-          <span className="dots absolute inset-0 opacity-40" />
+        <div className="night-head flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
+          <span className="night-word font-display text-5xl leading-none">DOCUMENTS</span>
         </div>
         <div className="p-6 sm:p-8">
           <h1 className="text-2xl font-black">{expired ? "다운로드 기한이 지났습니다" : "서류를 찾을 수 없습니다"}</h1>

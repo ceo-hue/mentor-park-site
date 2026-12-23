@@ -4,7 +4,7 @@
 .me span {
   position: absolute; top: 26px; left: 50%; translate: -50% 0; width: max-content;
   padding: 3px 10px; border-radius: 999px; border: 1px solid #e8fbff55; background: #04101fb3;
-  font-size: 11.5px; font-weight: 700; color: #e8fbff; letter-spacing: .02em;
+  font-size: 12px; font-weight: 700; color: #e8fbff; letter-spacing: .02em;
 }
 .face { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: 50% 22%; box-shadow: 0 0 0 1px #ffffff26; }
 .off { opacity: .22; }
@@ -16,7 +16,7 @@
 .nav span button:hover { border-color: var(--tone); }
 .card { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
 .card img {
-  width: 84px; height: 108px; flex: none; border-radius: 18px; object-fit: cover; object-position: 50% 20%;
+  width: 84px; height: 108px; flex: none; border-radius: 20px; object-fit: cover; object-position: 50% 20%;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone) 55%, transparent), 0 0 30px color-mix(in srgb, var(--tone) 30%, transparent);
 }
 .role { margin-top: 4px; font-size: 13px; line-height: 1.45; color: #b6c5dd; word-break: keep-all; }
@@ -40,4 +40,4 @@
 
 /* 내 멘토 (개인 공간) */
 .mineTag { color: #ff8fb1 !important; font-weight: 750; font-style: normal; white-space: nowrap; }
-.mineBadge { display: inline-block; margin: 0 0 10px; padding: 4px 11px; border-radius: 20px; font-size: 12px; font-weight: 750; color: #2a0c18; background: #ff8fb1; }
+.mineBadge { display: inline-block; margin: 0 0 10px; padding: 4px 11px; border-radius: 99px; font-size: 12px; font-weight: 750; color: #2a0c18; background: #ff8fb1; }

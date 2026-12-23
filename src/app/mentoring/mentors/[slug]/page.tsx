@@ -101,9 +101,8 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
       {project ? (
         <section aria-label={`${m.name} ${project ? project.name : "멘토링 일정"}`} className={`rounded-b-3xl rounded-tr-3xl border border-t-4 border-ink/15 ${tone.line} bg-white/60 p-3 sm:p-5`}>
           {/* 머리 띠: 큰 영문 단어 하나. 멘토는 옆 프로필 탭에 있어 카드를 따로 두지 않는다. 멘토링 이름·진행 방식은 띠 아래 제목 줄에 한 번만 */}
-          <div className="holo relative flex min-h-24 items-end overflow-hidden rounded-2xl px-5 pb-3 pt-4 md:min-h-28 md:px-7">
-            <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />
-            <span aria-hidden="true" className="relative font-display text-[clamp(2.75rem,7vw,5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">PROJECT</span>
+          <div className="night-head flex min-h-24 items-end rounded-2xl px-5 pb-3 pt-4 md:min-h-28 md:px-7">
+            <span aria-hidden="true" className="night-word font-display text-[clamp(2.75rem,7vw,5rem)] leading-none">PROJECT</span>
           </div>
           <div className="mb-4 mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 px-1">
             <h1 className="text-[28px] font-bold leading-tight tracking-tight">{project.name}</h1>
@@ -123,9 +122,8 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
             {ch?.tagline && <p className={`relative mt-2 text-base font-bold md:text-lg ${cover.light ? "" : "text-white/90"}`}>{ch.tagline}</p>}
           </div>
         ) : (
-          <div className="holo relative flex h-24 items-end overflow-hidden px-6 pb-3 md:h-28 md:px-8">
-            <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />
-            <span aria-hidden="true" className="relative font-display text-[clamp(3.25rem,8vw,5.5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">PROFILE</span>
+          <div className="night-head flex h-24 items-end px-6 pb-3 md:h-32 md:px-8">
+            <span aria-hidden="true" className="night-word font-display text-[clamp(3.25rem,8vw,5.5rem)] leading-none">PROFILE</span>
           </div>
         )}
         <div className="grid gap-6 p-6 md:grid-cols-[9rem_1.1fr_1fr] md:items-center md:p-8">
@@ -137,11 +135,12 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
               {(m.hanja || m.en) && <span className={`${T.small} tracking-normal text-mute`}>{[m.hanja, m.en].filter(Boolean).join(" · ")}</span>}
             </h1>
             <p className={`mt-2 ${T.heading}`}>{m.title}</p>
+            {/* 프로필을 보고 가장 많이 할 일: 스크롤 없이 보이는 자리에 둔다 */}
+            <Link prefetch={false} href={`/mentoring/mentors/${m.slug}/inquiry`} className={`my-4 ${planet.light}`}>상담 신청<Orb /></Link>
             {/* 함께하는 행사: 누르면 행사 페이지로 */}
             {eventsOfIn(m.slug, settings).filter((ev) => !eventHidden(ev.slug, settings) && (ev.speakers.includes(m.slug) || openCrew(ev, settings).includes(m.slug))).map((ev) => (
-              <Link key={ev.slug} href={eventPath(ev.slug)} className="holo mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-[13px] font-bold text-planet-ink hover:brightness-105">
-                <span aria-hidden="true">🎟️</span>
-                {eventName(ev)} {[ev.speakers.includes(m.slug) && "연사", openCrew(ev, settings).includes(m.slug) && "멘토"].filter(Boolean).join("·")}<Orb small />
+              <Link key={ev.slug} href={eventPath(ev.slug)} className="mr-2 mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#edf3ff] px-3.5 text-[13px] font-bold text-planet-ink underline-offset-4 hover:underline">
+                {eventName(ev)} {[ev.speakers.includes(m.slug) && "연사", openCrew(ev, settings).includes(m.slug) && "멘토"].filter(Boolean).join("·")}
               </Link>
             ))}
             <p className={`mt-3 ${T.body} text-mute`}>{m.summary}</p>
@@ -205,13 +204,10 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
           <SectionLabel en="EXPERTISE" ko="전문 분야" enOnly inset />
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             {specialties.map((s, i) => (
-              <div key={s.id} className="motion-surface overflow-hidden">
-                <div className="holo relative flex h-14 items-end overflow-hidden px-4 pb-2" aria-hidden="true">
-                  <Num className="text-white/90">0{i + 1}</Num>
-                  <span className="dots absolute inset-0 opacity-40" />
-                </div>
-                <div className="p-4">
-                  <p className={T.heading}>{s.title}</p>
+              <div key={s.id} className="motion-surface">
+                <div className="p-5">
+                  <Num className="holo-ink">0{i + 1}</Num>
+                  <p className={`mt-2 ${T.heading}`}>{s.title}</p>
                   <p className={`mt-1 ${T.small} text-mute`}>{s.outcome}</p>
                   <ul className="mt-3 flex flex-wrap gap-1.5">
                     {s.features.map((f) => (

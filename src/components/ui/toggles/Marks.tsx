@@ -13,7 +13,7 @@ export const Sunrise = () => <i className={styles.sun} aria-hidden="true"><i /><
 export const Eclipse = ({ open, size = 24, className = "" }: { open: boolean; size?: number; className?: string }) =>
   <i className={styles.eclipse + " " + className} data-open={open || undefined} style={{ fontSize: size }} aria-hidden="true"><i /></i>;
 
-/** 펼치고 접기: 접으면 초승달이 뜬 밤, 펼치면 해가 떠오른다. aria-expanded 버튼이나 summary 안에 둔다. */
+/** 펼치고 접기: 접으면 밤색 ＋, 펼치면 해가 뜬 －. 켜고 끄는 Sunrise 와 뜻이 다르므로 모양도 다르다. aria-expanded 버튼이나 summary 안에 둔다. */
 export const Dawn = ({ size = 26 }: { size?: number }) => <i className={styles.fold} style={{ fontSize: Math.round(size * .74) }} aria-hidden="true"><i /></i>;
 
 /** 날짜 담기: 담으면 초승달이 보름달로 차오른다. */

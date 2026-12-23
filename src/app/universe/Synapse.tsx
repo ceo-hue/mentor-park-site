@@ -319,7 +319,7 @@ export default function Synapse({ mentors, manage = null, logins = [] }: { mento
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={n.m.photo} alt="" className={own.face} width={40} height={40} loading="lazy" />
               <span><b>{n.m.name}</b><small>{n.m.title}</small></span>
-              {chosen.length ? <em aria-label={`맞는 정도 ${Math.ceil(s / top * 3)}/3`}>{"●".repeat(Math.ceil(s / top * 3))}<span className={own.off}>{"●".repeat(3 - Math.ceil(s / top * 3))}</span></em> : <em aria-hidden="true"><Orb small /></em>}
+              {chosen.length ? <em aria-label={`맞는 정도 ${Math.ceil(s / top * 3)}/3`}>{"●".repeat(Math.ceil(s / top * 3))}<span className={own.off}>{"●".repeat(3 - Math.ceil(s / top * 3))}</span></em> : null}
             </button>;
           })}
         </div>
@@ -404,7 +404,7 @@ function MentorDetail({ n, chosen, back, step, onLogin, manage, gate, mine, hear
         <div className={styles.list}>
           {n.m.events.map(e => <Link key={e.slug} className={styles.row} href={`/events/${e.slug}`}>
             <span aria-hidden="true" className={own.dot} />
-            <span><b>{e.name}</b></span><em aria-hidden="true"><Orb small /></em>
+            <span><b>{e.name}</b></span>
           </Link>)}
         </div>
       </div>}

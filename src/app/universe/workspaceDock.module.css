@@ -7,10 +7,10 @@
 }
 .dock {
   left: calc(50% - var(--shift, 0px) / 2); bottom: clamp(16px, 3.3vh, 32px); translate: -50% 0;
-  display: flex; gap: 4px; padding: 8px; border-radius: 34px; transition: left .5s cubic-bezier(.22,.8,.26,1);
+  display: flex; gap: 4px; padding: 8px; border-radius: 99px; transition: left .5s cubic-bezier(.22,.8,.26,1);
 }
 .dock button {
-  display: flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 20px; border-radius: 26px;
+  display: flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 20px; border-radius: 99px;
   color: #e3eaff; font-size: 15px; font-weight: 650; white-space: nowrap; transition: background .2s, color .2s;
 }
 .dock svg { opacity: .8; }
@@ -21,7 +21,7 @@
 
 .panel {
   top: clamp(84px, 11.4vh, 106px); right: var(--gutter); width: 400px; max-height: calc(100% - 190px);
-  display: flex; flex-direction: column; border-radius: 30px; color: #f4f7ff; background: var(--glass-deep); --accent: #f3dcb2;
+  display: flex; flex-direction: column; border-radius: 28px; color: #f4f7ff; background: var(--glass-deep); --accent: #f3dcb2;
 }
 .panel header { display: flex; align-items: center; justify-content: space-between; padding: 20px 16px 12px 26px; }
 .panel h2 { font-size: 24px; font-weight: 750; letter-spacing: -.04em; }
@@ -31,7 +31,7 @@
 .body > h3 { margin: 18px 4px 4px; font-size: 13px; font-weight: 650; color: #c3cdee; }
 
 /* 지금 꼭 봐야 하는 것 하나만 꽉 찬 색 */
-.next { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 8px; padding: 18px 20px; border-radius: 22px; background: var(--champagne); color: #161b3c; }
+.next { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 8px; padding: 18px 20px; border-radius: 20px; background: var(--champagne); color: #161b3c; }
 .next span, .row span { min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
 .next small { font-size: 12.5px; font-weight: 700; color: #3d3f61; }
 .next strong { display: block; margin-top: 5px; font-size: 18px; font-weight: 750; line-height: 1.38; letter-spacing: -.035em; }
@@ -44,11 +44,11 @@
 .row small { font-size: 12.5px; font-weight: 650; color: #c8d3f5; }
 .row strong { display: block; margin-top: 3px; font-size: 15.5px; font-weight: 680; line-height: 1.42; }
 .row em { display: block; margin-top: 3px; font-size: 13px; font-style: normal; line-height: 1.5; color: #c3cdee; white-space: pre-line; }
-.row b { flex: none; max-width: 45%; padding: 5px 12px; border-radius: 20px; background: #ffffff1c; color: var(--gold); font-size: 12.5px; font-weight: 700; }
+.row b { flex: none; max-width: 45%; padding: 5px 12px; border-radius: 99px; background: #ffffff1c; color: var(--gold); font-size: 12.5px; font-weight: 700; }
 .row[data-past] { opacity: .78; }
 a.row:hover strong, a.next:hover strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .message { display: grid; justify-items: center; gap: 14px; padding: 34px 8px 44px; color: #d5def8; font-size: 15px; line-height: 1.6; text-align: center; word-break: keep-all; }
-.message button { min-height: 44px; padding: 0 18px; border-radius: 22px; background: #ffffff1c; }
+.message button { min-height: 44px; padding: 0 18px; border-radius: 99px; background: #ffffff1c; }
 
 @media (max-width: 900px) {
   .dock { left: 50%; }

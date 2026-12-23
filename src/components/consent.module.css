@@ -1,9 +1,9 @@
 .links { display:flex; justify-content:center; width:fit-content; flex-wrap:wrap; align-items:center; gap:4px 18px; font-size:13px; }
 footer > .links {margin-inline:auto;}
-.links a { display:inline-flex; align-items:center; min-height:32px; color:inherit; white-space:nowrap; }
+.links a { display:inline-flex; align-items:center; min-height:40px; color:inherit; white-space:nowrap; }
 .links a strong { font-size:inherit; color:inherit; font-weight:800; }
 .links a:hover,.box a:hover { text-decoration:underline; text-underline-offset:3px; }
-.box { grid-column:1/-1; min-inline-size:0; width:100%; border:1px solid #dae5f6; border-radius:16px; background:#f6f9ff; padding:16px; color:#182d4f; font-size:14px; line-height:1.6; text-align:left; word-break:keep-all; overflow-wrap:anywhere; letter-spacing:-.02em; }
+.box { grid-column:1/-1; min-inline-size:0; width:100%; border:1px solid #dae5f6; border-radius:14px; background:#f6f9ff; padding:16px; color:#182d4f; font-size:14px; line-height:1.6; text-align:left; word-break:keep-all; overflow-wrap:anywhere; letter-spacing:-.02em; }
 .box :is(p,dl,dt,dd) { margin:0; }
 .head,.box .line,.box label { display:flex; align-items:flex-start; gap:8px; }
 .box .head,.box .line { justify-content:space-between; flex-wrap:wrap; align-items:center; }

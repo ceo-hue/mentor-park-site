@@ -16,9 +16,8 @@ export const metadata: Metadata = { title: "기업 워크스페이스 | 온에�
 /** 머리 띠: 큰 영문 단어 하나 */
 function Band({ word }: { word: string }) {
   return (
-    <div className="holo relative flex min-h-24 items-end overflow-hidden rounded-2xl px-5 pb-3 pt-4 md:min-h-28 md:px-7">
-      <span aria-hidden="true" className="dots absolute inset-0 opacity-40" />
-      <span aria-hidden="true" className="relative font-display text-[clamp(2.75rem,7vw,5rem)] leading-none text-white/90 drop-shadow-[0_8px_20px_rgba(40,80,160,0.25)]">{word}</span>
+    <div className="night-head flex min-h-24 items-end overflow-hidden rounded-2xl px-5 pb-3 pt-4 md:min-h-28 md:px-7">
+      <span aria-hidden="true" className="night-word font-display text-[clamp(2.75rem,7vw,5rem)] leading-none">{word}</span>
     </div>
   );
 }

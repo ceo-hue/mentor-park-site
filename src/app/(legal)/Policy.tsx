@@ -7,8 +7,7 @@ export type Section = {id:string; title:string; body:React.ReactNode};
 export function Policy({privacy=false,lead,sections}:{privacy?:boolean;lead:string;sections:Section[]}) {
   const title=privacy?"개인정보처리방침":"이용약관";
   return <main id="policy" className={s.page}>
-    <header className={s.hero+" holo"}>
-      <span aria-hidden className="dots absolute inset-0 opacity-40"/>
+    <header className={s.hero+" night-head"}>
       <div><small>ON AIR PLANET　/　{privacy?"PRIVACY":"TERMS"}</small>
       <h1>{title}</h1>
       <p>{lead}</p>

@@ -236,7 +236,7 @@ export function RosterBooking({
                                 data-fx={on ? undefined : "moon"}
                                 onClick={() => setDay((x) => ({ ...x, [p.no]: d }))}
                                 className={`rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
-                                  on ? "bg-ink text-white" : open ? "bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] text-white hover:brightness-110" : "bg-sky-1 text-mute"
+                                  on ? "bg-ink text-white" : open ? "bg-[#225fca] text-white hover:brightness-110" : "bg-sky-1 text-mute"
                                 }`}
                               >
                                 {shortDate(d)}{mixed && dayModes.length === 1 ? ` ${MEETING_MODE_LABEL[dayModes[0]]}` : ""} <span className="opacity-80">{open ? `${open}칸` : "마감"}</span>
@@ -339,7 +339,7 @@ export function RosterBooking({
                 .map((p) => {
                   const picked = parsePick(picks[p.no], slots);
                   return (
-                    <li key={p.no} className="rounded-xl bg-gradient-to-br from-[#3a74e0] to-[#5a63e6] px-3.5 py-2.5 font-bold text-white">
+                    <li key={p.no} className="rounded-xl bg-[#225fca] px-3.5 py-2.5 font-bold text-white">
                       {p.no}회차 · {MEETING_MODE_LABEL[chosenMode(p)]} · {dateLabel(picked.date)} {bookingTimeLabel(picked)}
                       {chosenMode(p) === "in_person" && chosenPlace(p) && <span className="block text-xs font-semibold opacity-85">장소: {chosenPlace(p)}</span>}
                     </li>

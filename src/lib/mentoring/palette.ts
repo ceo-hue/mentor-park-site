@@ -1,7 +1,7 @@
 /** 시트·멘토링 색 (엑셀 시트 탭 색처럼). Tailwind가 찾을 수 있게 클래스 문자열을 그대로 둔다 */
 export type SheetTone = { solid: string; soft: string; text: string; line: string; ring: string; hex: string };
 
-export const PROFILE_TONE: SheetTone = { solid: "bg-[#3a74e0]", soft: "bg-[#e5efff]", text: "text-[#204b83]", line: "border-t-[#3a74e0]", ring: "border-[#3a74e0]", hex: "#3a74e0" };
+export const PROFILE_TONE: SheetTone = { solid: "bg-[#225fca]", soft: "bg-[#e5efff]", text: "text-[#204b83]", line: "border-t-[#225fca]", ring: "border-[#225fca]", hex: "#225fca" };
 export const SCHEDULE_TONE: SheetTone = { solid: "bg-[#7454f0]", soft: "bg-[#f0e8ff]", text: "text-[#4f30b8]", line: "border-t-[#7454f0]", ring: "border-[#7454f0]", hex: "#7454f0" };
 
 /** 멘토링마다 하나씩 (만든 순서대로 돌아가며 쓴다) */

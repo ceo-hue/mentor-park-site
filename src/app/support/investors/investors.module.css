@@ -32,7 +32,7 @@
   width: min(43vw, 620px);
   background: #161f34;
   border: 1px solid #ffffff3d;
-  border-radius: 30px;
+  border-radius: 99px;
   color: #d5dff8;
   padding: 0 19px;
   gap: 12px;
@@ -76,7 +76,7 @@
   text-align: left;
   padding: 14px 16px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 14px;
   background: #ffffff12;
   transition: border-color .2s, background .2s;
 }
@@ -117,7 +117,7 @@
   height: 38px;
   padding: 0 10px;
   border: 1px solid #a3bbec38;
-  border-radius: 10px;
+  border-radius: 8px;
   background: #232c5c;
   color: #e7efff;
   font-size: 14px;
@@ -128,7 +128,7 @@
 .reset span { font-size: 18px; }
 .reset:hover { color: white; }
 
-.angel { margin: 26px 24px 0; padding: 18px 20px; border: 1px solid #ffd47933; border-radius: 16px; background: #ffd47912; }
+.angel { margin: 26px 24px 0; padding: 18px 20px; border: 1px solid #ffd47933; border-radius: 14px; background: #ffd47912; }
 .angel b { font-size: 15px; color: #ffe3a3; }
 .angel p { margin-top: 6px; font-size: 13.5px; line-height: 1.6; color: #cfd8e8; }
 .angel a { display: inline-block; margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--tips); }
@@ -204,11 +204,11 @@
   display: flex;
   padding: 4px;
   border: 1px solid #ffffff24;
-  border-radius: 22px;
+  border-radius: 99px;
   background: var(--glass);
   backdrop-filter: var(--frost);
 }
-.helixTools button { min-width: 36px; height: 34px; border-radius: 17px; font-size: 18px; color: #d1def7; }
+.helixTools button { min-width: 40px; height: 40px; border-radius: 20px; font-size: 18px; color: #d1def7; }
 .helixTools button:hover { background: #ffffff1f; }
 
 /* right: results and detail */
@@ -275,7 +275,7 @@
   display: block;
   padding: 12px 14px;
   border: 1px solid #a3bbec33;
-  border-radius: 12px;
+  border-radius: 14px;
   font-size: 14px;
   font-weight: 650;
   color: #dbe6fa;
@@ -308,7 +308,7 @@
     opacity: calc(1 - var(--rise, 0) * .6);
   }
   .helixStage { touch-action: pan-y; }
-  .bandPin { min-height: 28px; padding: 0 10px; font-size: 12px; }
+  .bandPin { min-height: 40px; padding: 0 11px; font-size: 12px; }
   .bandPin span { display: none; }
   .legend { bottom: 30px; font-size: 12px; }
   .legend em { display: none; }
@@ -355,7 +355,7 @@
 }
 
 /* 내 투자사 (개인 공간) */
-.heart { display: block; width: 100%; margin-top: 10px; padding: 12px 14px; border: 1px solid #ff8fb166; border-radius: 12px; text-align: center; font-size: 14px; font-weight: 700; color: #ffc2d4; }
+.heart { display: block; width: 100%; margin-top: 10px; padding: 12px 14px; border: 1px solid #ff8fb166; border-radius: 14px; text-align: center; font-size: 14px; font-weight: 700; color: #ffc2d4; }
 .heart[aria-pressed="true"] { background: #ff8fb11f; }
 .heart:hover { border-color: #ff8fb1; }
 .saved { color: #ff8fb1; }
@@ -396,7 +396,7 @@
   .panelTop h2 strong { margin: 0 1px 0 0; font-size: 21px; }
   .panelTop h2 > span { color: #eef4ff; font-size: 15px; font-weight: 700; }
   .kindsTop { display: grid; flex: 1; min-width: 0; margin: 0; gap: 6px; }
-  .kindsTop button { gap: 2px; padding: 7px 8px; border-radius: 12px; }
+  .kindsTop button { gap: 2px; padding: 7px 8px; border-radius: 14px; }
   .kindsTop button > span { display: grid; gap: 1px; }
   .kindsTop b { font-size: 12px; font-weight: 700; letter-spacing: -.05em; white-space: nowrap; gap: 4px; }
   .kindsTop b::before { width: 5px; height: 5px; }
@@ -427,7 +427,7 @@
 .toolbox h3 { padding: 0 24px; font-size: 13px; font-weight: 750; color: #dbe6fa; }
 .toolbox h3 span { margin-left: 6px; font-weight: 500; color: var(--muted); font-size: 12px; }
 .toolbox ul { display: flex; gap: 9px; margin-top: 10px; padding: 2px 24px 6px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 24px; scrollbar-width: thin; }
-.toolbox li { flex: none; width: 214px; scroll-snap-align: start; display: flex; flex-direction: column; border-radius: 13px; background: #ffffff12; box-shadow: inset 0 0 0 1px #8fb4ff26; overflow: hidden; }
+.toolbox li { flex: none; width: 214px; scroll-snap-align: start; display: flex; flex-direction: column; border-radius: 14px; background: #ffffff12; box-shadow: inset 0 0 0 1px #8fb4ff26; overflow: hidden; }
 .toolbox li[data-group=global] { background: #b9a4ff1f; box-shadow: inset 0 0 0 1px #b9a4ff2b; }
 .toolbox a { flex: 1; display: grid; align-content: start; gap: 4px; padding: 12px 13px 10px; }
 .toolbox a:hover b { color: var(--ice); }
@@ -446,7 +446,7 @@
 .irTags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
 .irTags span { padding: 2px 8px; border-radius: 99px; background: #8fb4ff1f; font-size: 12px; color: #bcd3ff; }
 .irLinks { display: grid; gap: 7px; margin-top: 13px; }
-.irLinks a { display: block; padding: 11px 13px; border-radius: 11px; background: var(--ice); color: #0c1932; text-align: center; font-size: 14px; font-weight: 750; }
+.irLinks a { display: block; padding: 11px 13px; border-radius: 14px; background: var(--ice); color: #0c1932; text-align: center; font-size: 14px; font-weight: 750; }
 .irLinks a[data-service] { background: transparent; color: #dbe6fa; box-shadow: inset 0 0 0 1px #a3bbec55; }
 .irLinks a:hover { filter: brightness(1.08); }
 .irMark { display: inline-block; margin-top: 7px; padding: 2px 8px; border-radius: 99px; background: #8fb4ff1f; font-size: 12px; font-weight: 650; color: #bcd3ff; }
