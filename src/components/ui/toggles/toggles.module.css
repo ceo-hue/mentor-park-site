@@ -34,6 +34,26 @@
 }
 @keyframes shine { 0%, 45% { transform: translateX(-120%); } 75%, 100% { transform: translateX(120%); } }
 
+/* 고르는 메뉴의 배경: 마우스를 올리면 아침 하늘이 밝아지며 오른쪽에서 해가 떠오른다 (제목 줄은 반대로 밤하늘).
+   바깥 메뉴가 position: relative; isolation: isolate 를 갖는다. data-peek 은 펼치는 칸: 평소에도 해가 살짝 보인다 */
+.horizon { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.horizon::before { content: ""; position: absolute; inset: 0; opacity: 0; background: linear-gradient(100deg, #e4edff, #f3e6fb 34%, #ffe1dc 60%, #ffdca6 86%, #ffd08a); }
+.horizon > b {
+  position: absolute; right: var(--sun-right, 20px); bottom: 7px; width: var(--sun, 28px); height: var(--sun, 28px); border-radius: 50%; opacity: 0; transform: translateY(150%);
+  background: radial-gradient(circle at 50% 38%, #fffdf2, #ffe9a8 48%, #ffc04d); box-shadow: 0 0 20px 7px #ffb84d80;
+}
+.horizon[data-peek] > b { opacity: 1; transform: translateY(88%); }
+:is(a, button):is([aria-expanded="true"], :focus-visible, :active) > .horizon::before { opacity: 1; }
+:is(a, button):is([aria-expanded="true"], :focus-visible, :active) > .horizon > b { opacity: 1; transform: none; }
+@media (hover: hover) {
+  :is(a, button):hover > .horizon::before { opacity: 1; }
+  :is(a, button):hover > .horizon > b { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .horizon::before { transition: opacity .3s ease-out; }
+  .horizon > b { transition: transform .5s cubic-bezier(.2, .9, .3, 1.15), opacity .2s; }
+}
+
 /* 켜고 끄기: 일출 */
 .sun {
   position: relative; flex: none; display: block; width: 40px; height: 22px; overflow: hidden; border-radius: 11px;

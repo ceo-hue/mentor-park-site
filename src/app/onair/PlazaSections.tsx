@@ -1,5 +1,5 @@
 import { Orb } from "@/components/ui/Orb";
-import { Saturn, Sunrise } from "@/components/ui/toggles/Marks";
+import { Horizon, Saturn, Sunrise } from "@/components/ui/toggles/Marks";
 import t from "@/components/ui/toggles/toggles.module.css";
 import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
@@ -63,12 +63,13 @@ export function PlazaIndex({tab, navigate}: { tab: Tab; navigate: (tab: Tab) => 
       <a className={c.plazaHome} aria-label="ON AIR 광장" aria-current={tab==="home"?"page":undefined} {...pageLink("home",navigate)}>
         <Icon name="home" size={21}/>
         <span><i aria-hidden="true"/>ON AIR</span>광장
+        <Horizon/>
       </a>
       {destinations.map(d => (
         <a key={d.tab} data-tab={d.tab} aria-current={tab===d.tab?"page":undefined} {...pageLink(d.tab,navigate)}>
           <Icon name={d.icon} size={21}/>
           <span>{d.title}</span>
-          <Orb small />
+          <Horizon/>
         </a>
       ))}
     </nav>

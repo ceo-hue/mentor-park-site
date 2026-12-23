@@ -3,6 +3,9 @@ import styles from "./toggles.module.css";
 /** 목록을 여는 토글 끝의 토성: 그 서비스 색의 행성에 고리가 뜬다. art 와 data-art 를 입힌 상자의 버튼 안에 둔다. */
 export const Saturn = () => <span className={styles.orb} aria-hidden="true"><i className={styles.ball} /></span>;
 
+/** 고르는 메뉴의 배경: 마우스를 올리면 아침 하늘에 해가 떠오른다. 링크나 버튼의 마지막 자식으로 두고, 펼치는 칸에는 peek 을 준다. */
+export const Horizon = ({ peek }: { peek?: boolean }) => <b className={styles.horizon} data-peek={peek || undefined} aria-hidden="true"><b /></b>;
+
 /** 켜고 끄기: 끄면 초승달이 뜬 밤, 켜면 해가 떠오른다. aria-pressed(aria-checked) 버튼의 첫 자식으로 둔다. */
 export const Sunrise = () => <i className={styles.sun} aria-hidden="true"><i /></i>;
 

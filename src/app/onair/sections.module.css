@@ -11,7 +11,7 @@
   border-radius: 20px; background: white; box-shadow: 0 8px 24px #28467208;
 }
 .index > * {
-  position: relative; display: flex; align-items: center; gap: clamp(9px,1vw,14px); flex: 1;
+  --sun-right: 12px; position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: clamp(8px,.8vw,11px); flex: 1;
   padding: 10px clamp(12px,1.65vw,24px); font-size: 16px; font-weight: 760; line-height: 1.45;
   border-radius: 14px; text-align: left; white-space: nowrap;
 }
@@ -24,11 +24,11 @@
 .index [data-tab="support"] { --accent: #007f85; }
 .index [data-tab="pmf"] { --accent: #4852cd; }
 .index svg:first-child { color: var(--accent, var(--blue)); flex-shrink: 0; }
-.index a:not(.plazaHome) > span:last-child { margin-left: auto; font-size: 15px; }
 .index [aria-current] { color: var(--accent, var(--blue)); background: color-mix(in srgb,currentColor 7%,white); }
 .index [aria-current]::before, .index [aria-current] + *::before { visibility: hidden; }
 @media (hover:hover) {
-  .index > :hover { background: #f4f7ff; color: var(--accent, var(--blue)); }
+  .index > :hover { color: var(--ink); }
+  .index > :hover::before, .index > :hover + *::before { visibility: hidden; }
 }
 @media (prefers-reduced-motion:no-preference) {
   .index > * { transition: color .18s, background-color .18s; }
@@ -140,7 +140,7 @@
 .menuSel { display: inline-flex; align-items: center; gap: 5px; padding-left: 10px; border-left: 1px solid #c9d3e8; color: #56647e; font-size: 14px; font-weight: 650; }
 .menuSel b { color: var(--blue); font-weight: 760; font-variant-numeric: tabular-nums; }
 .menuToggle { --orb: 30px; }
-.menuToggle > :last-child { margin-left: 11px; } /* 토성 고리가 건수를 가리지 않게 */
+.filterHeading .menuToggle > :last-child { margin-left: 11px; } /* 토성 고리가 건수를 가리지 않게 */
 /* 고른 항목은 그 토글의 색으로 */
 .menuWrap .filters button[aria-pressed=true] { background: var(--pick); }
 .menuWrap .filters:not([hidden]) { left: auto; right: 0; top: calc(100% + 8px); }
@@ -247,7 +247,7 @@
 }
 @media(max-width:1000px) {
   .ideas { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  .index > * { font-size: 15px; gap: 8px; padding: 9px 1.5%; }
+  .index > * { --sun: 20px; --sun-right: 4px; font-size: 15px; gap: 8px; padding: 9px 1.5%; }
   .read { padding: 18px; }
   .grant > button:last-child { top: 15px; right: 11px; }
   .read h3 { font-size: 17px; }
@@ -350,7 +350,9 @@
 .toolSearch:focus-within { border-color: #8fb3ee; box-shadow: 0 0 0 3px #669bf026; }
 .toolSearch input { flex: 1; min-width: 0; outline: 0; background: transparent; font-size: 15px; color: var(--ink); }
 .toolSearch input::placeholder { color: #8796ae; }
-.toolRow .menuToggle { min-height: 44px; }
+/* 고르는 칸: 흰 상자. 오른쪽 끝은 떠오르는 해의 자리 */
+.toolRow .menuToggle, .grantPicker .menuToggle { position: relative; isolation: isolate; border: 1px solid var(--line); background: white; }
+.toolRow .menuToggle { min-height: 44px; padding: 5px 60px 5px 18px; border-radius: 22px; }
 .firmKinds { display: flex; gap: 5px; flex-wrap: wrap; padding-right: 40px; }
 .firmKinds span { padding: 5px 9px; font-weight: 720; font-size: 13px; color: #6540b4; background: #f0eaff; border-radius: 8px; }
 .firmKinds [data-kind=tips] { color: #13675f; background: #dcf8f1; }
@@ -371,7 +373,7 @@
   .menuName { font-size: 14px; }
   .menuSel { font-size: 12px; padding-left: 7px; gap: 4px; }
   .menuToggle { --orb: 26px; }
-  .menuToggle > :last-child { margin-left: 10px; }
+  .filterHeading .menuToggle > :last-child { margin-left: 10px; }
   .menuWrap .filters:not([hidden]) {
     position: absolute; width: min(396px, calc(100vw - 32px)); padding: 10px;
     border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 12px 32px #18396b1a;
@@ -391,6 +393,7 @@
   .toolSearch { max-width: none; height: 44px; padding: 0 13px; gap: 7px; }
   .toolSearch input { font-size: 16px; }
   .toolRow .menuName { display: none; }
+  .toolRow .menuToggle { --sun-right: 12px; padding: 4px 46px 4px 14px; }
   .toolRow .menuSel { padding-left: 2px; border-left: 0; }
   .firmKinds { gap: 4px; }
   .firmKinds span { font-size: 12px; padding: 5px 7px; }
@@ -486,10 +489,12 @@
 .grantPickers { display:grid; position:relative; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; flex:1 0 560px; }
 .grantPicker .menuWrap { position:static; }
 .grantPicker .menuToggle {
-  display:grid; width:100%; grid-template-columns:auto 1fr auto; text-align:left;
-  border:1px solid var(--line); border-radius:16px; background:#fff; min-height:50px; padding:7px 12px 7px 17px;
+  display:grid; width:100%; grid-template-columns:auto 1fr; text-align:left;
+  border-radius:16px; min-height:50px; padding:7px 62px 7px 17px;
 }
-.grantPicker .menuToggle[aria-expanded=true], .grantPicker .menuToggle:hover { border-color:#8fb3ee; box-shadow:0 0 0 3px #669bf018; }
+.grantPicker .menuToggle[aria-expanded=true], .toolRow .menuToggle[aria-expanded=true] { border-color:#f3c88f; box-shadow:0 0 0 3px #ffc46a26; }
+@media (hover:hover) { .grantPicker .menuToggle:hover, .toolRow .menuToggle:hover { border-color:#f3c88f; box-shadow:0 0 0 3px #ffc46a26; } }
+:is(.grantPicker, .toolRow) .menuToggle[aria-expanded=true] .menuSel b { color:#17408f; }
 .grantPicker .menuSel { justify-content:space-between; }
 .grantPicker .filters:not([hidden]) { max-height:min(52dvh,410px); overflow-y:auto; overscroll-behavior:contain; width:min(100%,420px); }
 .grantPicker:first-child .filters:not([hidden]) { left:0; right:auto; }
@@ -505,10 +510,8 @@
 }
 @media(max-width:650px) {
   .grantPickers { gap:8px; }
-  .grantPicker .menuToggle { grid-template-columns:1fr auto; gap:4px; padding:10px 11px; border-radius:14px; }
-  .grantPicker .menuToggle { --orb: 22px; }
-  .grantPicker .menuToggle > :last-child { grid-column:2; grid-row:1; }
-  .grantPicker .menuSel { grid-column:1 / -1; border:0; padding:0; font-size:13px; white-space:normal; word-break:keep-all; }
+  .grantPicker .menuToggle { --sun-right:12px; grid-template-columns:1fr; gap:4px; padding:10px 40px 10px 12px; border-radius:14px; }
+  .grantPicker .menuSel { justify-content:flex-start; border:0; padding:0; font-size:13px; white-space:normal; word-break:keep-all; }
   .grantPicker .menuSel b, .grantPicker .filters button span { white-space:nowrap; }
   .grantStatus { font-size:13px; gap:6px; }
   .grantStatus button { padding:8px; }
