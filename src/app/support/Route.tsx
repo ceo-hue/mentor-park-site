@@ -4,21 +4,21 @@ import { backersHref, backersOf, steps, type Step } from "./steps";
 import styles from "./route.module.css";
 
 /** 창업 내비게이션: 등록 전은 밤, 등록은 해돋이, 등록 후는 낮. 누른 단계의 사업만 목록에 남는다 */
-export function Route({ step, choose }: { step: number; choose: (step: number) => void }) {
+export function Route({ step, here, choose, clear }: { step: number; /** 짚은 위치의 단계 */ here: number; choose: (step: number) => void; clear: () => void }) {
   return <nav className={styles.route} aria-label="창업 내비게이션">
-    <p>창업 내비게이션{!!step && <button type="button" onClick={() => choose(0)}>전체 사업</button>}</p>
+    <p>창업 내비게이션{step ? <button type="button" onClick={() => choose(0)}>{here ? "내 위치" : "전체 사업"}</button> : !!here && <button type="button" onClick={clear}>전체 사업</button>}</p>
     <ol data-fx="wave">
-      {steps.map(s => <li key={s.id} data-after={s.id > 4 || undefined} data-gate={s.id === 4 || undefined}>
+      {steps.map(s => <li key={s.id} data-after={s.id > 4 || undefined} data-gate={s.id === 4 || undefined} data-here={here === s.id || undefined}>
         <button type="button" aria-current={step === s.id ? "step" : undefined} onClick={() => choose(step === s.id ? 0 : s.id)}>
           <i aria-hidden="true" />
-          <span>{s.name[0]}<br />{s.name[1]}</span>
+          <span>{s.name[0]}<br />{s.name[1]}</span>{here === s.id && <em>내 위치</em>}
         </button>
       </li>)}
     </ol>
   </nav>;
 }
 
-/** 고른 단계의 목표와 통과 기준, 그 단계에서 만나는 투자사 */
+/** 고른 단계의 목표와 확인 기준, 그 단계에서 만나는 투자사 */
 export function StepGoal({ step, local, region, pick, remember }: {
   step: Step; local: boolean; region: string; pick: (local: boolean) => void; remember: () => void;
 }) {
@@ -27,7 +27,7 @@ export function StepGoal({ step, local, region, pick, remember }: {
     <dl>
       <div><dt>시기</dt><dd>{step.when}</dd></div>
       <div><dt>목표</dt><dd>{step.goal}</dd></div>
-      <div><dt>통과 기준</dt><dd>{step.pass}</dd></div>
+      <div><dt>확인 기준</dt><dd>{step.pass}</dd></div>
       {backers && <div><dt>투자사</dt><dd><Link href={backersHref(backers, region)} onClick={remember}>
         {backers.label}{(!region || !backers.regional) && ` ${backers.count}곳`}<Orb small /></Link></dd></div>}
     </dl>

@@ -1,3 +1,4 @@
+import type { Place } from "./compass";
 import { coreOf, inStep, stepOf } from "./steps";
 
 export const savedKey = "onairplanet.support.saved.v1";
@@ -139,6 +140,8 @@ export const initial = {
   /** 창업 내비게이션 단계 (0 = 고르지 않음) */
   step: 0,
   local: false,
+  /** 창업 내비게이션에서 짚은 위치 */
+  place: undefined as Place | undefined,
 };
 
 export function relatedTags(entries: Entry[], selected: string[], branches: number[]) {

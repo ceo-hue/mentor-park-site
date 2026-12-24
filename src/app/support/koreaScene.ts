@@ -15,6 +15,7 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
   let width = 0, height = 0, insetX = 0, insetY = 0, rails = false;
   let anchors: { x: number; y: number }[] = [];
   let visible = new Set<number>();
+  const glow = new Float32Array(stars.length);
   let active: number[] = [];
   let selected: number | undefined, preview: number | undefined, hover: Spot | undefined;
   let where: Spot = { region: "", district: "" };
@@ -107,6 +108,11 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
       for (const key of ["yaw", "pitch", "x", "y", "zoom"] as const) current[key] += (camera[key] - current[key]) * blend;
     }
     const to = lensOf({ ...current, yaw: current.yaw + .05 * Math.sin(elapsed * .27), pitch: current.pitch + .025 * Math.sin(elapsed * .34) });
+    // 조건에 맞지 않는 별은 조금씩 다른 때에 꺼지고, 맞는 별은 다시 켜진다
+    stars.forEach((s, i) => {
+      const to = Number(visible.has(s.id)), step = delta / (260 + i % 9 * 70);
+      glow[i] = motion.matches || arrival < 1 ? to : to > glow[i] ? Math.min(1, glow[i] + step) : Math.max(0, glow[i] - step);
+    });
     ctx.clearRect(0, 0, width, height);
     ctx.globalCompositeOperation = "lighter";
     ctx.fillStyle = "#b3dfff";
@@ -120,7 +126,7 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
     const side = rails || current.zoom <= 1.15 ? 0 : insetX;
     ctx.rect(side, insetY, width - side * 2, height - insetY * 2);
     ctx.clip();
-    drawKorea(ctx, to, { clock: elapsed, arrive: arrival, radius: radius(), zoom: current.zoom, visible, selected, hover, ...where });
+    drawKorea(ctx, to, { clock: elapsed, arrive: arrival, radius: radius(), zoom: current.zoom, visible, glow, selected, hover, ...where });
     if (current.zoom > 1.15) fade(Math.min(1, (current.zoom - 1.15) * 2));
     ctx.restore();
     if (arrival === 1) branches(time);

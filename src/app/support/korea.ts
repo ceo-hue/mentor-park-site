@@ -279,10 +279,10 @@ export function createKorea(sites: Site[]) {
   }
 
   function drawKorea(ctx: CanvasRenderingContext2D, to: Lens, options: {
-    clock: number; arrive: number; radius: number; zoom: number; visible: Set<number>; selected?: number;
+    clock: number; arrive: number; radius: number; zoom: number; visible: Set<number>; /** 별마다 남은 빛 (꺼지는 중) */ glow: Float32Array; selected?: number;
     region: string; district: string; hover?: { region: string; district: string };
   }) {
-    const { clock, arrive, zoom, visible, selected, region, district, hover } = options;
+    const { clock, arrive, zoom, visible, glow, selected, region, district, hover } = options;
     const low = lift(zoom), close = zoom > 1.6, set = close ? lines : coarse;
     const shown = Math.min(1, Math.max(0, (arrive - .35) / .65));
     const one = region && region !== nationwide ? region : "";
@@ -393,15 +393,16 @@ export function createKorea(sites: Site[]) {
     let focus = -1;
     stars.forEach((s, i) => {
       const p = projected[i];
-      if (!visible.has(s.id)) {
+      const light = glow[i];
+      if (light < .03) {
         ctx.globalAlpha = .2;
         ctx.fillStyle = "#8fa9e8";
         ctx.fillRect(p.x, p.y, 1.2, 1.2);
         return;
       }
       if (s.id === selected) focus = i;
-      const size = (sparse ? 26 : (8 + (i % 11 === 0 ? 11 : i % 6)) * (close ? 1.55 : s.size)) * sizeOf;
-      ctx.globalAlpha = sparse || close ? 1 : .72 + .24 * Math.sin(i + clock * 1.6);
+      const size = (sparse ? 26 : (8 + (i % 11 === 0 ? 11 : i % 6)) * (close ? 1.55 : s.size)) * sizeOf * (.55 + .45 * light);
+      ctx.globalAlpha = light * (sparse || close ? 1 : .72 + .24 * Math.sin(i + clock * 1.6));
       ctx.drawImage(lights[s.tone], p.x - size / 2, p.y - size / 2, size, size);
     });
     if (focus >= 0) {

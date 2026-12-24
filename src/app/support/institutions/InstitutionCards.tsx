@@ -104,14 +104,17 @@ export function LocalDesk({ region, district }: { region: string; district: stri
 }
 
 /** 목록 맨 위: 고른 지역(시·군·구)의 지원 기관, 또는 이름으로 찾은 기관을 접힌 카드로 가로로 */
-export function InstitutionStrip({ region, district, query }: { region: string; district: string; query: string }) {
+export function InstitutionStrip({ region, district, query, first }: { region: string; district: string; query: string; /** 맨 앞에 놓을 기관 종류 */ first?: string }) {
   const { dir } = useDirectory();
   const [more, setMore] = useState({ key: "", n: 12 });
   const [opened, setOpened] = useState({ key: "", id: "" });
   const uid = useId();
   const key = region + "|" + district + "|" + query;
   const n = more.key === key ? more.n : 12;
-  const list = useMemo(() => dir ? nearby(dir.institutions, region, district, query) : [], [dir, region, district, query]);
+  const list = useMemo(() => {
+    const near = dir ? nearby(dir.institutions, region, district, query) : [];
+    return first ? [...near.filter(i => i.cat === first), ...near.filter(i => i.cat !== first)] : near;
+  }, [dir, region, district, query, first]);
   const local = useMemo(() => dir && district ? localOf(region, district, dir.local) : undefined, [dir, region, district]);
   if (!dir || !list.length && !local) return null;
   const openId = opened.key === key ? opened.id : "";

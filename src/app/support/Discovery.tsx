@@ -1,13 +1,11 @@
-import { useImperativeHandle, useRef, useState, type Ref } from "react";
-import { filterCatalog, formatCount, initial, regionsOf, relatedTags, stages, topics, type Entry } from "./catalog";
+import { useState } from "react";
+import { formatCount, initial, regionsOf, relatedTags, stages, type Entry } from "./catalog";
 import { Constellation } from "@/components/ui/toggles/Constellation";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import styles from "./support.module.css";
 
 type Filters = typeof initial;
 type Update = (patch: Partial<Filters>) => void;
-
-const questions = ["필요한 지원", "관심 주제", "지역 · 창업 단계"];
 
 export function LocationFields({ entries, filters, update }: {
   entries: Entry[]; filters: Filters; update: Update;
@@ -70,92 +68,4 @@ export function Suggestions({ results, filters, update }: {
       setPage(start + size >= choices.length ? 0 : start / size + 1);
     }}><span aria-hidden="true">↻</span> 다른 추천</button>}
   </div>;
-}
-
-/** 상황별 찾기 질문 창. 여는 버튼은 검색창의 조건 창 안에 있다 (ref.open) */
-export function Discovery({ entries, filters, apply, ref }: {
-  entries: Entry[]; filters: Filters; apply: (next: Filters) => void; ref?: Ref<{ open: () => void }>;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [step, setStep] = useState(0);
-  const [draft, setDraft] = useState(initial);
-  const update: Update = patch => setDraft(previous => ({ ...previous, ...patch }));
-  const { results, counts } = filterCatalog(entries, draft, []);
-  const choices = relatedTags(results, draft.tags, draft.topics);
-  const first = step === 0;
-  const last = step === questions.length - 1;
-  const count = formatCount(results.length);
-
-  function open() {
-    const { region, district, stage, includeWider } = filters;
-    setStep(0);
-    setDraft({ ...initial, region, district, stage, includeWider });
-    dialog.current?.showModal();
-  }
-
-  useImperativeHandle(ref, () => ({ open }));
-
-  function next() {
-    if (!last) {
-      setStep(step + 1);
-      return;
-    }
-    dialog.current?.close();
-    apply(draft);
-  }
-
-  return <>
-    <dialog className={styles.advisor} ref={dialog} aria-labelledby="discovery-title"
-      onKeyDown={e => e.stopPropagation()} onClick={e => { if (e.target === dialog.current) dialog.current.close(); }}>
-      <div className={styles.guide}>
-        <button type="button" className={styles.dismiss} aria-label="닫기" onClick={() => dialog.current?.close()}>×</button>
-        <span className={styles.aiLabel}>상황별 찾기　{step + 1} / {questions.length}</span>
-        <h2 id="discovery-title" aria-live="polite">{questions[step]}</h2>
-        {first && <>
-          <div className={`${styles.needs} ${fx.sky}`}>
-            {topics.map(({ label }, i) => {
-              const selected = draft.topics.includes(i);
-              return <button key={label} aria-pressed={selected}
-                disabled={!selected && !counts[i]}
-                onClick={() => update({ topics: toggle(draft.topics, i), tags: [] })}>
-                {label}
-              </button>;
-            })}
-            <Constellation />
-          </div>
-        </>}
-        {step === 1 && <>
-          <div className={`${styles.quick} ${fx.sky}`}>
-            {draft.tags.map(tag => <button key={tag} aria-pressed="true" onClick={() => update({ tags: toggle(draft.tags, tag) })}>
-              #{tag} ×
-            </button>)}
-            {choices.slice(0, 12).map(({ tag, count }) => <button key={tag} aria-pressed="false"
-              onClick={() => update({ tags: [...draft.tags, tag] })}>#{tag} {formatCount(count)}</button>)}
-            <Constellation />
-          </div>
-          {!choices.length && <p>추천 주제가 없습니다.</p>}
-        </>}
-        {last && <>
-          <div className={styles.guideFields}>
-            <LocationFields entries={entries} filters={draft} update={update} />
-          </div>
-        </>}
-        {!first && <p className={styles.summary}>
-          {[...draft.topics.map(i => topics[i].label), ...draft.tags.map(t => "#" + t)].join(" · ")}
-        </p>}
-        {!results.length && <p role="status">조건에 맞는 사업이 없습니다.</p>}
-        {(draft.region || draft.stage) && !last && <button className={styles.widen}
-          onClick={() => update({ region: "", district: "", stage: "" })}>
-          {[draft.region, draft.district, draft.stage].filter(Boolean).join(" · ")} 조건 해제
-        </button>}
-        <div className={styles.actions}>
-          {!first && <button onClick={() => setStep(step - 1)}>이전</button>}
-          <button className={styles.submit} disabled={!draft.topics.length || !results.length} onClick={next}>
-            {last ? "지원사업 " + count + "건 보기" : "다음"}
-          </button>
-        </div>
-        {!last && <p aria-live="polite">조건에 맞는 사업 {count}건</p>}
-      </div>
-    </dialog>
-  </>;
 }
