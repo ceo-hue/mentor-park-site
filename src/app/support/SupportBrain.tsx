@@ -242,8 +242,6 @@ export default function SupportBrain() {
     [cell, fits, scheduled, plan, view.cell, view.region, view.district]);
   const pool = filled?.list ?? scheduled;
   const { results, exact, notes: found } = useMemo(() => search(pool, view, saved, fits, asked), [pool, view, saved, fits, asked]);
-  // 분야 옆의 숫자는 그 분야를 눌렀을 때 나올 건수: 다른 분야를 골라 두어도 바뀌지 않는다
-  const counts = useMemo(() => search(pool, { ...view, topics: [] }, saved, fits, asked).counts, [pool, view, saved, fits, asked]);
   const notes = filled?.notes ?? found;
   const cellCounts = useMemo(() => fits && tally(filterCatalog(scheduled, view, saved, true).results, fits, plan), [fits, scheduled, view, saved, plan]);
   // 지도 이름표의 건수: 지역만 빼고 같은 조건
@@ -275,11 +273,6 @@ export default function SupportBrain() {
     setHover(undefined);
     setLimit(30);
     if (list.current) list.current.scrollTop = 0;
-  }
-
-  function toggleTopic(i: number) {
-    update({ topics: filters.topics.length === 1 && filters.topics[0] === i ? [] : [i],
-      keywords: [], recommended: false });
   }
 
   function showSearch(next: typeof initial) {
@@ -358,7 +351,6 @@ export default function SupportBrain() {
   /** 적은 말을 다르게 읽었을 때만: "용인 목업" → 경기 용인시 · 시제품 · MVP */
   const plain = (text: string) => text.toLowerCase().replace(/[\s·]/g, "");
   const heard = asked?.read.length && plain(asked.read.join("")) !== plain(filters.query) ? asked.read.join(" · ") : "";
-  const conditions = <LocationFields entries={scheduled} filters={view} update={update} />;
 
   return (
     <main ref={page} className={`${styles.page} ${glass.frame} ${glass.sky}`} onKeyDown={e => { if (e.key === "Escape" && opened && !paused && !loginRequired) close(); }}>
@@ -372,15 +364,15 @@ export default function SupportBrain() {
         <section className={styles.explorer} aria-label="전국 지원사업 지도">
           {/* 휴대폰에서 위로 끌어올리는 손잡이 (이름은 머리 로고 자리) */}
           <div ref={edge} className={styles.heading} aria-hidden="true" />
-          {!!data.length && <KoreaMap catalog={catalog} schools={schools} campuses={shownCampuses} results={results} everywhere={everywhere} quiet={!cell && !narrowed} counts={counts} active={filters.topics}
+          {!!data.length && <KoreaMap catalog={catalog} schools={schools} campuses={shownCampuses} results={results} everywhere={everywhere} quiet={!cell && !narrowed}
             region={view.region} district={view.district} choose={(region, district) => update({ region, district, ...(filters.status === "마감" ? { status: "", includeWider: true } : {}) })}
-            focus={focused} toggle={toggleTopic} select={open} conditions={conditions} covered={covered || paused || loginRequired} />}
+            focus={focused} select={open} covered={covered || paused || loginRequired} />}
           {/* 검색이 이 화면의 중심이라 AI 검색처럼 아래에 둔다 (휴대폰은 화면 맨 아래에 고정) */}
           <div ref={bar} className={`${styles.search} ${styles.composer}`} role="search">
             {/* 지역 · 단계 · 모집 상태 · 추천 키워드는 검색창 안 조건 버튼에서 */}
-            <Tune title="검색 조건" count={[filters.region, filters.stage, filters.status].filter(Boolean).length + filters.tags.length}
+            <Tune title="검색 조건" count={[filters.region, filters.stage, filters.status].filter(Boolean).length + filters.topics.length + filters.tags.length}
               done={`결과 ${formatCount(results.length)}건 보기`}
-              reset={() => update({ ...initial, query: filters.query, topics: filters.topics, savedOnly: filters.savedOnly })}>
+              reset={() => update({ ...initial, query: filters.query, savedOnly: filters.savedOnly })}>
               {close => <>
               {!!fits && !!data.length && <button type="button" className={tune.ask}
                 onClick={() => { close(); showSearch({ ...initial, region: filters.region, district: filters.district }); }}>
@@ -388,6 +380,12 @@ export default function SupportBrain() {
                 <span><b>사업계획서</b><small>문제 인식 · 실현 가능성 · 성장 전략 · 팀 구성</small></span>
               </button>}
               <LocationFields entries={scheduled} filters={view} update={update}>
+                {/* 사업계획서에 없는 분야(해외 진출)와 다른 화면에서 분야로 들어온 경우 */}
+                <Field label="지원 분야" value={filters.topics.join()} onChange={v => update({ topics: v ? v.split(",").map(Number) : [], cell: "", keywords: [], recommended: false })}>
+                  <option value="">전체</option>
+                  {topics.map((t, i) => <option key={t.label} value={i}>{t.label}</option>)}
+                  {filters.topics.length > 1 && <option value={filters.topics.join()}>{filters.topics.map(i => topics[i].label).join(" · ")}</option>}
+                </Field>
                 <Field label="모집 상태" value={filters.status} onChange={status => update({ status })}>
                   <option value="">전체</option>{options(statuses)}
                 </Field>

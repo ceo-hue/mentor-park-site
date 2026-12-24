@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { createKoreaScene, type Tag } from "./koreaScene";
 import { districtAt, districtsIn, nationwide, orbit, regionAt, regionNames } from "./korea";
-import { formatCount, regionsOf, topics, type Entry, type IndexedProgram } from "./catalog";
+import { formatCount, regionsOf, type Entry, type IndexedProgram } from "./catalog";
 import { roles, type Campus, type School } from "./schools";
-import planet from "@/components/ui/planet.module.css";
 import styles from "./support.module.css";
 import map from "./koreaMap.module.css";
 
@@ -17,30 +16,24 @@ type Props = {
   results: Entry[];
   /** 지역을 고르지 않았을 때의 결과: 이름표의 건수 */
   everywhere: Entry[];
-  /** 지금 신청받는 사업이 없는 시·군·구도 흐린 이름으로 보일지 */
+  /** 고른 조건이 없을 때: 지금 신청받는 사업이 없는 시·군·구도 흐린 이름으로 보인다 */
   quiet: boolean;
-  counts: number[];
-  active: number[];
   region: string;
   district: string;
   focus?: Mark;
-  toggle: (topic: number) => void;
   select: (mark: Mark) => void;
   choose: (region: string, district: string) => void;
-  conditions: ReactNode;
   covered: boolean;
 };
 
 /** 고리 아래쪽 앞, 제주와 겹치지 않는 자리 */
 const ringLabel = { x: Math.cos(1.2) * orbit.x, y: Math.sin(1.2) * orbit.y };
 
-/** 전국 지원사업 지도. 브레인(Network.tsx)과 같은 자리에서 분야를 고르고, 지역을 누르면 그 고장으로 다가간다 */
-export default function KoreaMap({ catalog, schools, campuses, results, everywhere, quiet, active, counts, region, district, focus, toggle, select, choose, conditions, covered }: Props) {
+/** 전국 지원사업 지도. 지도는 "어디"만 맡는다: 지역을 누르면 그 고장으로 다가가고, 무엇이 필요한지는 옆의 사업계획서에서 고른다 */
+export default function KoreaMap({ catalog, schools, campuses, results, everywhere, quiet, region, district, focus, select, choose, covered }: Props) {
   const scene = useRef<ReturnType<typeof createKoreaScene> | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const labels = useRef<HTMLDivElement>(null);
   const names = useRef<HTMLDivElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; yaw: number; pitch: number; moved: boolean } | null>(null);
   const [hover, setTip] = useState<{ x: number; y: number; entry: Mark; results: Entry[] }>();
   const [pointing, setPointing] = useState(false);
@@ -72,11 +65,9 @@ export default function KoreaMap({ catalog, schools, campuses, results, everywhe
       ...schools.map(s => ({ id: s.id, links: s.runs.flatMap(r => roles[r].links), region: s.region, district: s.district, seat: [s.region, s.district, s.name], school: true })),
     ]);
     scene.current = view;
-    const markers = Array.from(labels.current!.querySelectorAll("i"));
-    const resize = () => view.resize(markers);
-    const observer = new ResizeObserver(resize);
+    const observer = new ResizeObserver(view.resize);
     observer.observe(el);
-    resize();
+    view.resize();
     return () => {
       observer.disconnect();
       view.dispose();
@@ -85,7 +76,7 @@ export default function KoreaMap({ catalog, schools, campuses, results, everywhe
   }, [catalog, schools]);
 
   useEffect(() => { scene.current?.setCovered(covered); }, [covered, catalog, schools]);
-  useEffect(() => { scene.current?.filter([...results, ...campuses].map(p => p.id), active, region, district); }, [results, campuses, active, region, district, catalog, schools]);
+  useEffect(() => { scene.current?.filter([...results, ...campuses].map(p => p.id), region, district); }, [results, campuses, region, district, catalog, schools]);
   useEffect(() => {
     const nodes = Array.from(names.current!.querySelectorAll<HTMLElement>("button"));
     scene.current?.label(tags.map((t, i): Tag => ({ ...t, el: nodes[i] })));
@@ -131,7 +122,6 @@ export default function KoreaMap({ catalog, schools, campuses, results, everywhe
     scene.current?.point();
   }
 
-  const highlighted = tip?.entry ?? focus;
   return (
     <div className={styles.network}>
       <canvas ref={canvas} className={pointing ? styles.pointing : undefined} aria-hidden="true"
@@ -156,43 +146,16 @@ export default function KoreaMap({ catalog, schools, campuses, results, everywhe
         onPointerCancel={() => { drag.current = null; }}
         onPointerLeave={leave}
       />
-      <dialog className={styles.conditions} ref={dialog} aria-label="내 창업 조건"
-        onKeyDown={event => event.stopPropagation()}
-        onClick={event => { if (event.target === dialog.current) dialog.current.close(); }}>
-        <div>
-          <h3>내 창업 조건</h3>
-          {conditions}
-          <button className={`${planet.sky} ${planet.wide}`} onClick={() => dialog.current?.close()}>검색 결과 {formatCount(results.length)}건 보기</button>
-        </div>
-      </dialog>
       {/* 이름표: 마우스와 손가락은 아래 지도가 함께 받고, 키보드와 화면 낭독기는 버튼으로 고른다 */}
-      <div ref={names} className={map.names} role="group" aria-label={inside ? `${region} 시·군·구` : "지역"}>
+      <div ref={names} className={map.names} data-asked={!quiet || undefined} role="group" aria-label={inside ? `${region} 시·군·구` : "지역"}>
         {tags.map(t => <button key={t.region + t.district} type="button" className={map.name} data-ring={t.region === nationwide || undefined}
-          aria-pressed={t.district ? t.district === district : t.region === region} disabled={!t.count && !t.district} data-quiet={!t.count && !!t.district || undefined}
+          aria-pressed={t.district ? t.district === district : t.region === region} disabled={!t.count && !t.district} data-quiet={!t.count || undefined}
           onFocus={() => scene.current?.point({ region: t.region, district: t.district })} onBlur={() => scene.current?.point()}
-          onClick={() => pick(t.region, t.district)}>{t.name}{(!!t.count || !t.district) && <> <small>{formatCount(t.count)}</small></>}</button>)}
-      </div>
-      <div ref={labels} role="group" aria-label="지원 분야">
-        {topics.map(({ label, color }, i) => {
-          const on = active.includes(i);
-          return (
-            <button key={label} className={styles.topic} aria-pressed={on}
-              style={{ "--tone": color, "--row": Math.floor(i / 2), "--column": i % 4 } as CSSProperties}
-              data-related={highlighted?.links.includes(i)}
-              onPointerEnter={() => scene.current?.preview(i)} onPointerLeave={() => scene.current?.preview()}
-              onFocus={() => scene.current?.preview(i)} onBlur={() => scene.current?.preview()}
-              disabled={!on && !counts[i]} onClick={() => toggle(i)}>
-              <span>{label}</span>
-              <small>{formatCount(counts[i])}건</small>
-              <i aria-hidden="true" />
-            </button>
-          );
-        })}
+          onClick={() => pick(t.region, t.district)}>{t.name}{!!t.count && <> <small>{formatCount(t.count)}</small></>}</button>)}
       </div>
       {region && <button type="button" className={map.back} onClick={() => pick("", "")}>← 전체 지도 <b>{region}{district && ` ${district}`}</b></button>}
       {tip && <div className={styles.tip} style={{ left: tip.x, top: tip.y }}>{tip.entry.name}</div>}
       <div className={styles.mapTools}>
-        <button className={styles.conditionsButton} aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>내 창업 조건</button>
         <div>
           <button aria-label="축소" disabled={zoom <= .7} onClick={() => setZoom(Math.max(.7, zoom - .15))}>−</button>
           <button aria-label="시점 초기화" onClick={() => {

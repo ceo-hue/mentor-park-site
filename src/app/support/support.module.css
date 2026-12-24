@@ -254,6 +254,7 @@
   .mapTools { left: max(66px, var(--gutter)); }
 }
 .mapTools div { padding: 4px; border: 1px solid #ffffff24; border-radius: 99px; background: var(--glass); backdrop-filter: var(--frost); }
+.mapTools > :only-child { margin-left: auto; }
 .mapTools button { min-width: 40px; height: 40px; border-radius: 20px; font-size: 20px; color: #d1def7; }
 .mapTools button:nth-child(2) { font: 500 12px var(--font-mono); width: 50px; }
 .mapTools button:hover:not(:disabled) { background: #ffffff1f; }
