@@ -2,11 +2,17 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 import { createKoreaScene, type Tag } from "./koreaScene";
 import { districtAt, nationwide, orbit, regionAt, regionNames } from "./korea";
 import { formatCount, regionsOf, topics, type Entry, type IndexedProgram } from "./catalog";
+import { roles, type Campus, type School } from "./schools";
 import styles from "./support.module.css";
 import map from "./koreaMap.module.css";
 
+/** 지도에서 누르는 별: 공고 하나, 또는 대학 하나 */
+export type Mark = Pick<Entry, "id" | "name" | "links">;
 type Props = {
   catalog: IndexedProgram[];
+  schools: School[];
+  /** 지금 조건에서 켜 둘 대학 */
+  campuses: Campus[];
   results: Entry[];
   /** 지역을 고르지 않았을 때의 결과: 이름표의 건수 */
   everywhere: Entry[];
@@ -14,9 +20,9 @@ type Props = {
   active: number[];
   region: string;
   district: string;
-  focus?: Entry;
+  focus?: Mark;
   toggle: (topic: number) => void;
-  select: (entry: Entry) => void;
+  select: (mark: Mark) => void;
   choose: (region: string, district: string) => void;
   conditions: ReactNode;
   covered: boolean;
@@ -26,14 +32,14 @@ type Props = {
 const ringLabel = { x: Math.cos(1.2) * orbit.x, y: Math.sin(1.2) * orbit.y };
 
 /** 전국 지원사업 지도. 브레인(Network.tsx)과 같은 자리에서 분야를 고르고, 지역을 누르면 그 고장으로 다가간다 */
-export default function KoreaMap({ catalog, results, everywhere, active, counts, region, district, focus, toggle, select, choose, conditions, covered }: Props) {
+export default function KoreaMap({ catalog, schools, campuses, results, everywhere, active, counts, region, district, focus, toggle, select, choose, conditions, covered }: Props) {
   const scene = useRef<ReturnType<typeof createKoreaScene> | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const names = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; yaw: number; pitch: number; moved: boolean } | null>(null);
-  const [hover, setTip] = useState<{ x: number; y: number; entry: Entry; results: Entry[] }>();
+  const [hover, setTip] = useState<{ x: number; y: number; entry: Mark; results: Entry[] }>();
   const [pointing, setPointing] = useState(false);
   const tip = hover?.results === results ? hover : undefined;
   const [zoom, setZoom] = useState(1);
@@ -57,7 +63,10 @@ export default function KoreaMap({ catalog, results, everywhere, active, counts,
 
   useEffect(() => {
     const el = canvas.current!;
-    const view = createKoreaScene(el, catalog.map(p => ({ id: p.id, links: p.links, region: regionsOf(p)[0], district: p.district, seat: p.seat })));
+    const view = createKoreaScene(el, [
+      ...catalog.map(p => ({ id: p.id, links: p.links, region: regionsOf(p)[0], district: p.district, seat: p.seat })),
+      ...schools.map(s => ({ id: s.id, links: s.runs.flatMap(r => roles[r].links), region: s.region, district: s.district, seat: [s.region, s.district, s.name], school: true })),
+    ]);
     scene.current = view;
     const markers = Array.from(labels.current!.querySelectorAll("i"));
     const resize = () => view.resize(markers);
@@ -69,16 +78,16 @@ export default function KoreaMap({ catalog, results, everywhere, active, counts,
       view.dispose();
       scene.current = null;
     };
-  }, [catalog]);
+  }, [catalog, schools]);
 
-  useEffect(() => { scene.current?.setCovered(covered); }, [covered, catalog]);
-  useEffect(() => { scene.current?.filter(results.map(p => p.id), active, region, district); }, [results, active, region, district, catalog]);
+  useEffect(() => { scene.current?.setCovered(covered); }, [covered, catalog, schools]);
+  useEffect(() => { scene.current?.filter([...results, ...campuses].map(p => p.id), active, region, district); }, [results, campuses, active, region, district, catalog, schools]);
   useEffect(() => {
     const nodes = Array.from(names.current!.querySelectorAll<HTMLElement>("button"));
     scene.current?.label(tags.map((t, i): Tag => ({ ...t, el: nodes[i] })));
-  }, [tags, catalog]);
-  useEffect(() => { scene.current?.highlight(tip?.entry.id ?? focus?.id); }, [tip, focus, catalog]);
-  useEffect(() => { scene.current?.zoomTo(zoom); }, [zoom, catalog]);
+  }, [tags, catalog, schools]);
+  useEffect(() => { scene.current?.highlight(tip?.entry.id ?? focus?.id); }, [tip, focus, catalog, schools]);
+  useEffect(() => { scene.current?.zoomTo(zoom); }, [zoom, catalog, schools]);
 
   function pick(nextRegion: string, nextDistrict: string) {
     setZoom(1);
@@ -92,7 +101,7 @@ export default function KoreaMap({ catalog, results, everywhere, active, counts,
     const x = event.clientX - rect.left, y = event.clientY - rect.top;
     const found = scene.current?.hit(x, y, event.pointerType === "mouse" ? 9 : 18) ?? {};
     return { x: Math.min(rect.width - 120, Math.max(120, x)), y: y < 100 ? y + 90 : y,
-      entry: results.find(p => p.id === found.star), spot: found.spot };
+      entry: (results as Mark[]).find(p => p.id === found.star) ?? campuses.find(p => p.id === found.star), spot: found.spot };
   }
 
   function move(event: PointerEvent<HTMLCanvasElement>) {

@@ -3,7 +3,7 @@
 import { PolicyLinks } from "@/components/PolicyLinks";
 import { Orb } from "@/components/ui/Orb";
 import { useLoginView } from "@/components/member/LoginLink";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchSheet } from "./useSearchSheet";
 import { useAboveKeyboard } from "./useAboveKeyboard";
 import KoreaMap from "./KoreaMap";
@@ -17,6 +17,8 @@ import {
   bySchedule, filterCatalog, formatCount, indexCatalog, initial, intentFilters, koreaMinute, statuses,
   historyOf, noticeMonth, regionsOf, topics, yearOf, type Entry, type Program,
 } from "./catalog";
+import { campusesIn, campusesOf, hostsOf, loadSchools, runnerOf, type School } from "./schools";
+import { SchoolChips, SchoolDetail, SchoolStrip } from "./SchoolViews";
 import glass from "./glass.module.css";
 import styles from "./support.module.css";
 import Link from "next/link";
@@ -71,7 +73,7 @@ function Status({ entry, history }: { entry: Entry; history?: number }) {
 
 const investing = topics.findIndex(t => t.label === "투자 유치");
 
-function Detail({ entry, history, open, remember }: { entry: Entry; history: Entry[]; open: (entry: Entry) => void; remember: () => void }) {
+function Detail({ entry, history, open, remember, children }: { entry: Entry; history: Entry[]; open: (entry: Entry) => void; remember: () => void; children: ReactNode }) {
   const operators = operatorsOf(entry.name);
   const region = regions.includes(entry.region) ? entry.region : "";
   const fields = [
@@ -90,6 +92,7 @@ function Detail({ entry, history, open, remember }: { entry: Entry; history: Ent
       <dl>{fields.filter(([, value]) => value).map(([label, value]) =>
         <div key={label}><dt>{label}</dt><dd>{label === "지원 대상" || label === "지원 내용" ? <Terms text={value} />
           : label === "주관 기관" || label === "수행 기관" ? <InstitutionName name={value} region={entry.region} /> : value}</dd></div>)}</dl>
+      {children}
       {history.length > 1 && <section className={styles.history}>
         <h3>사업 이력 <b>{history.length}</b>건</h3>
         <ol>{history.map(p => <li key={p.id}><button type="button" disabled={p.id === entry.id} aria-current={p.id === entry.id || undefined} onClick={() => open(p)}>
@@ -111,6 +114,7 @@ function options(values: readonly string[]) {
 
 export default function SupportBrain() {
   const [data, setData] = useState<Program[]>([]);
+  const [schools, setSchools] = useState<School[]>([]);
   const [fits, setFits] = useState<Fits>();
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -179,8 +183,12 @@ export default function SupportBrain() {
         if (!response.ok) throw Error();
         return response.json();
       })
-      .then(items => {
+      .then(async items => {
         if (!Array.isArray(items) || !items.length) throw Error();
+        // 지도를 한 번에 그리도록 대학까지 받은 뒤에 연다
+        const universities = await loadSchools();
+        if (controller.signal.aborted) return;
+        setSchools(universities);
         // Links from other pages: ?topic=투자 유치 or ?q=엔젤 open the finder already filtered.
         const params = new URLSearchParams(location.search);
         const topic = topics.findIndex(t => t.label === params.get("topic"));
@@ -236,7 +244,13 @@ export default function SupportBrain() {
   const detail = selected === undefined ? undefined : results.find(p => p.id === selected) ?? scheduled.find(p => p.id === selected);
   const ended = useMemo(() => cell || filters.savedOnly || filters.status ? 0 : filterCatalog(scheduled, { ...filters, status: "마감" }, saved).results.length,
     [cell, scheduled, filters, saved]);
-  const focused = detail ?? results.find(p => p.id === hover);
+  const campuses = useMemo(() => campusesOf(schools, scheduled), [schools, scheduled]);
+  const shownCampuses = useMemo(() => campusesIn(campuses, filters), [campuses, filters]);
+  const listed = useMemo(() => new Set(schools.flatMap(s => s.insts ?? [])), [schools]);
+  const campus = campuses.find(c => c.id === selected);
+  const hosts = detail && hostsOf(detail, campuses), runner = detail && runnerOf(detail, campuses);
+  const opened = !!(detail || campus);
+  const focused = detail ?? campus ?? results.find(p => p.id === hover);
   const loading = !data.length && !error;
   const interest = [...filters.topics.map(i => topics[i].label), ...filters.tags, ...filters.keywords,
     filters.query].filter(Boolean).join(" · ");
@@ -269,9 +283,12 @@ export default function SupportBrain() {
     void toggle("support:" + entry.id);
   }
 
-  function open(entry: Entry, trigger?: HTMLButtonElement) {
-    offset.current = list.current?.scrollTop ?? 0;
-    lastFocus.current = trigger ?? null;
+  function open(entry: { id: number }, trigger?: HTMLButtonElement) {
+    // 상세에서 상세로 옮겨 갈 때는 목록에서 보던 자리를 그대로 기억한다
+    if (!opened) {
+      offset.current = list.current?.scrollTop ?? 0;
+      lastFocus.current = trigger ?? null;
+    }
     setSelected(entry.id);
     setHover(undefined);
     requestAnimationFrame(() => {
@@ -314,11 +331,12 @@ export default function SupportBrain() {
     {!cell && <h3 className={planStyles.all}>{[filters.region || "전체", filters.district].filter(Boolean).join(" ")} 지원사업 <b>{formatCount(results.length)}</b>건</h3>}
   </>;
   const past = !!ended && <button className={styles.more} onClick={() => update({ status: "마감" })}>지난 사업 {formatCount(ended)}건</button>;
-  const institutions = !cell && <InstitutionStrip region={filters.region} district={filters.district} query={filters.query} />;
+  const institutions = !cell && <InstitutionStrip region={filters.region} district={filters.district} query={filters.query} skip={listed} />;
+  const schoolStrip = !cell && <SchoolStrip list={shownCampuses} place={[filters.region, filters.district].filter(Boolean).join(" ")} open={open} />;
   const conditions = <LocationFields entries={scheduled} filters={filters} update={update} />;
 
   return (
-    <main ref={page} className={`${styles.page} ${glass.frame} ${glass.sky}`} onKeyDown={e => { if (e.key === "Escape" && detail && !paused && !loginRequired) close(); }}>
+    <main ref={page} className={`${styles.page} ${glass.frame} ${glass.sky}`} onKeyDown={e => { if (e.key === "Escape" && opened && !paused && !loginRequired) close(); }}>
       <header ref={head} className={styles.header}>
         <SubBrand current="support" />
         <h1 className="sr-only">정부지원사업 찾기</h1>
@@ -329,7 +347,7 @@ export default function SupportBrain() {
         <section className={styles.explorer} aria-label="전국 지원사업 지도">
           {/* 휴대폰에서 위로 끌어올리는 손잡이 (이름은 머리 로고 자리) */}
           <div ref={edge} className={styles.heading} aria-hidden="true" />
-          {!!data.length && <KoreaMap catalog={catalog} results={results} everywhere={everywhere} counts={counts} active={filters.topics}
+          {!!data.length && <KoreaMap catalog={catalog} schools={schools} campuses={shownCampuses} results={results} everywhere={everywhere} counts={counts} active={filters.topics}
             region={filters.region} district={filters.district} choose={(region, district) => update({ region, district })}
             focus={focused} toggle={toggleTopic} select={open} conditions={conditions} covered={covered || paused || loginRequired} />}
           {/* 검색이 이 화면의 중심이라 AI 검색처럼 아래에 둔다 (휴대폰은 화면 맨 아래에 고정) */}
@@ -370,9 +388,9 @@ export default function SupportBrain() {
 
         <section ref={panel} className={`${styles.panel} ${glass.pane} ${glass.read}`} aria-label="검색 결과">
           <div className={styles.panelTop}>
-            {detail ? <>
+            {opened ? <>
               <button ref={back} className={styles.back} onClick={close}>← 목록으로</button>
-              {saveButton(detail)}
+              {detail && saveButton(detail)}
             </> : <>
               <h2 aria-live="polite">{planning && !cell ? "창업 내비게이션" : <>{filters.savedOnly ? "관심사업" : cell?.label ?? "검색 결과"} <strong>{formatCount(results.length)}</strong>건</>}</h2>
               <button className={styles.saved} data-fx="wave" aria-pressed={filters.savedOnly} disabled={!ready} onClick={() => member ? update({ savedOnly: !filters.savedOnly }) : setLoginRequired(true)}
@@ -381,7 +399,7 @@ export default function SupportBrain() {
               </button>
             </>}
           </div>
-          {!detail && filters.recommended && <div className={styles.applied}>
+          {!opened && filters.recommended && <div className={styles.applied}>
             <div><b>✦ Claude 검색 조건</b><button onClick={() => update(initial)}>전체 보기</button></div>
             <p>{[filters.region, filters.district, filters.stage, filters.status,
               ...filters.topics.map(i => topics[i].label), ...filters.keywords].filter(Boolean).join(" · ")}</p>
@@ -389,12 +407,14 @@ export default function SupportBrain() {
               <p>일치하는 검색어 없음 · 같은 분야 사업</p>}
           </div>}
           <div className={styles.list} ref={list}>
-            {detail ? <>
+            {campus ? <SchoolDetail campus={campus} entries={scheduled} open={open} /> : detail ? <>
               <div className={styles.shortcuts}>
                 <Link href="/onair?tab=support">← 광장 지원사업</Link>
                 <Link href="/onair?tab=mentor#crew">사업계획서 상담<Orb small /></Link>
               </div>
-              <Detail entry={detail} history={historyOf(detail, scheduled)} open={entry => open(entry)} remember={remember} />
+              <Detail entry={detail} history={historyOf(detail, scheduled)} open={open} remember={remember}>
+                {hosts ? <SchoolChips title={`${hosts.year}년 운영 대학`} list={hosts.list} open={open} /> : runner && <SchoolChips title="운영 대학" list={[runner]} open={open} />}
+              </Detail>
               <Link className={styles.nextStep} href={universeHref} onClick={remember}>
                 <b>{suggestion ? worlds[suggestion.id].name + " 추천" : "온에어플래닛 서비스"}<Orb small /></b>
                 <span>{suggestion?.reason ?? "멘토링 · 프로그램 · PMF 참여"}</span>
@@ -404,6 +424,7 @@ export default function SupportBrain() {
               : !results.length ? <>
                 {sheet}
                 <AskedTerm query={filters.query} />
+                {schoolStrip}
                 {institutions}
                 <div>{filters.savedOnly && !saved.length ? "관심사업이 없습니다." : "선택한 조건에 맞는 사업이 없습니다."}
                   <button onClick={() => update(initial)}>전체 사업 보기</button>
@@ -411,6 +432,7 @@ export default function SupportBrain() {
                 : <>
                   {sheet}
                   <AskedTerm query={filters.query} />
+                  {schoolStrip}
                   {institutions}
                   {results.slice(0, limit).map(entry => <article className={styles.row} key={entry.id} onMouseEnter={() => setHover(entry.id)} onMouseLeave={() => setHover(undefined)}>
                       <button className={styles.item} onClick={e => open(entry, e.currentTarget)}

@@ -7,10 +7,10 @@ import { cortex } from "./cortex";
  * 여러 곳이 나눠 맡는 전국 공고는 지도를 도는 고리의 별이 된다.
  * 좌표는 가운데가 0, 남북 끝이 ±1 (x 동쪽, y 남쪽, z 위). 경계는 scripts/build-korea-map.py 가 만든다.
  */
-export type Site = { id: number; links: number[]; region: string; district: string; /** 운영기관의 자리 [시·도, 시·군·구, 기관] */ seat?: string[] };
+export type Site = { id: number; links: number[]; region: string; district: string; /** 운영기관의 자리 [시·도, 시·군·구, 기관] */ seat?: string[]; /** 대학: 고리를 두른 별 */ school?: boolean };
 export type View = { yaw: number; pitch: number; x: number; y: number; zoom: number };
 export type Dot = { x: number; y: number; z: number };
-type Star = Dot & { id: number; links: number[]; tone: number; region: string; ground: number; angle: number; from: Dot; delay: number; size: number };
+type Star = Dot & { id: number; links: number[]; tone: number; region: string; ground: number; angle: number; from: Dot; delay: number; size: number; school?: boolean };
 type Area = { r: string; d: string; x: number; y: number; rings: number[][] };
 
 export const home: View = { yaw: 0, pitch: .34, x: 0, y: .02, zoom: 1 };
@@ -208,7 +208,7 @@ export function createKorea(sites: Site[]) {
     const base = ground(p.x, p.y);
     // 공고가 몰린 곳은 불빛이 위로 솟는다
     const tall = .035 + .19 * Math.min(1, (crowd.get(placeOf(site)) ?? 0) / 24);
-    return { ...common, ...p, ground: base, z: base + .012 + rand() ** 1.9 * tall, angle: -1, tone: site.region === nationwide ? gold : toneAt(p.x) };
+    return { ...common, ...p, ground: base, z: base + .012 + rand() ** 1.9 * tall, angle: -1, school: site.school, tone: site.region === nationwide ? gold : toneAt(p.x) };
   });
 
   // 같은 분야의 가까운 별끼리 잇는다
@@ -419,10 +419,22 @@ export function createKorea(sites: Site[]) {
         return;
       }
       if (s.id === selected) focus = i;
-      const size = (sparse ? 26 : (8 + (i % 11 === 0 ? 11 : i % 6)) * (close ? 1.55 : s.size)) * sizeOf * (.55 + .45 * light);
+      const size = (sparse ? 26 : (8 + (i % 11 === 0 ? 11 : i % 6)) * (close ? 1.55 : s.size)) * (s.school ? close ? .72 : .5 : 1) * sizeOf * (.55 + .45 * light);
       ctx.globalAlpha = light * (sparse || close ? 1 : .72 + .24 * Math.sin(i + clock * 1.6));
-      ctx.drawImage(lights[s.tone], p.x - size / 2, p.y - size / 2, size, size);
+      ctx.drawImage(lights[s.school ? white : s.tone], p.x - size / 2, p.y - size / 2, size, size);
     });
+    // 대학의 고리
+    ctx.beginPath();
+    stars.forEach((s, i) => {
+      if (!s.school || glow[i] < .5) return;
+      const { x, y } = projected[i], r = close ? 10 : 3.2, turn = -.42;
+      ctx.moveTo(x + r * Math.cos(turn), y + r * Math.sin(turn));
+      ctx.ellipse(x, y, r, r * .3, turn, 0, tau);
+    });
+    ctx.strokeStyle = "#a9d2ff";
+    ctx.lineWidth = close ? 1.1 : .7;
+    ctx.globalAlpha = (close ? .95 : .7) * shown;
+    ctx.stroke();
     if (focus >= 0) {
       const p = projected[focus];
       ctx.globalAlpha = 1;

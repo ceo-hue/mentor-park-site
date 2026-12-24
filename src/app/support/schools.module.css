@@ -1,0 +1,25 @@
+/* 대학: 지도에서 고리를 두른 별과 같은 하늘빛 */
+.card {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 12px 13px 11px; border-radius: 14px; text-align: left; color: #d5dff3;
+  background: linear-gradient(135deg, #1b2c52, #172140); box-shadow: inset 0 0 0 1px #a9d2ff38; transition: box-shadow .2s;
+}
+.card:hover, .card:focus-visible { box-shadow: inset 0 0 0 1.5px #a9d2ff; }
+.card small { font-size: 12px; font-weight: 700; color: #a9d2ff; }
+.card b { font-size: 14.5px; font-weight: 740; line-height: 1.35; color: #fff; }
+.card span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.runs button, .runs div { display: flex; gap: 14px; width: 100%; min-height: 44px; padding: 11px 0; border-top: 1px solid var(--line); }
+.runs ul { margin-top: 8px; }
+.runs time { font-family: var(--font-sans); }
+.runs em { margin-left: auto; align-self: center; font-size: 13px; font-style: normal; font-weight: 700; color: var(--ice); }
+.past { margin-left: 8px; font-weight: 500; }
+.tel { text-decoration: underline; text-underline-offset: 3px; }
+.hosts { margin-top: 24px; }
+.hosts h3 { font-size: 15px; font-weight: 700; color: #fff; }
+.hosts h3 b { color: var(--ice); }
+.hosts div { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.hosts button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 13px; border-radius: 99px; font-size: 14px; font-weight: 600; color: #eaf2ff;
+  background: #a9d2ff14; box-shadow: inset 0 0 0 1px #a9d2ff47;
+}
+.hosts button:hover, .hosts button:focus-visible { box-shadow: inset 0 0 0 1.5px #a9d2ff; }
+.hosts small { font-size: 12px; font-weight: 500; color: #a9d2ff; }

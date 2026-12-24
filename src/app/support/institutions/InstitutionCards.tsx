@@ -104,7 +104,7 @@ export function LocalDesk({ region, district }: { region: string; district: stri
 }
 
 /** 목록 맨 위: 고른 지역(시·군·구)의 지원 기관, 또는 이름으로 찾은 기관을 접힌 카드로 가로로 */
-export function InstitutionStrip({ region, district, query, kind }: { region: string; district: string; query: string; /** 이 종류의 기관만. 지역에 없으면 전국에서 */ kind?: string }) {
+export function InstitutionStrip({ region, district, query, kind, skip }: { region: string; district: string; query: string; /** 이 종류의 기관만. 지역에 없으면 전국에서 */ kind?: string; /** 대학 줄에 이미 있는 기관 */ skip?: Set<number> }) {
   const { dir } = useDirectory();
   const [more, setMore] = useState({ key: "", n: 12 });
   const [opened, setOpened] = useState({ key: "", id: "" });
@@ -112,10 +112,10 @@ export function InstitutionStrip({ region, district, query, kind }: { region: st
   const key = region + "|" + district + "|" + query;
   const n = more.key === key ? more.n : 12;
   const list = useMemo(() => {
-    if (!dir || !kind) return dir ? nearby(dir.institutions, region, district, query) : [];
+    if (!dir || !kind) return dir ? nearby(dir.institutions, region, district, query).filter(i => !skip?.has(i.id)) : [];
     const some = dir.institutions.filter(i => i.cat === kind), here = some.filter(i => i.region === region);
     return here.length ? here : some;
-  }, [dir, region, district, query, kind]);
+  }, [dir, region, district, query, kind, skip]);
   const local = useMemo(() => dir && district ? localOf(region, district, dir.local) : undefined, [dir, region, district]);
   if (!dir || !list.length && !local) return null;
   const openId = opened.key === key ? opened.id : "";
