@@ -62,7 +62,7 @@
 .advisor::backdrop { background: #020916ae; backdrop-filter: blur(6px); }
 .advisor form, .guide { padding: clamp(20px, 4vw, 32px); }
 .dismiss { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; font-size: 25px; }
-.aiLabel, .applied b, .reason { color: var(--ice); font-size: 13px; }
+.aiLabel, .applied b { color: var(--ice); font-size: 13px; }
 .advisor h2 { font-size: clamp(20px, 4vw, 25px); margin: 12px 0 7px; font-weight: 750; }
 .advisor p { font-size: 14px; line-height: 1.6; color: #bfcee9; }
 .advisor textarea {

@@ -124,7 +124,7 @@ export function InstitutionStrip({ region, district, query, kind, skip }: { regi
   const close = () => { toggle(openId); document.getElementById(uid + openId)?.focus(); };
   const place = kind ? `${list[0]?.region === region && region || "전국"} ${kind}` : [region, district.split(" ").pop()].filter(Boolean).join(" ");
   return <section className={styles.strip} aria-label="지원 기관">
-    <h3>{kind ? place : query.trim().length >= 2 && !region ? `'${query.trim()}' 지원 기관` : `${place} 지원 기관`} <span>{list.length.toLocaleString("ko-KR")}곳</span></h3>
+    <h3>{kind ? place : query.trim().length >= 2 && !region ? `'${query.trim()}' 지원 기관` : `${place} 지원 기관`} <span>{(list.length || 1).toLocaleString("ko-KR")}곳</span></h3>
     <ul key={key}>{/* 조건이 바뀌면 줄을 처음부터 보여준다 */}
       {local && <li><Folded id={uid + "local"} panel={uid} kind="우리 동네 창업 창구" name={localName(local)} tel={local.tel} local
         open={openId === "local"} onToggle={() => toggle("local")} /></li>}

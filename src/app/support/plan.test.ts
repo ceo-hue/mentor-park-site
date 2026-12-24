@@ -57,6 +57,10 @@ describe("사업계획서", () => {
     expect(ids("fund", 1).slice(0, 8)).toEqual(expect.arrayContaining([1419, 1447]));
     // 초기창업패키지는 자금의 쓰임으로 공고에 적힌 칸에서도 나온다
     for (const cell of ["fund", "proto", "promo", "ip", "sales", "invest", "poc"] as const) expect(ids(cell, 1), cell).toContain(1419);
+    // 창업도약패키지(공고 제2026-39호)와 창업중심대학(제2026-135호)의 자금과 프로그램에 적힌 칸
+    for (const cell of ["proto", "ip", "model", "sales", "invest"] as const) expect(ids(cell, 3), cell).toEqual(expect.arrayContaining([1420, 1447]));
+    expect(ids("poc", 2)).toContain(1447);
+    expect(ids("fund")).toContain(1447);
     expect(ids("space").length).toBeGreaterThan(50);
     expect(readPlan({ age: 0, have: ["fund", "proto"] }).have).toEqual(["proto"]);
   });

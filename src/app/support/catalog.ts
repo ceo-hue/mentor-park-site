@@ -113,11 +113,9 @@ export function indexCatalog(data: Program[]) {
   return data.map(p => {
     const text = (p.form + "|" + p.name + "|" + p.benefit).replace(/\s/g, "");
     const links = topics.flatMap((topic, i) => topic.pattern.test(text) ? [i] : []);
-    const search = normalize([p.name, p.region + p.district, p.stage, p.agency, p.host,
-      p.form, p.target, p.benefit].join("|"));
     const tagText = normalize([p.name, p.form, p.target, p.benefit].join("|"));
     const tags = tagNames.filter(tag => tagText.includes(tag));
-    return { ...p, links, search, tags };
+    return { ...p, links, tags };
   });
 }
 
@@ -221,12 +219,10 @@ export function intentFilters(intent: SearchIntent, entries: IndexedProgram[]) {
   };
 }
 
-/** 끝난 사업은 "마감"을 고르거나 관심사업일 때만 나온다. whole 이면 같은 사업의 공고를 하나로 접지 않는다 */
+/** 고른 조건으로 거른다. 검색창에 적은 말과 AI 추천의 낱말은 find.ts 에서. 끝난 사업은 "마감"을 고르거나 관심사업일 때만 나온다. whole 이면 같은 사업의 공고를 하나로 접지 않는다 */
 export function filterCatalog(entries: Entry[], filters: typeof initial, saved: number[], whole = false) {
-  const { region, district, stage, status, query, includeWider, savedOnly } = filters;
-  const words = query.trim().split(/\s+/).map(normalize).filter(Boolean);
+  const { region, district, stage, status, includeWider, savedOnly } = filters;
   const counts = topics.map(() => 0);
-  const matches = new Map<number, string[]>();
   const running = new Set(status === "마감" ? entries.filter(p => p.status !== "마감").map(p => p.series) : []);
   const candidates = entries.filter(p => {
     if (savedOnly && !saved.includes(p.id)) return false;
@@ -235,29 +231,18 @@ export function filterCatalog(entries: Entry[], filters: typeof initial, saved: 
     if (district && district !== p.district && !(includeWider && !p.district)) return false;
     if (stage && !p.stage.includes(stage.replace("창업", ""))) return false;
     if (status && p.status !== status) return false;
-    if (!words.every(word => p.search.includes(word))) return false;
-    if (!filters.topics.every(i => p.links.includes(i))) return false;
-    if (filters.recommended && filters.keywords.length) {
-      const found = filters.keywords.filter(word => p.search.includes(normalize(word)));
-      if (!found.length && !filters.topics.length) return false;
-      matches.set(p.id, found);
-    }
-    return true;
+    return filters.topics.every(i => p.links.includes(i));
   });
-  // Keep broad topic matches only when no announcement mentions a specific term.
-  const exact = filters.recommended ? candidates.filter(p => matches.get(p.id)?.length) : [];
-  const pool = exact.length ? exact : candidates;
-  const tagged = filters.tags.length ? pool.filter(p => filters.tags.every(tag => p.tags.includes(tag))) : pool;
+  const tagged = filters.tags.length ? candidates.filter(p => filters.tags.every(tag => p.tags.includes(tag))) : candidates;
   const results = whole ? tagged : foldSeries(tagged);
   results.forEach(p => p.links.forEach(i => counts[i]++));
   // Preserve the existing schedule order for equally relevant results.
   if (filters.recommended) {
     const score = (entry: Entry) => {
-      const terms = matches.get(entry.id)?.length ?? 0;
       const local = entry.district && entry.district === district ? 2 : Number(regionsOf(entry).includes(region));
-      return terms * 4 + local + (entry.status === "접수 중" ? 3 : 0);
+      return local + (entry.status === "접수 중" ? 3 : 0);
     };
     results.sort((a, b) => Number(a.status === "마감") - Number(b.status === "마감") || score(b) - score(a));
   }
-  return { results, counts, matches };
+  return { results, counts };
 }

@@ -3,7 +3,7 @@
 import { PolicyLinks } from "@/components/PolicyLinks";
 import { Orb } from "@/components/ui/Orb";
 import { useLoginView } from "@/components/member/LoginLink";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchSheet } from "./useSearchSheet";
 import { useAboveKeyboard } from "./useAboveKeyboard";
 import KoreaMap from "./KoreaMap";
@@ -12,6 +12,7 @@ import { journeyKey, universeHref } from "./journey";
 import ClaudeSearch from "./ClaudeSearch";
 import { LocationFields, Suggestions } from "./Discovery";
 import { PlanSheet } from "./PlanSheet";
+import { search, understand } from "./find";
 import { blank, cellOf, fill, loadFits, loadPlan, savePlan, tally, type Cell, type Fits, type Plan } from "./plan";
 import {
   bySchedule, filterCatalog, formatCount, indexCatalog, initial, intentFilters, koreaMinute, statuses,
@@ -233,19 +234,24 @@ export default function SupportBrain() {
   const scheduled = useMemo(() => bySchedule(catalog, minute), [catalog, minute]);
   // 사업계획서의 칸을 고르면 그 칸을 채워 주는 사업만 남는다
   const cell = fits ? cellOf(filters.cell) : undefined;
-  const filled = useMemo(() => cell && fits ? fill(scheduled, fits, filters.cell as Cell, plan, filters.region, filters.district) : undefined,
-    [cell, fits, scheduled, plan, filters.cell, filters.region, filters.district]);
+  const asked = useMemo(() => filters.query.trim() ? understand(filters.query, scheduled) : undefined, [filters.query, scheduled]);
+  // 검색창에 적은 지역은 지도에서 고른 지역과 같다
+  const named = !!(asked?.region || asked?.district);
+  const view = useMemo(() => named && asked ? { ...filters, region: asked.region, district: asked.district } : filters, [filters, named, asked]);
+  const filled = useMemo(() => cell && fits ? fill(scheduled, fits, view.cell as Cell, plan, view.region, view.district) : undefined,
+    [cell, fits, scheduled, plan, view.cell, view.region, view.district]);
   const pool = filled?.list ?? scheduled;
-  const { counts, results, matches } = useMemo(() => filterCatalog(pool, filters, saved), [pool, filters, saved]);
-  const cellCounts = useMemo(() => fits && tally(filterCatalog(scheduled, filters, saved, true).results, fits, plan), [fits, scheduled, filters, saved, plan]);
+  const { counts, results, exact, notes: found } = useMemo(() => search(pool, view, saved, fits, asked), [pool, view, saved, fits, asked]);
+  const notes = filled?.notes ?? found;
+  const cellCounts = useMemo(() => fits && tally(filterCatalog(scheduled, view, saved, true).results, fits, plan), [fits, scheduled, view, saved, plan]);
   // 지도 이름표의 건수: 지역만 빼고 같은 조건
-  const everywhere = useMemo(() => filterCatalog(pool, { ...filters, region: "", district: "" }, saved).results, [pool, filters, saved]);
+  const everywhere = useMemo(() => search(pool, { ...view, region: "", district: "" }, saved, fits, asked).results, [pool, view, saved, fits, asked]);
   // 지난 공고는 목록에 없어도 이력과 링크로 열린다
   const detail = selected === undefined ? undefined : results.find(p => p.id === selected) ?? scheduled.find(p => p.id === selected);
-  const ended = useMemo(() => cell || filters.savedOnly || filters.status ? 0 : filterCatalog(scheduled, { ...filters, status: "마감" }, saved).results.length,
-    [cell, scheduled, filters, saved]);
+  const ended = useMemo(() => cell || filters.savedOnly || filters.status ? 0 : search(scheduled, { ...view, status: "마감" }, saved, fits, asked).results.length,
+    [cell, scheduled, filters.savedOnly, filters.status, view, saved, fits, asked]);
   const campuses = useMemo(() => campusesOf(schools, scheduled), [schools, scheduled]);
-  const shownCampuses = useMemo(() => campusesIn(campuses, filters), [campuses, filters]);
+  const shownCampuses = useMemo(() => campusesIn(campuses, { ...view, query: asked?.rest ?? "" }), [campuses, view, asked]);
   const listed = useMemo(() => new Set(schools.flatMap(s => s.insts ?? [])), [schools]);
   const campus = campuses.find(c => c.id === selected);
   const hosts = detail && hostsOf(detail, campuses), runner = detail && runnerOf(detail, campuses);
@@ -258,6 +264,10 @@ export default function SupportBrain() {
     suggestService(detail.name) ?? suggestService(detail.links.map(i => topics[i].label).join(" "))));
   function update(changes: Partial<typeof initial>) {
     clearNotice();
+    // 지역을 새로 고르면 검색창에 적은 지역 이름을 대신한다
+    if (named && !("query" in changes) && ("region" in changes || "district" in changes)) {
+      changes = { region: view.region, district: view.district, ...changes, query: asked?.rest ?? "" };
+    }
     setFilters(prev => ({ ...prev, ...changes }));
     setSelected(undefined);
     setHover(undefined);
@@ -326,14 +336,17 @@ export default function SupportBrain() {
   const districtsOf = (region: string) => region ? [...new Set(scheduled.filter(p => p.status !== "마감" && regionsOf(p).includes(region))
     .map(p => p.district).filter(Boolean))].sort() : [];
   const sheet = planning && <>
-    <PlanSheet plan={plan} cell={filters.cell} counts={cellCounts} region={filters.region} district={filters.district} districtsOf={districtsOf} remember={remember}
+    <PlanSheet plan={plan} cell={filters.cell} counts={cellCounts} region={view.region} district={view.district} districtsOf={districtsOf} remember={remember}
       set={next => { setPlan(next); savePlan(next); }} open={cell => update({ cell })} go={(region, district) => update({ region, district })} />
-    {!cell && <h3 className={planStyles.all}>{[filters.region || "전체", filters.district].filter(Boolean).join(" ")} 지원사업 <b>{formatCount(results.length)}</b>건</h3>}
+    {!cell && <h3 className={planStyles.all}>{[view.region || "전체", view.district].filter(Boolean).join(" ")} 지원사업 <b>{formatCount(results.length)}</b>건</h3>}
   </>;
   const past = !!ended && <button className={styles.more} onClick={() => update({ status: "마감" })}>지난 사업 {formatCount(ended)}건</button>;
-  const institutions = !cell && <InstitutionStrip region={filters.region} district={filters.district} query={filters.query} skip={listed} />;
-  const schoolStrip = !cell && <SchoolStrip list={shownCampuses} place={[filters.region, filters.district].filter(Boolean).join(" ")} open={open} />;
-  const conditions = <LocationFields entries={scheduled} filters={filters} update={update} />;
+  const institutions = !cell && <InstitutionStrip region={view.region} district={view.district} query={asked?.rest ?? ""} skip={listed} />;
+  const schoolStrip = !cell && <SchoolStrip list={shownCampuses} place={[view.region, view.district].filter(Boolean).join(" ")} open={open} />;
+  /** 적은 말을 다르게 읽었을 때만: "용인 목업" → 경기 용인시 · 시제품 · MVP */
+  const plain = (text: string) => text.toLowerCase().replace(/[\s·]/g, "");
+  const heard = asked?.read.length && plain(asked.read.join("")) !== plain(filters.query) ? asked.read.join(" · ") : "";
+  const conditions = <LocationFields entries={scheduled} filters={view} update={update} />;
 
   return (
     <main ref={page} className={`${styles.page} ${glass.frame} ${glass.sky}`} onKeyDown={e => { if (e.key === "Escape" && opened && !paused && !loginRequired) close(); }}>
@@ -348,7 +361,7 @@ export default function SupportBrain() {
           {/* 휴대폰에서 위로 끌어올리는 손잡이 (이름은 머리 로고 자리) */}
           <div ref={edge} className={styles.heading} aria-hidden="true" />
           {!!data.length && <KoreaMap catalog={catalog} schools={schools} campuses={shownCampuses} results={results} everywhere={everywhere} counts={counts} active={filters.topics}
-            region={filters.region} district={filters.district} choose={(region, district) => update({ region, district })}
+            region={view.region} district={view.district} choose={(region, district) => update({ region, district })}
             focus={focused} toggle={toggleTopic} select={open} conditions={conditions} covered={covered || paused || loginRequired} />}
           {/* 검색이 이 화면의 중심이라 AI 검색처럼 아래에 둔다 (휴대폰은 화면 맨 아래에 고정) */}
           <div ref={bar} className={`${styles.search} ${styles.composer}`} role="search">
@@ -377,7 +390,11 @@ export default function SupportBrain() {
               <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
             </svg>
             <input type="search" enterKeyHint="search" value={filters.query} aria-label="사업명, 지역, 기관, 지원 내용 검색"
-              onChange={e => update({ query: e.target.value, keywords: [], recommended: false })}
+              onChange={e => {
+                const query = e.target.value, next = understand(query, scheduled), place = !!(next.region || next.district);
+                // 칸을 고른 채 다른 것을 찾으면 전체에서 찾는다. 지역만 적으면 그 칸을 그 지역으로 좁힌다
+                update({ query, keywords: [], recommended: false, ...(place ? { region: "", district: "" } : {}), ...(next.rest ? { cell: "" } : {}) });
+              }}
               placeholder="사업명, 지역, 지원 내용 검색" />
             {!!data.length && <ClaudeSearch
               apply={intent => showSearch(intentFilters(intent, catalog))}
@@ -392,7 +409,7 @@ export default function SupportBrain() {
               <button ref={back} className={styles.back} onClick={close}>← 목록으로</button>
               {detail && saveButton(detail)}
             </> : <>
-              <h2 aria-live="polite">{planning && !cell ? "창업 내비게이션" : <>{filters.savedOnly ? "관심사업" : cell?.label ?? "검색 결과"} <strong>{formatCount(results.length)}</strong>건</>}</h2>
+              <h2 aria-live="polite">{planning && !cell ? "창업 내비게이션" : <>{filters.savedOnly ? "관심사업" : cell?.label ?? "검색 결과"} <strong>{formatCount(asked && exact ? exact : results.length)}</strong>건</>}</h2>
               <button className={styles.saved} data-fx="wave" aria-pressed={filters.savedOnly} disabled={!ready} onClick={() => member ? update({ savedOnly: !filters.savedOnly }) : setLoginRequired(true)}
                 aria-label={`관심사업 ${saved.length}개만 보기`} title="관심사업">
                 <Heart on={filters.savedOnly} /><b>{saved.length}</b>
@@ -403,9 +420,10 @@ export default function SupportBrain() {
             <div><b>✦ Claude 검색 조건</b><button onClick={() => update(initial)}>전체 보기</button></div>
             <p>{[filters.region, filters.district, filters.stage, filters.status,
               ...filters.topics.map(i => topics[i].label), ...filters.keywords].filter(Boolean).join(" · ")}</p>
-            {!!results.length && !!filters.keywords.length && !matches.get(results[0].id)?.length &&
+            {!!results.length && !!filters.keywords.length && !exact &&
               <p>일치하는 검색어 없음 · 같은 분야 사업</p>}
           </div>}
+          {!opened && !!heard && <p className={planStyles.heard}>{heard}</p>}
           <div className={styles.list} ref={list}>
             {campus ? <SchoolDetail campus={campus} entries={scheduled} open={open} /> : detail ? <>
               <div className={styles.shortcuts}>
@@ -434,21 +452,21 @@ export default function SupportBrain() {
                   <AskedTerm query={filters.query} />
                   {schoolStrip}
                   {institutions}
-                  {results.slice(0, limit).map(entry => <article className={styles.row} key={entry.id} onMouseEnter={() => setHover(entry.id)} onMouseLeave={() => setHover(undefined)}>
+                  {results.slice(0, limit).map((entry, i) => <Fragment key={entry.id}>
+                    {!!asked && i === exact && <h3 className={planStyles.all}>비슷한 사업 <b>{formatCount(results.length - exact)}</b>건</h3>}
+                    <article className={styles.row} onMouseEnter={() => setHover(entry.id)} onMouseLeave={() => setHover(undefined)}>
                       <button className={styles.item} onClick={e => open(entry, e.currentTarget)}
                         onFocus={() => setHover(entry.id)} onBlur={() => setHover(undefined)}>
                         <Status entry={entry} history={historyOf(entry, scheduled).length} />
                         <strong>{entry.name}</strong>
-                        {matches.get(entry.id)?.length ?
-                          <span className={styles.reason}>일치하는 검색어 · {matches.get(entry.id)?.join(" · ")}</span> :
-                          filled ? <>
-                            <span className={styles.caption}>{filled.notes.get(entry.id)?.get}</span>
-                            {!!filled.notes.get(entry.id)?.check.length && <span className={planStyles.check}>확인할 조건 · {filled.notes.get(entry.id)!.check.join(" · ")}</span>}
+                        {notes?.get(entry.id)?.get ? <>
+                            <span className={styles.caption}>{notes.get(entry.id)!.get}</span>
+                            {!!notes.get(entry.id)!.check.length && <span className={planStyles.check}>확인할 조건 · {notes.get(entry.id)!.check.join(" · ")}</span>}
                           </> :
                           <span className={styles.caption}>{entry.links.slice(0, 2).map(i => topics[i].label).join(" · ") || entry.form || entry.host}</span>}
                       </button>
                       {saveButton(entry)}
-                    </article>)}
+                    </article></Fragment>)}
                   {limit < results.length && <button className={styles.more} onClick={() => setLimit(n => n + 30)}>더 보기 ↓</button>}
                   {past}
                 </>}

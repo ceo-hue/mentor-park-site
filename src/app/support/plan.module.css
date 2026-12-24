@@ -69,6 +69,8 @@
 /* 칸을 고르지 않았을 때 이어지는 전체 목록의 이름 */
 .all.all { padding: 18px 24px 4px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 700; color: #e6edff; }
 .all b { color: var(--ice); }
+/* 검색창에 적은 말을 어떻게 읽었는지 한 줄 */
+.heard { padding: 12px 24px 0; font-size: 13px; line-height: 1.5; color: var(--ice); }
 /* 목록에서: 공고에서 확인할 조건 한 줄 */
 .check { display: block; margin-top: 5px; font-size: 13px; line-height: 1.5; color: #c3d0ec; word-break: keep-all; }
 

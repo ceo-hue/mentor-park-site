@@ -97,14 +97,21 @@ export function gate(p: Entry, fit: Fit | undefined, { age, have }: Plan): strin
   return [...new Set(check)];
 }
 
-const fills = (p: Entry, fit: Fit | undefined, cell: Cell) => {
+export const fills = (p: Entry, fit: Fit | undefined, cell: Cell) => {
   const { kinds, name } = cells[cell] as CellInfo;
   if (!fit) return name.test(p.name) ? .5 : 0;
   return fit.c?.includes(cell) || kinds?.includes(fit.kind) ? 2 : fit.d?.includes(cell) ? 1 : 0;
 };
 /** 한 업종만 받는 사업은 누구나 신청하는 사업 다음에 */
 const narrow = (fit?: Fit) => !!fit?.field && !fit.field.some(f => f === "ict" || f === "make");
-const when = { "접수 중": 3, "수시 공고": 3, "접수 예정": 2, "일정 확인": 1, "마감": 0 };
+/** 정해진 사람 · 업종만 받는 사업을 뒤로 미루는 정도. asked 는 찾는 사람이 말한 대상과 업종 */
+export function audience(fit: Fit | undefined, asked?: Set<string | undefined>) {
+  if (!fit) return 0;
+  const told = (words?: string[]) => words?.some(w => asked?.has(w));
+  const who = fit.who?.length && !told(fit.who) ? fit.who.includes("youth") ? 1 : 6 : 0;
+  return who + (fit.only ? 6 : narrow(fit) && !told(fit.field) ? 5 : 0);
+}
+export const when = { "접수 중": 3, "수시 공고": 3, "접수 예정": 2, "일정 확인": 1, "마감": 0 };
 
 export type Filled = { list: Entry[]; notes: Map<number, { get: string; check: string[] }> };
 /** 고른 칸을 채워 주는 사업. 그 칸이 목적인 사업, 신청 시기, 확인할 조건이 적은 순서 */
@@ -114,7 +121,7 @@ export function fill(entries: Entry[], fits: Fits, cell: Cell, plan: Plan, regio
     const fit = fits[p.id], use = fills(p, fit, cell), check = use ? gate(p, fit, plan) : undefined;
     if (!check) continue;
     notes.set(p.id, { get: fit?.get ?? "", check });
-    kept.push({ p, s: use * 8 + when[p.status] * 1.5 - Math.min(check.length, 4) - (fit?.only ? 4 : narrow(fit) ? 3 : 0) - (fit?.sme ? 2 : 0)
+    kept.push({ p, s: use * 8 + when[p.status] * 1.5 - Math.min(check.length, 4) - audience(fit) - (fit?.sme ? 2 : 0)
       // 지역을 고르지 않았으면 누구나 신청하는 전국 사업부터
       + (region ? regionsOf(p).includes(region) ? 2 : 0 : p.region === "전국" ? 3 : 0) + (p.district ? p.district === district ? 2 : -2 : 0) });
   }
