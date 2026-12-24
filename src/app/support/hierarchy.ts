@@ -41,6 +41,13 @@ export function placeOf(path: string): Place | undefined {
   for (const [rule, service, level] of rules) if (rule.test(p)) return { service, level, space };
 }
 
+/**
+ * 어두운 우주 화면에서 밝은 ON AIR 광장으로 나가는 이동인가. 이때만 블랙홀을 지난다 (app/passage.ts).
+ * 밝은 화면끼리, 우주 안에서, 광장에서 우주로 들어갈 때는 평소의 카메라 이동을 쓴다.
+ */
+export const leavesSpace = (from: string, to: string) =>
+  to === "/onair" && /^\/($|universe(\/|$)|support(\/investors)?\/?$|mentoring\/inquiry\/?$)/.test(from);
+
 export type Move = "down" | "up" | "side-next" | "side-back" | "view";
 
 /** the camera move from one place to another: deeper zooms in, back up zooms out */

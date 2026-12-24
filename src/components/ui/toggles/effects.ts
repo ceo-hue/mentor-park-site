@@ -98,6 +98,9 @@ export function moonrise(at: Element, calm = false) {
   window.setTimeout(() => moon.remove(), 1120);
 }
 
+/** 블랙홀을 두른 빛의 고리 */
+export const RING = "conic-gradient(from 210deg,#fff3d2,#ffb347 18%,#ff7a3c 40%,#c94fb0 62%,#ff9a4a 82%,#fff3d2)";
+
 /** 빠져나가는 데 걸리는 시간 (ms) */
 const FALL = 820;
 
@@ -150,7 +153,7 @@ export function engulf(button: HTMLElement) {
       { transform: at(.1, 2.6, .2), opacity: .6 },
     ], { duration: life * .5, delay: Math.random() * life * .4, easing: "ease-in" });
   }
-  add(wide, "background:conic-gradient(from 210deg,#fff3d2,#ffb347 18%,#ff7a3c 40%,#c94fb0 62%,#ff9a4a 82%,#fff3d2);box-shadow:0 0 30px 4px #ff9a4a80", swell(-300), { duration: life });
+  add(wide, `background:${RING};box-shadow:0 0 30px 4px #ff9a4a80`, swell(-300), { duration: life });
   add(wide * .84, "background:radial-gradient(circle,#03050f 64%,#131a3c)", swell(0), { duration: life });
   // 앞을 가로지르는 원반
   const disc = document.createElement("i");

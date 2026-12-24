@@ -33,7 +33,7 @@ export function OnAirGate() {
     }, WARP_MS);
   }
 
-  return <Link href="/onair" prefetch className={s.gate} onClick={go}>
+  return <Link href="/onair" prefetch data-exit="sunrise" className={s.gate} onClick={go}>
     <b><i aria-hidden="true"/>ON AIR</b>
     <span>광장 입장하기</span><Orb />
   </Link>;

@@ -2,7 +2,8 @@
 
 import { ViewTransition, useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { moveBetween, type Move } from "@/app/support/hierarchy";
+import { leavesSpace, moveBetween, type Move } from "@/app/support/hierarchy";
+import { canPass, openHole, passHole } from "./passage";
 
 const key = "onairplanet.camera";
 export type Arrival = { move: Move; from: string; to: string; at: number };
@@ -36,7 +37,8 @@ export function arrival(path: string): Arrival | undefined {
 /**
  * The camera grammar of the site. Going one level deeper dollies in toward the
  * link, going back up dollies out, a sibling service pans across, and switching
- * between a 3D space and its flat page cross-dissolves. The browser's back and
+ * between a 3D space and its flat page cross-dissolves. Leaving space for the
+ * bright plaza passes through a black hole (passage.ts). The browser's back and
  * forward buttons skip view transitions, so the arriving page fades in instead.
  */
 export default function RouteMotion({ children }: { children: React.ReactNode }) {
@@ -60,7 +62,10 @@ export default function RouteMotion({ children }: { children: React.ReactNode })
           return;
         }
       }
-      aim(moveBetween(location.pathname, url.pathname), e.clientX || innerWidth / 2, e.clientY || innerHeight / 2, url.pathname);
+      const x = e.clientX || innerWidth / 2, y = e.clientY || innerHeight / 2;
+      aim(moveBetween(location.pathname, url.pathname), x, y, url.pathname);
+      // 홈 마지막 장면의 입장 버튼은 일출로 넘어간다 (data-exit)
+      if (!link.dataset.exit && leavesSpace(location.pathname, url.pathname) && canPass()) openHole(x, y);
     }
     function history() {
       // Back and forward: no view transition, so fade the arriving page and continue the move in 3D.
@@ -84,9 +89,13 @@ export default function RouteMotion({ children }: { children: React.ReactNode })
   useEffect(() => {
     try { sessionStorage.setItem("onairplanet.path", path); } catch { /* Storage is optional. */ }
     // The move belongs to one page change only.
-    const done = setTimeout(() => { delete document.documentElement.dataset.camera; }, 900);
+    // The black hole tidies up after itself (passage.ts).
+    const done = setTimeout(() => {
+      if (document.documentElement.dataset.camera !== "hole") delete document.documentElement.dataset.camera;
+    }, 900);
     return () => clearTimeout(done);
   }, [path]);
 
-  return <ViewTransition key={path} enter="camera" exit="camera" default="none">{children}</ViewTransition>;
+  return <ViewTransition key={path} enter="camera" exit="camera" default="none"
+    onEnter={() => { if (document.documentElement.dataset.camera === "hole") passHole(); }}>{children}</ViewTransition>;
 }

@@ -908,12 +908,35 @@ html:has(.event-page) {
     animation: none;
     mix-blend-mode: normal;
   }
+  /* 우주에서 광장으로: 앞 화면이 블랙홀로 빨려 들고(.34s), 고리가 열리며 광장이 나타난다(.46s). 고리는 passage.ts */
+  html[data-camera="hole"], html[data-camera="hole"] body { background: #03050f; }
+  html[data-camera="hole"]::view-transition-group(root) { display: none; }
+  html[data-camera="hole"]::view-transition-group(passage) { z-index: 9; animation: none; }
+  html[data-camera="hole"]::view-transition-old(passage) { display: none; }
+  html[data-camera="hole"]::view-transition-new(passage) { animation: none; mix-blend-mode: normal; }
+  html[data-camera="hole"]::view-transition-old(.camera) {
+    animation: hole-pull .34s cubic-bezier(.6, 0, .9, .55) both;
+  }
+  html[data-camera="hole"]::view-transition-new(.camera) {
+    animation: hole-open .46s cubic-bezier(.6, 0, .25, 1) .32s both;
+    mix-blend-mode: normal;
+  }
   /* Back and forward skip view transitions: the arriving page fades in instead. */
   html[data-arrive] body {
     animation: camera-fade-in 0.45s ease both;
   }
 }
 @keyframes camera-fade-out { to { opacity: 0; } }
+@keyframes hole-pull {
+  from { clip-path: circle(150vmax at var(--camera-x) var(--camera-old-y)); }
+  55% { clip-path: circle(62vmax at var(--camera-x) var(--camera-old-y)); }
+  to { clip-path: circle(20vmax at var(--camera-x) var(--camera-old-y)); transform: rotate(-70deg) scale(.02); }
+}
+@keyframes hole-open {
+  from { clip-path: circle(0 at var(--camera-x) var(--camera-new-y)); }
+  .1% { clip-path: circle(40px at var(--camera-x) var(--camera-new-y)); }
+  to { clip-path: circle(var(--hole-reach, 150vmax) at var(--camera-x) var(--camera-new-y)); }
+}
 @keyframes camera-warp-in { from { opacity: 0; transform: scale(.94); } }
 @keyframes camera-fade-in { from { opacity: 0; } }
 @keyframes camera-down-out { to { opacity: 0; transform: scale(1.22); filter: blur(6px); } }
