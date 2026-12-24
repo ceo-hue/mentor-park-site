@@ -1,7 +1,7 @@
 /* 창업 내비게이션: 결과 판 맨 위의 사업계획서 한 장 */
 .plan.plan { padding: 18px 20px 20px; color: #fff; }
 .plan :is(.head, .ages, .opened > header, .ways) > button, .plan .cell { display: inline-flex; margin: 0; }
-.plan :is(.head, .opened > header) > h3, .plan :is(.side, .row, .opened) > h4 { margin: 0; letter-spacing: -.02em; }
+.plan :is(.head, .opened > header) > h3, .plan :is(.side, .row, .apply, .opened) > h4 { margin: 0; letter-spacing: -.02em; }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .plan :is(.head, .opened > header) > h3 { font-size: 20px; font-weight: 750; }
 .plan .head button { align-items: center; gap: 8px; min-height: 40px; padding: 0 2px 0 8px; font-size: 13.5px; font-weight: 600; color: #cfdaf2; text-align: right; word-break: keep-all; }
@@ -36,6 +36,12 @@
 .row { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 8px; padding: 13px 14px 14px; border-top: 1px solid #ffffff24; }
 .row h4 { font-size: 15px; font-weight: 720; }
 .row > div { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* 다 담긴 사업계획서를 내는 곳: 고리에서 이어지는 금빛 선 아래 */
+.apply { padding: 15px 14px 16px; border-top: 1px solid #ffd98a80; background: linear-gradient(180deg, #ffd98a1f, transparent); }
+.plan .apply > h4 { margin-bottom: 10px; font-size: 15px; font-weight: 720; color: #ffe6b0; }
+.apply > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.plan .apply .cell { padding: 0 13px; }
 
 .plan .cell { align-items: center; gap: 7px; min-height: 40px; padding: 0 12px 0 11px; border-radius: 99px; font-size: 14px; font-weight: 650; color: #e9f0ff; white-space: nowrap;
   background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff30; transition: background .2s, box-shadow .2s; }

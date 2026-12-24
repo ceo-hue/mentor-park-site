@@ -21,7 +21,7 @@ export function PlanSheet({ plan, cell, counts, region, district, districtsOf, s
   const row = (part: Part) => cellIds.filter(id => cells[id].part === part).map(id => {
     const ready = plan.have.includes(id);
     return <button key={id} type="button" className={styles.cell} data-ready={ready || undefined} aria-pressed={cell === id} onClick={() => open(cell === id ? "" : id)}>
-      <i aria-hidden="true" />{cells[id].label}{ready ? <span className="sr-only"> 준비함</span> : !!counts[id] && <b>{formatCount(counts[id])}</b>}
+      {part !== "apply" && <i aria-hidden="true" />}{cells[id].label}{ready ? <span className="sr-only"> 준비함</span> : !!counts[id] && <b>{formatCount(counts[id])}</b>}
     </button>;
   });
   return <section className={styles.plan} aria-label="사업계획서">
@@ -58,6 +58,7 @@ export function PlanSheet({ plan, cell, counts, region, district, districtsOf, s
       </div>
       <div className={styles.row} role="group" aria-label="성장 전략"><h4>성장 전략</h4><div>{row("growth")}</div></div>
       <div className={styles.row} role="group" aria-label="팀 구성"><h4>팀 구성</h4><div>{row("team")}</div></div>
+      <div className={styles.apply} role="group" aria-label="사업계획서로 신청"><h4>사업계획서로 신청</h4><div>{row("apply")}</div></div>
     </div>
     {cell && <Opened key={cell} {...{ plan, region, set, remember }} cell={cell as Cell} count={counts[cell as Cell]} />}
   </section>;
@@ -75,7 +76,7 @@ function Opened({ plan, cell, count, region, set, remember }: Pick<Props, "plan"
   return <div ref={box} className={styles.opened}>
     <header>
       <h3>{info.label}</h3>
-      <button type="button" aria-pressed={ready} onClick={() => set({ ...plan, have: ready ? plan.have.filter(c => c !== cell) : [...plan.have, cell] })}><Sunrise />준비함</button>
+      {info.part !== "apply" && <button type="button" aria-pressed={ready} onClick={() => set({ ...plan, have: ready ? plan.have.filter(c => c !== cell) : [...plan.have, cell] })}><Sunrise />준비함</button>}
     </header>
     <div className={styles.ways}>
       <Link href="/onair?tab=mentor#crew" onClick={remember}>멘토 상담<Orb small /></Link>

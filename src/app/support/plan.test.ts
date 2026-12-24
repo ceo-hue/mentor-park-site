@@ -47,6 +47,20 @@ describe("사업계획서", () => {
     }
   });
 
+  it("패키지 · 입주 공간처럼 사업계획서 전체로 뽑는 사업은 신청 줄에 나온다", () => {
+    const live = foldSeries(entries).filter(p => p.status !== "마감" && !fits[p.id].x), reached = new Set<number>();
+    for (const age of ages.keys()) for (const cell of cellIds) for (const p of find(cell, { age, have: [] }).list) reached.add(p.series ?? p.id);
+    const open = live.filter(p => ages.some((_, age) => gate(p, fits[p.id], { age, have: [] })));
+    expect(open.filter(p => reached.has(p.series ?? p.id)).length / open.length).toBeGreaterThan(.9);
+    const ids = (cell: Cell, age = 0) => find(cell, { age, have: [] }).list.map(p => p.id);
+    expect(ids("fund").slice(0, 5)).toContain(1413);
+    expect(ids("fund", 1).slice(0, 8)).toEqual(expect.arrayContaining([1419, 1447]));
+    // 초기창업패키지는 자금의 쓰임으로 공고에 적힌 칸에서도 나온다
+    for (const cell of ["fund", "proto", "promo", "ip", "sales", "invest", "poc"] as const) expect(ids(cell, 1), cell).toContain(1419);
+    expect(ids("space").length).toBeGreaterThan(50);
+    expect(readPlan({ age: 0, have: ["fund", "proto"] }).have).toEqual(["proto"]);
+  });
+
   it("준비한 칸은 공고의 조건에서 빠지고, 사업 수는 그대로다", () => {
     const need = entries.find(p => p.status !== "마감" && fits[p.id].needs?.includes("proto") && fits[p.id].reg !== "before" && !fits[p.id].from && !fits[p.id].x)!;
     expect(gate(need, fits[need.id], { age: 1, have: [] })).toContain("시제품");
