@@ -2,7 +2,6 @@
 .compass.compass { padding: 20px 24px 22px; border-bottom: 1px solid var(--line); }
 .compass .eyebrow { font-size: 13px; font-weight: 650; color: var(--ice); }
 .compass h3 { margin: 4px 0 14px; font-size: 22px; font-weight: 750; line-height: 1.3; color: #fff; letter-spacing: -.02em; outline: none; scroll-margin-top: calc(var(--head, 128px) + 44px); }
-.compass .focus { display: grid; margin-bottom: 12px; font-size: 25px; }
 .compass h4 { margin: 0 0 8px; font-size: 13px; font-weight: 650; color: var(--muted); }
 .compass button { display: inline-block; margin: 0; }
 
@@ -34,6 +33,16 @@
 .compass .move button:hover { color: #fff; background: #ffffff17; }
 .compass .move .see { margin-left: auto; padding: 0 20px; color: #0f1c38; background: var(--ice); }
 .compass .move .see:hover { color: #0f1c38; background: #a5f6ec; }
+
+/* 제안하는 요소: 골라 보는 이름표 */
+.elements { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.compass .elements button { display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding: 0 15px; border-radius: 14px; font-size: 15px; font-weight: 700; color: #fff;
+  background: #ffffff1a; box-shadow: inset 0 0 0 1px #ffffff33; transition: background .2s, box-shadow .2s; }
+.compass .elements button:hover { background: #ffffff2e; }
+.compass .elements b { font-size: 14px; color: var(--ice); }
+.compass .elements [aria-pressed=true] { background: #103a45; box-shadow: inset 0 0 0 1.5px var(--ice); }
+.compass .ask { margin: 14px 0; font-size: 14.5px; font-weight: 600; line-height: 1.5; color: #e6edff; word-break: keep-all; }
+.compass .ask span { display: block; font-size: 13px; color: var(--muted); }
 
 .ways { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .compass .ways a { flex: 1 1 150px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; border-radius: 14px; font-size: 15px; font-weight: 700; color: #fff;

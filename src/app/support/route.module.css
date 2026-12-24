@@ -25,7 +25,7 @@
 .route [aria-current] i { scale: 1.2; box-shadow: 0 0 0 3px #1a2150, 0 0 0 4.5px var(--ice), 0 0 16px 3px #78eee08c; }
 .route [data-gate] [aria-current] i { scale: 1; }
 
-/* 짚은 위치: 행성에 켜진 등대 */
+/* 제안하는 단계: 행성에 켜진 등대 */
 .route [data-here] i { box-shadow: 0 0 0 3px #1a2150, 0 0 0 5px #ffd98a, 0 0 18px 5px #ffcf7a8c; }
 .route em { font-size: 12px; font-style: normal; font-weight: 700; line-height: 1; color: #ffd98a; letter-spacing: -.03em; }
 

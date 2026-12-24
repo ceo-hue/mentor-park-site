@@ -4,7 +4,7 @@ import { Constellation } from "@/components/ui/toggles/Constellation";
 import { Orb } from "@/components/ui/Orb";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import { formatCount } from "./catalog";
-import { ages, doorLabel, fields, focusOf, holds, lives, needsPeople, people, proofs, questions, reactions, type Guide, type Place } from "./compass";
+import { ages, doorLabel, elementLabel, fields, focusOf, holds, lives, needsPeople, people, proofs, questions, reactions, type Guide, type Place } from "./compass";
 import { regions } from "./investors/finder";
 import { backersHref, stepOf } from "./steps";
 import styles from "./compass.module.css";
@@ -20,7 +20,7 @@ type Props = {
   set: (place: Place) => void; go: (region: string, district: string) => void; clear: () => void; remember: () => void;
 };
 
-/** 창업 내비게이션의 위치 짚기. 한 번에 하나씩 묻고, 지금 확인할 것 하나와 거기에 맞는 길을 보여 준다 */
+/** 창업 내비게이션의 질문. 한 번에 하나씩 묻고, 답에 맞춰 필요한 요소를 제안한다 */
 export function Compass({ place = {}, region, district, districtsOf, guide, set, go, clear, remember }: Props) {
   const districts = districtsOf(region);
   const focus = focusOf(place);
@@ -42,7 +42,7 @@ export function Compass({ place = {}, region, district, districtsOf, guide, set,
   function next(from: Ask, skipTo?: Ask) {
     setAsk(skipTo ?? order[order.indexOf(from) + 1]);
   }
-  const answer = (patch: Partial<Place>, from: Ask, skipTo?: Ask) => { set({ ...place, door: undefined, ...patch }); next(from, skipTo); };
+  const answer = (patch: Partial<Place>, from: Ask, skipTo?: Ask) => { set({ ...place, door: undefined, kind: undefined, ...patch }); next(from, skipTo); };
 
   const trail: [Ask, string | undefined][] = [
     ["hold", place.hold === undefined ? undefined : place.hold ? holds[place.hold] : "아이템 없음"],
@@ -55,7 +55,7 @@ export function Compass({ place = {}, region, district, districtsOf, guide, set,
   ];
   const path = trail.filter(([key, label]) => label && key !== ask);
 
-  if (!ask) return <Bearing {...{ place, region, remember, focus, title }}>
+  if (!ask) return <Bearing {...{ place, region, guide, set, remember, focus, title }}>
     <div className={styles.trail} role="group" aria-label="내 답">
       {path.map(([key, label]) => <button key={key} type="button" onClick={() => setAsk(key)}>{label}</button>)}
       {order.filter(k => k !== "district" && !trail.find(([key]) => key === k)?.[1]).map(k =>
@@ -79,10 +79,10 @@ export function Compass({ place = {}, region, district, districtsOf, guide, set,
   const at = order.indexOf(ask);
   const ready = !!focus.length && place.age !== undefined;
 
-  return <section className={styles.compass} aria-label="내 위치 찾기">
+  return <section className={styles.compass} aria-label="필요한 요소 찾기">
     {path.length ? <div className={styles.trail} role="group" aria-label="내 답">
       {path.map(([key, label]) => <button key={key} type="button" onClick={() => setAsk(key)}>{label}</button>)}
-    </div> : <p className={styles.eyebrow}>내 위치 찾기</p>}
+    </div> : <p className={styles.eyebrow}>필요한 요소 찾기</p>}
     <h3 ref={title} tabIndex={-1}>{titles[ask]}</h3>
     {ask === "hold" && one(holds, x => x, (_, i) => place.hold === i, (_, i) => answer({ hold: i }, "hold", i ? "reaction" : "age"))}
     {ask === "reaction" && <>
@@ -97,9 +97,9 @@ export function Compass({ place = {}, region, district, districtsOf, guide, set,
     {ask === "district" && one(districts, x => x, x => x === district, x => { go(region, x); setAsk("field"); })}
     {ask === "field" && one(fields, x => x.label, x => place.field === x.id, x => answer({ field: x.id }, "field"), true)}
     {ask === "more" && <>
-      <div className={styles.many}><h4>대표 나이</h4>{one(lives, x => x, (_, i) => place.life === i, (_, i) => set({ ...place, door: undefined, life: place.life === i ? undefined : i }))}</div>
-      {many("해당하는 사람", people, place.who, who => set({ ...place, door: undefined, who }))}
-      {many("갖춘 것", proofs.filter(p => place.age || p.id !== "site" && p.id !== "hire"), place.proof, proof => set({ ...place, door: undefined, proof }))}
+      <div className={styles.many}><h4>대표 나이</h4>{one(lives, x => x, (_, i) => place.life === i, (_, i) => set({ ...place, door: undefined, kind: undefined, life: place.life === i ? undefined : i }))}</div>
+      {many("해당하는 사람", people, place.who, who => set({ ...place, door: undefined, kind: undefined, who }))}
+      {many("갖춘 것", proofs.filter(p => place.age || p.id !== "site" && p.id !== "hire"), place.proof, proof => set({ ...place, door: undefined, kind: undefined, proof }))}
     </>}
     <div className={styles.move}>
       {at > 0 && <button type="button" onClick={() => setAsk(order[at - 1])}>이전</button>}
@@ -112,17 +112,21 @@ export function Compass({ place = {}, region, district, districtsOf, guide, set,
   </section>;
 }
 
-/** 결과: 지금 확인할 것과 만날 사람 */
-function Bearing({ place, region, remember, focus, title, children }: Pick<Props, "region" | "remember"> & {
+/** 결과: 필요한 요소, 함께 살필 질문, 만날 사람. 요소를 누르면 그 사업만 남는다 */
+function Bearing({ place, region, guide, set, remember, focus, title, children }: Pick<Props, "region" | "guide" | "set" | "remember"> & {
   place: Place; focus: ReturnType<typeof focusOf>; title: React.RefObject<HTMLHeadingElement | null>; children: ReactNode;
 }) {
   const small = place.field === "local" || place.field === "food";
   const later = stepOf(place.age === 2 ? 6 : place.age! > 2 ? 7 : 5)!;
   const backers = focus.includes("expands") && place.age ? (small && later.localInvestors) || later.investors : undefined;
   const crew = <Link key="crew" href="/onair?tab=mentor#crew" onClick={remember}>멘토 상담<Orb small /></Link>;
-  return <section className={styles.compass} aria-label="내 위치">
-    <p className={styles.eyebrow}>지금 확인할 것</p>
-    <h3 ref={title} tabIndex={-1} className={styles.focus}>{focus.length ? focus.map(q => <span key={q}>{questions[q].label}</span>) : "위치 미정"}</h3>
+  return <section className={styles.compass} aria-label="필요한 요소">
+    <h3 ref={title} tabIndex={-1}>필요한 요소</h3>
+    {!!focus.length && !!guide?.elements.length && <div className={styles.elements} data-fx="wave">
+      {guide.elements.map(({ id, count }) => <button key={id} type="button" aria-pressed={place.kind === id}
+        onClick={() => set({ ...place, door: undefined, kind: place.kind === id ? undefined : id })}>{elementLabel[id]} <b>{formatCount(count)}</b></button>)}
+    </div>}
+    {!!focus.length && <p className={styles.ask}><span>함께 살필 질문</span>{focus.map(q => questions[q].label).join(" · ")}</p>}
     {children}
     <div className={styles.ways}>
       {needsPeople(focus) ? <>{crew}<Link href="/universe/pmf" onClick={remember}>PMF 자가 진단<Orb small /></Link></>
@@ -137,7 +141,7 @@ export function Doors({ place, guide, set }: { place: Place; guide: Guide; set: 
   return <section className={`${styles.compass} ${styles.doors}`} aria-label="갖추면 열리는 사업">
     <h4>갖추면 열리는 사업</h4>
     <div>{guide.doors.slice(0, 6).map(({ id, count }) => <button key={id} type="button" aria-pressed={place.door === id}
-      data-before={id === "before" || undefined} onClick={() => set({ ...place, door: place.door === id ? undefined : id })}>
+      data-before={id === "before" || undefined} onClick={() => set({ ...place, kind: undefined, door: place.door === id ? undefined : id })}>
       {doorLabel[id]} <b>{formatCount(count)}</b></button>)}</div>
     {place.age === 0 && (place.door === "reg" || place.door === "before") && <p>{stepOf(4)!.note}</p>}
   </section>;

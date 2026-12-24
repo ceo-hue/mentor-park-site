@@ -2,8 +2,8 @@ import { regionsOf, type Entry } from "./catalog";
 
 /**
  * 창업 내비게이션의 위치 짚기.
- * 필요한 지원을 묻지 않는다. 손에 있는 것과 고객이 실제로 한 일에서 "지금 확인할 것" 하나를 정하고,
- * 신청할 수 있는 사업을 그 순서로 놓는다. 점수를 합격선으로 쓰지 않으며, 근거가 약해지면 앞 질문으로 돌아온다.
+ * 창업을 판단하지 않는다. 손에 있는 것과 고객이 실제로 한 일에 맞춰 필요한 요소를 제안하고, 고르는 것은 창업자가 한다.
+ * 단계 · 자격 · 점수를 판정처럼 보여 주지 않는다. 자격은 공고에서 확인할 조건으로만 적는다.
  */
 export const holds = ["아직 없음", "아이디어", "시제품", "작동 확인", "판매 중"] as const;
 export const reactions = ["아직 없음", "문제를 이야기함", "써 봄", "돈을 냄", "다시 찾음"] as const;
@@ -38,6 +38,8 @@ export type Place = {
   who?: string[]; proof?: string[];
   /** 결과에서 고른 문: 하나를 갖추면 열리는 사업, 또는 등록 전에만 신청하는 사업("before") */
   door?: Door;
+  /** 결과에서 고른 요소 */
+  kind?: Kind;
 };
 export type Door = "reg" | "item" | "proto" | "sales" | "before" | typeof proofs[number]["id"];
 
@@ -53,7 +55,7 @@ export const questions: Record<Question, { label: string; step: [number, number]
 /** 지원사업이 거의 없어 사람을 먼저 만나는 질문 */
 export const needsPeople = (focus: Question[]) => focus.some(q => q === "customer" || q === "wants" || q === "repeats");
 
-/** 위치 → 지금 확인할 것. 고객 근거가 없으면 고객부터, 있으면 PoC → MVP → 재구매 → 확장. 둘이 적힌 칸은 함께 확인한다 */
+/** 답 → 함께 살필 질문. 고객 근거가 없으면 고객부터, 있으면 PoC → MVP → 재구매 → 확장. 둘이 적힌 칸은 함께 확인한다 */
 const grid: Question[][][] = [
   [["customer"], ["customer"], ["customer"], ["customer"], ["customer"]],
   [["customer"], ["works"], ["works"], ["works"], ["works"]],
@@ -88,7 +90,12 @@ const kinds = {
   people: ["mentor", "learn", "net"], make: ["build", "rnd"], right: ["ip", "cert", "tax"], reach: ["customer", "field", "sell", "global"],
   money: ["cash", "contest", "hire"], space: ["space"], loan: ["loan"], invest: ["invest"],
 };
-type Kind = keyof typeof kinds;
+export type Kind = keyof typeof kinds;
+/** 제안하는 요소의 이름 */
+export const elementLabel: Record<Kind, string> = {
+  people: "멘토 · 교육", make: "시제품 · 기술", right: "특허 · 인증", reach: "고객 · 판로",
+  money: "사업화 자금", space: "입주 공간", loan: "융자 · 보증", invest: "투자",
+};
 const kindOf = (fit: Fit) => (Object.keys(kinds) as Kind[]).find(k => kinds[k].includes(fit.kind)) ?? "people";
 /** 질문마다 먼저 볼 갈래. 0은 아직 볼 때가 아님 */
 const weight: Record<Question, Record<Kind, number>> = {
@@ -103,7 +110,7 @@ const weight: Record<Question, Record<Kind, number>> = {
 export type Gate = { no: boolean; missing: Door[]; check: string[] };
 const proofLabel: Record<string, string> = { ...Object.fromEntries(proofs.map(p => [p.id, p.label])), proto: "시제품", sales: "매출" };
 
-/** 공고 하나를 지금 신청할 수 있는지. missing 은 갖추면 되는 것, check 는 공고에서 확인할 조건 */
+/** 공고에 적힌 조건과 답을 견준다. missing 은 갖추면 되는 것, check 는 공고에서 확인할 조건 */
 export function gate(p: Entry, fit: Fit | undefined, place: Place, region: string): Gate {
   const missing: Door[] = [], check: string[] = [];
   // 새로 수집되어 아직 자격을 읽지 않은 공고: 적힌 단계로만 거르고, 맨 뒤에 둔다
@@ -183,18 +190,21 @@ const stem = (p: Entry) => p.name.replace(/[^가-힣A-Za-z]/g, "").replace(/지�
 /** 맨 앞에 놓는 다섯 */
 const lead = 5;
 
-export type Guide = { list: Entry[]; first: Set<number>; notes: Map<number, { get: string; check: string[] }>; doors: { id: Door; count: number }[] };
+export type Guide = { list: Entry[]; first: Set<number>; notes: Map<number, { get: string; check: string[]; element: string }>;
+  /** 제안하는 요소와 그 요소의 사업 수 */
+  elements: { id: Kind; count: number }[];
+  doors: { id: Door; count: number }[] };
 
-/** 이미 지역·검색어로 추린 목록을 받아, 신청할 수 있는 사업을 확인할 것에 맞는 순서로 놓는다 */
+/** 이미 지역·검색어로 추린 목록을 받아, 조건이 어긋나지 않는 사업을 필요한 요소 순서로 놓는다 */
 export function guide(entries: Entry[], fits: Fits, place: Place, region = "", district = ""): Guide {
-  const focus = focusOf(place), notes: Guide["notes"] = new Map(), tally = new Map<Door, number>();
+  const focus = focusOf(place), notes: Guide["notes"] = new Map(), tally = new Map<Door, number>(), found = new Map<Kind, number>();
   const count = (d: Door) => tally.set(d, (tally.get(d) ?? 0) + 1);
   const kept: { p: Entry; fit?: Fit; s: number }[] = [];
   for (const p of entries) {
     const fit = fits[p.id], g = gate(p, fit, place, region);
     if (g.no) continue;
     if (!fit) {
-      if (!place.door) { notes.set(p.id, { get: "", check: g.check }); kept.push({ p, s: -99 }); }
+      if (!place.door && !place.kind) { notes.set(p.id, { get: "", check: g.check, element: "" }); kept.push({ p, s: -99 }); }
       continue;
     }
     const only = !place.age && place.age !== undefined && (fit.reg === "before" || fit.reg === "before?");
@@ -203,12 +213,15 @@ export function guide(entries: Entry[], fits: Fits, place: Place, region = "", d
     const here = !place.door ? !g.missing.length
       : place.door === "before" ? !g.missing.length && only : g.missing.length === 1 && g.missing[0] === place.door;
     if (!here) continue;
-    notes.set(p.id, { get: fit.get ?? "", check: g.check.filter(c => c !== p.district) });
+    const kind = kindOf(fit);
+    found.set(kind, (found.get(kind) ?? 0) + 1);
+    if (place.kind && place.kind !== kind) continue;
+    notes.set(p.id, { element: elementLabel[kind], get: fit.get ?? "", check: g.check.filter(c => c !== p.district) });
     kept.push({ p, fit, s: score(p, fit, g, place, focus, region, district) });
   }
   if (focus.length) kept.sort((a, b) => b.s - a.s);
   const first: Entry[] = [], used = new Map<Kind, number>(), seen = new Set<string>();
-  if (focus.length && !place.door) for (const { p, fit } of kept) {
+  if (focus.length && !place.door && !place.kind) for (const { p, fit } of kept) {
     if (!fit) break;
     const kind = kindOf(fit);
     if (first.length === lead) break;
@@ -217,8 +230,11 @@ export function guide(entries: Entry[], fits: Fits, place: Place, region = "", d
       || !focus.some(q => weight[q][kind]) && !focus.includes(fit.q[0] as Question)) continue;
     used.set(kind, (used.get(kind) ?? 0) + 1); seen.add(stem(p)); first.push(p);
   }
+  const need = (k: Kind) => Math.max(...focus.map(q => weight[q][k]));
   const front = new Set(first.map(p => p.id));
   return {
+    elements: (Object.keys(kinds) as Kind[]).filter(k => need(k) > 0 && (found.get(k) || k === place.kind)).sort((a, b) => need(b) - need(a))
+      .slice(0, 6).map(id => ({ id, count: found.get(id) ?? 0 })),
     first: front, notes, list: [...first, ...kept.map(k => k.p).filter(p => !front.has(p.id))],
     doors: [...tally].map(([id, count]) => ({ id, count })).sort((a, b) => Number(b.id === "before") - Number(a.id === "before") || b.count - a.count),
   };
@@ -250,6 +266,7 @@ export function readPlace(value: unknown): Place | undefined {
   if (fields.some(f => f.id === v.field)) place.field = v.field as string;
   place.who = ids(v.who, people);
   place.proof = ids(v.proof, proofs);
+  if (typeof v.kind === "string" && v.kind in kinds) place.kind = v.kind as Kind;
   if (typeof v.door === "string" && v.door in doorLabel) place.door = v.door as Door;
   return place;
 }

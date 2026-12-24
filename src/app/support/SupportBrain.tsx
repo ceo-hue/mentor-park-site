@@ -215,7 +215,7 @@ export default function SupportBrain() {
 
   const catalog = useMemo(() => indexCatalog(data), [data]);
   const scheduled = useMemo(() => bySchedule(catalog, minute), [catalog, minute]);
-  // 위치를 짚으면 신청할 수 있는 사업만 남는다. 단계를 누른 동안은 그 단계를 본다
+  // 답하면 조건이 어긋나지 않는 사업만 남는다. 단계를 누른 동안은 그 단계를 본다
   const place = fits && !filters.step ? filters.place : undefined;
   const pool = useMemo(() => place && fits ? guide(scheduled, fits, place, filters.region, filters.district).list : scheduled,
     [place, fits, scheduled, filters.region, filters.district]);
@@ -302,7 +302,7 @@ export default function SupportBrain() {
     .map(p => p.district).filter(Boolean))].sort() : [];
   const setPlace = (next: Place) => update({ place: next });
   const compass = asking && <Compass place={filters.place} region={filters.region} district={filters.district} districtsOf={districtsOf} guide={guided} remember={remember}
-    set={setPlace} go={(region, district) => update({ region, district, place: { ...filters.place, door: undefined } })}
+    set={setPlace} go={(region, district) => update({ region, district, place: { ...filters.place, door: undefined, kind: undefined } })}
     clear={() => update({ place: undefined })} />;
   // 확인할 것에 맞는 기관부터
   const nearFirst = !guided || !filters.place ? undefined : focusOf(filters.place).includes("works") ? "메이커스페이스"
@@ -335,7 +335,7 @@ export default function SupportBrain() {
               {close => <>
               {!!fits && !!data.length && <button type="button" className={tune.ask}
                 onClick={() => { close(); showSearch({ ...initial, region: filters.region, district: filters.district, place: filters.place ?? {} }); }}>
-                <span><b>내 위치 찾기</b><small>제품 · 고객 · 사업자 등록</small></span>
+                <span><b>필요한 요소 찾기</b><small>제품 · 고객 · 사업자 등록</small></span>
                 <Orb small />
               </button>}
               <h3>지역 · 창업 단계 · 모집 상태</h3>
@@ -368,7 +368,7 @@ export default function SupportBrain() {
               <button ref={back} className={styles.back} onClick={close}>← 목록으로</button>
               {saveButton(detail)}
             </> : <>
-              <h2 aria-live="polite">{filters.savedOnly ? "관심사업" : step ? step.name.join(" ") : filters.place ? "신청할 수 있는 사업" : "검색 결과"} <strong>{formatCount(results.length)}</strong>건</h2>
+              <h2 aria-live="polite">{filters.savedOnly ? "관심사업" : step ? step.name.join(" ") : filters.place ? "제안 사업" : "검색 결과"} <strong>{formatCount(results.length)}</strong>건</h2>
               <button className={styles.saved} data-fx="wave" aria-pressed={filters.savedOnly} disabled={!ready} onClick={() => member ? update({ savedOnly: !filters.savedOnly }) : setLoginRequired(true)}
                 aria-label={`관심사업 ${saved.length}개만 보기`} title="관심사업">
                 <Heart on={filters.savedOnly} /><b>{saved.length}</b>
@@ -419,14 +419,14 @@ export default function SupportBrain() {
                         {matches.get(entry.id)?.length ?
                           <span className={styles.reason}>일치하는 검색어 · {matches.get(entry.id)?.join(" · ")}</span> :
                           guided ? <>
-                            <span className={styles.caption}>{guided.first.has(entry.id) && <b className={styles.core}>먼저 볼 사업</b>}{guided.notes.get(entry.id)?.get}</span>
+                            <span className={styles.caption}>{guided.first.has(entry.id) && <b className={styles.core}>{guided.notes.get(entry.id)?.element}</b>}{guided.notes.get(entry.id)?.get}</span>
                             {!!guided.notes.get(entry.id)?.check.length && <span className={compassStyles.check}>확인할 조건 · {guided.notes.get(entry.id)!.check.join(" · ")}</span>}
                           </> :
                           <span className={styles.caption}>{core.includes(entry.id) && <b className={styles.core}>핵심 사업</b>}{entry.links.slice(0, 2).map(i => topics[i].label).join(" · ") || entry.form || entry.host}</span>}
                       </button>
                       {saveButton(entry)}
                     </article>
-                    {/* 먼저 볼 사업 다음에 열리는 길과 가까운 기관 */}
+                    {/* 앞에 놓은 제안 다음에 열리는 길과 가까운 기관 */}
                     {i + 1 === guided?.first.size && beside}
                   </Fragment>)}
                   {limit < results.length && <button className={styles.more} onClick={() => setLimit(n => n + 30)}>더 보기 ↓</button>}

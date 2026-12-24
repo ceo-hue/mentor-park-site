@@ -56,6 +56,15 @@ describe("위치 짚기", () => {
     for (const { id, count } of find(place, "경기").doors) expect(find({ ...place, door: id }, "경기").list.length).toBe(count);
   });
 
+  it("필요한 요소를 누르면 적힌 수만큼 나오고, 질문에 맞는 요소가 앞에 온다", () => {
+    const place: Place = { hold: 2, reaction: 2, age: 0, field: "make", life: 0, who: [], proof: [] };
+    const all = find(place, "경기");
+    expect(all.elements.length).toBeGreaterThan(2);
+    for (const { id, count } of all.elements) expect(find({ ...place, kind: id }, "경기").list.length).toBe(count);
+    expect(find({ hold: 0, age: 0 }).elements.map(e => e.id)).toEqual(["people"]);
+    expect(find({ hold: 4, reaction: 4, age: 2 }).elements[0].id).toMatch(/invest|reach/);
+  });
+
   it("사람마다 맨 앞에 맞는 사업이 온다", () => {
     const base = { who: [] as string[], proof: [] as string[] };
     // 카페를 준비하는 퇴직자: 연구팀·ICT 사업 대신 소상공인 창업교육
