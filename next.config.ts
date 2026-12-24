@@ -27,6 +27,9 @@ const nextConfig: NextConfig = {
     "/mentoring/mentors/[slug]/pdf": profilePdfFiles,
     // 멘토 오피스에서 소개 메일을 보낼 때도 같은 프로필 PDF를 첨부한다
     "/mentoring/admin": profilePdfFiles,
+    // 사이트 관리자만 보는 새 디자인 시안
+    "/mentoring/site/design": ["./assets/design-preview/index.html"],
+    "/mentoring/site/design/map": ["./assets/design-preview/map.html"],
   },
   // 응답에 'Next.js로 만듦' 표시를 붙이지 않는다
   poweredByHeader: false,

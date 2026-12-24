@@ -49,6 +49,9 @@ export function SiteTabs({ tabs, current, children }: { tabs: readonly (readonly
             </Link>
           );
         })}
+        <a href="/mentoring/site/design" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-bold text-mute transition-colors hover:bg-sky-1 hover:text-ink sm:px-4">
+          새 디자인 ↗
+        </a>
       </nav>
       </PhoneMenu>
         {pending && (
