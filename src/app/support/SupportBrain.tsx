@@ -6,7 +6,7 @@ import { useLoginView } from "@/components/member/LoginLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchSheet } from "./useSearchSheet";
 import { useAboveKeyboard } from "./useAboveKeyboard";
-import Network from "./Network";
+import KoreaMap from "./KoreaMap";
 import { suggestService, worlds } from "./worlds";
 import { journeyKey, universeHref } from "./journey";
 import ClaudeSearch from "./ClaudeSearch";
@@ -210,6 +210,8 @@ export default function SupportBrain() {
   const catalog = useMemo(() => indexCatalog(data), [data]);
   const scheduled = useMemo(() => bySchedule(catalog, minute), [catalog, minute]);
   const { counts, results, matches } = useMemo(() => filterCatalog(scheduled, filters, saved), [scheduled, filters, saved]);
+  // 지도 이름표의 건수: 지역만 빼고 같은 조건
+  const everywhere = useMemo(() => filterCatalog(scheduled, { ...filters, region: "", district: "" }, saved).results, [scheduled, filters, saved]);
   const step = stepOf(filters.step);
   const core = step ? coreOf(step, filters.local) : [];
   const detail = results.find(p => p.id === selected);
@@ -292,11 +294,12 @@ export default function SupportBrain() {
       </header>
 
       <div className={styles.workspace}>
-        <section className={styles.explorer} aria-label="지원사업 연결망">
+        <section className={styles.explorer} aria-label="전국 지원사업 지도">
           {/* 휴대폰에서 위로 끌어올리는 손잡이 (이름은 머리 로고 자리, 상황별 찾기는 검색 조건 창 안) */}
           <div ref={edge} className={styles.heading} aria-hidden="true" />
           {!!data.length && <Discovery ref={discovery} entries={scheduled} filters={filters} apply={showSearch} />}
-          {!!data.length && <Network catalog={catalog} results={results} counts={counts} active={filters.topics}
+          {!!data.length && <KoreaMap catalog={catalog} results={results} everywhere={everywhere} counts={counts} active={filters.topics}
+            region={filters.region} district={filters.district} choose={(region, district) => update({ region, district })}
             focus={focused} toggle={toggleTopic} select={open} conditions={conditions} covered={covered || paused || loginRequired} />}
           {/* 검색이 이 화면의 중심이라 AI 검색처럼 아래에 둔다 (휴대폰은 화면 맨 아래에 고정) */}
           <div ref={bar} className={`${styles.search} ${styles.composer}`} role="search">
@@ -394,7 +397,7 @@ export default function SupportBrain() {
                   {limit < results.length && <button className={styles.more} onClick={() => setLimit(n => n + 30)}>더 보기 ↓</button>}
                 </>}
           </div>
-          <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> : "2026. 12. 23. 수집 자료 기준 · 신청 전 공고 확인"}<PolicyLinks/></footer>
+          <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> : "2026. 12. 23. 수집 자료 기준 · 신청 전 공고 확인 · 지도 통계청"}<PolicyLinks/></footer>
         </section>
       </div>
       {loginRequired && <CollectionLogin onClose={() => setLoginRequired(false)} remember={remember} />}

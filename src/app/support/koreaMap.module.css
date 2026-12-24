@@ -1,0 +1,26 @@
+/* 지원사업 지도의 이름표와 돌아가기 */
+.names { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.name {
+  position: absolute; left: 0; top: 0; padding: 3px 9px; border-radius: 99px; white-space: nowrap;
+  font-size: 14px; font-weight: 700; line-height: 1.35; color: #f2f7ff; pointer-events: none;
+  background: #070d26b8; border: 1px solid #b7d4ff33;
+}
+.name small { font: 500 12px var(--font-mono), var(--font-sans); color: #8ff3ff; }
+.name[data-ring] { border-color: #ffdf9e73; }
+.name[data-ring] small { color: #ffdf9e; }
+.name[aria-pressed=true] { background: #dff8ff; color: #0a1734; border-color: #fff; }
+.name[aria-pressed=true] small { color: #17406b; }
+.name[data-off] { visibility: hidden; }
+.name:disabled { opacity: .5; }
+.back {
+  position: absolute; z-index: 2; top: 6px; left: 50%; translate: -50% 0; min-height: 44px; padding: 0 18px; border-radius: 99px;
+  font-size: 14px; font-weight: 600; white-space: nowrap; color: #dce7fb;
+  background: #0b1230d9; border: 1px solid #b7d4ff4d;
+}
+.back b { margin-left: 8px; color: var(--ice); }
+.back:hover { border-color: var(--ice); }
+@container (max-width: 600px) {
+  .name { padding: 1px 6px; font-size: 12px; }
+  .names:has(.name[data-ring]) .name:not([data-ring]) small { display: none; } /* 전국을 볼 때는 이름만 */
+  .back { top: 74px; min-height: 40px; padding: 0 14px; font-size: 13px; }
+}

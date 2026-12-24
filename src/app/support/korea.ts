@@ -1,0 +1,431 @@
+import data from "./korea.json";
+import { cortex } from "./cortex";
+
+/**
+ * 별로 그린 대한민국. 브레인(brain.ts)과 같은 방식으로 공고 하나가 별 하나이고,
+ * 별은 그 공고의 시·군·구 안에 뜬다. 전국 공고는 지도를 도는 고리의 별이 된다.
+ * 좌표는 가운데가 0, 남북 끝이 ±1 (x 동쪽, y 남쪽, z 위). 경계는 scripts/build-korea-map.py 가 만든다.
+ */
+export type Site = { id: number; links: number[]; region: string; district: string };
+export type View = { yaw: number; pitch: number; x: number; y: number; zoom: number };
+export type Dot = { x: number; y: number; z: number };
+type Star = Dot & { id: number; links: number[]; tone: number; region: string; ground: number; angle: number; from: Dot; delay: number; size: number };
+type Area = { r: string; d: string; x: number; y: number; rings: number[][] };
+
+export const home: View = { yaw: 0, pitch: .34, x: 0, y: .02, zoom: 1 };
+export const nationwide = "전국";
+/** 고리의 반지름: 독도와 백령도까지 안에 든다 */
+export const orbit = { x: 1.3, y: 1.1 };
+
+const tau = Math.PI * 2;
+const unit = 10000;
+/** 눈에서 지도까지의 거리: 가까울수록 원근이 세다 */
+const depth = 4.4;
+const palette = ["#b099ff", "#8a9aff", "#729fff", "#78ccff", "#77fbff", "#53eacd", "#9fffee"];
+const gold = palette.length, white = gold + 1;
+
+const lonLat = (lon: number, lat: number) => ({ x: (lon - 127.8) * .81 / 2.75, y: (35.86 - lat) / 2.75 });
+/** 이름표 자리: 작은 광역시와 둘러싼 도가 겹치지 않게 정해 둔다 */
+const labelAt: Record<string, { x: number; y: number }> = {
+  서울: lonLat(127, 37.72), 인천: lonLat(126.18, 37.42), 경기: lonLat(127.36, 37.2), 강원: lonLat(128.3, 37.8),
+  세종: lonLat(127.12, 36.72), 대전: lonLat(127.5, 36.27), 충남: lonLat(126.5, 36.4), 충북: lonLat(127.95, 36.86),
+  광주: lonLat(126.75, 35.22), 전남: lonLat(126.95, 34.77), 전북: lonLat(127.1, 35.74), 대구: lonLat(128.45, 35.9),
+  경북: lonLat(128.75, 36.45), 부산: lonLat(129.25, 35.08), 울산: lonLat(129.48, 35.56), 경남: lonLat(128.12, 35.32),
+  제주: lonLat(126.55, 33.38),
+};
+export const regionNames = Object.keys(labelAt);
+
+/** 자료(2018) 뒤에 이름이 바뀌거나 나뉜 구: [경계를 빌릴 구, 이름표 자리] */
+const renamed: Record<string, [string, { x: number; y: number }]> = {
+  "인천 제물포구": ["동구", lonLat(126.64, 37.475)], "인천 영종구": ["중구", lonLat(126.5, 37.49)],
+  "인천 서해구": ["서구", lonLat(126.67, 37.52)], "인천 검단구": ["서구", lonLat(126.67, 37.6)],
+  "인천 미추홀구": ["남구", lonLat(126.66, 37.45)], "부산 진구": ["부산진구", lonLat(129.05, 35.163)],
+};
+
+function randomSource() {
+  let state = 467;
+  return () => {
+    state = state * 16807 % 2147483647;
+    return state / 2147483647;
+  };
+}
+
+const lines = data.arcs.map(arc => {
+  const out = new Array<number>(arc.length);
+  let x = 0, y = 0;
+  for (let i = 0; i < arc.length; i += 2) {
+    out[i] = (x += arc[i]) / unit;
+    out[i + 1] = (y += arc[i + 1]) / unit;
+  }
+  return out;
+});
+/** 전국을 한눈에 볼 때 쓰는 가벼운 선: 양 끝을 남기고 촘촘한 점을 던다 */
+const coarse = lines.map(line => {
+  const out = [line[0], line[1]];
+  for (let i = 2; i < line.length - 2; i += 2) {
+    if (Math.hypot(line[i] - out[out.length - 2], line[i + 1] - out[out.length - 1]) > .009) out.push(line[i], line[i + 1]);
+  }
+  out.push(line[line.length - 2], line[line.length - 1]);
+  return out;
+});
+const areas: Area[] = data.areas.map(a => ({ r: a.r, d: a.d, x: a.c[0] / unit, y: a.c[1] / unit, rings: a.rings }));
+
+function inside(area: Area, x: number, y: number) {
+  let odd = false;
+  for (const ring of area.rings) for (const id of ring) {
+    const line = lines[id < 0 ? ~id : id];
+    for (let i = 2; i < line.length; i += 2) {
+      const ay = line[i - 1], by = line[i + 1];
+      if (ay > y !== by > y && x < line[i - 2] + (y - ay) * (line[i] - line[i - 2]) / (by - ay)) odd = !odd;
+    }
+  }
+  return odd;
+}
+
+function bounds(list: Area[], main = false) {
+  const box = { left: 9, right: -9, top: 9, bottom: -9 };
+  for (const area of list) for (const ring of main ? area.rings.slice(0, 1) : area.rings) for (const id of ring) {
+    const line = coarse[id < 0 ? ~id : id];
+    for (let i = 0; i < line.length; i += 2) {
+      box.left = Math.min(box.left, line[i]); box.right = Math.max(box.right, line[i]);
+      box.top = Math.min(box.top, line[i + 1]); box.bottom = Math.max(box.bottom, line[i + 1]);
+    }
+  }
+  return box;
+}
+
+const areaOf = (region: string, district: string) => {
+  const name = renamed[`${region} ${district}`]?.[0] ?? district;
+  return areas.find(a => a.r === region && a.d === name);
+};
+/** 시·군·구 이름표 자리. 지도에 없는 이름이면 undefined */
+export function districtAt(region: string, district: string) {
+  const area = areaOf(region, district);
+  return renamed[`${region} ${district}`]?.[1] ?? (area && { x: area.x, y: area.y });
+}
+export const regionAt = (region: string) => labelAt[region];
+/** 지역 하나를 화면에 채울 때의 범위. 먼바다의 섬은 빼고 잡는다 */
+export function regionBounds(region: string) {
+  return bounds(areas.filter(a => a.r === region && a.d !== "옹진군" && a.d !== "울릉군"), true);
+}
+/** 시·군·구 하나의 범위 */
+export function districtBounds(region: string, district: string) {
+  const area = areaOf(region, district);
+  return area && bounds([area], true);
+}
+
+/** 백두대간: 동쪽이 높고 남서쪽으로 휘어 내려간다. 땅의 결이 이 높이를 따른다 */
+function ground(x: number, y: number) {
+  const ridge = .34 - .42 * Math.max(0, y + .15) - .1 * Math.sin(y * 3);
+  return .075 * Math.exp(-(((x - ridge) / .16) ** 2)) * Math.max(0, 1 - Math.max(0, y - .3) * 2.4)
+    + .012 * (1 + Math.sin(x * 17 + 2 * Math.sin(y * 9)) * Math.cos(y * 15 - x * 5));
+}
+
+/** 다가갈수록 별과 산이 낮아진다: 가까이서는 별이 제 시·군 위에 보여야 한다 */
+export const lift = (zoom: number) => 1 / Math.max(1, zoom) ** 1.05;
+
+function sprites() {
+  return [...palette, "#ffdf9e", "#ffffff"].map(color => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext("2d")!;
+    const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gradient.addColorStop(0, "#ffffff");
+    gradient.addColorStop(.07, color);
+    gradient.addColorStop(.16, color + "b5");
+    gradient.addColorStop(.38, color + "38");
+    gradient.addColorStop(1, color + "00");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 64, 64);
+    return canvas;
+  });
+}
+
+const toneAt = (x: number) => Math.max(0, Math.min(palette.length - 1, Math.floor(3.3 + x * 5)));
+
+export function createKorea(sites: Site[]) {
+  const rand = randomSource();
+  const lights = sprites();
+  const dust = Array.from({ length: 700 }, () => ({ x: rand(), y: rand(), size: .25 + rand() ** 4 * 1.3, light: rand() }));
+
+  const crowd = new Map<string, number>();
+  for (const s of sites) crowd.set(s.region + s.district, (crowd.get(s.region + s.district) ?? 0) + 1);
+  const perRegion = new Map<string, number>();
+  for (const s of sites) perRegion.set(s.region, (perRegion.get(s.region) ?? 0) + 1);
+  const byRegion = new Map(regionNames.map(r => [r, areas.filter(a => a.r === r)]));
+  const regionBox = new Map([...byRegion].map(([r, list]) => [r, bounds(list, true)]));
+  const boxes = new Map(areas.map(a => [a, bounds([a])]));
+  const within = (a: Area, x: number, y: number) => {
+    const b = boxes.get(a)!;
+    return x > b.left && x < b.right && y > b.top && y < b.bottom && inside(a, x, y);
+  };
+
+  /** 구역 안의 아무 자리. 시·도 전체 공고는 넓은 시·군에 더 많이 뜬다 */
+  function spot(region: string, district: string) {
+    const all = byRegion.get(region) ?? areas;
+    const only = areaOf(region, district);
+    const whole = regionBox.get(region)!;
+    for (let i = 0; i < 160; i++) {
+      const box = only ? boxes.get(only)! : whole;
+      const x = box.left + rand() * (box.right - box.left), y = box.top + rand() * (box.bottom - box.top);
+      if (only ? within(only, x, y) : all.some(a => within(a, x, y))) return { x, y };
+    }
+    return only ? { x: only.x, y: only.y } : { ...regionAt(region) };
+  }
+
+  const national = sites.filter(s => s.region === nationwide).length;
+  let turn = 0;
+  const stars: Star[] = sites.map((site, i) => {
+    const latitude = Math.asin(2 * ((i / sites.length + .24 * (rand() - .5) + 1) % 1) - 1);
+    const from = cortex(i % 2 ? 1 : -1, rand() * tau, latitude);
+    // 좁은 시에 별이 몰리면 하얗게 뭉개지므로 작게
+    const box = regionBox.get(site.region);
+    const packed = box ? (perRegion.get(site.region) ?? 0) / ((box.right - box.left) * (box.bottom - box.top)) : 0;
+    const common = { size: 1 / (1 + packed / 3600), id: site.id, links: site.links, region: site.region, from, delay: rand() };
+    if (site.region === nationwide || !byRegion.has(site.region)) {
+      const angle = (turn++ + rand() * .7) / Math.max(1, national) * tau;
+      return { ...common, x: 0, y: 1 + (rand() - .5) * .075, z: (rand() - .5) * .04, ground: 0, angle, tone: i % 3 ? gold : 3 };
+    }
+    const p = spot(site.region, site.district);
+    const base = ground(p.x, p.y);
+    // 공고가 몰린 곳은 불빛이 위로 솟는다
+    const tall = .035 + .19 * Math.min(1, (crowd.get(site.region + site.district) ?? 0) / 24);
+    return { ...common, ...p, ground: base, z: base + .012 + rand() ** 1.9 * tall, angle: -1, tone: toneAt(p.x) };
+  });
+
+  // 같은 분야의 가까운 별끼리 잇는다
+  const web: [number, number][][] = palette.map(() => []);
+  const cells = new Map<string, number[]>(), cell = .085;
+  stars.forEach((p, i) => {
+    if (p.angle >= 0) return;
+    const cx = Math.floor(p.x / cell), cy = Math.floor(p.y / cell);
+    const near: { id: number; far: number }[] = [];
+    for (let a = cx - 1; a <= cx + 1; a++) for (let b = cy - 1; b <= cy + 1; b++) {
+      for (const j of cells.get(a + "," + b) ?? []) {
+        const q = stars[j];
+        if (!p.links.some(link => q.links.includes(link))) continue;
+        const far = (p.x - q.x) ** 2 + (p.y - q.y) ** 2 + (p.z - q.z) ** 2;
+        if (far < cell * cell) near.push({ id: j, far });
+      }
+    }
+    near.sort((a, b) => a.far - b.far).slice(0, 3).forEach(q => web[p.tone].push([i, q.id]));
+    const key = cx + "," + cy;
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key)!.push(i);
+  });
+
+  // 땅의 결: 산줄기를 따라 흐르는 가는 섬유. 브레인의 주름과 같은 역할이다
+  const fibres: { points: Dot[]; tone: number; light: number }[] = [];
+  const land = bounds(areas);
+  for (let tries = 0; tries < 5200 && fibres.length < 620; tries++) {
+    let x = land.left + rand() * (land.right - land.left), y = land.top + rand() * (land.bottom - land.top);
+    const area = areas.find(a => within(a, x, y));
+    if (!area) continue;
+    const around = byRegion.get(area.r)!;
+    const points: Dot[] = [], steps = 6 + Math.floor(rand() * 11);
+    for (let s = 0; s < steps; s++) {
+      points.push({ x, y, z: ground(x, y) });
+      const way = 1.15 + .9 * Math.sin(y * 3.1 + x * 1.7) + .5 * Math.sin(x * 11 - y * 7);
+      x += Math.cos(way) * .011;
+      y += Math.sin(way) * .011;
+      if (s % 2 && !around.some(a => within(a, x, y))) break;
+    }
+    if (points.length > 3) fibres.push({ points, tone: toneAt(points[0].x), light: .45 + rand() * .55 });
+  }
+
+  const projected = stars.map(() => ({ x: 0, y: 0, z: 0 }));
+  const temp = { x: 0, y: 0, z: 0 };
+
+  /** 화면 자리로. 라벨과 누른 곳 찾기도 같은 식을 쓴다 */
+  function lens(cx: number, cy: number, radius: number, view: View) {
+    const cs = Math.cos(view.yaw), sn = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+    const size = radius * view.zoom;
+    return (px: number, py: number, pz: number, out: Dot) => {
+      const dx = px - view.x, dy = py - view.y;
+      const x = dx * cs + pz * sn, z = pz * cs - dx * sn;
+      out.z = dy * sp + z * cp;
+      const scale = size * depth / Math.max(.6, depth - out.z);
+      out.x = cx + x * scale;
+      out.y = cy + (dy * cp - z * sp) * scale;
+      return out;
+    };
+  }
+  type Lens = ReturnType<typeof lens>;
+
+  function trace(ctx: CanvasRenderingContext2D, to: Lens, line: number[], z: number) {
+    to(line[0], line[1], z, temp);
+    ctx.moveTo(temp.x, temp.y);
+    for (let i = 2; i < line.length; i += 2) {
+      to(line[i], line[i + 1], z, temp);
+      ctx.lineTo(temp.x, temp.y);
+    }
+  }
+
+  function outline(ctx: CanvasRenderingContext2D | Path2D, to: Lens, list: Area[], set: number[][]) {
+    for (const area of list) for (const ring of area.rings) {
+      let first = true;
+      for (const id of ring) {
+        const back = id < 0, line = set[back ? ~id : id];
+        for (let i = 0; i < line.length; i += 2) {
+          const k = back ? line.length - 2 - i : i;
+          to(line[k], line[k + 1], 0, temp);
+          if (first) ctx.moveTo(temp.x, temp.y);
+          else ctx.lineTo(temp.x, temp.y);
+          first = false;
+        }
+      }
+      ctx.closePath();
+    }
+  }
+
+  function drawKorea(ctx: CanvasRenderingContext2D, to: Lens, options: {
+    clock: number; arrive: number; radius: number; zoom: number; visible: Set<number>; selected?: number;
+    region: string; district: string; hover?: { region: string; district: string };
+  }) {
+    const { clock, arrive, zoom, visible, selected, region, district, hover } = options;
+    const low = lift(zoom), close = zoom > 1.6, set = close ? lines : coarse;
+    const shown = Math.min(1, Math.max(0, (arrive - .35) / .65));
+    const one = region && region !== nationwide ? region : "";
+    const quiet = region === nationwide ? .45 : 1;
+
+    // 전국 공고의 고리
+    ctx.lineWidth = .7;
+    for (let k = -2; k <= 2; k++) {
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const a = i / 120 * tau, r = 1 + k * .017;
+        to(Math.cos(a) * orbit.x * r, Math.sin(a) * orbit.y * r, 0, temp);
+        ctx.lineTo(temp.x, temp.y);
+      }
+      ctx.strokeStyle = k % 2 ? "#ffe3b0" : "#9fc4ff";
+      ctx.globalAlpha = (region === nationwide ? .42 : .2) * shown;
+      ctx.stroke();
+    }
+
+    // 땅: 떠 있는 판의 옆면 → 면 → 경계
+    for (let layer = 4; layer >= 1; layer--) {
+      ctx.beginPath();
+      data.kinds.forEach((kind, i) => { if (!kind) trace(ctx, to, coarse[i], -layer * .017 / Math.max(1, zoom * .5)); });
+      ctx.strokeStyle = "#5b7cff";
+      ctx.globalAlpha = (.3 - layer * .05) * shown * quiet;
+      ctx.stroke();
+    }
+    for (const [name, list] of byRegion) {
+      const hot = hover?.region === name && !hover.district;
+      const x = regionAt(name).x;
+      ctx.beginPath();
+      outline(ctx, to, list, set);
+      ctx.fillStyle = palette[toneAt(x)];
+      ctx.globalAlpha = (one === name ? .15 : hot ? .27 : one ? .02 : .085) * shown * quiet;
+      ctx.fill();
+    }
+    const part = one && (hover?.district || district);
+    if (part) {
+      const picked = areaOf(one, part);
+      if (picked) {
+        ctx.beginPath();
+        outline(ctx, to, [picked], set);
+        ctx.fillStyle = "#8fe9ff";
+        ctx.globalAlpha = .2;
+        ctx.fill();
+      }
+    }
+    ctx.lineWidth = .65;
+    for (const { points, tone, light } of fibres) {
+      ctx.beginPath();
+      for (const p of points) {
+        to(p.x, p.y, p.z * low, temp);
+        ctx.lineTo(temp.x, temp.y);
+      }
+      ctx.strokeStyle = palette[tone];
+      ctx.globalAlpha = (one ? .11 : .24) * light * shown * quiet;
+      ctx.stroke();
+    }
+    for (const kind of close ? [2, 1, 0] : [1, 0]) {
+      ctx.beginPath();
+      data.kinds.forEach((k, i) => { if (k === kind) trace(ctx, to, set[i], 0); });
+      ctx.strokeStyle = kind ? "#a9bcff" : "#8fdcff";
+      ctx.lineWidth = kind ? .7 : 1.1;
+      ctx.globalAlpha = [.8, .5, .22][kind] * shown * quiet;
+      ctx.stroke();
+    }
+
+    const spin = clock * .012;
+    const sizeOf = Math.min(1.5, Math.sqrt(options.radius / 300)) * Math.min(1.75, Math.sqrt(zoom));
+    stars.forEach((s, i) => {
+      const out = projected[i];
+      const flat = s.angle >= 0;
+      const a = s.angle + spin;
+      const x = flat ? Math.cos(a) * orbit.x * s.y : s.x, y = flat ? Math.sin(a) * orbit.y * s.y : s.y;
+      const z = s.z * low;
+      if (arrive >= 1) { to(x, y, z, out); return; }
+      // 브레인의 표면에서 제 고장으로 날아온다
+      const t = Math.min(1, Math.max(0, arrive * 1.55 - s.delay * .55)), e = t * t * (3 - 2 * t);
+      const f = s.from, arc = Math.sin(e * Math.PI) * .22;
+      to(f.x * .93 + (x - f.x * .93) * e, f.y * .93 + (y - f.y * .93) * e, f.z + (z - f.z) * e + arc, out);
+    });
+
+    web.forEach((edges, tone) => {
+      ctx.beginPath();
+      for (const [a, b] of edges) {
+        if (!visible.has(stars[a].id) || !visible.has(stars[b].id)) continue;
+        ctx.moveTo(projected[a].x, projected[a].y);
+        ctx.lineTo(projected[b].x, projected[b].y);
+      }
+      ctx.strokeStyle = palette[tone];
+      ctx.lineWidth = .6;
+      ctx.globalAlpha = .26 * shown;
+      ctx.stroke();
+    });
+    // 땅에서 별까지의 빛줄기
+    ctx.beginPath();
+    stars.forEach((s, i) => {
+      if (s.angle >= 0 || s.z - s.ground < .03 || !visible.has(s.id)) return;
+      to(s.x, s.y, s.ground * low, temp);
+      ctx.moveTo(temp.x, temp.y);
+      ctx.lineTo(projected[i].x, projected[i].y);
+    });
+    ctx.strokeStyle = "#8fd8ff";
+    ctx.globalAlpha = .17 * shown;
+    ctx.stroke();
+
+    const sparse = visible.size < 60;
+    let focus = -1;
+    stars.forEach((s, i) => {
+      const p = projected[i];
+      if (!visible.has(s.id)) {
+        ctx.globalAlpha = .2;
+        ctx.fillStyle = "#8fa9e8";
+        ctx.fillRect(p.x, p.y, 1.2, 1.2);
+        return;
+      }
+      if (s.id === selected) focus = i;
+      const size = (sparse ? 26 : (8 + (i % 11 === 0 ? 11 : i % 6)) * (close ? 1.55 : s.size)) * sizeOf;
+      ctx.globalAlpha = sparse || close ? 1 : .72 + .24 * Math.sin(i + clock * 1.6);
+      ctx.drawImage(lights[s.tone], p.x - size / 2, p.y - size / 2, size, size);
+    });
+    if (focus >= 0) {
+      const p = projected[focus];
+      ctx.globalAlpha = 1;
+      ctx.drawImage(lights[white], p.x - 30, p.y - 30, 60, 60);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 10 + Math.sin(clock * 3), 0, tau);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** 화면의 한 점 아래에 있는 시·도와 시·군·구 (투영을 거꾸로 푼다) */
+  function areaAt(cx: number, cy: number, radius: number, view: View, px: number, py: number) {
+    const cs = Math.cos(view.yaw), sn = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+    const size = radius * view.zoom * depth, u = (px - cx) / size, v = (py - cy) / size;
+    const a = cs - u * sn * cp, b = u * sp, c = sn * sp - v * sn * cp, d = cp + v * sp, det = a * d - b * c;
+    const x = view.x + depth * (u * d - b * v) / det, y = view.y + depth * (a * v - c * u) / det;
+    const area = areas.find(a => within(a, x, y));
+    return area && { region: area.r, district: area.d };
+  }
+
+  return { stars, projected, lights, dust, lens, drawKorea, areaAt, white };
+}
