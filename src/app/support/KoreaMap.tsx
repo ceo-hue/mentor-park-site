@@ -3,6 +3,7 @@ import { createKoreaScene, type Tag } from "./koreaScene";
 import { districtAt, districtsIn, nationwide, orbit, regionAt, regionNames } from "./korea";
 import { formatCount, regionsOf, topics, type Entry, type IndexedProgram } from "./catalog";
 import { roles, type Campus, type School } from "./schools";
+import planet from "@/components/ui/planet.module.css";
 import styles from "./support.module.css";
 import map from "./koreaMap.module.css";
 
@@ -161,7 +162,7 @@ export default function KoreaMap({ catalog, schools, campuses, results, everywhe
         <div>
           <h3>내 창업 조건</h3>
           {conditions}
-          <button onClick={() => dialog.current?.close()}>검색 결과 {formatCount(results.length)}건 보기</button>
+          <button className={`${planet.sky} ${planet.wide}`} onClick={() => dialog.current?.close()}>검색 결과 {formatCount(results.length)}건 보기</button>
         </div>
       </dialog>
       {/* 이름표: 마우스와 손가락은 아래 지도가 함께 받고, 키보드와 화면 낭독기는 버튼으로 고른다 */}

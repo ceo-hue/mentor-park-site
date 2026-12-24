@@ -15,33 +15,66 @@
   border: 1px solid #ffffff33; border-radius: 20px; background: linear-gradient(150deg, #2a3567, #161e45 45%); backdrop-filter: blur(14px);
   box-shadow: 0 -10px 50px #01040db3; color: #eef4ff; text-align: left; cursor: default;
 }
-.top { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 6px; }
-.top p { font-size: 14px; font-weight: 750; }
-.top button { display: flex; align-items: center; gap: 5px; font-size: 13px; color: #b8c5dd; }
-.top button span { font-size: 18px; }
-.top button:hover { color: #fff; }
-.body { overflow-y: auto; padding: 4px 18px 6px; scrollbar-width: thin; scrollbar-color: #354661 transparent; }
-.body h3 { margin: 14px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: #b0bfd9; }
-.body h3:first-child { margin-top: 6px; }
-.done {
-  margin: 8px 18px 16px; height: 44px; border-radius: 14px; font-size: 14px; font-weight: 750;
-  color: #071225; background: linear-gradient(90deg, #b7d5ff, #8bf9e9);
+.top, .title { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.top { padding: 10px 20px 4px; }
+.top p { font-size: 16px; font-weight: 750; }
+.body { overflow: hidden auto; padding: 2px 20px 6px; scrollbar-width: thin; scrollbar-color: #354661 transparent; }
+.title { margin: 6px 0 2px; }
+.title h3 { font-size: 14px; font-weight: 720; }
+.panel .again { display: flex; align-items: center; gap: 6px; min-height: 40px; font-size: 13px; font-weight: 600; color: #b8c5dd; }
+.panel .again:hover { color: #fff; }
+.panel .done { width: auto; margin: 12px 20px 20px; --planet: 48px; font-size: 15px; }
+
+/* 사업계획서로 가는 줄: 두 행성이 도는 표시는 사업계획서 판과 같다 */
+.panel .ask {
+  display: flex; align-items: center; gap: 16px; width: 100%; min-height: 64px; margin-bottom: 14px; padding: 10px 16px; border-radius: 14px; text-align: left;
+  background: radial-gradient(120px 70px at 48px 50%, #ffd98a24, transparent), #ffffff12; box-shadow: inset 0 0 0 1px #ffffff2e; transition: background-color .2s, box-shadow .2s;
 }
-.done:hover { filter: brightness(1.06); }
-/* 조건 창 맨 위: 질문으로 찾기 (상황별 찾기) */
-.ask {
-  display: flex; align-items: center; gap: 12px; width: 100%; margin: 4px 0 6px; padding: 12px 14px; border-radius: 14px;
-  text-align: left; border: 1px solid #8bf9e94d; background: linear-gradient(135deg, #8bf9e914, #b7d5ff0d);
-  transition: border-color .2s, background .2s;
+.panel .ask:hover { background-color: #ffffff21; box-shadow: inset 0 0 0 1px #ffd98a80; }
+.ask svg { flex: none; }
+.ask span { display: grid; gap: 3px; min-width: 0; }
+.ask b { font-size: 15px; font-weight: 720; color: #fff; }
+.ask small { font-size: 12.5px; color: #b4c3e2; word-break: keep-all; }
+
+/* 고르는 칸: 이름은 위에 작게, 고른 값은 아래에 크게. 내 창업 조건 창에서도 같은 칸을 쓴다 */
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+dialog .fields > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.field.field { position: relative; display: block; min-width: 0; }
+.field > span { position: absolute; left: 14px; top: 9px; font-size: 12px; font-weight: 600; line-height: 1.2; color: #b4c3e2; pointer-events: none; }
+.field.field select {
+  appearance: none; display: block; width: 100%; max-width: none; height: 58px; padding: 22px 32px 5px 14px; border: 0; border-radius: 14px; font-size: 15px; font-weight: 650; text-overflow: ellipsis;
+  color: #fff; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff30; transition: background-color .2s, box-shadow .2s;
 }
-.ask:hover { border-color: #8bf9e9a6; background: linear-gradient(135deg, #8bf9e924, #b7d5ff14); }
-.ask span { display: grid; gap: 3px; flex: 1; }
-.ask b { font-size: 14px; font-weight: 750; color: #fff; }
-.ask small { font-size: 12px; color: #9fb2d3; }
+.field.field select:hover:not(:disabled) { background-color: #ffffff21; }
+.field.field select:disabled { opacity: 1; color: #8c9bbd; cursor: default; }
+.field select option { font-weight: 500; color: #fff; background: #1b2450; }
+.field > svg { position: absolute; right: 13px; top: 50%; translate: 0 -50%; color: #b4c3e2; pointer-events: none; }
+.field[data-on] > span, .field[data-on] > svg { color: #a8fff4; }
+.field.field[data-on] select { background-color: #103a45; box-shadow: inset 0 0 0 1.5px #78eee0; }
+.switches { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 6px; }
+.switches label { display: flex; align-items: center; gap: 9px; min-height: 40px; font-size: 14px; font-weight: 600; color: #d7e2f8; }
+/* 검색창의 글 칸 규칙(남는 폭 채우기)이 스위치에 걸리지 않게 */
+.switches.switches input { flex: none; width: 36px; height: 20px; }
+
+/* 키워드 · 투자 분야: 사업계획서 칸과 같은 알약 */
+.chips { position: relative; display: flex; flex-wrap: wrap; gap: 6px; }
+.panel .chips button {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border-radius: 99px; font-size: 14px; font-weight: 650; white-space: nowrap;
+  color: #e9f0ff; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff30; transition: background-color .2s, box-shadow .2s;
+}
+.panel .chips button:hover:not(:disabled) { background-color: #ffffff26; }
+.chips small { font-size: 12.5px; font-weight: 650; color: #b4c3e2; }
+.panel .chips [aria-pressed=true] { color: #a8fff4; background: #103a45; box-shadow: inset 0 0 0 1.5px #78eee0; }
+.chips [aria-pressed=true] small { color: inherit; }
+.hint { margin-top: 10px; font-size: 13px; line-height: 1.55; color: #b4c3e2; word-break: keep-all; }
 
 /* 휴대폰: 키보드가 올라와 있으면 남은 높이 안에서만 연다 */
 @media(max-width: 900px) {
-  .panel { max-height: min(70svh, 560px, var(--view, 100svh) - 84px); }
+  .panel { max-height: min(72svh, 600px, var(--view, 100svh) - 84px); }
+  .top, .body { padding-inline: 16px; }
+  .panel .done { margin-inline: 16px; margin-bottom: 16px; }
+  .fields { grid-template-columns: 1fr 1fr; }
+  .switches:has(label + label) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
 }
 /* 넓은 화면: 검색창이 맨 위 줄에 있어서 조건 창은 아래로 연다 */
 @media(min-width: 901px) {

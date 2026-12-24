@@ -88,3 +88,16 @@ function Opened({ plan, cell, count, region, set, remember }: Pick<Props, "plan"
     {!!count && <h4>지원사업 <b>{formatCount(count)}</b>건</h4>}
   </div>;
 }
+
+/** 사업계획서 표시: 한 궤도를 도는 푸른 행성과 금빛 행성 */
+export function PlanMark() {
+  return <svg viewBox="0 0 64 32" width="64" height="32" aria-hidden="true">
+    <defs>
+      <linearGradient id="mark-orbit"><stop offset="0" stopColor="#7fb4ff" /><stop offset=".5" stopColor="#ffe6b0" /><stop offset="1" stopColor="#ffb95c" /></linearGradient>
+      <radialGradient id="mark-problem" cx=".34" cy=".28" r=".8"><stop offset="0" stopColor="#eaf6ff" /><stop offset=".3" stopColor="#8fc8ff" /><stop offset=".7" stopColor="#5a73e6" /><stop offset="1" stopColor="#2a2f86" /></radialGradient>
+      <radialGradient id="mark-solution" cx=".34" cy=".28" r=".8"><stop offset="0" stopColor="#fff8e4" /><stop offset=".32" stopColor="#ffdf9a" /><stop offset=".72" stopColor="#e9a04b" /><stop offset="1" stopColor="#84451f" /></radialGradient>
+    </defs>
+    <ellipse cx="32" cy="16" rx="31" ry="11.5" fill="none" stroke="url(#mark-orbit)" strokeWidth="1.2" />
+    <circle cx="15" cy="16" r="9" fill="url(#mark-problem)" /><circle cx="49" cy="16" r="9" fill="url(#mark-solution)" />
+  </svg>;
+}

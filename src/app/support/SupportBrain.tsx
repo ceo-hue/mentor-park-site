@@ -11,7 +11,7 @@ import { suggestService, worlds } from "./worlds";
 import { journeyKey, universeHref } from "./journey";
 import ClaudeSearch from "./ClaudeSearch";
 import { LocationFields, Suggestions } from "./Discovery";
-import { PlanSheet } from "./PlanSheet";
+import { PlanSheet, PlanMark } from "./PlanSheet";
 import { search, understand } from "./find";
 import { blank, cellOf, fill, loadFits, loadPlan, savePlan, tally, type Cell, type Fits, type Plan } from "./plan";
 import {
@@ -27,7 +27,7 @@ import { CollectionLogin } from "@/components/member/MyMenu";
 import { useCollections } from "@/app/onair/collections";
 import { useAccountMenu } from "./Account";
 import { SiteNav } from "./SiteNav";
-import { Tune } from "./Tune";
+import { Field, Tune } from "./Tune";
 import planStyles from "./plan.module.css";
 import tune from "./tune.module.css";
 import { SubBrand } from "./SubBrand";
@@ -377,17 +377,14 @@ export default function SupportBrain() {
               {close => <>
               {!!fits && !!data.length && <button type="button" className={tune.ask}
                 onClick={() => { close(); showSearch({ ...initial, region: filters.region, district: filters.district }); }}>
+                <PlanMark />
                 <span><b>사업계획서</b><small>문제 인식 · 실현 가능성 · 성장 전략 · 팀 구성</small></span>
-                <Orb small />
               </button>}
-              <h3>지역 · 창업 단계 · 모집 상태</h3>
-              <div className={styles.controls}>
-                {conditions}
-                <select aria-label="모집 상태" value={filters.status} onChange={e => update({ status: e.target.value })}>
-                  <option value="">모집 상태</option>{options(statuses)}
-                </select>
-              </div>
-              <h3>추천 키워드</h3>
+              <LocationFields entries={scheduled} filters={view} update={update}>
+                <Field label="모집 상태" value={filters.status} onChange={status => update({ status })}>
+                  <option value="">전체</option>{options(statuses)}
+                </Field>
+              </LocationFields>
               <Suggestions results={results} filters={filters} update={update} />
               </>}
             </Tune>

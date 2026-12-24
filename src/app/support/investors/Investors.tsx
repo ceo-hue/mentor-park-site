@@ -14,7 +14,8 @@ import { CollectionLogin } from "@/components/member/MyMenu";
 import { useCollections } from "@/app/onair/collections";
 import { useAccountMenu } from "../Account";
 import { SiteNav } from "../SiteNav";
-import { Tune } from "../Tune";
+import { Field, Tune } from "../Tune";
+import tune from "../tune.module.css";
 import { SubBrand } from "../SubBrand";
 import { AskedTerm, Terms } from "../glossary/Terms";
 import { Dawn } from "@/components/ui/toggles/Marks";
@@ -288,27 +289,28 @@ export default function Investors() {
             <Tune title="검색 조건" count={[filters.field, filters.region].filter(Boolean).length + flags.filter(f => filters[f.key]).length}
               done={`투자사 ${data ? results.length.toLocaleString("ko-KR") : "–"}곳 보기`}
               reset={dirty ? () => update({ ...initial, query: filters.query, kind: filters.kind, sort: filters.sort }) : undefined}>
-              <h3>투자 분야</h3>
-              <div className={styles.chips} role="group" aria-label="투자 분야">
-                {fields.map(field => <button key={field} aria-pressed={filters.field === field} disabled={!data}
-                  onClick={() => update({ field: filters.field === field ? "" : field })}>
-                  {field} <span>{data ? (fieldCounts.get(field) ?? 0) : ""}</span>
-                </button>)}
-              </div>
-              <h3>지역 · 정렬 · 특화 조건</h3>
-              <div className={styles.controls}>
-                <select aria-label="지역" value={filters.region} onChange={e => update({ region: e.target.value })}>
-                  <option value="">전체 지역</option>
+              <div className={tune.fields}>
+                <Field label="지역" value={filters.region} onChange={region => update({ region })}>
+                  <option value="">전체</option>
                   {regions.map(r => <option key={r} value={r}>{r}</option>)}
-                </select>
-                <select aria-label="정렬" value={filters.sort} onChange={e => update({ sort: e.target.value as Filters["sort"] })}>
+                </Field>
+                <Field label="정렬" value={filters.sort} on={false} onChange={sort => update({ sort: sort as Filters["sort"] })}>
                   {sorts.map(s => <option key={s}>{s}</option>)}
-                </select>
+                </Field>
+              </div>
+              <div className={tune.switches}>
                 {flags.map(({ key, label }) => <label key={key}>
                   <input type="checkbox" className={fx.sunBox} checked={filters[key]} onChange={e => update({ [key]: e.target.checked })} />{label}
                 </label>)}
               </div>
-              {(filters.field || filters.region) && <p className={styles.hint}>
+              <div className={tune.title}><h3>투자 분야</h3></div>
+              <div className={tune.chips} role="group" aria-label="투자 분야">
+                {fields.map(field => <button type="button" key={field} aria-pressed={filters.field === field} disabled={!data}
+                  onClick={() => update({ field: filters.field === field ? "" : field })}>
+                  {field} <small>{data ? (fieldCounts.get(field) ?? 0) : ""}</small>
+                </button>)}
+              </div>
+              {(filters.field || filters.region) && <p className={tune.hint}>
                 {filters.field && "모든 분야에 투자하는 곳 포함 "}
                 {filters.region && "벤처캐피탈은 소재지 자료가 없어 제외됩니다."}
               </p>}

@@ -1,7 +1,26 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import planet from "@/components/ui/planet.module.css";
 import styles from "./tune.module.css";
+
+/** 초기화 · 다른 추천: 한 바퀴 도는 표시 */
+export function Turn() {
+  return <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M13.5 8a5.5 5.5 0 1 1-1.7-4M12.2 1.2v3h-3" />
+  </svg>;
+}
+
+/** 고르는 칸 하나. on: 조건이 걸려 있으면 켜진다 */
+export function Field({ label, value, on = !!value, disabled, onChange, children }: {
+  label: string; value: string; on?: boolean; disabled?: boolean; onChange: (value: string) => void; children: ReactNode;
+}) {
+  return <label className={styles.field} data-on={on ? "" : undefined}>
+    <span aria-hidden="true">{label}</span>
+    <select aria-label={label} value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>{children}</select>
+    <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" /></svg>
+  </label>;
+}
 
 /**
  * 검색창 왼쪽의 조건 버튼. 누르면 검색창 위로 조건 창이 열린다 (AI 채팅창의 도구 메뉴처럼).
@@ -34,10 +53,10 @@ export function Tune({ count, title, done, reset, children }: {
       {open && <div id={id} className={styles.panel} role="group" aria-label={title}>
         <div className={styles.top}>
           <p>{title}</p>
-          {reset && count > 0 && <button type="button" onClick={reset}><span aria-hidden="true">↺</span> 초기화</button>}
+          {reset && count > 0 && <button type="button" className={styles.again} onClick={reset}><Turn />초기화</button>}
         </div>
         <div className={styles.body}>{typeof children === "function" ? children(() => setOpen(false)) : children}</div>
-        <button type="button" className={styles.done} onClick={() => setOpen(false)}>{done}</button>
+        <button type="button" className={`${planet.sky} ${planet.wide} ${styles.done}`} onClick={() => setOpen(false)}>{done}</button>
       </div>}
     </div>
   );
