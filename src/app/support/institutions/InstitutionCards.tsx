@@ -104,7 +104,7 @@ export function LocalDesk({ region, district }: { region: string; district: stri
 }
 
 /** 목록 맨 위: 고른 지역(시·군·구)의 지원 기관, 또는 이름으로 찾은 기관을 접힌 카드로 가로로 */
-export function InstitutionStrip({ region, district, query, first }: { region: string; district: string; query: string; /** 맨 앞에 놓을 기관 종류 */ first?: string }) {
+export function InstitutionStrip({ region, district, query, kind }: { region: string; district: string; query: string; /** 이 종류의 기관만. 지역에 없으면 전국에서 */ kind?: string }) {
   const { dir } = useDirectory();
   const [more, setMore] = useState({ key: "", n: 12 });
   const [opened, setOpened] = useState({ key: "", id: "" });
@@ -112,18 +112,19 @@ export function InstitutionStrip({ region, district, query, first }: { region: s
   const key = region + "|" + district + "|" + query;
   const n = more.key === key ? more.n : 12;
   const list = useMemo(() => {
-    const near = dir ? nearby(dir.institutions, region, district, query) : [];
-    return first ? [...near.filter(i => i.cat === first), ...near.filter(i => i.cat !== first)] : near;
-  }, [dir, region, district, query, first]);
+    if (!dir || !kind) return dir ? nearby(dir.institutions, region, district, query) : [];
+    const some = dir.institutions.filter(i => i.cat === kind), here = some.filter(i => i.region === region);
+    return here.length ? here : some;
+  }, [dir, region, district, query, kind]);
   const local = useMemo(() => dir && district ? localOf(region, district, dir.local) : undefined, [dir, region, district]);
   if (!dir || !list.length && !local) return null;
   const openId = opened.key === key ? opened.id : "";
   const inst = list.find(i => String(i.id) === openId);
   const toggle = (id: string) => setOpened({ key, id: openId === id ? "" : id });
   const close = () => { toggle(openId); document.getElementById(uid + openId)?.focus(); };
-  const place = [region, district.split(" ").pop()].filter(Boolean).join(" ");
+  const place = kind ? `${list[0]?.region === region && region || "전국"} ${kind}` : [region, district.split(" ").pop()].filter(Boolean).join(" ");
   return <section className={styles.strip} aria-label="지원 기관">
-    <h3>{query.trim().length >= 2 && !region ? `'${query.trim()}' 지원 기관` : `${place} 지원 기관`} <span>{list.length.toLocaleString("ko-KR")}곳</span></h3>
+    <h3>{kind ? place : query.trim().length >= 2 && !region ? `'${query.trim()}' 지원 기관` : `${place} 지원 기관`} <span>{list.length.toLocaleString("ko-KR")}곳</span></h3>
     <ul key={key}>{/* 조건이 바뀌면 줄을 처음부터 보여준다 */}
       {local && <li><Folded id={uid + "local"} panel={uid} kind="우리 동네 창업 창구" name={localName(local)} tel={local.tel} local
         open={openId === "local"} onToggle={() => toggle("local")} /></li>}

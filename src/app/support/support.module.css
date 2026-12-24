@@ -324,7 +324,6 @@
 .meta span[data-status="접수 예정"] { color: #abb3ff; }
 .meta time { font-size: 13px; color: #bccae4; }
 .caption { color: #bfcce4; font-size: 13.5px; }
-.core { margin-right: 8px; color: #f3dcb2; font-weight: 700; }
 .save { width: 44px; height: 44px; display: grid; place-items: center; flex: none; color: #b6c5de; }
 .save:hover, .save[aria-pressed=true] { color: #ff8fb1 !important; }
 .row .save { margin: 9px 9px 0 0; }
@@ -369,8 +368,7 @@
   .suggestions { margin: 0; padding: 9px var(--gutter) 14px; min-height: 57px; }
   .panel { background: var(--sheet); min-height: calc(100svh - var(--head, 128px)); scroll-margin-top: var(--head, 128px); }
   .panelTop { min-height: 62px; }
-  .list { display: contents; } /* 위치 찾기가 7단계 길보다 먼저 오도록 판과 한 줄에 세운다 */
-  .panelTop { order: -2; }
+  .list { flex: auto; overflow: visible; }
   .panel footer { margin-top: auto; }
 }
 @media(max-width: 540px) {

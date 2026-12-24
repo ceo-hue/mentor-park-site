@@ -1,0 +1,71 @@
+/* 창업 내비게이션: 결과 판 맨 위의 사업계획서 한 장 */
+.plan.plan { padding: 18px 20px 20px; color: #fff; }
+.plan :is(.head, .ages, .opened > header, .ways) > button, .plan .cell { display: inline-flex; margin: 0; }
+.plan :is(.head, .opened > header) > h3, .plan :is(.side, .row, .opened) > h4 { margin: 0; letter-spacing: -.02em; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.plan :is(.head, .opened > header) > h3 { font-size: 20px; font-weight: 750; }
+.plan .head button { align-items: center; gap: 8px; min-height: 40px; padding: 0 2px 0 8px; font-size: 13.5px; font-weight: 600; color: #cfdaf2; text-align: right; word-break: keep-all; }
+.plan .head button:hover { color: #fff; }
+
+.tune { margin-bottom: 14px; }
+.ages { display: flex; flex-wrap: wrap; gap: 6px; }
+.plan .ages button { align-items: center; min-height: 40px; padding: 0 13px; border-radius: 99px; font-size: 14px; font-weight: 600; color: #e9f0ff; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff30; }
+.plan .ages button:hover { background: #ffffff26; }
+.plan .ages [aria-pressed=true] { color: var(--ice); background: #103a45; box-shadow: inset 0 0 0 1.5px var(--ice); }
+.where { display: flex; gap: 8px; margin-top: 8px; }
+.plan .where select { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid #ffffff30; border-radius: 14px; font-size: 14px; color: #fff; background: #1b2450; }
+.plan .tune p { margin-top: 10px; padding: 0; font-size: 13.5px; line-height: 1.6; color: #f6e3c0; word-break: keep-all; }
+
+.sheet { position: relative; border-radius: 20px; overflow: hidden; background: linear-gradient(170deg, #ffffff1c, #ffffff0a); box-shadow: inset 0 0 0 1px #ffffff2e; }
+/* 푸른 행성(고객의 문제)과 금빛 행성(만드는 것)이 한 궤도를 돈다 */
+.fit { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 16px 10px 14px; background: radial-gradient(60% 50% at 50% 24%, #ffd98a26, transparent 70%); }
+.fit svg { position: absolute; left: 0; top: 0; width: 100%; height: 112px; pointer-events: none; }
+.fit ellipse { fill: none; stroke: url(#plan-orbit); stroke-width: 1.4; opacity: .75; }
+.fit ellipse + ellipse { stroke-width: .7; opacity: .4; }
+.pmf { position: absolute; left: 50%; top: 34px; translate: -50% 0; font-size: 15px; font-weight: 800; letter-spacing: .04em; color: #ffe6b0; text-shadow: 0 0 14px #ffc864; }
+.side { display: grid; justify-items: center; align-content: start; min-width: 0; }
+.side > i { width: 62px; height: 62px; border-radius: 50%; }
+.problem { background: radial-gradient(circle at 34% 28%, #eaf6ff, #8fc8ff 26%, #5a73e6 58%, #2a2f86 88%); box-shadow: 0 0 26px #6fa8ff80; }
+.solution { background: radial-gradient(circle at 34% 28%, #fff8e4, #ffdf9a 28%, #e9a04b 60%, #84451f 90%); box-shadow: 0 0 26px #ffb95480; }
+.plan .side > h4 { margin: 18px 0 9px; font-size: 15px; font-weight: 720; }
+.side > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+/* 시장반응: 두 행성이 만나는 자리 */
+.meet { position: absolute; left: 50%; top: 74px; translate: -50% 0; z-index: 1; }
+.plan .meet .cell { background-color: #2b2f63; }
+
+.row { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 8px; padding: 13px 14px 14px; border-top: 1px solid #ffffff24; }
+.row h4 { font-size: 15px; font-weight: 720; }
+.row > div { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.plan .cell { align-items: center; gap: 7px; min-height: 40px; padding: 0 12px 0 11px; border-radius: 99px; font-size: 14px; font-weight: 650; color: #e9f0ff; white-space: nowrap;
+  background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff30; transition: background .2s, box-shadow .2s; }
+.plan .cell:hover { background-color: #3b4380; }
+.cell > i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #a8b9dc; transition: background .3s, box-shadow .3s; }
+.cell b { font-size: 12.5px; font-weight: 650; color: #b4c3e2; }
+/* 준비한 칸에는 금빛이 들어온다 */
+.plan .cell[data-ready] { color: #fff3d6; background-color: #3a3550; box-shadow: inset 0 0 0 1px #ffd98a99; }
+.cell[data-ready] > i { background: #ffe3a3; box-shadow: 0 0 9px 2px #ffcf7a; }
+.plan .cell[aria-pressed=true] { color: #a8fff4; background-color: #103a45; box-shadow: inset 0 0 0 1.5px var(--ice); }
+
+.opened { margin-top: 20px; scroll-margin-top: 150px; }
+.opened > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.plan .opened > header button { align-items: center; gap: 9px; min-height: 44px; font-size: 14px; font-weight: 650; color: #d7e2f8; }
+.plan .opened > header [aria-pressed=true] { color: #ffe3a3; }
+.ways { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.plan .ways > :is(a, button) { flex: 1 1 130px; align-items: center; justify-content: center; gap: 7px; min-height: 48px; padding: 0 12px; border-radius: 14px; font-size: 14.5px; font-weight: 700; color: #fff;
+  background: #ffffff1a; box-shadow: inset 0 0 0 1px #ffffff33; transition: background .2s; }
+.ways > a { display: inline-flex; }
+.plan .ways > :is(a, button):hover { background: #ffffff2e; }
+.opened > section { margin: 0 -20px; }
+.plan .opened > h4 { margin-top: 20px; font-size: 14px; font-weight: 650; color: #cfdaf2; }
+.opened > h4 b { color: var(--ice); }
+
+/* 칸을 고르지 않았을 때 이어지는 전체 목록의 이름 */
+.all.all { padding: 18px 24px 4px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 700; color: #e6edff; }
+.all b { color: var(--ice); }
+/* 목록에서: 공고에서 확인할 조건 한 줄 */
+.check { display: block; margin-top: 5px; font-size: 13px; line-height: 1.5; color: #c3d0ec; word-break: keep-all; }
+
+@media (max-width: 900px) { .opened { scroll-margin-top: calc(var(--head, 128px) + 110px); } }
+@media (max-width: 540px) { .plan.plan { padding-inline: 16px; } .opened > section { margin-inline: -16px; } .row { padding-inline: 12px; } }
+@media (prefers-reduced-motion: reduce) { .plan .cell, .cell > i { transition: none; } }
