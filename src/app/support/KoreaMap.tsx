@@ -172,7 +172,7 @@ export default function KoreaMap({ catalog, schools, campuses, results, everywhe
           onFocus={() => scene.current?.point({ region: t.region, district: t.district })} onBlur={() => scene.current?.point()}
           onClick={() => pick(t.region, t.district)}>{t.name}{(!!t.count || !t.district) && <> <small>{formatCount(t.count)}</small></>}</button>)}
       </div>
-      <div ref={labels} role="group" aria-label="지원 분야 (여러 개 선택)">
+      <div ref={labels} role="group" aria-label="지원 분야">
         {topics.map(({ label, color }, i) => {
           const on = active.includes(i);
           return (

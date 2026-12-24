@@ -264,6 +264,9 @@
 .panelTop strong { color: var(--ice); margin-left: 4px; }
 .panelTop > span { color: #c0cee6; font-size: 13px; }
 .back { font-size: 15px; font-weight: 650; }
+.home { flex: none; width: 40px; height: 40px; margin: 0 2px 0 -12px; border-radius: 50%; font-size: 17px; color: #dce7fb; }
+.home:hover { color: var(--ice); background: #ffffff14; }
+.home + h2 { margin-right: auto; }
 .list { overflow: auto; flex: 1; scrollbar-color: #354661 transparent; scrollbar-width: thin; }
 .list > div, .list > p { padding: 32px 24px; color: #c9d4ea; }
 .list > .shortcuts { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 18px 24px 0; font-size: 14px; font-weight: 700; color: #dce7fb; }

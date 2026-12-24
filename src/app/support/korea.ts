@@ -10,7 +10,7 @@ import { cortex } from "./cortex";
 export type Site = { id: number; links: number[]; region: string; district: string; /** 운영기관의 자리 [시·도, 시·군·구, 기관] */ seat?: string[]; /** 대학: 고리를 두른 별 */ school?: boolean };
 export type View = { yaw: number; pitch: number; x: number; y: number; zoom: number };
 export type Dot = { x: number; y: number; z: number };
-type Star = Dot & { id: number; links: number[]; tone: number; region: string; ground: number; angle: number; from: Dot; delay: number; /** 한 기관의 몇 번째 별인지: 다가가면 이 방향으로 서로 떨어진다 */ apart?: { x: number; y: number; home: Home }; school?: boolean };
+type Star = Dot & { id: number; links: number[]; tone: number; region: string; district: string; ground: number; angle: number; from: Dot; delay: number; /** 한 기관의 몇 번째 별인지: 다가가면 이 방향으로 서로 떨어진다 */ apart?: { x: number; y: number; home: Home }; school?: boolean };
 /** 기관의 자리: 별의 수와, 제 시·군·구 안에서 퍼질 수 있는 넓이 */
 type Home = { x: number; y: number; n: number; room: number };
 type Area = { r: string; d: string; x: number; y: number; rings: number[][] };
@@ -234,7 +234,7 @@ export function createKorea(sites: Site[]) {
   const stars: Star[] = sites.map((site, i) => {
     const latitude = Math.asin(2 * ((i / sites.length + .24 * (rand() - .5) + 1) % 1) - 1);
     const from = cortex(i % 2 ? 1 : -1, rand() * tau, latitude);
-    const common = { id: site.id, links: site.links, region: site.region, from, delay: rand() };
+    const common = { id: site.id, links: site.links, region: site.region, district: site.district, from, delay: rand() };
     if (onRing(site)) {
       const angle = (turn++ + rand() * .7) / Math.max(1, national) * tau;
       return { ...common, x: 0, y: 1 + (rand() - .5) * .075, z: (rand() - .5) * .04, ground: 0, angle, tone: i % 3 ? gold : 3 };

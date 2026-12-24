@@ -69,6 +69,14 @@ describe("search", () => {
     expect(order[0]).toBe(0);
     expect(order).toEqual([...order].sort());
   });
+  it("lists the chosen province before nationwide programs, field by field", () => {
+    for (const topics of [[], [4]]) {
+      const { results } = search(entries, { ...initial, region: "전남", topics }, [], fits), order = results.map(p => p.region === "전국");
+      expect(order[0]).toBe(false);
+      expect(order.at(-1)).toBe(true);
+      expect(order).toEqual([...order].sort((a, b) => Number(a) - Number(b)));
+    }
+  });
   it("still shows everything when nothing is typed", () => {
     expect(search(entries, initial, [], fits).results.length).toBe(filterCatalog(entries, initial, []).results.length);
   });

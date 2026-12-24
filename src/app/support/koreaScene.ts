@@ -20,7 +20,7 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
   let active: number[] = [];
   let selected: number | undefined, preview: number | undefined, hover: Spot | undefined;
   let where: Spot = { region: "", district: "" };
-  let destinations: number[] = [];
+  let reach: { x: number; y: number; share: number }[][] = [];
   let tags: Tag[] = [];
   let userZoom = 1, pulseStart = 0;
   const camera: View = { ...home }, current: View = { ...home };
@@ -60,7 +60,7 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
     refresh();
   }
 
-  /** 카메라가 닿을 자리에서 이름표가 겹치지 않게 고르고, 분야 선이 닿을 별을 정한다 */
+  /** 카메라가 닿을 자리에서 이름표가 겹치지 않게 고르고, 분야 선이 닿을 지역을 정한다 */
   function settle() {
     const to = lensOf(camera);
     const kept: { l: number; r: number; t: number; b: number }[] = [];
@@ -74,21 +74,17 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
       if (!hidden) kept.push(box);
     }
     calmTo = crowding(to, visible, radius(), camera.zoom);
-    destinations = topics.map((_, topic) => {
-      const anchor = anchors[topic];
-      if (!anchor) return -1;
-      const aimX = anchor.x + (width / 2 - anchor.x) * .62, aimY = anchor.y + (height / 2 - anchor.y) * .3;
-      let best = Infinity, index = -1;
-      stars.forEach((s, i) => {
-        if (s.angle >= 0 || !s.links.includes(topic) || !visible.has(s.id)) return;
-        to(s.x, s.y, s.z * lift(camera.zoom), temp);
-        const cost = Math.hypot(temp.x - aimX, temp.y - aimY);
-        if (cost < best) { best = cost; index = i; }
+    // 분야마다 신청할 수 있는 곳: 이름표가 보이는 지역과 그곳의 건수
+    reach = topics.map((_, topic) => {
+      const found = tags.flatMap(tag => {
+        if (tag.el.hasAttribute("data-off")) return [];
+        let n = 0;
+        for (const s of stars) if (!s.school && s.region === tag.region && (!tag.district || s.district === tag.district) && s.links.includes(topic) && visible.has(s.id)) n++;
+        return n ? [{ x: tag.x, y: tag.y, n }] : [];
       });
-      return index;
+      const most = Math.max(1, ...found.map(f => f.n));
+      return found.map(({ x, y, n }) => ({ x, y, share: Math.sqrt(n / most) }));
     });
-    const last = active.at(-1);
-    if (last !== undefined) for (const branch of active) destinations[branch] = destinations[last];
   }
 
   function draw(time: number) {
@@ -111,8 +107,10 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
     }
     const to = lensOf({ ...current, yaw: current.yaw + .05 * Math.sin(elapsed * .27), pitch: current.pitch + .025 * Math.sin(elapsed * .34) });
     // 조건에 맞지 않는 별은 조금씩 다른 때에 꺼지고, 맞는 별은 다시 켜진다
+    // 분야를 가리키는 동안에는 그 분야의 별만 남는다
+    const shown = active.length ? undefined : preview;
     stars.forEach((s, i) => {
-      const to = Number(visible.has(s.id)), step = delta / (260 + i % 9 * 70);
+      const to = Number(visible.has(s.id) && (shown === undefined || s.links.includes(shown))), step = delta / (260 + i % 9 * 70);
       glow[i] = motion.matches || arrival < 1 ? to : to > glow[i] ? Math.min(1, glow[i] + step) : Math.max(0, glow[i] - step);
     });
     const settleRate = motion.matches || arrival < 1 ? 1 : 1 - Math.exp(-delta / 160);
@@ -133,7 +131,7 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
     drawKorea(ctx, to, { clock: elapsed, arrive: arrival, radius: radius(), zoom: current.zoom, visible, glow, calm, selected, hover, ...where });
     if (current.zoom > 1.15) fade(Math.min(1, (current.zoom - 1.15) * 2));
     ctx.restore();
-    if (arrival === 1) branches(time);
+    if (arrival === 1) branches(time, to);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
     const near = arrival < .8 ? 0 : (arrival - .8) / .2;
@@ -161,32 +159,62 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
     ctx.globalCompositeOperation = "lighter";
   }
 
-  function branches(time: number) {
+  /**
+   * 분야 선. 분야 하나는 한 곳이 아니라 여러 지역에 흩어져 있으므로, 고르거나 가리키면 그 분야가 있는 모든 지역으로 갈라진다 (많은 곳일수록 굵게).
+   * 평소에는 지도 쪽으로 스러지는 짧은 선만 둔다. 사업 하나를 볼 때만 그 별 하나로 이어진다.
+   */
+  function branches(time: number, to: ReturnType<typeof lensOf>) {
     const focus = stars.findIndex(s => s.id === selected && visible.has(s.id));
+    const since = motion.matches ? Infinity : Math.max(0, time - pulseStart);
     anchors.forEach((anchor, topic) => {
-      if (focus >= 0 && !stars[focus].links.includes(topic)) return;
-      const target = projected[focus >= 0 ? focus : destinations[topic]];
-      if (!target) return;
-      const on = focus >= 0 || active.includes(topic) || preview === topic;
-      const x = Math.max(insetX, Math.min(width - insetX, target.x)), y = Math.max(insetY, Math.min(height - insetY, target.y));
-      const bend = rails ? { x: anchor.x, y: (anchor.y + y) / 2 } : { x: (anchor.x + x) / 2, y: anchor.y };
-      ctx.strokeStyle = topics[topic].color;
-      ctx.globalAlpha = on ? .95 : .3;
-      ctx.lineWidth = on ? 1.45 : .8;
+      const color = topics[topic].color;
+      ctx.strokeStyle = color;
+      if (focus >= 0) {
+        if (!stars[focus].links.includes(topic)) return;
+        const target = projected[focus];
+        const x = Math.max(insetX, Math.min(width - insetX, target.x)), y = Math.max(insetY, Math.min(height - insetY, target.y));
+        const bend = rails ? { x: anchor.x, y: (anchor.y + y) / 2 } : { x: (anchor.x + x) / 2, y: anchor.y };
+        ctx.globalAlpha = .95;
+        ctx.lineWidth = 1.45;
+        ctx.beginPath();
+        ctx.moveTo(anchor.x, anchor.y);
+        ctx.lineTo(bend.x, bend.y);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.drawImage(lights[white], x - 13.5, y - 13.5, 27, 27);
+        return;
+      }
+      if (active.includes(topic) || preview === topic && !active.length) {
+        const t = Math.min(1, since / 700), grown = 1 - (1 - t) ** 3;
+        for (const { x: px, y: py, share } of reach[topic] ?? []) {
+          to(px, py, 0, temp);
+          const { x, y } = temp, mid = rails ? { x: anchor.x, y: (anchor.y + y) / 2 } : { x: (anchor.x + x) / 2, y: anchor.y };
+          // 앞에서부터 자란 만큼만: 곡선을 grown 에서 자른다
+          const cut = { x: anchor.x + (mid.x - anchor.x) * grown, y: anchor.y + (mid.y - anchor.y) * grown };
+          const far = { x: mid.x + (x - mid.x) * grown, y: mid.y + (y - mid.y) * grown };
+          const end = { x: cut.x + (far.x - cut.x) * grown, y: cut.y + (far.y - cut.y) * grown };
+          ctx.globalAlpha = .2 + .6 * share;
+          ctx.lineWidth = .7 + 1.1 * share;
+          ctx.beginPath();
+          ctx.moveTo(anchor.x, anchor.y);
+          ctx.quadraticCurveTo(cut.x, cut.y, end.x, end.y);
+          ctx.stroke();
+          if (t < 1) ctx.drawImage(lights[white], end.x - 9, end.y - 9, 18, 18);
+        }
+        return;
+      }
+      const long = rails ? Math.min(46, height * .08) : Math.min(120, width * .1);
+      const end = rails ? { x: anchor.x, y: anchor.y + (anchor.y < height / 2 ? long : -long) } : { x: anchor.x + (anchor.x < width / 2 ? long : -long), y: anchor.y };
+      const fading = ctx.createLinearGradient(anchor.x, anchor.y, end.x, end.y);
+      fading.addColorStop(0, color);
+      fading.addColorStop(1, color + "00");
+      ctx.strokeStyle = fading;
+      ctx.globalAlpha = .55;
+      ctx.lineWidth = .9;
       ctx.beginPath();
       ctx.moveTo(anchor.x, anchor.y);
-      ctx.lineTo(bend.x, bend.y);
-      ctx.lineTo(x, y);
+      ctx.lineTo(end.x, end.y);
       ctx.stroke();
-      const size = on ? 27 : 13;
-      ctx.drawImage(lights[white], x - size / 2, y - size / 2, size, size);
-      if (!on || motion.matches) return;
-      const phase = (Math.max(0, time - pulseStart) % 1580) / 800;
-      if (phase >= 1) return;
-      const first = Math.hypot(bend.x - anchor.x, bend.y - anchor.y), second = Math.hypot(x - bend.x, y - bend.y);
-      const gone = phase * (first + second), [a, b] = gone < first ? [anchor, bend] : [bend, { x, y }];
-      const k = gone < first ? gone / first : (gone - first) / Math.max(second, 1);
-      ctx.drawImage(lights[white], a.x + (b.x - a.x) * k - 11, a.y + (b.y - a.y) * k - 11, 22, 22);
     });
   }
 
@@ -244,6 +272,7 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
     filter(ids: number[], branch: number[], region: string, district: string) {
       const moved = region !== where.region || district !== where.district;
       visible = new Set(ids);
+      if (branch.join() !== active.join() && preview === undefined) pulseStart = performance.now();
       active = branch;
       where = { region, district };
       hover = undefined;

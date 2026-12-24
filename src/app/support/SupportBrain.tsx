@@ -12,7 +12,7 @@ import { journeyKey, universeHref } from "./journey";
 import ClaudeSearch from "./ClaudeSearch";
 import { LocationFields, Suggestions } from "./Discovery";
 import { PlanSheet, PlanMark } from "./PlanSheet";
-import { search, understand } from "./find";
+import { distance, search, understand } from "./find";
 import { blank, cellOf, fill, loadFits, loadPlan, savePlan, tally, type Cell, type Fits, type Plan } from "./plan";
 import {
   bySchedule, filterCatalog, formatCount, indexCatalog, initial, intentFilters, koreaMinute, statuses,
@@ -241,7 +241,9 @@ export default function SupportBrain() {
   const filled = useMemo(() => cell && fits ? fill(scheduled, fits, view.cell as Cell, plan, view.region, view.district) : undefined,
     [cell, fits, scheduled, plan, view.cell, view.region, view.district]);
   const pool = filled?.list ?? scheduled;
-  const { counts, results, exact, notes: found } = useMemo(() => search(pool, view, saved, fits, asked), [pool, view, saved, fits, asked]);
+  const { results, exact, notes: found } = useMemo(() => search(pool, view, saved, fits, asked), [pool, view, saved, fits, asked]);
+  // 분야 옆의 숫자는 그 분야를 눌렀을 때 나올 건수: 다른 분야를 골라 두어도 바뀌지 않는다
+  const counts = useMemo(() => search(pool, { ...view, topics: [] }, saved, fits, asked).counts, [pool, view, saved, fits, asked]);
   const notes = filled?.notes ?? found;
   const cellCounts = useMemo(() => fits && tally(filterCatalog(scheduled, view, saved, true).results, fits, plan), [fits, scheduled, view, saved, plan]);
   // 지도 이름표의 건수: 지역만 빼고 같은 조건
@@ -276,8 +278,7 @@ export default function SupportBrain() {
   }
 
   function toggleTopic(i: number) {
-    const current = filters.topics;
-    update({ topics: current.includes(i) ? current.filter(t => t !== i) : [...current, i],
+    update({ topics: filters.topics.length === 1 && filters.topics[0] === i ? [] : [i],
       keywords: [], recommended: false });
   }
 
@@ -335,12 +336,18 @@ export default function SupportBrain() {
   const narrowed = !!(view.stage || view.status || view.savedOnly || view.recommended || view.topics.length || view.tags.length || asked?.rest);
   /** 사업계획서는 지역 말고 다른 조건이 없을 때와 칸을 고른 동안에만 */
   const planning = !!cellCounts && !filters.savedOnly && (!!cell || !interest && !filters.stage && !filters.status);
+  // 지역을 고르면 목록을 고른 곳과 전국으로 나눈다: 지도의 "전남 9"를 누르면 "전남 9건"부터 나온다
+  const bands = useMemo(() => {
+    if (!view.region || view.region === "전국" || cell || asked?.rest || filters.recommended) return undefined;
+    const sizes = [0, 0, 0], at = results.map(p => { const d = distance(p, view.region, view.district); sizes[d]++; return d; });
+    return { at, sizes, names: [view.district, view.region, "전국"] };
+  }, [results, view.region, view.district, cell, asked, filters.recommended]);
   const districtsOf = (region: string) => region ? [...new Set(scheduled.filter(p => p.status !== "마감" && regionsOf(p).includes(region))
     .map(p => p.district).filter(Boolean))].sort() : [];
   const sheet = planning && <>
     <PlanSheet plan={plan} cell={filters.cell} counts={cellCounts} region={view.region} district={view.district} districtsOf={districtsOf} remember={remember}
       set={next => { setPlan(next); savePlan(next); }} open={cell => update({ cell })} go={(region, district) => update({ region, district })} />
-    {!cell && <h3 className={planStyles.all}>{[view.region || "전체", view.district].filter(Boolean).join(" ")} 지원사업 <b>{formatCount(results.length)}</b>건</h3>}
+    {!cell && !bands && <h3 className={planStyles.all}>{[view.region || "전체", view.district].filter(Boolean).join(" ")} 지원사업 <b>{formatCount(results.length)}</b>건</h3>}
   </>;
   // 고른 시·군·구가 지금 신청받는 사업이 없으면 지난 사업부터 연다
   const resting = !!view.district && !narrowed && !cell && !results.some(p => p.district === view.district);
@@ -411,7 +418,9 @@ export default function SupportBrain() {
               <button ref={back} className={styles.back} onClick={close}>← 목록으로</button>
               {detail && saveButton(detail)}
             </> : <>
-              <h2 aria-live="polite">{planning && !cell ? "창업 내비게이션" : <>{filters.savedOnly ? "관심사업" : cell?.label ?? "검색 결과"} <strong>{formatCount(asked && exact ? exact : results.length)}</strong>건</>}</h2>
+              {!planning && !!cellCounts && <button className={styles.home} aria-label="창업 내비게이션으로" title="창업 내비게이션"
+                onClick={() => update({ ...initial, region: view.region, district: view.district, query: "" })}>←</button>}
+              <h2 aria-live="polite">{planning && !cell ? "창업 내비게이션" : <>{filters.savedOnly ? "관심사업" : cell?.label ?? (filters.topics.length && !asked?.rest ? filters.topics.map(i => topics[i].label).join(" · ") : "검색 결과")} <strong>{formatCount(asked && exact ? exact : results.length)}</strong>건</>}</h2>
               <button className={styles.saved} data-fx="wave" aria-pressed={filters.savedOnly} disabled={!ready} onClick={() => member ? update({ savedOnly: !filters.savedOnly }) : setLoginRequired(true)}
                 aria-label={`관심사업 ${saved.length}개만 보기`} title="관심사업">
                 <Heart on={filters.savedOnly} /><b>{saved.length}</b>
@@ -456,6 +465,7 @@ export default function SupportBrain() {
                   {institutions}
                   {resting && past}
                   {results.slice(0, limit).map((entry, i) => <Fragment key={entry.id}>
+                    {!!bands && bands.at[i] !== bands.at[i - 1] && <h3 className={planStyles.all}>{bands.names[bands.at[i]]} <b>{formatCount(bands.sizes[bands.at[i]])}</b>건</h3>}
                     {!!asked && i === exact && <h3 className={planStyles.all}>비슷한 사업 <b>{formatCount(results.length - exact)}</b>건</h3>}
                     <article className={styles.row} onMouseEnter={() => setHover(entry.id)} onMouseLeave={() => setHover(undefined)}>
                       <button className={styles.item} onClick={e => open(entry, e.currentTarget)}
