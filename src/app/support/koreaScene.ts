@@ -9,13 +9,14 @@ const flightDuration = 900, arrivalDuration = 1500;
 /** 지원사업 지도의 무대. 브레인의 scene.ts 와 같은 일을 하고, 카메라가 지역으로 다가간다 */
 export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
   const ctx = canvas.getContext("2d")!;
-  const { stars, projected, lights, dust, lens, drawKorea, areaAt, white } = createKorea(sites);
+  const { stars, crowding, projected, lights, dust, lens, drawKorea, areaAt, white } = createKorea(sites);
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   let width = 0, height = 0, insetX = 0, insetY = 0, rails = false;
   let anchors: { x: number; y: number }[] = [];
   let visible = new Set<number>();
-  const glow = new Float32Array(stars.length);
+  const glow = new Float32Array(stars.length), calm = new Float32Array(stars.length).fill(1);
+  let calmTo = new Float32Array(stars.length).fill(1);
   let active: number[] = [];
   let selected: number | undefined, preview: number | undefined, hover: Spot | undefined;
   let where: Spot = { region: "", district: "" };
@@ -72,6 +73,7 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
       tag.el.toggleAttribute("data-off", hidden);
       if (!hidden) kept.push(box);
     }
+    calmTo = crowding(to, visible, radius(), camera.zoom);
     destinations = topics.map((_, topic) => {
       const anchor = anchors[topic];
       if (!anchor) return -1;
@@ -113,6 +115,8 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
       const to = Number(visible.has(s.id)), step = delta / (260 + i % 9 * 70);
       glow[i] = motion.matches || arrival < 1 ? to : to > glow[i] ? Math.min(1, glow[i] + step) : Math.max(0, glow[i] - step);
     });
+    const settleRate = motion.matches || arrival < 1 ? 1 : 1 - Math.exp(-delta / 160);
+    calm.forEach((c, i) => { calm[i] = c + (calmTo[i] - c) * settleRate; });
     ctx.clearRect(0, 0, width, height);
     ctx.globalCompositeOperation = "lighter";
     ctx.fillStyle = "#b3dfff";
@@ -126,7 +130,7 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
     const side = rails || current.zoom <= 1.15 ? 0 : insetX;
     ctx.rect(side, insetY, width - side * 2, height - insetY * 2);
     ctx.clip();
-    drawKorea(ctx, to, { clock: elapsed, arrive: arrival, radius: radius(), zoom: current.zoom, visible, glow, selected, hover, ...where });
+    drawKorea(ctx, to, { clock: elapsed, arrive: arrival, radius: radius(), zoom: current.zoom, visible, glow, calm, selected, hover, ...where });
     if (current.zoom > 1.15) fade(Math.min(1, (current.zoom - 1.15) * 2));
     ctx.restore();
     if (arrival === 1) branches(time);

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { createKoreaScene, type Tag } from "./koreaScene";
-import { districtAt, nationwide, orbit, regionAt, regionNames } from "./korea";
+import { districtAt, districtsIn, nationwide, orbit, regionAt, regionNames } from "./korea";
 import { formatCount, regionsOf, topics, type Entry, type IndexedProgram } from "./catalog";
 import { roles, type Campus, type School } from "./schools";
 import styles from "./support.module.css";
@@ -16,6 +16,8 @@ type Props = {
   results: Entry[];
   /** 지역을 고르지 않았을 때의 결과: 이름표의 건수 */
   everywhere: Entry[];
+  /** 지금 신청받는 사업이 없는 시·군·구도 흐린 이름으로 보일지 */
+  quiet: boolean;
   counts: number[];
   active: number[];
   region: string;
@@ -32,7 +34,7 @@ type Props = {
 const ringLabel = { x: Math.cos(1.2) * orbit.x, y: Math.sin(1.2) * orbit.y };
 
 /** 전국 지원사업 지도. 브레인(Network.tsx)과 같은 자리에서 분야를 고르고, 지역을 누르면 그 고장으로 다가간다 */
-export default function KoreaMap({ catalog, schools, campuses, results, everywhere, active, counts, region, district, focus, toggle, select, choose, conditions, covered }: Props) {
+export default function KoreaMap({ catalog, schools, campuses, results, everywhere, quiet, active, counts, region, district, focus, toggle, select, choose, conditions, covered }: Props) {
   const scene = useRef<ReturnType<typeof createKoreaScene> | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const labels = useRef<HTMLDivElement>(null);
@@ -55,11 +57,12 @@ export default function KoreaMap({ catalog, schools, campuses, results, everywhe
       ...regionNames.map(name => ({ name, region: name, district: "", count: tally.get(name) ?? 0, ...regionAt(name) })),
       { name: nationwide, region: nationwide, district: "", count: tally.get(nationwide) ?? 0, ...ringLabel },
     ];
+    if (quiet) for (const name of districtsIn(region)) if (!tally.has(name)) tally.set(name, 0);
     return [...tally].flatMap(([name, count]) => {
       const at = districtAt(region, name);
       return at ? [{ name, region, district: name, count, ...at }] : [];
     }).sort((a, b) => b.count - a.count);
-  }, [everywhere, inside, region]);
+  }, [everywhere, quiet, inside, region]);
 
   useEffect(() => {
     const el = canvas.current!;
@@ -164,9 +167,9 @@ export default function KoreaMap({ catalog, schools, campuses, results, everywhe
       {/* 이름표: 마우스와 손가락은 아래 지도가 함께 받고, 키보드와 화면 낭독기는 버튼으로 고른다 */}
       <div ref={names} className={map.names} role="group" aria-label={inside ? `${region} 시·군·구` : "지역"}>
         {tags.map(t => <button key={t.region + t.district} type="button" className={map.name} data-ring={t.region === nationwide || undefined}
-          aria-pressed={t.district ? t.district === district : t.region === region} disabled={!t.count}
+          aria-pressed={t.district ? t.district === district : t.region === region} disabled={!t.count && !t.district} data-quiet={!t.count && !!t.district || undefined}
           onFocus={() => scene.current?.point({ region: t.region, district: t.district })} onBlur={() => scene.current?.point()}
-          onClick={() => pick(t.region, t.district)}>{t.name} <small>{formatCount(t.count)}</small></button>)}
+          onClick={() => pick(t.region, t.district)}>{t.name}{(!!t.count || !t.district) && <> <small>{formatCount(t.count)}</small></>}</button>)}
       </div>
       <div ref={labels} role="group" aria-label="지원 분야 (여러 개 선택)">
         {topics.map(({ label, color }, i) => {

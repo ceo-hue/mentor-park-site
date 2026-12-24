@@ -213,7 +213,7 @@ export function search(entries: Entry[], filters: typeof initial, saved: number[
   const words = filters.recommended ? filters.keywords.join(" ") : filters.query;
   const { results: kept, counts } = filterCatalog(entries, filters, saved, true);
   // 칸을 고른 동안에는 그 칸의 순서를 그대로 쓴다
-  if (!words.trim() || filters.cell) { const results = foldSeries(kept); return { results, counts: count(results), exact: results.length, notes: undefined }; }
+  if (!words.trim() || filters.cell) { const results = foldSeries(filters.cell ? kept : nearest(kept, filters.district)); return { results, counts: count(results), exact: results.length, notes: undefined }; }
   const heard = { ...asked ?? understand(words, entries), region: filters.region, district: filters.district };
   const found = find(kept, fits, words, { any: filters.recommended, all: filters.savedOnly, asked: heard });
   // AI 추천의 낱말이 어느 공고에도 없으면 같은 분야 사업
@@ -223,4 +223,7 @@ export function search(entries: Entry[], filters: typeof initial, saved: number[
   const results = [...fit, ...near], notes = new Map(results.map(p => [p.id, noteOf(p, fits[p.id])]));
   return { results, counts: count(results), exact: fit.length, notes };
 }
+/** 시·군·구를 고르면 그 고장, 그 시·도, 전국 순서. 같은 거리에서는 신청 시기 그대로 */
+const nearest = (list: Entry[], district: string) => district
+  ? [...list].sort((a, b) => Number(b.district === district) - Number(a.district === district) || Number(a.region === "전국") - Number(b.region === "전국")) : list;
 const count = (list: Entry[]) => { const n = topics.map(() => 0); list.forEach(p => p.links.forEach(i => n[i]++)); return n; };

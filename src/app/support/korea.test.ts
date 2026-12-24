@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import programs from "../../../public/support/programs.json";
 import data from "./korea.json";
-import { districtAt, districtBounds, regionAt, regionBounds, regionNames } from "./korea";
+import { createKorea, districtAt, districtBounds, districtsIn, regionAt, regionBounds, regionNames } from "./korea";
 import { regionsOf, type Program } from "./catalog";
 
 const list = programs as Program[];
@@ -24,6 +24,27 @@ describe("지원사업 지도", () => {
     for (const r of regionNames) expect(width(r), r).toBeGreaterThan(0);
     expect(width("서울")).toBeLessThan(width("경기"));
     expect(districtBounds("경남", "진주시")).toBeDefined();
+  });
+  it("사업이 없는 시·군·구까지 모두 이름표 자리가 있다", () => {
+    const all = regionNames.flatMap(r => districtsIn(r).map(d => ({ r, d })));
+    expect(all.filter(({ r, d }) => !d || !districtAt(r, d))).toEqual([]);
+    expect(all.length).toBeGreaterThan(225);
+    expect(districtsIn("충남")).toEqual(expect.arrayContaining(["계룡시", "금산군", "서산시"]));
+    expect(districtsIn("인천")).toEqual(expect.arrayContaining(["서해구", "검단구"]));
+    expect(districtsIn("인천")).not.toContain("서구");
+    expect(districtsIn("세종")).toEqual([]);
+  });
+  it("별이 몰린 곳은 빛무리가 옅고, 다가가면 서로 떨어진다", () => {
+    const context = { createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, beginPath() {}, arc() {}, fill() {} };
+    vi.stubGlobal("document", { createElement: () => ({ getContext: () => context }) });
+    const seat = ["대전", "유성구", "한 기관"];
+    const korea = createKorea([...Array.from({ length: 20 }, (_, id) => ({ id, links: [0], region: "전국", district: "", seat })), { id: 99, links: [0], region: "제주", district: "" }]);
+    const ids = new Set(korea.stars.map(s => s.id)), calm = (zoom: number) =>
+      korea.crowding(korea.lens(500, 450, 300, { yaw: 0, pitch: .34, x: 0, y: 0, zoom }), ids, 300, zoom);
+    expect(calm(1)[5]).toBeLessThan(.25);
+    expect(calm(1)[20]).toBe(1);
+    expect(calm(14)[5]).toBeGreaterThan(calm(1)[5] * 2);
+    vi.unstubAllGlobals();
   });
   it("군위군은 대구이고, 울릉군에는 독도가 있다", () => {
     expect(data.areas.find(a => a.d === "군위군")?.r).toBe("대구");

@@ -331,6 +331,8 @@ export default function SupportBrain() {
       aria-label={entry.name + (on ? " 관심 해제" : " 관심사업 저장")}><Heart on={on} /></button>;
   }
 
+  /** 지역 말고 다른 조건으로 좁혔는지 */
+  const narrowed = !!(view.stage || view.status || view.savedOnly || view.recommended || view.topics.length || view.tags.length || asked?.rest);
   /** 사업계획서는 지역 말고 다른 조건이 없을 때와 칸을 고른 동안에만 */
   const planning = !!cellCounts && !filters.savedOnly && (!!cell || !interest && !filters.stage && !filters.status);
   const districtsOf = (region: string) => region ? [...new Set(scheduled.filter(p => p.status !== "마감" && regionsOf(p).includes(region))
@@ -340,7 +342,10 @@ export default function SupportBrain() {
       set={next => { setPlan(next); savePlan(next); }} open={cell => update({ cell })} go={(region, district) => update({ region, district })} />
     {!cell && <h3 className={planStyles.all}>{[view.region || "전체", view.district].filter(Boolean).join(" ")} 지원사업 <b>{formatCount(results.length)}</b>건</h3>}
   </>;
-  const past = !!ended && <button className={styles.more} onClick={() => update({ status: "마감" })}>지난 사업 {formatCount(ended)}건</button>;
+  // 고른 시·군·구가 지금 신청받는 사업이 없으면 지난 사업부터 연다
+  const resting = !!view.district && !narrowed && !cell && !results.some(p => p.district === view.district);
+  const own = useMemo(() => resting ? search(scheduled, { ...view, status: "마감", includeWider: false }, saved, fits, asked).results.length : 0, [resting, scheduled, view, saved, fits, asked]);
+  const past = resting ? !!own && <button className={styles.more} onClick={() => update({ status: "마감", includeWider: false })}>{view.district} 지난 사업 {formatCount(own)}건</button> : !!ended && <button className={styles.more} onClick={() => update({ status: "마감" })}>지난 사업 {formatCount(ended)}건</button>;
   const institutions = !cell && <InstitutionStrip region={view.region} district={view.district} query={asked?.rest ?? ""} skip={listed} />;
   const schoolStrip = !cell && <SchoolStrip list={shownCampuses} place={[view.region, view.district].filter(Boolean).join(" ")} open={open} />;
   /** 적은 말을 다르게 읽었을 때만: "용인 목업" → 경기 용인시 · 시제품 · MVP */
@@ -360,8 +365,8 @@ export default function SupportBrain() {
         <section className={styles.explorer} aria-label="전국 지원사업 지도">
           {/* 휴대폰에서 위로 끌어올리는 손잡이 (이름은 머리 로고 자리) */}
           <div ref={edge} className={styles.heading} aria-hidden="true" />
-          {!!data.length && <KoreaMap catalog={catalog} schools={schools} campuses={shownCampuses} results={results} everywhere={everywhere} counts={counts} active={filters.topics}
-            region={view.region} district={view.district} choose={(region, district) => update({ region, district })}
+          {!!data.length && <KoreaMap catalog={catalog} schools={schools} campuses={shownCampuses} results={results} everywhere={everywhere} quiet={!cell && !narrowed} counts={counts} active={filters.topics}
+            region={view.region} district={view.district} choose={(region, district) => update({ region, district, ...(filters.status === "마감" ? { status: "", includeWider: true } : {}) })}
             focus={focused} toggle={toggleTopic} select={open} conditions={conditions} covered={covered || paused || loginRequired} />}
           {/* 검색이 이 화면의 중심이라 AI 검색처럼 아래에 둔다 (휴대폰은 화면 맨 아래에 고정) */}
           <div ref={bar} className={`${styles.search} ${styles.composer}`} role="search">
@@ -452,6 +457,7 @@ export default function SupportBrain() {
                   <AskedTerm query={filters.query} />
                   {schoolStrip}
                   {institutions}
+                  {resting && past}
                   {results.slice(0, limit).map((entry, i) => <Fragment key={entry.id}>
                     {!!asked && i === exact && <h3 className={planStyles.all}>비슷한 사업 <b>{formatCount(results.length - exact)}</b>건</h3>}
                     <article className={styles.row} onMouseEnter={() => setHover(entry.id)} onMouseLeave={() => setHover(undefined)}>
@@ -468,7 +474,7 @@ export default function SupportBrain() {
                       {saveButton(entry)}
                     </article></Fragment>)}
                   {limit < results.length && <button className={styles.more} onClick={() => setLimit(n => n + 30)}>더 보기 ↓</button>}
-                  {past}
+                  {!resting && past}
                 </>}
           </div>
           <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> : "2026. 12. 23. 수집 자료 기준 · 신청 전 공고 확인 · 지도 통계청"}<PolicyLinks/></footer>

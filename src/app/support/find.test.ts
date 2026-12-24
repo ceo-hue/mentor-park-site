@@ -64,6 +64,11 @@ describe("search", () => {
     expect(exact).toBeGreaterThan(5);
     expect(results.slice(0, exact).every(p => fits[p.id]?.c?.includes("proto") || fits[p.id]?.d?.includes("proto") || /시제품|목업/.test(p.name + p.benefit))).toBe(true);
   });
+  it("starts with the chosen city, then its province, then nationwide", () => {
+    const { results } = search(entries, { ...initial, region: "경북", district: "안동시" }, [], fits), order = results.map(p => p.district === "안동시" ? 0 : p.region === "전국" ? 2 : 1);
+    expect(order[0]).toBe(0);
+    expect(order).toEqual([...order].sort());
+  });
   it("still shows everything when nothing is typed", () => {
     expect(search(entries, initial, [], fits).results.length).toBe(filterCatalog(entries, initial, []).results.length);
   });

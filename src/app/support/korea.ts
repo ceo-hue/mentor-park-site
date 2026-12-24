@@ -10,7 +10,9 @@ import { cortex } from "./cortex";
 export type Site = { id: number; links: number[]; region: string; district: string; /** 운영기관의 자리 [시·도, 시·군·구, 기관] */ seat?: string[]; /** 대학: 고리를 두른 별 */ school?: boolean };
 export type View = { yaw: number; pitch: number; x: number; y: number; zoom: number };
 export type Dot = { x: number; y: number; z: number };
-type Star = Dot & { id: number; links: number[]; tone: number; region: string; ground: number; angle: number; from: Dot; delay: number; size: number; school?: boolean };
+type Star = Dot & { id: number; links: number[]; tone: number; region: string; ground: number; angle: number; from: Dot; delay: number; /** 한 기관의 몇 번째 별인지: 다가가면 이 방향으로 서로 떨어진다 */ apart?: { x: number; y: number; home: Home }; school?: boolean };
+/** 기관의 자리: 별의 수와, 제 시·군·구 안에서 퍼질 수 있는 넓이 */
+type Home = { x: number; y: number; n: number; room: number };
 type Area = { r: string; d: string; x: number; y: number; rings: number[][] };
 
 export const home: View = { yaw: 0, pitch: .34, x: 0, y: .02, zoom: 1 };
@@ -105,6 +107,11 @@ export function districtAt(region: string, district: string) {
   return renamed[`${region} ${district}`]?.[1] ?? (area && { x: area.x, y: area.y });
 }
 export const regionAt = (region: string) => labelAt[region];
+/** 한 시·도의 모든 시·군·구 (나뉜 구는 새 이름으로) */
+export function districtsIn(region: string) {
+  const now = Object.keys(renamed).filter(k => k.startsWith("인천 ") && region === "인천"), old = new Set(now.map(k => renamed[k][0]));
+  return [...areas.filter(a => a.r === region && a.d && !old.has(a.d)).map(a => a.d), ...now.map(k => k.split(" ")[1])];
+}
 /** 지역 하나를 화면에 채울 때의 범위. 먼바다의 섬은 빼고 잡는다 */
 export function regionBounds(region: string) {
   return bounds(areas.filter(a => a.r === region && a.d !== "옹진군" && a.d !== "울릉군"), true);
@@ -125,6 +132,11 @@ function ground(x: number, y: number) {
 /** 다가갈수록 별과 산이 낮아진다: 가까이서는 별이 제 시·군 위에 보여야 한다 */
 export const lift = (zoom: number) => 1 / Math.max(1, zoom) ** 1.05;
 
+/** 한 기관의 별 사이 간격(px): 전국에서는 한 점처럼, 다가가면 하나씩 */
+const spacing = (radius: number, zoom: number) => Math.min(10, (radius / 300) * zoom ** 1.25);
+
+const apart = ({ apart: a }: Star, step: number) => a ? Math.min(step, a.home.room / Math.sqrt(a.home.n)) : 0;
+
 function sprites() {
   return [...palette, "#ffdf9e", "#ffffff"].map(color => {
     const canvas = document.createElement("canvas");
@@ -142,18 +154,31 @@ function sprites() {
   });
 }
 
+/** 별의 몸: 또렷한 점. 가까이서는 겹쳐도 갈라져 보이게 어두운 테를 두른다 */
+function bodies(rim: boolean) {
+  return [...palette, "#ffdf9e", "#ffffff"].map(color => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 32;
+    const ctx = canvas.getContext("2d")!;
+    const dot = (style: string, r: number) => { ctx.fillStyle = style; ctx.beginPath(); ctx.arc(16, 16, r, 0, tau); ctx.fill(); };
+    if (rim) dot("#070d268c", 15.5);
+    dot(color, 10);
+    dot("#ffffff8c", 10);
+    return canvas;
+  });
+}
+
 const toneAt = (x: number) => Math.max(0, Math.min(palette.length - 1, Math.floor(3.3 + x * 5)));
 
 export function createKorea(sites: Site[]) {
   const rand = randomSource();
   const lights = sprites();
+  const cores = bodies(false), rimmed = bodies(true);
   const dust = Array.from({ length: 700 }, () => ({ x: rand(), y: rand(), size: .25 + rand() ** 4 * 1.3, light: rand() }));
 
   const crowd = new Map<string, number>();
   const placeOf = (s: Site) => s.seat?.join(" ") ?? s.region + s.district;
   for (const s of sites) crowd.set(placeOf(s), (crowd.get(placeOf(s)) ?? 0) + 1);
-  const perRegion = new Map<string, number>();
-  for (const s of sites) if (!s.seat) perRegion.set(s.region, (perRegion.get(s.region) ?? 0) + 1);
   const byRegion = new Map(regionNames.map(r => [r, areas.filter(a => a.r === r)]));
   const regionBox = new Map([...byRegion].map(([r, list]) => [r, bounds(list, true)]));
   const boxes = new Map(areas.map(a => [a, bounds([a])]));
@@ -175,19 +200,32 @@ export function createKorea(sites: Site[]) {
     return only ? { x: only.x, y: only.y } : { ...regionAt(region) };
   }
 
+  /** 몇 자리를 견주어 이미 있는 별에서 가장 먼 곳에 띄운다 */
+  const taken: { x: number; y: number }[] = [];
+  function free(region: string, district: string) {
+    let best = spot(region, district), room = -1;
+    for (let i = 0; i < 5; i++) {
+      const at = i ? spot(region, district) : best;
+      let near = Infinity;
+      for (const t of taken) near = Math.min(near, (t.x - at.x) ** 2 + (t.y - at.y) ** 2);
+      if (near > room) { room = near; best = at; }
+    }
+    taken.push(best);
+    return best;
+  }
+
   // 한 기관의 사업은 한자리에 모인다
-  const houses = new Map<string, { x: number; y: number }>();
+  const houses = new Map<string, Home>();
   function house([region, district, name]: string[]) {
     const id = `${region} ${name}`;
-    const at = houses.get(id) ?? spot(region, district);
-    houses.set(id, at);
-    const area = areaOf(region, district);
-    for (let i = 0; i < 12; i++) {
-      const a = rand() * tau, r = .011 * Math.sqrt(rand());
-      const p = { x: at.x + Math.cos(a) * r, y: at.y + Math.sin(a) * r };
-      if (!area || within(area, p.x, p.y)) return p;
+    let home = houses.get(id);
+    if (!home) {
+      const area = areaOf(region, district), box = area && boxes.get(area)!;
+      home = { ...free(region, district), n: 0, room: box ? Math.min(box.right - box.left, box.bottom - box.top) * .4 : .02 };
+      houses.set(id, home);
     }
-    return at;
+    const k = home.n++, turn = k * 2.39996;
+    return { x: home.x, y: home.y, apart: { x: Math.cos(turn) * Math.sqrt(k), y: Math.sin(turn) * Math.sqrt(k), home } };
   }
 
   const onRing = (s: Site) => !s.seat && (s.region === nationwide || !byRegion.has(s.region));
@@ -196,15 +234,12 @@ export function createKorea(sites: Site[]) {
   const stars: Star[] = sites.map((site, i) => {
     const latitude = Math.asin(2 * ((i / sites.length + .24 * (rand() - .5) + 1) % 1) - 1);
     const from = cortex(i % 2 ? 1 : -1, rand() * tau, latitude);
-    // 좁은 시에 별이 몰리면 하얗게 뭉개지므로 작게
-    const box = regionBox.get(site.region);
-    const packed = box ? (perRegion.get(site.region) ?? 0) / ((box.right - box.left) * (box.bottom - box.top)) : 0;
-    const common = { size: 1 / (1 + packed / 3600), id: site.id, links: site.links, region: site.region, from, delay: rand() };
+    const common = { id: site.id, links: site.links, region: site.region, from, delay: rand() };
     if (onRing(site)) {
       const angle = (turn++ + rand() * .7) / Math.max(1, national) * tau;
       return { ...common, x: 0, y: 1 + (rand() - .5) * .075, z: (rand() - .5) * .04, ground: 0, angle, tone: i % 3 ? gold : 3 };
     }
-    const p = site.seat ? house(site.seat) : spot(site.region, site.district);
+    const p = site.seat ? house(site.seat) : free(site.region, site.district);
     const base = ground(p.x, p.y);
     // 공고가 몰린 곳은 불빛이 위로 솟는다
     const tall = .035 + .19 * Math.min(1, (crowd.get(placeOf(site)) ?? 0) / 24);
@@ -297,10 +332,10 @@ export function createKorea(sites: Site[]) {
   }
 
   function drawKorea(ctx: CanvasRenderingContext2D, to: Lens, options: {
-    clock: number; arrive: number; radius: number; zoom: number; visible: Set<number>; /** 별마다 남은 빛 (꺼지는 중) */ glow: Float32Array; selected?: number;
+    clock: number; arrive: number; radius: number; zoom: number; visible: Set<number>; /** 별마다 남은 빛 (꺼지는 중) */ glow: Float32Array; /** 둘레에 별이 몰린 만큼 줄인 빛무리 (1 = 혼자) */ calm: Float32Array; selected?: number;
     region: string; district: string; hover?: { region: string; district: string };
   }) {
-    const { clock, arrive, zoom, visible, glow, selected, region, district, hover } = options;
+    const { clock, arrive, zoom, visible, glow, calm, selected, region, district, hover } = options;
     const low = lift(zoom), close = zoom > 1.6, set = close ? lines : coarse;
     const shown = Math.min(1, Math.max(0, (arrive - .35) / .65));
     const one = region && region !== nationwide ? region : "";
@@ -370,12 +405,15 @@ export function createKorea(sites: Site[]) {
 
     const spin = clock * .012;
     const sizeOf = Math.min(1.5, Math.sqrt(options.radius / 300)) * Math.min(1.75, Math.sqrt(zoom));
+    // 다가가면 한 기관의 별들이 손톱만큼씩 떨어지고, 솟아 있던 별은 제자리로 내려앉는다
+    const scale = options.radius * zoom, step = spacing(options.radius, zoom) / scale, rise = Math.max(0, Math.min(1, (2.4 - zoom) / 1.2));
     stars.forEach((s, i) => {
       const out = projected[i];
       const flat = s.angle >= 0;
       const a = s.angle + spin;
-      const x = flat ? Math.cos(a) * orbit.x * s.y : s.x, y = flat ? Math.sin(a) * orbit.y * s.y : s.y;
-      const z = s.z * low;
+      const off = apart(s, step);
+      const x = flat ? Math.cos(a) * orbit.x * s.y : s.x + (s.apart?.x ?? 0) * off, y = flat ? Math.sin(a) * orbit.y * s.y : s.y + (s.apart?.y ?? 0) * off;
+      const z = flat ? s.z * low : (s.ground + (s.z - s.ground) * rise) * low;
       if (arrive >= 1) { to(x, y, z, out); return; }
       // 브레인의 표면에서 제 고장으로 날아온다
       const t = Math.min(1, Math.max(0, arrive * 1.55 - s.delay * .55)), e = t * t * (3 - 2 * t);
@@ -392,19 +430,19 @@ export function createKorea(sites: Site[]) {
       }
       ctx.strokeStyle = palette[tone] ?? "#ffdf9e";
       ctx.lineWidth = .6;
-      ctx.globalAlpha = .26 * shown;
+      ctx.globalAlpha = (close ? .1 : .16) * shown;
       ctx.stroke();
     });
     // 땅에서 별까지의 빛줄기
     ctx.beginPath();
-    stars.forEach((s, i) => {
+    if (rise) stars.forEach((s, i) => {
       if (s.angle >= 0 || s.z - s.ground < .03 || !visible.has(s.id)) return;
       to(s.x, s.y, s.ground * low, temp);
       ctx.moveTo(temp.x, temp.y);
       ctx.lineTo(projected[i].x, projected[i].y);
     });
     ctx.strokeStyle = "#8fd8ff";
-    ctx.globalAlpha = .17 * shown;
+    ctx.globalAlpha = .13 * shown * rise;
     ctx.stroke();
 
     const sparse = visible.size < 60;
@@ -419,15 +457,26 @@ export function createKorea(sites: Site[]) {
         return;
       }
       if (s.id === selected) focus = i;
-      const size = (sparse ? 26 : (8 + (i % 11 === 0 ? 11 : i % 6)) * (close ? 1.55 : s.size)) * (s.school ? close ? .72 : .5 : 1) * sizeOf * (.55 + .45 * light);
-      ctx.globalAlpha = light * (sparse || close ? 1 : .72 + .24 * Math.sin(i + clock * 1.6));
+      // 빛무리는 별이 몰릴수록 옅고 작게: 여럿이 겹쳐도 별 하나만큼만 밝다
+      const size = (sparse ? 24 : (10 + i % 5) * (close ? 1.4 : 1)) * (s.school ? .7 : 1) * sizeOf * (.5 + .5 * Math.sqrt(calm[i]));
+      ctx.globalAlpha = light * calm[i] * (sparse || close ? .8 : .62 + .2 * Math.sin(i + clock * 1.6));
       ctx.drawImage(lights[s.school ? white : s.tone], p.x - size / 2, p.y - size / 2, size, size);
     });
+    // 별의 몸은 빛과 섞이지 않는 작은 점이라 어느 별도 다른 별빛에 묻히지 않는다
+    ctx.globalCompositeOperation = "source-over";
+    stars.forEach((s, i) => {
+      if (glow[i] < .03) return;
+      // 그림 32칸 가운데 점의 반지름이 10칸
+      const { x, y } = projected[i], r = (close ? 2.1 : 1.05 + .35 * calm[i]) * (s.school ? .9 : 1) * 1.6;
+      ctx.globalAlpha = glow[i] * shown;
+      ctx.drawImage((close ? rimmed : cores)[s.school ? white : s.tone], x - r, y - r, r * 2, r * 2);
+    });
+    ctx.globalCompositeOperation = "lighter";
     // 대학의 고리
     ctx.beginPath();
     stars.forEach((s, i) => {
       if (!s.school || glow[i] < .5) return;
-      const { x, y } = projected[i], r = close ? 10 : 3.2, turn = -.42;
+      const { x, y } = projected[i], r = close ? 7 : 3, turn = -.42;
       ctx.moveTo(x + r * Math.cos(turn), y + r * Math.sin(turn));
       ctx.ellipse(x, y, r, r * .3, turn, 0, tau);
     });
@@ -458,5 +507,25 @@ export function createKorea(sites: Site[]) {
     return area && { region: area.r, district: area.d };
   }
 
-  return { stars, projected, lights, dust, lens, drawKorea, areaAt, white };
+  /** 카메라가 닿을 자리에서 별마다 둘레가 얼마나 붐비는지. 혼자면 1, 몰릴수록 작다 */
+  function crowding(to: Lens, visible: Set<number>, radius: number, zoom: number) {
+    const reach = 11, step = spacing(radius, zoom) / (radius * zoom), low = lift(zoom), at: { i: number; x: number; y: number }[] = [];
+    stars.forEach((s, i) => {
+      if (s.angle >= 0 || !visible.has(s.id)) return;
+      const off = apart(s, step);
+      to(s.x + (s.apart?.x ?? 0) * off, s.y + (s.apart?.y ?? 0) * off, s.ground * low, temp);
+      at.push({ i, x: temp.x, y: temp.y });
+    });
+    at.sort((a, b) => a.x - b.x);
+    const sum = new Float32Array(stars.length).fill(1);
+    at.forEach((a, k) => {
+      for (let j = k + 1; j < at.length && at[j].x - a.x < reach; j++) {
+        const far = Math.hypot(at[j].x - a.x, at[j].y - a.y);
+        if (far < reach) { sum[a.i] += 1 - far / reach; sum[at[j].i] += 1 - far / reach; }
+      }
+    });
+    return sum.map(n => 1 / n);
+  }
+
+  return { stars, crowding, projected, lights, dust, lens, drawKorea, areaAt, white };
 }

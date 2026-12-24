@@ -12,6 +12,8 @@
 .name[aria-pressed=true] small { color: #17406b; }
 .name[data-off] { visibility: hidden; }
 .name:disabled { opacity: .5; }
+/* 지금 신청받는 사업이 없는 시·군·구 */
+.name[data-quiet]:not([aria-pressed=true]) { font-weight: 500; color: #b4c3e4; background: #070d2680; border-color: #b7d4ff1f; }
 .back {
   position: absolute; z-index: 2; top: 6px; left: 50%; translate: -50% 0; min-height: 44px; padding: 0 18px; border-radius: 99px;
   font-size: 14px; font-weight: 600; white-space: nowrap; color: #dce7fb;
