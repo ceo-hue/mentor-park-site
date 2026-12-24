@@ -3,10 +3,11 @@ import { cortex } from "./cortex";
 
 /**
  * 별로 그린 대한민국. 브레인(brain.ts)과 같은 방식으로 공고 하나가 별 하나이고,
- * 별은 그 공고의 시·군·구 안에 뜬다. 전국 공고는 지도를 도는 고리의 별이 된다.
+ * 별은 그 공고의 시·군·구 안에, 전국 · 시·도 공고는 운영기관이 있는 자리에 모여 뜬다 (전국은 금빛).
+ * 여러 곳이 나눠 맡는 전국 공고는 지도를 도는 고리의 별이 된다.
  * 좌표는 가운데가 0, 남북 끝이 ±1 (x 동쪽, y 남쪽, z 위). 경계는 scripts/build-korea-map.py 가 만든다.
  */
-export type Site = { id: number; links: number[]; region: string; district: string };
+export type Site = { id: number; links: number[]; region: string; district: string; /** 운영기관의 자리 [시·도, 시·군·구, 기관] */ seat?: string[] };
 export type View = { yaw: number; pitch: number; x: number; y: number; zoom: number };
 export type Dot = { x: number; y: number; z: number };
 type Star = Dot & { id: number; links: number[]; tone: number; region: string; ground: number; angle: number; from: Dot; delay: number; size: number };
@@ -149,9 +150,10 @@ export function createKorea(sites: Site[]) {
   const dust = Array.from({ length: 700 }, () => ({ x: rand(), y: rand(), size: .25 + rand() ** 4 * 1.3, light: rand() }));
 
   const crowd = new Map<string, number>();
-  for (const s of sites) crowd.set(s.region + s.district, (crowd.get(s.region + s.district) ?? 0) + 1);
+  const placeOf = (s: Site) => s.seat?.join(" ") ?? s.region + s.district;
+  for (const s of sites) crowd.set(placeOf(s), (crowd.get(placeOf(s)) ?? 0) + 1);
   const perRegion = new Map<string, number>();
-  for (const s of sites) perRegion.set(s.region, (perRegion.get(s.region) ?? 0) + 1);
+  for (const s of sites) if (!s.seat) perRegion.set(s.region, (perRegion.get(s.region) ?? 0) + 1);
   const byRegion = new Map(regionNames.map(r => [r, areas.filter(a => a.r === r)]));
   const regionBox = new Map([...byRegion].map(([r, list]) => [r, bounds(list, true)]));
   const boxes = new Map(areas.map(a => [a, bounds([a])]));
@@ -173,7 +175,23 @@ export function createKorea(sites: Site[]) {
     return only ? { x: only.x, y: only.y } : { ...regionAt(region) };
   }
 
-  const national = sites.filter(s => s.region === nationwide).length;
+  // 한 기관의 사업은 한자리에 모인다
+  const houses = new Map<string, { x: number; y: number }>();
+  function house([region, district, name]: string[]) {
+    const id = `${region} ${name}`;
+    const at = houses.get(id) ?? spot(region, district);
+    houses.set(id, at);
+    const area = areaOf(region, district);
+    for (let i = 0; i < 12; i++) {
+      const a = rand() * tau, r = .011 * Math.sqrt(rand());
+      const p = { x: at.x + Math.cos(a) * r, y: at.y + Math.sin(a) * r };
+      if (!area || within(area, p.x, p.y)) return p;
+    }
+    return at;
+  }
+
+  const onRing = (s: Site) => !s.seat && (s.region === nationwide || !byRegion.has(s.region));
+  const national = sites.filter(onRing).length;
   let turn = 0;
   const stars: Star[] = sites.map((site, i) => {
     const latitude = Math.asin(2 * ((i / sites.length + .24 * (rand() - .5) + 1) % 1) - 1);
@@ -182,19 +200,19 @@ export function createKorea(sites: Site[]) {
     const box = regionBox.get(site.region);
     const packed = box ? (perRegion.get(site.region) ?? 0) / ((box.right - box.left) * (box.bottom - box.top)) : 0;
     const common = { size: 1 / (1 + packed / 3600), id: site.id, links: site.links, region: site.region, from, delay: rand() };
-    if (site.region === nationwide || !byRegion.has(site.region)) {
+    if (onRing(site)) {
       const angle = (turn++ + rand() * .7) / Math.max(1, national) * tau;
       return { ...common, x: 0, y: 1 + (rand() - .5) * .075, z: (rand() - .5) * .04, ground: 0, angle, tone: i % 3 ? gold : 3 };
     }
-    const p = spot(site.region, site.district);
+    const p = site.seat ? house(site.seat) : spot(site.region, site.district);
     const base = ground(p.x, p.y);
     // 공고가 몰린 곳은 불빛이 위로 솟는다
-    const tall = .035 + .19 * Math.min(1, (crowd.get(site.region + site.district) ?? 0) / 24);
-    return { ...common, ...p, ground: base, z: base + .012 + rand() ** 1.9 * tall, angle: -1, tone: toneAt(p.x) };
+    const tall = .035 + .19 * Math.min(1, (crowd.get(placeOf(site)) ?? 0) / 24);
+    return { ...common, ...p, ground: base, z: base + .012 + rand() ** 1.9 * tall, angle: -1, tone: site.region === nationwide ? gold : toneAt(p.x) };
   });
 
   // 같은 분야의 가까운 별끼리 잇는다
-  const web: [number, number][][] = palette.map(() => []);
+  const web: [number, number][][] = [...palette, "#ffdf9e"].map(() => []);
   const cells = new Map<string, number[]>(), cell = .085;
   stars.forEach((p, i) => {
     if (p.angle >= 0) return;
@@ -372,7 +390,7 @@ export function createKorea(sites: Site[]) {
         ctx.moveTo(projected[a].x, projected[a].y);
         ctx.lineTo(projected[b].x, projected[b].y);
       }
-      ctx.strokeStyle = palette[tone];
+      ctx.strokeStyle = palette[tone] ?? "#ffdf9e";
       ctx.lineWidth = .6;
       ctx.globalAlpha = .26 * shown;
       ctx.stroke();

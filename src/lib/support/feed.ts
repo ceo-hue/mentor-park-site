@@ -213,7 +213,7 @@ export function catalogOf(master: Program[], feed: FeedProgram[]): FeedProgram[]
       ...notice, id: original.id, start, end,
       period: start === original.start && end === original.end ? original.period : p.period,
       agency: p.agency || original.agency, host: p.host || original.host,
-      district: p.district || original.district, contact: p.contact || original.contact,
+      district: p.district || original.district, series: original.series, seat: original.seat, contact: p.contact || original.contact,
     });
   }
   return [...rows.values()];

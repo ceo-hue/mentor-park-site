@@ -18,6 +18,10 @@ export type Program = {
   source: string;
   start?: string;
   end?: string;
+  /** 해마다, 차수마다 다시 낸 같은 사업의 묶음 번호 (scripts/group-support.py) */
+  series?: number;
+  /** 운영기관의 자리 [시·도, 시·군·구, 기관]. 시·군·구 사업에는 없다 */
+  seat?: string[];
 };
 
 // Labels are discovery aids. The source's target text remains the eligibility reference.
@@ -56,6 +60,16 @@ export function noticeMonth(program: Program) {
   return found ? "20" + found[1] + found[2].padStart(2, "0") : "";
 }
 
+/** 마지막으로 나온 창업지원사업 통합공고의 해 */
+const latestNotice = 2027;
+/** 새 통합공고가 나온 뒤, 옛 통합공고의 사업에 아직 남은 모집이 있는지 */
+function stillOpen(period: string, edition: number, minute: string) {
+  if (Number(minute.slice(0, 4)) !== edition) return false;
+  if (/상시|수시|연중/.test(period)) return true;
+  if (/[‘’'](\d{2})/.test(period) && !new RegExp(`[‘’']${edition % 100}`).test(period)) return false;
+  return Math.max(0, ...[...period.matchAll(/(\d{1,2})(?=월|[~∼～]\d{1,2}월)/g)].map(m => Number(m[1]))) >= Number(minute.slice(4, 6));
+}
+
 /** 광주·전남처럼 함께 운영하는 사업은 두 지역 모두에 속한다 */
 export const regionsOf = (program: Program) => program.region.split(" · ");
 
@@ -67,13 +81,14 @@ export function getStatus(program: Program, minute: string) {
 
   const period = (program.period || "").replace(/\s+/g, "");
   const year = Number(minute.slice(0,4));
+  const notice = Number(program.source?.match(/^(20\d{2})\s*통합공고/)?.[1]);
+  if (notice < latestNotice && !stillOpen(period, notice, minute)) return statuses[4];
   if (program.start && /소진/.test(period)) return year === Number(program.start.slice(0,4)) ? statuses[2] : statuses[4];
   if (!/상시|수시|연중/.test(period) || /(?:임차|이용|서비스)상시|접수마감|모집종료/.test(period)) {
     const month = noticeMonth(program);
     if (month > minute.slice(0,6)) return statuses[1];
     // 지난해 통합공고의 사업은 해가 바뀌면 끝난 것으로 본다. 올해 다시 하면 새 통합공고에 있다.
-    const edition = Number(program.source?.match(/^(20\d{2})\s*통합공고/)?.[1]);
-    return edition && edition < year ? statuses[4] : statuses[3];
+    return notice && notice < year ? statuses[4] : statuses[3];
   }
   const years = [...period.matchAll(/(?:20|[‘’'])(\d{2})(?=[.년~]|$)/g)].map(m=>2000+Number(m[1]));
   const edition = program.name.match(/(?:^|\D)(20\d{2})년/) ?? program.source?.match(/^(20\d{2})\s*통합공고/);
@@ -120,6 +135,47 @@ export function bySchedule(data: IndexedProgram[], minute: string) {
 
 export type Entry = ReturnType<typeof bySchedule>[number];
 
+/** 공고가 나온 해 */
+export function yearOf(p: Program) {
+  const found = p.end?.slice(0, 4) ?? p.start?.slice(0, 4) ?? p.source?.match(/^(20\d{2})년?\s*(?:통합공고|\S+ )/)?.[1]
+    ?? `${p.period} ${p.name}`.match(/(?:^|\D)(202\d)(?!\d)/)?.[1] ?? p.period?.match(/[‘’'](\d{2})/)?.[1];
+  return Number(found?.length === 2 ? "20" + found : found) || 0;
+}
+type Dated = Program & { status: string };
+const rank = (p: Dated) => statuses.indexOf(p.status as Entry["status"]);
+/** 상태와 해가 같으면 0: 먼저 놓인 공고를 남긴다 */
+const newest = (a: Dated, b: Dated) => rank(a) - rank(b) || yearOf(b) - yearOf(a);
+
+/** 같은 사업의 공고가 여럿이면 지금 신청할 수 있는 공고, 그다음은 가장 새 공고 하나만 남긴다 */
+export function foldSeries<T extends Dated>(entries: T[]): T[] {
+  const best = new Map<number, T>();
+  for (const p of entries) {
+    const kept = p.series && best.get(p.series);
+    if (p.series && (!kept || newest(p, kept) < 0)) best.set(p.series, p);
+  }
+  const done = new Set<number>();
+  return entries.flatMap(p => {
+    if (!p.series) return [p];
+    if (done.has(p.series)) return [];
+    done.add(p.series);
+    return [best.get(p.series)!];
+  });
+}
+
+/** 통합공고가 미리 알린 모집 달 YYYYMM */
+function announced(p: Program) {
+  const edition = p.source?.match(/^(20\d{2})\s*통합공고/)?.[1];
+  const found = !p.end && edition && p.period.match(/^\s*(?:[‘’'](\d{2})\.?\s*)?(\d{1,2})월/);
+  return found ? (found[1] ? "20" + found[1] : edition) + found[2].padStart(2, "0") : "";
+}
+/** 한 사업이 지금까지 낸 공고 (새 공고부터). 통합공고의 예고와 같은 달의 본 공고가 있으면 본 공고만 남긴다 */
+export function historyOf(entry: Entry, entries: Entry[]) {
+  if (!entry.series) return [];
+  const all = entries.filter(p => p.series === entry.series);
+  const months = new Set(all.flatMap(p => p.start?.slice(0, 6) ?? []));
+  return all.filter(p => p.id === entry.id || !months.has(announced(p))).sort((a, b) => yearOf(b) - yearOf(a) || newest(a, b));
+}
+
 export type SearchIntent = {
   region: string;
   district: string;
@@ -165,13 +221,16 @@ export function intentFilters(intent: SearchIntent, entries: IndexedProgram[]) {
   };
 }
 
-export function filterCatalog(entries: Entry[], filters: typeof initial, saved: number[]) {
+/** 끝난 사업은 "마감"을 고르거나 관심사업일 때만 나온다. whole 이면 같은 사업의 공고를 하나로 접지 않는다 */
+export function filterCatalog(entries: Entry[], filters: typeof initial, saved: number[], whole = false) {
   const { region, district, stage, status, query, includeWider, savedOnly } = filters;
   const words = query.trim().split(/\s+/).map(normalize).filter(Boolean);
   const counts = topics.map(() => 0);
   const matches = new Map<number, string[]>();
+  const running = new Set(status === "마감" ? entries.filter(p => p.status !== "마감").map(p => p.series) : []);
   const candidates = entries.filter(p => {
     if (savedOnly && !saved.includes(p.id)) return false;
+    if (!savedOnly && p.status === "마감" && (status !== "마감" || p.series && running.has(p.series))) return false;
     if (region && !regionsOf(p).includes(region) && !(includeWider && p.region === "전국")) return false;
     if (district && district !== p.district && !(includeWider && !p.district)) return false;
     if (stage && !p.stage.includes(stage.replace("창업", ""))) return false;
@@ -188,7 +247,8 @@ export function filterCatalog(entries: Entry[], filters: typeof initial, saved: 
   // Keep broad topic matches only when no announcement mentions a specific term.
   const exact = filters.recommended ? candidates.filter(p => matches.get(p.id)?.length) : [];
   const pool = exact.length ? exact : candidates;
-  const results = filters.tags.length ? pool.filter(p => filters.tags.every(tag => p.tags.includes(tag))) : pool;
+  const tagged = filters.tags.length ? pool.filter(p => filters.tags.every(tag => p.tags.includes(tag))) : pool;
+  const results = whole ? tagged : foldSeries(tagged);
   results.forEach(p => p.links.forEach(i => counts[i]++));
   // Preserve the existing schedule order for equally relevant results.
   if (filters.recommended) {

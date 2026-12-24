@@ -269,8 +269,8 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
       const near = where.region && where.region !== nationwide;
       let star: number | undefined, limit = reach;
       projected.forEach((p, i) => {
-        // 멀리서 볼 때는 땅을 고르기 쉽게, 고리의 별만 바로 열린다
-        if (!visible.has(stars[i].id) || (!near && stars[i].angle < 0)) return;
+        // 멀리서 볼 때는 땅을 고르기 쉽게, 고리의 별만 바로 열린다 (전국 사업만 볼 때는 땅의 별도)
+        if (!visible.has(stars[i].id) || (!where.region && stars[i].angle < 0)) return;
         const far = Math.hypot(p.x - x, p.y - y);
         if (far < limit) { limit = far; star = stars[i].id; }
       });

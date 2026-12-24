@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { bySchedule, filterCatalog, indexCatalog, initial, type Program } from "./catalog";
+import { bySchedule, filterCatalog, foldSeries, indexCatalog, initial, type Program } from "./catalog";
 import { ages, blank, cellIds, cellOf, cells, fill, gate, labels, readPlan, tally, type Cell, type Fits, type Plan } from "./plan";
 
 const programs: Program[] = JSON.parse(readFileSync("public/support/programs.json", "utf8"));
 const fits: Fits = JSON.parse(readFileSync("public/support/fits.json", "utf8"));
 const entries = bySchedule(indexCatalog(programs), "202612241200");
-const inRegion = (region: string) => filterCatalog(entries, { ...initial, region }, []).results;
+const inRegion = (region: string) => filterCatalog(entries, { ...initial, region }, [], true).results;
 const find = (cell: Cell, plan: Plan = blank, region = "") => fill(inRegion(region), fits, cell, plan, region);
 
 describe("사업계획서", () => {
@@ -23,7 +23,7 @@ describe("사업계획서", () => {
   it("칸에 적힌 수만큼 나온다", () => {
     for (const region of ["", "경기"]) for (const age of ages.keys()) {
       const plan = { age, have: [] }, counts = tally(inRegion(region), fits, plan);
-      for (const cell of cellIds) expect(find(cell, plan, region).list.length, cell).toBe(counts[cell]);
+      for (const cell of cellIds) expect(foldSeries(find(cell, plan, region).list).length, cell).toBe(counts[cell]);
     }
   });
 

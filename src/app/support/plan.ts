@@ -103,18 +103,18 @@ export function fill(entries: Entry[], fits: Fits, cell: Cell, plan: Plan, regio
     const fit = fits[p.id], use = fills(p, fit, cell), check = use ? gate(p, fit, plan) : undefined;
     if (!check) continue;
     notes.set(p.id, { get: fit?.get ?? "", check });
-    kept.push({ p, s: use * 6 + when[p.status] * 1.5 - Math.min(check.length, 4) - (fit?.only ? 4 : narrow(fit) ? 3 : 0) - (fit?.sme ? 2 : 0)
+    kept.push({ p, s: use * 8 + when[p.status] * 1.5 - Math.min(check.length, 4) - (fit?.only ? 4 : narrow(fit) ? 3 : 0) - (fit?.sme ? 2 : 0)
       // 지역을 고르지 않았으면 누구나 신청하는 전국 사업부터
       + (region ? regionsOf(p).includes(region) ? 2 : 0 : p.region === "전국" ? 3 : 0) + (p.district ? p.district === district ? 2 : -2 : 0) });
   }
   return { list: kept.sort((a, b) => b.s - a.s).map(k => k.p), notes };
 }
 
-/** 칸마다 채워 주는 사업의 수 */
+/** 칸마다 채워 주는 사업의 수. 같은 사업의 공고는 하나로 센다 */
 export function tally(entries: Entry[], fits: Fits, plan: Plan) {
-  const counts = Object.fromEntries(cellIds.map(c => [c, 0])) as Record<Cell, number>;
-  for (const p of entries) if (gate(p, fits[p.id], plan)) for (const c of cellIds) if (fills(p, fits[p.id], c)) counts[c]++;
-  return counts;
+  const found = Object.fromEntries(cellIds.map(c => [c, new Set<number>()])) as Record<Cell, Set<number>>;
+  for (const p of entries) if (gate(p, fits[p.id], plan)) for (const c of cellIds) if (fills(p, fits[p.id], c)) found[c].add(p.series ?? p.id);
+  return Object.fromEntries(cellIds.map(c => [c, found[c].size])) as Record<Cell, number>;
 }
 
 let cache: Promise<Fits> | undefined;

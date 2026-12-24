@@ -4,7 +4,7 @@
 
 - 2026년 통합공고에 있던 같은 사업은 번호를 그대로 두고 내용만 2027년으로 바꾼다 (관심 등록이 끊기지 않게).
 - 처음 나온 사업은 새 번호로 더한다. 기업을 모집하지 않는 회색 줄과 기관만 뽑는 공고는 넣지 않는다.
-- 다시 돌려도 같은 결과가 나온다.
+- 다시 돌려도 같은 결과가 나온다. 돌린 뒤에는 scripts/group-support.py 로 같은 사업을 잇고 운영기관 자리를 적는다.
 """
 import collections, difflib, json, re, sys
 from pathlib import Path

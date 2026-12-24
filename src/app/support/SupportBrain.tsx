@@ -15,7 +15,7 @@ import { PlanSheet } from "./PlanSheet";
 import { blank, cellOf, fill, loadFits, loadPlan, savePlan, tally, type Cell, type Fits, type Plan } from "./plan";
 import {
   bySchedule, filterCatalog, formatCount, indexCatalog, initial, intentFilters, koreaMinute, statuses,
-  noticeMonth, regionsOf, topics, type Entry, type Program,
+  historyOf, noticeMonth, regionsOf, topics, yearOf, type Entry, type Program,
 } from "./catalog";
 import glass from "./glass.module.css";
 import styles from "./support.module.css";
@@ -60,24 +60,26 @@ function schedule(entry: Entry) {
   return date + (entry.status === "마감" ? "" : "까지");
 }
 
-function Status({ entry }: { entry: Entry }) {
+function Status({ entry, history }: { entry: Entry; history?: number }) {
   return <div className={styles.meta}>
     <span data-status={entry.status}>{entry.status}</span>
     <span>{entry.region} {entry.district}</span>
+    {!!history && history > 1 && <span>이력 {history}건</span>}
     {(entry.end || entry.status === "접수 예정") && <time>{schedule(entry)}</time>}
   </div>;
 }
 
 const investing = topics.findIndex(t => t.label === "투자 유치");
 
-function Detail({ entry, remember }: { entry: Entry; remember: () => void }) {
+function Detail({ entry, history, open, remember }: { entry: Entry; history: Entry[]; open: (entry: Entry) => void; remember: () => void }) {
   const operators = operatorsOf(entry.name);
   const region = regions.includes(entry.region) ? entry.region : "";
   const fields = [
     [noticeMonth(entry) ? "공고 시기" : "신청 기간", entry.period || "공고문 참고"],
     ["지원 대상", entry.target || "공고문 참고"],
     ["지원 내용", entry.benefit.replace(/\s*\| 개요: 신청방법 및 대상.*/, "").replace(" | 개요: ", "\n")],
-    ["주관 기관", entry.host], ["수행 기관", entry.agency], ["문의", entry.contact],
+    ["주관 기관", entry.host], ["수행 기관", entry.agency],
+    ["운영 기관 위치", entry.seat ? [...new Set(entry.seat.slice(0, 2))].join(" ").replace("세종 세종시", "세종") : ""], ["문의", entry.contact],
     ["자료 출처", entry.source],
   ];
   return (
@@ -88,6 +90,11 @@ function Detail({ entry, remember }: { entry: Entry; remember: () => void }) {
       <dl>{fields.filter(([, value]) => value).map(([label, value]) =>
         <div key={label}><dt>{label}</dt><dd>{label === "지원 대상" || label === "지원 내용" ? <Terms text={value} />
           : label === "주관 기관" || label === "수행 기관" ? <InstitutionName name={value} region={entry.region} /> : value}</dd></div>)}</dl>
+      {history.length > 1 && <section className={styles.history}>
+        <h3>사업 이력 <b>{history.length}</b>건</h3>
+        <ol>{history.map(p => <li key={p.id}><button type="button" disabled={p.id === entry.id} aria-current={p.id === entry.id || undefined} onClick={() => open(p)}>
+          <time>{yearOf(p) || "상시"}</time><span><b>{p.name}</b><small>{p.status}{p.period && ` · ${p.period}`}</small></span></button></li>)}</ol>
+      </section>}
       {entry.district && <LocalDesk region={entry.region} district={entry.district} />}
       {entry.url && <a className={styles.open} href={entry.url} target="_blank" rel="noopener noreferrer">공고·기관 사이트 열기<Orb /></a>}
       {(operators || entry.links.includes(investing)) && <Link className={styles.investorLink} onClick={remember}
@@ -222,10 +229,13 @@ export default function SupportBrain() {
     [cell, fits, scheduled, plan, filters.cell, filters.region, filters.district]);
   const pool = filled?.list ?? scheduled;
   const { counts, results, matches } = useMemo(() => filterCatalog(pool, filters, saved), [pool, filters, saved]);
-  const cellCounts = useMemo(() => fits && tally(filterCatalog(scheduled, filters, saved).results, fits, plan), [fits, scheduled, filters, saved, plan]);
+  const cellCounts = useMemo(() => fits && tally(filterCatalog(scheduled, filters, saved, true).results, fits, plan), [fits, scheduled, filters, saved, plan]);
   // 지도 이름표의 건수: 지역만 빼고 같은 조건
   const everywhere = useMemo(() => filterCatalog(pool, { ...filters, region: "", district: "" }, saved).results, [pool, filters, saved]);
-  const detail = results.find(p => p.id === selected);
+  // 지난 공고는 목록에 없어도 이력과 링크로 열린다
+  const detail = selected === undefined ? undefined : results.find(p => p.id === selected) ?? scheduled.find(p => p.id === selected);
+  const ended = useMemo(() => cell || filters.savedOnly || filters.status ? 0 : filterCatalog(scheduled, { ...filters, status: "마감" }, saved).results.length,
+    [cell, scheduled, filters, saved]);
   const focused = detail ?? results.find(p => p.id === hover);
   const loading = !data.length && !error;
   const interest = [...filters.topics.map(i => topics[i].label), ...filters.tags, ...filters.keywords,
@@ -303,6 +313,7 @@ export default function SupportBrain() {
       set={next => { setPlan(next); savePlan(next); }} open={cell => update({ cell })} go={(region, district) => update({ region, district })} />
     {!cell && <h3 className={planStyles.all}>{[filters.region || "전체", filters.district].filter(Boolean).join(" ")} 지원사업 <b>{formatCount(results.length)}</b>건</h3>}
   </>;
+  const past = !!ended && <button className={styles.more} onClick={() => update({ status: "마감" })}>지난 사업 {formatCount(ended)}건</button>;
   const institutions = !cell && <InstitutionStrip region={filters.region} district={filters.district} query={filters.query} />;
   const conditions = <LocationFields entries={scheduled} filters={filters} update={update} />;
 
@@ -383,7 +394,7 @@ export default function SupportBrain() {
                 <Link href="/onair?tab=support">← 광장 지원사업</Link>
                 <Link href="/onair?tab=mentor#crew">사업계획서 상담<Orb small /></Link>
               </div>
-              <Detail entry={detail} remember={remember} />
+              <Detail entry={detail} history={historyOf(detail, scheduled)} open={entry => open(entry)} remember={remember} />
               <Link className={styles.nextStep} href={universeHref} onClick={remember}>
                 <b>{suggestion ? worlds[suggestion.id].name + " 추천" : "온에어플래닛 서비스"}<Orb small /></b>
                 <span>{suggestion?.reason ?? "멘토링 · 프로그램 · PMF 참여"}</span>
@@ -395,7 +406,8 @@ export default function SupportBrain() {
                 <AskedTerm query={filters.query} />
                 {institutions}
                 <div>{filters.savedOnly && !saved.length ? "관심사업이 없습니다." : "선택한 조건에 맞는 사업이 없습니다."}
-                  <button onClick={() => update(initial)}>전체 사업 보기</button></div></>
+                  <button onClick={() => update(initial)}>전체 사업 보기</button>
+                  {past}</div></>
                 : <>
                   {sheet}
                   <AskedTerm query={filters.query} />
@@ -403,7 +415,7 @@ export default function SupportBrain() {
                   {results.slice(0, limit).map(entry => <article className={styles.row} key={entry.id} onMouseEnter={() => setHover(entry.id)} onMouseLeave={() => setHover(undefined)}>
                       <button className={styles.item} onClick={e => open(entry, e.currentTarget)}
                         onFocus={() => setHover(entry.id)} onBlur={() => setHover(undefined)}>
-                        <Status entry={entry} />
+                        <Status entry={entry} history={historyOf(entry, scheduled).length} />
                         <strong>{entry.name}</strong>
                         {matches.get(entry.id)?.length ?
                           <span className={styles.reason}>일치하는 검색어 · {matches.get(entry.id)?.join(" · ")}</span> :
@@ -416,6 +428,7 @@ export default function SupportBrain() {
                       {saveButton(entry)}
                     </article>)}
                   {limit < results.length && <button className={styles.more} onClick={() => setLimit(n => n + 30)}>더 보기 ↓</button>}
+                  {past}
                 </>}
           </div>
           <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> : "2026. 12. 23. 수집 자료 기준 · 신청 전 공고 확인 · 지도 통계청"}<PolicyLinks/></footer>

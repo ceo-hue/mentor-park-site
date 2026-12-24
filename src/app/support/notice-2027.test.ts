@@ -31,7 +31,11 @@ describe("2027 통합공고", () => {
 
   it("closes last year's 통합공고 when the year turns", () => {
     const old = programs.find(p => p.source.startsWith("2026 통합공고") && /’26\.1월/.test(p.period))!;
-    expect([getStatus(old, today), getStatus(old, "202701010000")]).toEqual(["일정 확인", "마감"]);
+    expect([getStatus(old, "202603010000"), getStatus(old, today), getStatus(old, "202701010000")]).toEqual(["마감", "마감", "마감"]);
+    // 새 통합공고가 나온 뒤에도 남은 모집이 있으면 그 달까지는 열어 둔다
+    const late = { ...old, period: "’26.7월, 12월" }, rolling = { ...old, period: "연중 수시" };
+    expect([getStatus(late, today), getStatus(late, "202701010000")]).toEqual(["일정 확인", "마감"]);
+    expect([getStatus(rolling, today), getStatus(rolling, "202701010000")]).toEqual(["수시 공고", "마감"]);
   });
 
   it("finds 광주·전남 programs from both regions", () => {

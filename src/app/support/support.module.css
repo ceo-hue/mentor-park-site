@@ -333,6 +333,18 @@
 .tags { gap: 6px; flex-wrap: wrap; }
 .tags span { font-size: 13px; border-radius: 8px; background: #ffffff17; padding: 4px 8px; color: #b9dcff; }
 .detail dl { font-size: 15px; line-height: 1.7; color: #e4ebf9; white-space: pre-line; }
+.history { margin-top: 28px; }
+.history h3 { font-size: 15px; font-weight: 700; color: #fff; }
+.history h3 b { color: var(--ice); }
+.history ol { margin-top: 8px; }
+.history button { display: flex; gap: 14px; width: 100%; min-height: 44px; padding: 11px 0; text-align: left; border-top: 1px solid var(--line); }
+.history button:not(:disabled):hover b { color: var(--ice); }
+.history time { flex: 0 0 38px; font: 600 13px/1.6 var(--font-mono), var(--font-sans); color: #bccae4; }
+.history span b { display: block; font-size: 14.5px; font-weight: 600; line-height: 1.5; color: #e4ebf9; }
+.history small { font-size: 13px; line-height: 1.5; color: #bfcce4; }
+.history button[aria-current] { opacity: 1; cursor: default; }
+.history [aria-current] time { color: #ffdf9e; }
+.history [aria-current] b { color: #ffdf9e; }
 .detail dt { font-size: 13px; color: var(--muted); margin: 20px 0 4px; font-weight: 650; }
 .open { composes: sky wide from "@/components/ui/planet.module.css"; margin-top: 24px; font-size: 15px; }
 .panel footer { font-size: 12px; border-top: 1px solid var(--line); padding: 15px 18px; text-align: center; color: var(--muted); }

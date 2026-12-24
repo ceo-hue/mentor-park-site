@@ -57,7 +57,7 @@ export default function KoreaMap({ catalog, results, everywhere, active, counts,
 
   useEffect(() => {
     const el = canvas.current!;
-    const view = createKoreaScene(el, catalog.map(p => ({ id: p.id, links: p.links, region: regionsOf(p)[0], district: p.district })));
+    const view = createKoreaScene(el, catalog.map(p => ({ id: p.id, links: p.links, region: regionsOf(p)[0], district: p.district, seat: p.seat })));
     scene.current = view;
     const markers = Array.from(labels.current!.querySelectorAll("i"));
     const resize = () => view.resize(markers);

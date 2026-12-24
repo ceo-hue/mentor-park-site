@@ -1,6 +1,6 @@
 import type { Plaza, PlazaEvent, PlazaIdea } from "@/lib/site/onair";
 import { STAGES } from "@/lib/pmf/showroom";
-import { getStatus, inPlaza, noticeMonth } from "@/app/support/catalog";
+import { foldSeries, getStatus, inPlaza, noticeMonth } from "@/app/support/catalog";
 
 export const sections = {
   home: "광장", event: "프로그램", mentor: "멘토링", support: "지원사업", pmf: "PMF 참여",
@@ -53,7 +53,7 @@ export function directory(data:Plaza, minute:string) {
     photo:photos[1],action:"멘토 선택하기",href:"/onair?tab=mentor#crew"
   }] : [];
   const pmf = data.ideas.map(ideaCard);
-  const support = data.programs.filter(p=>inPlaza(p,minute)).map(p=>noticeCard(p,minute));
+  const support = foldSeries(data.programs.filter(p=>inPlaza(p,minute)).map(p=>({...p,status:getStatus(p,minute)}))).map(p=>noticeCard(p,minute));
   const first = [events[0],mentoring[0],support[0],pmf[0]].filter(Boolean);
   const more = [...events,...pmf,...support.slice(1,4)].filter(i=>!first.includes(i));
   return {events,past,support,mentoring,pmf,home:[...first,...more],
