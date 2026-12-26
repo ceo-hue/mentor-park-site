@@ -281,7 +281,7 @@ const html=x=>{const s=slot(x),q=DK[x.id];return`<section class="dy${x.s.length?
 ${x.s.length?`<ol class="dt" id="dt" style="--c:${x.s.length}">${x.s.map((v,i)=>`<li><button data-dg="${i}"><i></i><time>${v.a}</time><b>${E(v.t)}</b></button></li>`).join('')}</ol>`:''}</section>`};
 /* 카메라: 장면을 가득 채우고, 고른 물건을 카드에 가리지 않는 자리로 데려온다 */
 function cam(t){const S=$('.ds'),C=$('.dc');if(!S)return;const w=S.clientWidth,h=S.clientHeight,ph=phone(),cw=Math.max(w,h*A),ch=cw/A,p=k>=0?D.p[k]:null,z=near&&!ph?1+(D.z[k]-1)*Math.min(1,h/ch*1.02):ph&&near?1.25:1,cl=(v,lo)=>Math.min(0,Math.max(lo,v));C.style.width=cw+'px';C.style.height=ch+'px';C.style.setProperty('--q',1/z);C.style.transitionDuration=calm()?'0s':(t??1.1)+'s';
-const X=near||(ph&&p)?cl(w*(ph?.5:.57)-cw*z*p[0]/100,w-cw*z):ph?(st0?0:w-cw):(w-cw)/2,Y=near?cl(h*(ph?.36:.40)-ch*z*p[1]/100,h-ch*z):cl(h/2-ch*.5,h-ch);C.style.transform=`translate(${X}px,${Y}px) scale(${z})`}
+const X=near||(ph&&p)?cl(w*(ph?.5:.57)-cw*z*p[0]/100,w-cw*z):ph?(st0?0:w-cw):(w-cw)/2,Y=near?cl(h*(ph?.36:.40)-ch*z*p[1]/100,h-ch*z):cl((h-ch)*(ph?.5:.08),h-ch);C.style.transform=`translate(${X}px,${Y}px) scale(${z})`}
 const edge=x=>(1.56-x)/2*100+'% 0';
 /* 그림 바꾸기: 앞으로 갈 때는 왼쪽에서 오른쪽으로 놓이고, 되돌릴 때는 오른쪽부터 걷힌다 */
 async function show(n,ms,x0=0,x1=1){const id=++tk,a=$('.da'),b=$('.db');await get(n);if(id!==tk||!a.isConnected)return;if(an){an.cancel();an=null}const f=D.f.indexOf(n),o=cur;if(o===f&&a.dataset.n===n)return;const from=a.dataset.n;cur=f;st0=k<0&&f===0;$('#dy').dataset.pic=n;card();if(!from||calm()||!ms){a.src=src(n);a.dataset.n=n;b.style.visibility='hidden';return}
