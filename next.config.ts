@@ -29,8 +29,6 @@ const nextConfig: NextConfig = {
     "/mentoring/admin": profilePdfFiles,
     // 사이트 관리자만 보는 새 디자인 시안
     "/mentoring/site/design": ["./assets/design-preview/index.html"],
-    "/mentoring/site/design/map": ["./assets/design-preview/map.html"],
-    "/mentoring/site/design/home": ["./assets/design-preview/home.html"],
   },
   // 응답에 'Next.js로 만듦' 표시를 붙이지 않는다
   poweredByHeader: false,
@@ -58,7 +56,7 @@ const nextConfig: NextConfig = {
       { source: "/mentoring/report/:path*", headers: privatePage },
       { source: "/mentoring/site", headers: privatePage },
       { source: "/mentoring/site/:path*", headers: privatePage },
-      // 새 디자인 시안의 사진과 영상: 이름에 내용 표시가 붙어 있어 오래 두고 쓴다. 검색에는 나오지 않게
+      // 새 디자인 시안의 모형과 그림: 이름에 내용 표시가 붙어 있어 오래 두고 쓴다. 검색에는 나오지 않게
       { source: "/design-preview/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },
