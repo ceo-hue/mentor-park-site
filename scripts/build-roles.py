@@ -122,6 +122,9 @@ class Orgs:
         if "창조경제혁신센터" in k: return "창조경제혁신센터"
         if "테크노파크" in k: return "테크노파크"
         if GOV.match(k): return "정부·지자체"
+        # 투자도 하는 진흥원 · 융합원 · 대학은 투자사가 아니라 제 유형으로 둔다
+        if re.search(r"(진흥원|융합원|여성기업종합지원센터)$", name): return "진흥원·공공기관"
+        if name.endswith("대학교"): return "대학"
         if k in self.inv: return "투자사"
         if re.search(r"협회|연합회|조합|상공회|네트워크|정몽구|아산나눔|청년기업가정신|사회적가치", name): return "협회·단체"
         if i and i["cat"] in ("공공진흥원", "금융·보증육성", "지식재산센터", "소상공인지원센터"): return "진흥원·공공기관"

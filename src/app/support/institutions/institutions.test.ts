@@ -8,8 +8,8 @@ const programs = JSON.parse(readFileSync("public/support/programs.json", "utf8")
 const ix = indexOf(dir.institutions);
 
 describe("institutions", () => {
-  it("has the 795 institutions and 230 local offices", () => {
-    expect(dir.institutions).toHaveLength(795);
+  it("has the 807 institutions and 230 local offices", () => {
+    expect(dir.institutions).toHaveLength(807);
     expect(dir.local).toHaveLength(230);
   });
 

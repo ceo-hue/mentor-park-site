@@ -48,8 +48,10 @@ describe("기관으로 찾기", () => {
   });
   it("그곳만 운영하는 사업이 여럿 가운데 하나인 사업보다 먼저다", () => {
     expect(names("씨엔티테크").length).toBeGreaterThan(5);
-    const sizes = ask("광운대").hits.map(p => p.role!.runs.length);
-    expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
+    // 여럿이 나눠 맡은 사업끼리는 신청 시기가 가까운 쪽이 먼저다
+    const shared = ask("광운대").hits.map(p => p.role!.runs.length > 1);
+    expect(shared).toEqual([...shared].sort((a, b) => +a - +b));
+    expect(new Set(shared).size).toBe(2);
   });
   it("구청 · 시청은 그 지역으로, 지역과 대학을 함께 적으면 그 지역 대학으로", () => {
     expect(names("성북구청")).toEqual(names("성북구"));
