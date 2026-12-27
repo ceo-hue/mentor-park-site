@@ -31,6 +31,8 @@ GIVE = {"1인": ("(예비) 1인 창조기업", "사무공간 · 전문가 자문
 LOCAL = re.compile(r"^\S*?(특별시|광역시|특별자치시|특별자치도|[가-힣]{2}(시|군|구|도))(청)?$|^\S+(시|도) \S+(시|군|구)$")
 
 # 공고나 안내를 직접 열어 확인한 사업: (사업, 자격, 운영사 명단의 이름)
+VS = "https://www.venturesquare.net/announcement/"
+NEW = "http://kta.ktab.kr/home/customer/notice/3005"
 MORE = [
     ({"name": "예비창업패키지", "region": "전국", "district": "", "stage": "예비", "form": "사업화패키지", "host": "중소벤처기업부", "agency": "창업진흥원", "contact": "1357",
       "target": "본인 이름의 사업자등록이 없고 법인 대표가 아닌 예비창업자", "benefit": "사업화 자금 평균 4천만원 · 창업 프로그램 | 개요: 1단계 2천만원을 먼저 지원하고, 중간 평가로 50% 내외를 뽑아 추가 지원",
@@ -53,6 +55,49 @@ MORE = [
       "target": "바이오 · 헬스케어 예비창업자, 창업 3년 미만 기업", "benefit": "VC 멘토링 · 총상금 1.1억원 경진대회 · 특구 펀드와 TIPS R&D 연계", "period": "2026-04-27 ~ 2026-05-08", "url": "https://www.mt.co.kr/future/2026/04/27/2026042714133368633",
       "source": "머니투데이 2026-04-27 모집 기사", "start": "202604270000", "end": "202605082359"},
      {"reg": "both", "until": 3, "field": ["bio"], "type": "tech", "kind": "learn", "q": ["any", "expands"], "get": "VC 멘토링과 경진대회 상금"}, "GRaND-K 창업학교(서울홍릉강소특구)"),
+    # 2026-12-27에 원문으로 확인해 더한 사업
+    ({"name": "당진시 중장년 창업센터 입주기업 모집", "region": "충남", "district": "당진시", "stage": "예비 · 초기", "form": "보육·입주공간", "host": "충청남도 당진시", "agency": "충남산학융합원", "contact": "041-356-8748",
+      "target": "만 40세 이상 예비창업자, 창업 7년 이내 기업", "benefit": "공유 오피스 · 월세와 공과금 지원 | 개요: 1개 기업 · 1년, 최대 3년 · 위치 당진중앙1로 59 청년타운 나래 2층", "period": "2026-12-01 ~ 2026-12-10",
+      "url": "https://www.bizinfo.go.kr/biz/bizb/selectBIZB200Detail.do?mvnEntrprsRcritPblancId=MVNP_000000000000859", "source": "기업마당 입주기업 모집공고 2026-12-03", "start": "202612010000", "end": "202612102359"},
+     {"reg": "both", "until": 7, "amin": 40, "who": ["middle"], "kind": "space", "q": ["base"], "get": "공유 오피스"},
+     [{"org": "충남산학융합원", "lead": "당진시", "same": False, "place": "당진시 중장년 창업센터"}], ["당진시 중장년 창업센터"]),
+    *[({"name": name, "region": region, "district": district, "stage": "예비 · 초기", "form": "보육·입주공간 · 멘토링·교육", "host": lead, "agency": org, "contact": "", "target": GIVE[kind][0], "benefit": GIVE[kind][1] + " | 개요: 2026년 12월에 새로 선정된 센터",
+        "period": "센터별 모집", "url": NEW, "source": "한국창업보육협회 신규 주관기관 선정결과 2026-12-16"}, GIVE[kind][2], [{"org": org, "lead": lead, "same": lead == org, "place": name}], [name])
+      for name, region, district, lead, org, kind in (
+          ("세종 중장년 기술창업센터", "세종", "", "세종특별자치시", "세종창조경제혁신센터", "중장년"),
+          ("세종 1인 창조기업 지원센터", "세종", "", "세종특별자치시", "세종창조경제혁신센터", "1인"),
+          ("부산 강서구 중장년 기술창업센터", "부산", "강서구", "부산산학융합원", "부산산학융합원", "중장년"))],
+    ({"name": "강남 취·창업허브센터 입주기업 모집 (8차)", "region": "서울", "district": "강남구", "stage": "예비 · 초기 · 도약", "form": "보육·입주공간", "host": "서울특별시 강남구", "agency": "오픈놀", "contact": "070-4112-2306",
+      "target": "예비창업자, 창업 7년 이내 기업", "benefit": "입주공간 · 창업 보육 | 개요: 위치 강남구 역삼로 160", "period": "2026-10-06 ~ 2026-10-19 23:59", "url": VS + "1118508", "source": "강남구 공고 제2026-2350호", "start": "202610061400", "end": "202610192359"},
+     {"reg": "both", "until": 7, "kind": "space", "q": ["base"], "get": "입주공간"}, [{"org": "오픈놀", "lead": "강남구", "same": False, "place": "강남 취·창업허브센터"}], ["강남 취·창업허브센터 운영"]),
+    ({"name": "소담스퀘어 당산 로고·디자인 제작 지원", "region": "전국", "district": "", "stage": "공통·전단계", "form": "마케팅·판로", "host": "한국중소벤처기업유통원", "agency": "오픈놀", "contact": "070-4121-9179",
+      "target": "소상공인", "benefit": "브랜드 로고와 디자인 제작 · 컨셉과 네이밍 기획", "period": "2026-04-03 ~ 2026-04-17 15:00", "url": VS + "1073618", "source": "소담스퀘어 당산 모집 공고 2026-04-03", "start": "202604031000", "end": "202604171500"},
+     {"reg": "after", "type": "small", "kind": "sell", "q": ["works"], "get": "로고와 디자인 제작"}, [{"org": "오픈놀", "lead": "한국중소벤처기업유통원", "same": False, "place": "소담스퀘어 당산"}], ["소담스퀘어 당산(디지털커머스 전문기관)"]),
+    ({"name": "영도 창업오피스 입주기업 모집", "region": "부산", "district": "영도구", "stage": "예비 · 초기", "form": "보육·입주공간 · 멘토링·교육", "host": "부산광역시 영도구", "agency": "크립톤", "contact": "",
+      "target": "부산·울산·경남의 예비창업자, 스타트업, 로컬크리에이터 (이전 예정 포함)", "benefit": "무료 공용 오피스 · 1:1 멘토링 | 개요: 6개월, 최대 1년 · 위치 태종로105번길 37-2 영도창업지원센터 3층", "period": "2026-10-02 ~ 2026-10-19 17:59",
+      "url": VS + "1118033", "source": "크립톤 부산센터 모집 공고 2026-10-02", "start": "202610021800", "end": "202610191759"},
+     {"reg": "both", "kind": "space", "q": ["base"], "get": "무료 공용 오피스와 멘토링"}, [{"org": "크립톤", "lead": "영도구", "same": False, "place": "영도 창업오피스"}], ["영도 창업오피스(동남권 창업 오피스)"]),
+    ({"name": "기보벤처캠프 (19기)", "region": "전국", "district": "", "stage": "예비 · 초기", "form": "멘토링·교육", "host": "기술보증기금", "agency": "", "contact": "벤처혁신금융부 051-606-7651",
+      "target": "예비창업자, 창업 3년 이내 기업", "benefit": "무료 액셀러레이팅 · 성장전략 컨설팅", "period": "2026-07-01 ~ 2026-07-15 14:00", "url": VS + "1094990", "source": "기술보증기금 모집 공고 2026-07-01", "start": "202607010900", "end": "202607151400"},
+     {"reg": "both", "until": 3, "kind": "learn", "q": ["any"], "get": "무료 액셀러레이팅"},
+     [{"org": o, "lead": "기술보증기금", "same": False, "place": "", "url": "https://www.kibo.or.kr/vc/vntr/vntr01/vntrCamp2017.do"} for o in ("씨엔티테크", "시리즈벤처스", "다래전략사업화센터", "와이앤아처", "젠엑시스")], ["기보벤처캠프(액셀러레이팅 위탁운영)"]),
+    ({"name": "신용보증기금 스타트업 NEST (19기 일반·특별전형)", "region": "전국", "district": "", "stage": "예비 · 초기", "form": "멘토링·교육 · 정책자금·보증", "host": "신용보증기금", "agency": "더인벤션랩", "contact": "스케일업금융센터 02-710-4678",
+      "target": "혁신성장 분야의 예비창업자, 창업 3년 이내 기업", "benefit": "액셀러레이팅 · 맞춤형 보증 · 투자 유치 지원", "period": "2026-04-16 ~ 2026-05-06 17:00", "url": VS + "1076529", "source": "신용보증기금 모집 공고 2026-04-16", "start": "202604161000", "end": "202605061700"},
+     {"reg": "both", "until": 3, "kind": "learn", "q": ["any"], "get": "액셀러레이팅과 맞춤형 보증"},
+     [{"org": "더인벤션랩", "lead": "신용보증기금", "same": False, "place": "", "part": "일반전형", "url": "https://www.donga.com/news/amp/all/20260818/134497016/1"}], ["스타트업 NEST(신용보증기금)"]),
+    ({"name": "이노폴리스캠퍼스", "region": "전국", "district": "", "stage": "예비 · 초기", "form": "멘토링·교육 · 투자", "host": "연구개발특구진흥재단", "agency": "", "contact": "",
+      "target": "연구개발특구의 예비창업자, 창업 7년 이내 기술기업 · 특구마다 다름", "benefit": "액셀러레이팅 · 멘토링 · 투자 유치 지원 | 개요: 특구마다 운영사가 따로 모집", "period": "2026-05-11 ~ 2026-07-31 12:00", "url": VS + "1089612", "source": "2026년 특구별 모집 공고", "start": "202605110000", "end": "202607311200"},
+     {"reg": "both", "until": 7, "type": "tech", "kind": "learn", "q": ["any"], "get": "액셀러레이팅과 투자 유치 지원"},
+     [{"org": o, "lead": "연구개발특구진흥재단", "same": False, "place": "", "part": part, "url": url} for o, part, url in (
+         ("로우파트너스", "대덕특구", VS + "1089612"), ("다래전략사업화센터", "대덕특구", VS + "1090422"), ("씨엔티테크", "대구특구", VS + "1089613"), ("베타랩", "전북특구", VS + "1082278"),
+         ("지스트기술지주", "광주특구", "https://www.startupn.kr/news/articleView.html?idxno=58803"), ("전남창업기술지주회사", "광주특구", "https://www.startupn.kr/news/articleView.html?idxno=58803"))], ["이노폴리스캠퍼스"]),
+    ({"name": "동남권 ICT 청년창업 인큐베이팅 (예비창업트랙)", "region": "부산", "district": "", "stage": "예비", "form": "멘토링·교육", "host": "과학기술정보통신부 (정보통신산업진흥원)", "agency": "스파크랩", "contact": "",
+      "target": "2026년 안에 부산·울산·경남에서 ICT 분야로 창업할 예비창업자", "benefit": "법인 설립 대행과 비용 · 멘토링 · 시장성 검증 | 개요: 2팀 선정", "period": "2026-04-01 ~ 2026-04-27 23:59", "url": VS + "1074029", "source": "스파크랩 모집 공고 2026-04-01", "start": "202604011600", "end": "202604272359"},
+     {"reg": "before", "field": ["ict"], "kind": "learn", "q": ["any"], "get": "법인 설립 지원과 멘토링"},
+     [{"org": "스파크랩", "lead": "과학기술정보통신부", "same": False, "place": "", "url": "https://wowtale.net/2026/10/07/265912/"}], ["동남권 ICT이노베이션스퀘어확산"]),
+    ({"name": "국민대학교 제조전문형 메이커스페이스 참여기업 모집", "region": "서울", "district": "성북구", "stage": "예비 · 초기 · 도약", "form": "시제품제작 · 멘토링·교육", "host": "중소벤처기업부", "agency": "국민대학교", "contact": "",
+      "target": "학생팀, 예비창업팀, 창업 7년 미만 스타트업", "benefit": "시제품 제작 · 3D프린팅 · 소량생산 실습", "period": "2026-06-17 ~ 2026-07-01 23:59", "url": VS + "1091759", "source": "국민대학교 모집 공고 2026-06-17", "start": "202606170000", "end": "202607012359"},
+     {"reg": "both", "until": 7, "kind": "build", "q": ["any"], "get": "시제품 제작"}, [{"org": "국민대학교", "lead": "중소벤처기업부", "same": False, "place": ""}], []),
 ]
 
 
@@ -103,8 +148,10 @@ def main():
             added += 1
         links[:] = [l for l in links if l["ids"] or not (l["region"] == c["region"] and norm(l["org"])[:5] == norm(org)[:5] and re.search("1인|중장년|창업보육센터|창업센터|비즈니스센터", l["name"]))]
         tie(i, org, "" if org == lead else lead, org == lead, name, c["region"], name, "2026", LIST, True)
-    for p, fit, runs in MORE:
+    for p, fit, runs, *wait in MORE:
         i = put(p, fit)
+        # 확인한 운영사는 기다리던 줄에서 뺀다. 확인하지 못한 곳은 그대로 둔다
+        if wait: links[:] = [l for l in links if l["ids"] or l["name"] not in wait[0] or norm(l["org"]) not in {norm(r["org"]) for r in runs}]
         if isinstance(runs, str):
             for l in links:
                 if l["name"] == runs and not l["ids"]:
@@ -113,7 +160,7 @@ def main():
                 if l["ids"] == [i] and l["name"] == "서울 캠퍼스타운": l["same"] = False; l["lead"] = "서울특별시"
             if runs == "서울 캠퍼스타운": tie(i, "서울대학교", "서울특별시", False, runs, "서울", "", "2026", "https://www.seoul.go.kr/news/news_report.do?nttNo=454098", False)
         else:
-            for r in runs: tie(i, r["org"], r["lead"], r["same"], p["name"], p["region"], r["place"], p["start"][:4], p["url"], True)
+            for r in runs: tie(i, r["org"], r["lead"], r["same"], p["name"], p["region"], r["place"], p.get("start", "2026")[:4], r.get("url", p["url"]), True, r.get("part", ""))
 
     book = load(DATA / "institutions.json"); names = {x["name"] for x in book["institutions"]}
     for x in load(RAW / "institutions.json"):

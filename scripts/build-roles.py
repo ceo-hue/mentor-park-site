@@ -270,7 +270,7 @@ def main():
     for i, n in notices.items():
         r = roles.get(int(i))
         if not r: continue
-        ids = [o for o in (orgs.find(x)[0] for x in n["orgs"]) if o]
+        ids = [orgs.find(x)[0] or orgs.add(x, orgs.kind(x, None, key(x))) for x in n["orgs"]]
         if ids: r["runs"] = [{"org": o, "by": "read", "quote": n["quote"], "url": n["url"]} for o in ids]
         elif n.get("own"): r["runs"] = [{"org": r["lead"], "by": "read", "quote": n["quote"], "url": n["url"]}]
     # 전국 사업: 명단이 있으면 관리만 맡은 전담기관은 운영사에서 뺀다. 같은 기관이 두 번 적힌 줄도 합친다
@@ -299,7 +299,8 @@ def main():
         if r["runs"] or not r.get("place"): continue
         d = p["district"].split()[-1] if p["district"] else ""
         n = spot(r["place"], p["region"], d)
-        hit = next((w for w in where if w[0] == p["region"] and (not d or not w[1] or d == w[1]) and len(n) >= 5 and (n in w[2] or len(w[2]) >= 6 and w[2] in n) and (d and d == w[1] or len(n) >= 7)), None)
+        # since: 그해에 운영사가 바뀐 시설. 그 전에 끝난 공고에는 지금 운영사를 붙이지 않는다
+        hit = next((w for w in where if not (w[4].get("since") and p.get("end", "9")[:4] < w[4]["since"]) and w[0] == p["region"] and (not d or not w[1] or d == w[1]) and len(n) >= 5 and (n in w[2] or len(w[2]) >= 6 and w[2] in n) and (d and d == w[1] or len(n) >= 7)), None)
         if hit: r["runs"] = [{"org": hit[3], "by": "list", "year": hit[4]["year"], "place": hit[4]["place"], **({"url": hit[4]["url"]} if hit[4]["url"] else {})}]
     # 올해 공고에 운영사가 없으면 같은 사업의 지난 공고를 본다
     fam = collections.defaultdict(list)
@@ -312,6 +313,9 @@ def main():
         if r["runs"]: continue
         same = fam.get(("s", p.get("series")), []) + fam[("n", p["region"], p["district"].split()[-1] if p["district"] else "", nm(p))]
         old = [q for q in same if q["id"] != p["id"] and roles[q["id"]]["runs"] and not any(x["by"] == "past" for x in roles[q["id"]]["runs"])]
+        # 둘 다 시설 이름이 적혀 있는데 서로 다르면 다른 곳이므로 잇지 않는다
+        apart = lambda q: r.get("place") and roles[q["id"]].get("place") and not (key(r["place"]) in key(roles[q["id"]]["place"]) or key(roles[q["id"]]["place"]) in key(r["place"]))
+        old = [q for q in old if not apart(q)]
         if old and len(nm(p)) >= 4 or old and p.get("series"):
             q = max(old, key=lambda q: q.get("period", ""))
             r["runs"] = [{**x, "by": "past", "from": q["id"]} for x in roles[q["id"]]["runs"]]

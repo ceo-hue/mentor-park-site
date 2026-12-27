@@ -1021,5 +1021,17 @@
 "1706":{"reg":"both","until":7,"amax":39,"who":["youth"],"kind":"space","q":["base","any"],"get":"무상 창업공간과 사업화 지원금"},
 "1707":{"reg":"both","until":7,"amax":39,"who":["youth"],"type":"tech","kind":"space","q":["base"],"get":"무상 입주공간과 사업화 자금"},
 "1708":{"reg":"both","until":5,"kind":"space","q":["base"],"get":"무상 입주공간"},
-"1709":{"reg":"both","until":3,"field":["bio"],"type":"tech","kind":"learn","q":["any","expands"],"get":"VC 멘토링과 경진대회 상금"}
+"1709":{"reg":"both","until":3,"field":["bio"],"type":"tech","kind":"learn","q":["any","expands"],"get":"VC 멘토링과 경진대회 상금"},
+"1710":{"reg":"both","until":7,"amin":40,"who":["middle"],"kind":"space","q":["base"],"get":"공유 오피스"},
+"1711":{"reg":"both","amin":40,"who":["middle"],"type":"tech","kind":"space","q":["base","any"],"get":"사무공간과 창업 교육·멘토링"},
+"1712":{"reg":"both","kind":"space","q":["base"],"get":"사무공간과 전문가 자문·판로개척"},
+"1713":{"reg":"both","amin":40,"who":["middle"],"type":"tech","kind":"space","q":["base","any"],"get":"사무공간과 창업 교육·멘토링"},
+"1714":{"reg":"both","until":7,"kind":"space","q":["base"],"get":"입주공간"},
+"1715":{"reg":"after","type":"small","kind":"sell","q":["works"],"get":"로고와 디자인 제작"},
+"1716":{"reg":"both","kind":"space","q":["base"],"get":"무료 공용 오피스와 멘토링"},
+"1717":{"reg":"both","until":3,"kind":"learn","q":["any"],"get":"무료 액셀러레이팅"},
+"1718":{"reg":"both","until":3,"kind":"learn","q":["any"],"get":"액셀러레이팅과 맞춤형 보증"},
+"1719":{"reg":"both","until":7,"type":"tech","kind":"learn","q":["any"],"get":"액셀러레이팅과 투자 유치 지원"},
+"1720":{"reg":"before","field":["ict"],"kind":"learn","q":["any"],"get":"법인 설립 지원과 멘토링"},
+"1721":{"reg":"both","until":7,"kind":"build","q":["any"],"get":"시제품 제작"}
 }
