@@ -2,6 +2,7 @@ import { publicBoards } from "@/lib/support/special-feeds";
 import Link from "next/link";
 import { koreaMinute } from "@/app/support/catalog";
 import type { Store, SupportFeed } from "@/lib/mentoring/stores/shared";
+import { SearchWords } from "./SearchWords";
 import { CAP, MODEL, WON, totals } from "@/lib/support/grant-budget";
 
 const number = (n:number) => n.toLocaleString("ko-KR");
@@ -15,7 +16,7 @@ const messages: Record<string,string> = {
 export async function SupportUsage({store,month}:{store:Store;month?:string}) {
   const feed = await store.getSupportFeed().catch(()=>undefined);
   if (feed === undefined) return <p role="alert">수집 기록을 읽지 못했습니다. 잠시 후 다시 시도해 주세요.</p>;
-  return <UsageView feed={feed} month={month} current={koreaMinute().slice(0,6)}/>;
+  return <div className="space-y-5"><UsageView feed={feed} month={month} current={koreaMinute().slice(0,6)}/><SearchWords store={store}/></div>;
 }
 
 export function UsageView({feed,month,current}:{feed:SupportFeed|null;month?:string;current:string}) {

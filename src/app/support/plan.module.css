@@ -72,6 +72,7 @@
 /* 검색창에 적은 말을 어떻게 읽었는지 한 줄 */
 .heard { padding: 12px 24px 0; font-size: 13px; line-height: 1.5; color: var(--ice); }
 /* 목록에서: 공고에서 확인할 조건 한 줄 */
+.runner { display: block; margin-top: 4px; font-size: 13px; line-height: 1.5; color: #a9d2ff; word-break: keep-all; }
 .check { display: block; margin-top: 5px; font-size: 13px; line-height: 1.5; color: #c3d0ec; word-break: keep-all; }
 
 @media (max-width: 900px) { .opened { scroll-margin-top: calc(var(--head, 128px) + 110px); } }

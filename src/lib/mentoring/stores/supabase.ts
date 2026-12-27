@@ -340,6 +340,18 @@ export function supabaseStore(url: string, key: string): Store {
     async recordVisit(visit) {
       await req(`/site_visits`, { method: "POST", body: JSON.stringify(visit) });
     },
+    async recordSearch(words, found) {
+      await req("/rpc/record_support_search", { method: "POST", body: JSON.stringify({ p_words: words, p_found: found }) });
+    },
+    async listSearches(since) {
+      const out = [];
+      for (let offset = 0; offset < 10000; offset += 1000) {
+        const rows = await req(`/support_searches?select=day,words,found,times&day=gte.${encodeURIComponent(since)}&order=day.desc,times.desc,words.asc&limit=1000&offset=${offset}`);
+        out.push(...(rows ?? []));
+        if (!rows || rows.length < 1000) break;
+      }
+      return out;
+    },
     async listVisits(since, max = 20000) {
       // PostgREST는 한 번에 1000줄까지 주므로 나눠 읽는다.
       // 읽는 동안 새로 들어온 방문이 줄을 밀어 같은 줄을 두 번 세지 않게, 시작한 때까지로 범위를 고정한다

@@ -1,4 +1,8 @@
+import { regionsOf } from "./region";
+import type { Role } from "./relations";
+import { stageTags, tagged, tagsOf, topicTags } from "./tags";
 
+export { regionsOf };
 export const savedKey = "onairplanet.support.saved.v1";
 
 export type Program = {
@@ -22,6 +26,9 @@ export type Program = {
   series?: number;
   /** 운영기관의 자리 [시·도, 시·군·구, 기관]. 시·군·구 사업에는 없다 */
   seat?: string[];
+  /** 주관기관과 운영사, 다른 이름 (relations.ts 가 붙인다) */
+  role?: Role;
+  also?: string[];
 };
 
 // Labels are discovery aids. The source's target text remains the eligibility reference.
@@ -37,16 +44,6 @@ export const topics = [
 ];
 
 export const stages = ["예비창업", "초기창업", "도약", "재도전", "공통·전단계"];
-// Match concrete words from announcements, with spacing normalized like text search.
-const tagNames = [
-  "시제품", "사업화자금", "청년", "입주공간", "특허",
-  "투자유치", "멘토링", "제조", "판로개척", "재창업",
-  "마케팅", "장비", "임대료", "기술개발", "수출",
-  "교육", "소상공인", "전시회", "인증", "네트워킹",
-  "사업계획서", "홍보", "대출", "보증", "바우처",
-  "컨설팅", "융자", "해외진출", "디자인", "사무공간",
-  "공간", "식품", "콘텐츠", "금형", "목업", "제작비", "소프트웨어",
-];
 export const statuses = ["접수 중", "접수 예정", "수시 공고", "일정 확인", "마감"] as const;
 export const formatCount = (value: number) => value.toLocaleString("ko-KR");
 
@@ -69,9 +66,6 @@ function stillOpen(period: string, edition: number, minute: string) {
   if (/[‘’'](\d{2})/.test(period) && !new RegExp(`[‘’']${edition % 100}`).test(period)) return false;
   return Math.max(0, ...[...period.matchAll(/(\d{1,2})(?=월|[~∼～]\d{1,2}월)/g)].map(m => Number(m[1]))) >= Number(minute.slice(4, 6));
 }
-
-/** 광주·전남처럼 함께 운영하는 사업은 두 지역 모두에 속한다 */
-export const regionsOf = (program: Program) => program.region.split(" · ");
 
 // 날짜가 정해진 공고를 우선한다. 상시 임차 등 혜택의 기간은 모집 기간이 아니다.
 export function getStatus(program: Program, minute: string) {
@@ -113,9 +107,7 @@ export function indexCatalog(data: Program[]) {
   return data.map(p => {
     const text = (p.form + "|" + p.name + "|" + p.benefit).replace(/\s/g, "");
     const links = topics.flatMap((topic, i) => topic.pattern.test(text) ? [i] : []);
-    const tagText = normalize([p.name, p.form, p.target, p.benefit].join("|"));
-    const tags = tagNames.filter(tag => tagText.includes(tag));
-    return { ...p, links, tags };
+    return { ...p, links, tags: tagsOf({ ...p, links }) };
   });
 }
 
@@ -193,18 +185,6 @@ export const initial = {
   cell: "",
 };
 
-export function relatedTags(entries: Entry[], selected: string[], branches: number[]) {
-  const counts = new Map<string, number>();
-  for (const entry of entries) {
-    for (const tag of entry.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-  }
-  const interests = topics.filter((topic, i) => branches.includes(i) || selected.some(tag => topic.pattern.test(tag)));
-  const affinity = (tag: string) => interests.filter(topic => topic.pattern.test(tag)).length;
-  return tagNames.map(tag => ({ tag, count: counts.get(tag) ?? 0 }))
-    .filter(({ tag, count }) => !selected.includes(tag) && count > 0 && count < entries.length)
-    .sort((a, b) => affinity(b.tag) - affinity(a.tag));
-}
-
 export function intentFilters(intent: SearchIntent, entries: IndexedProgram[]) {
   const { region, district, stage, status, topic } = intent;
   const branch = topics.findIndex(t => t.label === topic);
@@ -214,7 +194,7 @@ export function intentFilters(intent: SearchIntent, entries: IndexedProgram[]) {
   }
   return {
     ...initial, region, district, stage, status, keywords,
-    topics: branch >= 0 ? [branch] : [],
+    tags: branch >= 0 ? topicTags[branch] : [],
     recommended: true,
   };
 }
@@ -229,12 +209,12 @@ export function filterCatalog(entries: Entry[], filters: typeof initial, saved: 
     if (!savedOnly && p.status === "마감" && (status !== "마감" || p.series && running.has(p.series))) return false;
     if (region && !regionsOf(p).includes(region) && !(includeWider && p.region === "전국")) return false;
     if (district && district !== p.district && !(includeWider && !p.district)) return false;
-    if (stage && !p.stage.includes(stage.replace("창업", ""))) return false;
+    if (stage && !(stageTags.includes(stage) ? p.tags.includes(stage) : p.stage.includes(stage))) return false;
     if (status && p.status !== status) return false;
     return filters.topics.every(i => p.links.includes(i));
   });
-  const tagged = filters.tags.length ? candidates.filter(p => filters.tags.every(tag => p.tags.includes(tag))) : candidates;
-  const results = whole ? tagged : foldSeries(tagged);
+  const fitting = filters.tags.length ? candidates.filter(p => tagged(p.tags, filters.tags)) : candidates;
+  const results = whole ? fitting : foldSeries(fitting);
   results.forEach(p => p.links.forEach(i => counts[i]++));
   // Preserve the existing schedule order for equally relevant results.
   if (filters.recommended) {

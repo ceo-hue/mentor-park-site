@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from "react";
-import { formatCount, initial, regionsOf, relatedTags, stages, type Entry } from "./catalog";
+import { useMemo, useState, type ReactNode } from "react";
+import { initial, regionsOf, topics, type Entry } from "./catalog";
+import { stageTags, tagGroups } from "./tags";
 import { Constellation } from "@/components/ui/toggles/Constellation";
 import fx from "@/components/ui/toggles/toggles.module.css";
-import { Field, Turn } from "./Tune";
+import { Field } from "./Tune";
 import tune from "./tune.module.css";
 
 type Filters = typeof initial;
@@ -24,10 +25,6 @@ export function LocationFields({ entries, filters, update, children }: {
         <option value="">전체</option>
         {districts.map(district => <option key={district}>{district}</option>)}
       </Field>
-      <Field label="창업 단계" value={filters.stage} onChange={stage => update({ stage })}>
-        <option value="">전체</option>
-        {stages.map(stage => <option key={stage}>{stage}</option>)}
-      </Field>
       {children}
     </div>
     {filters.region && filters.region !== "전국" && <div className={tune.switches}><label>
@@ -41,37 +38,42 @@ function toggle<T>(values: T[], item: T) {
   return values.includes(item) ? values.filter(value => value !== item) : [...values, item];
 }
 
-export function Suggestions({ results, filters, update }: {
-  results: Entry[]; filters: Filters; update: Update;
-}) {
-  const [page, setPage] = useState(0);
-  const selected = filters.tags;
-  const choices = relatedTags(results, selected, filters.topics);
-  const size = Math.max(1, 5 - selected.length);
-  const start = page * size < choices.length ? page * size : 0;
-  if (!choices.length && !selected.length) return null;
+/** 처음에는 많이 쓰는 것만 보이고, 나머지는 더 보기로 */
+const few = 8;
 
-  function choose(tag: string) {
-    setPage(0);
-    update({ tags: toggle(selected, tag) });
-  }
+/** 해시태그 네 묶음. within: 그 조건에 맞는 사업들 (누르면 결과가 없는 태그를 숨긴다) */
+export function HashTags({ filters, update, within }: { filters: Filters; update: Update; within: (filters: Filters) => Entry[] }) {
+  const [more, setMore] = useState<string[]>([]);
+  // AI 검색이나 다른 화면에서 단계로 들어왔으면 그 단계도 고른 태그다
+  const known = stageTags.includes(filters.stage);
+  const chosen = useMemo(() => known && !filters.tags.includes(filters.stage) ? [...filters.tags, filters.stage] : filters.tags, [known, filters.tags, filters.stage]);
+  const groups = useMemo(() => tagGroups.map(({ name, tags }) => {
+    const counts = new Map<string, number>();
+    const rest = within({ ...filters, stage: known ? "" : filters.stage, tags: chosen.filter(tag => !tags.includes(tag)) });
+    for (const p of rest) for (const tag of p.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    const usable = tags.filter(tag => counts.has(tag) || chosen.includes(tag));
+    const top = new Set([...usable].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0)).slice(0, few));
+    return { name, usable, top: usable.length > few + 1 ? top : new Set(usable) };
+  }), [filters, chosen, known, within]);
+  const choose = (tag: string) => update({ tags: toggle(chosen, tag), ...(known ? { stage: "" } : {}) });
+  const others = [...filters.topics.map(i => ({ name: topics[i].label, drop: { topics: filters.topics.filter(t => t !== i) } })),
+    ...filters.stage && !known ? [{ name: filters.stage, drop: { stage: "" } }] : []];
 
-  return <>
-    <div className={tune.title}>
-      <h3>추천 키워드</h3>
-      {choices.length > size && <button type="button" className={tune.again} onClick={() => {
-        setPage(start + size >= choices.length ? 0 : start / size + 1);
-      }}><Turn />다른 추천</button>}
-    </div>
-    <div className={`${tune.chips} ${fx.sky}`} aria-label="추천 키워드" role="group">
-      {selected.map(tag => <button type="button" key={tag} aria-pressed="true" onClick={() => choose(tag)}>
-        {tag} <span aria-hidden="true">×</span>
-      </button>)}
-      {choices.slice(start, start + size).map(({ tag, count }) =>
-        <button type="button" key={tag} aria-pressed="false" onClick={() => choose(tag)}>
-          {tag} <small>{formatCount(count)}</small>
-        </button>)}
-      <Constellation />
-    </div>
-  </>;
+  return <section className={`${tune.tags} ${fx.sky}`} aria-label="해시태그">
+    <h3>해시태그</h3>
+    {!!others.length && <div className={tune.chips} role="group" aria-label="고른 분야">
+      {others.map(({ name, drop }) => <button type="button" key={name} aria-pressed="true" onClick={() => update(drop)}>{name} <span aria-hidden="true">×</span></button>)}
+    </div>}
+    {groups.map(({ name, usable, top }) => {
+      const open = more.includes(name), shown = usable.filter(tag => open || top.has(tag) || chosen.includes(tag));
+      return !!usable.length && <div key={name} className={tune.group} role="group" aria-label={name}>
+        <h4>{name}</h4>
+        <div className={tune.chips}>
+          {shown.map(tag => <button type="button" key={tag} aria-pressed={chosen.includes(tag)} onClick={() => choose(tag)}>#{tag}</button>)}
+          {(open || shown.length < usable.length) && <button type="button" className={tune.rest} aria-expanded={open} onClick={() => setMore(toggle(more, name))}>{open ? "접기" : "더 보기"}</button>}
+        </div>
+      </div>;
+    })}
+    <Constellation />
+  </section>;
 }

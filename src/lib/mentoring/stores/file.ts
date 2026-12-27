@@ -23,7 +23,8 @@ import type { StoredMentorPassword } from "../mentor-passwords";
 
 /** 개발용 임시 저장소: .data/mentoring.json */
 
-type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; personalEvents?: PersonalEvent[]; pushSubscriptions?: PushSubscriptionRow[]; calendarKeys?: Record<string, string>; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }>; companies?: Record<string, CompanyProfile> ; siteVisits?: SiteVisit[]; siteOverrides?: SiteOverride[]; surveyResponses?: (SurveyResponse & { visitor: string; created_at: string })[]; mentorPasswords?: StoredMentorPassword[]; networkLinks?: NetworkLink[] };
+type SearchCount = import("@/lib/support/searches").SearchCount;
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; personalEvents?: PersonalEvent[]; pushSubscriptions?: PushSubscriptionRow[]; calendarKeys?: Record<string, string>; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }>; companies?: Record<string, CompanyProfile> ; siteVisits?: SiteVisit[]; searches?: SearchCount[]; siteOverrides?: SiteOverride[]; surveyResponses?: (SurveyResponse & { visitor: string; created_at: string })[]; mentorPasswords?: StoredMentorPassword[]; networkLinks?: NetworkLink[] };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 /** 정부지원사업 자동 수집 묶음 (멘토링 자료와 따로 둔다) */
 const FEED_FILE = path.join(process.cwd(), ".data", "support-feed.json");
@@ -573,6 +574,19 @@ export function fileStore(): Store {
         data.siteVisits = [...(data.siteVisits ?? []), { ...visit, created_at: new Date().toISOString() }].slice(-5000);
         await writeFile(data);
       });
+    },
+    recordSearch(words, found) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile(), day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), rows = data.searches ?? [];
+        const kept = rows.find((s) => s.day === day && s.words === words);
+        if (kept) Object.assign(kept, { found, times: kept.times + 1 });
+        else rows.push({ day, words, found, times: 1 });
+        data.searches = rows.slice(-5000);
+        await writeFile(data);
+      });
+    },
+    async listSearches(since) {
+      return (readFile().searches ?? []).filter((s) => s.day >= since);
     },
     async listVisits(since, max = 20000) {
       return (readFile().siteVisits ?? []).filter((v) => v.created_at >= since).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, max);

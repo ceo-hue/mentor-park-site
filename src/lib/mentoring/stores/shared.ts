@@ -70,6 +70,7 @@ export type MemberActivity = {
 };
 
 /** 정부지원사업 자동 갱신: 매일 받아 온 공고 묶음과 마지막 수집 결과 */
+import type { SearchCount } from "@/lib/support/searches";
 export type SupportFeed = { usage?: GrantUsage; items: FeedProgram[]; report: Record<string, { ok: boolean; count: number; error?: string; pending?: number; rejected?: number }>; updated_at: string };
 
 export type Store = {
@@ -81,6 +82,10 @@ export type Store = {
   saveShowResponse(response: ShowResponse): Promise<void>;
   getSupportFeed(): Promise<SupportFeed | null>;
   saveSupportFeed(feed: Omit<SupportFeed, "updated_at">, expected?: string | null): Promise<boolean | void>;
+  /** 지원사업 검색어와 결과 수만 날짜별로 센다. 누가 찾았는지는 받지 않는다 (표가 아직 없으면 오류 → ifMissing) */
+  recordSearch(words: string, found: number): Promise<void>;
+  /** since(YYYY-MM-DD, 한국 날짜) 부터의 검색어 */
+  listSearches(since: string): Promise<SearchCount[]>;
   listPlazaKeys(owner: string): Promise<string[]>;
   memberActivity(email: string): Promise<MemberActivity>;
   allowMentorLoginAttempt(mentor: string, valid: boolean): Promise<boolean>;

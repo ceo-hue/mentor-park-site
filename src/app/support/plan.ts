@@ -1,4 +1,5 @@
-import { regionsOf, type Entry } from "./catalog";
+import type { Entry, Program } from "./catalog";
+import { regionsOf } from "./region";
 
 /**
  * 창업 내비게이션: 사업계획서 한 장.
@@ -73,6 +74,9 @@ export const labels: Record<"who" | "field" | "type" | "needs", Record<string, s
 /** 준비해 둔 칸이 공고의 조건을 채운다 */
 const meets: Record<string, Cell> = { proto: "proto", tech: "ip", invested: "invest", team: "team" };
 
+/** 사업자 등록과 업력만 본 자격 */
+export const accepts = (fit: Fit, age: number) => fit.reg !== (age ? "before" : "after")
+  && !(age && (fit.until !== undefined && years[age] >= fit.until || fit.from !== undefined && years[age] < fit.from));
 /** 공고의 조건과 내 사업계획서를 견준다. 신청할 수 없으면 undefined, 있으면 공고에서 확인할 조건 */
 export function gate(p: Entry, fit: Fit | undefined, { age, have }: Plan): string[] | undefined {
   if (p.status === "마감") return;
@@ -80,8 +84,7 @@ export function gate(p: Entry, fit: Fit | undefined, { age, have }: Plan): strin
     if (p.stage && !(age ? /초기|도약|재도전|공통/ : /예비|공통/).test(p.stage)) return;
     return ["신청 자격"];
   }
-  if (fit.x || fit.reg === (age ? "before" : "after")) return;
-  if (age && (fit.until !== undefined && years[age] >= fit.until || fit.from !== undefined && years[age] < fit.from)) return;
+  if (fit.x || !accepts(fit, age)) return;
   const check: string[] = [];
   if (!age && fit.reg === "before") check.push("등록 전에만 신청");
   else if (fit.reg === "?" || fit.reg === (age ? "before?" : "after?")) check.push(age ? "등록 후 신청 여부" : "등록 전 신청 여부");
@@ -97,7 +100,7 @@ export function gate(p: Entry, fit: Fit | undefined, { age, have }: Plan): strin
   return [...new Set(check)];
 }
 
-export const fills = (p: Entry, fit: Fit | undefined, cell: Cell) => {
+export const fills = (p: Program, fit: Fit | undefined, cell: Cell) => {
   const { kinds, name } = cells[cell] as CellInfo;
   if (!fit) return name.test(p.name) ? .5 : 0;
   return fit.c?.includes(cell) || kinds?.includes(fit.kind) ? 2 : fit.d?.includes(cell) ? 1 : 0;

@@ -1,8 +1,10 @@
 import { filterCatalog, foldSeries, regionsOf, topics, type Entry, type initial } from "./catalog";
 import { audience, cells, fills, gate, labels, when, type Cell, type Fit, type Fits } from "./plan";
+import { orgKey, proof, type Graph, type Org, type OrgType } from "./relations";
 
 /**
- * 검색: 적은 말의 뜻(지역 · 사업자 등록 · 필요한 것 · 대상 · 업종)을 읽고, 관련 있는 순서로 놓는다.
+ * 검색: 적은 말의 뜻(지역 · 사업자 등록 · 필요한 것 · 대상 · 업종 · 기관)을 읽고, 관련 있는 순서로 놓는다.
+ * 기관은 글자가 아니라 관계로 찾는다: "한양대"는 한양대학교가 운영하거나 주관하는 사업이다 (relations.ts).
  * 글자가 우연히 겹친 공고는 넣지 않는다 ("용인"과 "고용인력", "IP"와 "TIPS").
  */
 type Sense = { re: RegExp; label: string; cells?: Cell[]; who?: string; field?: string[]; type?: Fit["type"] };
@@ -59,8 +61,18 @@ const stages: { re: RegExp; label: string; ages: number[] }[] = [
   { re: /^(도약|도약기|성장기)$/, label: "등록 후 3 ~ 7년", ages: [3] },
 ];
 /** 무엇을 찾는지 말해 주지 않는 낱말 */
-const idle = /^(정부|정부지원|정부지원사업|지원|지원사업|사업|사업들|창업|창업자|창업자들|창업지원|창업지원사업|스타트업|기업|회사|프로그램|공고|모집|신청|추천|찾기|검색|필요|필요한|필요해|필요해요|받을|받는|받고|받기|수|있는|있나|있나요|좋은|하는|하고|싶어|싶어요|싶은|위한|관련|비|비용|제작비|대상|전용|분야|업종|단계|방법|어디|뭐|무료|올해|2026|2027|2026년|2027년)$/;
-const same: Record<string, string[]> = { 팁스: ["팁스", "tips"], tips: ["팁스", "tips"], 립스: ["립스", "lips", "민간투자연계형"], lips: ["립스", "lips", "민간투자연계형"],
+const idle = /^(정부|정부지원|정부지원사업|지원|지원사업|사업|사업들|창업|창업자|창업자들|창업지원|창업지원사업|스타트업|기업|회사|프로그램|공고|모집|신청|추천|찾기|검색|필요|필요한|필요해|필요해요|받을|받는|받고|받기|수|있는|있나|있나요|좋은|하는|하고|싶어|싶어요|싶은|위한|관련|비|비용|제작비|대상|전용|분야|업종|단계|방법|어디|뭐|무료|운영|운영사|운영기관|운영하는|주관|주관사|주관기관|주관하는|수행기관|맡은|산학협력단|창업지원단|올해|2026|2027|2026년|2027년)$/;
+/** 기관의 유형을 말하는 낱말 → 그런 곳이 운영하는 사업 */
+const kinds: { re: RegExp; type: OrgType }[] = [
+  { re: /^(대학|대학교|대학들)$/, type: "대학" },
+  { re: /^(창조경제혁신센터|혁신센터|창경센터|창경)$/, type: "창조경제혁신센터" },
+  { re: /^(테크노파크|tp)$/, type: "테크노파크" },
+  { re: /^(진흥원|공공기관)$/, type: "진흥원·공공기관" },
+  { re: /^(지자체|시청|군청|구청|도청)$/, type: "정부·지자체" },
+  { re: /^(협회|협회들)$/, type: "협회·단체" },
+];
+const same: Record<string, string[]> = { 예창패: ["예비창업패키지"], 초창패: ["초기창업패키지"], 창도패: ["창업도약패키지"], 도약패키지: ["창업도약패키지"], 창중대: ["창업중심대학"], 청창사: ["청년창업사관학교"],
+  모창: ["모두의 창업"], 재도패: ["재도전성공패키지"], 스마트팩토리: ["스마트공장"], 프리팁스: ["프리팁스", "pre-tips"], dips: ["dips", "초격차"], 디딥스: ["dips", "초격차"],  팁스: ["팁스", "tips"], tips: ["팁스", "tips"], 립스: ["립스", "lips", "민간투자연계형"], lips: ["립스", "lips", "민간투자연계형"],
   딥테크: ["딥테크", "deeptech"], ai: ["ai", "인공지능"], 인공지능: ["ai", "인공지능"], 수출: ["수출", "해외 진출", "해외진출"], 해외진출: ["해외진출", "해외 진출", "글로벌"], 해외: ["해외", "글로벌"], 글로벌: ["글로벌", "해외"] };
 
 const sidos: Record<string, string> = { 서울특별시: "서울", 부산광역시: "부산", 대구광역시: "대구", 인천광역시: "인천", 광주광역시: "광주", 대전광역시: "대전", 울산광역시: "울산", 세종특별자치시: "세종",
@@ -76,31 +88,39 @@ function has(text: string, squeezed: string, word: string) {
 type Text = { name: string; nameFlat: string; gives: string; givesFlat: string; org: string; orgFlat: string; rest: string; restFlat: string };
 const texts = new WeakMap<object, Text>();
 function textOf(p: Entry, fit?: Fit): Text {
-  const key = fit ?? p, kept = texts.get(key);
+  const key = p.also ?? fit ?? p, kept = texts.get(key);
   if (kept) return kept;
   const [gives, ...about] = p.benefit.split(/\|\s*개요:/);
-  const low = [p.name, `${fit?.get ?? ""} ${gives}`, `${p.agency} ${p.host}`, `${p.target} ${about.join(" ")} ${fit?.only ?? ""}`].map(s => s.toLowerCase());
+  const low = [[p.name, ...p.also ?? []].join(" | "), `${fit?.get ?? ""} ${gives}`, `${p.agency} ${p.host}`, `${p.target} ${about.join(" ")} ${fit?.only ?? ""}`].map(s => s.toLowerCase());
   const [a, b, c, d] = low.map(flat);
   const text = { name: low[0], nameFlat: a, gives: low[1], givesFlat: b, org: low[2], orgFlat: c, rest: low[3], restFlat: d };
   texts.set(key, text);
   return text;
 }
 
-export type Term = { text: string; words: string[]; sense?: Sense };
-export type Asked = { region: string; district: string; ages: number[]; terms: Term[]; /** 이렇게 알아들었다는 표시 */ read: string[]; /** 지역 이름을 뺀 나머지 */ rest: string };
+export type Term = { text: string; words: string[]; sense?: Sense; /** 이 말이 가리키는 기관 */ orgs?: Org[]; /** 이런 곳이 운영하는 사업 */ kind?: OrgType };
+export type Asked = { region: string; district: string; ages: number[]; terms: Term[]; /** 이렇게 알아들었다는 표시 */ read: string[]; /** 지역 이름을 뺀 나머지 */ rest: string; /** 줄임말로 적은 기관의 온 이름까지 푼 나머지 (기관 줄에서 찾을 때) */ plain: string };
 
 const senseOf = (word: string) => senses[exactly.findIndex(re => re.test(word))];
 const term = (word: string, sense = senseOf(word)): Term => ({ text: word, words: same[word] ?? [word], sense });
 
 /** 적은 말을 읽는다. names 는 공고 이름에 있는 말인지 본다 */
-export function understand(query: string, entries: Entry[]): Asked {
-  const asked: Asked = { region: "", district: "", ages: [], terms: [], read: [], rest: "" };
+export function understand(query: string, entries: Entry[], graph?: Graph): Asked {
+  const asked: Asked = { region: "", district: "", ages: [], terms: [], read: [], rest: "", plain: "" };
   const spots = new Set<string>();
   let text = query.trim().toLowerCase().replace(/[,./?!#"'“”‘’]+/g, " ");
   for (const re of joined) text = text.replace(re, m => m.replace(/\s/g, ""));
+  // "성북구청" "용인시청"은 그 지역이다
+  text = text.replace(/([가-힣](?:시|군|구|도))청(?=\s|$)/g, "$1");
   const places = new Set(entries.flatMap(p => p.district && p.region ? [`${p.region} ${p.district}`] : []));
   const words = text.split(/\s+/).filter(Boolean);
+  // 띄어 쓴 기관 이름("서울 경제진흥원")을 붙인다. "부산 대학교"는 부산에 있는 대학들이다
+  if (graph) for (let n = Math.min(4, words.length); n > 1; n--) for (let i = 0; i + n <= words.length; i++) {
+    const whole = words.slice(i, i + n).join("");
+    if (graph.orgsOf(whole).length && !(n === 2 && /^대학교?$|^대$/.test(words[i + 1]))) words.splice(i, n, whole);
+  }
   for (const word of words) { const sido = sidos[word] ?? (Object.values(sidos).includes(word.replace(/시$/, "")) ? word.replace(/시$/, "") : ""); if (sido) { asked.region ||= sido; spots.add(word); } }
+  const titled = (word: string) => entries.some(p => flat(p.name).includes(flat(word)));
   const known = (word: string) => entries.some(p => flat(p.name).includes(word) || flat(p.agency).includes(word));
   for (const raw of words) {
     if (sidos[raw] || Object.values(sidos).includes(raw.replace(/시$/, ""))) continue;
@@ -115,6 +135,12 @@ export function understand(query: string, entries: Entry[]): Asked {
     const stage = stages.find(s => s.re.test(raw));
     if (stage) { asked.ages = stage.ages; asked.read.push(stage.label); continue; }
     if (idle.test(raw)) continue;
+    const kind = kinds.find(k => k.re.test(raw));
+    if (kind && graph) { asked.terms.push({ ...term(raw), kind: kind.type }); continue; }
+    // "한양대가 운영하는": 조사를 떼고도 찾는다. 이름의 앞이나 뒤만 적은 기관은 사업 이름에 없는 말일 때만
+    const spare = raw.replace(/(?:에서|이|가|은|는|의|와|과)$/, "");
+    const orgs = graph && (senseOf(raw) || same[raw] ? [] : [graph.orgsOf(raw), graph.orgsOf(spare), titled(raw) ? [] : graph.orgsOf(raw, true)].find(o => o.length));
+    if (orgs?.length) { asked.terms.push({ ...term(graph!.orgsOf(raw).length ? raw : graph!.orgsOf(spare).length ? spare : raw), sense: undefined, orgs }); continue; }
     // "자금을" "사무실이" 처럼 조사가 붙은 말
     const bare = raw.replace(/(?:으로|에서|이나|을|를|이|가|은|는|에|도|로|의)$/, "");
     const word = senseOf(raw) || same[raw] ? raw : senseOf(bare) || same[bare] ? bare : raw;
@@ -133,15 +159,27 @@ export function understand(query: string, entries: Entry[]): Asked {
     asked.terms.push(term(word));
   }
   asked.rest = query.trim().split(/\s+/).filter(w => !spots.has(w.toLowerCase())).join(" ");
+  const [first, ...others] = asked.terms.length === 1 ? asked.terms[0].orgs ?? [] : [];
+  asked.plain = first && others.every(o => o.parent === first.id) ? first.name : asked.rest;
   if (asked.region || asked.district) asked.read.unshift([asked.region, asked.district].filter(Boolean).join(" "));
-  asked.read.push(...new Set(asked.terms.map(t => t.sense?.label ?? t.text.toUpperCase())));
+  asked.read.push(...new Set(asked.terms.map(t => t.orgs && (t.orgs.length === 1 || t.orgs[1].parent === t.orgs[0].id) ? t.orgs[0].name : t.kind ? `${t.text === "tp" ? "테크노파크" : t.text} 운영` : t.sense?.label ?? (same[t.text] && !same[t.text].includes(t.text) ? same[t.text][0] : t.text.toUpperCase()))));
   return asked;
 }
 
 /** 이 공고가 그 말에 얼마나 맞는지: 이름 · 주는 것 · 쓰임이 맞으면 크고, 소개 글에 스치기만 하면 1 */
-function match(p: Entry, fit: Fit | undefined, { words, sense }: Term) {
+/** 이 말이 가리키는 운영사인지. 지역을 함께 적었으면 전국 사업에서는 그 지역의 기관만 */
+const runs = (p: Entry, { orgs, kind }: Term, region: string) => p.role?.runs.filter(r => orgs ? orgs.includes(r.org)
+  : r.org.type === kind && (!region || p.region !== "전국" || !r.org.region || r.org.region === region)) ?? [];
+function match(p: Entry, fit: Fit | undefined, asked: Term, region = "") {
+  const { words, sense, orgs, kind } = asked;
   const t = textOf(p, fit);
   let score = 0;
+  if ((orgs || kind) && p.role) {
+    const { lead, runs: all } = p.role;
+    // 그곳만 운영하는 사업, 여럿 가운데 하나인 사업, 주관하는 사업 순서
+    if (runs(p, asked, region).length) score = all.length < 4 ? 10 : all.length < 40 ? 8 : 6;
+    else if (orgs && (lead && orgs.includes(lead) || all.some(r => r.lead && orgs.includes(r.lead)))) score = 7;
+  }
   for (const w of words) {
     if (has(t.name, t.nameFlat, w)) score = Math.max(score, 10);
     else if (has(t.gives, t.givesFlat, w)) score = Math.max(score, 6);
@@ -159,7 +197,8 @@ function match(p: Entry, fit: Fit | undefined, { words, sense }: Term) {
   return score;
 }
 
-export type Found = { list: Entry[]; /** list 앞에서부터 몇 건이 딱 맞는 사업인지. 그 뒤는 비슷한 사업 */ exact: number; notes: Map<number, { get: string; check: string[] }>; read: string[] };
+export type Found = { list: Entry[]; /** list 앞에서부터 몇 건이 딱 맞는 사업인지. 그 뒤는 비슷한 사업 */ exact: number; notes: Map<number, Note>; read: string[] };
+export type Note = { get: string; check: string[]; /** 찾은 기관과 이어진 까닭: "운영 한양대학교 · 2026년 명단" */ via?: string };
 
 /** 신청할 때 볼 조건. 업력은 공고가 받는 구간으로 적는다 */
 export function noteOf(p: Entry, fit: Fit | undefined) {
@@ -170,6 +209,16 @@ export function noteOf(p: Entry, fit: Fit | undefined) {
   return { get: fit.get ?? "", check: [...term ? [term] : [], ...check] };
 }
 
+/** 기관으로 찾았을 때, 이 사업에서 그 기관이 맡은 자리 */
+export function viaOf(p: Entry, asked?: Asked) {
+  const about = asked?.terms.filter(t => t.orgs || t.kind) ?? [], orgs = about.flatMap(t => t.orgs ?? []);
+  if (!about.length || !p.role) return;
+  const run = about.map(t => runs(p, t, asked!.region)[0]).find(Boolean);
+  if (run) return ["운영 " + run.org.name, run.place && !orgKey(p.name).includes(orgKey(run.place)) ? run.place : "", proof(run)].filter(Boolean).join(" · ");
+  const lead = orgs.find(o => o === p.role!.lead || p.role!.runs.some(r => r.lead === o));
+  return lead && "주관 " + lead.name;
+}
+
 type Options = { /** AI 추천: 말 가운데 하나만 맞아도 찾는다 */ any?: boolean; /** 창업자 사업이 아닌 것도 (관심사업에서 찾을 때) */ all?: boolean; asked?: Asked };
 export function find(entries: Entry[], fits: Fits, query: string, { any = false, all = false, asked = understand(query, entries) }: Options = {}): Found {
   const { region, district, ages, terms, read } = asked, phrase = flat(query);
@@ -178,7 +227,7 @@ export function find(entries: Entry[], fits: Fits, query: string, { any = false,
   const general = terms.length > 0 && terms.every(t => t.sense);
   const hits: { p: Entry; tier: number; s: number; n: number }[] = [];
   for (const p of entries) {
-    const fit = fits[p.id], named = !placed && !general && phrase.length > 1 && flat(p.name).includes(phrase);
+    const fit = fits[p.id], named = !placed && !general && phrase.length > 1 && (flat(p.name).includes(phrase) || phrase.length > 2 && !!p.also?.some(name => flat(name).includes(phrase)));
     if (fit?.x && !named && !all) continue;
     let here = 0;
     if (placed && !named) {
@@ -190,7 +239,7 @@ export function find(entries: Entry[], fits: Fits, query: string, { any = false,
     }
     const open = p.status !== "마감" && ages.length ? ages.some(age => gate(p, fit, { age, have: [] })) ? 1 : 0 : 1;
     if (!open && !named) continue;
-    const scores = terms.map(t => match(p, fit, t)), met = scores.filter(s => s > 1).length;
+    const scores = terms.map(t => match(p, fit, t, region)), met = scores.filter(s => s > 1).length;
     if (terms.length && !scores.some(Boolean) && !named) continue;
     const full = named || !terms.length || (any ? met > 0 : met === terms.length);
     const mentioned = new Set(terms.flatMap(t => [t.sense?.who, ...t.sense?.field ?? [], t.sense?.type]));
@@ -220,7 +269,7 @@ export function search(entries: Entry[], filters: typeof initial, saved: number[
   if (filters.recommended && !found.exact) { const results = foldSeries(kept); return { results, counts, exact: 0, notes: undefined }; }
   const fit = foldSeries(found.list.slice(0, found.exact)), shown = new Set(fit.map(p => p.series).filter(Boolean));
   const near = foldSeries(found.list.slice(found.exact)).filter(p => !p.series || !shown.has(p.series));
-  const results = [...fit, ...near], notes = new Map(results.map(p => [p.id, noteOf(p, fits[p.id])]));
+  const results = [...fit, ...near], notes = new Map<number, Note>(results.map(p => [p.id, { ...noteOf(p, fits[p.id]), via: viaOf(p, asked) }]));
   return { results, counts: count(results), exact: fit.length, notes };
 }
 /** 고른 곳에서 얼마나 가까운 사업인지: 그 시·군·구 0, 그 시·도 1, 전국 2 */
