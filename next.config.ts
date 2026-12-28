@@ -29,6 +29,7 @@ const nextConfig: NextConfig = {
     "/mentoring/admin": profilePdfFiles,
     // 사이트 관리자만 보는 새 디자인 시안
     "/mentoring/site/design": ["./assets/design-preview/index.html"],
+    "/mentoring/site/dive/*": ["./assets/dive-preview/**/*"],
   },
   // 응답에 'Next.js로 만듦' 표시를 붙이지 않는다
   poweredByHeader: false,

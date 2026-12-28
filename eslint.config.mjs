@@ -21,5 +21,5 @@ export default defineConfig([
       "@next/next/no-html-link-for-pages": "warn",
     },
   },
-  globalIgnores([".next/**", "out/**", "build/**", ".data/**", ".claude/**", "next-env.d.ts"]),
+  globalIgnores([".next/**", "assets/dive-preview/**", "out/**", "build/**", ".data/**", ".claude/**", "next-env.d.ts"]),
 ]);

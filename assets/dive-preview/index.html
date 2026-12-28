@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#5a63c4" />
+<title>온에어 광장 | 온에어플래닛</title>
+<link rel="icon" href="/mentoring/site/dive/symbol.svg" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <script type="module" crossorigin src="/mentoring/site/dive/assets/index-CsSSC_3p.js"></script>
+  <link rel="stylesheet" crossorigin href="/mentoring/site/dive/assets/index-U4VQmgrv.css">
+</head>
+<body>
+<canvas id="sea" aria-hidden="true"></canvas>
+<header class="top">
+  <a class="logo" href="https://onairplanet.com" aria-label="온에어플래닛 홈"><img src="/mentoring/site/dive/symbol.svg" width="150" height="95" alt="" /><img src="/mentoring/site/dive/wordmark-ko.svg" width="129" height="94" alt="" /></a>
+  <nav class="menu" aria-label="광장"><a href="#grants">지원사업</a><a href="#mentors">멘토</a><a href="#programs">프로그램</a><a href="#pmf">PMF 참여</a><a class="now" href="https://onairplanet.com/onair">지금 광장</a></nav>
+</header>
+<div id="floats"></div>
+<div id="regions" role="group" aria-label="지도에서 지역 고르기"></div>
+<main>
+  <section class="surface" id="surface" aria-labelledby="title">
+    <h1 id="title"><span>ON AIR</span> 광장</h1>
+    <p class="open"><b id="total"></b>건의 지원사업이 열려 있습니다</p>
+    <a class="go" href="#grants">지원사업 보기<svg class="saturn" viewBox="0 0 40 28" aria-hidden="true"><path d="M7 19.5C2 23.5 1 26 3.5 26 9 26 36.500 9.500 36.500 4.500 36.500 2 33 3 28.500 5.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><circle cx="19.500" cy="14" r="8.500" fill="currentColor"/></svg></a>
+  </section>
+  <div class="fall" aria-hidden="true"></div>
+  <section class="grants" id="grants" aria-labelledby="grants-title" tabindex="-1">
+    <h2 id="grants-title">지원사업</h2>
+    <form class="find" role="search">
+      <label class="hide" for="query">지원사업 검색</label>
+      <input id="query" type="search" placeholder="이름, 지역, 기관" autocomplete="off" enterkeyhint="search" />
+      <div class="types" id="types" role="group" aria-label="혜택"></div>
+    </form>
+    <p class="hide" id="count" role="status"></p>
+    <div id="list"></div>
+  </section>
+  <section class="mentors" id="mentors" aria-labelledby="mentors-title" tabindex="-1">
+    <div class="cards" id="cards">
+      <div class="deck" id="deck">
+        <div class="deck-top"><h2 id="mentors-title">멘토</h2><div class="types" id="fields" role="group" aria-label="분야"></div><p id="nth" aria-hidden="true"></p></div>
+        <p class="hide" id="people-count" role="status"></p>
+        <div id="stack"></div>
+        <div class="names" id="names" role="group" aria-label="멘토 고르기"></div>
+      </div>
+    </div>
+  </section>
+  <section class="programs" id="programs" aria-labelledby="programs-title" tabindex="-1">
+    <div class="shows" id="shows">
+      <div class="theatre" id="theatre">
+        <h2 id="programs-title"></h2>
+        <button type="button" class="spot" id="spot" aria-haspopup="dialog"></button>
+        <div id="plays"></div>
+        <div class="dates" id="dates" role="group" aria-label="프로그램 고르기"></div>
+      </div>
+    </div>
+  </section>
+  <section class="pmf" id="pmf" aria-labelledby="pmf-title" tabindex="-1">
+    <div class="rise" id="rise">
+      <h2 id="pmf-title">PMF 참여</h2>
+      <form class="write" id="write" autocomplete="off">
+        <label for="line">불편했던 순간</label>
+        <div class="words"><p id="ghost" aria-hidden="true"></p><textarea id="line" rows="1" maxlength="50" placeholder="시술 중 예약 문의가 올 때" enterkeyhint="go" spellcheck="false"></textarea></div>
+        <button class="more-link" type="submit">띄우기<svg class="saturn" viewBox="0 0 40 28" aria-hidden="true"><path d="M7 19.5C2 23.5 1 26 3.5 26 9 26 36.500 9.500 36.500 4.500 36.500 2 33 3 28.500 5.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><circle cx="19.500" cy="14" r="8.500" fill="currentColor"/></svg></button>
+      </form>
+      <ol class="asks" id="asks"></ol>
+      <div class="dawn" id="dawn">
+        <p class="mine" id="mine"></p>
+        <div class="land">
+          <a class="go" href="https://onairplanet.com/pmf/new" target="_blank" rel="noopener">아이디어 올리기<svg class="saturn" viewBox="0 0 40 28" aria-hidden="true"><path d="M7 19.5C2 23.5 1 26 3.5 26 9 26 36.500 9.500 36.500 4.500 36.500 2 33 3 28.500 5.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><circle cx="19.500" cy="14" r="8.500" fill="currentColor"/></svg></a>
+          <ul class="shared" id="ideas"></ul>
+        </div>
+        <footer><a href="#surface">처음으로</a><small><span id="asof"></span> · 지도 경계 통계청 SGIS</small><a href="https://onairplanet.com/onair">지금 광장</a></footer>
+      </div>
+    </div>
+  </section>
+</main>
+<nav id="depths" aria-label="깊이"></nav>
+<div id="tip" aria-hidden="true"></div>
+<dialog id="detail" aria-labelledby="detail-name"></dialog>
+</body>
+</html>

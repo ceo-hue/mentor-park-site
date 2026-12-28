@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { PhoneMenu } from "@/components/ui/PhoneMenu";
 
+/** 아직 공개하지 않은 시안. 사이트 관리자만 열 수 있고 새 창에서 전체 화면으로 본다 */
+const PREVIEWS = [["/mentoring/site/design", "새 디자인"], ["/mentoring/site/dive", "새 광장"]] as const;
+
 /**
  * 사이트 관리 탭. 누르는 순간 그 탭이 켜지고 위에 '불러오는 중' 줄이 흐른다
  * 휴대폰에서는 메뉴가 토글 한 줄로 접힌다.
@@ -49,9 +52,11 @@ export function SiteTabs({ tabs, current, children }: { tabs: readonly (readonly
             </Link>
           );
         })}
-        <a href="/mentoring/site/design" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-bold text-mute transition-colors hover:bg-sky-1 hover:text-ink sm:px-4">
-          새 디자인 ↗
-        </a>
+        {PREVIEWS.map(([href, label]) => (
+          <a key={href} href={href} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-bold text-mute transition-colors hover:bg-sky-1 hover:text-ink sm:px-4">
+            {label} ↗
+          </a>
+        ))}
       </nav>
       </PhoneMenu>
         {pending && (
