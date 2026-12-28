@@ -42,6 +42,19 @@ describe("새 광장 시안", () => {
     for (const file of files) expect(statSync(path.join(root, ...file)).size).toBeLessThan(4_000_000);
   });
 
+  it("광장 플랫폼 시안도 관리자에게만 열리고, 부르는 파일이 모두 있다", async () => {
+    const page = ["plan", "platform.html"];
+    expect((await open(...page)).status).toBe(307);
+    access.value = { role: "admin" };
+    const res = await open(...page);
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('content="noindex"');
+    const names = [...html.matchAll(/(?:src|href)="\/mentoring\/site\/dive\/([^"]+)"/g)].map((m) => m[1].split("/"));
+    expect(names.length).toBeGreaterThan(3);
+    for (const file of names) expect((await open(...file)).status, file.join("/")).toBe(200);
+  });
+
   it("폴더 밖의 파일과 없는 파일은 열리지 않는다", async () => {
     access.value = { role: "admin" };
     for (const file of [["..", "design-preview", "index.html"], ["..\\design-preview\\index.html"], ["assets", "..", "..", "x.html"], ["none.js"], ["assets"]]) {

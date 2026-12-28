@@ -11,11 +11,13 @@ const TYPES: Record<string, string> = {
   css: "text/css; charset=utf-8",
   svg: "image/svg+xml",
   webp: "image/webp",
+  jpg: "image/jpeg",
   png: "image/png",
 };
 
 /**
  * 온에어 광장을 새로 만드는 시안 '새 광장' (/mentoring/site/dive). 사이트 관리자만 열 수 있고, 아니면 사이트 관리 로그인으로 보낸다.
+ * 플랫폼 구성 시안은 /mentoring/site/dive/plan/platform.html ('광장 플랫폼'). 그 안의 '이야기' 글은 지어낸 예시다.
  * 화면뿐 아니라 코드와 그림도 모두 이 주소를 거친다 (public에 두면 로그인 없이 열린다).
  * assets/dive-preview는 따로 있는 프로젝트(onair-dive)에서 `npm run site`로 만든 결과라 여기서 고치지 않는다.
  */

@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { PhoneMenu } from "@/components/ui/PhoneMenu";
 
 /** 아직 공개하지 않은 시안. 사이트 관리자만 열 수 있고 새 창에서 전체 화면으로 본다 */
-const PREVIEWS = [["/mentoring/site/design", "새 디자인"], ["/mentoring/site/dive", "새 광장"]] as const;
+const PREVIEWS = [["/mentoring/site/design", "새 디자인"], ["/mentoring/site/dive", "새 광장"], ["/mentoring/site/dive/plan/platform.html", "광장 플랫폼"]] as const;
 
 /**
  * 사이트 관리 탭. 누르는 순간 그 탭이 켜지고 위에 '불러오는 중' 줄이 흐른다

@@ -1,0 +1,1 @@
+var e={order:[`park-yonggeun`,`jin-seonhee`,`oh-hyunju`,`kim-sunok`,`kim-minhun`,`kim-inbae`,`kim-jeongdae`,`kim-hyunhoe`,`park-gitaek`,`choi-bora`,`lee-mijung`,`koo-ilho`,`lee-kyungsun`],light:{cols:150,rows:230,most:22628},"light-small":{cols:112,rows:172,most:12631}};export{e as t};
