@@ -25,7 +25,6 @@ export default function PrimaryNav() {
         <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-[#ff5a6e] motion-reduce:animate-none" />ON AIR
       </Link>
       {destinations.map(d => <Link key={d.tab} href={"/?tab=" + d.tab} prefetch={false} aria-current={here === d.tab ? "true" : undefined} className={`${item} max-md:hidden`}>{d.short}</Link>)}
-      <Link href="/?tab=search" prefetch={false} aria-label="검색" title="검색" className={`${item} max-md:hidden`}><Icon name="search" size={18} /></Link>
       <AccountLinks pillClass="h-10 whitespace-nowrap rounded-full bg-[#e8eefb] px-3 transition-colors hover:bg-[#dbe5f9] md:px-4" />
     </nav>
   );
@@ -38,7 +37,6 @@ export function PrimaryDock() {
   return (
     <nav aria-label="광장 메뉴" className={dock.dock}>
       {destinations.map(d => <Link key={d.tab} href={"/?tab=" + d.tab} prefetch={false} aria-current={here === d.tab ? "true" : undefined}><Icon name={d.icon} />{d.short}</Link>)}
-      <Link href="/?tab=search" prefetch={false}><Icon name="search" />검색</Link>
       <AccountLinks pillClass="" />
     </nav>
   );
