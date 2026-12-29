@@ -1,9 +1,9 @@
 import { worlds, type Service } from "@/app/support/worlds";
 
 const publicServices: Record<Service,string> = {
-  support: "/onair?tab=support",
-  mentor: "/onair?tab=mentor",
-  event: "/onair?tab=event",
+  support: "/?tab=support",
+  mentor: "/?tab=mentor",
+  event: "/?tab=event",
   pmf: "/universe/pmf",
 };
 

@@ -52,3 +52,24 @@
   .content { padding:0 12px 14px; }
   .people { gap:8px; }
 }
+
+/* 밝은 화면(광장 MY)에서: 흰 판과 같은 파랑 */
+.light { padding:0; color:#101c35; --accent:#0b6b66; }
+.light .header { padding:0; }
+.light .header button { min-height:44px; color:#225fca; font-weight:650; }
+.light :is(.card,.quote) { background:white; border-color:#e2e8f2; }
+.light :is(small,.steps,.quote .tax,.people dt,.content .hint) { color:#56647e; }
+.light .content p { color:#24324d; }
+.light .content .hint { color:#56647e; }
+.light .steps li::before { background:#e2e8f2; }
+.light .steps li[data-filled=true]::before { background:linear-gradient(90deg,#4f8cf0,#18a398); }
+.light .steps li[aria-current]::before { box-shadow:none; }
+.light .notice { background:#eefaf6; border-color:#bfe8dd; }
+.light .quote { background:#f7f9ff; }
+.light .quote textarea { background:white; border-color:#cbd6e8; }
+.light .quote .error { color:#b3261e; }
+.light .actions .main { color:white; }
+.light .person { background:#eaf0fb; }
+.light .body { border-color:#e2e8f2; }
+.light :is(.body a,.empty a) { color:#225fca; }
+.light .empty { padding:52px 24px; border:1px solid #e2e8f2; border-radius:20px; background:white; color:#56647e; }

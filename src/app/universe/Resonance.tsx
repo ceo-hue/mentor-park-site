@@ -205,7 +205,7 @@ export default function Resonance({ mentor, ideas = [] }: { mentor: string; idea
           <em className={own.mineTag}>♥ 관심</em>
         </Link>)}
       </div> : <p className={styles.lead}>올린 아이디어가 없습니다.</p>}
-      <Link className={styles.ghost} href={myPosts?.posts.length ? "/onair?tab=pmf" : "/pmf/new"}>
+      <Link className={styles.ghost} href={myPosts?.posts.length ? "/?tab=pmf" : "/pmf/new"}>
         {myPosts?.posts.length ? "PMF 쇼룸" : "아이디어 올리기"}<Orb small />
       </Link>
     </div>}

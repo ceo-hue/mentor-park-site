@@ -44,7 +44,7 @@ function refresh() {
   revalidatePath("/mentoring/site");
   revalidatePath("/mentoring/admin");
   revalidatePath("/mentoring/mentors");
-  revalidatePath("/onair");
+  revalidatePath("/");
   revalidatePath("/mentoring/mentors/[slug]", "page");
   revalidatePath("/events/[slug]", "page");
 }
@@ -69,7 +69,7 @@ function requestsChanged() {
   revalidatePath("/mentoring/site");
   revalidatePath("/mentoring/admin");
   revalidatePath("/events/[slug]", "page");
-  revalidatePath("/onair");
+  revalidatePath("/");
 }
 
 export type TicketAction = {

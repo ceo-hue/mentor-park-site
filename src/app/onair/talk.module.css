@@ -1,0 +1,106 @@
+/* 광장 커뮤니티: 흰 판 한 장에 글을 한 줄씩. 색과 둥근 모서리는 지원사업 카드와 같다 */
+.tools { display: flex; align-items: center; gap: 14px; margin: -6px 0 14px; }
+.write { flex: none; margin-left: auto; }
+.sample { flex: none; padding: 4px 10px; border-radius: 8px; background: #e9eef8; color: #4a5c7c; font-size: 13px; font-weight: 700; }
+.list { background: white; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+.list li + li { border-top: 1px solid #e9eef6; }
+.list a { display: grid; grid-template-columns: 76px minmax(0,1fr) auto 58px; align-items: center; gap: 18px; width: 100%; padding: 17px 24px; text-align: left; }
+.list a:focus-visible { outline-offset: -3px; }
+.board { justify-self: start; padding: 5px 10px; border-radius: 8px; background: #def6f0; color: #0b6b66; font-size: 13px; font-weight: 720; white-space: nowrap; }
+.text { min-width: 0; }
+.text strong { display: block; font-size: 17px; font-weight: 740; line-height: 1.4; letter-spacing: -.035em; word-break: keep-all; overflow-wrap: anywhere; }
+.text > span { display: block; margin-top: 3px; overflow: hidden; color: var(--sub); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
+.meta { display: flex; align-items: center; gap: 8px; color: var(--sub); font-size: 13px; white-space: nowrap; }
+.meta i { width: 1px; height: 11px; background: #cdd6e6; }
+.count { justify-self: end; color: var(--blue); font-size: 14px; font-weight: 740; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.count[data-none] { color: #66748c; font-weight: 600; }
+.none { padding: 32px; text-align: center; color: var(--sub); background: white; border: 1px solid var(--line); border-radius: 20px; }
+@media (hover:hover) { .list li:not([data-on]) a:hover { background: #f5f8ff; } .list a:hover strong { color: var(--blue); } }
+
+.modal { width: min(92%,640px); }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 12px; color: var(--sub); font-size: 13px; line-height: 1.5; }
+.who b { color: var(--ink); font-size: 14px; font-weight: 720; }
+.who b[data-mentor] { color: #7a3fb8; }
+.who em { padding: 1px 7px; border-radius: 6px; background: #e8f0ff; color: #1a50ab; font-size: 12px; font-style: normal; font-weight: 700; }
+.reading .body { margin-top: 18px; color: var(--ink); font-size: 16px; line-height: 1.75; white-space: pre-line; word-break: keep-all; }
+.after { margin-top: 18px; padding: 16px 18px; border-radius: 14px; background: #eefaf6; }
+.after strong { color: #0b6b66; font-size: 14px; font-weight: 740; }
+.reading .after p { margin: 5px 0 0; color: var(--ink); }
+.replies { margin-top: 28px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 17px; font-weight: 740; }
+.replies b { color: var(--blue); }
+.thread li { padding: 16px 0 4px; }
+.thread li + li { border-top: 1px solid #edf1f7; }
+.thread li[data-under] { margin-left: 18px; padding-left: 16px; border-top: 0; border-left: 2px solid #dbe5f6; }
+.reading .thread .who { margin-bottom: 4px; }
+.reading .thread .say { margin: 0; white-space: pre-line; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+.reading form :is(textarea,input), .form :is(input,textarea) { width: 100%; padding: 12px 15px; border: 1px solid #cbd6e8; border-radius: 14px; background: white; font-size: 16px; line-height: 1.55; outline: 0; resize: vertical; }
+.reading form :is(textarea,input):focus, .form :is(input,textarea):focus { border-color: #669bf0; box-shadow: 0 0 0 3px #669bf026; }
+.reading form button[type=submit] { flex: none; min-height: 48px; padding: 0 20px; border-radius: 99px; background: #112249; color: white; font-size: 15px; font-weight: 720; }
+.form { display: grid; gap: 12px; margin-top: 18px; }
+.picks { display: flex; flex-wrap: wrap; gap: 7px; }
+.picks button { min-height: 44px; padding: 0 16px; border-radius: 99px; background: #f0f4fb; color: #41526f; font-size: 14px; font-weight: 680; }
+.picks button[aria-pressed=true] { background: #0b7a74; color: white; }
+.modal .form .warn { margin: 0; color: #b3261e; font-weight: 650; }
+.thumb { display: block; border-radius: 10px; background: #e6edf9 center / cover; }
+.text[data-thumb] { display: grid; grid-template-columns: minmax(0,1fr) 56px; column-gap: 14px; }
+.text[data-thumb] > :not(.thumb) { grid-column: 1; }
+.text[data-thumb] .thumb { grid-area: 1 / 2 / span 2; width: 56px; height: 56px; }
+.meta em { padding: 1px 7px; border-radius: 6px; background: #e9eef8; color: #4a5c7c; font-size: 12px; font-style: normal; font-weight: 700; }
+.none button { min-height: 44px; padding: 0 8px; color: var(--blue); font-weight: 700; }
+.reading .held { padding: 13px 16px; border-radius: 14px; background: #fff4e0; color: #6d4500; font-size: 14px; }
+.reading .warn[data-bad] { color: #a3261f; }
+.reading .warn { margin: 14px 0 0; color: #0b6b66; font-size: 14px; font-weight: 650; }
+
+/* 게시판과 순서: 늘 보이게 한 줄로 */
+.controls { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 12px 14px; margin: -6px 0 14px; }
+.controls label { max-width: none; height: 50px; }
+.boards { display: flex; gap: 6px; min-width: 0; }
+.boards button { min-height: 44px; padding: 0 17px; border-radius: 99px; background: white; box-shadow: inset 0 0 0 1px var(--line); color: #41526f; font-size: 15px; font-weight: 680; white-space: nowrap; }
+.boards button[aria-pressed=true] { background: #0b7a74; box-shadow: none; color: white; }
+.order { display: flex; justify-self: end; padding: 4px; border-radius: 99px; background: #e7eefc; }
+.order button { min-height: 36px; padding: 0 15px; border-radius: 99px; color: #41526f; font-size: 14px; font-weight: 700; }
+.order button[aria-pressed=true] { background: white; color: #17408f; box-shadow: 0 1px 4px #1b3d6d24; }
+@media (hover:hover) { .boards button:not([aria-pressed=true]):hover { background: #eaf7f4; color: #0b6b66; } }
+
+/* 왼쪽 목록, 오른쪽 글. 오른쪽은 메뉴 아래에 머문다 */
+.pane { display: none; }
+.kind { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; }
+.reading h2 { font-size: 24px; font-weight: 780; line-height: 1.36; letter-spacing: -.04em; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+.reading h2 + .who { margin-top: 10px; }
+.same { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 17px; border-radius: 99px; background: #f0f4fb; color: #41526f; font-size: 14px; font-weight: 680; }
+.same[aria-pressed=true] { background: #ffeef2; color: #c21e4b; }
+@media (min-width:1000px) {
+  .split { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.12fr); align-items: start; gap: 18px; }
+  .split .list a { grid-template-columns: auto minmax(0,1fr) auto; gap: 8px 10px; padding: 16px 20px; }
+  .split .text { grid-row: 1; grid-column: 1 / -1; }
+  .split .board { padding: 3px 8px; font-size: 12px; }
+  .split .list li[data-on] { background: #edf4ff; box-shadow: inset 3px 0 0 var(--blue); }
+  .split .list li[data-on] strong { color: #17408f; }
+  .pane { display: block; position: sticky; top: 84px; max-height: calc(100dvh - 104px); overflow-y: auto; overscroll-behavior: contain; padding: 26px 28px 24px; border: 1px solid var(--line); border-radius: 20px; background: white; }
+  .pane .board { padding: 5px 10px; font-size: 13px; }
+}
+
+@media (max-width:700px) {
+  .picks { gap: 6px; }
+  .picks button { padding: 0 10px; }
+  .tools { gap: 10px; margin: -4px 0 12px; }
+  .controls { gap: 10px; margin: -4px 0 12px; }
+  .controls label { height: 44px; }
+  .list { border-radius: 16px; }
+  .list a { grid-template-columns: auto minmax(0,1fr) auto; gap: 8px 10px; padding: 15px 16px; }
+  .text { grid-row: 1; grid-column: 1 / -1; }
+  .text strong { font-size: 16px; }
+  .board { padding: 3px 8px; font-size: 12px; }
+  .meta { font-size: 12px; }
+  .count { font-size: 13px; }
+  /* 휴대폰의 글쓰기는 엄지가 닿는 오른쪽 아래, 아래 메뉴 바로 위 */
+  .controls .write { position: fixed; z-index: 8; right: 16px; bottom: calc(82px + env(safe-area-inset-bottom)); box-shadow: 0 8px 24px #0c1d4a40; }
+  .boards { grid-column: 1 / -1; grid-row: 2; margin-inline: -16px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
+  .boards button { flex: none; padding: 0 14px; font-size: 14px; }
+  .order { grid-column: 2; grid-row: 1; padding: 2px; }
+  .order button { min-height: 40px; padding: 0 11px; }
+  .reading h2 { font-size: 21px; padding-right: 26px; }
+  /* 글은 화면을 다 쓴다 */
+  .sheet { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
+  .modal.sheet > div { padding: 22px 20px 32px; }
+}

@@ -38,7 +38,7 @@
   .base { display:grid; grid-template-columns:1fr 1fr; justify-items:center; gap:6px; padding:12px 0 20px; font-size:13px; }
   .base > details { position:static; }
   .base > details > div { right:50%; transform:translateX(50%); }
-  .base > nav { grid-column:1/-1; }
+  .base > :is(nav,details) { grid-column:1/-1; }
 }
 @media(max-width:700px) {
   .foot { --sky:400px; height:330px; background:none; overflow:clip visible; margin-top:12px; }

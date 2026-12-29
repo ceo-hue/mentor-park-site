@@ -91,7 +91,7 @@ export async function requestEventMentoring(slug: string, _state: EventRequestSt
           })(),
         ]);
       });
-      for (const path of ["/events/" + slug, "/mentoring/admin", "/mentoring/site", "/mentoring/org", "/onair"]) revalidatePath(path);
+      for (const path of ["/events/" + slug, "/mentoring/admin", "/mentoring/site", "/mentoring/org", "/"]) revalidatePath(path);
     }
     return { ok: { ticket, position, mentor: q.mentor, waitlist, again: result.again, moved: result.moved }, left: next.left };
   } catch (err) {

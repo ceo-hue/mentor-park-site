@@ -119,7 +119,7 @@ export default async function RequestStatusPage({ params }: { params: Promise<{ 
           {(b.status === "requested" || b.status === "confirmed") && (
             <div className="mt-6 border-t border-ink/10 pt-4">
               <p className="text-sm text-mute">신청할 때 쓴 이메일로 로그인하면 내 일정에서 예약을 확인할 수 있습니다.</p>
-              <Link href="/onair?tab=calendar" className="mt-3 inline-flex rounded-full bg-planet-ink px-5 py-2.5 text-sm font-bold text-white">내 일정 보기<Orb small /></Link>
+              <Link href="/?tab=calendar" className="mt-3 inline-flex rounded-full bg-planet-ink px-5 py-2.5 text-sm font-bold text-white">내 일정 보기<Orb small /></Link>
             </div>
           )}
           <Link href={mentorSheetPath(mentor.slug, project ? `p-${project.id}` : "profile")} className="mt-6 inline-block text-sm font-bold text-planet-ink underline underline-offset-4">

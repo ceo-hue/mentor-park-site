@@ -12,6 +12,7 @@ import type { Count, TrafficSummary, UserKind } from "@/lib/site/traffic";
 /** 첫 탭(프로그램)이 사이트 관리의 처음 화면이다 (page.tsx). */
 export const SITE_TABS = [
   ["events", "프로그램"],
+  ["talk", "커뮤니티"],
   ["projects", "프로젝트 의뢰"],
   ["mentors", "멘토"],
   ["orgs", "기관"],
@@ -23,6 +24,8 @@ export const SITE_TABS = [
   ["traffic", "트래픽"],
 ] as const;
 export type SiteTab = (typeof SITE_TABS)[number][0];
+/** 관리하는 내용이 보이는 광장 화면 */
+export const PLAZA_OF: Partial<Record<SiteTab, string>> = { events: "event", talk: "talk", mentors: "mentor", "support-ai": "support" };
 export const isSiteTab = (x: unknown): x is SiteTab => SITE_TABS.some(([id]) => id === x);
 
 /** 트래픽 기간 (오늘 포함 며칠) */

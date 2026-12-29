@@ -5,7 +5,10 @@
   background: linear-gradient(#fff 50%, #f7f9ff 50%);
 }
 /* 휴대폰은 섹션 이동을 아래 탭이 맡는다. */
-@media (max-width:700px) { .menuBar { display: none; } }
+@media (max-width:700px) { .menuBar { position: static; padding: 0; } .menuBar > nav { display: none; } }
+.index > .finder { flex: 0 0 64px; justify-content: center; padding-inline: 0; color: var(--blue); cursor: pointer; }
+.index > .finder[aria-expanded=true] { background: #e8eefb; }
+.index > [data-my] { flex: 0 0 104px; padding-inline: 0; }
 .index {
   display: flex; align-items: stretch; padding: 8px; border: 1px solid var(--line);
   border-radius: 20px; background: white; box-shadow: 0 8px 24px #28467208;
@@ -16,10 +19,6 @@
   border-radius: 14px; text-align: left; white-space: nowrap;
 }
 .index > * + *::before { content: ""; width: 1px; height: 52%; background: var(--line); position: absolute; left: 0; }
-.index .plazaHome { flex: 0 0 16%; justify-content: center; gap: 8px; font-weight: 800; letter-spacing: -.02em; }
-.plazaHome svg { display: none; }
-.plazaHome span { display: inline-flex; align-items: center; gap: 8px; }
-.plazaHome i { border-radius: 50%; width: 7px; height: 7px; background: #f64366; }
 .index [data-tab="mentor"] { --accent: #8346c8; }
 .index [data-tab="support"] { --accent: #00737a; }
 .index [data-tab="pmf"] { --accent: #4852cd; }
@@ -292,7 +291,10 @@
 }
 @media(max-width:800px) {
   .index > * { padding: 8px 1.4%; font-size: 14px; }
-  .index svg:last-child { display: none; }
+  .index a svg:last-child { display: none; }
+  .index > .finder { flex-basis: 48px; }
+  .index > [data-my] { flex-basis: 78px; }
+  .index [data-my] svg:last-child { display: block; }
   .grids { grid-template-columns: minmax(0,1fr); gap: 12px; }
   .ideas { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
@@ -309,11 +311,7 @@
     text-align: center; padding: 7px 0; gap: 4px; border-radius: 14px;
   }
   .index > * + *::before { top: 24%; }
-  .index small, .index .plazaHome span { font-size: clamp(12px,2.7vw,13px); }
-  .index .plazaHome { justify-content: flex-start; gap: 0; }
-  .plazaHome svg { display: block; margin-bottom: 4px; }
-  .index .plazaHome span { order: 1; gap: 3px; margin-top: 2px; font-weight: 700; color: var(--sub); }
-  .plazaHome i { width: 5px; height: 5px; }
+  .index small { font-size: clamp(12px,2.7vw,13px); }
   .square { --gutter: 16px; }
   .square .rail,.square .ideas { display: flex; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; gap: 15px; margin-inline: calc(-1 * var(--gutter)); padding: 4px var(--gutter) 10px; scroll-padding-left: var(--gutter); scrollbar-width: none; }
   .rail article,.square .idea { flex: 0 0 min(69vw,270px); scroll-snap-align: start; }
@@ -590,4 +588,28 @@
   .grantPicker .menuSel b, .grantPicker .filters button span { white-space:nowrap; }
   .grantStatus { font-size:13px; gap:6px; }
   .grantStatus button { padding:7px 10px; }
+}
+/* 지원사업: 지역 · 혜택 · 대상 세 칸. 전체 화면에서는 검색창이 한 줄을 다 쓴다 */
+.grantTools { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+.grantPickers { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.grantPicker:nth-child(2) .filters:not([hidden]) { left:0; right:0; margin-inline:auto; }
+.due { grid-column:1/-1; display:flex; align-items:baseline; gap:9px; margin-top:16px; font-size:20px; font-weight:770; letter-spacing:-.035em; }
+.due:first-child { margin-top:2px; }
+.due b { color:var(--blue); font-size:15px; font-weight:740; font-variant-numeric:tabular-nums; }
+@media(max-width:650px) {
+  .grantPicker .menuToggle { padding:10px 8px 10px 12px; }
+  .grantPicker .menuToggle > svg:last-child, .grantPicker .menuToggle > :last-child:not(.menuSel) { display:none; }
+  .grantPicker .menuSel { gap:3px; }
+  .grantPicker .filters:not([hidden]) { width:100%; left:0; right:0; }
+  .due { font-size:18px; }
+}
+/* 기간이 긴 공고도 카드 폭 안에 */
+.read footer span { min-width:0; }
+.read footer span:first-child { flex-shrink:0; }
+.read footer span:last-child { flex-shrink:0; max-width:52%; overflow:hidden; text-overflow:ellipsis; }
+/* 넓은 화면에서는 오른쪽 지도가 지역 고르기를 맡는다 */
+@media(min-width:1000px) {
+  .grantPickers[data-space] { grid-template-columns:repeat(2,minmax(0,1fr)); flex-basis:auto; }
+  .grantPickers[data-space] > :first-child { display:none; }
+  .grantPickers[data-space] .filters:not([hidden]) { left:0; right:auto; margin-inline:0; width:100%; }
 }

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Orb } from "@/components/ui/Orb";
 import { Dawn } from "@/components/ui/toggles/Marks";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import { AssignedProjects } from "./AssignedProjects";
@@ -175,11 +177,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   return (
     <Shell>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div className="flex flex-wrap items-center gap-x-2 sm:gap-x-4 gap-y-3">
         <h1 className="motion-heading">
           <span className="title-gradient">관리페이지</span>
         </h1>
         <MyCardButton path={cardPath(mentor.slug)} name={mentor.name} />
+        <Link href={"/mentoring/mentors/" + mentor.slug} prefetch={false} aria-label="멘토 소개" className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl border border-planet-ink/25 bg-white px-3 text-sm font-bold text-planet-ink hover:border-planet-ink sm:px-4"><span className="max-sm:hidden">멘토</span>소개<span className="contents max-sm:hidden"><Orb small /></span></Link>
       </div>
 
       {/* 멘토 선택: 멘토가 둘 이상일 때만 (한 명이면 제목에 이미 이름이 있다). 숨기기 · 현황은 MentorChips */}

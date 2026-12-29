@@ -264,7 +264,7 @@ export default function Galaxy({ stars, today }: { stars: EventStar[]; today: st
           ? <div className={own.empty}>
               <p className={styles.lead}>{member ? "담은 행사가 없습니다." : "로그인이 필요합니다."}</p>
               {member === null ? <LoginLink className={styles.ghost}>로그인<Orb small /></LoginLink>
-                : <Link className={styles.ghost} href="/onair?tab=event">행사 보기<Orb small /></Link>}
+                : <Link className={styles.ghost} href="/?tab=event">행사 보기<Orb small /></Link>}
             </div>
           : <p className={styles.lead}>해당하는 행사가 없습니다.</p>)}
         {years.map(y => <div key={y} className={own.year}>

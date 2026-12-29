@@ -15,7 +15,8 @@ export function SiteBeacon() {
     // 처음 연 화면만 유입(referrer)을 함께 보낸다. 사이트 안에서 옮겨 다닐 때는 빈칸
     const referrer = last.current === null ? document.referrer : "";
     last.current = path;
-    const body = JSON.stringify({ p: path, r: referrer });
+    // 광장은 첫 주소로 옮긴 뒤에도 같은 이름으로 세어, 옮기기 전 기록과 이어지게 한다
+    const body = JSON.stringify({ p: path === "/" ? "/onair" : path, r: referrer });
     try {
       if (navigator.sendBeacon?.("/mentoring/visit", new Blob([body], { type: "text/plain" }))) return;
     } catch {

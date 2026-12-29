@@ -29,7 +29,7 @@ export function Finale() {
         <p>{cta.instructions[0]}<br/>{cta.instructions[1]}</p>
         <div className={styles.actions}>
           <Link href="/mentoring/inquiry">{cta.button}<Arrow/></Link>
-          <Link href="/onair#crew">상담 신청<Arrow/></Link>
+          <Link href="/#crew">상담 신청<Arrow/></Link>
         </div>
       </div>
     </section>
@@ -49,7 +49,7 @@ export function Finale() {
         </a>
       </address>
       <nav aria-label="하단 메뉴">
-        <Link href="/onair#crew">멘토링</Link>
+        <Link href="/#crew">멘토링</Link>
         <Link href="/mentoring/inquiry">프로젝트 의뢰</Link>
         <a href="#m-intro">맨 위로<Arrow/></a>
       </nav>

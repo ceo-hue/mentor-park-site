@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { inPlaza, type Program } from "../support/catalog";
 import { noticeCard } from "./directory";
-import { defaultGrants, filterGrants, grantPreview, grantRows } from "./grantFilters";
+import { defaultGrants, filterGrants, grantGroups, grantPreview, grantRows } from "./grantFilters";
 
 const minute="202612210900";
 const base:Program={id:1,name:"사회적기업 나눔보증",target:"(예비)사회적기업, 소셜 벤처",period:"상시",source:"2026 통합공고 p.19",
@@ -40,5 +40,21 @@ describe("광장 지원사업",()=>{
     expect(filterGrants(rows,{...defaultGrants,audience:"여성벤처"}).filtered).toHaveLength(0);
     expect(filterGrants(rows,{...defaultGrants,rolling:true},"소셜 벤처").filtered).toHaveLength(1);
     expect(grantPreview([rows[1],rows[0]],1)[0].rolling).toBe(true);
+  });
+  it("지역을 고르면 그 지역만 나오고 전국 사업은 함께 볼 때만 더한다",()=>{
+    const list=grantRows([base,{...base,id:4,region:"광주 · 전남"},{...base,id:5,region:"전국"}].map(p=>noticeCard(p,minute)),minute);
+    const ids=(change:object)=>filterGrants(list,{...defaultGrants,...change}).filtered.map(r=>r.item.id);
+    expect(ids({region:"전남"})).toEqual(["support:4"]);
+    expect(ids({region:"전남",nation:true})).toEqual(["support:4","support:5"]);
+    // 지도에서 시·군·구까지 들어가면 그곳의 공고만
+    expect(ids({region:"전남",district:"없는 군"})).toEqual([]);
+    expect(ids({region:"전남",district:"없는 군",nation:true})).toEqual(["support:5"]);
+    expect(filterGrants(list,defaultGrants).regionOptions.find(o=>o.id==="광주")?.count).toBe(1);
+  });
+
+  it("마감이 가까운 순서로 묶고 상시 사업은 맨 뒤에 둔다",()=>{
+    const {sorted,counts}=grantGroups(rows,minute);
+    expect(sorted.map(r=>r.due)).toEqual(["7일 안에 마감","상시·수시","상시·수시"]);
+    expect(counts.get("상시·수시")).toBe(2);
   });
 });

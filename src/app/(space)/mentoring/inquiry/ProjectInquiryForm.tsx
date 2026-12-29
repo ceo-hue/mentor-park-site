@@ -63,7 +63,7 @@ export function ProjectInquiryForm({ submissionId, experts, contact, onPlan }: {
         <div className={s.links}>
           <Link href={state.linked?"/universe?tab=projects":"/mentoring/login?next=%2Funiverse%3Ftab%3Dprojects"} className={s.primary}>{state.linked?"내 의뢰 확인하기":"로그인하고 내 의뢰 보기"}<Orb/></Link>
           <Link href="/" className={s.secondary}>홈으로</Link>
-          <Link href="/onair#crew" className={s.secondary}>멘토 소개 보기</Link>
+          <Link href="/#crew" className={s.secondary}>멘토 소개 보기</Link>
         </div>
       </div>
     );

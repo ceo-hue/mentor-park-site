@@ -57,7 +57,8 @@ function ProjectCard({project:p,first,reload}:{project:MyProject;first:boolean;r
   </article>;
 }
 
-export function MyProjects(){
+/** light: 밝은 화면(광장 MY)에서 */
+export function MyProjects({light=false}:{light?:boolean}){
   const [projects,setProjects]=useState<MyProject[]>();
   const [error,setError]=useState("");
   const [attempt,retry]=useState(0);
@@ -89,14 +90,14 @@ export function MyProjects(){
     return ()=>{controller?.abort();stop();};
   },[attempt]);
   const reload=()=>{setError("");retry(n=>n+1);};
-  return <div className={s.list}>
-    <div className={s.header}>
+  return <div className={s.list+(light?" "+s.light:"")}>
+    {(!light||!!projects?.length)&&<div className={s.header}>
       <h3>프로젝트 의뢰 {projects&&projects.length+"건"}</h3>
       <button type="button" onClick={reload}>새로고침</button>
-    </div>
+    </div>}
     {error?<p role="alert">{error}</p>:!projects?<p role="status">의뢰를 불러오는 중…</p>
       :projects.length?projects.map((p,i)=><ProjectCard key={p.id} project={p} first={i===0} reload={reload}/>)
       :<div className={s.empty}><Icon name="cube" size={32}/><p>이 계정으로 접수한 의뢰가 없습니다.</p>
-        <Link href="/universe/project">사업개발 프로젝트 설계하기<Orb small /></Link></div>}
+        <Link href={light?"/mentoring/inquiry":"/universe/project"}>{light?"프로젝트 의뢰하기":"사업개발 프로젝트 설계하기"}<Orb small /></Link></div>}
   </div>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { myHref } from "@/lib/mentoring/return-path";
 import { useActionState, useState } from "react";
 import { mentorLogin, requestMentorLoginLink } from "./mentorLoginActions";
 
@@ -26,7 +27,7 @@ export function MentorLoginForm({ mentors, selectedMentor, space = false, next }
       {/* 비밀번호 없이: 등록한 이메일로 받은 링크를 누르면 들어온다 */}
       <form action={linkAction} className="rounded-2xl bg-sky-0 p-4 ring-1 ring-ink/10">
         <input type="hidden" name="mentor" value={mentor} />
-        {space && <input type="hidden" name="next" value={next ?? "/universe"} />}
+        {space && <input type="hidden" name="next" value={next ?? myHref} />}
         <p className="text-sm font-black">이메일로 로그인</p>
         <p className="mt-1 text-[13px] leading-relaxed text-mute">메일로 받은 링크로 로그인합니다.</p>
         {linkState.error && <p role="alert" className="mt-2 text-sm font-semibold text-[#b33d3d]">{linkState.error}</p>}
@@ -38,7 +39,7 @@ export function MentorLoginForm({ mentors, selectedMentor, space = false, next }
 
       <form action={action} className="space-y-3">
         <input type="hidden" name="mentor" value={mentor} />
-        {space && <input type="hidden" name="next" value={next ?? "/universe"} />}
+        {space && <input type="hidden" name="next" value={next ?? myHref} />}
         <label className="block text-sm font-bold">
           또는 멘토 로그인 비밀번호
           <input name="password" type="password" required autoComplete="current-password" maxLength={128} aria-invalid={Boolean(state.error)} className={field} />

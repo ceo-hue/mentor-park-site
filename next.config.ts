@@ -64,14 +64,16 @@ const nextConfig: NextConfig = {
   // 메뉴 4개(지원사업 · 멘토링 · 행사·교육 · PMF 참여)에 맞춰 옮긴 주소. 예전 링크도 새 주소로 간다
   async redirects() {
     return [
+      // 광장은 첫 주소로 옮겼다. 붙어 있던 탭과 글 번호는 그대로 따라간다
+      { source: "/onair", destination: "/", permanent: false },
       { source: "/support/events", destination: "/events", permanent: true },
-      { source: "/guides", destination: "/onair", permanent: true },
-      { source: "/events/learn", destination: "/onair?tab=event", permanent: true },
-      { source: "/guides/pmf", destination: "/onair?tab=pmf", permanent: true },
-      { source: "/pmf", destination: "/onair?tab=pmf", permanent: false },
-      { source: "/pmf/magazine", destination: "/onair?tab=pmf", permanent: true },
-      { source: "/mentoring/pmf/:path*", destination: "/onair?tab=pmf", permanent: false },
-      { source: "/mentoring/pmf", destination: "/onair?tab=pmf", permanent: false },
+      { source: "/guides", destination: "/", permanent: true },
+      { source: "/events/learn", destination: "/?tab=event", permanent: true },
+      { source: "/guides/pmf", destination: "/?tab=pmf", permanent: true },
+      { source: "/pmf", destination: "/?tab=pmf", permanent: false },
+      { source: "/pmf/magazine", destination: "/?tab=pmf", permanent: true },
+      { source: "/mentoring/pmf/:path*", destination: "/?tab=pmf", permanent: false },
+      { source: "/mentoring/pmf", destination: "/?tab=pmf", permanent: false },
     ];
   },
 };

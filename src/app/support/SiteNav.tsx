@@ -20,7 +20,7 @@ export function SiteNav({ member, remember, myDialog }: Props) {
   const accountClass = `${styles.chip} ${styles.my}`;
   return (
     <div className={`${styles.side} ${glass.island}`}>
-      <Link className={styles.chip} data-tone="onair" href="/onair" {...hoverPrefetch} onClick={remember} aria-label="ON AIR 광장" title="ON AIR 광장">
+      <Link className={styles.chip} data-tone="onair" href="/" {...hoverPrefetch} onClick={remember} aria-label="ON AIR 광장" title="ON AIR 광장">
         <i aria-hidden="true" /><b>ON AIR</b>
       </Link>
       {member ? <MyButton className={accountClass} dialog={myDialog} />

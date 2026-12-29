@@ -6,7 +6,7 @@ import Plaza from "./Plaza";
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/onair",
+  usePathname: () => "/",
   useRouter: () => ({}),
 }));
 
@@ -21,16 +21,13 @@ function home(ideas: Data["ideas"]) {
 }
 
 describe("광장 첫 화면", () => {
-  it("공개 아이디어가 없으면 쇼룸을 숨기고 PMF 참여 메뉴는 유지한다", () => {
+  it("메뉴와 홈은 지원사업, 프로그램, 커뮤니티, 멘토 순서이고 PMF 참여는 없다", () => {
     const html=home([]);
-    expect(html).not.toContain('id="showroom"');
-    expect(html).toContain('href="/onair?tab=pmf"');
-  });
-  it("공개 아이디어가 한 건이라도 있으면 쇼룸에서 해당 아이디어로 이동할 수 있다", () => {
-    const html=home([{id:"idea1",title:"예약 비서",tagline:"예약 관리",stage:"idea",region:"",
-      resonance:63,responses:4,buy:2,created_at:"2026-12-18"}]);
-    expect(html).toContain('id="showroom"');
-    expect(html).toContain('href="/pmf/idea1"');
+    const menu=[...html.matchAll(/data-tab="(\w+)"/g)].map(m=>m[1]);
+    expect([...new Set(menu)]).toEqual(["support","event","talk","mentor"]);
+    const at=["grants","live","talk"].map(id=>html.indexOf('id="'+id+'"'));
+    expect(at.every((n,i)=>n>0&&(i===0||n>at[i-1]))).toBe(true);
+    expect(html).not.toContain("PMF 참여");
   });
   it("광장에서 모든 공개 멘토의 프로필과 상담 신청을 제공한다", () => {
     const html=home([]);
@@ -38,6 +35,6 @@ describe("광장 첫 화면", () => {
       expect(html).toContain('href="/mentoring/mentors/'+slug+'"');
       expect(html).toContain('href="/mentoring/mentors/'+slug+'/inquiry"');
     }
-    expect(html).toContain('href="/onair?tab=mentor"');
+    expect(html).toContain('href="/?tab=mentor"');
   });
 });

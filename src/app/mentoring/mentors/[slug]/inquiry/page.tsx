@@ -29,10 +29,10 @@ export default async function MentoringInquiryPage({ params }: { params: Promise
 
   return (
     <main className="mx-auto max-w-3xl px-5 py-8 md:px-8">
-      <BackLink href="/onair?tab=mentor" label="멘토 목록" places={[
+      <BackLink href="/?tab=mentor" label="멘토 목록" places={[
         { path: "/universe/mentor", label: "3D 멘토 연결망" },
         { path: "/universe/pmf", label: "PMF 자가 진단" },
-        { path: "/onair", label: "멘토 목록" },
+        { path: "/", label: "멘토 목록" },
       ]} className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white px-5 py-2.5 text-sm font-bold hover:border-ink" />
       <section className="motion-surface mt-5 overflow-hidden" aria-labelledby="inquiry-heading">
         <header className="night-head px-5 py-6 sm:px-8">

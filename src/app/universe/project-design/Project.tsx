@@ -150,7 +150,7 @@ export default function Project() {
       </section>
     </div>
     <footer className={s.bottom}>
-      <Link href="/#m-contact"><Glyph path="M20 12H4m7-7-7 7 7 7" size={17}/>우주 여정으로</Link>
+      <Link href="/about#m-contact"><Glyph path="M20 12H4m7-7-7 7 7 7" size={17}/>우주 여정으로</Link>
       <div className={s.controls} role="group" aria-label="큐브 시점 조절">
         <span>드래그해서 회전</span>
         <button aria-label="축소" onClick={()=>scene.current?.zoom(-.1)}><Glyph path="M5 12h14" size={17}/></button>

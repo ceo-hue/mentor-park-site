@@ -3,18 +3,18 @@ import { services, type Service } from "./worlds";
 /** level-2 pages of each service, as the menus list them */
 export const pages: Record<Service, { label: string; href: string }[]> = {
   support: [{ label: "정부지원사업", href: "/support" }, { label: "투자자 찾기", href: "/support/investors" }],
-  mentor: [{ label: "멘토단", href: "/onair#crew" }, { label: "내 멘토링", href: "/mentoring/company" }],
+  mentor: [{ label: "멘토단", href: "/#crew" }, { label: "내 멘토링", href: "/mentoring/company" }],
   event: [{ label: "행사 은하", href: "/universe/event" }],
   pmf: [{ label: "아이디어 올리기", href: "/pmf/new" }, { label: "자가 진단", href: "/universe/pmf" }],
 };
 
 /** the one action of the site header: a consultation with the mentors */
-export const consult = { label: "상담 신청", href: "/onair#crew" };
+export const consult = { label: "상담 신청", href: "/#crew" };
 
 export type Place = { service: Service | "home" | "onair"; level: number; space: boolean };
 
 /**
- * Where a path sits in the hierarchy. Level 0 is the home and the universe map,
+ * Where a path sits in the hierarchy. Level 0 is the plaza (home), the introduction and the universe map,
  * 1 a service, 2 a page inside it, 3 an action (a request form).
  * Paths outside the public hierarchy (admin, sign-in) return undefined.
  */
@@ -22,10 +22,10 @@ export function placeOf(path: string): Place | undefined {
   const p = path.replace(/[?#].*$/, "").replace(/\/$/, "") || "/";
   if (p === "/preview/project/journey") return { service: "home", level: 0, space: false };
   if (p === "/preview/project") return { service: "mentor", level: 3, space: true };
-  if (p === "/") return { service: "home", level: 0, space: false };
+  if (p === "/about") return { service: "home", level: 0, space: false };
   if (p === "/universe") return { service: "home", level: 0, space: true };
-  // ON AIR 광장: 홈과 같은 높이의 입구 (여기서 서비스로 내려간다)
-  if (p === "/onair") return { service: "onair", level: 0, space: false };
+  // 첫 주소는 ON AIR 광장 (여기서 서비스로 내려간다)
+  if (p === "/") return { service: "onair", level: 0, space: false };
   const space = p.startsWith("/universe/");
   const rules: [RegExp, Service, number][] = [
     [/^\/support$/, "support", 1],
@@ -46,7 +46,7 @@ export function placeOf(path: string): Place | undefined {
  * 밝은 화면끼리, 우주 안에서, 광장에서 우주로 들어갈 때는 평소의 카메라 이동을 쓴다.
  */
 export const leavesSpace = (from: string, to: string) =>
-  to === "/onair" && /^\/($|universe(\/|$)|support(\/investors)?\/?$|mentoring\/inquiry\/?$)/.test(from);
+  to === "/" && /^\/(about\/?$|universe(\/|$)|support(\/investors)?\/?$|mentoring\/inquiry\/?$)/.test(from);
 
 export type Move = "down" | "up" | "side-next" | "side-back" | "view";
 

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import Preview from "./Preview";
 import { findEvidence } from "./find";
@@ -13,7 +14,7 @@ export default async function EvidencePage({searchParams}: {searchParams:Promise
   return <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900">
     <div className="mx-auto max-w-4xl">
       <div className="flex items-center justify-between text-sm font-bold text-blue-700">
-        <a href="/onair?tab=support">← 지원사업</a>
+        <Link href="/?tab=support">← 지원사업</Link>
         <a href={notice.url} target="_blank" rel="noopener noreferrer">원 공고 열기 ↗</a>
       </div>
       <h1 className="mt-6 text-xl font-extrabold sm:text-3xl">{notice.name}</h1>

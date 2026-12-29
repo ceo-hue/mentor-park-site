@@ -18,6 +18,7 @@ import { site } from "@/lib/mentoring/mails/layout";
 import { mentorHidden, eventHidden, openCrew, siteSurveyPath, surveyModeOf } from "@/lib/site/overrides";
 import { eventDate, eventDates, eventStatus, eventWhen, lastDay, liveSession } from "../../mentoring/events/format";
 import { EventRequest } from "./EventRequest";
+import { InPlaza } from "./InPlaza";
 import { EventTicker, LiveStatus } from "../EventTicker";
 import { CopyButton } from "../CopyButton";
 
@@ -49,7 +50,7 @@ const CYAN = "text-[#3fc8f4]";
 /** 포스터의 점 무늬 */
 const anchor = (slug: string) => `person-${slug}`;
 
-export default async function EventPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ redo?: string | string[] }> }) {
+export default async function EventPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ redo?: string | string[]; in?: string | string[] }> }) {
   const [, settings] = await Promise.all([mentorsReady(), siteSettings()]);
   const e = findEventIn((await params).slug, settings);
   if (!e || eventHidden(e.slug, settings)) notFound();
@@ -68,7 +69,9 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   const requests = t ? ((await getStore()?.listEventRequests(e.slug).catch(() => null)) ?? null) : null;
   const tickets = t && requests ? eventTickets(requests, t.total) : null;
   const used = tickets?.used ?? null;
-  const redoId = (await searchParams).redo;
+  const { redo: redoId, in: seenIn } = await searchParams;
+  // 광장의 오른쪽 칸 안에서 보는가
+  const inPlaza = seenIn === "plaza";
   const held = typeof redoId === "string" && t && today <= t.until ? tickets?.list.find(r => redoKey(r) === redoId) : null;
   const redo = held
     ? { id: redoKey(held)!, ticket: held.ticket, position: held.position, from: findMentor(held.q.mentor)?.name ?? "",
@@ -102,6 +105,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
     <div className="event-page relative overflow-x-clip">
       {/* 바탕: 행사마다 고른 배경 (기본은 온에어플래닛 우주). 화면에 고정되어 글이 그 위로 지나간다 */}
       <EventBackdrop kind={backdropOf(e)} />
+      {inPlaza && <InPlaza />}
 
       {/* 첫 화면: 위 띠부터 아래 띠까지가 휴대폰·PC 모두 화면 하나에 딱 맞는다 (크기는 화면 높이에 맞춰 줄어든다) */}
       <div className="relative flex min-h-svh flex-col">
@@ -115,7 +119,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
 
         {/* 맨 위 작은 줄: 주최 · 행사 상태 (사이트 머리글 대신) */}
         <header className={`relative mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-5 pt-[2.2svh] md:px-8 ${uploadedPoster ? "xl:max-w-6xl" : ""}`}>
-          <Link href="/onair?tab=event" className="shrink-0 rounded-full bg-white/10 px-3.5 py-2.5 text-sm font-bold text-white hover:bg-white/20">← 온에어광장</Link>
+          {!inPlaza && <Link href="/?tab=event" className="shrink-0 rounded-full bg-white/10 px-3.5 py-2.5 text-sm font-bold text-white hover:bg-white/20">← 온에어광장</Link>}
           <p className="truncate whitespace-nowrap text-xs font-bold tracking-tight text-white/70 sm:text-[13px]">{e.hosts.join(" × ")}</p>
           <LiveStatus date={liveDate} label={status.label} />
         </header>

@@ -5,18 +5,18 @@ import { LoginLink, useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { SiteFooter } from "@/components/footer/SiteFooter";
-import { universeHref } from "@/app/support/journey";
-import { CollectionLogin, MyButton, MyMenu } from "@/components/member/MyMenu";
-import { loginHref } from "@/components/member/useMember";
+import { CollectionLogin } from "@/components/member/MyMenu";
 import { HoloTitle } from "./HoloTitle";
 import { defaultGrants } from "./grantFilters";
-import { getStatus, koreaMinute, noticeMonth } from "@/app/support/catalog";
+import { bySchedule, foldSeries, getStatus, indexCatalog, koreaMinute } from "@/app/support/catalog";
 import type { Plaza as Data } from "@/lib/site/onair";
-import { directory, links, matches, noticeCard, relatedMentors, sections, tabs, type Item, type Tab } from "./directory";
+import { directory, links, matches, closed, noticeCard, relatedMentors, sections, tabs, type Item, type Tab } from "./directory";
 import { useAllNotices, useCollections } from "./collections";
 import Spotlight from "./Spotlight";
+import { SearchBox } from "./SearchBox";
 import People, { EventCrew, Profile } from "./People";
 import { Shape, Icon, PosterSkin } from "./Art";
 import { coverBackground } from "@/app/pmf/_ui/Cover";
@@ -26,16 +26,25 @@ import s from "./plaza.module.css";
 
 import { All, GrantBoard, GrantSummary, PlazaDock, PlazaIndex, Showroom } from "./PlazaSections";
 import { BoardFilters } from "./BoardFilters";
+import type { Tale } from "./talk-examples";
+import { TalkWrite } from "./TalkWrite";
+import { useTalk } from "./useTalk";
+import { TalkBoard, talkMatches } from "./Talk";
 import { InvestorBoard, SupportSwitch } from "./InvestorBoard";
-import { WorkspaceDialog } from "../universe/WorkspaceDialog";
+import { MySpace, isCorner } from "./My";
+import { ProgramBoard } from "./Programs";
 import { benefitOf } from "./benefits";
 import c from "./sections.module.css";
 import { useStagger } from "./useStagger";
 import { useParallax } from "./useParallax";
+import { wide } from "./useSheet";
+import { Hosts } from "./GrantPane";
 import { Moon, Dawn } from "@/components/ui/toggles/Marks";
 import { EasterEgg } from "./EasterEgg";
 
 const pageSize=12;
+/** 지금 주소가 검색 결과인가. 빨리 입력할 때는 화면보다 주소가 먼저 바뀐다 */
+const onSearch=()=>new URLSearchParams(location.search).get("tab")==="search";
 // 프로그램 탭 안의 선택지
 const eventViews={home:"전체",live:"진행 중",upcoming:"예정",past:"지난 프로그램"} as const;
 type EventView=keyof typeof eventViews;
@@ -44,7 +53,10 @@ type PmfView=keyof typeof pmfViews;
 const eventKeys=Object.keys(eventViews) as EventView[];
 const pmfKeys=Object.keys(pmfViews) as PmfView[];
 
-export default function Plaza({data,investorCount}:{data:Data;investorCount:number}) {
+const noTales:Tale[]=[];
+export default function Plaza({data,investorCount,samples=noTales}:{data:Data;investorCount:number;
+  /** 커뮤니티의 예시 글. 공개된 사이트에는 넣지 않는다 */
+  samples?:Tale[]}) {
   const params=useSearchParams();
   const selected=params.get("tab")??"home";
   const tab=Object.hasOwn(tabs,selected)?selected as Tab:"home";
@@ -53,41 +65,40 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   const investors=tab==="support"&&group==="investors";
   const [previewEvent,setPreviewEvent]=useState<EventView>("home");
   const [conditions,changeGrants]=useState(defaultGrants);
-  const [previewStage,setPreviewStage]=useState<PmfView>("home");
-  const [workspace,setWorkspace]=useState<"history"|"projects"|null>(null);
-  const home=tab==="home", lookup=tab==="search";
+  const home=tab==="home", lookup=tab==="search", mine=isCorner(tab);
 
   const [minute,setMinute]=useState(data.minute);
   const [limit,setLimit]=useState(pageSize);
   const [detail,setDetail]=useState<Item>();
-  const myDialog=useRef<HTMLDialogElement>(null);
   const dialog=useRef<HTMLDialogElement>(null);
   const input=useRef<HTMLInputElement>(null);
   const root=useRef<HTMLDivElement>(null);
+  // 검색창은 메뉴의 돋보기로 연다. 검색 결과를 보는 동안에는 열려 있다
+  const [asking,setAsking]=useState(false);
+  const searching=asking||lookup, searchedFrom=useRef(false);
   useStagger(root,"main :is(article, [data-once])");
   useParallax(root);
-  const {member,liked,schedule,recorded,toggle,ready,busy,refresh,error,activity,importLocal,localCount,loginRequired,setLoginRequired}=useCollections(tab==="calendar",tab==="saved");
-  const savedInvestors=tab==="saved"?liked.filter(id=>id.startsWith("investor:")):[];
-  const appointments=activity.flatMap(a=>{
-    if(a.cancelled) return [];
-    const event=a.event?data.events.find(e=>!e.external&&e.key===a.event):undefined;
-    if(a.event&&!event) return [];
-    const mentor=data.mentors.find(m=>m.slug===a.mentor);
-    return [{...a,mentor:mentor?.name,linked:event,day:event?.date??a.date}];
-  }).sort((a,b)=>{
-    const order=(item:typeof a)=>!item.day?1:
-      (item.linked?item.linked.ended:item.day.replaceAll("-","")<minute.slice(0,8))?2:0;
-    return order(a)-order(b)||(order(a)===2?-1:1)*(a.day+a.time).localeCompare(b.day+b.time);
-  });
-  const bookingsCount=tab==="calendar"?appointments.length:0;
+  const {member,liked,schedule,recorded,toggle,ready,busy,refresh,error,importLocal,localCount,loginRequired,setLoginRequired}=useCollections(false,mine);
+  const talk=useTalk({samples,on:home||lookup||mine||tab==="talk",own:mine,who:member?.role??""}), {tales,find}=talk;
+  useEffect(()=>find(lookup?query:""),[find,lookup,query]);
+  // 글쓰기 창. 새 글은 닫아도 쓰던 것이 남고, 올릴 때마다 새 창으로 바꾼다
+  const [draft,setDraft]=useState<{open:boolean;board:number;tale?:Tale;turn:number}>({open:false,board:-1,turn:0});
+  function allowed(){
+    if(member!==null) return true;
+    setLoginRequired(true);
+    return false;
+  }
+  function compose(board:number,tale?:Tale){
+    if(allowed()) setDraft(d=>({open:true,board,tale,turn:d.turn}));
+  }
   const lists=useMemo(()=>directory(data,minute),[data,minute]);
-  const {extra,loading,failed}=useAllNotices(lookup||!!member&&(tab==="saved"||tab==="calendar"));
+  const {extra,loading,failed}=useAllNotices(lookup||!!member&&mine);
   const searchable=useMemo(()=>{
     if(!extra) return lists.all;
     const current=new Set(lists.support.map(i=>i.notice!.id));
     return [...lists.all,...extra.filter(p=>!current.has(p.id)).map(p=>noticeCard(p,minute))];
   },[extra,lists,minute]);
-  // 휴대폰: 맨 위 머리줄(로고·검색·MY)은 내려 읽을 때 숨고, 위로 올리면 다시 나온다.
+  // 휴대폰: 맨 위 머리줄(로고·문구)은 내려 읽을 때 숨고, 위로 올리면 다시 나온다.
   const [headerHidden,setHeaderHidden]=useState(false);
   useEffect(()=>{
     const phone=window.matchMedia("(max-width:700px)");
@@ -95,7 +106,7 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
     const onScroll=()=>{
       const y=window.scrollY;
       if(Math.abs(y-last)<8) return;
-      setHeaderHidden(phone.matches&&y>last&&y>90&&document.activeElement!==input.current);
+      setHeaderHidden(phone.matches&&y>last&&y>90);
       last=y;
     };
     window.addEventListener("scroll",onScroll,{passive:true});
@@ -114,25 +125,83 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
     if (input.current && input.current.value!==query) input.current.value=query;
   },[query,tab]);
   function navigate(next:Tab,q="",filter="home"){
-    const url=new URL("/onair",location.origin);
+    const url=new URL("/",location.origin);
     if(next!=="home") url.searchParams.set("tab",next);
     if(q) url.searchParams.set("q",q);
     if(filter!=="home") url.searchParams.set("group",filter);
-    if(next===tab && (lookup||next==="event"||next==="pmf")) history.replaceState(null,"",url);
+    if((next==="search"&&onSearch()) || next===tab && (next==="event"||next==="pmf")) history.replaceState(null,"",url);
     else history.pushState(null,"",url);
     setLimit(pageSize);
     if((filter==="home"&&group==="home")||next!==tab) window.scrollTo({top:0,behavior:"instant"});
   }
 
+  function search(text:string){
+    if(!onSearch()) searchedFrom.current=true;
+    navigate("search",text);
+  }
+  /** 닫으면 검색을 시작한 화면으로 돌아간다 */
+  function closeSearch(){
+    setAsking(false);
+    if(!onSearch()) return;
+    if(searchedFrom.current) history.back(); else navigate("home");
+    searchedFrom.current=false;
+  }
+  function toggleSearch(){
+    if(searching) { closeSearch(); return; }
+    // 누른 그 순간에 입력 칸을 잡아야 휴대폰에서 자판이 올라온다
+    flushSync(()=>setAsking(true));
+    input.current?.focus({preventScroll:true});
+  }
+  /** 메뉴로 옮겨 가면 검색창을 접는다 */
+  function move(next:Tab){
+    setAsking(false);
+    searchedFrom.current=false;
+    navigate(next);
+  }
+
+  /** 커뮤니티 글마다 주소가 있다. 닫을 때는 연 자리로 돌아간다 */
+  const post=params.get("post")??undefined, noticeId=params.get("notice")??undefined;
+  const opened=useRef(false);
+  function openPost(id?:string){
+    const url=new URL("/?tab=talk",location.origin);
+    if(id) {
+      url.searchParams.set("post",id);
+      if(tab==="talk"&&post) history.replaceState(null,"",url);
+      else { history.pushState(null,"",url); opened.current=true; }
+      if(tab!=="talk") window.scrollTo({top:0,behavior:"instant"});
+    } else if(opened.current&&id===undefined&&!wide()) { opened.current=false; history.back(); }
+    else { opened.current=false; history.replaceState(null,"",url); }
+  }
+  /** 펼친 공고도 주소에 남는다. 접고 펼치는 것은 방문 기록을 늘리지 않는다 */
+  function openNotice(id?:string){
+    history.replaceState(null,"","/?tab=support"+(id?"&notice="+id:""));
+  }
+  const chosen=tab==="support"&&!investors&&noticeId?lists.support.find(i=>i.id==="support:"+noticeId):undefined;
+  // 지도의 별은 분이 바뀌어도 그대로 둔다
+  const stars=useMemo(()=>bySchedule(indexCatalog(foldSeries(data.programs.map(p=>({...p,status:getStatus(p,data.minute)})))),data.minute),[data]);
+
+  /** 프로그램도 저마다 주소가 있다. 닫으면 연 자리로 돌아간다 */
+  const programKey=params.get("program"), program=tab==="event"&&programKey?[...lists.events,...lists.past].find(i=>i.event!.key===programKey):undefined;
+  const programOpened=useRef(false);
+  function openProgram(key?:string){
+    if(key){
+      const url="/?tab=event&program="+encodeURIComponent(key);
+      if(program) { history.replaceState(null,"",url); return; }
+      history.pushState(null,"",url);
+      programOpened.current=true;
+    } else if(programOpened.current) { programOpened.current=false; history.back(); }
+    else history.replaceState(null,"","/?tab=event");
+  }
+
   function open(item:Item){
+    if(item.event) { openProgram(item.event.key); return; }
     setDetail(item);
     dialog.current?.showModal();
     if(dialog.current) dialog.current.scrollTop=0;
   }
-  useLoginView("plaza", {conditions,limit,previewEvent,previewStage,query,detailId:detail?.id}, saved=>{
-    changeGrants(saved.conditions);
+  useLoginView("plaza", {conditions,limit,previewEvent,query,detailId:detail?.id}, saved=>{
+    changeGrants({...defaultGrants,...saved.conditions});
     setPreviewEvent(saved.previewEvent);
-    setPreviewStage(saved.previewStage);
     setLimit(saved.limit);
     if (lookup && saved.query) {
       const url=new URL(location.href);
@@ -150,12 +219,12 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
     </button>;
   }
 
-  const crew=tab==="saved"?data.mentors.filter(m=>liked.includes("mentor:"+m.slug))
-    :lookup?data.mentors.filter(m=>matches([m.name,m.title,...m.tags,"멘토링"].join(" "),query)):data.mentors;
-  const showCrew=!!crew.length&&(lookup||tab==="saved"||tab==="mentor"||home);
+  const crew=lookup?data.mentors.filter(m=>matches([m.name,m.title,...m.tags,"멘토링"].join(" "),query)):data.mentors;
+  const found=lookup?tales.filter(t=>talkMatches(t,query)):[];
+  const showCrew=!!crew.length&&(lookup||tab==="mentor"||home);
   const eventList=lists.events;
   const view=home?previewEvent:eventKeys.find(v=>v===group)??"home";
-  const stage=home?previewStage:pmfKeys.find(v=>v===group)??"home";
+  const stage=pmfKeys.find(v=>v===group)??"home";
   // 프로그램: 진행 중(멘토링 접수 포함) → 예정 → 지난 프로그램 (교육 자료는 넣지 않는다)
   const running=(i:Item)=>!!i.event?.tickets?.open||i.event?.state==="live";
   const eventsByView={
@@ -171,11 +240,10 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
     onChange={id=>home?setPreviewEvent(id):navigate("event","",id)}/>;
   const hasIdeas=lists.pmf.length>0;
   const pmfTitle=hasIdeas?<BoardFilters art="resonance" title="PMF 참여" en="PMF SHOWROOM" label="제품 단계" unit="개" value={stage}
-    all={home&&<All tab="pmf" navigate={navigate}/>}
     options={pmfKeys.map(id=>({id,label:pmfViews[id],
       count:id==="home"?lists.pmf.length:lists.pmf.filter(i=>i.idea?.stage===id).length}))}
-    onChange={id=>home?setPreviewStage(id):navigate("pmf","",id)}/> : <HoloTitle en="PMF SHOWROOM" ko="PMF 참여"/>;
-  const items=(()=>{
+    onChange={id=>navigate("pmf","",id)}/> : <HoloTitle en="PMF SHOWROOM" ko="PMF 참여"/>;
+  const items:Item[]=mine?[]:(()=>{
     switch(tab){
       case "home":
       case "event": return eventsByView[view];
@@ -184,10 +252,9 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
         i.notice?.highlights?.items.join(" "),i.notice?.highlights?.terms.join(" "),
         i.notice?.highlights?.contribution?.join(" "),i.notice?.highlights?.eligibility?.join(" "),
         i.notice?.target,i.notice?.agency,i.notice?.host,i.notice?.stage,i.notice?.form,
-        i.event?.mentors.map(slug=>data.mentors.find(m=>m.slug===slug)?.name).join(" ")].join(" "),query));
-      case "saved": return searchable.filter(i=>liked.includes(i.id));
-      case "calendar": return !ready?[]:searchable.filter(i=>schedule.includes(i.id)&&!appointments.some(a=>a.event===i.event?.key&&a.event))
-        .sort((a,b)=>dateOf(a).localeCompare(dateOf(b)));
+        i.event?.mentors.map(slug=>data.mentors.find(m=>m.slug===slug)?.name).join(" ")].join(" "),query))
+        .sort((a,b)=>Number(closed(a,minute))-Number(closed(b,minute)));
+      case "talk":
       case "mentor": return [];
       default: return lists[tab];
     }
@@ -197,16 +264,16 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
   // 한 줄에 행사와 다른 프로그램이 섞여도 이미지와 제목의 시작선을 맞춘다.
   const posterRows=new Set(visible.flatMap((item,index)=>item.event?[Math.floor(index/4)]:[]));
   const currentLinks=home||(tab==="pmf"&&!hasIdeas)?undefined:links[tab];
-  const dated=detail && (detail.notice ? !!detail.notice.end && detail.notice.end >= minute : !!dateOf(detail));
-  const related=detail?relatedMentors(data,detail):[];
-  const scheduled=detail&&schedule.includes(detail.id);
-  const marked=!!detail&&recorded.includes(detail.id);
-  const canRecord=detail?.notice || (detail?.event && detail.event.state!=="upcoming");
-  const my=<MyButton className={s.my} dialog={myDialog} dot={liked.length+schedule.length+appointments.length>0} />;
+  // 메뉴 맨 끝, 검색 옆 자리 (PC는 위 메뉴, 휴대폰은 아래 탭)
+  const my=member===null?<LoginLink data-my=""><Icon name="user" size={22}/>MY</LoginLink>:<Link data-my="" href="/?tab=calendar" aria-current={mine?"page":undefined} onClick={e=>{
+    if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
+    e.preventDefault();
+    move("calendar");
+  }}><Icon name="user" size={22}/>MY</Link>;
   const more=items.length>shown&&<button className={s.more} onClick={()=>setLimit(v=>v+pageSize)}>
     더 보기<Icon name="next" size={16}/></button>;
   const people=showCrew&&<People key={tab+query} data={data} people={crew}
-        all={home?<All tab="mentor" navigate={navigate}/>:null} savedOnly={tab==="saved"} corner={m=>heart({id:"mentor:"+m.slug,title:m.name+" 멘토"})}/>;
+        all={home?<All tab="mentor" navigate={navigate}/>:null} corner={m=>heart({id:"mentor:"+m.slug,title:m.name+" 멘토"})}/>;
   const grid=tab!=="support"&&tab!=="pmf"&&<div key={view} className={home?s.grid+" "+c.rail:s.grid}>
           {visible.map((i,index)=><article key={i.id} className={s.card}
             data-portrait={posterRows.has(Math.floor(index/4)) || undefined}>
@@ -226,107 +293,27 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
             {heart(i)}
           </article>)}
         </div>;
-  return <div className={s.plaza} ref={root}>
-    <header className={s.header} data-hide={headerHidden||undefined}>
-      <div className={s.width}>
-        <div className={s.top}>
-          <Link href="/" aria-label="온에어플래닛 홈"><BrandLogo className={s.logo}/></Link>
-          <form className={s.search} role="search" onSubmit={e=>{e.preventDefault();navigate("search",input.current?.value??"");input.current?.blur();}}>
-            <input type="search" ref={input} placeholder="행사, 멘토, 지원사업 검색" aria-label="광장 통합 검색"
-              defaultValue={query} maxLength={100}
-              onChange={e=>navigate(e.target.value?"search":"home",e.target.value)}/>
-            <button aria-label="검색"><Icon name="search" size={23}/></button>
-          </form>
-          <div className={s.tools}>
-            {member===null?<LoginLink className={s.my}><Icon name="user"/>MY</LoginLink>:my}
-          </div>
-        </div>
-      </div>
-    </header>
-    <PlazaIndex tab={tab} navigate={navigate}/>
-    <main className={s.width}>
-      {!home&&<h1 className={c.srOnly}>{lookup?"광장 검색":tabs[tab]}</h1>}
-      {error&&<button role="alert" className={s.request} onClick={refresh}>{error} 다시 시도</button>}
-      {home?<div className={c.square}>
-        <Spotlight event={eventList[0]} count={lists.support.length} mentors={data.mentors.length} hasIdeas={hasIdeas}/>
-        <section className={s.block} id="live">
-          {programTitle}
-          {visible.length?grid:<p role="status" className={c.none}>해당하는 프로그램이 없습니다.</p>}
-        </section>
-        {people}
-        <section className={s.block} id="grants">
-          <GrantBoard conditions={conditions} change={changeGrants} items={lists.support} minute={minute} open={open} heart={heart}
-            navigate={navigate}/>
-        </section>
-        {hasIdeas&&<section className={s.block} id="showroom">
-          {pmfTitle}
-          <Showroom key={stage} items={pmfItems.slice(0,4)} heart={heart} preview filtered={stage!=="home"}/>
-        </section>}
-      </div>:<>
-      {/* 멘토 탭은 멘토 목록만: 멘토링을 받는 프로그램은 프로그램 탭에 있다. */}
-      {tab!=="mentor"&&<section className={s.block} id="live">
-        {tab==="support"?<SupportSwitch investors={investors} programs={lists.support.length} firms={investorCount}
-          change={show=>navigate("support","",show?"investors":"home")}/>
-        :tab==="event"?programTitle
-        :tab==="pmf"?pmfTitle
-        :<div className={s.heading}>
-          <h2 aria-live="polite">{lookup?(query?"‘"+query+"’ 검색 결과":"전체 탐색"):tabs[tab]}
-            <small>{items.length+bookingsCount+savedInvestors.length+(showCrew?crew.length:0)}</small></h2>
-        </div>}
-        {currentLinks&&<nav aria-label="관련 서비스" className={s.links}>{currentLinks.map(([label,url])=><Link key={label} href={url}>{label}<Orb small /></Link>)}</nav>}
-        {tab==="pmf"&&<MyPosts/>}
-        {(tab==="saved"||tab==="calendar")&&ready&&<div className={s.links}>
-          {!member&&<p>로그인이 필요합니다.</p>}
-          {member?<Link href={universeHref}>내 워크스페이스<Orb small /></Link>:<LoginLink>로그인<Orb small /></LoginLink>}
-          {member&&<button onClick={()=>setWorkspace("history")}>내 활동<Orb small /></button>}
-          {member&&localCount>0&&<button disabled={busy} onClick={importLocal}>이 기기에 저장한 {localCount}개 가져오기</button>}
-        </div>}
-        {tab==="calendar"&&bookingsCount>0&&<section className={s.agenda}>
-          <h3>신청·예약 내역</h3>
-          {appointments.map((a,index)=><Link key={index} href={a.linked && a.redo ? a.linked.href + "?redo=" + encodeURIComponent(a.redo) + "#request" : a.linked?.href??member?.home??loginHref}>
-            <span>{a.status}</span>
-            <div><strong>{a.linked?.name??a.title}</strong>
-              <p>{a.linked?"프로그램 기간 "+a.linked.when:[a.date||"날짜 협의 중",a.time].join(" ")}</p>
-              {a.mentor&&<p>{a.mentor} 멘토{a.linked?" · 상담 일정 별도 협의":""}</p>}
-            </div><Orb small />
-          </Link>)}
-          {!!items.length&&<h3>직접 담은 일정</h3>}
-        </section>}
-        {(!ready&&!error&&(tab==="calendar"||tab==="saved"))?<p role="status">{tabs[tab]} 불러오는 중…</p>:loading&&<p role="status">지원사업 불러오는 중…</p>}
-        {failed&&<Link href="/support">일부 공고를 불러오지 못했습니다. 지원사업에서 확인하기<Orb small /></Link>}
-        {tab==="support"?<>
-          <div hidden={investors}><GrantBoard conditions={conditions} change={changeGrants} items={items} minute={minute} open={open} heart={heart}/></div>
-          <InvestorBoard active={investors} heart={heart}/>
-        </>:
-          tab==="pmf"?<Showroom items={visible} heart={heart} filtered={hasIdeas&&stage!=="home"}/>:grid}
-        {!!savedInvestors.length&&<section className={s.block}>
-          <div className={s.heading}><h2>관심 투자사<small>{savedInvestors.length}곳</small></h2></div>
-          <InvestorBoard active saved={savedInvestors} heart={heart}/>
-        </section>}
-        {tab!=="support"&&more&&<div className={s.load}>{more}</div>}
-        {(member||(tab!=="saved"&&tab!=="calendar"))&&tab!=="support"&&tab!=="pmf"&&!items.length&&!bookingsCount&&!savedInvestors.length&&ready&&!showCrew&&!loading&&<div className={s.empty}>
-          <p>{tab==="calendar"?"담은 일정이 없습니다.":tab==="saved"?"관심 항목이 없습니다.":lookup?"검색 결과가 없습니다.":"해당하는 프로그램이 없습니다."}</p>
-          <button className={s.cta} onClick={()=>navigate("home")}>광장 둘러보기<Orb/></button>
-        </div>}
-      </section>}
-      {people}
-      </>}
-    </main>
-    <SiteFooter/>
-    <PlazaDock className={s.dock} tab={tab} active={!lookup} navigate={navigate}/>
-    <EasterEgg root={root}/>
-    {loginRequired&&<CollectionLogin onClose={()=>setLoginRequired(false)}/>}
-    <MyMenu dialog={myDialog} member={member} onPersonal={id=>id==="history"||id==="projects"?setWorkspace(id):navigate(id)}
-      marks={{saved:liked.length>0,calendar:schedule.length+appointments.length>0}} />
-    {workspace&&member&&<WorkspaceDialog initial={workspace} onClose={()=>setWorkspace(null)}/>}
-    <dialog ref={dialog} onClose={()=>setDetail(undefined)} className={s.modal} aria-label={detail?.title} onClick={e=>{
-      if(e.target===dialog.current||(e.target as HTMLElement).closest("a"))dialog.current?.close();
-    }}>
-      <div>
-        <button className={s.close} aria-label="닫기" onClick={()=>dialog.current?.close()}><Icon name="close"/></button>
-        {detail&&<><p className={s.eyebrow}>{detail.kind}</p>
+  /** 내 일정에 담기와 참석 기록 */
+  function marks(detail:Item){
+    const dated=detail.notice ? !!detail.notice.end && detail.notice.end >= minute : !!dateOf(detail);
+    const scheduled=schedule.includes(detail.id), marked=recorded.includes(detail.id);
+    const canRecord=detail.notice || (detail.event && detail.event.state!=="upcoming");
+    return {
+      date:(dated||scheduled)&&<button className={s.saveDate} disabled={!ready||busy} onClick={()=>toggle(detail.id,"schedule")}>
+        <Moon full={!!scheduled}/>{scheduled?"내 일정에서 빼기":"내 일정에 담기"}
+      </button>,
+      record:member&&(canRecord||marked)&&<button disabled={!ready||busy} aria-pressed={marked} onClick={()=>toggle(detail.id,"recorded")}>
+        <Icon name="check" size={17}/>
+        {marked?"내 활동에서 기록 삭제":detail.notice?"이미 신청한 사업으로 기록":"참석한 행사로 기록"}
+      </button>,
+    };
+  }
+  /** 공고, 프로그램 상세. 지원사업 목록에서 펼칠 때는 카드에 이미 있는 제목과 하트를 뺀다 */
+  function reading(detail:Item,inside=false){
+    const related=relatedMentors(data,detail), {date,record}=marks(detail);
+    return <>{!inside&&<><p className={s.eyebrow}>{detail.kind}</p>
           <h2>{detail.title}</h2>
-          <p className={s.when}>{detail.event?.when??detail.date} {detail.place}</p>
+          <p className={s.when}>{detail.event?.when??detail.date} {detail.place}</p></>}
           {detail.notice?<><div className={c.benefit}>
             <GrantSummary notice={detail.notice}/>
             <details open={!detail.notice.highlights}>
@@ -334,32 +321,113 @@ export default function Plaza({data,investorCount}:{data:Data;investorCount:numb
               <p>{detail.notice.benefit?.split("| 개요:")[0].replace(/\s+\/\s+-\s+/g,"\n· ")||detail.notice.form}</p>
               {detail.notice.highlights && <p>지원 대상　{detail.notice.target || "공고문에서 확인하세요."}</p>}
             </details>
-          </div><p>주관 기관　{detail.notice.agency||detail.notice.host}</p><p>지원 분야　{detail.notice.form}</p>
-            {!detail.notice.highlights && <p>지원 대상　{detail.notice.target || "공고문에서 확인하세요."}</p>}<p>{noticeMonth(detail.notice)?"공고 시기":"신청 기간"}　{detail.notice.period}</p>
+          </div><Hosts notice={detail.notice}/>
             {getStatus(detail.notice,minute)==="수시 공고" && <p>모집 여부 · 잔여 예산은 주관 기관 확인</p>}</>:<p>{detail.body}</p>}
           {detail.event?.tickets?.open&&<Link className={s.request} href={detail.href+"#request"}>
             멘토링 요청하기 · {detail.event.tickets.left!==null&&detail.event.tickets.left+"장 남음 · "}{detail.event.tickets.until} 마감<Orb small />
           </Link>}
-          <div className={s.actions}>{heart(detail)}
-            {detail.event?.external?<a className={s.cta} href={detail.href} target="_blank" rel="noopener noreferrer">{detail.action}<Orb /></a>:
+          <div className={s.actions}>{!inside&&heart(detail)}
+            {detail.notice?.url.startsWith("http")?<a className={s.cta} href={detail.notice.url} target="_blank" rel="noopener noreferrer">{/^https?:\/\/[^/]+\/?$/.test(detail.notice.url)?"기관 홈페이지":"공고 원문"}<Orb/></a>:
+            detail.event?.external?<a className={s.cta} href={detail.href} target="_blank" rel="noopener noreferrer">{detail.action}<Orb /></a>:
             <Link className={s.cta} href={detail.href}>{detail.action}<Orb/></Link>}
           </div>
-          {(dated||scheduled)&&<button className={s.saveDate} disabled={!ready||busy} onClick={()=>toggle(detail.id,"schedule")}>
-            <Moon full={!!scheduled}/>{scheduled?"내 일정에서 빼기":"내 일정에 담기"}
-          </button>}
-          {member&&(canRecord||marked)&&<div className={c.record}>
-            <button disabled={!ready||busy} aria-pressed={marked} onClick={()=>toggle(detail.id,"recorded")}>
-              <Icon name="check" size={17}/>
-              {marked?"내 활동에서 기록 삭제":detail.notice?"이미 신청한 사업으로 기록":"참석한 행사로 기록"}
-            </button>
-          </div>}
+          {date}
+          {record&&<div className={c.record}>{record}</div>}
           {error&&<p role="alert">{error}</p>}
           {!!related.length&&detail.id!=="crew"&&<div className={s.related}>
             <strong>{detail.event?"참여 멘토·연사":"관련 분야 멘토"}</strong>
             {related.map(m=><Profile key={m.slug} m={m}/>)}
           </div>}
-          {detail.event&&<Link className={s.request} href="/onair?tab=support">접수 중인 지원사업 보기<Orb small /></Link>}
-        </>}
+    </>;
+  }
+  return <div className={s.plaza} ref={root}>
+    <header className={s.header} data-hide={headerHidden||undefined}>
+      <div className={s.width}>
+        <div className={s.top}>
+          <Link href="/" aria-label="온에어플래닛 홈" onClick={e=>{
+            if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
+            e.preventDefault();
+            move("home");
+            window.scrollTo({top:0,behavior:"instant"});
+          }}><BrandLogo className={s.logo}/></Link>
+          <p className={s.creed}>극초기 스타트업의 아이디어를 <b>온에어</b></p>
+        </div>
+      </div>
+    </header>
+    <PlazaIndex tab={tab} navigate={move} my={my} searching={searching} toggleSearch={toggleSearch}>
+      {searching&&<SearchBox input={input} query={query} search={search} close={closeSearch}/>}
+    </PlazaIndex>
+    <main className={s.width} data-lookup={lookup||undefined}>
+      {!home&&<h1 className={c.srOnly}>{lookup?"광장 검색":tabs[tab]}</h1>}
+      {error&&<button role="alert" className={s.request} onClick={refresh}>{error} 다시 시도</button>}
+      {home?<div className={c.square}>
+        <Spotlight event={eventList[0]} count={lists.support.length} mentors={data.mentors.length}/>
+        <section className={s.block} id="grants">
+          <GrantBoard conditions={conditions} change={changeGrants} items={lists.support} minute={minute} open={open} heart={heart}
+            navigate={navigate}/>
+        </section>
+        <section className={s.block} id="live">
+          {programTitle}
+          {visible.length?grid:<p role="status" className={c.none}>해당하는 프로그램이 없습니다.</p>}
+        </section>
+        <section className={s.block} id="talk">
+          <TalkBoard talk={talk} compose={compose} allowed={allowed} go={openPost} navigate={navigate}/>
+        </section>
+        {people}
+      </div>:<>
+      {/* 멘토 탭은 멘토 목록만: 멘토링을 받는 프로그램은 프로그램 탭에 있다. */}
+      {tab==="talk"&&<section className={s.block} id="talk"><TalkBoard key={draft.turn} talk={talk} compose={compose} allowed={allowed} post={post} go={openPost}/></section>}
+      {mine&&<section className={s.block} id="my"><MySpace corner={tab} member={member} navigate={navigate} version={busy?"saving":[liked,schedule,recorded].join("|")}
+        find={id=>searchable.find(i=>i.id===id)} photo={slug=>data.mentors.find(m=>m.slug===slug)?.photo} read={item=>reading(item,true)}
+        heart={heart} drop={id=>toggle(id,"schedule")} talk={talk} compose={compose} allowed={allowed}
+        carry={member&&localCount>0&&<div className={s.links}><button disabled={busy} onClick={importLocal}>이 기기에 저장한 {localCount}개 가져오기</button></div>}/></section>}
+      {!mine&&tab!=="mentor"&&tab!=="talk"&&<section className={s.block} id="live">
+        {tab==="support"?<SupportSwitch investors={investors} programs={lists.support.length} firms={investorCount}
+          change={show=>navigate("support","",show?"investors":"home")}/>
+        :tab==="event"?programTitle
+        :tab==="pmf"?pmfTitle
+        :<div className={s.heading}>
+          <h2 aria-live="polite">{lookup?(query?"‘"+query+"’ 검색 결과":"전체 탐색"):tabs[tab]}
+            <small>{items.length+found.length+(showCrew?crew.length:0)}</small></h2>
+        </div>}
+        {currentLinks&&<nav aria-label="관련 서비스" className={s.links}>{currentLinks.map(([label,url])=><Link key={label} href={url}>{label}<Orb small /></Link>)}</nav>}
+        {tab==="pmf"&&<MyPosts/>}
+        {loading&&<p role="status">지원사업 불러오는 중…</p>}
+        {failed&&<Link href="/support">일부 공고를 불러오지 못했습니다. 지원사업에서 확인하기<Orb small /></Link>}
+        {tab==="support"?<>
+          <div hidden={investors}><GrantBoard conditions={conditions} change={changeGrants} items={lists.support} minute={minute} open={open} heart={heart}
+            space={{catalog:stars,chosen,go:openNotice,read:item=>reading(item,true)}}/></div>
+          <InvestorBoard active={investors} heart={heart}/>
+        </>:
+          tab==="pmf"?<Showroom items={visible} heart={heart} filtered={hasIdeas&&stage!=="home"}/>:
+          tab==="event"?<ProgramBoard items={program&&!items.includes(program)?[program,...items]:items} chosen={program} grid={grid} go={openProgram} heart={heart}
+            marks={i=>{const {date,record}=marks(i); return <>{date}{record}</>;}} read={i=>reading(i,true)}/>:grid}
+        {tab!=="support"&&!program&&more&&<div className={s.load}>{more}</div>}
+        {!!found.length&&<section className={s.block}><TalkBoard talk={talk} compose={compose} allowed={allowed} go={openPost} found={found}/></section>}
+        {tab!=="support"&&tab!=="pmf"&&!items.length&&!found.length&&!showCrew&&!loading&&<div className={s.empty}>
+          <p>{lookup?"검색 결과가 없습니다.":"해당하는 프로그램이 없습니다."}</p>
+          <button className={s.cta} onClick={()=>navigate("home")}>광장 둘러보기<Orb/></button>
+        </div>}
+      </section>}
+      {people}
+      </>}
+    </main>
+    <SiteFooter/>
+    <PlazaDock className={s.dock} tab={tab} navigate={move} my={my} searching={searching} toggleSearch={toggleSearch}/>
+    <EasterEgg root={root}/>
+    <TalkWrite key={draft.tale?draft.tale.id:"new"+draft.turn} open={draft.open} board={draft.board} tale={draft.tale} talk={talk}
+      close={()=>setDraft(d=>({...d,open:false}))} done={id=>{
+        const fresh=!draft.tale;
+        setDraft(d=>({open:false,board:-1,turn:d.turn+(fresh?1:0)}));
+        if(fresh) openPost(id);
+      }}/>
+    {loginRequired&&<CollectionLogin onClose={()=>setLoginRequired(false)}/>}
+    <dialog ref={dialog} onClose={()=>setDetail(undefined)} className={s.modal} aria-label={detail?.title} onClick={e=>{
+      if(e.target===dialog.current||(e.target as HTMLElement).closest("a"))dialog.current?.close();
+    }}>
+      <div>
+        <button className={s.close} aria-label="닫기" onClick={()=>dialog.current?.close()}><Icon name="close"/></button>
+        {detail&&reading(detail)}
       </div>
     </dialog>
   </div>;

@@ -26,7 +26,7 @@ export default function NotFound() {
           </div>
           <div className="px-6 pb-8 pt-7">
             <h1 id="not-found-heading" className="text-2xl font-black tracking-tight sm:text-3xl">페이지를 찾을 수 없습니다</h1>
-            <Link href="/onair" className={`mt-6 ${planet.light}`}>
+            <Link href="/" className={`mt-6 ${planet.light}`}>
               온에어 광장<Orb />
             </Link>
           </div>

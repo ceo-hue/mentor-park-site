@@ -13,6 +13,8 @@ import { eventWhen, lastDay } from "../../events/format";
 import { getStatus, koreaMinute } from "@/app/support/catalog";
 
 export type WorkspaceItem = {
+  /** 담거나 기록한 것의 번호 (support: · event: · mentor: …) */
+  id?: string;
   kind: string;
   title: string;
   info: string;
@@ -108,16 +110,16 @@ export async function workspaceItems(lists: Record<Choice, string[]>, activity: 
   entries.set("crew", { kind: "멘토링", title: "창업 고민별 1:1 멘토 상담", info: "멘토단 보기", href: "/universe/mentor" });
   await Promise.all([peopleAndEvents(), programs(), investors(), ideas()]);
 
-  const resolve = (id: string): WorkspaceItem => entries.get(id) ?? {
+  const resolve = (id: string): WorkspaceItem => ({ ...entries.get(id) ?? {
     kind: "비공개", title: "현재 확인할 수 없는 항목입니다.", info: "",
-  };
+  }, id });
   const booked = new Set<string>();
   const calendar: WorkspaceItem[] = [];
   for (const a of activity) {
     const eventId = a.event && "event:" + a.event;
     if (eventId) {
       const event = entries.get(eventId);
-      const item = event ? { ...event, status: a.status, href: a.redo && event.href
+      const item = event ? { ...event, ...(!a.redo && { id: eventId }), info: [event.info, names.get(a.mentor)].filter(Boolean).join(" · "), status: a.status, href: a.redo && event.href
         ? event.href + "?redo=" + encodeURIComponent(a.redo) + "#request" : event.href }
         : { kind: "행사 멘토링", title: a.title, status: a.status, info: "" };
       if (a.cancelled) {
@@ -139,7 +141,7 @@ export async function workspaceItems(lists: Record<Choice, string[]>, activity: 
   history.push(...calendar.map(item => item.kind === "프로그램" ? { ...item, kind: "행사 멘토링" } : item));
   for (const id of lists.recorded) {
     const item = entries.get(id);
-    if (item) history.push({ ...item, status: id.startsWith("support:") ? "신청 · 직접 기록" : "참석 · 직접 기록" });
+    if (item) history.push({ ...item, id, status: id.startsWith("support:") ? "신청 · 직접 기록" : "참석 · 직접 기록" });
   }
   history.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
   for (const id of lists.schedule) if (!booked.has(id)) calendar.push(resolve(id));

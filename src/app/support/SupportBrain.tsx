@@ -459,8 +459,8 @@ export default function SupportBrain() {
           <div className={styles.list} ref={list}>
             {campus ? <SchoolDetail campus={campus} entries={scheduled} open={open} /> : detail ? <>
               <div className={styles.shortcuts}>
-                <Link href="/onair?tab=support">← 광장 지원사업</Link>
-                <Link href="/onair?tab=mentor#crew">사업계획서 상담<Orb small /></Link>
+                <Link href="/?tab=support">← 광장 지원사업</Link>
+                <Link href="/?tab=mentor#crew">사업계획서 상담<Orb small /></Link>
               </div>
               <Detail key={detail.id} entry={detail} history={historyOf(detail, scheduled)} open={open} remember={remember} campuses={campuses} others={runsMore}
                 seek={query => showSearch({ ...initial, query })} tag={name => showSearch({ ...initial, tags: [name] })}>

@@ -3,10 +3,11 @@ import { STAGES } from "@/lib/pmf/showroom";
 import { foldSeries, getStatus, inPlaza, noticeMonth } from "@/app/support/catalog";
 
 export const sections = {
-  home: "광장", event: "프로그램", mentor: "멘토링", support: "지원사업", pmf: "PMF 참여",
+  home: "광장", support: "지원사업", event: "프로그램", talk: "커뮤니티", mentor: "멘토링", pmf: "PMF 참여",
 } as const;
 export type Section = keyof typeof sections;
-export const tabs = {...sections, saved: "관심", calendar: "내 일정", search: "검색"};
+export const tabs = {...sections, search: "검색",
+  calendar: "내 일정", saved: "관심", posts: "내 글", history: "내 활동", projects: "내 의뢰", info: "내 정보"};
 export type Tab = keyof typeof tabs;
 type Program = Plaza["programs"][number];
 export type Item = {
@@ -50,7 +51,7 @@ export function directory(data:Plaza, minute:string) {
   const mentoring:Item[] = data.mentors.length ? [{
     id:"crew",group:"mentor",kind:"멘토링",title:"창업 고민별 1:1 멘토 상담",date:"개별 상담",place:"멘토 "+data.mentors.length+"명",
     body:"사업계획서, IR 피칭, 제품 개발 등 분야별 멘토단",
-    photo:photos[1],action:"멘토 선택하기",href:"/onair?tab=mentor#crew"
+    photo:photos[1],action:"멘토 선택하기",href:"/?tab=mentor#crew"
   }] : [];
   const pmf = data.ideas.map(ideaCard);
   const support = foldSeries(data.programs.filter(p=>inPlaza(p,minute)).map(p=>({...p,status:getStatus(p,minute)}))).map(p=>noticeCard(p,minute));
@@ -59,6 +60,9 @@ export function directory(data:Plaza, minute:string) {
   return {events,past,support,mentoring,pmf,home:[...first,...more],
     all:[...events,...mentoring,...pmf,...past,...support]};
 }
+
+/** 검색 결과에서 지금 신청할 수 있는 것이 먼저 나오게 한다 */
+export const closed = (i: Item, minute: string) => i.notice ? !inPlaza(i.notice, minute) && getStatus(i.notice, minute) !== "접수 예정" : !!i.event?.ended && !i.event.tickets?.open;
 
 export function matches(text:string,query:string){
   const clean=(v:string)=>v.toLowerCase().replace(/[\s·ㆍ‧-]/g,"");

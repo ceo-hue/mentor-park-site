@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/footer/SiteFooter";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { brand } from "@/content/site";
 import { ScrollUnlock } from "./ScrollUnlock";
+import { PrimaryDock } from "@/app/support/PrimaryNav";
 import { MentoringNav } from "./MentoringNav";
 import { ShellFooter } from "./ShellFooter";
 
@@ -43,6 +44,7 @@ export function MentoringShell({ children }: { children: React.ReactNode }) {
       >
         <SiteFooter />
       </ShellFooter>
+      <PrimaryDock />
     </div>
   );
 }

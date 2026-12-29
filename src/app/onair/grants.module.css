@@ -1,0 +1,67 @@
+/* 지원사업: 왼쪽은 찾기와 접힌 목록, 오른쪽은 늘 지도. 공고를 펼치면 지도가 그 자리를 짚는다 */
+.split > * { min-width: 0; }
+.body { scroll-margin-top: 84px; }
+.pane { position: relative; overflow: hidden; border-radius: 20px; background: #0b1438; }
+.map {
+  --ice: #78eee0; --glass: #1a2248;
+  position: relative; display: flex; height: 100%; color: #f2f7ff; color-scheme: dark; letter-spacing: -.025em;
+  background: linear-gradient(#0a123866, #0a123899), url(/orbit/sky.webp) 50% / cover;
+}
+/* 바깥 고리는 칸 밖으로 조금 나가고, 땅이 칸을 채운다 */
+.pane .map > :first-child { position: relative; inset: auto; flex: 1 0 auto; width: 100%; height: 100%; margin: 0; }
+.map button { cursor: pointer; }
+.map button:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
+
+/* 접힌 공고는 은하수 머리만, 펼치면 아래로 내용이 이어진다 */
+.folds { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; overflow-anchor: none; }
+.fold.fold { overflow-anchor: none; scroll-margin-top: 84px; }
+.fold .top.top { margin: 0; padding: 16px 20px; border-radius: 19px; }
+.fold[data-on] .top { border-radius: 19px 19px 0 0; }
+.fold[data-on] { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue); }
+.fold .top h3.name { display: block; max-width: none; min-height: 0; margin: 11px 0 0; padding-right: 8px; font-size: 18px; font-weight: 760; line-height: 1.4; letter-spacing: -.035em; word-break: keep-all; overflow-wrap: anywhere; }
+.get { overflow: hidden; margin-top: 3px; color: #bfe9ff; font-size: 14px; font-weight: 640; line-height: 1.5; white-space: nowrap; text-overflow: ellipsis; }
+.fold[data-on] .get { display: none; }
+.where { display: flex; align-items: center; gap: 10px; margin-top: 7px; font-size: 13px; line-height: 1.5; color: #cfdcf5; }
+.where b { flex: none; color: white; font-weight: 720; }
+.where span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.where > :last-child { flex: none; margin-left: auto; }
+.inside.inside { width: auto; max-height: none; margin: 0; border-radius: 0 0 19px 19px; box-shadow: none; }
+.inside.inside > div { padding: 18px 20px 22px; }
+.inside > div > :first-child { margin-top: 0; }
+@media (prefers-reduced-motion:no-preference) {
+  .inside { animation: unfold .28s cubic-bezier(.2,.7,.3,1); }
+  @keyframes unfold { from { opacity: 0; transform: translateY(-8px); } }
+}
+
+.hosts { margin: 16px 0; border-top: 1px solid var(--line); }
+.hosts > div { display: grid; grid-template-columns: 76px minmax(0,1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.55; }
+.hosts dt { color: var(--sub); font-size: 14px; }
+.hosts dd { margin: 0; font-weight: 640; word-break: keep-all; overflow-wrap: anywhere; }
+.hosts small { display: block; margin: 0; text-align: left; font-weight: 500; }
+
+@media (min-width:1000px) {
+  .split { display: grid; gap: 0 18px; grid-template: "head pane" auto "body pane" 1fr / minmax(0,1fr) minmax(0,1fr); }
+  .head { grid-area: head; }
+  .body { grid-area: body; }
+  .pane { grid-area: pane; align-self: start; position: sticky; top: 84px; height: max(480px, min(760px, calc(100dvh - 290px))); }
+  .pane .map > :first-child { width: max(100%, 616px); margin-inline: min(0px, (100% - 616px) / 2); }
+}
+@media (max-width:999px) {
+  .pane { height: clamp(310px, 60vw, 470px); margin-bottom: 20px; }
+  /* 공고를 펼치면 지도가 작아져 위에 머물며 위치를 알린다 */
+  .pane[data-at] { position: sticky; top: 8px; z-index: 6; height: 200px; box-shadow: 0 10px 26px #0a123840; }
+  .pane[data-at] [role=group] button[aria-pressed=false] { visibility: hidden; }
+  .pane[data-at] [role=group] ~ button { left: 8px; top: 8px; translate: none; min-height: 40px; padding: 0 13px; font-size: 13px; }
+  .fold.fold { scroll-margin-top: 220px; }
+}
+@media (max-width:700px) {
+  /* 펼친 동안에는 지도만 위에 머문다: 머리줄은 맨 위에 두고 온다 */
+  :global(body):has(.pane[data-at]) header { position: static; transform: none; }
+  .fold .top.top { padding: 14px 16px; }
+  .fold .top h3.name { font-size: 17px; }
+  .inside.inside > div { padding: 16px 16px 20px; }
+}
+/* 접기 표시: 펼치면 해가 뜬다 (toggles 의 fold 와 같은 모습) */
+.fold[data-on] .where > :last-child { color: #6b3f00; }
+.fold[data-on] .where > :last-child::before { opacity: 1; transform: none; }
+.fold[data-on] .where > :last-child::after { transform: rotate(180deg); }

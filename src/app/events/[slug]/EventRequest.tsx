@@ -145,7 +145,7 @@ export function EventRequest({ slug, title, subtitle, total, used, until, untilL
             {doneMentor ? `${doneMentor.name} 멘토` : "고른 멘토"}가 남겨 주신 연락처로 비대면 멘토링 일정을 안내드립니다.
             {done.waitlist && " 자리가 생기면 먼저 연락드립니다."}
           </p>
-          <Link className="mt-4 inline-flex rounded-full bg-white px-4 py-2 text-sm font-bold text-[#16134d]" href="/onair?tab=calendar">내 일정 보기<Orb small /></Link>
+          <Link className="mt-4 inline-flex rounded-full bg-white px-4 py-2 text-sm font-bold text-[#16134d]" href="/?tab=calendar">내 일정 보기<Orb small /></Link>
           <p className="mt-2 text-xs text-white/75">요청 내역은 신청한 이메일로 로그인해 확인합니다.</p>
           </div>
         </div>

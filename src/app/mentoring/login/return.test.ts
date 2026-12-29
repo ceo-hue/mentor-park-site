@@ -27,7 +27,7 @@ vi.mock("@/lib/mentoring/auth",()=>({
   mentorMailLinkPath:(_:unknown,seconds:number,next:string)=>"/mentoring/login/mail/demo?next="+encodeURIComponent(next),
 }));
 
-const next="/onair?tab=support&resume=sample";
+const next="/?tab=support&resume=sample";
 const params=Promise.resolve({token:"demo"});
 function form() {
   const f=new FormData();

@@ -1,3 +1,4 @@
+import { Orb } from "@/components/ui/Orb";
 import { Dawn } from "@/components/ui/toggles/Marks";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import { ProjectRequests } from "./ProjectRequests";
@@ -10,7 +11,7 @@ import { mentorLoginOptions } from "@/content/mentors";
 import { MentorLoginForm } from "../MentorLoginForm";
 import { LoginForm } from "../admin/LoginForm";
 import { companiesData, eventsData, loadBase, mentorsData, orgsData, overviewData, trafficData } from "./data";
-import { isSiteTab, PERIODS, SITE_TABS, type Period, type SiteTab } from "./types";
+import { isSiteTab, PERIODS, PLAZA_OF, SITE_TABS, type Period, type SiteTab } from "./types";
 import { SiteTabs } from "./SiteTabs";
 import { SupportUsage } from "./SupportUsage";
 import { OverviewPanel } from "./OverviewPanel";
@@ -21,6 +22,7 @@ import { OrgsPanel } from "./OrgsPanel";
 import { CompaniesPanel } from "./CompaniesPanel";
 import { NetworkPanel } from "./NetworkPanel";
 import { ShowroomPanel } from "./ShowroomPanel";
+import { TalkPanel } from "./TalkPanel";
 import { allPosts } from "@/lib/pmf/showroom-server";
 import { loadNetwork } from "@/lib/mentoring/network-data";
 
@@ -102,10 +104,11 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
           <span className="title-gradient">사이트 관리</span>
         </h1>
         <p className="pb-1 text-sm font-bold text-mute">{who}</p>
+        {PLAZA_OF[tab] && <Link href={"/?tab=" + PLAZA_OF[tab]} prefetch={false} className="ml-auto inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-planet-ink/25 bg-white px-4 text-sm font-bold text-planet-ink hover:border-planet-ink">광장에서 보기<Orb small /></Link>}
       </div>
 
       <SiteTabs tabs={SITE_TABS} current={tab}>
-        {tab === "projects" ? <ProjectRequests store={store} /> :
+        {tab === "projects" ? <ProjectRequests store={store} /> : tab === "talk" ? <TalkPanel /> :
           <SiteContent store={store} tab={tab} sp={sp} month={one(raw.month)}/>}
       </SiteTabs>
     </Shell>

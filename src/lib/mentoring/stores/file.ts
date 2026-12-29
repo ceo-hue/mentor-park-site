@@ -54,7 +54,11 @@ export async function writePrivateFile(target: string, content: string | Buffer)
   await fs.mkdir(path.dirname(target), { recursive: true });
   try {
     await fs.writeFile(temporary, content, { encoding: "utf8", flag: "wx", mode: 0o600 });
-    await fs.rename(temporary, target);
+    // 윈도우에서는 다른 요청이 읽는 순간 파일을 바꾸지 못할 때가 있다
+    for (let left = 5; ; left--) {
+      try { await fs.rename(temporary, target); break; }
+      catch (e) { if (!left || !/EPERM|EBUSY|EACCES/.test(String((e as NodeJS.ErrnoException).code))) throw e; await new Promise(r => setTimeout(r, 30)); }
+    }
   } finally {
     await fs.rm(temporary, { force: true });
   }

@@ -51,7 +51,7 @@ export default function RouteMotion({ children }: { children: React.ReactNode })
       if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
       const url = new URL(link.href, location.href);
       if (url.origin !== location.origin || url.pathname === location.pathname) return;
-      if (location.pathname === "/" && url.pathname === "/universe") {
+      if (location.pathname === "/about" && url.pathname === "/universe") {
         // Continue from the planet itself, not the top-right account button.
         const box = document.querySelector("[data-home-planet]")?.getBoundingClientRect();
         if (box && box.width && box.height && scrollY < innerHeight * .1) {

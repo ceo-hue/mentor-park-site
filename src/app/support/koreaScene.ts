@@ -16,7 +16,7 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
   const glow = new Float32Array(stars.length), calm = new Float32Array(stars.length).fill(1);
   let calmTo = new Float32Array(stars.length).fill(1);
   let selected: number | undefined, hover: Spot | undefined;
-  let where: Spot = { region: "", district: "" };
+  let where: Spot = { region: "", district: "" }, whole = false;
   let tags: Tag[] = [];
   let userZoom = 1;
   const camera: View = { ...home }, current: View = { ...home };
@@ -37,7 +37,7 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
       const zoom = Math.min(24, wide / ((box.right - box.left) / 2), tall / ((box.bottom - box.top) / 2 * Math.cos(home.pitch)));
       next = { ...home, x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 - .015, zoom: Math.max(1.2, zoom) * userZoom };
       // 시·군·구는 이웃이 함께 보일 만큼만 더 다가간다
-      const near = district ? districtBounds(region, district) : undefined;
+      const near = district && !whole ? districtBounds(region, district) : undefined;
       if (near) {
         const fit = Math.min(wide / (near.right - near.left), tall / (near.bottom - near.top));
         next.x = (near.left + near.right) / 2;
@@ -179,8 +179,10 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
       refresh();
     },
     label(next: Tag[]) { tags = next; settle(); refresh(); },
-    filter(ids: number[], region: string, district: string) {
-      const moved = region !== where.region || district !== where.district;
+    /** whole: 시·군·구는 켜 두기만 하고, 시·도 전체가 보이는 거리에서 멈춘다 */
+    filter(ids: number[], region: string, district: string, wholeRegion = false) {
+      const moved = region !== where.region || district !== where.district || wholeRegion !== whole;
+      whole = wholeRegion;
       visible = new Set(ids);
       where = { region, district };
       hover = undefined;

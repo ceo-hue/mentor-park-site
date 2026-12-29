@@ -1,5 +1,5 @@
 import { Dawn } from "@/components/ui/toggles/Marks";
-import { returnPath } from "@/lib/mentoring/return-path";
+import { myHref, returnPath } from "@/lib/mentoring/return-path";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { mentorLoginOptions } from "@/content/mentors";
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "로그인 · 회원가입 | 온에�
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ expired?: string; join?: string; next?: string }> }) {
   const { expired, join, next: destination } = await searchParams;
   const next = returnPath(destination);
-  if (await currentMember()) redirect(next ?? "/universe");
+  if (await currentMember()) redirect(next ?? myHref);
   await mentorsReady();
   return (
     <main className="mx-auto max-w-xl px-5 pt-8 md:px-8">

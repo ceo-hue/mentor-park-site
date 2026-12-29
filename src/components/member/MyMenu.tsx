@@ -21,7 +21,7 @@ export function MyButton({ className, dialog, dot = false }: { className: string
   </button>;
 }
 
-const loginMessage = "관심 목록 · 내 일정 · 내 활동 · 프로젝트 의뢰";
+const loginMessage = "커뮤니티 · 관심 · 일정 · 활동 · 프로젝트 의뢰";
 
 export function CollectionLogin({ onClose, remember }: { onClose: () => void; remember?: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);

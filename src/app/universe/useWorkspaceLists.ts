@@ -5,8 +5,8 @@ import { watchCollections } from "../onair/collections";
 
 export type Lists = Record<Exclude<PersonalTab, "projects">, WorkspaceItem[]>;
 
-/** 관심 · 내 일정 · 내 활동 목록 (내 워크스페이스 창과 유리판이 함께 쓴다). poll: 열려 있는 동안 1분마다 새로 읽는다 */
-export function useWorkspaceLists(enabled: boolean, poll = true) {
+/** 관심 · 내 일정 · 내 활동 목록 (내 워크스페이스 창과 유리판이 함께 쓴다). poll: 열려 있는 동안 1분마다 새로 읽는다. version이 바뀌면 다시 읽는다 */
+export function useWorkspaceLists(enabled: boolean, poll = true, version = "") {
   const [lists, setLists] = useState<Lists>();
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -42,7 +42,7 @@ export function useWorkspaceLists(enabled: boolean, poll = true) {
     refresh();
     const stop = watchCollections(refresh, poll);
     return () => { stop(); request?.abort(); };
-  }, [attempt, enabled, poll]);
+  }, [attempt, enabled, poll, version]);
 
   return { lists, error, retry: () => { setError(""); setAttempt(n => n + 1); } };
 }

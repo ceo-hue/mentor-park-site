@@ -22,18 +22,18 @@ export function OnAirGate() {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     if (warp) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { router.push("/onair"); return; }
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { router.push("/"); return; }
     setWarp(true);
     // 장면 전체가 광장의 밝은 바탕으로 차오른다 (voyage.module.css .landing[data-warp]).
     e.currentTarget.closest<HTMLElement>("[data-landing]")?.setAttribute("data-warp", "");
     // 페이지 전환은 연출이 화면을 밝게 덮은 뒤: 새 광장은 살짝 떠오르기만 한다 (globals.css "warp").
     window.setTimeout(() => {
       document.documentElement.dataset.camera = "warp";
-      router.push("/onair");
+      router.push("/");
     }, WARP_MS);
   }
 
-  return <Link href="/onair" prefetch data-exit="sunrise" className={s.gate} onClick={go}>
+  return <Link href="/" prefetch data-exit="sunrise" className={s.gate} onClick={go}>
     <b><i aria-hidden="true"/>ON AIR</b>
     <span>광장 입장하기</span><Orb />
   </Link>;

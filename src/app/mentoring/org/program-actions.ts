@@ -43,7 +43,7 @@ function refresh() {
   revalidatePath("/mentoring/org");
   revalidatePath("/mentoring/site");
   revalidatePath("/mentoring/admin");
-  revalidatePath("/onair");
+  revalidatePath("/");
   revalidatePath("/events/[slug]", "page");
 }
 

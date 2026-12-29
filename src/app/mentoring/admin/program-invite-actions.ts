@@ -35,7 +35,7 @@ export async function answerProgramInvite(mentor: string, slug: string, role: In
     return { error: "저장하지 못했습니다. 잠시 뒤 다시 해 주세요." };
   }
   await siteSettings(true);
-  for (const p of ["/mentoring/admin", "/mentoring/org", "/mentoring/site", "/onair"]) revalidatePath(p);
+  for (const p of ["/mentoring/admin", "/mentoring/org", "/mentoring/site", "/"]) revalidatePath(p);
   revalidatePath("/events/[slug]", "page");
   const name = findMentor(mentor)?.name ?? mentor;
   if (record.owner && mailEnabled()) {

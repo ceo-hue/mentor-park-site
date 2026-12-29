@@ -12,7 +12,7 @@ describe("회원 로그인 복귀",()=>{
   it.each(["https://example.org","//example.org","/\\example.org","/%2fexample.org","/mentoring/admin",
     "/mentoring/login","/onair/../mentoring/admin","/mentoring/company/login/secret","/api/cron/support","/onair\n"])("공개 대상 외의 경로를 거부한다 %s",url=>{
     expect(returnPath(url)).toBeUndefined();
-    expect(memberDestination(new Request("https://example.com/?next="+encodeURIComponent(url))).pathname).toBe("/universe");
+    expect(memberDestination(new Request("https://example.com/?next="+encodeURIComponent(url))).pathname).toBe("/");
   });
   it("민감한 쿼리와 검색어는 이메일 경로에서 제외한다",()=>{
     expect(returnPath("/onair?tab=search&q=private&token=test&next=evil")).toBe("/onair?tab=search");

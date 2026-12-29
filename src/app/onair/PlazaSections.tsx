@@ -1,16 +1,20 @@
 import { Orb } from "@/components/ui/Orb";
-import { Horizon, Saturn, Sunrise } from "@/components/ui/toggles/Marks";
+import { Dawn, Horizon, Saturn, Sunrise } from "@/components/ui/toggles/Marks";
 import t from "@/components/ui/toggles/toggles.module.css";
 import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { coverBackground } from "@/app/pmf/_ui/Cover";
 import { HoloTitle } from "./HoloTitle";
 import { Icon, Shape } from "./Art";
 import { BoardFilters, ToolSearch } from "./BoardFilters";
-import { defaultGrants, grantRows, grantPreview, filterGrants } from "./grantFilters";
+import { GrantPane } from "./GrantPane";
+import g from "./grants.module.css";
+import type { Entry } from "../support/catalog";
+import { defaultGrants, grantGroups, grantRows, grantPreview, filterGrants } from "./grantFilters";
 import { benefits, deadlineLabel, type Benefit } from "./benefits";
 import type { Item, Tab } from "./directory";
+import { destinations } from "./destinations";
 import s from "./plaza.module.css";
 import c from "./sections.module.css";
 
@@ -21,19 +25,12 @@ function flow(event: React.PointerEvent) {
 
 type Cards = { items: Item[]; heart: (item: Item) => ReactNode; preview?: boolean };
 
-const destinations = [
-  { tab: "event", title: "프로그램", short: "프로그램", icon: "calendar" },
-  { tab: "mentor", title: "분야별 멘토", short: "멘토", icon: "mentor" },
-  { tab: "support", title: "지원사업·투자사", short: "지원·투자", icon: "cube" },
-  { tab: "pmf", title: "PMF 참여", short: "PMF", icon: "user" },
-] as const;
-
 type Destination = (typeof destinations)[number]["tab"];
 type Navigate = (tab: Tab) => void;
 
 function pageLink(page: Tab, navigate: Navigate) {
   return {
-    href: page === "home" ? "/onair" : "/onair?tab=" + page,
+    href: page === "home" ? "/" : "/?tab=" + page,
     onClick(event: React.MouseEvent<HTMLAnchorElement>) {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -61,15 +58,12 @@ export function TitleLink({tab, navigate, name, count}: {tab: Destination; navig
   </div>;
 }
 
-/** 광장 메뉴: 메뉴 이름만 (건수 같은 아랫줄 설명 없이). */
-export function PlazaIndex({tab, navigate}: { tab: Tab; navigate: (tab: Tab) => void }) {
+type Finder = { my: ReactNode; searching: boolean; toggleSearch: () => void };
+
+/** 광장 메뉴: 메뉴 이름만 (건수 같은 아랫줄 설명 없이). 광장 첫 화면은 로고가 맡고, 오른쪽 끝에 검색과 MY가 있다. 돋보기는 바로 아래에 검색창(children)을 연다. */
+export function PlazaIndex({tab, navigate, my, searching, toggleSearch, children}: { tab: Tab; navigate: (tab: Tab) => void; children?: ReactNode } & Finder) {
   return <div className={c.menuBar}>
     <nav className={s.width + " " + c.index} aria-label="광장 메뉴">
-      <a className={c.plazaHome} aria-label="ON AIR 광장" aria-current={tab==="home"?"page":undefined} {...pageLink("home",navigate)}>
-        <Icon name="home" size={21}/>
-        <span><i aria-hidden="true"/>ON AIR</span>광장
-        <Horizon/>
-      </a>
       {destinations.map(d => (
         <a key={d.tab} data-tab={d.tab} aria-current={tab===d.tab?"page":undefined} {...pageLink(d.tab,navigate)}>
           <Icon name={d.icon} size={21}/>
@@ -77,19 +71,23 @@ export function PlazaIndex({tab, navigate}: { tab: Tab; navigate: (tab: Tab) => 
           <Horizon/>
         </a>
       ))}
+      <button type="button" className={c.finder} aria-label="검색" title="검색" aria-expanded={searching} onClick={toggleSearch}><Icon name="search" size={22}/></button>
+      {my}
     </nav>
+    {children}
   </div>;
 }
 
-/** 휴대폰 아래 탭: 광장과 네 섹션으로 바로 이동한다 (검색과 MY는 맨 위 머리줄). */
-export function PlazaDock({tab, active, navigate, className}: {
-  tab: Tab; active: boolean; navigate: (tab: Tab) => void; className: string;
-}) {
+/** 휴대폰 아래 탭: 네 섹션과 검색, MY (광장 첫 화면은 로고). */
+export function PlazaDock({tab, navigate, className, my, searching, toggleSearch}: {
+  tab: Tab; navigate: (tab: Tab) => void; className: string;
+} & Finder) {
   return <nav className={className} aria-label="광장 섹션">
-    <button aria-pressed={active && tab==="home"} onClick={()=>navigate("home")}><Icon name="home"/>광장</button>
-    {destinations.map(d => <button key={d.tab} data-tab={d.tab} aria-pressed={active && tab===d.tab} onClick={()=>navigate(d.tab)}>
+    {destinations.map(d => <button key={d.tab} data-tab={d.tab} aria-pressed={!searching && tab===d.tab} onClick={()=>navigate(d.tab)}>
       <Icon name={d.icon}/>{d.short}
     </button>)}
+    <button aria-expanded={searching} onClick={toggleSearch}><Icon name="search"/>검색</button>
+    {my}
   </nav>;
 }
 
@@ -141,35 +139,67 @@ export function GrantSummary({notice, fallback}: {notice: NonNullable<Item["noti
   </div>;
 }
 
-export function GrantBoard({items, minute, open, heart, navigate, conditions, change}: Cards & {
+export function GrantBoard({items, minute, open, heart, navigate, conditions, change, space}: Cards & {
   minute:string; open:(item:Item)=>void;
   /** 광장 미리 보기일 때만: 제목 줄에서 전체 화면으로 간다 */
   navigate?:Navigate;
   conditions:typeof defaultGrants; change:(next:typeof defaultGrants)=>void;
+  /** 지원사업 화면일 때만: 오른쪽 지도와 그 자리에서 펼치는 공고 */
+  space?:{catalog:Entry[]; chosen?:Item; go:(id?:string)=>void; read:(item:Item)=>ReactNode};
 }) {
   const preview=!!navigate;
-  const pageSize=preview?6:12;
+  const pageSize=preview?4:12;
   const [limit, setLimit]=useState(pageSize);
   const [query, search]=useState("");
+  const [pointed, point]=useState<string>();
   useLoginView("grants",{query,limit},saved=>{
     search(saved.query);
     setLimit(saved.limit);
   });
   const rows=useMemo(()=>grantRows(items,minute),[items,minute]);
-  const {filtered,benefitOptions,audienceOptions,rollingCount,active}=filterGrants(rows,conditions,query);
-  const shown=preview && !active?grantPreview(filtered,limit):filtered.slice(0,limit);
+  const {filtered,benefitOptions,audienceOptions,regionOptions,nationCount,rollingCount,active,everywhere}=useMemo(()=>filterGrants(rows,conditions,query),[rows,conditions,query]);
+  const listed=useMemo(()=>new Set(filtered.map(r=>r.item.id)),[filtered]);
+  const reach=useMemo(()=>new Set(everywhere.map(r=>r.item.id)),[everywhere]);
+  const groups=useMemo(()=>preview?null:grantGroups(filtered,minute),[preview,filtered,minute]);
+  const chosen=space?.chosen?.id;
+  // 지도의 별이나 주소로 연 공고도 목록에 보이게 한다
+  const reached=Math.max(limit,1+(chosen&&groups?groups.sorted.findIndex(r=>r.item.id===chosen):-1));
+  const shown:((typeof filtered)[number]&{due?:string})[]=groups?groups.sorted.slice(0,reached):!active?grantPreview(filtered,limit):filtered.slice(0,limit);
   function update(next:Partial<typeof defaultGrants>) {
     change({...conditions,...next});
     setLimit(pageSize);
+    if(chosen) space?.go();
   }
-  return <>
-    {navigate && <HoloTitle en="GRANTS" ko="정부지원사업" sky="way">
-      <TitleLink tab="support" navigate={navigate} name="지원사업" count={rows.length+"건"}/>
-    </HoloTitle>}
+  const body=useRef<HTMLDivElement>(null);
+  /** 누른 카드가 화면의 어디에 있었는지: 위의 카드가 접혀도 그 자리에 둔다 */
+  const held=useRef<{id:string;top:number}>(undefined);
+  function fold(id:string,card:HTMLElement) {
+    held.current={id,top:card.getBoundingClientRect().top};
+    space?.go(chosen===id?undefined:id.slice(8));
+  }
+  const spaced=!!space;
+  useLayoutEffect(()=>{
+    if(!spaced) return;
+    const was=held.current, id=was?.id??chosen;
+    held.current=undefined;
+    const card=id&&body.current?.querySelector<HTMLElement>(`[data-id="${id}"]`);
+    if(!card) return;
+    if(was) {
+      window.scrollBy({top:card.getBoundingClientRect().top-was.top,behavior:"instant"});
+      if(chosen!==id) return;
+      // 펼친 내용이 화면 아래로 넘치면 그만큼 올린다. 제목은 늘 보이게 둔다
+      const {top,bottom}=card.getBoundingClientRect(), edge=parseFloat(getComputedStyle(card).scrollMarginTop);
+      const up=Math.min(bottom+80-innerHeight,top-edge);
+      if(up>0) window.scrollBy({top:up,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+    } else card.scrollIntoView({block:"start",behavior:"instant"});
+  },[chosen,spaced]);
+  const tools=<>
     <div className={c.grantTools}>
       {!preview && <ToolSearch label="지원사업 검색" placeholder="사업명·기관·지역 검색" value={query}
-        onChange={v=>{search(v);setLimit(pageSize);}}/>}
-      <div className={c.grantPickers}>
+        onChange={v=>{search(v);setLimit(pageSize);if(chosen) space?.go();}}/>}
+      <div className={c.grantPickers} data-space={!!space||undefined}>
+        <BoardFilters art="brain" paired label="지역" unit="건" options={regionOptions} value={conditions.region}
+          onChange={region=>update({region,district:"",nation:false})}/>
         <BoardFilters art="brain" paired label="지원혜택" unit="건" options={benefitOptions} value={conditions.benefit}
           onChange={benefit=>update({benefit})}/>
         <BoardFilters art="brain" paired label="지원대상" unit="건" options={audienceOptions} value={conditions.audience}
@@ -181,18 +211,39 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
       <button type="button" aria-pressed={conditions.rolling} onClick={()=>update({rolling:!conditions.rolling})}>
         <Sunrise/>상시·수시만 <b>{rollingCount}건</b>
       </button>
+      {conditions.region!=="all" && conditions.region!=="전국" && nationCount>0 && <button type="button" aria-pressed={conditions.nation}
+        onClick={()=>update({nation:!conditions.nation})}>전국 사업 함께 <b>{nationCount}건</b></button>}
       {active && <button type="button" onClick={()=>{search("");update(defaultGrants);}}>초기화</button>}
     </div>
-    <div className={c.grids} aria-live="polite" onPointerOver={flow}>
-      {shown.map(({item,type:primary,label,detail,rolling})=>{
+  </>;
+  const list=<>
+    <div className={space?g.folds:c.grids} aria-live="polite" onPointerOver={flow}>
+      {shown.map(({item,type:primary,label,detail,rolling,due},index)=>{
         const p=item.notice!;
         const type=conditions.benefit==="all"?primary:conditions.benefit;
-        return <article key={item.id} className={c.grant} data-type={type}>
+        const left=rolling?(/상\s*시/.test(p.period)?"상시":/수\s*시/.test(p.period)?"수시":"연중"):deadlineLabel(p.end,minute);
+        return <Fragment key={item.id}>
+        {due&&due!==shown[index-1]?.due&&<h3 className={c.due}>{due}<b>{groups?.counts.get(due)}건</b></h3>}
+        {space?<article className={c.grant+" "+g.fold} data-type={type} data-id={item.id} data-on={chosen===item.id||undefined}
+          onPointerEnter={()=>point(item.id)} onPointerLeave={()=>point(undefined)}>
+          <div className={c.sky+" "+g.top}>
+              <div className={c.topline}>
+                <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d={symbols[type]}/></svg>{type===primary?label:benefits[type]}</strong>
+                <span data-rolling={rolling||undefined}>{left}</span>
+              </div>
+              <h3 className={g.name}><button className={c.openNotice} aria-expanded={chosen===item.id}
+                onClick={e=>fold(item.id,e.currentTarget.closest("article")!)}>{item.title}</button></h3>
+              <p className={g.get}>{p.highlights?.terms[0]||p.highlights?.items.join(" · ")||detail}</p>
+              <div className={g.where}><b>{item.place||"지역 확인"}</b><span>{p.agency||p.host}</span><Dawn size={24}/></div>
+          </div>
+          {chosen===item.id&&<div className={s.modal+" "+g.inside}><div>{space.read(item)}</div></div>}
+          {heart(item)}
+        </article>:<article className={c.grant} data-type={type}>
           <div className={c.read}>
             <div className={c.sky}>
               <div className={c.topline}>
                 <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d={symbols[type]}/></svg>{type===primary?label:benefits[type]}</strong>
-                <span data-rolling={rolling||undefined}>{rolling?(/상\s*시/.test(p.period)?"상시":/수\s*시/.test(p.period)?"수시":"연중"):deadlineLabel(p.end,minute)}</span>
+                <span data-rolling={rolling||undefined}>{left}</span>
               </div>
               <h3><button className={c.openNotice} onClick={()=>open(item)}>{item.title}</button></h3>
             </div>
@@ -200,15 +251,32 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
             <footer><span>{item.place||"지역 확인"}</span><span>{p.agency||p.host}</span><span>{item.date}</span></footer>
           </div>
           {heart(item)}
-        </article>;
+        </article>}</Fragment>;
       })}
     </div>
     {!shown.length && <div className={c.none}>
-      조건에 맞는 공고가 없습니다. {conditions.benefit==="investment" && <Link href="/onair?tab=support&group=investors">투자사 보기<Orb small /></Link>}
+      조건에 맞는 공고가 없습니다. {conditions.benefit==="investment" && <Link href="/?tab=support&group=investors">투자사 보기<Orb small /></Link>}
     </div>}
-    {filtered.length>limit && (!preview || active) && <div className={s.load}>
-      <button className={s.more} onClick={()=>setLimit(n=>n+12)}>공고 더 보기 <Icon name="down" size={16}/></button>
+    {filtered.length>shown.length && (!preview || active) && <div className={s.load}>
+      <button className={s.more} onClick={()=>setLimit(shown.length+12)}>공고 더 보기 <Icon name="down" size={16}/></button>
     </div>}
+  </>;
+  if(space) return <div className={g.split}>
+    <div className={g.head}>{tools}</div>
+    <GrantPane catalog={space.catalog} shown={listed} everywhere={reach} region={conditions.region==="all"?"":conditions.region} district={conditions.district}
+      choose={(region,district)=>{
+        update({region:(region||"all") as typeof conditions.region,district,nation:!!region&&region===conditions.region&&conditions.nation});
+        if(body.current&&body.current.getBoundingClientRect().top<0) body.current.scrollIntoView({behavior:"instant"});
+      }}
+      pointed={pointed} chosen={space.chosen} pick={space.go}/>
+    <div className={g.body} ref={body}>{list}</div>
+  </div>;
+  return <>
+    <HoloTitle en="GRANTS" ko="정부지원사업" sky="way">
+      {navigate&&<TitleLink tab="support" navigate={navigate} name="지원사업" count={rows.length+"건"}/>}
+    </HoloTitle>
+    {tools}
+    {list}
     <BrainLink/>
   </>;
 }

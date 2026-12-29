@@ -2,7 +2,7 @@
 
 import { optionalIssue } from "@/lib/legal";
 
-import { returnPath, withReturn } from "@/lib/mentoring/return-path";
+import { myHref, returnPath, withReturn } from "@/lib/mentoring/return-path";
 import { headers } from "next/headers";
 import { companyLinkPath, companySession } from "@/lib/mentoring/company-access";
 import { mentorLoginConfigured, mentorMailLinkPath } from "@/lib/mentoring/auth";
@@ -52,7 +52,7 @@ export async function requestLogin(_prev: MemberState, form: FormData): Promise<
     const next = returnPath(form.get("next"));
     const sent: string[] = [];
     if (roles.mentor && mentorLoginConfigured()) {
-      const path = mentorMailLinkPath(roles.mentor, MENTOR_LINK_MINUTES * 60, next ?? "/universe");
+      const path = mentorMailLinkPath(roles.mentor, MENTOR_LINK_MINUTES * 60, next ?? myHref);
       if (path) {
         await mailMentorLogin({ to: email, mentor: roles.mentor.slug, name: roles.mentor.name, url: `${site}${path}`, minutes: MENTOR_LINK_MINUTES });
         sent.push("멘토");
