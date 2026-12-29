@@ -117,3 +117,6 @@ export const mentorFields = [
   { label: "창업 보육·컨설팅", pattern: /창업 멘토링|창업 역량|보육|재창업|컨설팅|ESG/ },
 ] as const;
 export const fieldsOf = (tags: string[]): string[] => mentorFields.filter(f => f.pattern.test(tags.join(" "))).map(f => f.label);
+
+/** 카드에 적을 기관. 자료에 "-"로 비워 둔 칸은 쓰지 않는다 */
+export const hostOf = (p: { agency?: string; host?: string }) => [p.agency, p.host].find(name => name && !/^[-–\s]+$/.test(name)) ?? "";

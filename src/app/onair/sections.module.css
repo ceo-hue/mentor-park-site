@@ -6,8 +6,6 @@
 }
 /* 휴대폰은 섹션 이동을 아래 탭이 맡는다. */
 @media (max-width:700px) { .menuBar { position: static; padding: 0; } .menuBar > nav { display: none; } }
-.index > .finder { flex: 0 0 64px; justify-content: center; padding-inline: 0; color: var(--blue); cursor: pointer; }
-.index > .finder[aria-expanded=true] { background: #e8eefb; }
 .index > [data-my] { flex: 0 0 104px; padding-inline: 0; }
 .index {
   display: flex; align-items: stretch; padding: 8px; border: 1px solid var(--line);
@@ -271,7 +269,6 @@
 @media(max-width:800px) {
   .index > * { padding: 8px 1.4%; font-size: 14px; }
   .index a svg:last-child { display: none; }
-  .index > .finder { flex-basis: 48px; }
   .index > [data-my] { flex-basis: 78px; }
   .index [data-my] svg:last-child { display: block; }
   .grids { grid-template-columns: minmax(0,1fr); gap: 12px; }
@@ -577,3 +574,7 @@
   .grantPickers[data-space] .filters:not([hidden]) { left:0; right:auto; margin-inline:0; width:calc(50% - 9px); }
   .grantPickers[data-space] > :last-child .filters:not([hidden]) { left:calc(50% + 9px); }
 }
+/* 탭 안에서 찾은 말이 다른 메뉴에도 있을 때 */
+.others { display:flex; align-items:center; flex-wrap:wrap; gap:4px 9px; width:100%; min-height:48px; margin-top:16px; padding:10px 18px; border-radius:14px; background:#e8f0ff; color:#33415c; font-size:15px; font-weight:620; text-align:left; }
+.others b { color:var(--blue); font-weight:760; }
+.others > :last-child { margin-left:auto; }

@@ -17,7 +17,9 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
   let calmTo = new Float32Array(stars.length).fill(1);
   let selected: number | undefined, hover: Spot | undefined;
   let where: Spot = { region: "", district: "" }, whole = false;
-  let tags: Tag[] = [];
+  let tags: Tag[] = [], spread = false;
+  /** 겹친 이름을 밀어 놓은 거리(px) */
+  const nudges = new Map<Tag, Dot>();
   let userZoom = 1;
   const camera: View = { ...home }, current: View = { ...home };
   let flight: { from: View; start: number } | undefined;
@@ -68,7 +70,34 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
       tag.el.toggleAttribute("data-off", hidden);
       if (!hidden) kept.push(box);
     }
+    // 띠처럼 낮은 지도에는 고른 이름 하나만 남으므로 제자리에 둔다
+    if (spread && height > 200) part(to); else nudges.clear();
     calmTo = crowding(to, visible, radius(), camera.zoom);
+  }
+
+  /** 겹친 지역 이름을 가까운 쪽으로 조금씩 민다 */
+  function part(to: ReturnType<typeof lensOf>) {
+    nudges.clear();
+    const boxes = tags.filter(t => !t.district).map(tag => {
+      to(tag.x, tag.y, 0, temp);
+      return { tag, x: temp.x, y: temp.y, x0: temp.x, y0: temp.y, w: tag.el.offsetWidth / 2 + 2, h: tag.el.offsetHeight / 2 + 2 };
+    });
+    // 캔버스가 화면보다 넓으면 보이는 만큼만 쓰고, 낮은 지도에서는 옆으로 먼저 민다
+    const side = Math.max(insetX, (width - innerWidth) / 2 + 8), across = height < 330 ? 1.8 : 1;
+    for (let round = 0; round < 400; round++) {
+      let calmly = true;
+      for (const a of boxes) for (const b of boxes) {
+        if (a === b) break;
+        const dx = a.w + b.w - Math.abs(a.x - b.x), dy = a.h + b.h - Math.abs(a.y - b.y);
+        if (dx <= 0 || dy <= 0) continue;
+        calmly = false;
+        if (dx < dy * across) { const s = (a.x < b.x ? -1 : 1) * (dx / 2 + .2); a.x += s; b.x -= s; }
+        else { const s = (a.y < b.y ? -1 : 1) * (dy / 2 + .2); a.y += s; b.y -= s; }
+      }
+      for (const a of boxes) { a.x = Math.max(side + a.w, Math.min(width - side - a.w, a.x)); a.y = Math.max(insetY + a.h, Math.min(height - insetY - a.h, a.y)); }
+      if (calmly) break;
+    }
+    for (const b of boxes) nudges.set(b.tag, { x: b.x - b.x0, y: b.y - b.y0, z: 0 });
   }
 
   function draw(time: number) {
@@ -114,8 +143,22 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
     const near = arrival < .8 ? 0 : (arrival - .8) / .2;
-    for (const { el, x, y } of tags) {
+    // 멀리 밀린 이름은 제자리와 가는 선으로 잇는다
+    ctx.strokeStyle = ctx.fillStyle = "#a9dcff";
+    ctx.lineWidth = 1;
+    for (const [tag, nudge] of nudges) {
+      if (Math.hypot(nudge.x, nudge.y) < 13 || !tag.el.offsetWidth) continue;
+      to(tag.x, tag.y, 0, temp);
+      ctx.globalAlpha = .55 * near;
+      ctx.beginPath(); ctx.moveTo(temp.x, temp.y); ctx.lineTo(temp.x + nudge.x, temp.y + nudge.y); ctx.stroke();
+      ctx.globalAlpha = near;
+      ctx.beginPath(); ctx.arc(temp.x, temp.y, 2, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (const tag of tags) {
+      const { el, x, y } = tag, nudge = nudges.get(tag);
       to(x, y, 0, temp);
+      if (nudge) { temp.x += nudge.x; temp.y += nudge.y; }
       el.style.transform = `translate(${temp.x.toFixed(1)}px, ${temp.y.toFixed(1)}px) translate(-50%, -50%)`;
       el.style.opacity = near < 1 ? String(near) : "";
     }
@@ -178,7 +221,7 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
       settle();
       refresh();
     },
-    label(next: Tag[]) { tags = next; settle(); refresh(); },
+    label(next: Tag[], apart = false) { tags = next; spread = apart; nudges.clear(); settle(); refresh(); },
     /** whole: 시·군·구는 켜 두기만 하고, 시·도 전체가 보이는 거리에서 멈춘다 */
     filter(ids: number[], region: string, district: string, wholeRegion = false) {
       const moved = region !== where.region || district !== where.district || wholeRegion !== whole;
@@ -203,6 +246,8 @@ export function createKoreaScene(canvas: HTMLCanvasElement, sites: Site[]) {
       for (const t of tags) {
         if (t.el.hasAttribute("data-off")) continue;
         to(t.x, t.y, 0, temp);
+        const nudge = nudges.get(t);
+        if (nudge) { temp.x += nudge.x; temp.y += nudge.y; }
         const dx = Math.max(0, Math.abs(x - temp.x) - t.el.offsetWidth / 2), dy = Math.max(0, Math.abs(y - temp.y) - t.el.offsetHeight / 2);
         const far = Math.hypot(dx, dy);
         if (far <= reach * .6 && far + Math.hypot(x - temp.x, y - temp.y) * .01 < best) { best = far; tag = t; }

@@ -315,5 +315,8 @@
   .hero .art,.hero .slide canvas{translate:0 calc(var(--p,0) * 20px)}
 }
 /* 검색 결과를 보는 동안 열려 있는 검색창이 내용을 가리지 않게 */
-@media(min-width:701px){.width[data-lookup]{padding-top:58px}}
-@media(max-width:700px){.plaza:has(form[role=search]){padding-bottom:calc(142px + env(safe-area-inset-bottom))}}
+/* 휴대폰의 지도 화면: 페이지는 움직이지 않고, 크기를 알 때까지 넓은 화면의 모습을 감춘다 */
+@media(max-width:700px){
+  .plaza[data-stage]{height:100svh;min-height:0;padding-bottom:0;overflow:hidden;background:#0b1438}
+  .plaza[data-stage]:not([data-known]) main{visibility:hidden}
+}

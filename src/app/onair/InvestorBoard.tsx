@@ -10,6 +10,8 @@ import { opportunities, sectorsOf, stageOf, type Opportunity } from "../support/
 import { HoloTitle } from "./HoloTitle";
 import { BoardFilters, ToolSearch } from "./BoardFilters";
 import { Icon } from "./Icon";
+import { InvestorMap } from "./InvestorMap";
+import type { Stage } from "./MapStage";
 import s from "./plaza.module.css";
 import c from "./sections.module.css";
 
@@ -30,24 +32,30 @@ function warp(box: HTMLElement, right: boolean) {
   box.animate([{backgroundPositionX:from,opacity:0},{opacity:1,offset:.35},{backgroundPositionX:to,opacity:0}],{duration:520,easing:"ease-out",pseudoElement:"::after"});
 }
 
-/** 지원사업·투자사 머리말: 왼쪽 홀로그램 영문, 가운데 검색창, 오른쪽에 작은 알약형 전환. */
-export function SupportSwitch({investors, programs, firms, change, find}: SwitchProps) {
+/** 지원사업과 투자사를 오가는 작은 알약 */
+export function Switcher({investors, programs, firms, change}: Omit<SwitchProps,"find">) {
   const box=useRef<HTMLDivElement>(null);
   const go=(next:boolean)=>{
     if(next===investors) return;
     warp(box.current!,next);
     change(next);
   };
-  return <HoloTitle en={investors?"INVESTORS":"GRANTS"} ko={investors?"투자사":"지원사업"} sky={investors?"nebula":"way"}>
-    <div className={c.titleFind} ref={find}/>
-    <div ref={box} role="group" aria-label="지원사업과 투자사 전환" className={c.switcher} data-investors={investors}>
+  return <div ref={box} role="group" aria-label="지원사업과 투자사 전환" className={c.switcher} data-investors={investors}>
       <button type="button" aria-pressed={!investors} onClick={()=>go(false)}>
         지원사업 <span>{programs}</span>
       </button>
       <button type="button" aria-pressed={investors} onClick={()=>go(true)}>
         투자사 <span>{firms}</span>
       </button>
-    </div>
+    </div>;
+}
+
+/** 지원사업·투자사 머리말: 왼쪽 홀로그램 영문, 가운데 검색창, 오른쪽 끝에 전환. */
+export function SupportSwitch({find, ...rest}: SwitchProps) {
+  const {investors}=rest;
+  return <HoloTitle en={investors?"INVESTORS":"GRANTS"} ko={investors?"투자사":"지원사업"} sky={investors?"nebula":"way"}>
+    <div className={c.titleFind} ref={find}/>
+    <Switcher {...rest}/>
   </HoloTitle>;
 }
 
@@ -57,10 +65,15 @@ type Props = {
   find?: HTMLElement | null;
   saved?: string[];
   heart: (item: {id:string;title:string}) => ReactNode;
+  /** 휴대폰일 때만: 지도를 바탕에 둔 화면 */
+  stage?: Stage;
+  /** 다른 메뉴의 결과와, 그것을 찾을 검색어 알리기 */
+  others?: ReactNode;
+  ask?: (text: string) => void;
 };
 
 const pageSize = 12;
-export function InvestorBoard({active, find, saved, heart}: Props) {
+export function InvestorBoard({active, find, saved, heart, stage, others, ask}: Props) {
   const {index,failed:programError,retry}=useFirmPrograms(active);
   const [programOnly,setProgramOnly]=useState(false);
   const [selected,setSelected]=useState<{name:string;items:Opportunity[]}>();
@@ -98,6 +111,7 @@ export function InvestorBoard({active, find, saved, heart}: Props) {
     const text=[searchText(f),stage.label,...items.map(i=>i.title)].join(" ").replace(/\s/g,"").toLowerCase();
     return {f,items,stage,sectors,text};
   }):[],[data,index]);
+  useEffect(()=>{ if(active) ask?.(query); },[active,ask,query]);
   if (!active) return null;
   if (failed) return <div className={c.none} role="alert">
     투자사 정보를 불러오지 못했습니다. <button onClick={()=>setFailed(false)}>다시 시도</button>
@@ -107,6 +121,7 @@ export function InvestorBoard({active, find, saved, heart}: Props) {
   const term=query.replace(/\s/g,"").toLowerCase();
   const matches=saved?rows.filter(({f})=>saved.includes("investor:"+f.id)):
     term?rows.filter(r=>r.text.includes(term)):rows;
+  if (stage) return <InvestorMap {...{kind,select,programOnly,setProgramOnly,query,search,heart,stage,others}} rows={matches} every={rows}/>;
   const base=programOnly?matches.filter(r=>r.items.length).sort((a,b)=>
     Number(b.items[0].status==="접수 중")-Number(a.items[0].status==="접수 중")
   ):matches;
@@ -177,5 +192,6 @@ export function InvestorBoard({active, find, saved, heart}: Props) {
     {results.length>limit&&<div className={s.load}>
       <button className={s.more} onClick={()=>setLimit(n=>n+pageSize)}>투자사 더 보기 <Icon name="down" size={16}/></button>
     </div>}
+    {others}
   </>;
 }

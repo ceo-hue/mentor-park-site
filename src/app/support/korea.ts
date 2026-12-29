@@ -122,6 +122,22 @@ export function districtBounds(region: string, district: string) {
   return area && bounds([area], true);
 }
 
+/** 가까운 지도의 땅: 시·군·구마다 경계선 하나. 좌표는 1만 배의 정수 */
+export const outlineUnit = unit;
+export function outlines() {
+  return areas.map(({ r, d, x, y, rings }) => ({
+    region: r, district: d, x, y,
+    path: rings.map(ring => "M" + ring.flatMap((id, i) => {
+      const line = lines[id < 0 ? ~id : id], points: string[] = [];
+      for (let k = 0; k < line.length; k += 2) points.push(Math.round(line[k] * unit) + " " + Math.round(line[k + 1] * unit));
+      if (id < 0) points.reverse();
+      return i ? points.slice(1) : points;
+    }).join("L") + "Z").join(""),
+  }));
+}
+/** 고른 구의 경계를 가진 이름 (자료 뒤에 나뉜 구는 옛 이름) */
+export const outlineOf = (region: string, district: string) => renamed[`${region} ${district}`]?.[0] ?? district;
+
 /** 백두대간: 동쪽이 높고 남서쪽으로 휘어 내려간다. 땅의 결이 이 높이를 따른다 */
 function ground(x: number, y: number) {
   const ridge = .34 - .42 * Math.max(0, y + .15) - .1 * Math.sin(y * 3);

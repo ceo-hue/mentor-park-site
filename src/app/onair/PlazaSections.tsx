@@ -5,16 +5,18 @@ import t from "@/components/ui/toggles/toggles.module.css";
 import { useLoginView } from "@/components/member/LoginLink";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HoloTitle } from "./HoloTitle";
 import { Icon } from "./Art";
 import { BoardFilters, ToolSearch } from "./BoardFilters";
 import { GrantPane } from "./GrantPane";
+import { GrantMap } from "./GrantMap";
+import type { Stage } from "./MapStage";
 import g from "./grants.module.css";
 import type { Entry } from "../support/catalog";
 import { defaultGrants, grantGroups, grantRows, grantPreview, filterGrants } from "./grantFilters";
 import { benefits, deadlineLabel, type Benefit } from "./benefits";
-import type { Item, Tab } from "./directory";
+import { hostOf, type Item, type Tab } from "./directory";
 import { destinations } from "./destinations";
 import s from "./plaza.module.css";
 import c from "./sections.module.css";
@@ -59,10 +61,8 @@ export function TitleLink({tab, navigate, name, count}: {tab: Destination; navig
   </div>;
 }
 
-type Finder = { my: ReactNode; searching: boolean; toggleSearch: () => void };
-
-/** 광장 메뉴: 메뉴 이름만 (건수 같은 아랫줄 설명 없이). 광장 첫 화면은 로고가 맡고, 오른쪽 끝에 검색과 MY가 있다. 돋보기는 바로 아래에 검색창(children)을 연다. */
-export function PlazaIndex({tab, navigate, my, searching, toggleSearch, children}: { tab: Tab; navigate: (tab: Tab) => void; children?: ReactNode } & Finder) {
+/** 광장 메뉴: 메뉴 이름만 (건수 같은 아랫줄 설명 없이). 광장 첫 화면은 로고가, 전체 검색은 첫 화면이 맡고, 오른쪽 끝에 MY가 있다. */
+export function PlazaIndex({tab, navigate, my}: { tab: Tab; navigate: (tab: Tab) => void; my: ReactNode }) {
   return <div className={c.menuBar}>
     <nav className={s.width + " " + c.index} aria-label="광장 메뉴">
       {destinations.map(d => (
@@ -72,22 +72,19 @@ export function PlazaIndex({tab, navigate, my, searching, toggleSearch, children
           <Horizon/>
         </a>
       ))}
-      <button type="button" className={c.finder} aria-label="검색" title="검색" aria-expanded={searching} onClick={toggleSearch}><Icon name="search" size={22}/></button>
       {my}
     </nav>
-    {children}
   </div>;
 }
 
-/** 휴대폰 아래 탭: 네 섹션과 검색, MY (광장 첫 화면은 로고). */
-export function PlazaDock({tab, navigate, className, my, searching, toggleSearch}: {
-  tab: Tab; navigate: (tab: Tab) => void; className: string;
-} & Finder) {
+/** 휴대폰 아래 탭: 네 섹션과 MY (광장 첫 화면은 로고). */
+export function PlazaDock({tab, navigate, className, my}: {
+  tab: Tab; navigate: (tab: Tab) => void; className: string; my: ReactNode;
+}) {
   return <nav className={className} aria-label="광장 섹션">
-    {destinations.map(d => <button key={d.tab} data-tab={d.tab} aria-pressed={!searching && tab===d.tab} onClick={()=>navigate(d.tab)}>
+    {destinations.map(d => <button key={d.tab} data-tab={d.tab} aria-pressed={tab===d.tab} onClick={()=>navigate(d.tab)}>
       <Icon name={d.icon}/>{d.short}
     </button>)}
-    <button aria-expanded={searching} onClick={toggleSearch}><Icon name="search"/>검색</button>
     {my}
   </nav>;
 }
@@ -138,7 +135,9 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
   navigate?:Navigate;
   conditions:typeof defaultGrants; change:(next:typeof defaultGrants)=>void;
   /** 지원사업 화면일 때만: 타이틀 줄의 검색 자리, 오른쪽 지도와 그 자리에서 펼치는 공고 */
-  space?:{find:HTMLElement|null; catalog:Entry[]; chosen?:Item; go:(id?:string)=>void; read:(item:Item)=>ReactNode};
+  space?:{find:HTMLElement|null; catalog:Entry[]; chosen?:Item; go:(id?:string)=>void; read:(item:Item)=>ReactNode;
+    /** 휴대폰일 때만: 지도를 바탕에 둔 화면 */
+    stage?:Stage; others:ReactNode; ask?:(text:string)=>void};
 }) {
   const preview=!!navigate;
   const pageSize=preview?4:12;
@@ -165,6 +164,8 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
     rail.current?.scrollTo({left:0,behavior:"instant"});
     if(chosen) space?.go();
   }
+  const ask=space?.ask;
+  useEffect(()=>ask?.(query),[ask,query]);
   const body=useRef<HTMLDivElement>(null), rail=useRef<HTMLDivElement>(null);
   /** 누른 카드가 화면의 어디에 있었는지: 위의 카드가 접혀도 그 자리에 둔다 */
   const held=useRef<{id:string;top:number}>(undefined);
@@ -172,7 +173,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
     held.current={id,top:card.getBoundingClientRect().top};
     space?.go(chosen===id?undefined:id.slice(8));
   }
-  const spaced=!!space;
+  const spaced=!!space&&!space.stage;
   useLayoutEffect(()=>{
     if(!spaced) return;
     const was=held.current, id=was?.id??chosen;
@@ -188,6 +189,17 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
       if(up>0) window.scrollBy({top:up,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
     } else card.scrollIntoView({block:"start",behavior:"instant"});
   },[chosen,spaced]);
+  const leftOf=(r:(typeof filtered)[number])=>{
+    const p=r.item.notice!;
+    return r.rolling?(/상\s*시/.test(p.period)?"상시":/수\s*시/.test(p.period)?"수시":"연중"):deadlineLabel(p.end,minute);
+  };
+  const typeOf=(r:(typeof filtered)[number])=>conditions.benefit==="all"?r.type:conditions.benefit;
+  const getOf=({item:{notice:p},detail}:(typeof filtered)[number])=>p!.highlights?.terms[0]||p!.highlights?.items.join(" · ")||detail;
+  if(space?.stage&&groups) return <GrantMap found={{filtered,benefitOptions,audienceOptions,regionOptions,nationCount,rollingCount,active,everywhere}}
+    sorted={groups.sorted} counts={groups.counts} conditions={conditions} update={next=>change({...conditions,...next})}
+    reset={()=>{search("");change(defaultGrants);}} query={query} search={search} heart={heart} active={active}
+    words={r=>({type:typeOf(r)===r.type?r.label:benefits[typeOf(r)],get:getOf(r),left:leftOf(r)})}
+    catalog={space.catalog} chosen={space.chosen} go={space.go} read={space.read} stage={space.stage} others={space.others}/>;
   const tools=<>
     {space?.find && createPortal(<ToolSearch label="지원사업 검색" placeholder="사업명·기관·지역 검색" value={query}
       onChange={v=>{search(v);setLimit(pageSize);if(chosen) space.go();}}/>,space.find)}
@@ -213,10 +225,11 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
   </>;
   const list=<>
     <div ref={rail} className={space?g.folds:preview?c.grids+" "+c.peek:c.grids} aria-live="polite" onPointerOver={flow}>
-      {shown.map(({item,type:primary,label,detail,rolling,due},index)=>{
+      {shown.map((row,index)=>{
+        const {item,type:primary,label,detail,rolling,due}=row;
         const p=item.notice!;
-        const type=conditions.benefit==="all"?primary:conditions.benefit;
-        const left=rolling?(/상\s*시/.test(p.period)?"상시":/수\s*시/.test(p.period)?"수시":"연중"):deadlineLabel(p.end,minute);
+        const type=typeOf(row);
+        const left=leftOf(row);
         return <Fragment key={item.id}>
         {due&&due!==shown[index-1]?.due&&<h3 className={c.due}>{due}<b>{groups?.counts.get(due)}건</b></h3>}
         {space?<article className={c.grant+" "+g.fold} data-type={type} data-id={item.id} data-on={chosen===item.id||undefined}
@@ -228,8 +241,8 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
               </div>
               <h3 className={g.name}><button className={c.openNotice} aria-expanded={chosen===item.id}
                 onClick={e=>fold(item.id,e.currentTarget.closest("article")!)}>{item.title}</button></h3>
-              <p className={g.get}>{p.highlights?.terms[0]||p.highlights?.items.join(" · ")||detail}</p>
-              <div className={g.where}><b>{item.place||"지역 확인"}</b><span>{p.agency||p.host}</span><Views item={item.id}/><Dawn size={24}/></div>
+              <p className={g.get}>{getOf(row)}</p>
+              <div className={g.where}><b>{item.place||"지역 확인"}</b><span>{hostOf(p)}</span><Views item={item.id}/><Dawn size={24}/></div>
           </div>
           {chosen===item.id&&<div className={s.modal+" "+g.inside}><div>{space.read(item)}</div></div>}
           {heart(item)}
@@ -243,7 +256,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
               <h3><button className={c.openNotice} onClick={()=>open(item)}>{item.title}</button></h3>
             </div>
             <GrantSummary notice={p} fallback={detail}/>
-            <footer><span>{item.place||"지역 확인"}</span><span>{p.agency||p.host}</span><Views item={item.id}/><span>{item.date}</span></footer>
+            <footer><span>{item.place||"지역 확인"}</span><span>{hostOf(p)}</span><Views item={item.id}/><span>{item.date}</span></footer>
           </div>
           {heart(item)}
         </article>}</Fragment>;
@@ -264,7 +277,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
         if(body.current&&body.current.getBoundingClientRect().top<0) body.current.scrollIntoView({behavior:"instant"});
       }}
       pointed={pointed} chosen={space.chosen} pick={space.go}/>
-    <div className={g.body} ref={body}>{list}</div>
+    <div className={g.body} ref={body}>{list}{space.others}</div>
   </div>;
   return <>
     <HoloTitle en="GRANTS" ko="정부지원사업" sky="way">

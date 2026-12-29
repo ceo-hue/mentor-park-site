@@ -28,13 +28,17 @@ type Props = {
   even?: boolean;
   /** 고른 시·군·구를 시·도 전체 안에서 보인다 */
   whole?: boolean;
+  /** 겹치는 지역 이름을 서로 밀어 놓는다 */
+  spread?: boolean;
+  /** 지역을 골라도 다가가지 않고 이름만 켠다 */
+  flat?: boolean;
 };
 
 /** 고리 아래쪽 앞, 제주와 겹치지 않는 자리 */
 const ringLabel = { x: Math.cos(1.2) * orbit.x, y: Math.sin(1.2) * orbit.y };
 
 /** 전국 지원사업 지도. 지도는 "어디"만 맡는다: 지역을 누르면 그 고장으로 다가가고, 무엇이 필요한지는 옆의 사업계획서에서 고른다 */
-export default function KoreaMap({ catalog, schools, campuses, results, everywhere, quiet, region, district, focus, select, choose, covered, even, whole }: Props) {
+export default function KoreaMap({ catalog, schools, campuses, results, everywhere, quiet, region, district, focus, select, choose, covered, even, whole, spread, flat }: Props) {
   const scene = useRef<ReturnType<typeof createKoreaScene> | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const names = useRef<HTMLDivElement>(null);
@@ -44,7 +48,7 @@ export default function KoreaMap({ catalog, schools, campuses, results, everywhe
   const [pointing, setPointing] = useState(false);
   const tip = hover?.results === results ? hover : undefined;
   const [zoom, setZoom] = useState(1);
-  const inside = !!region && region !== nationwide;
+  const inside = !flat && !!region && region !== nationwide;
 
   const tags = useMemo(() => {
     const tally = new Map<string, number>();
@@ -54,14 +58,14 @@ export default function KoreaMap({ catalog, schools, campuses, results, everywhe
     }
     if (!inside) return [
       ...regionNames.map(name => ({ name, region: name, district: "", count: tally.get(name) ?? 0, ...regionAt(name) })),
-      { name: nationwide, region: nationwide, district: "", count: tally.get(nationwide) ?? 0, ...ringLabel },
+      ...flat ? [] : [{ name: nationwide, region: nationwide, district: "", count: tally.get(nationwide) ?? 0, ...ringLabel }],
     ];
     if (quiet || even) for (const name of districtsIn(region)) if (!tally.has(name)) tally.set(name, 0);
     return [...tally].flatMap(([name, count]) => {
       const at = districtAt(region, name);
       return at ? [{ name, region, district: name, count, ...at }] : [];
     }).sort((a, b) => b.count - a.count);
-  }, [everywhere, quiet, even, inside, region]);
+  }, [everywhere, quiet, even, inside, region, flat]);
 
   useEffect(() => {
     const el = canvas.current!;
@@ -81,11 +85,11 @@ export default function KoreaMap({ catalog, schools, campuses, results, everywhe
   }, [catalog, schools]);
 
   useEffect(() => { scene.current?.setCovered(covered); }, [covered, catalog, schools]);
-  useEffect(() => { scene.current?.filter([...results, ...campuses].map(p => p.id), region, district, whole); }, [results, campuses, region, district, whole, catalog, schools]);
+  useEffect(() => { scene.current?.filter([...results, ...campuses].map(p => p.id), flat ? "" : region, district, whole); }, [results, campuses, region, district, whole, flat, catalog, schools]);
   useEffect(() => {
     const nodes = Array.from(names.current!.querySelectorAll<HTMLElement>("button"));
-    scene.current?.label(tags.map((t, i): Tag => ({ ...t, el: nodes[i] })));
-  }, [tags, catalog, schools]);
+    scene.current?.label(tags.map((t, i): Tag => ({ ...t, el: nodes[i] })), spread);
+  }, [tags, spread, catalog, schools]);
   useEffect(() => { scene.current?.highlight(tip?.entry.id ?? focus?.id); }, [tip, focus, catalog, schools]);
   useEffect(() => { scene.current?.zoomTo(zoom); }, [zoom, catalog, schools]);
 
@@ -93,7 +97,7 @@ export default function KoreaMap({ catalog, schools, campuses, results, everywhe
     setZoom(1);
     // 고른 곳을 다시 누르면 한 단계 위로
     if (nextDistrict) choose(nextRegion, nextDistrict === district ? "" : nextDistrict);
-    else choose(nextRegion === region && nextRegion === nationwide ? "" : nextRegion, "");
+    else choose(nextRegion === region && (flat || nextRegion === nationwide) ? "" : nextRegion, "");
   }
 
   function at(event: PointerEvent<HTMLCanvasElement>) {
@@ -161,7 +165,7 @@ export default function KoreaMap({ catalog, schools, campuses, results, everywhe
           onFocus={() => scene.current?.point({ region: t.region, district: t.district })} onBlur={() => scene.current?.point()}
           onClick={() => pick(t.region, t.district)}>{t.name}{(even || !!t.count) && <> <small>{formatCount(t.count)}</small></>}</button>)}
       </div>
-      {region && <button type="button" className={map.back} onClick={() => pick("", "")}>{!even && "← "}전체 지도 <b>{region}{district && ` ${district}`}</b></button>}
+      {region && !flat && <button type="button" className={map.back} onClick={() => pick("", "")}>{!even && "← "}전체 지도 <b>{region}{district && ` ${district}`}</b></button>}
       {tip && <div className={styles.tip} style={{ left: tip.x, top: tip.y }}>{tip.entry.name}</div>}
       {!even && <div className={styles.mapTools}>
         <div>

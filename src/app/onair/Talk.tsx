@@ -2,7 +2,7 @@
 
 import { useViewed, Views } from "@/components/Views";
 import { Orb } from "@/components/ui/Orb";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BOARD } from "@/lib/talk/talk";
 import { ToolSearch } from "./BoardFilters";
 import { HoloTitle } from "./HoloTitle";
@@ -47,12 +47,15 @@ type Props = {
   navigate?: (tab: Tab) => void;
   /** 통합 검색 결과일 때만 */
   found?: Tale[];
+  /** 다른 메뉴의 결과와, 그것을 찾을 검색어 알리기 */
+  others?: ReactNode;
+  ask?: (text: string) => void;
 };
 
 /** 댓글과 공감이 많은 글이 위로 온다 */
 const heat = (x: Tale) => answers(x) * 6 + x.same;
 
-export function TalkBoard({ talk, compose, allowed, post, go, navigate, found }: Props) {
+export function TalkBoard({ talk, compose, allowed, post, go, navigate, found, others, ask }: Props) {
   const { tales, load, find } = talk;
   const [board, setBoard] = useState(-1);
   const [best, setBest] = useState(false);
@@ -73,6 +76,7 @@ export function TalkBoard({ talk, compose, allowed, post, go, navigate, found }:
 
   // 옛글은 서버에서 찾고, 주소로 바로 연 글이 목록에 없으면 따로 읽는다
   useEffect(() => find(query), [find, query]);
+  useEffect(() => ask?.(query), [ask, query]);
   const absent = page && !!post && !chosen && talk.state === "ready";
   useEffect(() => { if (absent) void load(post!); }, [absent, post, load]);
 
@@ -105,9 +109,9 @@ export function TalkBoard({ talk, compose, allowed, post, go, navigate, found }:
       </div>
     </div>}
     {page && (open || talk.state === "loading") ? <div className={t.split}>
-      <div>{list}{more}</div>
+      <div>{list}{more}{others}</div>
       <div className={t.pane} ref={pane} role="region" aria-label="글">{open && <Reading key={open.id} tale={open} picked={open === chosen} {...{ talk, compose, allowed }} gone={() => go("")}/>}</div>
-    </div> : <>{list}{more}</>}
+    </div> : <>{list}{more}{others}</>}
 
     {page && <dialog ref={sheet} className={s.modal + " " + t.modal + " " + t.sheet} aria-label={chosen?.title}
       onCancel={e => { e.preventDefault(); go(); }} onClick={e => { if (e.target === sheet.current) go(); }}>
