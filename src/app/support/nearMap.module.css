@@ -16,3 +16,13 @@
 .me { z-index: 1; display: flex; align-items: center; gap: 5px; padding: 5px 11px 5px 8px; font-weight: 780; color: #3a2600; background: #ffd98a; box-shadow: 0 0 0 5px #ffd98a40, 0 0 26px #ffc46a99; }
 .me i { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ffb23f 60%, #e78500); }
 .km { padding: 0 5px; border-radius: 6px; font-size: 12px; font-weight: 650; color: #bfe0ff; background: #0e1a42cc; pointer-events: none; }
+
+/* 네이버 지도: 밝은 바탕. 아래의 둥근 판에 로고와 저작권이 가리지 않게 조금 올린다 */
+.night { position: absolute; inset: 0; background: linear-gradient(#0a123866, #0a123899), url(/orbit/sky.webp) 50% / cover #0b1438; }
+.paper { position: absolute; inset: 0; background: #f4f5f6; color-scheme: light; }
+.paper > .naver { position: absolute !important; inset: 0 0 22px; }
+.paper .pin { background: #14235cf2; box-shadow: 0 0 0 1.5px #fff, 0 3px 10px #0a123859; }
+.paper .pin[aria-pressed=true] { background: #225fca; color: #fff; box-shadow: 0 0 0 2.5px #fff, 0 4px 16px #0a123880; }
+.paper .pin[aria-pressed=true] b { color: #fff; }
+.paper .me { box-shadow: 0 0 0 2px #fff, 0 0 0 7px #ffb23f4d, 0 4px 14px #0a12384d; }
+.paper .km { color: #1d4fae; background: #ffffffe0; }

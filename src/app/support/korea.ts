@@ -124,17 +124,20 @@ export function districtBounds(region: string, district: string) {
 
 /** 가까운 지도의 땅: 시·군·구마다 경계선 하나. 좌표는 1만 배의 정수 */
 export const outlineUnit = unit;
+const trace = (ring: number[]) => ring.flatMap((id, i) => {
+  const line = lines[id < 0 ? ~id : id], points: [number, number][] = [];
+  for (let k = 0; k < line.length; k += 2) points.push([line[k], line[k + 1]]);
+  if (id < 0) points.reverse();
+  return i ? points.slice(1) : points;
+});
 export function outlines() {
   return areas.map(({ r, d, x, y, rings }) => ({
     region: r, district: d, x, y,
-    path: rings.map(ring => "M" + ring.flatMap((id, i) => {
-      const line = lines[id < 0 ? ~id : id], points: string[] = [];
-      for (let k = 0; k < line.length; k += 2) points.push(Math.round(line[k] * unit) + " " + Math.round(line[k + 1] * unit));
-      if (id < 0) points.reverse();
-      return i ? points.slice(1) : points;
-    }).join("L") + "Z").join(""),
+    path: rings.map(ring => "M" + trace(ring).map(([a, b]) => Math.round(a * unit) + " " + Math.round(b * unit)).join("L") + "Z").join(""),
   }));
 }
+/** 한 시·군·구의 경계선들 */
+export const ringsOf = (region: string, district: string) => areas.find(a => a.r === region && a.d === outlineOf(region, district))?.rings.map(trace) ?? [];
 /** 고른 구의 경계를 가진 이름 (자료 뒤에 나뉜 구는 옛 이름) */
 export const outlineOf = (region: string, district: string) => renamed[`${region} ${district}`]?.[0] ?? district;
 

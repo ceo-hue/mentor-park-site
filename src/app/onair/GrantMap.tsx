@@ -13,7 +13,7 @@ import type { defaultGrants, filterGrants } from "./grantFilters";
 import m from "./map.module.css";
 
 const KoreaMap = dynamic(() => import("../support/KoreaMap"), { ssr: false });
-const NearMap = dynamic(() => import("../support/NearMap"), { ssr: false });
+const AroundMap = dynamic(() => import("../support/NaverMap"), { ssr: false });
 const none: never[] = [];
 type Found = ReturnType<typeof filterGrants>;
 type Row = Found["filtered"][number] & { due?: string; reach?: Reach; km?: number };
@@ -103,9 +103,9 @@ export function GrantMap({ found, sorted, counts, conditions, update, reset, que
   const where = (r: Row) => r.item.notice!.district || r.item.notice!.region + (r.item.notice!.region === "전국" || r.areas.length > 1 ? "" : " 전체");
 
   return <>
-    <MapStage label="지원사업" sheet={sheet} setSheet={slide} scroll={list} onScroll={follow} switcher={stage.switcher}
+    <MapStage label="지원사업" tone={place && around ? "paper" : undefined} sheet={sheet} setSheet={slide} scroll={list} onScroll={follow} switcher={stage.switcher}
       note={<>{active && <b>{rows.length}건 </b>}{close ? "가까운 순" : "마감 순"}</>}
-      map={low => place && around ? near && <NearMap me={place} spots={spots} at={facingRow && exact(facingRow)} covered={low ? 0 : 108} home={home}
+      map={low => place && around ? near && <AroundMap me={place} spots={spots} at={facingRow && exact(facingRow)} covered={low ? 0 : 108} home={home}
           pick={p => { const row = rows.find(r => { const at = exact(r); return at?.region === p.region && at.district === p.district; }); if (row) { if (chosen) go(noticeOf(row.item.id)); else show(row.item.id); } }}/>
         : <div className={m.nation} data-near={region && region !== "전국" || undefined}><KoreaMap even spread whole={!!chosen} catalog={catalog} schools={none} campuses={none} results={results} everywhere={everywhere} quiet={false}
           region={region} district={district} focus={focus} select={p => go(String(p.id))} covered={false}

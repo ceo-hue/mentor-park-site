@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { outlineOf, outlines, outlineUnit } from "./korea";
-import { KM, spotOf, type Place } from "./near";
+import { arrange, fit, KM, spotOf, type Place } from "./near";
 import n from "./nearMap.module.css";
 
 type View = { x: number; y: number; s: number };
-type Props = {
+export type NearProps = {
   me: Place;
   /** 이름표에 적을 곳과 건수 */
   spots: { place: Place; count: number }[];
@@ -28,7 +28,7 @@ function Land({ me, at }: { me: Place; at?: Place }) {
 }
 
 /** 내 위치를 가운데에 둔 지도. 손가락으로 옮기고, 두 손가락으로 키운다 */
-export default function NearMap({ me, spots, at, pick, covered, home }: Props) {
+export default function NearMap({ me, spots, at, pick, covered, home }: NearProps) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [view, setView] = useState<View>();
@@ -50,20 +50,13 @@ export default function NearMap({ me, spots, at, pick, covered, home }: Props) {
   const { x: fx, y: fy } = from, tx = to?.x, ty = to?.y;
   useEffect(() => {
     if (!size.w || !size.h) return;
-    const wide = size.w / 2 - 30, tall = (size.h - covered) / 2 - 16;
-    // 낮은 지도에서는 20km 원이 위아래로 조금 넘쳐도 가까운 이름이 보이게 한다
-    const reach = 20 / KM, low = size.h - covered < 280;
-    const dx = tx === undefined ? 0 : tx - fx, dy = ty === undefined ? 0 : ty - fy;
-    const base = low ? tall / (reach * .6) : Math.min(wide, tall) / reach;
-    const far = Math.hypot(dx, dy) > reach || low && (Math.abs(dy) * base > tall * .7 || Math.abs(dx) * base > wide * .8);
-    const next = far ? { x: fx + dx / 2, y: fy + dy / 2, s: Math.min(base, wide * .82 / Math.max(.001, Math.abs(dx) / 2), tall * .76 / Math.max(.001, Math.abs(dy) / 2)) }
-      : { x: fx, y: fy, s: base };
+    const next = fit({ x: fx, y: fy }, tx === undefined || ty === undefined ? undefined : { x: tx, y: ty }, size.w, size.h - covered);
     cancelAnimationFrame(flight.current);
     const start = now.current;
     if (!start || matchMedia("(prefers-reduced-motion: reduce)").matches) { flight.current = requestAnimationFrame(() => put(next)); return; }
-    const t0 = performance.now();
+    let t0: number | undefined;
     const step = (t: number) => {
-      const p = Math.min(1, Math.max(0, (t - t0) / 420)), k = 1 - (1 - p) ** 3;
+      const p = Math.min(1, (t - (t0 ??= t)) / 420), k = 1 - (1 - p) ** 3;
       put({ x: start.x + (next.x - start.x) * k, y: start.y + (next.y - start.y) * k, s: start.s * (next.s / start.s) ** k });
       if (p < 1) flight.current = requestAnimationFrame(step);
     };
@@ -104,23 +97,15 @@ export default function NearMap({ me, spots, at, pick, covered, home }: Props) {
     const shown = steps.filter(km => km * k > 44 && km * k < Math.max(size.w, size.h) * .56).slice(0, 2);
     rings = shown.map(km => <circle key={km} cx={m.x} cy={m.y} r={km * k}/>);
     if (to) { const p = at2(to); line = <line x1={m.x} y1={m.y} x2={p.x} y2={p.y}/>; }
-    // 이름이 겹치면 건수만, 그래도 겹치면 숨긴다. 보고 있는 곳, 가까운 곳이 먼저다
+    // 보고 있는 곳, 가까운 곳의 이름이 먼저다
     // 오른쪽 아래의 둥근 단추 자리도 비운다
     const marks = shown.map(km => ({ km, x: m.x + km * k * .34, y: m.y + km * k * .94 })).filter(r => r.y < size.h - 34 && r.y > covered && !(covered && r.x > size.w - 140 && r.y > size.h - 92));
     const taken = [[m.x - 46, m.y - 17, m.x + 46, m.y + 17], ...marks.map(r => [r.x - 22, r.y - 10, r.x + 22, r.y + 10]), ...covered ? [[size.w - 118, size.h - 82, size.w, size.h]] : []];
-    const free = (b: number[]) => taken.every(t => b[2] < t[0] - 2 || b[0] > t[2] + 2 || b[3] < t[1] - 2 || b[1] > t[3] + 2);
-    pins = spots.flatMap(s => { const p = spotOf(s.place); return p && !same(me, s.place) ? [{ ...s, ...at2(p), on: same(at, s.place), far: Math.hypot(p.x - fx, p.y - fy) }] : []; })
-      .sort((a, b) => Number(b.on) - Number(a.on) || a.far - b.far)
-      .map(({ place, count, x, y, on }) => {
-        if (x < 6 || x > size.w - 6 || y < covered + 4 || y > size.h - 26) return null;
-        const w = 17 + place.district.length * 6.6 + String(count).length * 4;
-        const full = [x - w, y - 14, x + w, y + 14], dot = [x - 12, y - 12, x + 12, y + 12];
-        const name = on || full[0] > 2 && full[2] < size.w - 2 && free(full);
-        if (!name && !free(dot)) return null;
-        taken.push(name ? full : dot);
-        return <button key={place.region + place.district} type="button" className={n.pin} data-dot={!name || undefined} aria-pressed={on}
-          aria-label={`${place.region} ${place.district} ${count}건`} style={{ left: x, top: y }} onClick={() => pick(place)}>{name && (place.district || place.region) + " "}<b>{count}</b></button>;
-      });
+    pins = arrange(spots.flatMap(s => { const p = spotOf(s.place); return p && !same(me, s.place) ? [{ ...s, ...at2(p), name: s.place.district || s.place.region, on: same(at, s.place), far: Math.hypot(p.x - fx, p.y - fy) }] : []; })
+      .filter(({ x, y }) => x > 6 && x < size.w - 6 && y > covered + 4 && y < size.h - 26)
+      .sort((a, b) => Number(b.on) - Number(a.on) || a.far - b.far), taken, [0, size.w])
+      .map(({ place, count, x, y, on, name, named }) => <button key={place.region + place.district} type="button" className={n.pin} data-dot={!named || undefined} aria-pressed={on}
+        aria-label={`${place.region} ${place.district} ${count}건`} style={{ left: x, top: y }} onClick={() => pick(place)}>{named && name + " "}<b>{count}</b></button>);
     const count = spots.find(s => same(me, s.place))?.count ?? 0;
     mine = <button type="button" className={n.me} style={{ left: m.x, top: m.y }} aria-label={`내 위치 ${me.district || me.region} ${count}건`} onClick={() => pick(me)}><i/>{me.district || me.region} <b>{count}</b></button>;
     pins = <>{marks.map(r => <span key={r.km} className={n.km} style={{ left: r.x, top: r.y }}>{r.km}km</span>)}{pins}</>;

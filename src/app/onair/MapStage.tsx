@@ -8,7 +8,8 @@ export type Stage = { sheet: Sheet; setSheet: (next: Sheet) => void; switcher: R
 
 type Props = {
   label: string;
-  tone?: "violet";
+  /** paper: 밝은 네이버 지도 */
+  tone?: "violet" | "paper";
   sheet: Sheet; setSheet: (next: Sheet) => void;
   /** low: 목록이 올라와 지도가 위쪽 띠만 남았을 때 */
   map: (low: boolean) => ReactNode;

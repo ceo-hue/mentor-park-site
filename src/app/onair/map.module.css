@@ -5,6 +5,7 @@
   background: linear-gradient(#0a123866, #0a123899), url(/orbit/sky.webp) 50% / cover #0b1438;
 }
 .stage[data-tone=violet] { background: linear-gradient(#1a0f4a80, #0a123899), url(/orbit/banner-nebula.webp) 60% / cover #1a1048; }
+.stage[data-tone=paper] { background: #f4f5f6; }
 .stage button { cursor: pointer; }
 .map { position: absolute; inset: 0 0 calc(var(--peek) - 22px); overflow: hidden; color: #f2f7ff; color-scheme: dark; letter-spacing: -.025em; }
 .stage[data-low] .map { bottom: auto; height: calc(var(--band) + 20px); }

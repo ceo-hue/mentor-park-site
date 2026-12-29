@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byDistance, distance, districtsOf, regions, spotOf } from "./near";
+import { byDistance, distance, districtsOf, fit, lngLat, regions, spotAt, spotOf } from "./near";
 
 const me = { region: "경기", district: "광명시" };
 describe("내 위치에서의 거리", () => {
@@ -27,5 +27,19 @@ describe("내 위치에서의 거리", () => {
     expect(sorted.map(r => r.id)).toEqual(["경기 전체", "광명", "두 곳", "안양", "전국", "여주", "강원", "부산"]);
     expect(sorted.find(r => r.id === "광명")!.km).toBeUndefined();
     expect(sorted.find(r => r.id === "강원")!.km).toBeUndefined();
+  });
+  it("지도의 자리와 경도, 위도가 서로 맞는다", () => {
+    const gwangmyeong = lngLat(spotOf(me)!);
+    expect(gwangmyeong.lat).toBeCloseTo(37.45, 1);
+    expect(gwangmyeong.lng).toBeCloseTo(126.86, 1);
+    expect(spotAt(gwangmyeong.lng, gwangmyeong.lat).x).toBeCloseTo(spotOf(me)!.x, 6);
+  });
+  it("목록이 접히는 순간처럼 높이가 없어도 자리를 계산한다", () => {
+    const from = spotOf(me)!;
+    for (const h of [317, 138, 30, 0, -78]) for (const to of [undefined, spotOf({ region: "전북", district: "정읍시" })]) {
+      const v = fit(from, to, 360, h);
+      expect(v.s).toBeGreaterThan(0);
+      expect(Number.isFinite(v.x + v.y + v.s)).toBe(true);
+    }
   });
 });
