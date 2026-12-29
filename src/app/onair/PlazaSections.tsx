@@ -161,9 +161,11 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
   function update(next:Partial<typeof defaultGrants>) {
     change({...conditions,...next});
     setLimit(pageSize);
+    // 옆으로 넘기던 중에 조건을 바꾸면 첫 공고부터 보인다
+    rail.current?.scrollTo({left:0,behavior:"instant"});
     if(chosen) space?.go();
   }
-  const body=useRef<HTMLDivElement>(null);
+  const body=useRef<HTMLDivElement>(null), rail=useRef<HTMLDivElement>(null);
   /** 누른 카드가 화면의 어디에 있었는지: 위의 카드가 접혀도 그 자리에 둔다 */
   const held=useRef<{id:string;top:number}>(undefined);
   function fold(id:string,card:HTMLElement) {
@@ -210,7 +212,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
     </div>
   </>;
   const list=<>
-    <div className={space?g.folds:c.grids} aria-live="polite" onPointerOver={flow}>
+    <div ref={rail} className={space?g.folds:preview?c.grids+" "+c.peek:c.grids} aria-live="polite" onPointerOver={flow}>
       {shown.map(({item,type:primary,label,detail,rolling,due},index)=>{
         const p=item.notice!;
         const type=conditions.benefit==="all"?primary:conditions.benefit;

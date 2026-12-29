@@ -293,6 +293,9 @@
   .index small { font-size: clamp(12px,2.7vw,13px); }
   .square { --gutter: 16px; }
   .square .rail,.square .ideas { display: flex; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; gap: 15px; margin-inline: calc(-1 * var(--gutter)); padding: 4px var(--gutter) 10px; scroll-padding-left: var(--gutter); scrollbar-width: none; }
+  /* 홈의 지원사업: 멘토와 같은 폭과 간격으로 옆으로 넘긴다. 다음 카드가 살짝 보인다 */
+  .square .peek { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; gap: 12px; margin-inline: calc(-1 * var(--gutter)); padding: 4px var(--gutter) 10px; scroll-padding-left: var(--gutter); scrollbar-width: none; }
+  .square .peek > article { flex: 0 0 min(100% - 40px,360px); min-width: 0; scroll-snap-align: start; }
   .rail article,.square .idea { flex: 0 0 min(69vw,270px); scroll-snap-align: start; }
   .rail article ul { position: static; margin-top: 8px; }
   .rail article h3 { font-size: 17px; }

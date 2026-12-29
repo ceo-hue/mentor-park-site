@@ -13,8 +13,18 @@
 .top{height:81px;gap:22px}
 .logo{width:132px;vertical-align:middle}
 .top>a{display:inline-flex;align-items:center;min-height:44px;flex-shrink:0}
-.creed{font-size:19px;font-weight:760;letter-spacing:-.035em;color:#112249;white-space:nowrap}
-.creed b{font-weight:850;color:var(--blue)}
+.creed{display:flex;align-items:center;gap:.5em;font-size:21px;font-weight:740;letter-spacing:-.04em;color:#112249;white-space:nowrap}
+/* ON AIR: 섹션 제목과 같은 홀로그램 글자. 처음 들어올 때 불이 한 번 켜지고 그대로 켜져 있다 */
+.creed b{
+  padding-right:.03em;font:400 1.7em/1.1 var(--font-display);letter-spacing:.02em;
+  background:linear-gradient(110deg,#7c5cff,#225fca 34%,#13b7c9 64%,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:grayscale(0) opacity(1) drop-shadow(0 0 7px #8fa8ff80);
+}
+@media(prefers-reduced-motion:no-preference){.creed b{animation:onAir 1.1s .35s linear backwards}}
+@keyframes onAir{
+  0%,18%,44%,62%{filter:grayscale(1) opacity(.32) drop-shadow(0 0 0 #8fa8ff00)}
+  24%,38%{filter:grayscale(.2) opacity(.85) drop-shadow(0 0 4px #8fa8ff60)}
+}
 .eyebrow span{background:#f64366;width:7px;height:7px;border-radius:50%;margin-right:3px}
 .more{min-height:40px;font-size:14px;font-weight:650;color:var(--sub);gap:6px}
 .hero{position:relative;isolation:isolate;margin-top:24px;overflow:hidden;border-radius:28px;background:radial-gradient(ellipse 38% 99% at 85% 92%,#99f6edaa,transparent),radial-gradient(ellipse 42% 150% at 69% -30%,#ffd9fc,transparent),linear-gradient(116deg,#d1e0ff,#e8eaff 40%,#c8ceff 66%,#c6f9fa);box-shadow:inset 0 0 0 1px #698fc11c}
@@ -104,7 +114,7 @@
 }
 @media(max-width:860px){
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .logo{width:110px}.creed{font-size:17px}
+  .logo{width:110px}.creed{font-size:18px}
   .line{font-size:14px}.copy h1{font-size:34px}.art{width:53%}.ticket{width:78%}
   .heading{gap:15px}.filters{order:3;flex-basis:100%}.person{flex-wrap:nowrap}
 }
@@ -119,7 +129,7 @@
   @media(prefers-reduced-motion:no-preference){.header{transition:transform .22s ease}}
   .logo{width:86px}
   .top{height:68px;gap:12px}
-  .creed{font-size:clamp(14.5px,4.25vw,18px)}
+  .creed{gap:.42em;font-size:clamp(14px,4vw,16.5px)}
   .hero{margin-top:15px;border-radius:20px}
   .copy{width:66%;padding:25px 0 24px 5.8%}
   .copy h1{font-size:clamp(24px,6.5vw,33px);margin:12px 0 11px;line-height:1.14}
@@ -197,7 +207,8 @@
 @media(prefers-reduced-motion:no-preference){.mentorRail{scroll-behavior:smooth}}
 @media(max-width:1060px){.mentorGrid.mentorRail{--cards:2;--space:15px}}
 @media(max-width:700px){
-  .mentorGrid.mentorRail{--cards:1;--space:12px}
+  /* 다음 멘토가 살짝 보인다. 화면 끝까지 이어진다 */
+  .mentorGrid.mentorRail{--space:12px;grid-auto-columns:min(100% - 40px,360px);margin-inline:calc(-1*var(--gutter));padding-inline:var(--gutter);scroll-padding-left:var(--gutter)}
   .mentorNav{gap:10px}
   .mentorNav .controls{font-size:13px;gap:0}
   .mentorNav .controls span{min-width:62px}

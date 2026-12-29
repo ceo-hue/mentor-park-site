@@ -337,7 +337,7 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
             move("home");
             window.scrollTo({top:0,behavior:"instant"});
           }}><BrandLogo className={s.logo}/></Link>
-          <p className={s.creed}>극초기 스타트업의 아이디어를 <b>온에어</b></p>
+          <p className={s.creed}>창업자의 아이디어를 <b>ON AIR</b></p>
         </div>
       </div>
     </header>

@@ -87,7 +87,7 @@ function MentorRail({children,count,all}:{children:ReactNode;count:number;all:Re
     const box=rail.current;
     if (!box) return;
     const card=box.children[Math.max(0,Math.min(index,count-1))] as HTMLElement;
-    if (card) box.scrollTo({left:card.offsetLeft,behavior});
+    if (card) box.scrollTo({left:card.offsetLeft-(box.firstElementChild as HTMLElement).offsetLeft,behavior});
   },[count]);
   useLoginView("mentorIndex",first,move);
 
