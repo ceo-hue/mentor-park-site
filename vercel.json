@@ -1,4 +1,10 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "master": true
+    }
+  },
   "framework": "nextjs",
   "buildCommand": "next build",
   "outputDirectory": ".next",
