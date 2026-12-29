@@ -6,7 +6,7 @@ export type Who = { m: number; w: string; l: string };
 export type Reply = Partial<Who> & { id?: string; to?: string; by?: string; op?: boolean; mentor?: boolean; me?: boolean; role?: Role; at?: number; gone?: boolean; text: string; thanks: number };
 /** b 게시판, h 몇 시간 전, v 조회, by 별명(없으면 익명) */
 export type Tale = Who & { id: string; b: number; h: number; v: number; by?: string; at?: number; sit: number; f: string; title: string; body: string; same: number; replies: Reply[]; after?: string; g?: number; me?: boolean; liked?: boolean;
-  /** 회원이 실제로 올린 글. 아래는 이때만 있다. count 답의 수, loaded 답을 읽어 왔는가 */
+  /** 회원이 실제로 올린 글. 아래는 이때만 있다. count 댓글의 수, loaded 댓글을 읽어 왔는가 */
   real?: boolean; count?: number; loaded?: boolean; answered?: boolean; edited?: boolean; hidden?: boolean; role?: Role; media?: Media[]; links?: Link[] };
 export const WITH = ["혼자", "둘이", "셋 이상"], LIFE = ["직장 다니며", "창업만", "학생"];
 /** 아직 쓴 글이 없을 때 MY의 내 글에 보일 예시 */

@@ -27,7 +27,7 @@ export default function Spotlight({ event, count, mentors }: { event?:Item; coun
       title:"내게 맞는\n창업 멘토 찾기", badge:"멘토링", line:"사업계획서부터 투자 발표까지",
       info:mentors?"활동 멘토 "+mentors+"명":"분야별 멘토단", href:"/?tab=mentor#crew", action:"멘토 보기", shape:"mentor"
     },
-    {title:"창업자끼리\n묻고 답하기", badge:"커뮤니티", line:"준비하는 사람들의 글과 답",
+    {title:"창업자끼리\n묻고 답하기", badge:"커뮤니티", line:"준비하는 사람들의 글과 댓글",
       info:BOARD.join(" · "),href:"/?tab=talk",action:"커뮤니티 보기",shape:"pmf"},
   ];
   const current=slides[index];

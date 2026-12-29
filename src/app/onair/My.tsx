@@ -151,11 +151,11 @@ function Row({ item, corner, home, find, photo, read, heart, drop }: { item: Wor
   </li>;
 }
 
-/** 내가 쓴 글과 답한 글. 아직 없으면 어떤 모습인지 예시로 보인다 */
+/** 내가 쓴 글과 댓글 단 글. 아직 없으면 어떤 모습인지 예시로 보인다 */
 function MyTales({ talk, compose, allowed, navigate, written, answered }: Props & { written: Tale[]; answered: Tale[] }) {
   const sample = !written.length && !answered.length;
   const pick = (ids: string[]) => talk.tales.filter(x => !x.real && ids.includes(x.id));
-  const groups: [string, Tale[]][] = [["쓴 글", sample ? pick(MINE.written) : written], ["답한 글", sample ? pick(MINE.answered) : answered]];
+  const groups: [string, Tale[]][] = [["쓴 글", sample ? pick(MINE.written) : written], ["댓글 단 글", sample ? pick(MINE.answered) : answered]];
   return <>
     {groups.every(([, rows]) => !rows.length) && <p role="status" className={m.none}>{talk.state === "loading" ? "불러오는 중…" : "쓴 글이 없습니다."}</p>}
     {groups.map(([title, rows]) => !!rows.length && <Group key={title} title={title} count={rows.length}>

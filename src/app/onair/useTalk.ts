@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PostInput, PublicPost, PublicReply } from "@/lib/talk/talk";
 import type { Tale } from "./talk-examples";
 
-/** 커뮤니티의 글과 답을 서버에서 읽고 쓴다. 예시 글은 읽기만 한다 */
+/** 커뮤니티의 글과 댓글을 서버에서 읽고 쓴다. 예시 글은 읽기만 한다 */
 const endpoint = "/mentoring/me/talk";
 type Failure = { error: string };
 export const failed = (r: unknown): r is Failure => !!r && typeof r === "object" && "error" in r;
 
 const WORDS: Record<string, string> = {
   login: "로그인이 필요합니다.", busy: "잠시 뒤에 다시 해 주세요.", full: "오늘은 더 올릴 수 없습니다.", table: "지금은 글을 올릴 수 없습니다.", storage: "지금은 글을 올릴 수 없습니다.",
-  name: "이미 쓰는 별명입니다.", reserved: "쓸 수 없는 별명입니다.", missing: "지워졌거나 없는 글입니다.", parent: "지워진 답입니다.", file: "붙인 파일을 다시 올려 주세요.", input: "제목과 내용을 적어 주세요.",
+  name: "이미 쓰는 별명입니다.", reserved: "쓸 수 없는 별명입니다.", missing: "지워졌거나 없는 글입니다.", parent: "지워진 댓글입니다.", file: "붙인 파일을 다시 올려 주세요.", input: "제목과 내용을 적어 주세요.",
 };
 const fail = (code?: unknown): Failure => ({ error: WORDS[String(code)] ?? "저장하지 못했습니다. 다시 해 주세요." });
 
@@ -61,7 +61,7 @@ export function useTalk({ samples, on, own, who }: { samples: Tale[]; on: boolea
     return () => stop.abort();
   }, [on, own, who, round]);
 
-  /** 글 하나와 답을 새로 읽는다. 없는 글이면 목록에서 뺀다 */
+  /** 글 하나와 댓글을 새로 읽는다. 없는 글이면 목록에서 뺀다 */
   const load = useCallback(async (id: string) => {
     if (removed.current.has(id)) return false;
     try {

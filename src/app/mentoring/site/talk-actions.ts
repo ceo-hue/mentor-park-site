@@ -6,7 +6,7 @@ import { talkStore } from "@/lib/talk/store";
 import { idOk } from "@/lib/talk/talk";
 import type { SiteActionResult } from "./actions";
 
-/** 커뮤니티의 글이나 답을 숨기거나 다시 공개한다. 공개로 두면 그동안의 신고를 지운다 */
+/** 커뮤니티의 글이나 댓글을 숨기거나 다시 공개한다. 공개로 두면 그동안의 신고를 지운다 */
 export async function setTalkStatus(target: "post" | "reply", id: string, status: "public" | "hidden"): Promise<SiteActionResult> {
   if (!(await siteAdminAccess())) return { error: "권한이 없습니다. 다시 로그인해 주세요." };
   const store = talkStore();
@@ -16,7 +16,7 @@ export async function setTalkStatus(target: "post" | "reply", id: string, status
     if (target === "post") await store.setPostStatus(id, status);
     else {
       const row = await store.reply(id);
-      if (!row || row.status === "gone") return { error: "지운 답입니다." };
+      if (!row || row.status === "gone") return { error: "지운 댓글입니다." };
       await store.setReplyStatus(id, status);
     }
     if (status === "public") await store.clearReports(target, id);

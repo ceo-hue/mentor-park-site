@@ -49,7 +49,7 @@ type Props = {
   found?: Tale[];
 };
 
-/** 답과 공감이 많은 글이 위로 온다 */
+/** 댓글과 공감이 많은 글이 위로 온다 */
 const heat = (x: Tale) => answers(x) * 6 + x.same;
 
 export function TalkBoard({ talk, compose, allowed, post, go, navigate, found }: Props) {
@@ -83,7 +83,7 @@ export function TalkBoard({ talk, compose, allowed, post, go, navigate, found }:
       <span className={t.board}>{BOARD[x.b]}</span>
       <span className={t.text} data-thumb={!!thumb(x) || undefined}><strong>{x.title}</strong><span>{x.body || attachedWords(x)}</span>{thumb(x) && <i className={t.thumb} style={{ backgroundImage: `url(${thumb(x)})` }}/>}</span>
       <span className={t.meta}>{!x.real && <><em>예시</em></>}{nameOf(x)}<i/>{ago(x)}<i/>공감 {x.same}{x.real && <><i/><Views item={"talk:" + x.id}/></>}</span>
-      <b className={t.count} data-none={!answers(x) || undefined}>답 {answers(x)}</b>
+      <b className={t.count} data-none={!answers(x) || undefined}>댓글 {answers(x)}</b>
     </a>
   </li>)}</ul> : <p role="status" className={t.none}>{talk.state === "loading" ? "불러오는 중…" : talk.state === "failed" ? <>글을 불러오지 못했습니다. <button type="button" onClick={talk.retry}>다시 읽기</button></> : tales.length ? "해당하는 글이 없습니다." : "아직 글이 없습니다."}</p>;
   const more = !navigate && (rows.length > limit || page && !query && talk.more) && <div className={s.load}><button className={s.more} onClick={() => { if (rows.length <= limit + 12) void talk.older(); setLimit(n => n + 12); }}>글 더 보기 <Icon name="down" size={16}/></button></div>;
@@ -91,7 +91,7 @@ export function TalkBoard({ talk, compose, allowed, post, go, navigate, found }:
   return <>
     {found ? <div className={s.heading}><h2>커뮤니티<small>{found.length}</small></h2></div>
       : <HoloTitle en="COMMUNITY" ko="커뮤니티">
-        {page && <div className={h.titleFind}><ToolSearch label="커뮤니티 검색" placeholder="글과 답 검색" value={query} onChange={v => narrow(() => setQuery(v))}/></div>}
+        {page && <div className={h.titleFind}><ToolSearch label="커뮤니티 검색" placeholder="글과 댓글 검색" value={query} onChange={v => narrow(() => setQuery(v))}/></div>}
         {page && <button type="button" className={s.cta + " " + t.write} onClick={() => compose(board)}>글쓰기<Orb/></button>}
         {navigate && <TitleLink tab="talk" navigate={navigate} name="커뮤니티" count={tales.length + (talk.more ? "개 넘음" : "개")}/>}
       </HoloTitle>}
@@ -119,8 +119,8 @@ export function TalkBoard({ talk, compose, allowed, post, go, navigate, found }:
   </>;
 }
 
-/** 글의 아랫줄: 언제, 공감과 답의 수 */
-export const talkInfo = (x: Tale) => [ago(x), "공감 " + x.same, "답 " + answers(x)].join(" · ");
+/** 글의 아랫줄: 언제, 공감과 댓글의 수 */
+export const talkInfo = (x: Tale) => [ago(x), "공감 " + x.same, "댓글 " + answers(x)].join(" · ");
 
 const attachedWords = (x: Tale) => [x.media?.some(m => m.kind === "image") && "사진", x.media?.some(m => m.kind === "video") && "영상", !!x.links?.length && "링크"].filter(Boolean).join(" · ");
 
@@ -132,7 +132,7 @@ export function Reading({ tale: x, talk, compose, allowed, gone, inside = false,
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const { load } = talk;
-  // 열 때마다 답을 새로 읽는다. 예시 글은 가지고 있는 그대로 보인다
+  // 열 때마다 댓글을 새로 읽는다. 예시 글은 가지고 있는 그대로 보인다
   useEffect(() => { if (x.real) void load(x.id); }, [x.real, x.id, load]);
 
   async function run(work: () => Promise<unknown>, said = "") {
@@ -147,7 +147,7 @@ export function Reading({ tale: x, talk, compose, allowed, gone, inside = false,
     if (!text || busy || !allowed()) return;
     if (await run(() => talk.answer(x.id, text, to?.id))) { form.reset(); setTo(undefined); }
   }
-  const report = (reply?: string) => { if (allowed() && confirm("이 " + (reply ? "답을" : "글을") + " 신고할까요?")) void run(() => talk.report(x.id, reply), "신고를 받았습니다."); };
+  const report = (reply?: string) => { if (allowed() && confirm("이 " + (reply ? "댓글을" : "글을") + " 신고할까요?")) void run(() => talk.report(x.id, reply), "신고를 받았습니다."); };
 
   return <article className={t.reading}>
     {!inside && <><p className={t.kind}><span className={t.board}>{BOARD[x.b]}</span>{!x.real && <span className={t.sample}>예시 글</span>}</p>
@@ -163,31 +163,31 @@ export function Reading({ tale: x, talk, compose, allowed, gone, inside = false,
         <Icon name="heart" size={17} filled={!!x.liked}/>공감 <b>{x.same}</b></button> : <span className={t.same}><Icon name="heart" size={17}/>공감 <b>{x.same}</b></span>}
       {x.real && (x.me ? <>
         {!x.hidden && <button type="button" className={a.quiet} onClick={() => compose(x.b, x)}>고치기</button>}
-        <button type="button" className={a.quiet} disabled={busy} onClick={() => { if (confirm("이 글과 답을 모두 지울까요?")) void run(() => talk.remove(x.id)).then(ok => { if (ok) gone?.(); }); }}>지우기</button>
+        <button type="button" className={a.quiet} disabled={busy} onClick={() => { if (confirm("이 글과 댓글을 모두 지울까요?")) void run(() => talk.remove(x.id)).then(ok => { if (ok) gone?.(); }); }}>지우기</button>
       </> : <button type="button" className={a.quiet} disabled={busy} onClick={() => report()}>신고</button>)}
     </div>
-    <h3 className={t.replies}>답 <b>{answers(x)}</b></h3>
+    <h3 className={t.replies}>댓글 <b>{answers(x)}</b></h3>
     <Replies rows={x.replies} act={x.real && !x.hidden ? r => <p className={a.thread}>
       <button type="button" className={a.quiet} onClick={() => { setTo(r); box.current?.focus(); }}>답글</button>
-      {r.me ? <button type="button" className={a.quiet} disabled={busy} onClick={() => { if (confirm("이 답을 지울까요?")) void run(() => talk.unanswer(x.id, r.id!)); }}>지우기</button>
+      {r.me ? <button type="button" className={a.quiet} disabled={busy} onClick={() => { if (confirm("이 댓글을 지울까요?")) void run(() => talk.unanswer(x.id, r.id!)); }}>지우기</button>
         : <button type="button" className={a.quiet} disabled={busy} onClick={() => report(r.id)}>신고</button>}
     </p> : undefined}/>
     {note && <p role="status" className={t.warn} data-bad={note.bad || undefined}>{note.text}</p>}
     {x.real && !x.hidden && <form className={a.reply} onSubmit={e => { e.preventDefault(); void answer(e.currentTarget); }}>
       {to && <p className={a.to}>{nameOf(to)}에게 답글<button type="button" className={a.quiet} onClick={() => setTo(undefined)}>취소</button></p>}
-      <textarea ref={box} name="text" aria-label="답" placeholder={to ? "답글 쓰기" : "답 쓰기"} rows={2} maxLength={1000} required/>
+      <textarea ref={box} name="text" aria-label="댓글" placeholder={to ? "답글 쓰기" : "댓글 쓰기"} rows={2} maxLength={1000} required/>
       <div><NameInput talk={talk}/><button type="submit" disabled={busy}>올리기</button></div>
     </form>}
   </article>;
 }
 
-/** 답의 답은 그 답 바로 아래에 붙인다. to는 답글이 달린 답 (예시 글은 놓인 순서가 번호) */
+/** 답글은 그 댓글 바로 아래에 붙인다. to는 답글이 달린 댓글 (예시 글은 놓인 순서가 번호) */
 function Replies({ rows, act }: { rows: Reply[]; act?: (r: Reply) => React.ReactNode }) {
   if (!rows.length) return null;
   const top = rows.map((r, i) => ({ r, id: r.id ?? String(i) }));
   const known = new Set(top.map(x => x.id));
   const one = ({ r, id }: { r: Reply; id: string }, under = false) => <li key={id} data-under={under || undefined}>
-    {r.gone ? <p className={t.who}>지운 답입니다.</p> : <>
+    {r.gone ? <p className={t.who}>지운 댓글입니다.</p> : <>
       <p className={t.who}><b data-mentor={r.mentor || r.role || undefined}>{nameOf(r)}</b>{badge(r) && <em>{badge(r)}</em>}{r.op && <em>글쓴이</em>}{[stage(r), r.at && sinceAt(r.at)].filter(Boolean).join(" · ")}</p>
       <p className={t.say}><Linked text={r.text}/></p>
       {act?.(r)}
