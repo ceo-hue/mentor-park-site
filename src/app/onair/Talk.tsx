@@ -104,7 +104,7 @@ export function TalkBoard({ talk, compose, allowed, post, go, navigate, found }:
         <button type="button" aria-pressed={best} onClick={() => narrow(() => setBest(true))}>베스트</button>
       </div>
     </div>}
-    {page ? <div className={t.split}>
+    {page && (open || talk.state === "loading") ? <div className={t.split}>
       <div>{list}{more}</div>
       <div className={t.pane} ref={pane} role="region" aria-label="글">{open && <Reading key={open.id} tale={open} {...{ talk, compose, allowed }} gone={() => go("")}/>}</div>
     </div> : <>{list}{more}</>}
