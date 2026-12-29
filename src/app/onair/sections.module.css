@@ -348,6 +348,12 @@
 .titleFind { flex: 1; display: flex; justify-content: flex-end; min-width: 0; min-height: 48px; }
 .filterHeading .toolSearch { max-width: 620px; height: 48px; }
 .titleFind + * { margin-left: 0; }
+/* 넓은 화면의 기준선: 제목 줄, 고르기, 목록과 오른쪽 칸이 모두 가운데 선(간격 18px)에서 나뉜다 */
+@media(min-width:1000px) {
+  .holoTitle:has(+ .titleFind) { flex: 0 0 calc(50% - 7px); }
+  .filterHeading .toolSearch { max-width: none; }
+}
+@media(min-width:1000px) and (max-width:1100px) { .filterHeading .toolSearch { gap: 7px; padding: 0 12px; } .filterHeading .toolSearch input { font-size: 14px; } }
 /* 도구 줄: 왼쪽 버튼, 오른쪽에 섹션 제목과 같은 홀로그램 토글. 둘 다 높이 44px. */
 .toolRow { position: relative; z-index: 6; display: flex; align-items: center; gap: 10px 18px; margin: -6px 0 18px; }
 .toolSearch {
@@ -395,10 +401,9 @@
   .filters button { padding-inline: 9px; font-size: 13px; }
     /* 휴대폰: 검색창과 토글을 한 줄에. 토글은 이름을 줄이고 '전체 76건 + 원'만 보인다 (이름은 화면 읽기용 라벨에 있다). */
   .toolRow { gap: 8px; margin: -4px 0 12px; }
-  .filterHeading:has(.switcher) { flex-wrap: wrap; }
-  .titleFind { min-height: 44px; }
-  .titleFind:has(+ .switcher) { order: 1; flex-basis: 100%; }
-  .titleFind + .switcher { margin-left: auto; }
+  .filterHeading:has(.titleFind) { flex-wrap: wrap; }
+  .titleFind { order: 1; flex-basis: 100%; min-height: 44px; }
+  .titleFind + * { margin-left: auto; }
   .filterHeading .toolSearch { max-width: none; height: 44px; padding: 0 13px; gap: 7px; }
   .toolSearch input { font-size: 16px; }
   .toolRow .menuName { display: none; }
@@ -564,7 +569,8 @@
 .read footer span:last-child { flex-shrink:0; max-width:52%; overflow:hidden; text-overflow:ellipsis; }
 /* 넓은 화면에서는 오른쪽 지도가 지역 고르기를 맡는다 */
 @media(min-width:1000px) {
-  .grantPickers[data-space] { grid-template-columns:repeat(2,minmax(0,1fr)); flex-basis:auto; }
+  .grantPickers[data-space] { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; flex-basis:auto; }
   .grantPickers[data-space] > :first-child { display:none; }
-  .grantPickers[data-space] .filters:not([hidden]) { left:0; right:auto; margin-inline:0; width:100%; }
+  .grantPickers[data-space] .filters:not([hidden]) { left:0; right:auto; margin-inline:0; width:calc(50% - 9px); }
+  .grantPickers[data-space] > :last-child .filters:not([hidden]) { left:calc(50% + 9px); }
 }

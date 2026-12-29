@@ -76,7 +76,6 @@ export function TalkBoard({ talk, compose, allowed, post, go, navigate, found }:
   useEffect(() => { if (absent) void load(post!); }, [absent, post, load]);
 
   function narrow(next: () => void) { next(); setLimit(12); if (post) go(""); }
-  const writing = <button type="button" className={s.cta + " " + t.write} onClick={() => compose(board)}>글쓰기<Orb/></button>;
   const list = shown.length ? <ul className={t.list}>{shown.map(x => <li key={x.id} data-on={page && x.id === open?.id || undefined}>
     <a href={"/?tab=talk&post=" + x.id} aria-current={page && x.id === post ? "true" : undefined}
       onClick={e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(x.id); }}>
@@ -92,7 +91,7 @@ export function TalkBoard({ talk, compose, allowed, post, go, navigate, found }:
     {found ? <div className={s.heading}><h2>커뮤니티<small>{found.length}</small></h2></div>
       : <HoloTitle en="COMMUNITY" ko="커뮤니티">
         {page && <div className={h.titleFind}><ToolSearch label="커뮤니티 검색" placeholder="글과 답 검색" value={query} onChange={v => narrow(() => setQuery(v))}/></div>}
-        {writing}
+        {page && <button type="button" className={s.cta + " " + t.write} onClick={() => compose(board)}>글쓰기<Orb/></button>}
         {navigate && <TitleLink tab="talk" navigate={navigate} name="커뮤니티" count={tales.length + (talk.more ? "개 넘음" : "개")}/>}
       </HoloTitle>}
     {page && <div className={t.controls}>

@@ -3,6 +3,8 @@
 .stage iframe{width:min(390px,100%);height:min(844px,100dvh - 32px);border-radius:28px;box-shadow:0 18px 60px #25388225,0 0 0 7px #ffffffc9}
 :global(body):has(.plaza,.stage) :global(nextjs-portal){display:none}
 .width{max-width:1200px;width:91%;margin:auto}
+/* 푸터는 홈에만 있다. 다른 화면은 끝에 숨 쉴 자리만 둔다 */
+.plaza:not(:has(>footer))>main{padding-bottom:clamp(24px,4vw,56px)}
 .plaza button,.plaza a{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .plaza button:focus-visible,.plaza a:focus-visible{outline:3px solid #448be9;outline-offset:2px}
 .header{background:#fff}

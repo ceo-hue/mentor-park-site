@@ -1,4 +1,4 @@
-/* 지원사업: 왼쪽은 찾기와 접힌 목록, 오른쪽은 늘 지도. 공고를 펼치면 지도가 그 자리를 짚는다 */
+/* 지원사업: 고르기는 전체 폭, 그 아래 왼쪽은 접힌 목록, 오른쪽은 늘 지도. 공고를 펼치면 지도가 그 자리를 짚는다 */
 .split > * { min-width: 0; }
 .body { scroll-margin-top: 84px; }
 .pane { position: relative; overflow: hidden; border-radius: 20px; background: #0b1438; }
@@ -40,10 +40,13 @@
 .hosts small { display: block; margin: 0; text-align: left; font-weight: 500; }
 
 @media (min-width:1000px) {
-  .split { display: grid; gap: 0 18px; grid-template: "head pane" auto "body pane" 1fr / minmax(0,1fr) minmax(0,1fr); }
+  .split { display: grid; gap: 0 18px; grid-template: "head head" auto "body pane" 1fr / minmax(0,1fr) minmax(0,1fr); }
   .head { grid-area: head; }
   .body { grid-area: body; }
   .pane { grid-area: pane; align-self: start; position: sticky; top: 84px; height: max(480px, min(760px, calc(100dvh - 290px))); }
+  /* 지도의 위 끝은 마감 제목이 아니라 첫 공고에 맞춘다 */
+  .folds > h3:first-child { height: 30px; margin-top: 0; align-items: center; }
+  .split:has(.folds > h3:first-child) .pane { margin-top: 42px; }
   .pane .map > :first-child { width: max(100%, 616px); margin-inline: min(0px, (100% - 616px) / 2); }
 }
 @media (max-width:999px) {

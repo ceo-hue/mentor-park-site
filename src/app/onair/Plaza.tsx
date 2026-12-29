@@ -393,7 +393,7 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
       {people}
       </>}
     </main>
-    <SiteFooter/>
+    {home&&<SiteFooter/>}
     <PlazaDock className={s.dock} tab={tab} navigate={move} my={my} searching={searching} toggleSearch={toggleSearch}/>
     <EasterEgg root={root}/>
     <TalkWrite key={draft.tale?draft.tale.id:"new"+draft.turn} open={draft.open} board={draft.board} tale={draft.tale} talk={talk}

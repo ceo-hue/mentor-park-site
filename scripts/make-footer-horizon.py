@@ -77,5 +77,6 @@ def paint(source, name, center, radius, scale, sky, height, unit, warm, air, dar
     print(file.name, W, H, file.stat().st_size // 1024, "KB")
 
 
-paint("horizon.webp", "footer-horizon", (1199.5, 3405.9), 2415.9, .8, 110, 370, 1, (480, 190), (400, 104), (80, 200))
+# 넓은 화면: 화면 폭의 180%로 깔려, 행성의 좌우 끝(꼭대기에서 92 아래)이 푸터의 가로선에 닿는다
+paint("horizon.webp", "footer-horizon-low", (1199.5, 3405.9), 2415.9, 1, 75, 250, 1, (540, 150), (430, 74), (30, 120))
 paint("horizon-mobile.webp", "footer-horizon-mobile", (424.8, 2344.2), 1130.9, 1, 84, 400, 2, (200, 140), (180, 80), (40, 160))
