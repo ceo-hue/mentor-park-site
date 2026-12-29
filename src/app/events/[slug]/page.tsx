@@ -1,3 +1,4 @@
+import { Viewed } from "@/components/Views";
 import { Orb } from "@/components/ui/Orb";
 import { Dawn } from "@/components/ui/toggles/Marks";
 import { PolicyLinks } from "@/components/PolicyLinks";
@@ -105,7 +106,8 @@ export default async function EventPage({ params, searchParams }: { params: Prom
     <div className="event-page relative overflow-x-clip">
       {/* 바탕: 행사마다 고른 배경 (기본은 온에어플래닛 우주). 화면에 고정되어 글이 그 위로 지나간다 */}
       <EventBackdrop kind={backdropOf(e)} />
-      {inPlaza && <InPlaza />}
+      {/* 광장 안에서 볼 때는 광장이 조회를 센다 */}
+      {inPlaza ? <InPlaza /> : <Viewed item={"event:" + e.slug} />}
 
       {/* 첫 화면: 위 띠부터 아래 띠까지가 휴대폰·PC 모두 화면 하나에 딱 맞는다 (크기는 화면 높이에 맞춰 줄어든다) */}
       <div className="relative flex min-h-svh flex-col">

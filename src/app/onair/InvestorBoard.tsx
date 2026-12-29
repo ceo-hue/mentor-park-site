@@ -1,3 +1,4 @@
+import { Views } from "@/components/Views";
 import { Sunrise } from "@/components/ui/toggles/Marks";
 import { useLoginView } from "@/components/member/LoginLink";
 import { createPortal } from "react-dom";
@@ -153,6 +154,7 @@ export function InvestorBoard({active, find, saved, heart}: Props) {
           </button>}
           <Link href={"/support/investors?firm="+f.id} prefetch={false} className={c.firmDetail} aria-label={f.name+" 상세 보기"}>
             <span>{[f.region, f.vc?.live?"운용 펀드 "+f.vc.live+"개 · "+money(f.vc.liveSize):""].filter(Boolean).join("　")}</span>
+            <Views item={"investor:"+f.id}/>
             <span className={c.firmAction}>상세 보기</span>
           </Link>
           {heart({id:"investor:"+f.id,title:f.name})}

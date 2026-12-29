@@ -1,5 +1,6 @@
 "use client";
 
+import { useViewed, Views } from "@/components/Views";
 import { PolicyLinks } from "@/components/PolicyLinks";
 import { Orb } from "@/components/ui/Orb";
 import { useLoginView } from "@/components/member/LoginLink";
@@ -63,6 +64,7 @@ function Toolbox({ tools, firms, onFirm }: { tools: Tool[]; firms: Firm[]; onFir
 type Heart = { busy: boolean; on: boolean; toggle: () => void };
 
 function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
+  useViewed("investor:" + firm.id);
   const {index, failed, retry}=useFirmPrograms(true);
   const programs=opportunities(firm,index??{});
   const stage=stageOf(firm);
@@ -81,6 +83,7 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
     <article className={styles.detail}>
       <Badges list={firm.kinds} lips={firm.lips} />
       <h2>{firm.name}</h2>
+      <Views item={"investor:" + firm.id} className={styles.views} />
       {!!firm.fields?.length && <div className={styles.fieldTags}>{firm.fields.map(f => <span key={f}>{f}</span>)}</div>}
       {firm.ir && <section className={styles.ir} aria-label="IR 직통 접수">
         <h3>IR 직통 접수</h3>

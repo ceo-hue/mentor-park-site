@@ -565,7 +565,7 @@
 }
 /* 기간이 긴 공고도 카드 폭 안에 */
 .read footer span { min-width:0; }
-.read footer span:first-child { flex-shrink:0; }
+.read footer span:first-child, .read footer [data-views] { flex-shrink:0; }
 .read footer span:last-child { flex-shrink:0; max-width:52%; overflow:hidden; text-overflow:ellipsis; }
 /* 넓은 화면에서는 오른쪽 지도가 지역 고르기를 맡는다 */
 @media(min-width:1000px) {

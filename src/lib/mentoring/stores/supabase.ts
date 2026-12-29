@@ -343,6 +343,18 @@ export function supabaseStore(url: string, key: string): Store {
     async recordSearch(words, found) {
       await req("/rpc/record_support_search", { method: "POST", body: JSON.stringify({ p_words: words, p_found: found }) });
     },
+    async recordView(item, mark) {
+      return Number(await req("/rpc/record_content_view", { method: "POST", body: JSON.stringify({ p_item: item, p_mark: mark }) })) || 0;
+    },
+    async listViews() {
+      const out: Record<string, number> = {};
+      for (let offset = 0; offset < 20000; offset += 1000) {
+        const rows: { item: string; views: number }[] = (await req(`/content_views?select=item,views&order=item.asc&limit=1000&offset=${offset}`)) ?? [];
+        for (const r of rows) out[r.item] = r.views;
+        if (rows.length < 1000) break;
+      }
+      return out;
+    },
     async listSearches(since) {
       const out = [];
       for (let offset = 0; offset < 10000; offset += 1000) {

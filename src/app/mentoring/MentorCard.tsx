@@ -11,8 +11,9 @@ type PublicMentor = Pick<Mentor, "slug" | "name" | "photo" | "title" | "summary"
  * 움직이지 않고, 나란한 카드끼리 별빛의 색이 다르다.
  * - corner: 이름 오른쪽 위에 둘 것 (관심 하트)
  * - note: 소개 아래 행사 안내
+ * - views: 직함 아래 조회수
  */
-export function MentorCard({ m, corner, note }: { m: PublicMentor; corner?: ReactNode; note?: ReactNode }) {
+export function MentorCard({ m, corner, note, views }: { m: PublicMentor; corner?: ReactNode; note?: ReactNode; views?: ReactNode }) {
   const profile = `/mentoring/mentors/${m.slug}`;
   return (
     <article className="motion-surface relative flex flex-col overflow-hidden has-[details[open]]:overflow-visible">
@@ -23,6 +24,7 @@ export function MentorCard({ m, corner, note }: { m: PublicMentor; corner?: Reac
           <div className="relative min-w-0">
             <p className="text-2xl font-black tracking-tight text-white">{m.name}</p>
             <p className="mt-0.5 text-sm font-bold text-white">{m.title}</p>
+            {views && <p className="mt-1 text-xs font-semibold text-white/80">{views}</p>}
           </div>
         </Link>
         {corner}

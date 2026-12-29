@@ -1,5 +1,6 @@
 "use client";
 
+import { useViewed, Views } from "@/components/Views";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PosterSkin } from "./Art";
 import type { Item } from "./directory";
@@ -37,7 +38,7 @@ export function ProgramBoard({ items, chosen, grid, go, ...rest }: Props) {
       <ul className={p.list}>{items.map(i => <li key={i.id} data-on={i.id === chosen.id || undefined}>
         <button type="button" aria-current={i.id === chosen.id ? "true" : undefined} onClick={() => go(i.event!.key)}>
           <Poster item={i} className={p.thumb}/>
-          <span className={p.text}><em>{i.kind}</em><strong>{i.title}</strong><span>{i.date}</span>{i.place && <span>{i.place}</span>}</span>
+          <span className={p.text}><em>{i.kind}</em><strong>{i.title}</strong><span>{i.date}</span>{i.place && <span>{i.place}</span>}<Views item={i.id}/></span>
         </button>
       </li>)}</ul>
       <section className={p.pane} data-page={!chosen.event!.external || undefined} aria-label="프로그램 내용"><Program key={chosen.id} item={chosen} close={() => go()} {...rest}/></section>
@@ -49,11 +50,12 @@ export function ProgramBoard({ items, chosen, grid, go, ...rest }: Props) {
 }
 
 function Program({ item, close, heart, marks, read }: { item: Item; close: () => void } & Pick<Props, "heart" | "marks" | "read">) {
+  useViewed(item.id);
   const [ready, setReady] = useState(false);
   const event = item.event!;
   return <>
     <div className={p.bar}>
-      <span>{item.kind}</span>
+      <span>{item.kind} <Views item={item.id}/></span>
       {!event.external && marks(item)}
       {heart(item)}
       <button type="button" className={p.close} aria-label="닫기" onClick={close}><Icon name="close"/></button>

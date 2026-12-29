@@ -1,3 +1,4 @@
+import { Views } from "@/components/Views";
 import { Orb } from "@/components/ui/Orb";
 import { Dawn, Horizon, Saturn, Sunrise } from "@/components/ui/toggles/Marks";
 import t from "@/components/ui/toggles/toggles.module.css";
@@ -226,7 +227,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
               <h3 className={g.name}><button className={c.openNotice} aria-expanded={chosen===item.id}
                 onClick={e=>fold(item.id,e.currentTarget.closest("article")!)}>{item.title}</button></h3>
               <p className={g.get}>{p.highlights?.terms[0]||p.highlights?.items.join(" · ")||detail}</p>
-              <div className={g.where}><b>{item.place||"지역 확인"}</b><span>{p.agency||p.host}</span><Dawn size={24}/></div>
+              <div className={g.where}><b>{item.place||"지역 확인"}</b><span>{p.agency||p.host}</span><Views item={item.id}/><Dawn size={24}/></div>
           </div>
           {chosen===item.id&&<div className={s.modal+" "+g.inside}><div>{space.read(item)}</div></div>}
           {heart(item)}
@@ -240,7 +241,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
               <h3><button className={c.openNotice} onClick={()=>open(item)}>{item.title}</button></h3>
             </div>
             <GrantSummary notice={p} fallback={detail}/>
-            <footer><span>{item.place||"지역 확인"}</span><span>{p.agency||p.host}</span><span>{item.date}</span></footer>
+            <footer><span>{item.place||"지역 확인"}</span><span>{p.agency||p.host}</span><Views item={item.id}/><span>{item.date}</span></footer>
           </div>
           {heart(item)}
         </article>}</Fragment>;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useViewed, Views } from "@/components/Views";
 import { Orb } from "@/components/ui/Orb";
 import { useEffect, useRef, useState } from "react";
 import { BOARD } from "@/lib/talk/talk";
@@ -81,7 +82,7 @@ export function TalkBoard({ talk, compose, allowed, post, go, navigate, found }:
       onClick={e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(x.id); }}>
       <span className={t.board}>{BOARD[x.b]}</span>
       <span className={t.text} data-thumb={!!thumb(x) || undefined}><strong>{x.title}</strong><span>{x.body || attachedWords(x)}</span>{thumb(x) && <i className={t.thumb} style={{ backgroundImage: `url(${thumb(x)})` }}/>}</span>
-      <span className={t.meta}>{!x.real && <><em>예시</em></>}{nameOf(x)}<i/>{ago(x)}<i/>공감 {x.same}</span>
+      <span className={t.meta}>{!x.real && <><em>예시</em></>}{nameOf(x)}<i/>{ago(x)}<i/>공감 {x.same}{x.real && <><i/><Views item={"talk:" + x.id}/></>}</span>
       <b className={t.count} data-none={!answers(x) || undefined}>답 {answers(x)}</b>
     </a>
   </li>)}</ul> : <p role="status" className={t.none}>{talk.state === "loading" ? "불러오는 중…" : talk.state === "failed" ? <>글을 불러오지 못했습니다. <button type="button" onClick={talk.retry}>다시 읽기</button></> : tales.length ? "해당하는 글이 없습니다." : "아직 글이 없습니다."}</p>;
@@ -105,14 +106,14 @@ export function TalkBoard({ talk, compose, allowed, post, go, navigate, found }:
     </div>}
     {page && (open || talk.state === "loading") ? <div className={t.split}>
       <div>{list}{more}</div>
-      <div className={t.pane} ref={pane} role="region" aria-label="글">{open && <Reading key={open.id} tale={open} {...{ talk, compose, allowed }} gone={() => go("")}/>}</div>
+      <div className={t.pane} ref={pane} role="region" aria-label="글">{open && <Reading key={open.id} tale={open} picked={open === chosen} {...{ talk, compose, allowed }} gone={() => go("")}/>}</div>
     </div> : <>{list}{more}</>}
 
     {page && <dialog ref={sheet} className={s.modal + " " + t.modal + " " + t.sheet} aria-label={chosen?.title}
       onCancel={e => { e.preventDefault(); go(); }} onClick={e => { if (e.target === sheet.current) go(); }}>
       <div>
         <button className={s.close} aria-label="닫기" onClick={() => go()}><Icon name="close"/></button>
-        {chosen && <Reading key={chosen.id} tale={chosen} {...{ talk, compose, allowed }} gone={() => go()}/>}
+        {chosen && <Reading key={chosen.id} tale={chosen} picked {...{ talk, compose, allowed }} gone={() => go()}/>}
       </div>
     </dialog>}
   </>;
@@ -123,8 +124,9 @@ export const talkInfo = (x: Tale) => [ago(x), "공감 " + x.same, "답 " + answe
 
 const attachedWords = (x: Tale) => [x.media?.some(m => m.kind === "image") && "사진", x.media?.some(m => m.kind === "video") && "영상", !!x.links?.length && "링크"].filter(Boolean).join(" · ");
 
-/** inside: 제목이 이미 보이는 줄에서 펼칠 때, gone: 글을 지운 뒤 */
-export function Reading({ tale: x, talk, compose, allowed, gone, inside = false }: { tale: Tale; gone?: () => void; inside?: boolean } & Pick<Props, "talk" | "compose" | "allowed">) {
+/** inside: 제목이 이미 보이는 줄에서 펼칠 때, picked: 직접 고른 글 (펼쳐만 둔 첫 글은 조회로 세지 않는다), gone: 글을 지운 뒤 */
+export function Reading({ tale: x, talk, compose, allowed, gone, inside = false, picked = false }: { tale: Tale; gone?: () => void; inside?: boolean; picked?: boolean } & Pick<Props, "talk" | "compose" | "allowed">) {
+  useViewed(x.real && (inside || picked) ? "talk:" + x.id : undefined);
   const [to, setTo] = useState<Reply>();
   const [note, setNote] = useState<{ text: string; bad: boolean }>();
   const [busy, setBusy] = useState(false);
@@ -150,7 +152,7 @@ export function Reading({ tale: x, talk, compose, allowed, gone, inside = false 
   return <article className={t.reading}>
     {!inside && <><p className={t.kind}><span className={t.board}>{BOARD[x.b]}</span>{!x.real && <span className={t.sample}>예시 글</span>}</p>
     <h2>{x.title}</h2></>}
-    <p className={t.who}><b data-mentor={x.role || undefined}>{nameOf(x)}</b>{badge(x) && <em>{badge(x)}</em>}{[stage(x), ago(x), x.edited && "고침"].filter(Boolean).join(" · ")}</p>
+    <p className={t.who}><b data-mentor={x.role || undefined}>{nameOf(x)}</b>{badge(x) && <em>{badge(x)}</em>}<span>{[stage(x), ago(x), x.edited && "고침"].filter(Boolean).join(" · ")}{x.real && <> · <Views item={"talk:" + x.id}/></>}</span></p>
     {x.hidden && <p className={t.held}>신고가 들어와 운영자가 확인하고 있습니다. 다른 사람에게는 보이지 않습니다.</p>}
     {x.body && <p className={t.body}><Linked text={x.body}/></p>}
     {x.real && <Attached media={x.media ?? []} links={x.links ?? []}/>}

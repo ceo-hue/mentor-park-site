@@ -24,7 +24,7 @@ import type { StoredMentorPassword } from "../mentor-passwords";
 /** 개발용 임시 저장소: .data/mentoring.json */
 
 type SearchCount = import("@/lib/support/searches").SearchCount;
-type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; personalEvents?: PersonalEvent[]; pushSubscriptions?: PushSubscriptionRow[]; calendarKeys?: Record<string, string>; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }>; companies?: Record<string, CompanyProfile> ; siteVisits?: SiteVisit[]; searches?: SearchCount[]; siteOverrides?: SiteOverride[]; surveyResponses?: (SurveyResponse & { visitor: string; created_at: string })[]; mentorPasswords?: StoredMentorPassword[]; networkLinks?: NetworkLink[] };
+type FileData = { availability: Avail[]; bookings: Booking[]; proposals?: Proposal[]; projects?: Project[]; groupSignups?: GroupSignup[]; inquiries?: MentoringInquiry[]; contacts?: StoredContact[]; offers?: Offer[]; deals?: Deal[]; personalEvents?: PersonalEvent[]; pushSubscriptions?: PushSubscriptionRow[]; calendarKeys?: Record<string, string>; pmfMembers?: PmfMember[]; pmfRequests?: PmfRequest[]; pmfLinks?: Record<string, string>; mailQueue?: QueuedMail[]; mailSettings?: Record<string, MailSettings>; profiles?: Record<string, { data: ProfileData | null; photo: string | null; photo_at: string | null; updated_at: string }>; companies?: Record<string, CompanyProfile> ; siteVisits?: SiteVisit[]; searches?: SearchCount[]; views?: Record<string, number>; viewMarks?: string[]; siteOverrides?: SiteOverride[]; surveyResponses?: (SurveyResponse & { visitor: string; created_at: string })[]; mentorPasswords?: StoredMentorPassword[]; networkLinks?: NetworkLink[] };
 const FILE = path.join(process.cwd(), ".data", "mentoring.json");
 /** 정부지원사업 자동 수집 묶음 (멘토링 자료와 따로 둔다) */
 const FEED_FILE = path.join(process.cwd(), ".data", "support-feed.json");
@@ -588,6 +588,20 @@ export function fileStore(): Store {
         data.searches = rows.slice(-5000);
         await writeFile(data);
       });
+    },
+    recordView(item, mark) {
+      return withFileWrite(FILE, async () => {
+        const data = readFile(), views = (data.views ??= {}), marks = (data.viewMarks ??= []);
+        if (!marks.includes(mark)) {
+          views[item] = (views[item] ?? 0) + 1;
+          data.viewMarks = [...marks, mark].slice(-5000);
+          await writeFile(data);
+        }
+        return views[item] ?? 0;
+      });
+    },
+    async listViews() {
+      return readFile().views ?? {};
     },
     async listSearches(since) {
       return (readFile().searches ?? []).filter((s) => s.day >= since);

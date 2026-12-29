@@ -204,6 +204,7 @@
 
 .detail { padding: 26px 24px 34px; overflow-wrap: anywhere; }
 .detail h2 { font-size: 23px; font-weight: 730; line-height: 1.4; margin: 14px 0 10px; }
+.detail .views { display: block; margin: -4px 0 12px; color: var(--muted); font-size: 13px; }
 .fieldTags { display: flex; flex-wrap: wrap; gap: 6px; }
 .fieldTags span { padding: 4px 10px; border-radius: 8px; background: #ffffff17; font-size: 13px; color: #cfe0ff; }
 .detail dl { font-size: 15px; line-height: 1.7; color: #e4ebf9; }

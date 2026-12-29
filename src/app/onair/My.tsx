@@ -1,3 +1,4 @@
+import { Views } from "@/components/Views";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { LoginLink } from "@/components/member/LoginLink";
@@ -169,7 +170,7 @@ function Post({ tale: x, sample, ...rest }: { tale: Tale; sample: boolean } & Pi
   return <li data-on={open || undefined}>
     <div className={m.head}><button type="button" className={m.line} aria-expanded={open} onClick={() => setOpen(!open)}>
       <span className={m.mark} data-board="">{BOARD[x.b]}</span>
-      <span className={m.text}><strong>{x.title}</strong><span>{[sample && "예시", talkInfo(x)].filter(Boolean).join(" · ")}</span></span>
+      <span className={m.text}><strong>{x.title}</strong><span>{[sample && "예시", talkInfo(x)].filter(Boolean).join(" · ")}{x.real && <> · <Views item={"talk:" + x.id}/></>}</span></span>
       <Dawn size={24}/>
     </button></div>
     {open && <div className={s.modal + " " + g.inside}><div><Reading tale={x} {...rest} inside/></div></div>}

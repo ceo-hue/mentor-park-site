@@ -1,3 +1,4 @@
+import { Views } from "@/components/Views";
 import { Orb } from "@/components/ui/Orb";
 import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
@@ -39,7 +40,7 @@ export default function People({data,people,corner,savedOnly,all}:PeopleProps) {
   const cards=shown.map(m=>{
     const meeting=events.find(e=>e.state!=="past"&&e.mentors.includes(m.slug));
     return <MentorCard key={m.slug} m={m}
-      corner={corner(m)}
+      corner={corner(m)} views={<Views item={"mentor:"+m.slug}/>}
       note={meeting&&<Link className={s.meet} href={meeting.href}>{meeting.name}<Orb small /></Link>}
     />;
   });

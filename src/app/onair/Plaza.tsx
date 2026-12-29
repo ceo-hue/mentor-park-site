@@ -1,5 +1,6 @@
 "use client";
 
+import { useViewed, Views } from "@/components/Views";
 import { Orb } from "@/components/ui/Orb";
 import { LoginLink, useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
@@ -192,6 +193,7 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
     dialog.current?.showModal();
     if(dialog.current) dialog.current.scrollTop=0;
   }
+  useViewed(chosen?.id??(detail?.notice?detail.id:undefined));
   useLoginView("plaza", {conditions,limit,previewEvent,query,detailId:detail?.id}, saved=>{
     changeGrants({...defaultGrants,...saved.conditions});
     setPreviewEvent(saved.previewEvent);
@@ -272,7 +274,7 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
               </div>
               <h3>{i.title}</h3>
               {i.notice?.highlights && <span className={c.compactOffer}>{[...i.notice.highlights.items, ...i.notice.highlights.terms].join(" · ")}</span>}
-              <p><span>{i.date}</span>{i.place&&<><i/><span>{i.place}</span></>}</p>
+              <p><span>{i.date}</span>{i.place&&<><i/><span>{i.place}</span></>}{(i.event||i.notice)&&<><i/><Views item={i.id}/></>}</p>
             </button>
             {i.event&&<EventCrew slugs={i.event.mentors} mentors={data.mentors}/>}
             {heart(i)}
@@ -298,7 +300,7 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
     const related=relatedMentors(data,detail), {date,record}=marks(detail);
     return <>{!inside&&<><p className={s.eyebrow}>{detail.kind}</p>
           <h2>{detail.title}</h2>
-          <p className={s.when}>{detail.event?.when??detail.date} {detail.place}</p></>}
+          <p className={s.when}>{detail.event?.when??detail.date} {detail.place}{detail.notice&&<><i/><Views item={detail.id}/></>}</p></>}
           {detail.notice?<><div className={c.benefit}>
             <GrantSummary notice={detail.notice}/>
             <details open={!detail.notice.highlights}>

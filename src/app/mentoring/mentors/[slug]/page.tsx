@@ -1,3 +1,4 @@
+import { Viewed, Views } from "@/components/Views";
 import { Orb } from "@/components/ui/Orb";
 import planet from "@/components/ui/planet.module.css";
 import { mentorPageClosed } from "@/lib/site/mentor-closed";
@@ -135,6 +136,8 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
               {(m.hanja || m.en) && <span className={`${T.small} tracking-normal text-mute`}>{[m.hanja, m.en].filter(Boolean).join(" · ")}</span>}
             </h1>
             <p className={`mt-2 ${T.heading}`}>{m.title}</p>
+            <Views item={"mentor:" + m.slug} className={`mt-1 block ${T.small} text-mute`} />
+            <Viewed item={"mentor:" + m.slug} />
             {/* 프로필을 보고 가장 많이 할 일: 스크롤 없이 보이는 자리에 둔다 */}
             <Link prefetch={false} href={`/mentoring/mentors/${m.slug}/inquiry`} className={`my-4 ${planet.light}`}>상담 신청<Orb /></Link>
             {/* 함께하는 행사: 누르면 행사 페이지로 */}

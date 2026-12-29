@@ -86,6 +86,10 @@ export type Store = {
   recordSearch(words: string, found: number): Promise<void>;
   /** since(YYYY-MM-DD, 한국 날짜) 부터의 검색어 */
   listSearches(since: string): Promise<SearchCount[]>;
+  /** 콘텐츠를 열었다. 오늘 이미 센 표시(mark)면 더하지 않고, 지금까지의 조회수를 돌려준다 (표가 아직 없으면 오류) */
+  recordView(item: string, mark: string): Promise<number>;
+  /** 한 번이라도 열린 콘텐츠의 조회수 */
+  listViews(): Promise<Record<string, number>>;
   listPlazaKeys(owner: string): Promise<string[]>;
   memberActivity(email: string): Promise<MemberActivity>;
   allowMentorLoginAttempt(mentor: string, valid: boolean): Promise<boolean>;
