@@ -7,6 +7,12 @@ const STEP_MS = 70;
 /** 한 묶음이 아무리 많아도 마지막 카드가 이만큼 넘게 기다리지 않는다. */
 const MAX_DELAY_MS = 350;
 
+/** 옆으로 넘기는 줄의 바로 다음 카드 */
+const beside = (el: HTMLElement) => {
+  const row = el.parentElement;
+  return row && row.scrollWidth > row.clientWidth + 1 ? el.nextElementSibling as HTMLElement | null : null;
+};
+
 /**
  * 광장 카드가 화면에 들어올 때 하나씩 떠오르게 한다 (스태거드 스크롤).
  * 루트에 data-reveal을 달아 CSS가 아직 안 보인 카드만 숨기게 하고,
@@ -27,10 +33,12 @@ export function useStagger(root: RefObject<HTMLElement | null>, selector: string
           const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
           return ra.top - rb.top || ra.left - rb.left;
         })
+        // 옆으로 넘기는 줄에서는 살짝 걸친 다음 카드도 함께 떠오른다. 걸친 만큼만으로는 문턱을 못 넘는다.
+        .flatMap(el => { io.unobserve(el); return [el, beside(el)]; })
+        .filter((el, i, all): el is HTMLElement => !!el && !el.hasAttribute("data-shown") && all.indexOf(el) === i)
         .forEach((el, i) => {
           el.style.setProperty("--reveal-delay", Math.min(i * STEP_MS, MAX_DELAY_MS) + "ms");
           el.setAttribute("data-shown", "");
-          io.unobserve(el);
         });
     }, { rootMargin: "0px 0px -6% 0px", threshold: 0.08 });
 
