@@ -95,7 +95,7 @@ function planQuoteMail(q:ProjectMailRecord|null,job:ProjectMailJob,to:string,sit
   ]);
   const text=client?"내 워크스페이스에서 항목을 확인하고 승인하거나 수정을 요청해 주세요."
     :status==="approved"?"사이트 관리의 프로젝트 의뢰에서 확인하고 계약을 준비해 주세요.":"요청 내용을 확인하고 견적을 고쳐 다시 보내 주세요.";
-  const path=client?"/mentoring/login?next="+encodeURIComponent("/universe?tab=projects"):"/mentoring/site?tab=projects";
+  const path=client?"/mentoring/login?next="+encodeURIComponent("/?tab=projects"):"/mentoring/site?tab=projects";
   const note=!client&&quote.request?noteBox(quote.request,"수정 요청"):"";
   return {
     subject:brandSubject(quoteTitles[status]),
@@ -136,7 +136,7 @@ export async function planProjectMail(store:AnyStore,job:ProjectMailJob,to:strin
     ["프로젝트팀",esc(a.members.slice(1).map(name).join(", "))],
   ]);
   const link=target ? "/mentoring/admin?mentor="+encodeURIComponent(target)+"&tab=inquiries"
-    : "/mentoring/login?next="+encodeURIComponent("/universe?tab=projects");
+    : "/mentoring/login?next="+encodeURIComponent("/?tab=projects");
   const update=!target&&a.members.length&&a.update?noteBox(a.update,"운영팀 안내"):"";
   const html=wrap(q,paragraphs(titleLine,true)+summary+update+button(site+link,target?"멘토 문의함 열기":"내 의뢰 확인하기"),
     {type:"internal",word:"PROJECT",title:heading,sub:"사업개발 프로젝트"});

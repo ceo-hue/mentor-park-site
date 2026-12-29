@@ -5,11 +5,15 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { LogoMark } from "@/components/ui/LogoMark";
 import { Dawn } from "@/components/ui/toggles/Marks";
 import glass from "./glass.module.css";
-import { spaceOf, worlds, type World } from "./worlds";
+import { worlds, type World } from "./worlds";
 import styles from "./subBrand.module.css";
 
-/** 워크스페이스의 다섯 조형물. 투자자 찾기는 지원사업 바로 아래 */
-const rooms: World[] = ["support", "investor", "mentor", "event", "pmf"];
+/** 광장과 같은 메뉴. 투자자 찾기는 지원사업 바로 아래 */
+const rooms = [
+  { id: "support", ...worlds.support, href: "/?tab=support" }, { id: "investor", ...worlds.investor, href: "/?tab=support&group=investors" }, { id: "event", ...worlds.event },
+  { id: "talk", name: "커뮤니티", label: "COMMUNITY", tone: "#e1b4ff", href: "/?tab=talk" },
+  { id: "mentor", ...worlds.mentor },
+];
 
 /**
  * 머리 왼쪽 로고 자리: 행성 심볼(홈으로) 옆에 이 화면의 이름.
@@ -52,10 +56,10 @@ export function SubBrand({ current, heading }: { current: World; heading?: boole
       </Name>
       {open && <nav id={id} className={styles.rooms} aria-label="워크스페이스 메뉴">
         {rooms.map(room => {
-          const body = <><i aria-hidden="true" /><b>{worlds[room].name}</b><small>{room === current ? "지금 여기" : worlds[room].label}</small></>;
-          const tone = { "--tone": worlds[room].tone } as CSSProperties;
-          return room === current ? <span key={room} style={tone} aria-current="page">{body}</span>
-            : <Link key={room} style={tone} href={spaceOf(room)} onClick={() => setOpen(false)}>{body}</Link>;
+          const body = <><i aria-hidden="true" /><b>{room.name}</b><small>{room.id === current ? "지금 여기" : room.label}</small></>;
+          const tone = { "--tone": room.tone } as CSSProperties;
+          return room.id === current ? <span key={room.id} style={tone} aria-current="page">{body}</span>
+            : <Link key={room.id} style={tone} href={room.href} onClick={() => setOpen(false)}>{body}</Link>;
         })}
       </nav>}
     </div>

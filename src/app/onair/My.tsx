@@ -102,7 +102,7 @@ export function MySpace(p: Props) {
           <Icon name={c.icon} size={20}/><span>{c.label}</span>{!!counts[c.id] && <b>{counts[c.id]}</b>}
         </a>)}</nav>
         {!!offices.length && <div className={m.offices}>{offices.map(o => <Link key={o.id} href={o.href} prefetch={false}>
-          <Icon name={o.id === "mentor" ? "mentor" : "settings"} size={18}/>{o.name}<Orb small/></Link>)}</div>}
+          <Icon name={o.id === "mentor" || o.id === "company" ? "mentor" : "settings"} size={18}/>{o.name}<Orb small/></Link>)}</div>}
       </div>
       <section key={corner} className={m.main} aria-label={label} aria-live="polite">
         <h2>{label}</h2>

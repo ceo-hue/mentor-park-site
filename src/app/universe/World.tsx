@@ -1,5 +1,3 @@
-import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
 import { mentors, defaultMentor } from "@/content/mentors";
 import { managementAccess } from "@/lib/mentoring/auth";
 import { eventName, eventPath, todayKST } from "@/content/events";
@@ -8,51 +6,19 @@ import { mentorsReady } from "@/lib/mentoring/store";
 import { siteSettings } from "@/lib/site/settings";
 import { eventHidden, mentorHidden, openCrew } from "@/lib/site/overrides";
 import { allEvents } from "@/lib/site/custom-events";
-import { universeHref } from "@/app/support/journey";
-import { worlds } from "@/app/support/worlds";
-import type { EventStar, MentorNode } from "../data";
-import Synapse from "../Synapse";
-import Galaxy from "../Galaxy";
-import Resonance from "../Resonance";
-import Project from "../project-design/Project";
+import type { EventStar, MentorNode } from "./data";
+import Synapse from "./Synapse";
+import Galaxy from "./Galaxy";
+import Resonance from "./Resonance";
 import { publicPosts } from "@/lib/pmf/showroom-server";
 
-export const dynamic = "force-dynamic";
-
-const spaces = ["mentor", "pmf", "event", "project"] as const;
-type Space = (typeof spaces)[number];
-const isSpace = (id: string): id is Space => (spaces as readonly string[]).includes(id);
-
-const blurbs: Record<Space, string> = {
-  mentor: "사업계획서, 투자·IR, MVP 등 상담 분야별 온에어플래닛 멘토단입니다.",
-  pmf: "고객과 제품의 적합도를 세 질문으로 확인하는 PMF 자가 진단입니다.",
-  event: "온에어플래닛의 창업 행사와 강의입니다.",
-  project: "법인 설립 준비부터 고객 검증, 제품 개발, B2B 영업, 제휴와 투자 유치까지 필요한 분야와 협업 방식을 선택하세요.",
-};
-
-export async function generateMetadata({ params }: { params: Promise<{ world: string }> }): Promise<Metadata> {
-  const { world } = await params;
-  if (!isSpace(world)) return { title: "온에어플래닛 UNIVERSE" };
-  const title = `${worlds[world].name} 3D · ${worlds[world].label} | 온에어플래닛`;
-  return {
-    title,
-    description: blurbs[world],
-    alternates: { canonical: `/universe/${world}` },
-    openGraph: { title, description: blurbs[world], url: `/universe/${world}` },
-  };
-}
-
-export default async function WorldPage({ params }: { params: Promise<{ world: string }> }) {
-  const { world } = await params;
-  if (world === "support") redirect(universeHref);
-  if (!isSpace(world)) notFound();
-
+/** 3D 공간 세 곳. 사이트 관리의 개발 페이지에서만 열린다 */
+export default async function World({ world }: { world: "mentor" | "event" | "pmf" }) {
   if (world === "pmf") {
     // 광장에서 하트한 아이디어의 이름을 보여 주려고 공개된 것만 (제목만) 넘긴다
     const { posts } = await publicPosts().catch(() => ({ posts: [] }));
     return <Resonance mentor={defaultMentor.slug} ideas={posts.map(p => ({ id: p.id, title: p.title }))} />;
   }
-  if (world === "project") return <Project />;
 
   const [, settings] = await Promise.all([mentorsReady(), siteSettings()]);
   const shown = allEvents(settings).filter((e) => !eventHidden(e.slug, settings));

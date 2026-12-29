@@ -2,11 +2,11 @@ import { Orb } from "@/components/ui/Orb";
 import { Dawn, Horizon, Saturn, Sunrise } from "@/components/ui/toggles/Marks";
 import t from "@/components/ui/toggles/toggles.module.css";
 import { useLoginView } from "@/components/member/LoginLink";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { coverBackground } from "@/app/pmf/_ui/Cover";
 import { HoloTitle } from "./HoloTitle";
-import { Icon, Shape } from "./Art";
+import { Icon } from "./Art";
 import { BoardFilters, ToolSearch } from "./BoardFilters";
 import { GrantPane } from "./GrantPane";
 import g from "./grants.module.css";
@@ -104,14 +104,6 @@ const symbols: Record<Benefit,string> = {
 };
 
 
-function BrainLink() {
-  return <Link prefetch={false} className={c.brain} href="/support" data-once>
-    <i aria-hidden="true"/>
-    <span><strong>지원사업 브레인</strong>지역 · 창업 단계</span>
-    <b className={c.go}>조건으로 찾기<Orb/></b>
-  </Link>;
-}
-
 export function GrantSummary({notice, fallback}: {notice: NonNullable<Item["notice"]>; fallback?: string}) {
   const summary = notice.highlights;
   if (!summary && !fallback) return null;
@@ -144,8 +136,8 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
   /** 광장 미리 보기일 때만: 제목 줄에서 전체 화면으로 간다 */
   navigate?:Navigate;
   conditions:typeof defaultGrants; change:(next:typeof defaultGrants)=>void;
-  /** 지원사업 화면일 때만: 오른쪽 지도와 그 자리에서 펼치는 공고 */
-  space?:{catalog:Entry[]; chosen?:Item; go:(id?:string)=>void; read:(item:Item)=>ReactNode};
+  /** 지원사업 화면일 때만: 타이틀 줄의 검색 자리, 오른쪽 지도와 그 자리에서 펼치는 공고 */
+  space?:{find:HTMLElement|null; catalog:Entry[]; chosen?:Item; go:(id?:string)=>void; read:(item:Item)=>ReactNode};
 }) {
   const preview=!!navigate;
   const pageSize=preview?4:12;
@@ -194,9 +186,9 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
     } else card.scrollIntoView({block:"start",behavior:"instant"});
   },[chosen,spaced]);
   const tools=<>
+    {space?.find && createPortal(<ToolSearch label="지원사업 검색" placeholder="사업명·기관·지역 검색" value={query}
+      onChange={v=>{search(v);setLimit(pageSize);if(chosen) space.go();}}/>,space.find)}
     <div className={c.grantTools}>
-      {!preview && <ToolSearch label="지원사업 검색" placeholder="사업명·기관·지역 검색" value={query}
-        onChange={v=>{search(v);setLimit(pageSize);if(chosen) space?.go();}}/>}
       <div className={c.grantPickers} data-space={!!space||undefined}>
         <BoardFilters art="brain" paired label="지역" unit="건" options={regionOptions} value={conditions.region}
           onChange={region=>update({region,district:"",nation:false})}/>
@@ -277,40 +269,5 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
     </HoloTitle>
     {tools}
     {list}
-    <BrainLink/>
-  </>;
-}
-
-export function Showroom({items,heart,preview,filtered}:Cards & {filtered:boolean}) {
-  return <>
-    {!!items.length && <div className={c.ideas}>
-      {items.map(item=>{
-        const idea=item.idea!;
-        return <article key={idea.id} className={c.idea}>
-          <Link href={item.href} prefetch={false}>
-            <div className={c.cover} style={{backgroundImage:coverBackground(idea.id)}}>
-              <span>{item.kind}</span>
-              <h3>{item.title}</h3>
-              <p>{idea.tagline}</p>
-            </div>
-            <div className={c.reactions}>
-              {idea.responses>=3?<><b>공명 {idea.resonance}%</b><meter max={100} value={idea.resonance} aria-label="공명 점수"/></>
-                :<b>{idea.responses?"응답 모으는 중":"첫 응답 대기"}</b>}
-              <span>응답 {idea.responses}명</span>
-            </div>
-          </Link>
-          {heart(item)}
-        </article>;
-      })}
-    </div>}
-    {filtered&&!items.length&&<p role="status" className={c.none}>이 단계에 공개된 아이디어가 없습니다.</p>}
-    {(preview || !items.length) && <div className={c.invite}>
-      <Shape id="pmf"/>
-      <div>
-        <strong>내 아이디어의 첫 반응</strong>
-        <p>상세페이지 · 경험 응답 · 공명 점수</p>
-        <Link className={c.go} href="/pmf/new">아이디어 올리기<Orb/></Link>
-      </div>
-    </div>}
   </>;
 }

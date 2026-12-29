@@ -80,7 +80,6 @@ function Opened({ plan, cell, count, region, set, remember }: Pick<Props, "plan"
     </header>
     <div className={styles.ways}>
       <Link href="/?tab=mentor#crew" onClick={remember}>멘토 상담<Orb small /></Link>
-      {(info.part === "problem" || info.part === "fit") && <Link href="/universe/pmf" onClick={remember}>PMF 자가 진단<Orb small /></Link>}
       {cell === "invest" && <Link href={backersHref(backers, regions.includes(region) ? region : "")} onClick={remember}>{backers.label}<Orb small /></Link>}
       {info.place && <button type="button" aria-expanded={near} onClick={() => setNear(!near)}>{info.place}<Dawn size={22} /></button>}
     </div>

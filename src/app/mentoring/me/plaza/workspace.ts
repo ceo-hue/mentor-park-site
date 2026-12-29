@@ -106,8 +106,7 @@ export async function workspaceItems(lists: Record<Choice, string[]>, activity: 
     }
   }
 
-  entries.set("diagnosis", { kind: "PMF", title: "자가 진단", info: "진단 이어가기", href: "/universe/pmf" });
-  entries.set("crew", { kind: "멘토링", title: "창업 고민별 1:1 멘토 상담", info: "멘토단 보기", href: "/universe/mentor" });
+  entries.set("crew", { kind: "멘토링", title: "창업 고민별 1:1 멘토 상담", info: "멘토단 보기", href: "/?tab=mentor" });
   await Promise.all([peopleAndEvents(), programs(), investors(), ideas()]);
 
   const resolve = (id: string): WorkspaceItem => ({ ...entries.get(id) ?? {

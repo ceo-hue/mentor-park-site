@@ -21,7 +21,7 @@ export default function Spotlight({ event, count, mentors }: { event?:Item; coun
     } : {
       title:"창업 지원사업\n한눈에 보기", badge:"정부지원사업", line:"지역 · 창업 단계별 공고",
       info:count ? "상시·수시 포함 "+count+"건" : "지역별 · 분야별 공고 검색",
-      action:"지원사업 찾기",href:count?"/?tab=support":"/support",
+      action:"지원사업 찾기",href:"/?tab=support",
     },
     {
       title:"내게 맞는\n창업 멘토 찾기", badge:"멘토링", line:"사업계획서부터 투자 발표까지",

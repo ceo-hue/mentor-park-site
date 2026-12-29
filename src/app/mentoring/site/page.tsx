@@ -22,12 +22,13 @@ import { OrgsPanel } from "./OrgsPanel";
 import { CompaniesPanel } from "./CompaniesPanel";
 import { NetworkPanel } from "./NetworkPanel";
 import { ShowroomPanel } from "./ShowroomPanel";
+import { OldPanel } from "./OldPanel";
 import { TalkPanel } from "./TalkPanel";
 import { allPosts } from "@/lib/pmf/showroom-server";
 import { loadNetwork } from "@/lib/mentoring/network-data";
 
 /**
- * 사이트 관리: 프로그램(처음 화면) · 멘토 · 기관 · 기업 · PMF 쇼룸 · 연결 · 지원사업 AI · 현황판 · 트래픽.
+ * 사이트 관리: 프로그램(처음 화면) · 멘토 · 기관 · 기업 · 연결 · 지원사업 AI · 현황판 · 트래픽 · 개발 페이지.
  * 관리자 비밀번호 또는 사이트 관리자 멘토(기본 박용근 · 이경선 멘토, SITE_ADMIN_MENTORS로 더함)만 들어온다.
  * 로그인 쿠키가 /mentoring 아래에서만 읽히므로 주소도 /mentoring/site.
  */
@@ -107,8 +108,8 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
         {PLAZA_OF[tab] && <Link href={"/?tab=" + PLAZA_OF[tab]} prefetch={false} className="ml-auto inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-planet-ink/25 bg-white px-4 text-sm font-bold text-planet-ink hover:border-planet-ink">광장에서 보기<Orb small /></Link>}
       </div>
 
-      <SiteTabs tabs={SITE_TABS} current={tab}>
-        {tab === "projects" ? <ProjectRequests store={store} /> : tab === "talk" ? <TalkPanel /> :
+      <SiteTabs tabs={SITE_TABS} current={tab === "pmf" ? "old" : tab}>
+        {tab === "projects" ? <ProjectRequests store={store} /> : tab === "talk" ? <TalkPanel /> : tab === "old" ? <OldPanel /> :
           <SiteContent store={store} tab={tab} sp={sp} month={one(raw.month)}/>}
       </SiteTabs>
     </Shell>

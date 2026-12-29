@@ -1,6 +1,6 @@
-import { Orb } from "@/components/ui/Orb";
 import { Sunrise } from "@/components/ui/toggles/Marks";
 import { useLoginView } from "@/components/member/LoginLink";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { initial, kinds, money, order, searchText, sinceOf, type Data, type Kind } from "../support/investors/finder";
@@ -17,6 +17,8 @@ type SwitchProps = {
   programs: number;
   firms: number;
   change: (investors: boolean) => void;
+  /** 지금 목록의 검색창이 들어올 자리 */
+  find: (slot: HTMLElement | null) => void;
 };
 
 /** 다른 우주로 건너가는 워프: 알약이 길게 늘어나고 빛줄기가 뒤따른다. */
@@ -27,8 +29,8 @@ function warp(box: HTMLElement, right: boolean) {
   box.animate([{backgroundPositionX:from,opacity:0},{opacity:1,offset:.35},{backgroundPositionX:to,opacity:0}],{duration:520,easing:"ease-out",pseudoElement:"::after"});
 }
 
-/** 지원사업·투자사 머리말: 다른 섹션처럼 왼쪽 홀로그램 영문, 오른쪽에 작은 알약형 전환. */
-export function SupportSwitch({investors, programs, firms, change}: SwitchProps) {
+/** 지원사업·투자사 머리말: 왼쪽 홀로그램 영문, 가운데 검색창, 오른쪽에 작은 알약형 전환. */
+export function SupportSwitch({investors, programs, firms, change, find}: SwitchProps) {
   const box=useRef<HTMLDivElement>(null);
   const go=(next:boolean)=>{
     if(next===investors) return;
@@ -36,6 +38,7 @@ export function SupportSwitch({investors, programs, firms, change}: SwitchProps)
     change(next);
   };
   return <HoloTitle en={investors?"INVESTORS":"GRANTS"} ko={investors?"투자사":"지원사업"} sky={investors?"nebula":"way"}>
+    <div className={c.titleFind} ref={find}/>
     <div ref={box} role="group" aria-label="지원사업과 투자사 전환" className={c.switcher} data-investors={investors}>
       <button type="button" aria-pressed={!investors} onClick={()=>go(false)}>
         지원사업 <span>{programs}</span>
@@ -49,20 +52,14 @@ export function SupportSwitch({investors, programs, firms, change}: SwitchProps)
 
 type Props = {
   active: boolean;
+  /** 타이틀 줄의 검색 자리 */
+  find?: HTMLElement | null;
   saved?: string[];
   heart: (item: {id:string;title:string}) => ReactNode;
 };
 
-function DnaBanner() {
-  return <Link className={c.brain+" "+c.dna} href="/support/investors" prefetch={false} data-once>
-    <i aria-hidden="true"/>
-    <span><strong>투자사 DNA</strong>투자 분야 · 펀드 조건</span>
-    <b className={c.go}>DNA 탐색하기<Orb /></b>
-  </Link>;
-}
-
 const pageSize = 12;
-export function InvestorBoard({active, saved, heart}: Props) {
+export function InvestorBoard({active, find, saved, heart}: Props) {
   const {index,failed:programError,retry}=useFirmPrograms(active);
   const [programOnly,setProgramOnly]=useState(false);
   const [selected,setSelected]=useState<{name:string;items:Opportunity[]}>();
@@ -101,9 +98,9 @@ export function InvestorBoard({active, saved, heart}: Props) {
     return {f,items,stage,sectors,text};
   }):[],[data,index]);
   if (!active) return null;
-  if (failed) return <><div className={c.none} role="alert">
+  if (failed) return <div className={c.none} role="alert">
     투자사 정보를 불러오지 못했습니다. <button onClick={()=>setFailed(false)}>다시 시도</button>
-  </div><DnaBanner/></>;
+  </div>;
   if (!data) return <p className={c.none} style={{ marginBottom: "100svh" }} role="status">투자사 정보를 불러오는 중…</p>;
 
   const term=query.replace(/\s/g,"").toLowerCase();
@@ -118,18 +115,17 @@ export function InvestorBoard({active, saved, heart}: Props) {
   ];
   const results=kind==="all"?base:base.filter(({f})=>f.kinds.includes(kind));
   return <>
+    {find&&createPortal(<ToolSearch label="투자사 검색" placeholder="투자사·분야·단계 검색" value={query}
+      onChange={v=>{search(v);setLimit(pageSize);}}/>,find)}
     {!saved&&<BoardFilters art="dna" label="투자사 유형" unit="곳" options={options} value={kind}
-      onChange={id=>{select(id);setLimit(pageSize);}}
-      search={<ToolSearch label="투자사 검색" placeholder="투자사·분야·단계 검색" value={query}
-        onChange={v=>{search(v);setLimit(pageSize);}}/>}/>}
-    {!saved&&<div className={c.programTools}>
+      onChange={id=>{select(id);setLimit(pageSize);}} left={<div className={c.programTools}>
       <button type="button" aria-pressed={programOnly} onClick={()=>{setProgramOnly(!programOnly);setLimit(pageSize);}}>
         <Sunrise/>프로그램 있는 곳만
         <span>{matches.filter(r=>r.items.length&&(kind==="all"||r.f.kinds.includes(kind))).length}곳</span>
       </button>
       {programOnly&&<span>지난 공고와 운영 사례 포함</span>}
       {programError?<button onClick={retry}>연계 공고 다시 불러오기</button>:!index?<span role="status">공고 확인 중…</span>:null}
-    </div>}
+    </div>}/>}
     <div className={c.grids} aria-live="polite">
       {results.slice(0,limit).map(({f,stage,sectors,items})=>{
         const primary=term?items.find(p=>p.title.replace(/\s/g,"").toLowerCase().includes(term))??items[0]:items[0];
@@ -179,6 +175,5 @@ export function InvestorBoard({active, saved, heart}: Props) {
     {results.length>limit&&<div className={s.load}>
       <button className={s.more} onClick={()=>setLimit(n=>n+pageSize)}>투자사 더 보기 <Icon name="down" size={16}/></button>
     </div>}
-    {!saved&&<DnaBanner/>}
   </>;
 }

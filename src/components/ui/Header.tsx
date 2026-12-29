@@ -4,7 +4,7 @@ import { brand } from "@/content/site";
 import { BrandLogo } from "./LogoMark";
 
 const links = [
-  { href: "/#crew", label: "멘토링" },
+  { href: "/?tab=mentor", label: "멘토링" },
   { href: "#insight", label: "가이드" },
   { href: "#contact", label: "상담 문의" },
 ];

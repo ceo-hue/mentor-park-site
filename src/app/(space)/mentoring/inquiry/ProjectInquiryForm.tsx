@@ -61,9 +61,9 @@ export function ProjectInquiryForm({ submissionId, experts, contact, onPlan }: {
         <h2>프로젝트 의뢰를 잘 받았습니다.</h2>
         <p className={s.note}>내용을 확인한 뒤 남겨 주신 연락처로 안내드리겠습니다. {!state.linked&&"의뢰 내역은 접수한 이메일로 로그인해 확인합니다."}</p>
         <div className={s.links}>
-          <Link href={state.linked?"/universe?tab=projects":"/mentoring/login?next=%2Funiverse%3Ftab%3Dprojects"} className={s.primary}>{state.linked?"내 의뢰 확인하기":"로그인하고 내 의뢰 보기"}<Orb/></Link>
+          <Link href={state.linked?"/?tab=projects":"/mentoring/login?next=%2F%3Ftab%3Dprojects"} className={s.primary}>{state.linked?"내 의뢰 확인하기":"로그인하고 내 의뢰 보기"}<Orb/></Link>
           <Link href="/" className={s.secondary}>홈으로</Link>
-          <Link href="/#crew" className={s.secondary}>멘토 소개 보기</Link>
+          <Link href="/?tab=mentor" className={s.secondary}>멘토 소개 보기</Link>
         </div>
       </div>
     );

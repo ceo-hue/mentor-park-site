@@ -59,7 +59,9 @@ export function infoHref(member: Pick<Member, "role" | "home">) {
 
 /** 홈과 광장 MY, 3D 공간에서 같은 관리 메뉴와 멘토별 주소를 사용한다. */
 export function officesOf(member: Pick<Member, "role" | "home"> | null | undefined) {
-  if (member?.role !== "mentor" && member?.role !== "admin") return [];
+  if (!member) return [];
+  if (member.role === "company") return [{ id: "company", label: "MENTORING", name: "내 멘토링", href: member.home }];
+  if (member.role === "org") return [{ id: "org", label: "AGENCY", name: "기관 관리", href: member.home }];
   const links = [{ id: "mentor", label: "MENTOR OFFICE", name: "멘토링 관리", href: member.home }];
   if (member.role === "admin") {
     links.push({ id: "admin", label: "ADMIN OFFICE", name: "사이트 관리", href: "/mentoring/site" });

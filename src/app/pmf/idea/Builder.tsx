@@ -53,8 +53,8 @@ function Form({ editing }: { editing?: MinePost }) {
       <h1 className="text-2xl font-black">{editing ? "수정 완료" : "등록 완료"}</h1>
       <p className="mt-3 text-sm text-mute">{editing ? "새 버전으로 응답을 다시 모읍니다." : "운영자 확인 후 쇼룸에 공개됩니다."}</p>
       <div className="mt-6 flex justify-center gap-3">
-        {editing?.status === "public" && <Link href={`/pmf/${done}`} className={`${planet.night} inline-flex min-h-11 items-center rounded-full bg-[#112249] px-5 text-sm font-bold text-white`}>상세페이지 보기</Link>}
-        <Link href="/?tab=pmf" className="rounded-full border border-ink/15 px-5 py-2.5 text-sm font-bold">PMF 참여로</Link>
+        {editing?.status === "public" && <Link href={`/mentoring/site/old/idea/${done}`} className={`${planet.night} inline-flex min-h-11 items-center rounded-full bg-[#112249] px-5 text-sm font-bold text-white`}>상세페이지 보기</Link>}
+        <Link href="/mentoring/site?tab=old" className="rounded-full border border-ink/15 px-5 py-2.5 text-sm font-bold">개발 페이지로</Link>
       </div>
     </div>
   );

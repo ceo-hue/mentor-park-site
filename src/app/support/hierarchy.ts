@@ -1,16 +1,5 @@
 import { services, type Service } from "./worlds";
 
-/** level-2 pages of each service, as the menus list them */
-export const pages: Record<Service, { label: string; href: string }[]> = {
-  support: [{ label: "정부지원사업", href: "/support" }, { label: "투자자 찾기", href: "/support/investors" }],
-  mentor: [{ label: "멘토단", href: "/#crew" }, { label: "내 멘토링", href: "/mentoring/company" }],
-  event: [{ label: "행사 은하", href: "/universe/event" }],
-  pmf: [{ label: "아이디어 올리기", href: "/pmf/new" }, { label: "자가 진단", href: "/universe/pmf" }],
-};
-
-/** the one action of the site header: a consultation with the mentors */
-export const consult = { label: "상담 신청", href: "/#crew" };
-
 export type Place = { service: Service | "home" | "onair"; level: number; space: boolean };
 
 /**

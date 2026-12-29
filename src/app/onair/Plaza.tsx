@@ -9,22 +9,18 @@ import { flushSync } from "react-dom";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { CollectionLogin } from "@/components/member/MyMenu";
-import { HoloTitle } from "./HoloTitle";
 import { defaultGrants } from "./grantFilters";
 import { bySchedule, foldSeries, getStatus, indexCatalog, koreaMinute } from "@/app/support/catalog";
 import type { Plaza as Data } from "@/lib/site/onair";
-import { directory, links, matches, closed, noticeCard, relatedMentors, sections, tabs, type Item, type Tab } from "./directory";
+import { directory, matches, closed, noticeCard, relatedMentors, sections, tabs, type Item, type Tab } from "./directory";
 import { useAllNotices, useCollections } from "./collections";
 import Spotlight from "./Spotlight";
 import { SearchBox } from "./SearchBox";
 import People, { EventCrew, Profile } from "./People";
 import { Shape, Icon, PosterSkin } from "./Art";
-import { coverBackground } from "@/app/pmf/_ui/Cover";
-import { STAGES } from "@/lib/pmf/showroom";
-import { MyPosts } from "@/app/pmf/MyPosts";
 import s from "./plaza.module.css";
 
-import { All, GrantBoard, GrantSummary, PlazaDock, PlazaIndex, Showroom } from "./PlazaSections";
+import { All, GrantBoard, GrantSummary, PlazaDock, PlazaIndex } from "./PlazaSections";
 import { BoardFilters } from "./BoardFilters";
 import type { Tale } from "./talk-examples";
 import { TalkWrite } from "./TalkWrite";
@@ -48,10 +44,7 @@ const onSearch=()=>new URLSearchParams(location.search).get("tab")==="search";
 // 프로그램 탭 안의 선택지
 const eventViews={home:"전체",live:"진행 중",upcoming:"예정",past:"지난 프로그램"} as const;
 type EventView=keyof typeof eventViews;
-const pmfViews={home:"전체",...STAGES};
-type PmfView=keyof typeof pmfViews;
 const eventKeys=Object.keys(eventViews) as EventView[];
-const pmfKeys=Object.keys(pmfViews) as PmfView[];
 
 const noTales:Tale[]=[];
 export default function Plaza({data,investorCount,samples=noTales}:{data:Data;investorCount:number;
@@ -76,7 +69,7 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
   // 검색창은 메뉴의 돋보기로 연다. 검색 결과를 보는 동안에는 열려 있다
   const [asking,setAsking]=useState(false);
   const searching=asking||lookup, searchedFrom=useRef(false);
-  useStagger(root,"main :is(article, [data-once])");
+  useStagger(root,"main article");
   useParallax(root);
   const {member,liked,schedule,recorded,toggle,ready,busy,refresh,error,importLocal,localCount,loginRequired,setLoginRequired}=useCollections(false,mine);
   const talk=useTalk({samples,on:home||lookup||mine||tab==="talk",own:mine,who:member?.role??""}), {tales,find}=talk;
@@ -129,7 +122,7 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
     if(next!=="home") url.searchParams.set("tab",next);
     if(q) url.searchParams.set("q",q);
     if(filter!=="home") url.searchParams.set("group",filter);
-    if((next==="search"&&onSearch()) || next===tab && (next==="event"||next==="pmf")) history.replaceState(null,"",url);
+    if((next==="search"&&onSearch()) || next===tab && next==="event") history.replaceState(null,"",url);
     else history.pushState(null,"",url);
     setLimit(pageSize);
     if((filter==="home"&&group==="home")||next!==tab) window.scrollTo({top:0,behavior:"instant"});
@@ -224,7 +217,6 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
   const showCrew=!!crew.length&&(lookup||tab==="mentor"||home);
   const eventList=lists.events;
   const view=home?previewEvent:eventKeys.find(v=>v===group)??"home";
-  const stage=pmfKeys.find(v=>v===group)??"home";
   // 프로그램: 진행 중(멘토링 접수 포함) → 예정 → 지난 프로그램 (교육 자료는 넣지 않는다)
   const running=(i:Item)=>!!i.event?.tickets?.open||i.event?.state==="live";
   const eventsByView={
@@ -233,21 +225,15 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
     upcoming:eventList.filter(i=>!running(i)),
     past:lists.past,
   };
-  const pmfItems=stage==="home"?lists.pmf:lists.pmf.filter(i=>i.idea?.stage===stage);
+  const [slot,setSlot]=useState<HTMLElement|null>(null);
   const programTitle=<BoardFilters art="galaxy" title="프로그램" en="PROGRAMS" label="진행 상태" unit="건" value={view}
     all={home&&<All tab="event" navigate={navigate}/>}
     options={eventKeys.map(id=>({id,label:eventViews[id],count:eventsByView[id].length}))}
     onChange={id=>home?setPreviewEvent(id):navigate("event","",id)}/>;
-  const hasIdeas=lists.pmf.length>0;
-  const pmfTitle=hasIdeas?<BoardFilters art="resonance" title="PMF 참여" en="PMF SHOWROOM" label="제품 단계" unit="개" value={stage}
-    options={pmfKeys.map(id=>({id,label:pmfViews[id],
-      count:id==="home"?lists.pmf.length:lists.pmf.filter(i=>i.idea?.stage===id).length}))}
-    onChange={id=>navigate("pmf","",id)}/> : <HoloTitle en="PMF SHOWROOM" ko="PMF 참여"/>;
   const items:Item[]=mine?[]:(()=>{
     switch(tab){
       case "home":
       case "event": return eventsByView[view];
-      case "pmf": return pmfItems;
       case "search": return searchable.filter(i=>matches([i.title, i.date,i.place,i.kind,sections[i.group],i.body,
         i.notice?.highlights?.items.join(" "),i.notice?.highlights?.terms.join(" "),
         i.notice?.highlights?.contribution?.join(" "),i.notice?.highlights?.eligibility?.join(" "),
@@ -263,7 +249,6 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
   const visible=items.slice(0,home?4:shown);
   // 한 줄에 행사와 다른 프로그램이 섞여도 이미지와 제목의 시작선을 맞춘다.
   const posterRows=new Set(visible.flatMap((item,index)=>item.event?[Math.floor(index/4)]:[]));
-  const currentLinks=home||(tab==="pmf"&&!hasIdeas)?undefined:links[tab];
   // 메뉴 맨 끝, 검색 옆 자리 (PC는 위 메뉴, 휴대폰은 아래 탭)
   const my=member===null?<LoginLink data-my=""><Icon name="user" size={22}/>MY</LoginLink>:<Link data-my="" href="/?tab=calendar" aria-current={mine?"page":undefined} onClick={e=>{
     if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
@@ -274,12 +259,12 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
     더 보기<Icon name="next" size={16}/></button>;
   const people=showCrew&&<People key={tab+query} data={data} people={crew}
         all={home?<All tab="mentor" navigate={navigate}/>:null} corner={m=>heart({id:"mentor:"+m.slug,title:m.name+" 멘토"})}/>;
-  const grid=tab!=="support"&&tab!=="pmf"&&<div key={view} className={home?s.grid+" "+c.rail:s.grid}>
+  const grid=tab!=="support"&&<div key={view} className={home?s.grid+" "+c.rail:s.grid}>
           {visible.map((i,index)=><article key={i.id} className={s.card}
             data-portrait={posterRows.has(Math.floor(index/4)) || undefined}>
             <button className={s.cardBody} onClick={()=>open(i)}>
               <div className={s.photo} data-poster={!!i.event?.poster} data-notice={!!i.notice}
-                style={i.event&&!i.event.poster?undefined:i.idea?{backgroundImage:coverBackground(i.idea.id)}:{backgroundImage:i.notice?noticeBackground(i.notice.id):`url("${i.photo}")`}}>
+                style={i.event&&!i.event.poster?undefined:{backgroundImage:i.notice?noticeBackground(i.notice.id):`url("${i.photo}")`}}>
                 {i.event&&!i.event.poster&&<PosterSkin event={i.event}/>}
                 {i.shape&&<Shape id={i.shape}/>}
                 <span>{i.notice?benefitOf(i.notice).label:i.kind}</span>
@@ -383,28 +368,24 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
         carry={member&&localCount>0&&<div className={s.links}><button disabled={busy} onClick={importLocal}>이 기기에 저장한 {localCount}개 가져오기</button></div>}/></section>}
       {!mine&&tab!=="mentor"&&tab!=="talk"&&<section className={s.block} id="live">
         {tab==="support"?<SupportSwitch investors={investors} programs={lists.support.length} firms={investorCount}
-          change={show=>navigate("support","",show?"investors":"home")}/>
+          change={show=>navigate("support","",show?"investors":"home")} find={setSlot}/>
         :tab==="event"?programTitle
-        :tab==="pmf"?pmfTitle
         :<div className={s.heading}>
           <h2 aria-live="polite">{lookup?(query?"‘"+query+"’ 검색 결과":"전체 탐색"):tabs[tab]}
             <small>{items.length+found.length+(showCrew?crew.length:0)}</small></h2>
         </div>}
-        {currentLinks&&<nav aria-label="관련 서비스" className={s.links}>{currentLinks.map(([label,url])=><Link key={label} href={url}>{label}<Orb small /></Link>)}</nav>}
-        {tab==="pmf"&&<MyPosts/>}
         {loading&&<p role="status">지원사업 불러오는 중…</p>}
         {failed&&<Link href="/support">일부 공고를 불러오지 못했습니다. 지원사업에서 확인하기<Orb small /></Link>}
         {tab==="support"?<>
           <div hidden={investors}><GrantBoard conditions={conditions} change={changeGrants} items={lists.support} minute={minute} open={open} heart={heart}
-            space={{catalog:stars,chosen,go:openNotice,read:item=>reading(item,true)}}/></div>
-          <InvestorBoard active={investors} heart={heart}/>
+            space={{find:investors?null:slot,catalog:stars,chosen,go:openNotice,read:item=>reading(item,true)}}/></div>
+          <InvestorBoard active={investors} find={slot} heart={heart}/>
         </>:
-          tab==="pmf"?<Showroom items={visible} heart={heart} filtered={hasIdeas&&stage!=="home"}/>:
           tab==="event"?<ProgramBoard items={program&&!items.includes(program)?[program,...items]:items} chosen={program} grid={grid} go={openProgram} heart={heart}
             marks={i=>{const {date,record}=marks(i); return <>{date}{record}</>;}} read={i=>reading(i,true)}/>:grid}
         {tab!=="support"&&!program&&more&&<div className={s.load}>{more}</div>}
         {!!found.length&&<section className={s.block}><TalkBoard talk={talk} compose={compose} allowed={allowed} go={openPost} found={found}/></section>}
-        {tab!=="support"&&tab!=="pmf"&&!items.length&&!found.length&&!showCrew&&!loading&&<div className={s.empty}>
+        {tab!=="support"&&!items.length&&!found.length&&!showCrew&&!loading&&<div className={s.empty}>
           <p>{lookup?"검색 결과가 없습니다.":"해당하는 프로그램이 없습니다."}</p>
           <button className={s.cta} onClick={()=>navigate("home")}>광장 둘러보기<Orb/></button>
         </div>}

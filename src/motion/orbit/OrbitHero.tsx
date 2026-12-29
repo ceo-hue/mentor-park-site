@@ -127,7 +127,7 @@ export default function OrbitHero({ preview = false, rehearsal = false, planetRe
     select(id);
     if (!direct) return;
     const anchor = journeyLinks[id];
-    const navigate = () => router.push(anchor ? "/about#" + anchor : worlds[id].href);
+    const navigate = () => router.push(anchor ? "#" + anchor : worlds[id].href);
     if (scene.current?.enter) scene.current.enter(id, anchor, navigate);
     else navigate();
   }
@@ -194,7 +194,7 @@ export default function OrbitHero({ preview = false, rehearsal = false, planetRe
           <p>{copy.detail}</p>
         </div>
         {journeyLinks[selected]
-          ? <a href={(preview || rehearsal ? "/about#" : "#")+journeyLinks[selected]} className={styles.action} onClick={follow}>{copy.action}<Orb /></a>
+          ? <a href={(preview || rehearsal ? "/mentoring/site/old/home#" : "#")+journeyLinks[selected]} className={styles.action} onClick={follow}>{copy.action}<Orb /></a>
           : <Link href={worlds[selected].href} className={styles.action} onClick={follow}>{copy.action}<Orb /></Link>}
       </div>
     </div>

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { universeHref } from "./journey";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
 import SupportBrain from "./SupportBrain";
 
@@ -16,7 +15,7 @@ export const metadata: Metadata = {
 
 // Keep bookmarks made before the map had its own route.
 export default async function SupportPage({ searchParams }: { searchParams: Promise<{ view?: string | string[] }> }) {
-  if ((await searchParams).view === "universe") redirect(universeHref);
+  if ((await searchParams).view === "universe") redirect("/");
   return (
     <>
       <ScrollUnlock />

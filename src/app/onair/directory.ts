@@ -1,9 +1,8 @@
-import type { Plaza, PlazaEvent, PlazaIdea } from "@/lib/site/onair";
-import { STAGES } from "@/lib/pmf/showroom";
+import type { Plaza, PlazaEvent } from "@/lib/site/onair";
 import { foldSeries, getStatus, inPlaza, noticeMonth } from "@/app/support/catalog";
 
 export const sections = {
-  home: "광장", support: "지원사업", event: "프로그램", talk: "커뮤니티", mentor: "멘토링", pmf: "PMF 참여",
+  home: "광장", support: "지원사업", event: "프로그램", talk: "커뮤니티", mentor: "멘토링",
 } as const;
 export type Section = keyof typeof sections;
 export const tabs = {...sections, search: "검색",
@@ -13,10 +12,7 @@ type Program = Plaza["programs"][number];
 export type Item = {
   id: string; group: Section; kind: string; title: string; photo: string;
   date: string; place: string; body: string; action: string; href: string;
-  event?: PlazaEvent; notice?: Program; shape?: "pmf" | "mentor"; idea?: PlazaIdea;
-};
-export const links: Partial<Record<Tab, [string,string][]>> = {
-  pmf: [["아이디어 올리기", "/pmf/new"]],
+  event?: PlazaEvent; notice?: Program; shape?: "pmf" | "mentor";
 };
 
 // 카드 그림 (포스터가 없는 행사는 포스터 스킨이 덮는다)
@@ -28,12 +24,6 @@ export function noticeCard(p:Program, minute:string):Item {
   return {id:"support:"+p.id,group:"support",kind:"지원사업",title:p.name,photo:photos[2],
     date,place:[p.region,p.district].filter(Boolean).join(" "),body:p.benefit||p.form,notice:p,
     action:"공고 상세 보기",href:"/support?notice="+p.id};
-}
-
-export function ideaCard(d:PlazaIdea):Item {
-  return {id:"idea:"+d.id,group:"pmf",kind:STAGES[d.stage],title:d.title,photo:"",idea:d,
-    date:d.responses>=3?`공명 ${d.resonance}%`:"응답 모으는 중",place:`경험 ${d.responses} · 구매 의향 ${d.buy}`,
-    body:d.tagline,action:"상세페이지에서 경험 남기기",href:"/pmf/"+d.id};
 }
 
 export function eventCard(e:PlazaEvent):Item {
@@ -53,12 +43,11 @@ export function directory(data:Plaza, minute:string) {
     body:"사업계획서, IR 피칭, 제품 개발 등 분야별 멘토단",
     photo:photos[1],action:"멘토 선택하기",href:"/?tab=mentor#crew"
   }] : [];
-  const pmf = data.ideas.map(ideaCard);
   const support = foldSeries(data.programs.filter(p=>inPlaza(p,minute)).map(p=>({...p,status:getStatus(p,minute)}))).map(p=>noticeCard(p,minute));
-  const first = [events[0],mentoring[0],support[0],pmf[0]].filter(Boolean);
-  const more = [...events,...pmf,...support.slice(1,4)].filter(i=>!first.includes(i));
-  return {events,past,support,mentoring,pmf,home:[...first,...more],
-    all:[...events,...mentoring,...pmf,...past,...support]};
+  const first = [events[0],mentoring[0],support[0]].filter(Boolean);
+  const more = [...events,...support.slice(1,4)].filter(i=>!first.includes(i));
+  return {events,past,support,mentoring,home:[...first,...more],
+    all:[...events,...mentoring,...past,...support]};
 }
 
 /** 검색 결과에서 지금 신청할 수 있는 것이 먼저 나오게 한다 */

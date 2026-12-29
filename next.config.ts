@@ -61,7 +61,7 @@ const nextConfig: NextConfig = {
       { source: "/design-preview/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },
-  // 메뉴 4개(지원사업 · 멘토링 · 행사·교육 · PMF 참여)에 맞춰 옮긴 주소. 예전 링크도 새 주소로 간다
+  // 옮기거나 공개를 닫은 주소. 예전 링크도 광장으로 간다
   async redirects() {
     return [
       // 광장은 첫 주소로 옮겼다. 붙어 있던 탭과 글 번호는 그대로 따라간다
@@ -69,11 +69,11 @@ const nextConfig: NextConfig = {
       { source: "/support/events", destination: "/events", permanent: true },
       { source: "/guides", destination: "/", permanent: true },
       { source: "/events/learn", destination: "/?tab=event", permanent: true },
-      { source: "/guides/pmf", destination: "/?tab=pmf", permanent: true },
-      { source: "/pmf", destination: "/?tab=pmf", permanent: false },
-      { source: "/pmf/magazine", destination: "/?tab=pmf", permanent: true },
-      { source: "/mentoring/pmf/:path*", destination: "/?tab=pmf", permanent: false },
-      { source: "/mentoring/pmf", destination: "/?tab=pmf", permanent: false },
+      // 공개를 닫은 페이지. 화면은 사이트 관리의 '개발 페이지'에 남아 있다 (mentoring/site/old-pages.ts)
+      ...["/about", "/classic", "/universe", "/universe/support", "/universe/pmf", "/guides/pmf", "/pmf/:path*", "/mentoring/pmf/:path*"]
+        .map((source) => ({ source, destination: "/", permanent: false })),
+      { source: "/universe/mentor", destination: "/?tab=mentor", permanent: false },
+      { source: "/universe/event", destination: "/?tab=event", permanent: false },
     ];
   },
 };

@@ -16,6 +16,7 @@ import { failed, type Talk } from "./useTalk";
 import s from "./plaza.module.css";
 import t from "./talk.module.css";
 import a from "./talk-media.module.css";
+import h from "./sections.module.css";
 
 const since = (h: number) => h < .05 ? "방금 전" : h < 1 ? Math.round(h * 60) + "분 전" : h < 24 ? Math.floor(h) + "시간 전" : Math.floor(h / 24) + "일 전";
 const sinceAt = (at: number) => since((Date.now() - at) / 36e5);
@@ -90,12 +91,11 @@ export function TalkBoard({ talk, compose, allowed, post, go, navigate, found }:
   return <>
     {found ? <div className={s.heading}><h2>커뮤니티<small>{found.length}</small></h2></div>
       : <HoloTitle en="COMMUNITY" ko="커뮤니티">
-                {navigate && <TitleLink tab="talk" navigate={navigate} name="커뮤니티" count={tales.length + (talk.more ? "개 넘음" : "개")}/>}
+        {page && <div className={h.titleFind}><ToolSearch label="커뮤니티 검색" placeholder="글과 답 검색" value={query} onChange={v => narrow(() => setQuery(v))}/></div>}
+        {writing}
+        {navigate && <TitleLink tab="talk" navigate={navigate} name="커뮤니티" count={tales.length + (talk.more ? "개 넘음" : "개")}/>}
       </HoloTitle>}
-    {navigate && <div className={t.tools}>{writing}</div>}
     {page && <div className={t.controls}>
-      <ToolSearch label="커뮤니티 검색" placeholder="글과 답 검색" value={query} onChange={v => narrow(() => setQuery(v))}/>
-      {writing}
       <div role="group" aria-label="게시판" className={t.boards}>
         {["전체", ...BOARD].map((name, i) => <button type="button" key={name} aria-pressed={board === i - 1} onClick={() => narrow(() => setBoard(i - 1))}>{name}</button>)}
       </div>

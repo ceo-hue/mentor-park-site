@@ -20,7 +20,8 @@ import {
 
 const World = dynamic(() => import("@/components/scene/World"), { ssr: false });
 
-export default function Home() {
+/** 예전 개인 사이트. 사이트 관리의 개발 페이지에서만 열린다 */
+export default function Classic() {
   return (
     <>
       <World />

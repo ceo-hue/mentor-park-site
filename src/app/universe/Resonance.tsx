@@ -196,16 +196,16 @@ export default function Resonance({ mentor, ideas = [] }: { mentor: string; idea
     {member && <div className={styles.section}>
       <p className={styles.eyebrow} style={{ color: "#ff8fb1" }}>MY RESONANCE · 내 PMF</p>
       {myPosts?.posts.length || hearted.length ? <div className={styles.list}>
-        {myPosts?.posts.map(p => <Link key={p.id} className={styles.row} href={p.status === "public" ? `/pmf/${p.id}` : `/pmf/new?edit=${p.id}`}>
+        {myPosts?.posts.map(p => <Link key={p.id} className={styles.row} href={p.status === "public" ? `/mentoring/site/old/idea/${p.id}` : `/mentoring/site/old/idea?edit=${p.id}`}>
           <span><b>{p.title}</b><small>내가 올린 아이디어 · v{p.version}</small></span>
           <em className={own.mineTag}>{STATUS[p.status]}</em>
         </Link>)}
-        {hearted.map(i => <Link key={i.id} className={styles.row} href={`/pmf/${i.id}`}>
+        {hearted.map(i => <Link key={i.id} className={styles.row} href={`/mentoring/site/old/idea/${i.id}`}>
           <span><b>{i.title}</b><small>광장에서 담은 아이디어</small></span>
           <em className={own.mineTag}>♥ 관심</em>
         </Link>)}
       </div> : <p className={styles.lead}>올린 아이디어가 없습니다.</p>}
-      <Link className={styles.ghost} href={myPosts?.posts.length ? "/?tab=pmf" : "/pmf/new"}>
+      <Link className={styles.ghost} href={"/mentoring/site/old/idea"}>
         {myPosts?.posts.length ? "PMF 쇼룸" : "아이디어 올리기"}<Orb small />
       </Link>
     </div>}

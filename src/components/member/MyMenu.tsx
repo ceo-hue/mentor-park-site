@@ -8,7 +8,7 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
 import { memberLogout } from "@/app/mentoring/logout-action";
 import { Icon } from "@/app/onair/Icon";
 import { Horizon } from "@/components/ui/toggles/Marks";
-import { universeHref } from "@/app/support/journey";
+import { myHref } from "@/lib/mentoring/return-path";
 import { infoHref, officesOf, workspaceTabs, PLAZA_ROLE, type Member, type PersonalTab } from "./useMember";
 import styles from "./myMenu.module.css";
 
@@ -97,17 +97,14 @@ export function MyMenu({ dialog, member, onPersonal, marks, account }: Props) {
         {offices.length > 0 && <div className={styles.offices}>
           {offices.map(office => (
             <Link key={office.id} href={office.href} prefetch={false} onClick={navigate}>
-              <Horizon /><Icon name={office.id === "mentor" ? "mentor" : "settings"} size={18} />{office.name}
+              <Horizon /><Icon name={office.id === "mentor" || office.id === "company" ? "mentor" : "settings"} size={18} />{office.name}
             </Link>
           ))}
         </div>}
 
         <div className={styles.go}>
-          {member && !offices.length && account && <Link className={account.inWorkspace ? styles.workspace : styles.personal} href={member.home} onClick={navigate}>
-            내 작업 공간<Orb small />
-          </Link>}
           {!account?.inWorkspace && (member
-            ? <Link className={styles.workspace} href={universeHref} onClick={navigate}>내 워크스페이스<Orb /></Link>
+            ? <Link className={styles.workspace} href={myHref} onClick={navigate}>내 워크스페이스<Orb /></Link>
             : <LoginLink className={styles.workspace} onClick={navigate}>로그인<Orb /></LoginLink>)}
         </div>
         {member && <LogoutButton action={memberLogout} className={styles.logout} />}

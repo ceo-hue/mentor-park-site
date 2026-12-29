@@ -35,7 +35,7 @@ export function ShowroomPanel({ posts, ready }: { posts: PublicPost[]; ready: bo
             <div className="mt-3 flex flex-wrap gap-2">
               {p.status !== "public" && <button disabled={pending} onClick={() => act(p.id, "public")} className="rounded-full bg-planet-ink px-4 py-1.5 text-sm font-bold text-white disabled:opacity-60">공개</button>}
               {p.status !== "hidden" && <button disabled={pending} onClick={() => act(p.id, "hidden")} className="rounded-full border border-ink/15 px-4 py-1.5 text-sm font-bold disabled:opacity-60">숨기기</button>}
-              {p.status === "public" && <Link href={`/pmf/${p.id}`} className="rounded-full border border-ink/15 px-4 py-1.5 text-sm font-bold">상세페이지</Link>}
+              {p.status === "public" && <Link href={`/mentoring/site/old/idea/${p.id}`} className="rounded-full border border-ink/15 px-4 py-1.5 text-sm font-bold">상세페이지</Link>}
             </div>
           </li>
         ))}

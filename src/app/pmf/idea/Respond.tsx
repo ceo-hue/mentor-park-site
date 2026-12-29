@@ -97,7 +97,7 @@ function Founder({ id, view }: { id: string; view: View }) {
     <div className="mt-4 rounded-3xl border border-[#7b4fd6]/30 bg-[#f4eefe] p-5">
       <div className="flex items-center justify-between">
         <p className="font-bold">내 아이디어</p>
-        <Link href={`/pmf/new?edit=${id}`} className="text-sm font-bold hover:underline">고쳐 올리기</Link>
+        <Link href={`/mentoring/site/old/idea?edit=${id}`} className="text-sm font-bold hover:underline">고쳐 올리기</Link>
       </div>
       {current?.weakest && <p className="mt-2 text-sm text-ink/80"><b style={{ color: tone }}>다음 한 걸음 · </b>{WEAK[current.weakest]}</p>}
       <h3 className="mt-4 text-sm font-semibold">지금 쓰는 방법</h3>

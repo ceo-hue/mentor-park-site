@@ -251,7 +251,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           <PosterPanel e={e}>
             <ol>
               {e.sessions.map((s, i) => (
-                <SessionRow key={s.start} s={s} live={live?.start === s.start} first={i === 0} form={e.wrapUp?.form} wrapLabel={e.wrapUp?.email ? "제출 메일 · 설문 QR" : "설문 QR"} />
+                <SessionRow key={s.start} s={s} card={speakers.some((m) => m.slug === s.speaker)} live={live?.start === s.start} first={i === 0} form={e.wrapUp?.form} wrapLabel={e.wrapUp?.email ? "제출 메일 · 설문 QR" : "설문 QR"} />
               ))}
             </ol>
           </PosterPanel>
@@ -371,7 +371,7 @@ function PosterPanel({ e, children }: { e: MentorEvent; children: ReactNode }) {
 }
 
 /** 시간표 한 줄. 연사가 있으면 연사 카드로 가는 작은 칩 */
-function SessionRow({ s, live, first, form, wrapLabel }: { s: EventSession; live: boolean; first: boolean; form?: FormFile; wrapLabel?: string }) {
+function SessionRow({ s, card, live, first, form, wrapLabel }: { s: EventSession; card: boolean; live: boolean; first: boolean; form?: FormFile; wrapLabel?: string }) {
   const speaker = s.speaker ? findMentor(s.speaker) : null;
   return (
     <li
@@ -390,13 +390,16 @@ function SessionRow({ s, live, first, form, wrapLabel }: { s: EventSession; live
           {live && <span className="rounded-full bg-[#3fc8f4] px-2.5 py-0.5 text-xs font-black text-[#16134d]">진행 중</span>}
         </p>
         {s.detail && <p className="mt-0.5 text-[13px] leading-relaxed text-white/65">{s.detail}</p>}
-        {speaker && (
-          <a href={`#${anchor(speaker.slug)}`} className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3 text-[13px] font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={speaker.photo} alt="" width={600} height={800} className="h-7 w-7 rounded-full object-cover object-top" />
-            {speaker.name} <span className="font-normal text-white/60">{speaker.title}</span>
-          </a>
-        )}
+        {speaker && (() => {
+          const chip = "mt-2 inline-flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3 text-[13px] font-bold ring-1 ring-white/15";
+          const who = <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={speaker.photo} alt="" width={600} height={800} className="h-7 w-7 rounded-full object-cover object-top" />
+              {speaker.name} <span className="font-normal text-white/60">{speaker.title}</span>
+          </>;
+          // 숨긴 멘토는 아래에 카드가 없으므로 이름만 남긴다
+          return card ? <a href={`#${anchor(speaker.slug)}`} className={`${chip} hover:ring-[#3fc8f4]/60`}>{who}</a> : <span className={chip}>{who}</span>;
+        })()}
         {s.crew && (
           <a href="#mentors" className={`mt-2 inline-flex min-h-10 sm:min-h-8 items-center rounded-full bg-white/10 px-3 text-[13px] font-bold ring-1 ring-white/15 hover:ring-[#3fc8f4]/60 ${CYAN}`}>
             멘토단 보기 ↓

@@ -14,15 +14,15 @@ type Props<T extends string> = {
   /** 제목 위 홀로그램 영문 (예: MENTORS) */
   en?: string;
   all?: ReactNode;
-  /** 도구 줄: 왼쪽에 검색창, 오른쪽에 같은 토글 (제목 없이) */
-  search?: ReactNode;
+  /** 제목 없는 도구 줄의 왼쪽. 오른쪽에는 같은 토글 */
+  left?: ReactNode;
   unit: "건" | "명" | "곳" | "개";
   options: { id: T; label: string; count: number }[];
   value: T;
   onChange: (id: T) => void;
 };
 
-/** 광장 목록 검색창: 도구 줄 왼쪽에서 남는 폭을 모두 쓴다. */
+/** 광장 목록 검색창: 타이틀 줄 가운데에서 남는 폭을 쓴다. */
 export function ToolSearch({label, placeholder, value, onChange}: {
   label: string; placeholder: string; value: string; onChange: (value: string) => void;
 }) {
@@ -33,7 +33,7 @@ export function ToolSearch({label, placeholder, value, onChange}: {
   </label>;
 }
 
-export function BoardFilters<T extends string>({art, label, title, en, all, search, paired, unit, options, value, onChange}: Props<T>) {
+export function BoardFilters<T extends string>({art, label, title, en, all, left, paired, unit, options, value, onChange}: Props<T>) {
   const [expanded, setExpanded] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -75,8 +75,8 @@ export function BoardFilters<T extends string>({art, label, title, en, all, sear
     {panel}
   </div>;
   if (paired) return <div ref={box} className={c.grantPicker} onKeyDown={keys}>{lens(label)}</div>;
-  if (search !== undefined && !title) {
-    return <div ref={box} className={c.toolRow} onKeyDown={keys}>{search}{lens(label)}</div>;
+  if (left !== undefined && !title) {
+    return <div ref={box} className={c.toolRow} onKeyDown={keys}>{left}{lens(label)}</div>;
   }
   if (title) {
     // 왼쪽은 홀로그램 영문, 오른쪽 끝 토글이 한글 제목과 지금 고른 분류를 함께 보여 준다 (누르면 목록이 열린다).

@@ -58,9 +58,9 @@ export const KIND_TONE: Record<UserKind, string> = {
 
 /** 주소 → 사람이 읽는 페이지 이름 */
 export function pageLabel(path: string): string {
-  if (path === "/") return "온에어플래닛 소개 (예전 홈)";
-  if (path === "/about") return "온에어플래닛 소개";
-  if (path === "/classic") return "홈 (예전 화면)";
+  if (path === "/") return "온에어 광장";
+  if (path === "/about") return "기존 홈";
+  if (path === "/classic") return "예전 개인 사이트";
   const ev = path.match(/^\/events\/([^/]+)/);
   if (ev) {
     const e = events.find((x) => x.slug === ev[1]);

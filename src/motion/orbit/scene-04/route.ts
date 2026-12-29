@@ -4,7 +4,7 @@ const publicServices: Record<Service,string> = {
   support: "/?tab=support",
   mentor: "/?tab=mentor",
   event: "/?tab=event",
-  pmf: "/universe/pmf",
+  pmf: "/mentoring/site/old/pmf",
 };
 
 type Stop = { id: string; world: Service; label: string; short: string; name: string; lines: readonly string[]; action: string };

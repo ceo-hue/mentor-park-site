@@ -6,5 +6,5 @@ import { mentorSheetPath } from "@/lib/mentoring/access";
 export default async function OldSchedulePage({ searchParams }: { searchParams: Promise<{ mentor?: string | string[] }> }) {
   const { mentor } = await searchParams;
   const m = findMentor(typeof mentor === "string" ? mentor : undefined);
-  redirect(m ? mentorSheetPath(m.slug) : "/#crew");
+  redirect(m ? mentorSheetPath(m.slug) : "/?tab=mentor");
 }

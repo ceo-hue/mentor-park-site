@@ -23,11 +23,11 @@ function Band({ word }: { word: string }) {
   );
 }
 
-/** 기업 워크스페이스에서 쓰는 서비스: 지원사업 브레인 · 투자자 DNA · 3D 멘토 연결망 */
+/** 기업 워크스페이스에서 쓰는 서비스: 모두 광장의 같은 메뉴로 간다 */
 const SERVICES = [
-  { name: "정부지원사업 찾기", note: "지역 · 창업 단계별 공고", go: "지원사업 찾기", href: "/support", tone: "#9eeaff" },
-  { name: "투자자 찾기", note: "투자 단계 · 분야별 투자사", go: "투자자 찾기", href: "/support/investors", tone: "#b8a8ff" },
-  { name: "멘토 찾기", note: "상담 분야별 멘토단", go: "3D 멘토 연결망", href: "/universe/mentor", tone: "#6fffe1" },
+  { name: "정부지원사업 찾기", note: "지역 · 창업 단계별 공고", go: "지원사업 찾기", href: "/?tab=support", tone: "#9eeaff" },
+  { name: "투자자 찾기", note: "투자 단계 · 분야별 투자사", go: "투자자 찾기", href: "/?tab=support&group=investors", tone: "#b8a8ff" },
+  { name: "멘토 찾기", note: "상담 분야별 멘토단", go: "멘토단 보기", href: "/?tab=mentor", tone: "#6fffe1" },
 ];
 
 const modePill = (mode: MeetingMode | null) => <Pill tone={mode === "remote" ? "violet" : mode === "in_person" ? "blue" : "soft"}>{meetingModeLabel(mode)}</Pill>;

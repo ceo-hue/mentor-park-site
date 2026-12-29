@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: { title, url: "/" },
 };
 
-/** 첫 주소: ON AIR 광장. 브랜드 소개는 /about */
+/** 첫 주소: ON AIR 광장. 기존 홈은 사이트 관리의 개발 페이지 */
 export default async function Home() {
   return <><ScrollUnlock /><Plaza data={await plaza()} investorCount={investors.firms.length}
     samples={process.env.NODE_ENV === "production" ? undefined : examples} /></>;

@@ -9,7 +9,7 @@ import { useAboveKeyboard } from "./useAboveKeyboard";
 import { useSearchLog } from "./useSearchLog";
 import KoreaMap from "./KoreaMap";
 import { suggestService, worlds } from "./worlds";
-import { journeyKey, universeHref } from "./journey";
+import { journeyKey } from "./journey";
 import ClaudeSearch from "./ClaudeSearch";
 import { HashTags, LocationFields } from "./Discovery";
 import { groupOf, topicTags } from "./tags";
@@ -466,9 +466,9 @@ export default function SupportBrain() {
                 seek={query => showSearch({ ...initial, query })} tag={name => showSearch({ ...initial, tags: [name] })}>
                 {detail.role?.runs.length ? null : hosts ? <SchoolChips title={`${hosts.year}년 운영 대학`} list={hosts.list} open={open} /> : runner && <SchoolChips title="운영 대학" list={[runner]} open={open} />}
               </Detail>
-              <Link className={styles.nextStep} href={universeHref} onClick={remember}>
+              <Link className={styles.nextStep} href={suggestion ? worlds[suggestion.id].href : "/"} onClick={remember}>
                 <b>{suggestion ? worlds[suggestion.id].name + " 추천" : "온에어플래닛 서비스"}<Orb small /></b>
-                <span>{suggestion?.reason ?? "멘토링 · 프로그램 · PMF 참여"}</span>
+                <span>{suggestion?.reason ?? "프로그램 · 커뮤니티 · 멘토"}</span>
               </Link>
             </> : loading ? <p role="status">지원사업 불러오는 중…</p> : error ?
               <div role="alert">자료를 불러오지 못했습니다.<button onClick={() => { setError(false); setRetry(n => n + 1); }}>다시 시도</button></div>

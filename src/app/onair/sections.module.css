@@ -97,7 +97,7 @@
   -webkit-mask-image: var(--fade-x), var(--fade-y); -webkit-mask-composite: source-in;
   pointer-events: none;
 }
-.holoTitle { display: flex; align-items: flex-end; margin: 0; min-width: 0; }
+.holoTitle { display: flex; flex: none; align-items: flex-end; margin: 0; }
 .holoEn {
   font-family: var(--font-display); font-weight: 400; font-size: 42px; line-height: .95; letter-spacing: .01em;
   background: var(--holo-ink); -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -243,16 +243,6 @@
 .benefit summary { cursor: pointer; display: flex; align-items: center; gap: 9px; min-height: 36px; list-style: none; font-size: 14px; font-weight: 650; }
 .benefit summary::-webkit-details-marker { display: none; }
 .benefit p { margin-top: 6px; white-space: pre-line; overflow-wrap: anywhere; }
-.brain, .invite { position: relative; overflow: hidden; margin-top: 20px; color: white; border-radius: 20px; background: radial-gradient(ellipse 24% 220% at 10% 68%,#2662aa8a,transparent),linear-gradient(104deg,#111d3b30,#0c2046dd 40%,#11275030),url(/orbit/sky-mobile.webp) center 48%/cover #0c1b3c; }
-/* 지원사업 브레인·투자사 DNA: 카드와 같은 하늘(은하수·성운) 위에, 그 하늘의 별이 모여 조형물이 된다.
-   ::before 하늘, i 조형물과 글자 자리의 그늘, ::after 투자사에서 켜지는 별 */
-.brain { isolation: isolate; display: flex; align-items: center; gap: 24px; min-height: 107px; padding: 25px 4% 25px 240px; background: #0d1744; --veil: linear-gradient(90deg,#0a123840,#0a1238c4 220px,#0a1238b3 46%,#0a123859 80%,#0a123826); --form: url(/orbit/banner-brain.webp) 50px 50%/160px auto; }
-.brain::before { content: ""; position: absolute; z-index: -2; inset: 0 auto 0 0; width: 2900px; background: url(/orbit/banner-way.webp) 0 46%/1450px auto repeat-x; }
-.brain > i { position: absolute; inset: 0; z-index: -1; background: var(--form) no-repeat, var(--veil); }
-.brain > span { font-size: 15px; color: #d7e6ff; word-break: keep-all; }
-.brain strong { display: block; color: white; font-weight: 760; font-size: 21px; margin-bottom: 3px; }
-.go { composes: sky from "@/components/ui/planet.module.css"; --planet: 50px; flex: none; font-size: 15px; }
-.brain b { margin-left: auto; }
 .ideas { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 20px; }
 .idea { position: relative; }
 .cover { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 20px; border-radius: 20px; aspect-ratio: 1; color: white; background-color: #122644; position: relative; overflow: hidden; isolation: isolate; }
@@ -265,19 +255,8 @@
 .reactions span { margin-left: auto; }
 .reactions meter { width: 24%; }
 .reactions meter::-webkit-meter-optimum-value { background: #17b699; }
-.invite { margin-top: 0; padding: 54px 5%; background: radial-gradient(ellipse 45% 140% at 79% 55%,#3853b05c, transparent),linear-gradient(100deg,#0b1936f5 15%,#0a173a44),url(/orbit/sky-mobile.webp) center/cover #091632; }
-.ideas + .invite, .none + .invite { margin-top: 22px; }
-.invite > div { position: relative; width: 65%; word-break: keep-all; }
-.invite canvas { width: 42%; height: 108%; position: absolute; right: 0; top: -4%; object-fit: contain; }
-.invite strong { display: block; font-size: clamp(23px,2.2vw,32px); letter-spacing: -.04em; line-height: 1.32; font-weight: 780; text-wrap: balance; }
-.invite p { margin: 12px 0 24px; color: #cfdef6; font-size: 16px; line-height: 1.65; }
 @media (hover:hover) {
   .grant:hover { border-color: #b2c9ec; box-shadow: 0 12px 30px #1b3d6d0d; transform: translateY(-2px); }
-}
-@media (prefers-reduced-motion:no-preference) {
-  .brain:not(.dna)::before { animation: drift 44s linear infinite paused; }
-  .brain:not(.dna):is(:hover, :focus-visible)::before { animation-play-state: running; }
-  @keyframes drift { to { transform: translateX(-1450px); } }
 }
 @media(max-width:1000px) {
   .ideas { grid-template-columns: repeat(3,minmax(0,1fr)); }
@@ -325,16 +304,7 @@
   .read footer { font-size: 12px; gap: 8px; }
   .read h3 { margin-top: 12px; -webkit-line-clamp: 3; }
   .read p { -webkit-line-clamp: 3; }
-  .grant, .brain, .invite { border-radius: 20px; }
-  .brain { display: block; padding: 20px 5%; margin-top: 14px; --veil: linear-gradient(90deg,#0a1238d9,#0a1238b8 44%,#0a123826 76%); --form: url(/orbit/banner-brain.webp) calc(100% + 18px) 50%/205px auto; }
-  .brain > span { display: block; width: 62%; font-size: 13px; }
-  .brain strong { font-size: 18px; }
-  .go { --planet: 46px; font-size: 14px; margin-top: 14px; }
-  .invite { padding: 150px 6% 26px; text-align: center; }
-  .invite > div { width: 100%; }
-  .invite canvas { width: 100%; height: 166px; top: 0; }
-  .invite p { margin: 10px 0 3px; font-size: 14px; }
-  .invite strong { font-size: 22px; }
+  .grant { border-radius: 20px; }
   .ideas { grid-template-columns: minmax(0,1fr); }
 }
 @media(max-width:370px) { .square { --gutter: 12px; } }
@@ -374,7 +344,11 @@
 .switcher span { color: #dfe8ff; font-size: 12px; font-weight: 700; border-radius: 14px; padding: 1px 7px; background: #ffffff1f; font-variant-numeric: tabular-nums; }
 .switcher [aria-pressed=true] { color: white; }
 .switcher [aria-pressed=true] span { color: white; background: #0a123880; }
-/* 도구 줄: 왼쪽 검색창이 남는 폭을 쓰고, 오른쪽에 섹션 제목과 같은 홀로그램 토글. 둘 다 높이 44px. */
+/* 타이틀 줄 가운데의 검색창. 남는 폭을 쓰고, 휴대폰에서는 제목 아래 한 줄을 다 쓴다 */
+.titleFind { flex: 1; display: flex; justify-content: flex-end; min-width: 0; min-height: 48px; }
+.filterHeading .toolSearch { max-width: 620px; height: 48px; }
+.titleFind + * { margin-left: 0; }
+/* 도구 줄: 왼쪽 버튼, 오른쪽에 섹션 제목과 같은 홀로그램 토글. 둘 다 높이 44px. */
 .toolRow { position: relative; z-index: 6; display: flex; align-items: center; gap: 10px 18px; margin: -6px 0 18px; }
 .toolSearch {
   flex: 1; min-width: 0; max-width: 560px; display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 16px;
@@ -421,7 +395,11 @@
   .filters button { padding-inline: 9px; font-size: 13px; }
     /* 휴대폰: 검색창과 토글을 한 줄에. 토글은 이름을 줄이고 '전체 76건 + 원'만 보인다 (이름은 화면 읽기용 라벨에 있다). */
   .toolRow { gap: 8px; margin: -4px 0 12px; }
-  .toolSearch { max-width: none; height: 44px; padding: 0 13px; gap: 7px; }
+  .filterHeading:has(.switcher) { flex-wrap: wrap; }
+  .titleFind { min-height: 44px; }
+  .titleFind:has(+ .switcher) { order: 1; flex-basis: 100%; }
+  .titleFind + .switcher { margin-left: auto; }
+  .filterHeading .toolSearch { max-width: none; height: 44px; padding: 0 13px; gap: 7px; }
   .toolSearch input { font-size: 16px; }
   .toolRow .menuName { display: none; }
   .toolRow .menuToggle { --sun-right: 12px; padding: 4px 46px 4px 14px; }
@@ -444,7 +422,7 @@
 }
 
 /* 투자 분야와 단계는 비교하기 쉽도록 모든 카드에서 같은 행에 둔다. */
-.programTools { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:-4px 0 17px; color:var(--sub); font-size:13px; }
+.programTools { display:flex; align-items:center; gap:12px; flex-wrap:wrap; flex:1; min-width:0; color:var(--sub); font-size:13px; }
 .programTools button { display:flex; align-items:center; gap:7px; min-height:36px; font-size:14px; font-weight:650; }
 .programTools [aria-pressed=true] { color:#5340ad; }
 .programTools button span { color:#6651bc; font-size:13px; }
@@ -452,7 +430,7 @@
 .firm h3 { margin:15px 0 16px; font-size:21px; line-height:1.3; font-weight:780; letter-spacing:-.04em; overflow-wrap:anywhere; }
 /* 투자사 카드의 머리: 별이 태어나는 성운. 마우스를 올리면 가스 속에서 별 하나가 켜진다 */
 /* 성운에서 켜지는 별 (투자사 카드와 투자사 DNA 배너) */
-.nebula, .dna {
+.nebula {
   --newborn:linear-gradient(90deg,transparent 10%,#ffffffd9,transparent 90%) 50%/100% 1.5px no-repeat,linear-gradient(transparent 10%,#ffffffd9,transparent 90%) 50%/1.5px 100% no-repeat,
     radial-gradient(circle,#fff 2%,#ffe3f6d9 5%,#ff9fe08c 14%,#b06bff40 34%,transparent 68%);
 }
@@ -505,24 +483,6 @@
 .programDialog h3 { font-size:19px; font-weight:780; line-height:1.4; word-break:keep-all; overflow-wrap:anywhere; }
 .programDialog h3 small { display:block; font-size:12px; color:#6050b8; margin-bottom:3px; }
 .programDialog header button { display:grid; place-items:center; flex:none; background:#f2f4fa; border-radius:50%; width:40px; height:40px; }
-.dna { --form:url(/orbit/banner-dna.webp) 14px 50%/235px auto; --star:133px; --veil:linear-gradient(90deg,#0a12384d,#0a12385e 130px,#0a1238c4 260px,#0a1238b3 50%,#0a123840 82%,#0a123800); }
-.dna::before { width:1700px; left:-300px; background:url(/orbit/banner-nebula.webp) 50%/cover; transform:scaleX(-1); }
-.dna::after {
-  content:""; position:absolute; z-index:-1; left:var(--star); top:50%; width:190px; height:190px; margin:-95px 0 0 -95px; opacity:0; pointer-events:none;
-  background:var(--newborn);
-}
-.dna > span { max-width:65%; }
-@media(hover:hover) { .dna:is(:hover,:focus-visible)::after { opacity:1; } }
-@media(hover:hover) and (prefers-reduced-motion:no-preference) {
-  .dna::after { transform:scale(.1); transition:transform .8s cubic-bezier(.2,.9,.3,1),opacity .45s; }
-  .dna:is(:hover,:focus-visible)::after { transform:none; }
-}
-/* 마우스가 없는 휴대폰: 배너가 들어올 때 은하수는 한 번 흐르고, 별은 한 번 켜졌다 잦아든다 */
-@media(hover:none) and (prefers-reduced-motion:no-preference) {
-  .brain[data-shown]:not(.dna)::before { animation:drift-in 5s cubic-bezier(.2,.6,.3,1); }
-  .dna[data-shown]::after { animation:born 2.8s .45s ease-out; }
-}
-@keyframes drift-in { from { transform:translateX(-170px); } to { transform:none; } }
 @media(max-width:1000px) {
   .firm { padding:18px 18px 0; }
   .firm h3 { font-size:19px; }
@@ -535,13 +495,10 @@
   .facts dd span { font-size:12px; padding:3px 6px; }
 }
 @media(max-width:700px) {
-  .programTools { margin:-6px 0 10px; }
   .programTools button { min-height:40px; }
   .firmDetail { font-size:12px; padding:13px 0 15px; }
   .program { padding:11px; gap:7px; }
   .programDialog > div { padding-inline:18px; }
-  .dna { --veil:linear-gradient(90deg,#0a1238d9,#0a1238b8 44%,#0a123814 76%); --form:url(/orbit/banner-dna.webp) calc(100% + 34px) 50%/240px auto; --star:76%; }
-  .dna::before { width:1200px; left:auto; right:-240px; background-position:0 50%; transform:none; }
 }
 
 .openNotice { text-align:left; font:inherit; letter-spacing:inherit; text-wrap:balance; }
@@ -557,7 +514,6 @@
 
 /* 혜택과 대상은 한 쌍으로 배치하고 펼친 목록은 같은 폭 안에 띄운다. */
 .grantTools { display:flex; align-items:center; gap:14px; position:relative; z-index:5; }
-.grantTools .toolSearch { max-width:none; height:50px; }
 .grantPickers { display:grid; position:relative; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; flex:1 0 560px; }
 .grantPicker .menuWrap { position:static; }
 .grantPicker .menuToggle {
@@ -579,7 +535,6 @@
 .sky .topline span[data-rolling] { color:white; }
 @media(max-width:900px) {
   .grantTools { display:grid; grid-template-columns:100%; gap:10px; }
-  .grantTools .toolSearch { height:44px; }
 }
 @media(max-width:650px) {
   .grantPickers { gap:8px; }
@@ -589,7 +544,7 @@
   .grantStatus { font-size:13px; gap:6px; }
   .grantStatus button { padding:7px 10px; }
 }
-/* 지원사업: 지역 · 혜택 · 대상 세 칸. 전체 화면에서는 검색창이 한 줄을 다 쓴다 */
+/* 지원사업: 지역 · 혜택 · 대상 세 칸 */
 .grantTools { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
 .grantPickers { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .grantPicker:nth-child(2) .filters:not([hidden]) { left:0; right:0; margin-inline:auto; }

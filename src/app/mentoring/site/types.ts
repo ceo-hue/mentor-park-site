@@ -17,16 +17,17 @@ export const SITE_TABS = [
   ["mentors", "멘토"],
   ["orgs", "기관"],
   ["companies", "기업"],
-  ["pmf", "PMF 쇼룸"],
   ["network", "연결"],
   ["support-ai", "지원사업 AI"],
   ["overview", "현황판"],
   ["traffic", "트래픽"],
+  ["old", "개발 페이지"],
 ] as const;
-export type SiteTab = (typeof SITE_TABS)[number][0];
+/** PMF 쇼룸 관리는 메뉴에 두지 않고 개발 페이지에서 연다 */
+export type SiteTab = (typeof SITE_TABS)[number][0] | "pmf";
 /** 관리하는 내용이 보이는 광장 화면 */
 export const PLAZA_OF: Partial<Record<SiteTab, string>> = { events: "event", talk: "talk", mentors: "mentor", "support-ai": "support" };
-export const isSiteTab = (x: unknown): x is SiteTab => SITE_TABS.some(([id]) => id === x);
+export const isSiteTab = (x: unknown): x is SiteTab => x === "pmf" || SITE_TABS.some(([id]) => id === x);
 
 /** 트래픽 기간 (오늘 포함 며칠) */
 export const PERIODS = [1, 7, 30] as const;

@@ -36,7 +36,7 @@ export default function OrbitFlight({ rehearsal = false, withMethod = false }: {
               </div>
             </li>)}
           </ol>
-          <a data-jump="" className={styles.action} href={withMethod ? "#m-method" : "/about#m-method"}>멘토링 과정 보기<Orb /></a>
+          <a data-jump="" className={styles.action} href={withMethod ? "#m-method" : "/mentoring/site/old/home#m-method"}>멘토링 과정 보기<Orb /></a>
         </section>
       </div>
       {withMethod && <><MethodOrbit /><Voyage /></>}

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { publicPostById } from "@/lib/pmf/showroom-server";
 import { hueOf, MET, SWITCH, type Met, type Switch } from "@/lib/pmf/showroom";
@@ -6,22 +5,15 @@ import { Cover, Gauge } from "../_ui/Cover";
 import { Shell, tone } from "../_ui/Shell";
 import { Respond } from "./Respond";
 
-export const dynamic = "force-dynamic";
-
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const post = await publicPostById((await params).id);
-  return post ? { title: `${post.title} | PMF 쇼룸`, description: post.tagline } : { title: "PMF 쇼룸" };
-}
-
 /** 아이디어 상세페이지: 위는 상품 상세처럼, 아래는 경험 응답과 공명 */
-export default async function IdeaPage({ params }: { params: Promise<{ id: string }> }) {
-  const post = await publicPostById((await params).id);
+export default async function Idea({ id }: { id: string }) {
+  const post = await publicPostById(id);
   if (!post) notFound();
   const s = post.summary;
   const hue = hueOf(post.id);
   const share = (n: number) => (s.responses ? Math.round((n / s.responses) * 100) : 0);
   return (
-    <Shell back={{ href: "/?tab=pmf", label: "PMF 참여" }}>
+    <Shell back={{ href: "/mentoring/site?tab=old", label: "개발 페이지" }}>
       <article className="py-10">
         <Cover id={post.id} stage={post.stage} region={post.region} title={post.title} big />
         <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,.8fr)]">

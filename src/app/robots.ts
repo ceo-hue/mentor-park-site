@@ -13,8 +13,8 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: [
         "/api/",
-        "/classic",
         "/mentoring/admin",
+        "/mentoring/site",
         "/mentoring/login",
         "/mentoring/company",
         "/mentoring/documents",

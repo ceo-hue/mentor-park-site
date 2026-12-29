@@ -19,8 +19,8 @@ export function MyPosts() {
             </span>
             <span className="min-w-0 flex-1 truncate font-semibold">{p.title}</span>
             <span className="text-xs text-mute">v{p.version}</span>
-            {p.status === "public" && <Link href={`/pmf/${p.id}`} className="text-sm font-bold hover:underline">응답 보기</Link>}
-            <Link href={`/pmf/new?edit=${p.id}`} className="text-sm font-bold text-mute hover:underline">고치기</Link>
+            {p.status === "public" && <Link href={`/mentoring/site/old/idea/${p.id}`} className="text-sm font-bold hover:underline">응답 보기</Link>}
+            <Link href={`/mentoring/site/old/idea?edit=${p.id}`} className="text-sm font-bold text-mute hover:underline">고치기</Link>
           </li>
         ))}
       </ul>

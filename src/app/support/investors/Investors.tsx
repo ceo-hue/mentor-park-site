@@ -125,7 +125,7 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
       <p className={styles.note}>공개 자료 기준 · 연락 전 홈페이지에서 최신 정보 확인</p>
       <div className={styles.next}>
         <Link href={`/support?topic=${encodeURIComponent("투자 유치")}`}>투자 유치 지원사업 보기<Orb small /></Link>
-        <Link href="/universe/mentor">IR 준비를 멘토와 상의하기<Orb small /></Link>
+        <Link href="/?tab=mentor">IR 준비를 멘토와 상의하기<Orb small /></Link>
       </div>
     </article>
   );
