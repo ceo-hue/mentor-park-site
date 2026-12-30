@@ -2,7 +2,7 @@
 
 import { useViewed, Views } from "@/components/Views";
 import { Orb } from "@/components/ui/Orb";
-import { LoginLink, useLoginView } from "@/components/member/LoginLink";
+import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -266,12 +266,6 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
   const visible=items.slice(0,home?4:shown);
   // 한 줄에 행사와 다른 프로그램이 섞여도 이미지와 제목의 시작선을 맞춘다.
   const posterRows=new Set(visible.flatMap((item,index)=>item.event?[Math.floor(index/4)]:[]));
-  // 메뉴 맨 끝 자리 (PC는 위 메뉴, 휴대폰은 아래 탭)
-  const my=member===null?<LoginLink data-my=""><Icon name="user" size={22}/>MY</LoginLink>:<Link data-my="" href="/?tab=calendar" aria-current={mine?"page":undefined} onClick={e=>{
-    if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
-    e.preventDefault();
-    move("calendar");
-  }}><Icon name="user" size={22}/>MY</Link>;
   const more=items.length>shown&&<button className={s.more} onClick={()=>setLimit(v=>v+pageSize)}>
     더 보기<Icon name="next" size={16}/></button>;
   const people=showCrew&&<People key={tab+query} data={data} people={crew}
@@ -353,11 +347,11 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
             window.scrollTo({top:0,behavior:"instant"});
           }}><BrandLogo className={s.logo}/></Link>
           <p className={s.creed}>창업자의 아이디어를 <b>ON AIR</b></p>
-          <HeaderTools member={member} info={()=>navigate("info")} hidden={headerHidden}/>
+          <HeaderTools member={member} mine={mine} go={()=>move("calendar")} hidden={headerHidden}/>
         </div>
       </div>
     </header>
-    <PlazaIndex tab={tab} navigate={move} my={my}/>
+    <PlazaIndex tab={tab} navigate={move}/>
     <main className={s.width} data-lookup={lookup||undefined}>
       {!home&&<h1 className={c.srOnly}>{lookup?"광장 검색":tabs[tab]}</h1>}
       {error&&<button role="alert" className={s.request} onClick={refresh}>{error} 다시 시도</button>}
@@ -411,7 +405,7 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
       </>}
     </main>
     {home&&<SiteFooter/>}
-    <PlazaDock className={s.dock} tab={tab} navigate={move} my={my}/>
+    <PlazaDock className={s.dock} tab={tab} navigate={move}/>
     <EasterEgg root={root}/>
     <TalkWrite key={draft.tale?draft.tale.id:"new"+draft.turn} open={draft.open} board={draft.board} tale={draft.tale} talk={talk}
       close={()=>setDraft(d=>({...d,open:false}))} done={id=>{

@@ -6,7 +6,6 @@
 }
 /* 휴대폰은 섹션 이동을 아래 탭이 맡는다. */
 @media (max-width:700px) { .menuBar { position: static; padding: 0; } .menuBar > nav { display: none; } }
-.index > [data-my] { flex: 0 0 104px; padding-inline: 0; }
 .index {
   display: flex; align-items: stretch; padding: 8px; border: 1px solid var(--line);
   border-radius: 20px; background: white; box-shadow: 0 8px 24px #28467208;
@@ -269,8 +268,6 @@
 @media(max-width:800px) {
   .index > * { padding: 8px 1.4%; font-size: 14px; }
   .index a svg:last-child { display: none; }
-  .index > [data-my] { flex-basis: 78px; }
-  .index [data-my] svg:last-child { display: block; }
   .grids { grid-template-columns: minmax(0,1fr); gap: 12px; }
   .ideas { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }

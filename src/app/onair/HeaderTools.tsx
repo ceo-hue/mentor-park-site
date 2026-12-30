@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LoginLink } from "@/components/member/LoginLink";
 import { LogoutButton } from "@/components/member/LogoutButton";
-import type { Member } from "@/components/member/useMember";
+import { officesOf, type Member } from "@/components/member/useMember";
 import { Orb } from "@/components/ui/Orb";
 import { memberLogout } from "@/app/mentoring/logout-action";
 import { Icon } from "./Icon";
@@ -9,8 +10,8 @@ import { PlacePicker } from "./PlacePicker";
 import { placeName, usePlace } from "./place";
 import h from "./header.module.css";
 
-/** 머리줄의 오른쪽: 로그인(또는 로그아웃)과 설정. 휴대폰에서는 설정 하나에 함께 담는다 */
-export function HeaderTools({ member, info, hidden }: { member: Member | null | undefined; info: () => void; hidden: boolean }) {
+/** 머리줄의 오른쪽: 로그인(또는 로그아웃)과 설정. MY와 관리 화면으로 가는 길도 설정에 있다. 휴대폰에서는 설정 하나에 함께 담는다 */
+export function HeaderTools({ member, mine, go, hidden }: { member: Member | null | undefined; mine: boolean; go: () => void; hidden: boolean }) {
   const box = useRef<HTMLDivElement>(null), gear = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false), [asking, setAsking] = useState(false);
   const place = usePlace(), shown = open && !hidden;
@@ -26,10 +27,14 @@ export function HeaderTools({ member, info, hidden }: { member: Member | null | 
     : member === null && <LoginLink className={className}>로그인<Orb small/></LoginLink>;
   return <div className={h.tools} ref={box}>
     <div className={h.wide}>{door(h.door)}</div>
-    <button ref={gear} type="button" className={h.gear} aria-label="설정" title="설정" aria-expanded={shown} aria-controls="plaza-settings" onClick={() => setOpen(!shown)}><Icon name="settings" size={20}/></button>
+    <button ref={gear} type="button" className={h.gear} aria-label="설정" title="설정" data-mine={mine || undefined} aria-expanded={shown} aria-controls="plaza-settings" onClick={() => setOpen(!shown)}><Icon name="settings" size={20}/></button>
     <div id="plaza-settings" className={h.menu} role="group" aria-label="설정" hidden={!shown}>
+      {member && <Link href="/?tab=calendar" aria-current={mine ? "page" : undefined} onClick={e => {
+        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault(); setOpen(false); go();
+      }}><Icon name="user" size={19}/>MY<b>{member.name}</b></Link>}
+      {officesOf(member).map(o => <Link key={o.id} href={o.href} prefetch={false}><Icon name={o.id === "admin" || o.id === "org" ? "settings" : "mentor"} size={19}/>{o.name}</Link>)}
       <button type="button" onClick={() => { setOpen(false); setAsking(true); }}><Icon name="pin" size={19}/>내 위치<b>{place ? placeName(place) : "고르기"}</b></button>
-      {member && <button type="button" onClick={() => { setOpen(false); info(); }}><Icon name="user" size={19}/>내 정보<b>{member.name}</b></button>}
       <div className={h.narrow}>{door(h.door)}</div>
     </div>
     {asking && <PlacePicker place={place} close={() => setAsking(false)} done={() => {}}/>}

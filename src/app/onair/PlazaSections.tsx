@@ -68,8 +68,8 @@ export function TitleLink({tab, navigate, name, count}: {tab: Destination; navig
   </div>;
 }
 
-/** 광장 메뉴: 메뉴 이름만 (건수 같은 아랫줄 설명 없이). 광장 첫 화면은 로고가, 전체 검색은 첫 화면이 맡고, 오른쪽 끝에 MY가 있다. */
-export function PlazaIndex({tab, navigate, my}: { tab: Tab; navigate: (tab: Tab) => void; my: ReactNode }) {
+/** 광장 메뉴: 메뉴 이름만 (건수 같은 아랫줄 설명 없이). 광장 첫 화면은 로고가, 전체 검색은 첫 화면이, MY는 머리줄의 설정이 맡는다. */
+export function PlazaIndex({tab, navigate}: { tab: Tab; navigate: (tab: Tab) => void }) {
   return <div className={c.menuBar}>
     <nav className={s.width + " " + c.index} aria-label="광장 메뉴">
       {destinations.map(d => (
@@ -79,20 +79,18 @@ export function PlazaIndex({tab, navigate, my}: { tab: Tab; navigate: (tab: Tab)
           <Horizon/>
         </a>
       ))}
-      {my}
     </nav>
   </div>;
 }
 
-/** 휴대폰 아래 탭: 네 섹션과 MY (광장 첫 화면은 로고). */
-export function PlazaDock({tab, navigate, className, my}: {
-  tab: Tab; navigate: (tab: Tab) => void; className: string; my: ReactNode;
+/** 휴대폰 아래 탭: 네 섹션 (광장 첫 화면은 로고, MY는 설정). */
+export function PlazaDock({tab, navigate, className}: {
+  tab: Tab; navigate: (tab: Tab) => void; className: string;
 }) {
   return <nav className={className} aria-label="광장 섹션">
     {destinations.map(d => <button key={d.tab} data-tab={d.tab} aria-pressed={tab===d.tab} onClick={()=>navigate(d.tab)}>
       <Icon name={d.icon}/>{d.short}
     </button>)}
-    {my}
   </nav>;
 }
 
