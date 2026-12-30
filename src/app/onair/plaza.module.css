@@ -9,10 +9,10 @@
 .plaza button:focus-visible,.plaza a:focus-visible{outline:3px solid #448be9;outline-offset:2px}
 .header{background:#fff}
 .top,.heading,.more,.filters,.links,.links>a,.links>button,.when,.eyebrow,.controls,.controls button,.heart,.actions,.close,.person{display:flex;align-items:center}
-.top{justify-content:space-between}
-.top{height:81px;gap:22px}
+/* 로고 · 문구 · 로그인과 설정. 문구는 늘 한가운데 */
+.top{display:grid;grid-template-columns:1fr auto 1fr;height:81px;gap:22px}
 .logo{width:132px;vertical-align:middle}
-.top>a{display:inline-flex;align-items:center;min-height:44px;flex-shrink:0}
+.top>a{display:inline-flex;align-items:center;min-height:44px;justify-self:start}
 .creed{display:flex;align-items:center;gap:.5em;font-size:21px;font-weight:740;letter-spacing:-.04em;color:#112249;white-space:nowrap}
 /* ON AIR: 섹션 제목과 같은 홀로그램 글자. 처음 들어올 때 불이 한 번 켜지고 그대로 켜져 있다 */
 .creed b{
@@ -127,9 +127,9 @@
   .header{position:sticky;top:0;z-index:9;box-shadow:0 1px 0 var(--line)}
   .header[data-hide]{transform:translateY(-100%)}
   @media(prefers-reduced-motion:no-preference){.header{transition:transform .22s ease}}
-  .logo{width:86px}
-  .top{height:68px;gap:12px}
-  .creed{gap:.42em;font-size:clamp(14px,4vw,16.5px)}
+  .logo{width:76px}
+  .top{height:68px;gap:10px}
+  .creed{gap:.42em;font-size:clamp(13.5px,3.75vw,16.5px)}
   .hero{margin-top:15px;border-radius:20px}
   .copy{width:66%;padding:25px 0 24px 5.8%}
   .copy h1{font-size:clamp(24px,6.5vw,33px);margin:12px 0 11px;line-height:1.14}

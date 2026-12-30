@@ -16,6 +16,7 @@ import { directory, matches, closed, noticeCard, relatedMentors, sections, tabs,
 import { useAllNotices, useCollections } from "./collections";
 import Spotlight from "./Spotlight";
 import { SearchBox } from "./SearchBox";
+import { HeaderTools } from "./HeaderTools";
 import People, { EventCrew, Profile } from "./People";
 import { Shape, Icon, PosterSkin } from "./Art";
 import s from "./plaza.module.css";
@@ -352,6 +353,7 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
             window.scrollTo({top:0,behavior:"instant"});
           }}><BrandLogo className={s.logo}/></Link>
           <p className={s.creed}>창업자의 아이디어를 <b>ON AIR</b></p>
+          <HeaderTools member={member} info={()=>navigate("info")} hidden={headerHidden}/>
         </div>
       </div>
     </header>

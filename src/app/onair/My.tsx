@@ -2,11 +2,9 @@ import { Views } from "@/components/Views";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { LoginLink } from "@/components/member/LoginLink";
-import { LogoutButton } from "@/components/member/LogoutButton";
 import { infoHref, officesOf, PLAZA_ROLE, useMember, type Member } from "@/components/member/useMember";
 import { Orb } from "@/components/ui/Orb";
 import { Dawn } from "@/components/ui/toggles/Marks";
-import { memberLogout } from "@/app/mentoring/logout-action";
 import type { WorkspaceItem } from "@/app/mentoring/me/plaza/workspace";
 import { MyProjects } from "@/app/universe/MyProjects";
 import { useWorkspaceLists } from "@/app/universe/useWorkspaceLists";
@@ -95,7 +93,7 @@ export function MySpace(p: Props) {
     <div className={m.split}>
       <div className={m.side}>
         <div className={"night-head " + m.who}>
-          {member ? <><strong>{member.name || "회원"}</strong><em>{PLAZA_ROLE[member.role]}</em><LogoutButton action={memberLogout} className={m.logout}/>{account?.email && <span>{account.email}</span>}</>
+          {member ? <><strong>{member.name || "회원"}</strong><em>{PLAZA_ROLE[member.role]}</em>{account?.email && <span>{account.email}</span>}</>
             : member === null ? <><strong>로그인 전</strong><LoginLink>로그인<Orb small/></LoginLink></> : <strong>MY</strong>}
         </div>
         <nav className={m.corners} aria-label="MY 코너">{corners.map(c => <a key={c.id} href={"/?tab=" + c.id} aria-current={corner === c.id ? "page" : undefined}
