@@ -36,8 +36,8 @@ export function fit(from: Point, to: Point | undefined, w: number, height: numbe
   const dx = to ? to.x - from.x : 0, dy = to ? to.y - from.y : 0;
   const base = low ? tall / (reach * .6) : Math.min(wide, tall) / reach;
   const far = Math.hypot(dx, dy) > reach || low && (Math.abs(dy) * base > tall * .7 || Math.abs(dx) * base > wide * .8);
-  return far ? { x: from.x + dx / 2, y: from.y + dy / 2, s: Math.min(base, wide * .82 / Math.max(.001, Math.abs(dx) / 2), tall * .76 / Math.max(.001, Math.abs(dy) / 2)) }
-    : { x: from.x, y: from.y, s: base };
+  return far ? { x: from.x + dx / 2, y: from.y + dy / 2, s: Math.min(base, wide * .82 / Math.max(.001, Math.abs(dx) / 2), tall * .76 / Math.max(.001, Math.abs(dy) / 2)), far }
+    : { x: from.x, y: from.y, s: base, far };
 }
 
 /** 이름이 겹치면 건수만, 그래도 겹치면 숨긴다. 앞에 있는 것이 먼저다 */

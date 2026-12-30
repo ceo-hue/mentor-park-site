@@ -4,7 +4,7 @@ const clientId = "i1qmxqduxh";
 export type Coord = object;
 export type NaverMapObject = {
   setCenter(at: Coord): void; setZoom(zoom: number, effect?: boolean): void; morph(at: Coord, zoom: number, how?: object): void;
-  getZoom(): number; getCenter(): { lat(): number; lng(): number }; setSize(size: object): void; destroy(): void;
+  getZoom(): number; zoomBy(step: number, at?: Coord, effect?: boolean): void; getCenter(): { lat(): number; lng(): number }; setSize(size: object): void; destroy(): void;
 };
 type Overlay = { setMap(map: NaverMapObject | null): void };
 export type NaverMaps = {

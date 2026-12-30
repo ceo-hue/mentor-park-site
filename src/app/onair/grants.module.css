@@ -12,6 +12,15 @@
 .map button { cursor: pointer; }
 .map button:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
 
+/* 내 위치를 고르면 전국 지도 자리에 네이버 지도가 놓인다 */
+.around { position: absolute; inset: 0; background: #f4f5f6; }
+.pane:has(.around) { box-shadow: 0 0 0 1px var(--line); }
+.tools { position: absolute; z-index: 2; right: 14px; top: 14px; display: flex; gap: 8px; }
+.tools button, .mine { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px 0 13px; border-radius: 99px; background: #fff; color: #225fca; font-size: 14px; font-weight: 720; letter-spacing: -.03em; box-shadow: 0 4px 16px #03071f4d; cursor: pointer; }
+.tools button[data-round] { width: 44px; padding: 0; }
+.mine { position: absolute; z-index: 2; left: 14px; top: 14px; background: #225fca; color: #fff; }
+.tools button:focus-visible, .mine:focus-visible { outline: 2px solid #225fca; outline-offset: 3px; }
+
 /* 접힌 공고는 은하수 머리만, 펼치면 아래로 내용이 이어진다 */
 .folds { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; overflow-anchor: none; }
 .fold.fold { overflow-anchor: none; scroll-margin-top: 84px; }
@@ -23,6 +32,7 @@
 .fold[data-on] .get { display: none; }
 .where { display: flex; align-items: center; gap: 10px; margin-top: 7px; font-size: 13px; line-height: 1.5; color: #cfdcf5; }
 .where b { flex: none; color: white; font-weight: 720; }
+.where i { flex: none; margin-left: -4px; color: #ffd98a; font-style: normal; font-weight: 720; }
 .where span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .where > :last-child { flex: none; margin-left: auto; }
 .inside.inside { width: auto; max-height: none; margin: 0; border-radius: 0 0 19px 19px; box-shadow: none; }
@@ -56,6 +66,11 @@
   .pane[data-at] [role=group] button[aria-pressed=false] { visibility: hidden; }
   .pane[data-at] [role=group] ~ button { left: 8px; top: 8px; translate: none; min-height: 40px; padding: 0 13px; font-size: 13px; }
   .fold.fold { scroll-margin-top: 220px; }
+}
+@media (min-width:701px) and (max-width:999px) {
+  /* 메뉴 줄 아래에 머문다 */
+  .pane[data-at] { top: 70px; }
+  .fold.fold { scroll-margin-top: 282px; }
 }
 @media (max-width:700px) {
   /* 펼친 동안에는 지도만 위에 머문다: 머리줄은 맨 위에 두고 온다 */

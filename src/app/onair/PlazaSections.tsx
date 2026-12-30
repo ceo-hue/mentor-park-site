@@ -4,6 +4,7 @@ import { Dawn, Horizon, Saturn, Sunrise } from "@/components/ui/toggles/Marks";
 import t from "@/components/ui/toggles/toggles.module.css";
 import { useLoginView } from "@/components/member/LoginLink";
 import { createPortal } from "react-dom";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HoloTitle } from "./HoloTitle";
@@ -11,6 +12,9 @@ import { Icon } from "./Art";
 import { BoardFilters, ToolSearch } from "./BoardFilters";
 import { GrantPane } from "./GrantPane";
 import { GrantMap } from "./GrantMap";
+import { PlacePicker } from "./PlacePicker";
+import { exact, kmText, placeName, samePlace, spotsOf, useNear, usePlace } from "./place";
+import type { Reach } from "../support/near";
 import type { Stage } from "./MapStage";
 import g from "./grants.module.css";
 import type { Entry } from "../support/catalog";
@@ -20,6 +24,9 @@ import { hostOf, type Item, type Tab } from "./directory";
 import { destinations } from "./destinations";
 import s from "./plaza.module.css";
 import c from "./sections.module.css";
+
+const AroundMap = dynamic(() => import("../support/NaverMap"), { ssr: false });
+type Row = ReturnType<typeof filterGrants>["filtered"][number];
 
 /** 마우스가 닿은 카드의 은하수만 흐르게 한다. 닿은 적 없는 카드에는 애니메이션을 만들지 않아 가볍다. */
 function flow(event: React.PointerEvent) {
@@ -154,9 +161,21 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
   const reach=useMemo(()=>new Set(everywhere.map(r=>r.item.id)),[everywhere]);
   const groups=useMemo(()=>preview?null:grantGroups(filtered,minute),[preview,filtered,minute]);
   const chosen=space?.chosen?.id;
+  // PC 의 내 위치: 고르면 오른쪽은 내 주변 지도, 왼쪽은 가까운 순
+  const spaced=!!space&&!space.stage;
+  const place=usePlace(), near=useNear(spaced&&!!place);
+  const [around,setAround]=useState(true), [asking,setAsking]=useState(false), [home,setHome]=useState(0);
+  const mine=spaced&&around&&conditions.region==="all"?place:undefined;
+  const nearby=useMemo(()=>{
+    if(!mine||!near||!groups) return null;
+    const sorted=near.byDistance(groups.sorted.map(r=>({...r,district:r.item.notice!.district})),mine), counts=new Map<string,number>();
+    for(const r of sorted) counts.set(r.reach,(counts.get(r.reach)??0)+1);
+    return {sorted,counts,spots:spotsOf(sorted)};
+  },[mine,near,groups]);
   // 지도의 별이나 주소로 연 공고도 목록에 보이게 한다
-  const reached=Math.max(limit,1+(chosen&&groups?groups.sorted.findIndex(r=>r.item.id===chosen):-1));
-  const shown:((typeof filtered)[number]&{due?:string})[]=groups?groups.sorted.slice(0,reached):!active?grantPreview(filtered,limit):filtered.slice(0,limit);
+  const ordered:(Row&{due?:string;reach?:Reach;km?:number})[]|undefined=nearby?.sorted??groups?.sorted;
+  const reached=Math.max(limit,1+(chosen&&ordered?ordered.findIndex(r=>r.item.id===chosen):-1));
+  const shown:(Row&{due?:string;reach?:Reach;km?:number})[]=ordered?ordered.slice(0,reached):!active?grantPreview(filtered,limit):filtered.slice(0,limit);
   function update(next:Partial<typeof defaultGrants>) {
     change({...conditions,...next});
     setLimit(pageSize);
@@ -173,7 +192,6 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
     held.current={id,top:card.getBoundingClientRect().top};
     space?.go(chosen===id?undefined:id.slice(8));
   }
-  const spaced=!!space&&!space.stage;
   useLayoutEffect(()=>{
     if(!spaced) return;
     const was=held.current, id=was?.id??chosen;
@@ -226,12 +244,13 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
   const list=<>
     <div ref={rail} className={space?g.folds:preview?c.grids+" "+c.peek:c.grids} aria-live="polite" onPointerOver={flow}>
       {shown.map((row,index)=>{
-        const {item,type:primary,label,detail,rolling,due}=row;
+        const {item,type:primary,label,detail,rolling}=row;
+        const due=nearby?row.reach:row.due, before=shown[index-1];
         const p=item.notice!;
         const type=typeOf(row);
         const left=leftOf(row);
         return <Fragment key={item.id}>
-        {due&&due!==shown[index-1]?.due&&<h3 className={c.due}>{due}<b>{groups?.counts.get(due)}건</b></h3>}
+        {due&&due!==(nearby?before?.reach:before?.due)&&<h3 className={c.due}>{due}<b>{(nearby??groups)?.counts.get(due)}건</b></h3>}
         {space?<article className={c.grant+" "+g.fold} data-type={type} data-id={item.id} data-on={chosen===item.id||undefined}
           onPointerEnter={()=>point(item.id)} onPointerLeave={()=>point(undefined)}>
           <div className={c.sky+" "+g.top}>
@@ -242,7 +261,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
               <h3 className={g.name}><button className={c.openNotice} aria-expanded={chosen===item.id}
                 onClick={e=>fold(item.id,e.currentTarget.closest("article")!)}>{item.title}</button></h3>
               <p className={g.get}>{getOf(row)}</p>
-              <div className={g.where}><b>{item.place||"지역 확인"}</b><span>{hostOf(p)}</span><Views item={item.id}/><Dawn size={24}/></div>
+              <div className={g.where}><b>{item.place||"지역 확인"}</b>{row.km!==undefined&&<i>{kmText(row.km)}</i>}<span>{hostOf(p)}</span><Views item={item.id}/><Dawn size={24}/></div>
           </div>
           {chosen===item.id&&<div className={s.modal+" "+g.inside}><div>{space.read(item)}</div></div>}
           {heart(item)}
@@ -269,14 +288,37 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
       <button className={s.more} onClick={()=>setLimit(shown.length+12)}>공고 더 보기 <Icon name="down" size={16}/></button>
     </div>}
   </>;
+  const rowOf=(id?:string)=>ordered?.find(r=>r.item.id===id);
+  // 차례가 바뀌면 목록을 처음부터 보인다
+  function rise() { if(body.current&&body.current.getBoundingClientRect().top<0) body.current.scrollIntoView({behavior:"instant"}); }
+  function arrive() {
+    update({region:"all",district:"",nation:false});
+    setAround(true); setHome(n=>n+1); rise();
+  }
+  function approach() {
+    if(!place) setAsking(true);
+    else if(mine) setHome(n=>n+1);
+    else arrive();
+  }
   if(space) return <div className={g.split}>
     <div className={g.head}>{tools}</div>
     <GrantPane catalog={space.catalog} shown={listed} everywhere={reach} region={conditions.region==="all"?"":conditions.region} district={conditions.district}
       choose={(region,district)=>{
         update({region:(region||"all") as typeof conditions.region,district,nation:!!region&&region===conditions.region&&conditions.nation});
-        if(body.current&&body.current.getBoundingClientRect().top<0) body.current.scrollIntoView({behavior:"instant"});
+        rise();
       }}
-      pointed={pointed} chosen={space.chosen} pick={space.go}/>
+      pointed={pointed} chosen={space.chosen} pick={space.go}
+      around={mine&&<div className={g.around}>{near&&nearby&&<AroundMap desk me={mine} spots={nearby.spots} covered={0} home={home}
+        at={chosen&&rowOf(chosen)?exact(rowOf(chosen)!):undefined} lit={pointed&&rowOf(pointed)?exact(rowOf(pointed)!):undefined}
+        pick={p=>{const row=ordered?.find(r=>samePlace(p,exact(r)));if(row) space.go(row.item.id.slice(8));}}/>}</div>}
+      tools={<>
+        {mine&&<button type="button" className={g.mine} aria-label={"내 위치 "+placeName(mine)+", 바꾸기"} onClick={()=>setAsking(true)}><Icon name="pin" size={17}/>{placeName(mine)}</button>}
+        <div className={g.tools}>
+          {mine&&<button type="button" onClick={()=>{setAround(false);update({});rise();}}><Icon name="map" size={19}/>전국 지도</button>}
+          <button type="button" aria-label="내 위치로" title="내 위치로" data-round={!!mine||undefined} onClick={approach}><Icon name="aim" size={mine?21:19}/>{!mine&&"내 위치"}</button>
+        </div>
+      </>}/>
+    {asking&&<PlacePicker place={place} close={()=>setAsking(false)} done={next=>{if(next) arrive();}}/>}
     <div className={g.body} ref={body}>{list}{space.others}</div>
   </div>;
   return <>

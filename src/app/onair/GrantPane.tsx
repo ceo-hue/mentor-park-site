@@ -1,5 +1,5 @@
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { noticeMonth, type Entry } from "../support/catalog";
 import { loadGraph, orgKey, type Role } from "../support/relations";
 import type { Item } from "./directory";
@@ -23,10 +23,14 @@ type Props = {
   /** 목록에서 펼친 공고: 지도가 그 자리로 다가간다 */
   chosen?: Item;
   pick: (id: string) => void;
+  /** 내 위치를 골랐을 때: 전국 지도 자리에 놓는 내 주변 지도 */
+  around?: ReactNode;
+  /** 지도 위의 단추 */
+  tools: ReactNode;
 };
 
 /** 지원사업의 오른쪽 칸. 늘 지도이고, 고르기와 위치 알리기를 함께 맡는다 */
-export function GrantPane({ catalog, shown, everywhere, region, district, choose, pointed, chosen, pick }: Props) {
+export function GrantPane({ catalog, shown, everywhere, region, district, choose, pointed, chosen, pick, around, tools }: Props) {
   const results = useMemo(() => catalog.filter(p => shown.has(idOf(p))), [catalog, shown]);
   const all = useMemo(() => catalog.filter(p => everywhere.has(idOf(p))), [catalog, everywhere]);
   const lit = chosen?.id ?? pointed;
@@ -35,12 +39,13 @@ export function GrantPane({ catalog, shown, everywhere, region, district, choose
   const at = chosen?.notice ? { region: chosen.notice.region.split(" · ")[0], district: chosen.notice.district } : { region, district };
 
   return <div className={g.pane} role="region" aria-label="지원사업 지도" data-at={!!chosen || undefined}>
-    <div className={g.map}>
+    {around ?? <div className={g.map}>
       <KoreaMap even whole={!!chosen} catalog={catalog} schools={none} campuses={none} results={results} everywhere={all} quiet={false}
         region={at.region} district={at.district} focus={focus} select={p => pick(String(p.id))} covered={false}
         // 펼친 공고가 있는 시·군·구를 다시 누르면 그곳의 공고만 본다
         choose={(r, d) => choose(r, !d && chosen && r === at.region && r !== "전국" ? at.district : d)}/>
-    </div>
+    </div>}
+    {tools}
   </div>;
 }
 

@@ -6,6 +6,10 @@ import n from "./nearMap.module.css";
 type View = { x: number; y: number; s: number };
 export type NearProps = {
   me: Place;
+  /** PC 의 오른쪽 칸 */
+  desk?: boolean;
+  /** 목록에서 가리킨 곳 */
+  lit?: Place;
   /** 이름표에 적을 곳과 건수 */
   spots: { place: Place; count: number }[];
   /** 목록에서 보고 있는 곳: 밝히고 선으로 잇는다 */

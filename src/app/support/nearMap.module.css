@@ -26,3 +26,15 @@
 .paper .pin[aria-pressed=true] b { color: #fff; }
 .paper .me { box-shadow: 0 0 0 2px #fff, 0 0 0 7px #ffb23f4d, 0 4px 14px #0a12384d; }
 .paper .km { color: #1d4fae; background: #ffffffe0; }
+
+/* PC 의 오른쪽 칸 */
+.paper[data-desk] > .naver { inset: 0; }
+.paper .pin { cursor: pointer; }
+.paper .pin[data-lit] { z-index: 3; background: #225fca; box-shadow: 0 0 0 2.5px #fff, 0 4px 16px #0a123880; }
+.paper .me { cursor: pointer; }
+.zoom { position: absolute; right: 14px; bottom: 14px; display: grid; overflow: hidden; border-radius: 14px; background: #fff; box-shadow: 0 4px 16px #03071f4d; }
+.zoom button { width: 44px; height: 44px; display: grid; place-items: center; color: #225fca; cursor: pointer; }
+.zoom button + button { border-top: 1px solid #e3e9f4; }
+.zoom button:hover { background: #eef4ff; }
+.zoom button:focus-visible { outline: 2px solid #225fca; outline-offset: -3px; }
+.zoom svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }

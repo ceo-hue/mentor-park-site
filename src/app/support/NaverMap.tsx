@@ -25,7 +25,7 @@ export default function NaverMap(props: NearProps) {
   return maps ? <Around {...props} maps={maps}/> : <div className={n.paper} role="status" aria-label="지도 불러오는 중"/>;
 }
 
-function Around({ maps, me, spots, at, pick, covered, home }: NearProps & { maps: NaverMaps }) {
+function Around({ maps, me, spots, at, pick, covered, home, desk, lit }: NearProps & { maps: NaverMaps }) {
   const box = useRef<HTMLDivElement>(null), map = useRef<NaverMapObject>(undefined);
   const [size, setSize] = useState({ w: 0, h: 0 }), [view, setView] = useState<{ zoom: number; x: number; y: number }>();
   const choose = useRef(pick), sized = useRef(size);
@@ -34,30 +34,33 @@ function Around({ maps, me, spots, at, pick, covered, home }: NearProps & { maps
   const { x: fx, y: fy } = from, tx = to?.x, ty = to?.y;
 
   useEffect(() => {
-    // 네이버 지도는 자기 칸의 크기를 고정하므로 바깥 칸에서 잰다. 아래 22px 은 둥근 판에 가리는 자리
+    // 네이버 지도는 자기 칸의 크기를 고정하므로 바깥 칸에서 잰다. 휴대폰의 아래 22px 은 둥근 판에 가리는 자리
     const el = box.current!.parentElement!;
+    const under = desk ? 0 : 22;
     let timer = 0;
-    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight - 22 });
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight - under });
     // 목록이 움직이는 동안 크기는 바로 따라가고, 자리는 멈춘 뒤 한 번만 맞춘다
     const watch = new ResizeObserver(() => {
-      map.current?.setSize(new maps.Size(el.clientWidth, el.clientHeight - 22));
+      map.current?.setSize(new maps.Size(el.clientWidth, el.clientHeight - under));
       clearTimeout(timer);
       timer = window.setTimeout(measure, 120);
     });
     watch.observe(el); measure();
     return () => { watch.disconnect(); clearTimeout(timer); map.current?.destroy(); map.current = undefined; };
-  }, [maps]);
+  }, [maps, desk]);
 
   // 내 위치를 검색창 아래의 가운데에 두고, 고른 곳이 멀면 함께 보이게 물러난다
   useEffect(() => {
     if (!size.w || !size.h) return;
     const next = fit({ x: fx, y: fy }, tx === undefined || ty === undefined ? undefined : { x: tx, y: ty }, size.w, size.h - covered);
     const { lat, lng } = lngLat(next);
-    const level = Math.max(6, Math.min(14, Math.floor(zoomOf(next.s, lat) + (tx === undefined ? .35 : 0))));
+    const level = Math.max(6, Math.min(14, Math.floor(zoomOf(next.s, lat) + (next.far ? 0 : .35))));
     const centre = new maps.LatLng(lat + covered / 2 / pxOf(level, lat) / 111.2, lng);
     if (!map.current) {
       sized.current = size;
       const m = map.current = new maps.Map(box.current!, { center: centre, zoom: level, minZoom: 6, maxZoom: 15, scaleControl: false, mapDataControl: true,
+        // PC 에서는 휠로 목록을 넘길 수 있게 확대를 단추로 한다
+        scrollWheel: !desk,
         logoControl: true, logoControlOptions: { position: maps.Position.BOTTOM_LEFT }, mapDataControlOptions: { position: maps.Position.BOTTOM_LEFT } });
       // 멈춘 자리에서 보이는 범위에 맞춰 이름표를 놓는다
       const look = () => { const c = m.getCenter(); setView({ zoom: m.getZoom(), ...spotAt(c.lng(), c.lat()) }); };
@@ -69,7 +72,7 @@ function Around({ maps, me, spots, at, pick, covered, home }: NearProps & { maps
     sized.current = size;
     if (resized || still()) { map.current.setZoom(level, false); map.current.setCenter(centre); }
     else map.current.morph(centre, level, { duration: 420, easing: "easeOutCubic" });
-  }, [maps, fx, fy, tx, ty, size, covered, home]);
+  }, [maps, fx, fy, tx, ty, size, covered, home, desk]);
 
   // 내 지역과 고른 지역
   const ready = !!view;
@@ -109,6 +112,7 @@ function Around({ maps, me, spots, at, pick, covered, home }: NearProps & { maps
     // 화면에서의 자리: 검색창 아래부터 네이버 표시 위까지, 단추 자리는 비운다
     const sx = size.w / 2 + (fx - view.x) * k, sy = size.h / 2 + (fy - view.y) * k;
     if (covered) taken.push([size.w - 118 - sx, size.h - 82 - sy, size.w - sx, size.h - sy]);
+    if (desk) taken.push([-sx, -sy, 150 - sx, 64 - sy], [size.w - 196 - sx, -sy, size.w - sx, 64 - sy], [size.w - 66 - sx, size.h - 110 - sy, size.w - sx, size.h - sy]);
     const pins = arrange(all.flatMap(s => { const p = spotOf(s.place); return p && !same(me, s.place) ? [{ ...s, spot: p, x: (p.x - fx) * k, y: (p.y - fy) * k, name: s.place.district || s.place.region, on: s.place.region === atRegion && s.place.district === atDistrict }] : []; })
       .filter(p => p.on || p.x + sx > 12 && p.x + sx < size.w - 12 && p.y + sy > covered + 14 && p.y + sy < size.h - 52)
       .sort((a, b) => Number(b.on) - Number(a.on) || Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)), taken, [-sx, size.w - sx]);
@@ -118,6 +122,7 @@ function Around({ maps, me, spots, at, pick, covered, home }: NearProps & { maps
       ...pins.map(p => {
         const el = button(n.pin, p.place, p.count, p.named ? p.name : "");
         if (!p.named) el.dataset.dot = "";
+        el.dataset.at = p.place.region + "|" + p.place.district;
         el.setAttribute("aria-pressed", String(p.on));
         el.setAttribute("aria-label", `${p.place.region} ${p.place.district} ${p.count}건`);
         return put(p.spot, el, p.on ? 4 : 2);
@@ -128,7 +133,16 @@ function Around({ maps, me, spots, at, pick, covered, home }: NearProps & { maps
     mine.setAttribute("aria-label", `내 위치 ${district || region} ${count}건`);
     drawn.push(put({ x: fx, y: fy }, mine, 3));
     return () => drawn.forEach(d => d.setMap(null));
-  }, [maps, view, label, region, district, atRegion, atDistrict, fx, fy, size.w, size.h, covered]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [maps, view, label, region, district, atRegion, atDistrict, fx, fy, size.w, size.h, covered, desk]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <div className={n.paper}><div ref={box} className={n.naver}/></div>;
+  // 목록에서 가리킨 공고의 이름표만 밝힌다. 지도는 움직이지 않는다
+  const key = lit && lit.region + "|" + lit.district;
+  useEffect(() => { box.current?.querySelectorAll<HTMLElement>("button[data-at]").forEach(el => el.toggleAttribute("data-lit", el.dataset.at === key)); }, [key, view, label]);
+
+  return <div className={n.paper} data-desk={desk || undefined}><div ref={box} className={n.naver}/>
+    {desk && <div className={n.zoom}>
+      <button type="button" aria-label="지도 확대" title="확대" onClick={() => map.current?.zoomBy(1, undefined, true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button type="button" aria-label="지도 축소" title="축소" onClick={() => map.current?.zoomBy(-1, undefined, true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+    </div>}
+  </div>;
 }

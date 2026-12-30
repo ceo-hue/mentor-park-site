@@ -5,10 +5,10 @@ import { Icon } from "./Icon";
 import { ToolSearch } from "./BoardFilters";
 import { Chip, frontOf, MapStage, PlaceChip, toCard, type Stage } from "./MapStage";
 import { PlacePicker } from "./PlacePicker";
-import { placeName, useNear, usePlace } from "./place";
+import { exact, kmText, placeName, samePlace, spotsOf, useNear, usePlace } from "./place";
 import { hostOf, type Item } from "./directory";
 import type { Entry } from "../support/catalog";
-import type { Place, Reach } from "../support/near";
+import type { Reach } from "../support/near";
 import type { defaultGrants, filterGrants } from "./grantFilters";
 import m from "./map.module.css";
 
@@ -33,7 +33,6 @@ type Props = {
 };
 
 const page = 12, noticeOf = (id: string) => id.slice(8);
-const exact = (row: Row): Place | undefined => row.areas.length === 1 && (row.item.notice!.district || row.areas[0] === "세종") ? { region: row.areas[0], district: row.item.notice!.district } : undefined;
 
 /** 휴대폰의 지원사업: 지도를 바탕에 두고, 카드를 넘기면 지도가 그 자리를 짚는다 */
 export function GrantMap({ found, sorted, counts, conditions, update, reset, query, search, words, heart, catalog, chosen, go, read, stage, others, active }: Props) {
@@ -45,16 +44,7 @@ export function GrantMap({ found, sorted, counts, conditions, update, reset, que
   const close = !!place && !!near && around;
 
   const rows: Row[] = useMemo(() => close ? near.byDistance(sorted.map(r => ({ ...r, district: r.item.notice!.district })), place) : sorted, [close, near, place, sorted]);
-  const spots = useMemo(() => {
-    const tally = new Map<string, { place: Place; count: number }>();
-    for (const row of rows) {
-      const at = exact(row);
-      if (!at) continue;
-      const k = at.region + "|" + at.district, had = tally.get(k);
-      if (had) had.count++; else tally.set(k, { place: at, count: 1 });
-    }
-    return [...tally.values()];
-  }, [rows]);
+  const spots = useMemo(() => spotsOf(rows), [rows]);
   const tally = useMemo(() => { const n = new Map<string, number>(); for (const r of rows) if (r.reach) n.set(r.reach, (n.get(r.reach) ?? 0) + 1); return n; }, [rows]);
 
   // 주소나 지도로 연 공고도 목록에 보이게 한다
@@ -106,7 +96,7 @@ export function GrantMap({ found, sorted, counts, conditions, update, reset, que
     <MapStage label="지원사업" tone={place && around ? "paper" : undefined} sheet={sheet} setSheet={slide} scroll={list} onScroll={follow} switcher={stage.switcher}
       note={<>{active && <b>{rows.length}건 </b>}{close ? "가까운 순" : "마감 순"}</>}
       map={low => place && around ? near && <AroundMap me={place} spots={spots} at={facingRow && exact(facingRow)} covered={low ? 0 : 108} home={home}
-          pick={p => { const row = rows.find(r => { const at = exact(r); return at?.region === p.region && at.district === p.district; }); if (row) { if (chosen) go(noticeOf(row.item.id)); else show(row.item.id); } }}/>
+          pick={p => { const row = rows.find(r => samePlace(p, exact(r))); if (row) { if (chosen) go(noticeOf(row.item.id)); else show(row.item.id); } }}/>
         : <div className={m.nation} data-near={region && region !== "전국" || undefined}><KoreaMap even spread whole={!!chosen} catalog={catalog} schools={none} campuses={none} results={results} everywhere={everywhere} quiet={false}
           region={region} district={district} focus={focus} select={p => go(String(p.id))} covered={false}
           choose={(r, d) => { if (chosen) go(); change({ region: (r || "all") as Conditions["region"], district: d, nation: !!r && r === conditions.region && conditions.nation }); }}/></div>}
@@ -127,7 +117,7 @@ export function GrantMap({ found, sorted, counts, conditions, update, reset, que
       {!shown.length ? <div className={m.empty}><p role="status">조건에 맞는 공고가 없습니다.</p>{others}</div> : <ul>
         {shown.map((row, i) => {
           const { item } = row, w = words(row), group = groupOf(row), on = chosen?.id === item.id;
-          const distance = row.reach === "내 지역" ? "내 지역" : row.km !== undefined ? Math.max(1, Math.round(row.km)) + "km" : "";
+          const distance = row.reach === "내 지역" ? "내 지역" : kmText(row.km);
           if (sheet === "peek") return <li key={item.id} data-id={item.id} className={m.card} data-front={item.id === facing || undefined}>
             <button type="button" onClick={() => go(noticeOf(item.id))}>
               <span className={m.line}><i>{w.type}</i><em>{w.left}</em></span>
