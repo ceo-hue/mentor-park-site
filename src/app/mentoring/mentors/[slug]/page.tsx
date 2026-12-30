@@ -7,8 +7,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eventName, eventPath } from "@/content/events";
 import { eventsOfIn } from "@/lib/site/custom-events";
-import { findMentor } from "@/content/mentors";
-import { specialties } from "@/content/site";
+import { findMentor, type Mentor } from "@/content/mentors";
+import { Ld, trail } from "@/lib/site/ld";
+import { siteUrl } from "@/lib/site-url";
+import { shareImage, specialties } from "@/content/site";
 import { FoldList } from "../FoldList";
 import { InstitutionActivity } from "../InstitutionActivity";
 import { ProfileLinks } from "../ProfileLinks";
@@ -55,7 +57,17 @@ export async function generateMetadata({ params, searchParams }: MentorProfilePa
     title: `${mentor.name} 멘토 | 온에어플래닛 멘토링`,
     description: mentor.summary,
     alternates: { canonical: `/mentoring/mentors/${mentor.slug}` },
+    openGraph: { title: `${mentor.name} 멘토`, description: mentor.summary, url: `/mentoring/mentors/${mentor.slug}`, images: [shareImage] },
+    twitter: { card: "summary_large_image", title: `${mentor.name} 멘토`, description: mentor.summary },
   };
+}
+
+function mentorSummary(m: Mentor) {
+  const url = new URL("/mentoring/mentors/" + m.slug, siteUrl).href;
+  return [{
+    "@type": "ProfilePage", url, inLanguage: "ko",
+    mainEntity: { "@type": "Person", name: m.name, jobTitle: m.title, description: m.summary, image: new URL(m.photo, siteUrl).href, knowsAbout: m.tags, url },
+  }, trail(new URL("/", siteUrl).href, [["분야별 멘토", new URL("/?tab=mentor", siteUrl).href], [m.name, url]])];
 }
 
 export default async function MentorProfilePage({ params, searchParams }: MentorProfilePageProps) {
@@ -87,6 +99,7 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
 
   return (
     <main className="mx-auto max-w-6xl px-5 pt-6 md:px-8">
+      <Ld data={mentorSummary(m)}/>
       <Link
         href="/?tab=mentor"
         className="inline-flex items-baseline gap-2 rounded-full border border-ink/10 bg-white px-5 py-2.5 text-[15px] font-bold text-mute shadow-sm transition-colors hover:border-ink hover:bg-ink hover:text-white"

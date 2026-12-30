@@ -13,6 +13,8 @@ const profilePdfFiles = ["./assets/fonts/**", "./public/brand/wordmark-en.svg", 
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // 자바스크립트를 실행하지 않는 AI 검색 로봇도 제목과 설명을 읽게, 늘 머리말에 담아 보낸다
+  htmlLimitedBots: /.*/,
   serverExternalPackages: ["@rhwp/core", "pdfjs-dist", "@napi-rs/canvas"],
   experimental: {
     // 관리 화면 탭은 마우스를 올리면 미리 받아 둔다. 미리 받은 화면은 30초(최소값)만 써서 오래된 내용이 보이지 않게

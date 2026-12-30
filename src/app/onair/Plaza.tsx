@@ -13,6 +13,8 @@ import { defaultGrants } from "./grantFilters";
 import { bySchedule, foldSeries, getStatus, indexCatalog, koreaMinute } from "@/app/support/catalog";
 import type { Plaza as Data } from "@/lib/site/onair";
 import { directory, matches, closed, noticeCard, relatedMentors, sections, tabs, type Item, type Tab } from "./directory";
+import { Here } from "./Here";
+import { menuName, noticePath, programPath, titled } from "./names";
 import { useAllNotices, useCollections } from "./collections";
 import Spotlight from "./Spotlight";
 import { SearchBox } from "./SearchBox";
@@ -176,6 +178,9 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
   /** 프로그램도 저마다 주소가 있다. 닫으면 연 자리로 돌아간다 */
   const programKey=params.get("program"), program=tab==="event"&&programKey?[...lists.events,...lists.past].find(i=>i.event!.key===programKey):undefined;
   const programOpened=useRef(false);
+  // 메뉴를 옮기면 브라우저 탭의 이름도 바꾼다. 커뮤니티 글은 글을 여는 화면이 이름을 안다
+  const told=tab==="talk"&&post?tales.find(x=>x.id===post)?.title:(chosen??program)?.title;
+  useEffect(()=>{ if(tab!=="talk"||!post||told) document.title=titled(told??menuName(tab,investors)??(home?undefined:tabs[tab])); },[tab,home,investors,post,told]);
   function openProgram(key?:string){
     if(key){
       const url="/?tab=event&program="+encodeURIComponent(key);
@@ -273,7 +278,7 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
   const grid=tab!=="support"&&<div key={view} className={home?s.grid+" "+c.rail:s.grid}>
           {visible.map((i,index)=><article key={i.id} className={s.card}
             data-portrait={posterRows.has(Math.floor(index/4)) || undefined}>
-            <button className={s.cardBody} onClick={()=>open(i)}>
+            <Here className={s.cardBody} href={i.notice?noticePath(i.notice.id):i.event?programPath(i.event):i.href} act={()=>open(i)}>
               <div className={s.photo} data-poster={!!i.event?.poster} data-notice={!!i.notice}
                 style={i.event&&!i.event.poster?undefined:{backgroundImage:i.notice?noticeBackground(i.notice.id):`url("${i.photo}")`}}>
                 {i.event&&!i.event.poster&&<PosterSkin event={i.event}/>}
@@ -284,7 +289,7 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
               <h3>{i.title}</h3>
               {i.notice?.highlights && <span className={c.compactOffer}>{[...i.notice.highlights.items, ...i.notice.highlights.terms].join(" · ")}</span>}
               <p><span>{i.date}</span>{i.place&&<><i/><span>{i.place}</span></>}{(i.event||i.notice)&&<><i/><Views item={i.id}/></>}</p>
-            </button>
+            </Here>
             {i.event&&<EventCrew slugs={i.event.mentors} mentors={data.mentors}/>}
             {heart(i)}
           </article>)}
@@ -353,7 +358,7 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
     </header>
     <PlazaIndex tab={tab} navigate={move}/>
     <main className={s.width} data-lookup={lookup||undefined}>
-      {!home&&<h1 className={c.srOnly}>{lookup?"광장 검색":tabs[tab]}</h1>}
+      {!home&&<h1 className={c.srOnly}>{lookup?"광장 검색":(chosen??program)?.title??(investors?"투자사":tabs[tab])}</h1>}
       {error&&<button role="alert" className={s.request} onClick={refresh}>{error} 다시 시도</button>}
       {/* 첫 화면과 검색 결과가 같은 입력 칸을 쓴다: 적는 도중에 화면이 바뀌어도 자판이 닫히지 않는다 */}
       {(home||lookup)&&<SearchBox input={input} query={query} search={search} close={lookup?closeSearch:undefined}/>}

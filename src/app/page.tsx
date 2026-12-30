@@ -1,25 +1,32 @@
 import type { Metadata } from "next";
-import { brand, share } from "@/content/site";
+import { cache } from "react";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
+import { Ld } from "@/lib/site/ld";
 import { plaza } from "@/lib/site/onair";
+import { publicPostOf } from "@/lib/talk/listed";
 import Plaza from "./onair/Plaza";
+import { plazaPage, type Query } from "./onair/pages";
 import { examples } from "./onair/talk-examples";
 import investors from "../../public/support/investors.json";
 
 export const dynamic = "force-dynamic";
 
-const title = `${brand.nameKo} | ${brand.creed}`;
+type Props = { searchParams: Promise<Query> };
+// 검색 정보와 화면이 같은 자료를 한 번만 읽는다
+const load = cache(plaza), postOf = cache(publicPostOf);
 
-export const metadata: Metadata = {
-  title,
-  description: "접수 중인 정부지원사업과 창업 프로그램, 창업자 커뮤니티, 분야별 멘토를 한곳에 모은 온에어플래닛 광장입니다.",
-  alternates: { canonical: "/" },
-  openGraph: { ...share, url: "/" },
-  twitter: { card: "summary_large_image", ...share },
-};
+async function pageOf(query: Query) {
+  const [data, post] = await Promise.all([load(), query.tab === "talk" && typeof query.post === "string" ? postOf(query.post) : null]);
+  return plazaPage(query, { data, investorCount: investors.firms.length, post });
+}
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  return (await pageOf(await searchParams)).metadata;
+}
 
 /** 첫 주소: ON AIR 광장. 기존 홈은 사이트 관리의 개발 페이지 */
-export default async function Home() {
-  return <><ScrollUnlock /><Plaza data={await plaza()} investorCount={investors.firms.length}
+export default async function Home({ searchParams }: Props) {
+  const { ld } = await pageOf(await searchParams);
+  return <><ScrollUnlock /><Ld data={ld}/><Plaza data={await load()} investorCount={investors.firms.length}
     samples={process.env.NODE_ENV === "production" ? undefined : examples} /></>;
 }

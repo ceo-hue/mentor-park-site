@@ -1,3 +1,5 @@
+import { Here } from "./Here";
+import { noticePath } from "./names";
 import { Views } from "@/components/Views";
 import { Orb } from "@/components/ui/Orb";
 import { Dawn, Horizon, Saturn, Sunrise } from "@/components/ui/toggles/Marks";
@@ -43,32 +45,25 @@ type Destination = (typeof destinations)[number]["tab"];
 type Navigate = (tab: Tab) => void;
 
 function pageLink(page: Tab, navigate: Navigate) {
-  return {
-    href: page === "home" ? "/" : "/?tab=" + page,
-    onClick(event: React.MouseEvent<HTMLAnchorElement>) {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      navigate(page);
-    },
-  };
+  return { href: page === "home" ? "/" : "/?tab=" + page, act: () => navigate(page) };
 }
 
 export function All({tab, navigate}: {tab: Destination; navigate: Navigate}) {
   const title = destinations.find(d=>d.tab===tab)?.title;
-  return <a className={c.viewAll} aria-label={title+" 전체 보기"} {...pageLink(tab,navigate)}>
+  return <Here className={c.viewAll} aria-label={title+" 전체 보기"} {...pageLink(tab,navigate)}>
     전체 보기<Orb small />
-  </a>;
+  </Here>;
 }
 
 /** 섹션 제목 줄 오른쪽 끝에서 전체 화면으로 가는 링크. 목록을 여는 다른 제목의 토글과 같은 모양이다. */
 export function TitleLink({tab, navigate, name, count}: {tab: Destination; navigate: Navigate; name: string; count: string}) {
   const title = destinations.find(d=>d.tab===tab)?.title;
   return <div className={c.menuWrap+" "+t.art} data-art="brain">
-    <a className={c.menuToggle} aria-label={title+" 전체 보기"} {...pageLink(tab,navigate)}>
+    <Here className={c.menuToggle} aria-label={title+" 전체 보기"} {...pageLink(tab,navigate)}>
       <span className={c.menuName}>{name}</span>
       <span className={c.menuSel}>전체 <b>{count}</b></span>
       <Saturn/>
-    </a>
+    </Here>
   </div>;
 }
 
@@ -77,11 +72,11 @@ export function PlazaIndex({tab, navigate}: { tab: Tab; navigate: (tab: Tab) => 
   return <div className={c.menuBar}>
     <nav className={s.width + " " + c.index} aria-label="광장 메뉴">
       {destinations.map(d => (
-        <a key={d.tab} data-tab={d.tab} aria-current={tab===d.tab?"page":undefined} {...pageLink(d.tab,navigate)}>
+        <Here key={d.tab} data-tab={d.tab} aria-current={tab===d.tab?"page":undefined} {...pageLink(d.tab,navigate)}>
           <Icon name={d.icon} size={21}/>
           <span>{d.title}</span>
           <Horizon/>
-        </a>
+        </Here>
       ))}
     </nav>
   </div>;
@@ -281,8 +276,8 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
                 <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d={symbols[type]}/></svg>{type===primary?label:benefits[type]}</strong>
                 <span data-rolling={rolling||undefined}>{left}</span>
               </div>
-              <h3 className={g.name}><button className={c.openNotice} aria-expanded={chosen===item.id}
-                onClick={e=>fold(item.id,e.currentTarget.closest("article")!)}>{item.title}</button></h3>
+              <h3 className={g.name}><Here className={c.openNotice} role="button" aria-expanded={chosen===item.id} href={noticePath(p.id)}
+                act={e=>fold(item.id,e.currentTarget.closest("article")!)}>{item.title}</Here></h3>
               <p className={g.get}>{getOf(row)}</p>
               <div className={g.where}><b>{item.place||"지역 확인"}</b>{row.km!==undefined&&<i>{kmText(row.km)}</i>}<span>{hostOf(p)}</span><Views item={item.id}/><Dawn size={24}/></div>
           </div>
@@ -295,7 +290,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
                 <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d={symbols[type]}/></svg>{type===primary?label:benefits[type]}</strong>
                 <span data-rolling={rolling||undefined}>{left}</span>
               </div>
-              <h3><button className={c.openNotice} onClick={()=>open(item)}>{item.title}</button></h3>
+              <h3><Here className={c.openNotice} href={noticePath(p.id)} act={()=>open(item)}>{item.title}</Here></h3>
             </div>
             <GrantSummary notice={p} fallback={detail}/>
             <footer><span>{item.place||"지역 확인"}</span><span>{hostOf(p)}</span><Views item={item.id}/><span>{item.date}</span></footer>

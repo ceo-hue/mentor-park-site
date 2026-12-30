@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import type { Plaza } from "@/lib/site/onair";
+import { plazaPage, type Query } from "./pages";
+
+const notice = { id: 17, name: "시제품 제작 지원", region: "대구", district: "북구", stage: "초기", form: "사업화", host: "중기부", agency: "-", contact: "053-000-0000", target: "예비창업자",
+  benefit: "최대 5천만원 | 개요: 긴 설명", period: "2026.12.1 ~ 2027.1.6", url: "https://example.kr/a</script>", source: "", start: "202612010000", end: "202701061700" };
+const data = { minute: "202612301200", programs: [notice], mentors: [{ slug: "a", name: "가", title: "", photo: "", summary: "", tags: [] }], events: [
+  { key: "fair", name: "창업 행사", line: "", when: "", date: "2026-12-09", state: "past", ended: true, featured: false, href: "/events/fair", external: false, poster: "", place: "", tickets: null, mentors: [] },
+  { key: "record-0", name: "지난 강의", line: "", when: "", date: "2023", state: "past", ended: true, featured: false, href: "https://example.kr", external: true, poster: "", place: "", tickets: null, mentors: [] },
+] } as unknown as Plaza;
+const post = { id: "abcdefgh1", title: "첫 고객 만나기", body: "글의 내용", by: "", at: Date.UTC(2026, 11, 30), same: 2, count: 1 };
+const of = (query: Query, found: typeof post | null = null) => plazaPage(query, { data, investorCount: 970, post: found });
+const canonical = (query: Query, found?: typeof post) => of(query, found).metadata.alternates?.canonical;
+
+describe("광장의 검색 정보", () => {
+  it("메뉴, 공고, 프로그램, 글마다 대표 주소가 다르고 이름도 겹치지 않는다", () => {
+    const queries: Query[] = [{}, { tab: "support" }, { tab: "support", group: "investors" }, { tab: "support", notice: "17" }, { tab: "event" }, { tab: "talk" }, { tab: "mentor" }];
+    expect(queries.map(q => canonical(q))).toEqual(["/", "/?tab=support", "/?tab=support&group=investors", "/?tab=support&notice=17", "/?tab=event", "/?tab=talk", "/?tab=mentor"]);
+    expect(new Set(queries.map(q => of(q).metadata.title)).size).toBe(queries.length);
+    expect(new Set(queries.map(q => of(q).metadata.description)).size).toBe(queries.length);
+    expect(canonical({ tab: "event", program: "fair" })).toBe("/events/fair");
+    expect(canonical({ tab: "event", program: "record-0" })).toBe("/?tab=event&program=record-0");
+    expect(canonical({ tab: "talk", post: post.id }, post)).toBe("/?tab=talk&post=" + post.id);
+  });
+  it("접수가 끝났거나 없는 공고, 모르는 메뉴는 그 목록의 주소로 모은다", () => {
+    expect(canonical({ tab: "support", notice: "999" })).toBe("/?tab=support");
+    expect(canonical({ tab: "toString" })).toBe("/");
+  });
+  it("검색 결과, MY, 숨기거나 지운 글은 검색에 싣지 않는다", () => {
+    for (const q of [{ tab: "search", q: "창업" }, { tab: "saved" }, { tab: "info" }, { tab: "talk", post: "gone12345" }]) expect(of(q).metadata.robots).toMatchObject({ index: false });
+  });
+  it("공고의 요약은 자료에 있는 것만 담고 연락처는 넣지 않는다", () => {
+    const { metadata, ld } = of({ tab: "support", notice: "17" });
+    expect(metadata.title).toBe("시제품 제작 지원 · 대구 북구 | 온에어플래닛");
+    expect(metadata.description).toBe("지원 내용: 최대 5천만원. 대상: 예비창업자. 접수: 2026.12.1 ~ 2027.1.6. 기관: 중기부");
+    expect(ld[0]).toMatchObject({ "@type": "GovernmentService", offers: { availabilityStarts: "2026-12-01T00:00:00+09:00", availabilityEnds: "2027-01-06T17:00:00+09:00" }, provider: { name: "중기부" } });
+    expect(JSON.stringify(ld)).not.toContain("053-");
+  });
+});

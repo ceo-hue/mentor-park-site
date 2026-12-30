@@ -1,3 +1,4 @@
+import { shareImage } from "@/content/site";
 import type { Metadata } from "next";
 import { worlds } from "@/app/support/worlds";
 import Project from "../project-design/Project";
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/universe/project" },
-  openGraph: { title, description, url: "/universe/project" },
+  openGraph: { title, description, url: "/universe/project", images: [shareImage] },
 };
 
 /** 3D로 범위 설계하기: 프로젝트 의뢰의 첫 화면. 다른 3D 공간은 사이트 관리의 개발 페이지로 옮겼다 */

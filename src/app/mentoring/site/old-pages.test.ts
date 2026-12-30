@@ -38,7 +38,7 @@ describe("쓰지 않는 페이지", () => {
   it("예전 주소는 모두 광장으로 돌리고, 검색 엔진 목록에서도 뺀다", async () => {
     const moved = await nextConfig.redirects!();
     const target = (from: string) => moved.find((r) => r.source === from || (r.source.endsWith("/:path*") && from.startsWith(r.source.slice(0, -6))))?.destination;
-    const listed = sitemap().map((p) => new URL(p.url).pathname);
+    const listed = (await sitemap()).map((p) => new URL(p.url).pathname);
     for (const { was } of Object.values(oldPages)) {
       expect(target(was), was).toMatch(/^\/(\?tab=(mentor|event))?$/);
       expect(listed).not.toContain(was);

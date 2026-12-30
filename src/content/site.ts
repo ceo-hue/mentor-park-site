@@ -11,6 +11,8 @@ export const brand = {
 
 /** 주소를 공유할 때 카드에 보이는 제목과 설명. 카드는 두 줄까지만 보인다 */
 export const share = { title: brand.creed, description: "정부지원사업, 투자사, 창업 프로그램, 커뮤니티, 멘토를 한곳에" };
+/** 제목을 따로 정한 화면은 공유 그림을 물려받지 못해 직접 적는다 */
+export const shareImage = { url: "/opengraph-image.png", width: 1200, height: 630, alt: "온에어플래닛 행성 심볼과 한글 로고" };
 
 export const gate = {
   enter: "START",

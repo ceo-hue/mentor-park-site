@@ -8,7 +8,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { randomUUID } from "node:crypto";
-import { backdropOf, eventName, todayKST, type EventSession, type MentorEvent } from "@/content/events";
+import { Ld, trail } from "@/lib/site/ld";
+import { backdropOf, eventName, eventPath, todayKST, type EventSession, type MentorEvent } from "@/content/events";
 import { EventBackdrop } from "./EventBackdrop";
 import { findEventIn } from "@/lib/site/custom-events";
 import { findMentor, type Mentor } from "@/content/mentors";
@@ -36,7 +37,23 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   // 공유 그림: 올린 포스터, 없으면 제목 그림 (그림이 없으면 카톡이 화면의 첫 사진 = 멘토 얼굴을 가져간다)
   const image = e.poster || `/events/${e.slug}/share?v=${shareVersion([title, eventWhen(e), e.venue?.name, e.online, e.hosts.join(), e.mentors.length, e.tickets?.total])}`;
   const images = [{ url: `${site()}${image.startsWith("/") ? image : `/${image}`}`, ...(e.poster ? {} : { width: 1200, height: 630 }), alt: title }];
-  return { title, description, openGraph: { title, description, images, siteName: eventName(e) }, twitter: { card: "summary_large_image", title, description, images } };
+  return { title, description, alternates: { canonical: eventPath(e.slug) }, openGraph: { title, description, images, siteName: eventName(e) }, twitter: { card: "summary_large_image", title, description, images } };
+}
+
+/** 검색엔진이 읽는 행사 요약. 장소가 정해지기 전에는 넣지 않는다 */
+function eventSummary(e: MentorEvent) {
+  const url = site() + eventPath(e.slug), many = lastDay(e) !== e.date;
+  if (!e.venue && !e.online) return [];
+  return [{
+    "@type": "Event", name: [eventName(e), e.subtitle].filter(Boolean).join(" · "), description: e.tagline || e.subtitle, url, inLanguage: "ko",
+    // 여러 날에 걸친 행사는 화면에도 시간을 보이지 않는다
+    startDate: many || !e.start ? e.date : `${e.date}T${e.start}:00+09:00`, endDate: many || !e.end ? lastDay(e) : `${e.date}T${e.end}:00+09:00`,
+    eventStatus: "https://schema.org/EventScheduled",
+    eventAttendanceMode: "https://schema.org/" + (e.online ? "OnlineEventAttendanceMode" : "OfflineEventAttendanceMode"),
+    location: e.online || !e.venue ? { "@type": "VirtualLocation", url } : { "@type": "Place", name: e.venue.name, address: e.venue.address },
+    ...(e.poster ? { image: new URL(e.poster, site()).href } : {}),
+    ...(e.hosts.length ? { organizer: e.hosts.map((name) => ({ "@type": "Organization", name })) } : {}),
+  }, trail(site() + "/", [["프로그램", site() + "/?tab=event"], [eventName(e), url]])];
 }
 
 /** 공유 그림 주소에 붙이는 짧은 표시: 행사 내용이 바뀌면 카톡이 새 그림을 받아 가게 한다 */
@@ -104,6 +121,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
 
   return (
     <div className="event-page relative overflow-x-clip">
+      <Ld data={eventSummary(e)}/>
       {/* 바탕: 행사마다 고른 배경 (기본은 온에어플래닛 우주). 화면에 고정되어 글이 그 위로 지나간다 */}
       <EventBackdrop kind={backdropOf(e)} />
       {/* 광장 안에서 볼 때는 광장이 조회를 센다 */}

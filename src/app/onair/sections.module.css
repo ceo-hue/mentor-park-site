@@ -29,10 +29,10 @@
 @media (prefers-reduced-motion:no-preference) {
   .index > * { transition: color .18s, background-color .18s; }
 }
-.rail article > button:first-child > p { flex-wrap: wrap; line-height: 1.4; row-gap: 3px; }
-.rail article > button:first-child > p span:first-child { flex-basis: 100%; }
-.rail article > button:first-child > p i { display: none; }
-.rail article > button:first-child h3 { margin-bottom: 8px; }
+.rail article > a:first-child > p { flex-wrap: wrap; line-height: 1.4; row-gap: 3px; }
+.rail article > a:first-child > p span:first-child { flex-basis: 100%; }
+.rail article > a:first-child > p i { display: none; }
+.rail article > a:first-child h3 { margin-bottom: 8px; }
 /* 광장과 전체 목록은 같은 카테고리 선택기를 사용한다. */
 .filterWrap {
   position: relative; width: min(100%, 350px); margin-bottom: 20px;
@@ -293,7 +293,7 @@
   .rail article,.square .idea { flex: 0 0 min(69vw,270px); scroll-snap-align: start; }
   .rail article ul { position: static; margin-top: 8px; }
   .rail article h3 { font-size: 17px; }
-  .rail article > button:first-child > p { font-size: 13px; }
+  .rail article > a:first-child > p { font-size: 13px; }
   .topline strong { font-size: 14px; }
   .offer { gap: 9px 8px; font-size: 13px; }
   .offerItems > span { padding: 3px 7px; }
@@ -492,7 +492,7 @@
   .programDialog > div { padding-inline:18px; }
 }
 
-.openNotice { text-align:left; font:inherit; letter-spacing:inherit; text-wrap:balance; }
+.openNotice { display:inline-block; text-align:left; font:inherit; letter-spacing:inherit; text-wrap:balance; }
 .openNotice::after { content:""; position:absolute; inset:0; border-radius:inherit; }
 .openNotice:focus-visible::after { outline:3px solid var(--blue); border-radius:20px; }
 .sources { display:flex; flex-wrap:wrap; gap:6px; }
