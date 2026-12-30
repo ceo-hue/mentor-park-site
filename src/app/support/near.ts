@@ -53,6 +53,39 @@ export function arrange<T extends { x: number; y: number; name: string; count: n
   });
 }
 
+type Frame = { small: boolean; top: number; bottom: number; /** 단추 자리 [왼쪽, 위, 오른쪽, 아래]. 이름표는 왼쪽으로 비킨다 */ blocks: number[][] };
+/** 이름표를 하나도 숨기지 않고 서로 밀어 놓는다. 여러 번 놓아 보고 제자리에서 가장 덜 벗어난 것을 고른다 */
+export function spread<T extends { x: number; y: number; name: string; count: number }>(pins: T[], { small, top, bottom, blocks }: Frame): T[] {
+  const row = small ? 24.5 : 30;
+  const home = pins.map(p => ({ x: p.x, y: Math.max(top, Math.min(bottom, p.y)), half: (small ? 14 : 19) + p.name.length * 6.6 + String(p.count).length * 4 }));
+  let seed = 7, best = home, least = Infinity;
+  const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647 - .5;
+  for (let turn = 0; turn < 60; turn++) {
+    const out = home.map(p => ({ ...p, x: p.x + rand() * turn * 1.6, y: p.y + rand() * turn * 1.6 })), lean = 1 + turn % 5 * .6;
+    let left = 0;
+    for (let round = 0; round < 160; round++) {
+      left = 0;
+      if (round < 110) out.forEach((p, i) => { p.x += (home[i].x - p.x) * .06; p.y += (home[i].y - p.y) * .06; });
+      for (let i = 0; i < out.length; i++) {
+        const a = out[i];
+        for (let j = i + 1; j < out.length; j++) {
+          const b = out[j], dx = b.x - a.x, dy = b.y - a.y, w = a.half + b.half + 2 - Math.abs(dx), h = row - Math.abs(dy);
+          if (w <= .5 || h <= .5) continue;
+          left++;
+          if (h * lean < w) { const s = (dy < 0 ? -h : h) / 2; a.y -= s; b.y += s; } else { const s = (dx < 0 ? -w : w) / 2; a.x -= s; b.x += s; }
+        }
+        for (const [l, t, r, u] of blocks) if (a.x + a.half > l + .5 && a.x - a.half < r && a.y + row / 2 > t && a.y - row / 2 < u) { left++; a.x = l - a.half; }
+        a.y = Math.max(top, Math.min(bottom, a.y));
+      }
+      if (!left && round >= 110) break;
+    }
+    const far = left * 1e5 + out.reduce((n, p, i) => n + (p.x - home[i].x) ** 2 + (p.y - home[i].y) ** 2, 0);
+    if (far < least) { least = far; best = out; }
+    if (turn > 20 && least < 1e5) break;
+  }
+  return pins.map((p, i) => ({ ...p, x: best[i].x, y: best[i].y }));
+}
+
 export type Reach = "내 지역" | "20km 안" | "전국" | "더 먼 곳";
 export const reaches: Reach[] = ["내 지역", "20km 안", "전국", "더 먼 곳"];
 

@@ -1,11 +1,12 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { noticeMonth, type Entry } from "../support/catalog";
+import { noticeMonth, regionsOf, type Entry } from "../support/catalog";
 import { loadGraph, orgKey, type Role } from "../support/relations";
 import type { Item } from "./directory";
 import g from "./grants.module.css";
 
 const KoreaMap = dynamic(() => import("../support/KoreaMap"), { ssr: false });
+const NaverNation = dynamic(() => import("../support/NaverNation"), { ssr: false });
 const none: never[] = [];
 const idOf = (p: { id: number }) => "support:" + p.id;
 
@@ -23,28 +24,36 @@ type Props = {
   /** 목록에서 펼친 공고: 지도가 그 자리로 다가간다 */
   chosen?: Item;
   pick: (id: string) => void;
-  /** 내 위치를 골랐을 때: 전국 지도 자리에 놓는 내 주변 지도 */
+  /** 내 위치를 골랐을 때: 전국 대신 놓는 내 주변 지도 */
   around?: ReactNode;
+  /** 고른 기관과 그 자리 */
+  org?: { name: string; cat?: string; region: string; district: string };
+  beside?: ReactNode;
   /** 지도 위의 단추 */
   tools: ReactNode;
 };
 
 /** 지원사업의 오른쪽 칸. 늘 지도이고, 고르기와 위치 알리기를 함께 맡는다 */
-export function GrantPane({ catalog, shown, everywhere, region, district, choose, pointed, chosen, pick, around, tools }: Props) {
+export function GrantPane({ catalog, shown, everywhere, region, district, choose, pointed, chosen, pick, around, org, beside, tools }: Props) {
   const results = useMemo(() => catalog.filter(p => shown.has(idOf(p))), [catalog, shown]);
   const all = useMemo(() => catalog.filter(p => everywhere.has(idOf(p))), [catalog, everywhere]);
   const lit = chosen?.id ?? pointed;
   // 전국 사업은 한 곳을 짚지 않고 전국을 켠다
   const focus = useMemo(() => catalog.find(p => idOf(p) === lit && p.region !== "전국"), [catalog, lit]);
-  const at = chosen?.notice ? { region: chosen.notice.region.split(" · ")[0], district: chosen.notice.district } : { region, district };
+  const at = chosen?.notice ? { region: chosen.notice.region.split(" · ")[0], district: chosen.notice.district } : org ?? { region, district };
+  const pinned = !chosen && org?.region && (org.district || org.region === "세종") ? org : undefined;
+  // 펼친 공고가 있는 시·군·구를 다시 누르면 그곳의 공고만 본다
+  const pickPlace = (r: string, d: string) => choose(r, !d && chosen && r === at.region && r !== "전국" ? at.district : d);
 
   return <div className={g.pane} role="region" aria-label="지원사업 지도" data-at={!!chosen || undefined}>
-    {around ?? <div className={g.map}>
+    {around ?? <div className={g.around}><NaverNation desk everywhere={all} region={at.region} district={at.district} covered={0} choose={pickPlace} org={pinned} beside={!chosen && beside}
+      lit={!pinned && focus ?  { region: regionsOf(focus)[0], district: regionsOf(focus).length > 1 ? "" : focus.district } : undefined}>
+    {/* 네이버 지도를 받지 못했을 때 */}
+    <div className={g.map}>
       <KoreaMap even whole={!!chosen} catalog={catalog} schools={none} campuses={none} results={results} everywhere={all} quiet={false}
         region={at.region} district={at.district} focus={focus} select={p => pick(String(p.id))} covered={false}
-        // 펼친 공고가 있는 시·군·구를 다시 누르면 그곳의 공고만 본다
-        choose={(r, d) => choose(r, !d && chosen && r === at.region && r !== "전국" ? at.district : d)}/>
-    </div>}
+        choose={pickPlace}/>
+    </div></NaverNation></div>}
     {tools}
   </div>;
 }

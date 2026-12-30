@@ -12,8 +12,8 @@
 .map button { cursor: pointer; }
 .map button:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
 
-/* 내 위치를 고르면 전국 지도 자리에 네이버 지도가 놓인다 */
-.around { position: absolute; inset: 0; background: #f4f5f6; }
+/* 네이버 지도의 자리 */
+.around { isolation: isolate; position: absolute; inset: 0; background: #f4f5f6; }
 .pane:has(.around) { box-shadow: 0 0 0 1px var(--line); }
 .tools { position: absolute; z-index: 2; right: 14px; top: 14px; display: flex; gap: 8px; }
 .tools button, .mine { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px 0 13px; border-radius: 99px; background: #fff; color: #225fca; font-size: 14px; font-weight: 720; letter-spacing: -.03em; box-shadow: 0 4px 16px #03071f4d; cursor: pointer; }

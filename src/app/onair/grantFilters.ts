@@ -48,13 +48,13 @@ export function grantRows(items:Item[], minute:string) {
   });
 }
 
-export function filterGrants(rows:ReturnType<typeof grantRows>, selection:typeof defaultGrants, query="") {
+export function filterGrants(rows:ReturnType<typeof grantRows>, selection:typeof defaultGrants, query="", /** 고른 기관의 공고만 */ only?:Set<string>) {
   const term=normalize(query);
   const {benefit,audience,rolling,region,district,nation}=selection;
   const byRegion=(r:typeof rows[number])=>region==="all"||(r.areas.includes(region)&&(!district||r.item.notice!.district===district))||(nation&&r.areas.includes("전국"));
   const byBenefit=(r:typeof rows[number])=>benefit==="all"||r.offers.has(benefit);
   const byAudience=(r:typeof rows[number])=>audience==="all"||r.groups.includes(audience);
-  const matches=term ? rows.filter(r=>r.text.includes(term)) : rows;
+  const matches=only ? rows.filter(r=>only.has(r.item.id)) : term ? rows.filter(r=>r.text.includes(term)) : rows;
   const base=rolling ? matches.filter(r=>r.rolling) : matches;
   const local=base.filter(byRegion);
   const forBenefit=local.filter(byAudience);
@@ -74,7 +74,7 @@ export function filterGrants(rows:ReturnType<typeof grantRows>, selection:typeof
       ...types.map(id=>({id,label:benefits[id],count:forBenefit.filter(r=>r.offers.has(id)).length}))],
     audienceOptions:[{id:"all" as const,label:"전체",count:forAudience.length},
       ...audiences.map(id=>({id,label:id,count:forAudience.filter(r=>r.groups.includes(id)).length}))],
-    active:!!term || rolling || region!=="all" || benefit!=="all" || audience!=="all",
+    active:!!only || !!term || rolling || region!=="all" || benefit!=="all" || audience!=="all",
   };
 }
 

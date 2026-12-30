@@ -6,8 +6,10 @@
 }
 .stage[data-tone=violet] { background: linear-gradient(#1a0f4a80, #0a123899), url(/orbit/banner-nebula.webp) 60% / cover #1a1048; }
 .stage[data-tone=paper] { background: #f4f5f6; }
+/* 네이버의 저작권 표시를 가리지 않는다 */
+.stage[data-tone=paper] > .tools { bottom: calc(var(--peek) + 18px); }
 .stage button { cursor: pointer; }
-.map { position: absolute; inset: 0 0 calc(var(--peek) - 22px); overflow: hidden; color: #f2f7ff; color-scheme: dark; letter-spacing: -.025em; }
+.map { position: absolute; isolation: isolate; inset: 0 0 calc(var(--peek) - 22px); overflow: hidden; color: #f2f7ff; color-scheme: dark; letter-spacing: -.025em; }
 .stage[data-low] .map { bottom: auto; height: calc(var(--band) + 20px); }
 .map button:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
 
@@ -89,6 +91,11 @@
 .at u { flex: none; color: #ffd98a; font-weight: 750; text-decoration: none; }
 .at > span { overflow: hidden; margin-left: 4px; color: #d3dcf5; text-overflow: ellipsis; }
 
+/* 고른 기관은 공고 앞의 첫 카드 */
+.site { position: relative; flex: none; width: min(318px, calc(100vw - 56px)); height: 136px; scroll-snap-align: start; }
+.site > section { height: 100%; }
+.site p + p { display: none; }
+
 /* 올라와 있을 때: 한 줄씩 읽고 그 자리에서 펼친다 */
 .list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 24px; }
 .list > ul { position: relative; }
@@ -133,6 +140,7 @@
 @media (max-width: 370px) { .chip { padding: 0 9px; font-size: 13px; } .chips { gap: 5px; } .over { left: 12px; right: 12px; } }
 @media (max-height: 720px) {
   .stage { --peek: 190px; --band: 140px; } .grip { height: 18px; } .panel > [data-grip] { padding-bottom: 8px; }
+  .site { height: 108px; } .site p { display: none; }
   .card { height: 108px; } .card > button:first-child { padding-block: 9px; } .card > button:last-child { top: 1px; } .card strong { margin-top: 3px; } .card .get { margin-top: 0; }
   .over { top: 8px; } .find label { height: 42px; } .chips { margin-top: 8px; } .chip { min-height: 36px; }
   .nation { inset-block: 88px 14px; } .nation [role=group] button { padding: 2px 7px; }

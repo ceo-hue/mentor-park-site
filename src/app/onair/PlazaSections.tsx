@@ -9,7 +9,11 @@ import Link from "next/link";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HoloTitle } from "./HoloTitle";
 import { Icon } from "./Art";
-import { BoardFilters, ToolSearch } from "./BoardFilters";
+import { BoardFilters } from "./BoardFilters";
+import { MapSearch } from "./MapSearch";
+import { OrgCard, OrgList, OrgsButton } from "./OrgCard";
+import { useAtlas } from "./useAtlas";
+import type { Institution } from "../support/institutions/institutions";
 import { GrantPane } from "./GrantPane";
 import { GrantMap } from "./GrantMap";
 import { PlacePicker } from "./PlacePicker";
@@ -134,7 +138,7 @@ export function GrantSummary({notice, fallback}: {notice: NonNullable<Item["noti
   </div>;
 }
 
-export function GrantBoard({items, minute, open, heart, navigate, conditions, change, space}: Cards & {
+export function GrantBoard({items, minute, open, heart, navigate, conditions:kept, change, space}: Cards & {
   minute:string; open:(item:Item)=>void;
   /** 광장 미리 보기일 때만: 제목 줄에서 전체 화면으로 간다 */
   navigate?:Navigate;
@@ -154,7 +158,28 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
     setLimit(saved.limit);
   });
   const rows=useMemo(()=>grantRows(items,minute),[items,minute]);
-  const {filtered,benefitOptions,audienceOptions,regionOptions,nationCount,rollingCount,active,everywhere}=useMemo(()=>filterGrants(rows,conditions,query),[rows,conditions,query]);
+  // 지도에서 찾은 기관: 고르기를 잠시 비우고 그 기관의 공고만 본다. 닫으면 고르던 자리로 돌아온다
+  const [org,setOrg]=useState<Institution>(), [many,setMany]=useState(false);
+  const conditions=org?defaultGrants:kept;
+  const spot=kept.region!=="all"&&(kept.district||kept.region==="세종")?{region:kept.region as string,district:kept.district}:undefined;
+  const atlas=useAtlas(!!space&&(!!org||!!spot));
+  const catalog=space?.catalog;
+  const work=useMemo(()=>org&&atlas&&catalog?atlas.workOf(org,catalog):undefined,[org,atlas,catalog]);
+  const there=useMemo(()=>atlas&&spot?atlas.orgsIn(atlas.list,spot):[],[atlas,spot?.region,spot?.district]); // eslint-disable-line react-hooks/exhaustive-deps
+  function leave() { setMany(false); if(org) { setOrg(undefined); search(""); } }
+  /** 검색으로 찾았으면 고르던 지역은 비운다. 다른 지역에 남아 다음 검색을 가리지 않게 */
+  function toOrg(next:Institution,searched=false) {
+    if(searched&&kept.region!=="all") change({...kept,region:"all",district:"",nation:false});
+    setMany(false); setOrg(next); search(atlas?.plainName(next)??next.name); setLimit(pageSize);
+    if(chosen) space?.go();
+  }
+  function toPlace({region,district}:{region:string;district:string}) {
+    setMany(false); setOrg(undefined); search(""); setLimit(pageSize);
+    change({...kept,region:region as typeof kept.region,district,nation:false});
+    if(chosen) space?.go();
+  }
+  function type(text:string) { setMany(false); setOrg(undefined); search(text); setLimit(pageSize); if(chosen) space?.go(); }
+  const {filtered,benefitOptions,audienceOptions,regionOptions,nationCount,rollingCount,active,everywhere}=useMemo(()=>filterGrants(rows,conditions,query,work),[rows,conditions,query,work]);
   const listed=useMemo(()=>new Set(filtered.map(r=>r.item.id)),[filtered]);
   const reach=useMemo(()=>new Set(everywhere.map(r=>r.item.id)),[everywhere]);
   const groups=useMemo(()=>preview?null:grantGroups(filtered,minute),[preview,filtered,minute]);
@@ -163,7 +188,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
   const spaced=!!space&&!space.stage;
   const place=usePlace(), near=useNear(spaced&&!!place);
   const [around,setAround]=useState(true), [asking,setAsking]=useState(false), [home,setHome]=useState(0);
-  const mine=spaced&&around&&conditions.region==="all"?place:undefined;
+  const mine=spaced&&around&&!org&&conditions.region==="all"?place:undefined;
   const nearby=useMemo(()=>{
     if(!mine||!near||!groups) return null;
     const sorted=near.byDistance(groups.sorted.map(r=>({...r,district:r.item.notice!.district})),mine), counts=new Map<string,number>();
@@ -175,6 +200,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
   const reached=Math.max(limit,1+(chosen&&ordered?ordered.findIndex(r=>r.item.id===chosen):-1));
   const shown:(Row&{due?:string;reach?:Reach;km?:number})[]=ordered?ordered.slice(0,reached):!active?grantPreview(filtered,limit):filtered.slice(0,limit);
   function update(next:Partial<typeof defaultGrants>) {
+    leave();
     change({...conditions,...next});
     setLimit(pageSize);
     // 옆으로 넘기던 중에 조건을 바꾸면 첫 공고부터 보인다
@@ -212,13 +238,12 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
   const typeOf=(r:(typeof filtered)[number])=>conditions.benefit==="all"?r.type:conditions.benefit;
   const getOf=({item:{notice:p},detail}:(typeof filtered)[number])=>p!.highlights?.terms[0]||p!.highlights?.items.join(" · ")||detail;
   if(space?.stage&&groups) return <GrantMap found={{filtered,benefitOptions,audienceOptions,regionOptions,nationCount,rollingCount,active,everywhere}}
-    sorted={groups.sorted} counts={groups.counts} conditions={conditions} update={next=>change({...conditions,...next})}
-    reset={()=>{search("");change(defaultGrants);}} query={query} search={search} heart={heart} active={active}
+    sorted={groups.sorted} counts={groups.counts} conditions={conditions} update={next=>{leave();change({...conditions,...next});}}
+    reset={()=>{leave();search("");change(defaultGrants);}} query={query} search={type} orgs={{org,atlas,there,many,setMany,toOrg,toPlace,leave}} heart={heart} active={active}
     words={r=>({type:typeOf(r)===r.type?r.label:benefits[typeOf(r)],get:getOf(r),left:leftOf(r)})}
     catalog={space.catalog} chosen={space.chosen} go={space.go} read={space.read} stage={space.stage} others={space.others}/>;
   const tools=<>
-    {space?.find && createPortal(<ToolSearch label="지원사업 검색" placeholder="사업명·기관·지역 검색" value={query}
-      onChange={v=>{search(v);setLimit(pageSize);if(chosen) space.go();}}/>,space.find)}
+    {space?.find && createPortal(<MapSearch value={query} onChange={type} toPlace={p=>{toPlace(p);rise();}} toOrg={o=>{toOrg(o,true);rise();}}/>,space.find)}
     <div className={c.grantTools}>
       <div className={c.grantPickers} data-space={!!space||undefined}>
         <BoardFilters art="brain" paired label="지역" unit="건" options={regionOptions} value={conditions.region}
@@ -236,7 +261,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
       </button>
       {conditions.region!=="all" && conditions.region!=="전국" && nationCount>0 && <button type="button" aria-pressed={conditions.nation}
         onClick={()=>update({nation:!conditions.nation})}>전국 사업 함께 <b>{nationCount}건</b></button>}
-      {active && <button type="button" onClick={()=>{search("");update(defaultGrants);}}>초기화</button>}
+      {active && <button type="button" onClick={()=>{search("");change(defaultGrants);leave();setLimit(pageSize);if(chosen) space?.go();}}>초기화</button>}
     </div>
   </>;
   const list=<>
@@ -280,7 +305,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
       })}
     </div>
     {!shown.length && <div className={c.none}>
-      조건에 맞는 공고가 없습니다. {conditions.benefit==="investment" && <Link href="/?tab=support&group=investors">투자사 보기<Orb small /></Link>}
+      {org?"접수 중인 공고가 없습니다.":"조건에 맞는 공고가 없습니다."} {conditions.benefit==="investment" && <Link href="/?tab=support&group=investors">투자사 보기<Orb small /></Link>}
     </div>}
     {filtered.length>shown.length && (!preview || active) && <div className={s.load}>
       <button className={s.more} onClick={()=>setLimit(shown.length+12)}>공고 더 보기 <Icon name="down" size={16}/></button>
@@ -298,6 +323,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
     else if(mine) setHome(n=>n+1);
     else arrive();
   }
+  const site=org&&atlas?.placeOf(org);
   if(space) return <div className={g.split}>
     <div className={g.head}>{tools}</div>
     <GrantPane catalog={space.catalog} shown={listed} everywhere={reach} region={conditions.region==="all"?"":conditions.region} district={conditions.district}
@@ -306,6 +332,8 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
         rise();
       }}
       pointed={pointed} chosen={space.chosen} pick={space.go}
+      org={org&&{name:org.name,cat:org.cat,region:site?.region??(org.region&&org.region!=="전국"?org.region:""),district:site?.district??""}}
+      beside={!org&&there.length>0&&<OrgsButton count={there.length} open={many} press={()=>setMany(!many)}/>}
       around={mine&&<div className={g.around}>{near&&nearby&&<AroundMap desk me={mine} spots={nearby.spots} covered={0} home={home}
         at={chosen&&rowOf(chosen)?exact(rowOf(chosen)!):undefined} lit={pointed&&rowOf(pointed)?exact(rowOf(pointed)!):undefined}
         pick={p=>{const row=ordered?.find(r=>samePlace(p,exact(r)));if(row) space.go(row.item.id.slice(8));}}/>}</div>}
@@ -315,6 +343,8 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions, ch
           {mine&&<button type="button" onClick={()=>{setAround(false);update({});rise();}}><Icon name="map" size={19}/>전국 지도</button>}
           <button type="button" aria-label="내 위치로" title="내 위치로" data-round={!!mine||undefined} onClick={approach}><Icon name="aim" size={mine?21:19}/>{!mine&&"내 위치"}</button>
         </div>
+        {!chosen&&(org&&atlas?<OrgCard key={org.id} org={org} atlas={atlas} count={filtered.length} close={leave}/>
+          :many&&spot&&there.length>0&&<OrgList place={spot} orgs={there} pick={toOrg} close={()=>setMany(false)}/>)}
       </>}/>
     {asking&&<PlacePicker place={place} close={()=>setAsking(false)} done={next=>{if(next) arrive();}}/>}
     <div className={g.body} ref={body}>{list}{space.others}</div>

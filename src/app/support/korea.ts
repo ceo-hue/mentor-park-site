@@ -103,6 +103,8 @@ const areaOf = (region: string, district: string) => {
 };
 /** 시·군·구 이름표 자리. 지도에 없는 이름이면 undefined */
 export function districtAt(region: string, district: string) {
+  // 섬까지 합친 가운데가 바다 건너 화성 땅에 놓인다
+  if (region === "경기" && district === "안산시") return heartOf(region, district);
   const area = areaOf(region, district);
   return renamed[`${region} ${district}`]?.[1] ?? (area && { x: area.x, y: area.y });
 }
@@ -138,6 +140,50 @@ export function outlines() {
 }
 /** 한 시·군·구의 경계선들 */
 export const ringsOf = (region: string, district: string) => areas.find(a => a.r === region && a.d === outlineOf(region, district))?.rings.map(trace) ?? [];
+const hearts = new Map<string, { x: number; y: number }>();
+/** 땅 안쪽의 한가운데: 가장 큰 땅에서 경계와 가장 먼 점. 섬이나 바다를 낀 곳도 제 땅 위에 선다 */
+export function heartOf(region: string, district: string) {
+  const key = region + "|" + district, kept = hearts.get(key);
+  if (kept) return kept;
+  const size = (ring: [number, number][]) => Math.abs(ring.reduce((n, [x, y], i) => { const [a, b] = ring[(i + 1) % ring.length]; return n + x * b - a * y; }, 0));
+  const ring = ringsOf(region, district).sort((a, b) => size(b) - size(a))[0];
+  if (!ring) return undefined;
+  const gap = (x: number, y: number) => {
+    let within = false, near = Infinity;
+    ring.forEach(([ax, ay], i) => {
+      const [bx, by] = ring[(i + 1) % ring.length], dx = bx - ax, dy = by - ay;
+      if (ay > y !== by > y && x < dx * (y - ay) / dy + ax) within = !within;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+      near = Math.min(near, Math.hypot(ax + t * dx - x, ay + t * dy - y));
+    });
+    return within ? near : -near;
+  };
+  const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
+  let left = Math.min(...xs), top = Math.min(...ys), wide = Math.max(...xs) - left, tall = Math.max(...ys) - top;
+  let best = { x: left, y: top, far: -Infinity };
+  // 성긴 눈금으로 찾고 그 둘레를 다시 촘촘히 찾는다
+  for (let round = 0; round < 4; round++) {
+    for (let i = 0; i <= 16; i++) for (let j = 0; j <= 16; j++) {
+      const x = left + wide * i / 16, y = top + tall * j / 16, far = gap(x, y);
+      if (far > best.far) best = { x, y, far };
+    }
+    wide /= 5; tall /= 5; left = best.x - wide / 2; top = best.y - tall / 2;
+  }
+  hearts.set(key, best);
+  return best;
+}
+/** 한 시·도의 모든 경계선 */
+export const ringsIn = (region: string) => areas.filter(a => a.r === region).flatMap(a => a.rings.map(trace));
+/** 자료 뒤에 바뀐 구의 지금 이름. 그대로면 받은 이름, 둘로 나뉘었으면 빈칸 */
+export function nowName(region: string, district: string) {
+  const now = Object.keys(renamed).filter(k => k.startsWith(region + " ") && renamed[k][0] === district);
+  return now.length ? now.length > 1 ? "" : now[0].split(" ")[1] : district;
+}
+/** 한 점이 놓인 시·군·구 */
+export function areaAt(x: number, y: number) {
+  const area = areas.find(a => inside(a, x, y));
+  return area && { region: area.r, district: nowName(area.r, area.d) };
+}
 /** 고른 구의 경계를 가진 이름 (자료 뒤에 나뉜 구는 옛 이름) */
 export const outlineOf = (region: string, district: string) => renamed[`${region} ${district}`]?.[0] ?? district;
 

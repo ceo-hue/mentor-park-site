@@ -17,7 +17,7 @@ export type NaverMaps = {
   Polygon: new (options: object) => Overlay;
   Polyline: new (options: object) => Overlay;
   Position: Record<string, number>;
-  Event: { addListener(target: object, name: string, run: () => void): object; removeListener(listener: object): void };
+  Event: { addListener(target: object, name: string, run: (event?: { coord?: { lat(): number; lng(): number }; domEvent?: Event }) => void): object; removeListener(listener: object): void };
 };
 type Host = Window & { naver?: { maps?: NaverMaps }; navermap_authFailure?: () => void; onairNaverReady?: () => void };
 

@@ -1,53 +1,27 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { ringsOf } from "./korea";
-import { loadNaver, onRefused, type NaverMapObject, type NaverMaps } from "./naver";
+import type { NaverMapObject, NaverMaps } from "./naver";
+import { optionsOf, pxOf, still, useMapSize, useNaver, zoomOf } from "./naverView";
 import { arrange, fit, KM, lngLat, spotAt, spotOf, type Place } from "./near";
 import NearMap, { type NearProps } from "./NearMap";
 import n from "./nearMap.module.css";
 
-/** 네이버 지도의 확대 단계와 1km 의 px */
-const meters = (lat: number) => 156543.034 * Math.cos(lat * Math.PI / 180);
-const zoomOf = (s: number, lat: number) => Math.log2(meters(lat) * (s / KM) / 1000);
-const pxOf = (zoom: number, lat: number) => 1000 * 2 ** zoom / meters(lat);
 const same = (a: Place | undefined, b: Place) => a?.region === b.region && a.district === b.district;
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** 네이버 지도 위의 내 주변. 지도를 받지 못하면 우리 지도로 보인다 */
 export default function NaverMap(props: NearProps) {
-  const [maps, setMaps] = useState<NaverMaps>(), [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let live = true;
-    loadNaver().then(m => { if (live) setMaps(() => m); }, () => { if (live) setFailed(true); });
-    const off = onRefused(() => setFailed(true));
-    return () => { live = false; off(); };
-  }, []);
+  const { maps, failed } = useNaver();
   if (failed) return <div className={n.night}><NearMap {...props}/></div>;
   return maps ? <Around {...props} maps={maps}/> : <div className={n.paper} role="status" aria-label="지도 불러오는 중"/>;
 }
 
 function Around({ maps, me, spots, at, pick, covered, home, desk, lit }: NearProps & { maps: NaverMaps }) {
   const box = useRef<HTMLDivElement>(null), map = useRef<NaverMapObject>(undefined);
-  const [size, setSize] = useState({ w: 0, h: 0 }), [view, setView] = useState<{ zoom: number; x: number; y: number }>();
+  const size = useMapSize(maps, box, map, desk), [view, setView] = useState<{ zoom: number; x: number; y: number }>();
   const choose = useRef(pick), sized = useRef(size);
   useEffect(() => { choose.current = pick; });
   const from = spotOf(me)!, to = at && !same(at, me) ? spotOf(at) : undefined;
   const { x: fx, y: fy } = from, tx = to?.x, ty = to?.y;
-
-  useEffect(() => {
-    // 네이버 지도는 자기 칸의 크기를 고정하므로 바깥 칸에서 잰다. 휴대폰의 아래 22px 은 둥근 판에 가리는 자리
-    const el = box.current!.parentElement!;
-    const under = desk ? 0 : 22;
-    let timer = 0;
-    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight - under });
-    // 목록이 움직이는 동안 크기는 바로 따라가고, 자리는 멈춘 뒤 한 번만 맞춘다
-    const watch = new ResizeObserver(() => {
-      map.current?.setSize(new maps.Size(el.clientWidth, el.clientHeight - under));
-      clearTimeout(timer);
-      timer = window.setTimeout(measure, 120);
-    });
-    watch.observe(el); measure();
-    return () => { watch.disconnect(); clearTimeout(timer); map.current?.destroy(); map.current = undefined; };
-  }, [maps, desk]);
 
   // 내 위치를 검색창 아래의 가운데에 두고, 고른 곳이 멀면 함께 보이게 물러난다
   useEffect(() => {
@@ -58,10 +32,7 @@ function Around({ maps, me, spots, at, pick, covered, home, desk, lit }: NearPro
     const centre = new maps.LatLng(lat + covered / 2 / pxOf(level, lat) / 111.2, lng);
     if (!map.current) {
       sized.current = size;
-      const m = map.current = new maps.Map(box.current!, { center: centre, zoom: level, minZoom: 6, maxZoom: 15, scaleControl: false, mapDataControl: true,
-        // PC 에서는 휠로 목록을 넘길 수 있게 확대를 단추로 한다
-        scrollWheel: !desk,
-        logoControl: true, logoControlOptions: { position: maps.Position.BOTTOM_LEFT }, mapDataControlOptions: { position: maps.Position.BOTTOM_LEFT } });
+      const m = map.current = new maps.Map(box.current!, { ...optionsOf(maps, desk), center: centre, zoom: level });
       // 멈춘 자리에서 보이는 범위에 맞춰 이름표를 놓는다
       const look = () => { const c = m.getCenter(); setView({ zoom: m.getZoom(), ...spotAt(c.lng(), c.lat()) }); };
       maps.Event.addListener(m, "idle", look);
@@ -140,9 +111,14 @@ function Around({ maps, me, spots, at, pick, covered, home, desk, lit }: NearPro
   useEffect(() => { box.current?.querySelectorAll<HTMLElement>("button[data-at]").forEach(el => el.toggleAttribute("data-lit", el.dataset.at === key)); }, [key, view, label]);
 
   return <div className={n.paper} data-desk={desk || undefined}><div ref={box} className={n.naver}/>
-    {desk && <div className={n.zoom}>
-      <button type="button" aria-label="지도 확대" title="확대" onClick={() => map.current?.zoomBy(1, undefined, true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-      <button type="button" aria-label="지도 축소" title="축소" onClick={() => map.current?.zoomBy(-1, undefined, true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-    </div>}
+    {desk && <ZoomButtons map={map}/>}
+  </div>;
+}
+
+/** PC 의 확대와 축소 */
+export function ZoomButtons({ map }: { map: RefObject<NaverMapObject | undefined> }) {
+  return <div className={n.zoom}>
+    <button type="button" aria-label="지도 확대" title="확대" onClick={() => map.current?.zoomBy(1, undefined, true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" aria-label="지도 축소" title="축소" onClick={() => map.current?.zoomBy(-1, undefined, true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
   </div>;
 }
