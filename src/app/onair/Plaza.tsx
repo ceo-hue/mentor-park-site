@@ -346,7 +346,7 @@ export default function Plaza({data,investorCount,samples=noTales}:{data:Data;in
             move("home");
             window.scrollTo({top:0,behavior:"instant"});
           }}><BrandLogo className={s.logo}/></Link>
-          <p className={s.creed}>창업자의 아이디어를 <b>ON AIR</b></p>
+          <p className={s.creed}><span>창업자의 아이디어가</span> <span><b>ON AIR</b> 할 때까지</span></p>
           <HeaderTools member={member} mine={mine} go={()=>move("calendar")} hidden={headerHidden}/>
         </div>
       </div>

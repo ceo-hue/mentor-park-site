@@ -3,10 +3,14 @@
 export const brand = {
   nameEn: "ONAIR PLANET",
   nameKo: "온에어플래닛",
+  creed: "창업자의 아이디어가 ON AIR 할 때까지",
   url: "onairplanet.com",
   email: "ceo@onairplanet.com",
   phone: "010.2078.2285",
 };
+
+/** 주소를 공유할 때 카드에 보이는 제목과 설명. 카드는 두 줄까지만 보인다 */
+export const share = { title: brand.creed, description: "정부지원사업, 투자사, 창업 프로그램, 커뮤니티, 멘토를 한곳에" };
 
 export const gate = {
   enter: "START",
