@@ -10,6 +10,7 @@ import { useSearchSheet } from "../useSearchSheet";
 import { useAboveKeyboard } from "../useAboveKeyboard";
 import Helix from "./Helix";
 import { FirmPrograms, useFirmPrograms } from "./FirmPrograms";
+import { ownerOf, withIr } from "./offers";
 import { opportunities, stageOf } from "./profile";
 import { CollectionLogin } from "@/components/member/MyMenu";
 import { useCollections } from "@/app/onair/collections";
@@ -23,7 +24,7 @@ import { Dawn } from "@/components/ui/toggles/Marks";
 import fx from "@/components/ui/toggles/toggles.module.css";
 import glass from "../glass.module.css";
 import styles from "./investors.module.css";
-import { firmKey, fields, flags, fromParams, initial, kindLabel, kinds, matches, money, order, regions, searchText, sinceOf, sorts,
+import { fields, flags, fromParams, initial, kindLabel, kinds, matches, money, order, regions, searchText, sinceOf, sorts,
   type Data, type Extras, type Filters, type Firm, type Kind, type Tool } from "./finder";
 
 function Badges({ list, lips }: { list: Kind[]; lips?: boolean }) {
@@ -38,15 +39,10 @@ function summary(f: Firm) {
 
 /** 창업자 도구함: 투자사가 직접 운영하는 무료 서비스와 글로벌 VC 공개 툴 (가로로 넘김) */
 function Toolbox({ tools, firms, onFirm }: { tools: Tool[]; firms: Firm[]; onFirm: (f: Firm, el: HTMLButtonElement) => void }) {
-  const byName = new Map(firms.map(f => [firmKey(f.name), f]));
-  const host = (url = "") => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
-  // 운영 투자사: 이름이 같거나, 그 투자사의 자체 서비스와 주소가 같은 곳 (DSC인베스트먼트 → 디에스씨인베스트먼트)
-  const owner = (t: Tool) => byName.get(firmKey(t.org.replace(/\(.*\)$/, "")))
-    ?? firms.find(f => f.ir?.service && (f.ir.service.name === t.name || host(f.ir.service.url) === host(t.url)));
   return <section className={styles.toolbox} aria-label="창업자 도구함">
     <h3>창업자 도구함 <span>투자사가 여는 무료 서비스 · 글로벌 VC 툴</span></h3>
     <ul>{tools.map(t => {
-      const firm = owner(t);
+      const firm = ownerOf(t, firms);
       return <li key={t.name} data-group={t.group}>
         <a href={t.url} target="_blank" rel="noopener noreferrer">
           <small>{t.group === "global" ? "GLOBAL" : "국내 투자사"}{t.free ? " · 무료" : ""}</small>
@@ -184,10 +180,7 @@ export default function Investors() {
       .then(async (json: Data) => {
         if (!Array.isArray(json?.firms) || !json.firms.length) throw Error();
         const more = await extras;
-        if (more?.ir) json = { ...json, firms: json.firms.map(f => {
-          const ir = more.ir[firmKey(f.name)];
-          return ir ? { ...f, ir } : f;
-        }) };
+        json = { ...json, firms: withIr(json.firms, more) };
         if (more?.tools) setTools(more.tools);
         const linked = fromParams(location.search);
         if (linked) setFilters(linked);

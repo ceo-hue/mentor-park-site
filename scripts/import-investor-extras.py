@@ -47,6 +47,19 @@ def private_cut(s):
     return re.sub(r"\s{2,}", " ", s).strip(" ·,/")
 
 
+def polite(s):
+    """안내 문장의 끝을 사이트의 말투로: 회신한다. → 회신합니다. / 받는다. → 받습니다."""
+    def end(m):
+        prev, last = m[1], m[2]
+        code = ord(last) - 0xAC00
+        if last == "는" and (ord(prev) - 0xAC00) % 28:
+            return prev + "습니다"
+        if code % 28 == 4:
+            return prev + chr(ord(last) + 13) + "니다"
+        return prev + last + "습니다" if last != "니" else m[0]
+    return re.sub(r"([가-힣\s])([가-힣])다(?=[.(]|$)", end, s)
+
+
 def url(v):
     v = text(v)
     return v if re.match(r"https?://[^\s]+\.[^\s]+", v) else ""
@@ -69,7 +82,7 @@ def main(path):
     ir = {}
     for r in rows(wb["투자사_IR직통"], 1):
         entry = {"name": text(r["기관/회사명"]), "url": url(r["IR 직통 접수 URL"]),
-                 "summary": private_cut(text(r["IR 요약(특징·절차)"])),
+                 "summary": polite(private_cut(text(r["IR 요약(특징·절차)"]))),
                  "tags": [t for t in text(r["IR 특징 태그"]).split() if t.startswith("#")]}
         if text(r["자체 서비스"]):
             entry["service"] = {"name": text(r["자체 서비스"]), "url": url(r["자체 서비스 URL"])}
@@ -80,7 +93,7 @@ def main(path):
         tools.append({"group": "global" if "글로벌" in text(r["구분"]) else "domestic", "name": text(r["이름"]),
                       "org": text(r["운영"]), "url": url(r["URL"]), "free": text(r["무료 여부"]) == "무료",
                       "tags": [t for t in text(r["태그"]).split() if t.startswith("#")],
-                      "desc": private_cut(text(r["설명"]))})
+                      "desc": polite(private_cut(text(r["설명"])))})
     cat_id = {name: cid for cid, name in CATS}
     terms = []
     for r in rows(wb["스타트업_용어사전"], 1):

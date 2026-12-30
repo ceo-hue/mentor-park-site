@@ -40,6 +40,8 @@
 .chip.place { flex: none; color: #225fca; }
 .chip.place[data-on] { color: #fff; }
 .stage[data-tone=violet] .chip[data-on] { background: #7537b0; }
+/* 투자사는 고르기가 여섯이라 조금 좁게 둔다 */
+.stage[data-tone=violet] .chips { gap: 5px; } .stage[data-tone=violet] .chip { padding: 0 9px; } .stage[data-tone=violet] .chip:not([data-on]) { flex-shrink: 0; }
 .options { position: absolute; z-index: 4; left: 0; right: 0; top: calc(100% + 8px); max-height: min(46dvh, 340px); overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px; border-radius: 16px; background: #fff; box-shadow: 0 16px 40px #03071f73; }
 .options button { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 44px; padding: 6px 12px; border-radius: 12px; background: #f3f6fd; color: #334b6b; font-size: 14px; font-weight: 650; text-align: left; word-break: keep-all; }
 .options b { flex: none; color: #225fca; font-weight: 730; }
@@ -77,8 +79,8 @@
 .card { position: relative; flex: none; width: min(318px, calc(100vw - 56px)); height: 136px; scroll-snap-align: start; border-radius: 20px; color: #fff; background: linear-gradient(90deg, #0a1238c0, #0a123850), url(/orbit/banner-way.webp) 60% / cover #14235c; }
 .stage[data-tone=violet] .card { background: linear-gradient(90deg, #1a0f4ac0, #1a0f4a40), url(/orbit/banner-nebula.webp) 50% / cover #2a1766; }
 .card > button:first-child { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 12px 16px; border-radius: inherit; text-align: left; }
-.card > button:last-child { position: absolute; top: 5px; right: 7px; width: 40px; height: 40px; color: #fff; background: none; box-shadow: none; }
-.card > button:last-child[aria-pressed=true] { color: #ff7d9d; }
+.card > button:last-child:not(:first-child) { position: absolute; top: 5px; right: 7px; width: 40px; height: 40px; color: #fff; background: none; box-shadow: none; }
+.card > button:last-child:not(:first-child)[aria-pressed=true] { color: #ff7d9d; }
 .line { display: flex; align-items: center; gap: 6px; padding-right: 36px; }
 .line :is(i, em) { height: 25px; display: inline-flex; align-items: center; padding: 0 9px; border-radius: 8px; background: #ffffff2b; font-size: 13px; font-weight: 700; font-style: normal; white-space: nowrap; }
 .line em { margin-left: auto; background: #060b24b8; }
@@ -104,8 +106,8 @@
 .row h3 b { color: #225fca; font-size: 14px; font-weight: 740; }
 .row > div:not(.inside) { position: relative; border-bottom: 1px solid #e8edf6; }
 .row > div > button:first-child { display: grid; grid-template-columns: 62px minmax(0, 1fr) 40px; gap: 10px; align-items: start; width: 100%; padding: 12px 0; text-align: left; }
-.row > div:not(.inside) > button:last-child { position: absolute; right: -8px; bottom: 4px; width: 40px; height: 40px; color: #7b89a3; background: none; box-shadow: none; }
-.row > div:not(.inside) > button:last-child[aria-pressed=true] { color: #eb3361; }
+.row > div:not(.inside) > button:last-child:not(:first-child) { position: absolute; right: -8px; bottom: 4px; width: 40px; height: 40px; color: #7b89a3; background: none; box-shadow: none; }
+.row > div:not(.inside) > button:last-child:not(:first-child)[aria-pressed=true] { color: #eb3361; }
 .side { display: flex; flex-direction: column; gap: 2px; }
 .side b { font-size: 14.500px; font-weight: 760; line-height: 1.4; letter-spacing: -.05em; word-break: keep-all; }
 .side i { color: #225fca; font-size: 13px; font-weight: 700; font-style: normal; }
@@ -137,11 +139,11 @@
 .picker [role=group] button[aria-pressed=true] { background: #225fca; color: #fff; }
 .forget { display: block; min-height: 44px; margin: 14px auto 0; padding: 0 16px; color: #56647e; font-size: 14px; font-weight: 620; text-decoration: underline; text-underline-offset: 3px; }
 
-@media (max-width: 370px) { .chip { padding: 0 9px; font-size: 13px; } .chips { gap: 5px; } .over { left: 12px; right: 12px; } }
+@media (max-width: 370px) { .chip { padding: 0 9px; font-size: 13px; } .chips { gap: 5px; } .stage[data-tone=violet] .chip { padding: 0 7px; } .stage[data-tone=violet] .chips { gap: 4px; } .over { left: 12px; right: 12px; } }
 @media (max-height: 720px) {
   .stage { --peek: 190px; --band: 140px; } .grip { height: 18px; } .panel > [data-grip] { padding-bottom: 8px; }
   .site { height: 108px; } .site p { display: none; }
-  .card { height: 108px; } .card > button:first-child { padding-block: 9px; } .card > button:last-child { top: 1px; } .card strong { margin-top: 3px; } .card .get { margin-top: 0; }
+  .card { height: 108px; } .card > button:first-child { padding-block: 9px; } .card > button:last-child:not(:first-child) { top: 1px; } .card strong { margin-top: 3px; } .card .get { margin-top: 0; }
   .over { top: 8px; } .find label { height: 42px; } .chips { margin-top: 8px; } .chip { min-height: 36px; }
   .nation { inset-block: 88px 14px; } .nation [role=group] button { padding: 2px 7px; }
 }

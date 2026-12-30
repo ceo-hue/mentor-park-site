@@ -1,0 +1,68 @@
+/* 투자사 화면의 첫머리: 왼쪽 프로그램, 오른쪽 서비스 */
+.shelves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; margin: 14px 0 26px; }
+.shelves > :only-child { grid-column: 1 / -1; }
+.shelf { min-width: 0; padding: 8px 0 6px; border: 1px solid var(--line); border-radius: 20px; background: white; letter-spacing: -.03em; }
+.shelf h3 { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 24px; font-size: 18px; font-weight: 780; }
+.shelf h3 b { color: #7537b0; font-size: 15px; font-weight: 740; }
+.shelf h3 button { margin-left: auto; min-height: 44px; color: #5a4a9c; font-size: 13px; font-weight: 650; }
+.shelf > p { min-height: 365px; padding: 20px 24px; color: var(--sub); font-size: 15px; }
+.shelf li { border-top: 1px solid #e8edf6; }
+.shelf li > button { display: grid; gap: 3px; width: 100%; height: 72px; align-content: center; padding: 0 24px; text-align: left; }
+.shelf li > button > span { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.shelf strong { overflow: hidden; color: var(--ink); font-size: 16px; font-weight: 730; line-height: 1.45; white-space: nowrap; text-overflow: ellipsis; }
+.shelf li > button b { flex: none; max-width: 55%; overflow: hidden; color: #6b3ab0; font-size: 14px; font-weight: 690; white-space: nowrap; text-overflow: ellipsis; }
+.shelf li > button em { overflow: hidden; color: var(--sub); font-size: 14px; font-style: normal; line-height: 1.5; white-space: nowrap; text-overflow: ellipsis; }
+.shelf i, .service i { flex: none; margin-left: auto; padding: 3px 8px; border-radius: 8px; background: #f0eaff; color: #6540b4; font-size: 12px; font-style: normal; font-weight: 720; }
+.shelf i[data-live] { background: #d4fbf0; color: #08735b; }
+.shelf li[data-on] { background: #faf8ff; box-shadow: inset 3px 0 0 #7537b0; }
+.shelf li[data-on] > button { height: auto; min-height: 72px; padding-block: 12px; }
+.shelf li[data-on] strong { white-space: normal; word-break: keep-all; }
+.shelf li[data-on] em { display: none; }
+.shelf .text { padding: 0 24px 18px; }
+.more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 48px; border-top: 1px solid #e8edf6; color: #5a4a9c; font-size: 14px; font-weight: 700; }
+.more[aria-expanded=true] svg { rotate: 180deg; }
+.shelf button:focus-visible { outline: 2px solid #7537b0; outline-offset: -3px; border-radius: 14px; }
+@media (hover: hover) { .shelf li:not([data-on]) > button:hover { background: #faf8ff; } }
+
+.title { flex: 1; font-size: 20px; font-weight: 780; letter-spacing: -.04em; }
+.title b { margin-left: 3px; color: #7537b0; font-size: 16px; font-weight: 740; }
+.all { display: flex; align-items: center; justify-content: center; min-height: 52px; margin: 14px 0 12px; border-radius: 99px; background: #efe8ff; color: #55309a; font-size: 15px; font-weight: 720; }
+
+/* 펼친 내용 */
+.text p { color: #3c4a66; font-size: 15px; line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere; }
+.text dl { margin-top: 10px; }
+.text dl > div { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-top: 1px solid #e3e5f2; font-size: 14px; line-height: 1.55; }
+.text dt { color: #56647e; }
+.text dd { margin: 0; font-weight: 620; word-break: keep-all; overflow-wrap: anywhere; }
+.go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.go > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 99px; background: #efe8ff; color: #55309a; font-size: 14px; font-weight: 720; cursor: pointer; }
+@media (hover: hover) { .go > *:hover { background: #e4d9ff; } }
+
+/* 한 투자사가 운영하는 것 */
+.firm h4 { margin: 18px 0 0; font-size: 16px; font-weight: 780; }
+.firm:has(section) + dl { margin-top: 12px; }
+.firm section:first-child h4 { margin-top: 0; }
+.firm section + section { margin-top: 6px; border-top: 1px solid #e6eaf5; }
+.service { position: relative; padding: 10px 0 6px; }
+.service strong { font-size: 17px; line-height: 1.45; }
+.service i { margin-left: 8px; }
+.service p { margin-top: 4px; color: #4f607b; font-size: 14px; line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere; }
+.service a { display: inline-flex; align-items: center; min-height: 44px; color: #5640b2; font-size: 14px; font-weight: 720; }
+
+/* 투자사 카드 안의 한눈에 보기 */
+.offers { z-index: 1; position: relative; display: grid; gap: 7px; width: 100%; margin-bottom: 16px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(100deg, #f1edff, #f4f5ff); text-align: left; }
+.offers > span { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: baseline; gap: 8px; }
+.offers span span { color: #674fb5; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.offers strong { overflow: hidden; color: #342973; font-size: 14px; font-weight: 710; line-height: 1.45; white-space: nowrap; text-overflow: ellipsis; }
+.offers small { color: #674fb5; font-size: 13px; font-weight: 700; }
+@media (hover: hover) { .offers:hover { background: #e8e2ff; } }
+
+@media (max-width: 999px) {
+  .shelves { gap: 12px; }
+  .shelf h3, .shelf li > button { padding-inline: 18px; }
+  .shelf .text { padding-inline: 18px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shelf .text { animation: unfold .24s cubic-bezier(.2, .7, .3, 1); }
+  @keyframes unfold { from { opacity: 0; transform: translateY(-6px); } }
+}
