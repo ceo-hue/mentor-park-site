@@ -12,7 +12,7 @@ export const firmKey = (name: string) =>
   name.replace(/\(주\)|㈜|주식회사|\(유\)|유한회사|유한책임회사|\(재\)|재단법인|\(사\)|사단법인/g, "").replace(/[\s·.,()\-]/g, "").toLowerCase();
 
 export type Firm = {
-  id: number; name: string; kinds: Kind[]; region?: string; home?: string; focus?: string;
+  id: number; name: string; kinds: Kind[]; region?: string; /** 기관 자료에서 이은 시·군·구 */ seat?: string; home?: string; focus?: string;
   fields?: string[]; early?: boolean; ac?: string; ir?: Ir;
   /** 통합마스터나 립스 명단에서 보완한 회사 (공개 명단엔 아직 없음) · LIPS(소상공인 투자연계) 운영사 */
   src?: "master" | "lips"; lips?: boolean; lipsFocus?: string;

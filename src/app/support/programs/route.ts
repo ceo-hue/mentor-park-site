@@ -1,5 +1,8 @@
+import institutions from "../../../../public/support/institutions.json";
 import investors from "../../../../public/support/investors.json";
 import { agencyPrograms } from "../investors/agencyPrograms";
+import { seatsOf } from "../investors/seats";
+import type { Institution } from "../institutions/institutions";
 import { koreaMinute } from "../catalog";
 import { supportCatalog } from "@/lib/support/catalog-server";
 
@@ -7,8 +10,15 @@ import { supportCatalog } from "@/lib/support/catalog-server";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  const view = new URL(request.url).searchParams.get("view");
+  // 투자사의 자리: 배포할 때만 바뀐다
+  if (view==="seats") {
+    return Response.json(seatsOf(investors.firms, institutions.institutions as Institution[]), {
+      headers: { "Cache-Control": "public, max-age=3600" },
+    });
+  }
   const { programs, updated } = await supportCatalog();
-  if (new URL(request.url).searchParams.get("view")==="investors") {
+  if (view==="investors") {
     return Response.json(agencyPrograms(investors.firms, programs, koreaMinute()), {
       headers: { "Cache-Control": "public, max-age=60" },
     });

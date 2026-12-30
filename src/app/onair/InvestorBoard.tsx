@@ -6,13 +6,14 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { initial, kinds, money, order, searchText, sinceOf, type Data, type Extras, type Firm, type Kind } from "../support/investors/finder";
 import { useFirmPrograms } from "../support/investors/FirmPrograms";
-import { contactOf, offerWeight, programOffers, serviceOffers, withIr } from "../support/investors/offers";
+import { contactOf, isIn, offerWeight, programOffers, serviceOffers, withIr, withSeats } from "../support/investors/offers";
 import { opportunities, sectorsOf, stageOf } from "../support/investors/profile";
 import { HoloTitle } from "./HoloTitle";
 import { BoardFilters, ToolSearch } from "./BoardFilters";
 import { Icon } from "./Icon";
 import { InvestorMap } from "./InvestorMap";
-import { FirmOffers, OfferShelf } from "./Offers";
+import type { Seats } from "../support/investors/seats";
+import { FirmOffers, OfferBoard, type OfferView } from "./Offers";
 import type { Stage } from "./MapStage";
 import s from "./plaza.module.css";
 import c from "./sections.module.css";
@@ -85,24 +86,28 @@ export function InvestorBoard({active, find, saved, heart, stage, others, ask}: 
   const [kind,select] = useState<Kind|"all">("all");
   const [query,search] = useState("");
   const [limit,setLimit] = useState(pageSize);
-  useLoginView("plazaInvestors",{kind,query,limit}, saved=>{
+  const [view,setView] = useState<OfferView>("program");
+  const [picked,pick] = useState({region:"",district:""});
+  useLoginView("plazaInvestors",{kind,query,limit,view,picked}, saved=>{
     select(saved.kind);
     search(saved.query);
     setLimit(saved.limit);
+    if(saved.view) setView(saved.view);
+    if(saved.picked) pick(saved.picked);
   },active && !!data);
 
   // 투자사 화면을 처음 열 때만 자료를 요청하고, 지원사업과 전환할 때는 검색 조건을 유지한다.
   useEffect(()=>{
     if (!active || data || failed) return;
     const controller = new AbortController();
-    const extras=fetch("/support/investor-extras.json",{signal:controller.signal})
-      .then(r=>r.ok?r.json() as Promise<Extras>:null).catch(()=>null);
+    const get=<T,>(url:string)=>fetch(url,{signal:controller.signal}).then(r=>r.ok?r.json() as Promise<T>:null).catch(()=>null);
+    const extras=get<Extras>("/support/investor-extras.json"), seats=get<Seats>("/support/programs?view=seats");
     fetch("/support/investors.json",{signal:controller.signal})
       .then(r=>{if(!r.ok) throw Error(); return r.json();})
       .then(async (result:Data)=>{
         if(!Array.isArray(result?.firms)||!result.meta?.built) throw Error();
-        const more=await extras;
-        if(!controller.signal.aborted) setData({...result,firms:withIr(result.firms,more),tools:more?.tools??[]});
+        const [more,where]=await Promise.all([extras,seats]);
+        if(!controller.signal.aborted) setData({...result,firms:withSeats(withIr(result.firms,more),where),tools:more?.tools??[]});
       })
       .catch(()=>{if(!controller.signal.aborted) setFailed(true);});
     return ()=>controller.abort();
@@ -130,8 +135,9 @@ export function InvestorBoard({active, find, saved, heart, stage, others, ask}: 
     term?rows.filter(r=>r.text.includes(term)):rows;
   const offers={program:term?programs.filter(x=>x.words.includes(term)):programs,service:term?services.filter(x=>x.words.includes(term)):services};
   const waiting=!index&&!programError;
-  if (stage) return <InvestorMap {...{kind,select,query,search,heart,stage,others,offers}} rows={matches} every={rows}/>;
-  const base=matches;
+  if (stage) return <InvestorMap {...{kind,select,query,search,heart,stage,others,offers,waiting}} rows={matches} every={rows}/>;
+  // 지도에서 고른 지역은 투자사 목록에도. 투자사는 시·도까지만 안다
+  const base=saved?matches:matches.filter(({f})=>isIn(f,{region:picked.region,district:""}));
   const show=(f:Firm)=>{setSelected(f);dialog.current?.showModal();};
   const chosen=rows.find(r=>r.f.id===selected?.id);
   const options=[
@@ -141,13 +147,11 @@ export function InvestorBoard({active, find, saved, heart, stage, others, ask}: 
   const results=kind==="all"?base:base.filter(({f})=>f.kinds.includes(kind));
   return <>
     {find&&createPortal(<ToolSearch label="투자사 검색" placeholder="투자사·분야·단계 검색" value={query}
-      onChange={v=>{search(v);setLimit(pageSize);}}/>,find)}
-    {!saved&&(waiting||!!offers.program.length||!!offers.service.length)&&<div className={o.shelves}>
-      {(waiting||!!offers.program.length)&&<OfferShelf key={"p"+term} label="프로그램" unit="건" list={offers.program} waiting={waiting} retry={programError?retry:undefined} show={show}/>}
-      {!!offers.service.length&&<OfferShelf key={"s"+term} label="서비스" unit="개" list={offers.service} show={show}/>}
-    </div>}
+      onChange={v=>{search(v);pick({region:"",district:""});setLimit(pageSize);}}/>,find)}
+    {!saved&&(waiting||!!offers.program.length||!!offers.service.length)&&<OfferBoard key={term} offers={offers} waiting={waiting} retry={programError?retry:undefined}
+      view={view} setView={setView} picked={picked} choose={next=>{pick(next);setLimit(pageSize);}} show={show}/>}
     {!saved&&<BoardFilters art="dna" label="투자사 유형" unit="곳" options={options} value={kind}
-      onChange={id=>{select(id);setLimit(pageSize);}} left={<h3 className={o.title}>투자사 <b>{results.length}곳</b></h3>}/>}
+      onChange={id=>{select(id);setLimit(pageSize);}} left={<h3 className={o.title}>{picked.region} 투자사 <b>{results.length}곳</b></h3>}/>}
     <div className={c.grids} aria-live="polite">
       {results.slice(0,limit).map(({f,stage,sectors,items,services:own})=>{
         const primary=term?items.find(p=>p.title.replace(/\s/g,"").toLowerCase().includes(term))??items[0]:items[0];
@@ -189,7 +193,7 @@ export function InvestorBoard({active, find, saved, heart, stage, others, ask}: 
       </FirmSheet>}
     </dialog>
     {!results.length&&<div className={c.none}>{saved?"확인할 수 있는 투자사가 없습니다.":<>
-      조건에 맞는 투자사가 없습니다. <button onClick={()=>{search("");select("all");setLimit(pageSize);}}>전체 보기</button>
+      조건에 맞는 투자사가 없습니다. <button onClick={()=>{search("");select("all");pick({region:"",district:""});setLimit(pageSize);}}>전체 보기</button>
     </>}</div>}
     {results.length>limit&&<div className={s.load}>
       <button className={s.more} onClick={()=>setLimit(n=>n+pageSize)}>투자사 더 보기 <Icon name="down" size={16}/></button>

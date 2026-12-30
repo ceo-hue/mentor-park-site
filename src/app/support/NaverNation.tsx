@@ -21,6 +21,11 @@ type Props = {
   desk?: boolean;
   /** 고른 기관: 이름표 대신 그 시·군·구에 핀 하나를 세운다 */
   org?: { name: string; cat?: string };
+  /** 시·도까지만 세는 자료: 시·도를 골라도 시·군·구로 나누지 않는다 */
+  coarse?: boolean;
+  /** 투자사: 보라색 표시, "전국 사업" 없음 */
+  firms?: boolean;
+  unit?: string;
   /** 왼쪽 위 단추 옆 */
   beside?: ReactNode;
 };
@@ -44,11 +49,14 @@ export default function NaverNation({ children, ...props }: Props & { children: 
   return maps ? <Nation {...props} maps={maps}/> : <div className={n.paper} role="status" aria-label="지도 불러오는 중"/>;
 }
 
-function Nation({ maps, everywhere, region, district, choose, lit, covered, desk, org, beside }: Props & { maps: NaverMaps }) {
+function Nation({ maps, everywhere, region, district, choose, lit, covered, desk, org, coarse: whole, firms, unit = "건", beside }: Props & { maps: NaverMaps }) {
   const box = useRef<HTMLDivElement>(null), map = useRef<NaverMapObject>(undefined);
   const size = useMapSize(maps, box, map, desk), sized = useRef(size);
   const [view, setView] = useState<View>(), [aim, setAim] = useState<View>(), [again, setAgain] = useState(0);
   const inside = !!region && region !== nationwide;
+  // 투자사: 시·군·구를 아는 곳이 없으면 시·도로, 섞여 있으면 아는 곳만 세고 나머지는 따로 알린다. 모르는 것을 0으로 보이지 않는다
+  const loose = firms && inside ? everywhere.filter(p => p.region === region && !p.district).length : 0;
+  const coarse = whole || !!firms && inside && !everywhere.some(p => p.region === region && p.district);
   // 목록이 올라와 지도가 띠만 남았을 때는 고른 곳의 이름만 둔다
   const tight = desk ? size.h < 260 : !covered;
 
@@ -64,27 +72,27 @@ function Nation({ maps, everywhere, region, district, choose, lit, covered, desk
     press.current = pick;
     touch.current = (x, y) => {
       const at = areaAt(x, y);
-      if (at) pick(at.region, inside && at.region === region ? at.district : "");
+      if (at) pick(at.region, inside && !coarse && at.region === region ? at.district : "");
     };
   });
 
   const tally = useMemo(() => {
     const out = new Map<string, number>();
     for (const p of everywhere) for (const r of regionsOf(p)) {
-      if (!inside) out.set(r, (out.get(r) ?? 0) + 1);
+      if (!inside || coarse) out.set(r, (out.get(r) ?? 0) + 1);
       else if (r === region && p.district) out.set(p.district, (out.get(p.district) ?? 0) + 1);
     }
     return out;
-  }, [everywhere, inside, region]);
+  }, [everywhere, inside, region, coarse]);
   // 0건인 지역도 같은 모습으로 둔다
   const tags = useMemo(() => {
     if (!inside) return regionNames.map(name => ({ region: name, district: "", name, count: tally.get(name) ?? 0, spot: regionAt(name) }));
-    const names = [...new Set([...districtsIn(region).map(d => nowName(region, d) || d), ...tally.keys()])];
+    const names = coarse ? [] : [...new Set([...districtsIn(region).map(d => nowName(region, d) || d), ...tally.keys()])].filter(name => !loose || tally.get(name));
     const list = names.flatMap(name => { const spot = districtAt(region, name); return spot ? [{ region, district: name, name, count: tally.get(name) ?? 0, spot }] : []; });
     // 세종은 시·군·구가 없어 땅의 한가운데에 이름을 둔다
     const b = regionBounds(region);
     return list.length ? list : [{ region, district: "", name: region, count: everywhere.filter(p => regionsOf(p).includes(region)).length, spot: { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 } }];
-  }, [everywhere, tally, inside, region]);
+  }, [everywhere, tally, inside, region, coarse, loose]);
 
   // 손으로 옮기거나 키웠을 때: 처음 자리로 돌아오는 단추를 보인다
   const away = !!view && !!aim && (view.zoom !== aim.zoom || Math.hypot(view.x - aim.x, view.y - aim.y) * pxOf(view.zoom, 36) * KM > 60);
@@ -126,18 +134,19 @@ function Nation({ maps, everywhere, region, district, choose, lit, covered, desk
   }, [maps, region, inside, near, district, size, covered, desk, low, tight, again, pinned]);
 
   // 고른 시·도의 경계, 고르거나 가리킨 곳
+  const ink = firms ? "#7537b0" : "#225fca";
   const ready = !!view, litRegion = lit?.region ?? "", litDistrict = lit?.district ?? "";
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
     const draw = (rings: number[][][], strong: boolean) => new maps.Polygon({ map: m, clickable: false,
       paths: rings.map(ring => ring.map(([x, y]) => { const p = lngLat({ x, y }); return new maps.LatLng(p.lat, p.lng); })),
-      fillColor: "#225fca", fillOpacity: strong ? .22 : .06, strokeColor: "#225fca", strokeOpacity: strong ? .95 : .4, strokeWeight: strong ? 2 : 1 });
+      fillColor: ink, fillOpacity: strong ? .22 : .06, strokeColor: ink, strokeOpacity: strong ? .95 : .4, strokeWeight: strong ? 2 : 1 });
     const drawn = inside ? [draw(ringsIn(region), false)] : [];
     if (inside && district) drawn.push(draw(ringsOf(region, district), true));
     if (litRegion && litRegion !== nationwide && !(litRegion === region && litDistrict === district)) drawn.push(draw(litDistrict ? ringsOf(litRegion, litDistrict) : ringsIn(litRegion), true));
     return () => drawn.forEach(d => d.setMap(null));
-  }, [maps, ready, inside, region, district, litRegion, litDistrict]);
+  }, [maps, ready, inside, region, district, litRegion, litDistrict, ink]);
 
   // 이름표는 멈출 때마다 겹치지 않게 다시 놓는다
   const key = litRegion && litRegion + "|" + (inside ? litDistrict : ""), only = tight || !desk && inside ? key : "";
@@ -170,22 +179,23 @@ function Nation({ maps, everywhere, region, district, choose, lit, covered, desk
       if (low && !inside) el.dataset.small = "";
       el.dataset.at = p.id;
       el.setAttribute("aria-pressed", String(p.on));
-      el.setAttribute("aria-label", `${p.name} ${p.count}건`);
+      el.setAttribute("aria-label", `${p.name} ${p.count}${unit}`);
       el.addEventListener("click", () => press.current(p.region, p.district));
       const at = lngLat({ x: view.x + (p.x - size.w / 2) / k, y: view.y + (p.y - size.h / 2) / k });
       return new maps.Marker({ map: m, position: new maps.LatLng(at.lat, at.lng), icon: { content: el, anchor: new maps.Point(0, 0) }, clickable: false, zIndex: p.on ? 4 : 2 });
     });
     return () => drawn.forEach(d => d.setMap(null));
-  }, [maps, view, tags, inside, district, size, covered, desk, tight, low, away, only, orgName, orgCat, region, !beside]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [maps, view, tags, inside, district, size, covered, desk, tight, low, away, only, orgName, orgCat, region, unit, !beside]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { box.current?.querySelectorAll<HTMLElement>("button[data-at]").forEach(el => el.toggleAttribute("data-lit", el.dataset.at === key)); }, [key, view, tags, tight, size]);
 
   const everyone = everywhere.filter(p => regionsOf(p).includes(nationwide)).length;
-  return <div className={n.paper} data-desk={desk || undefined}>
+  return <div className={n.paper} data-desk={desk || undefined} data-firms={firms || undefined}>
     <div ref={box} className={n.naver} role="group" aria-label={inside ? `${region} 시·군·구` : "지역"}/>
     <div className={n.corner} data-side={!desk && !inside && !tight || undefined} style={{ top: covered + (tight ? 8 : 14) }}>
       {inside ? <button type="button" onClick={() => choose("", "")}>전체 지도 <b>{region}{district && ` ${district}`}</b></button>
-        : <button type="button" aria-pressed={region === nationwide} onClick={() => pick(nationwide, "")}>전국 사업 <b>{everyone}</b></button>}
+        : !firms && <button type="button" aria-pressed={region === nationwide} onClick={() => pick(nationwide, "")}>전국 사업 <b>{everyone}</b></button>}
       {!tight && beside}
+      {!!loose && !coarse && !tight && !pinned && <span>시·군·구 확인 전 <b>{loose}</b></span>}
       {away && !tight && <button type="button" data-round="" aria-label="처음 자리로" title="처음 자리로" onClick={() => setAgain(v => v + 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>}
     </div>
     {desk && <ZoomButtons map={map}/>}

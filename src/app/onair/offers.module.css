@@ -1,16 +1,24 @@
-/* 투자사 화면의 첫머리: 왼쪽 프로그램, 오른쪽 서비스 */
-.shelves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; margin: 14px 0 26px; }
-.shelves > :only-child { grid-column: 1 / -1; }
-.shelf { min-width: 0; padding: 8px 0 6px; border: 1px solid var(--line); border-radius: 20px; background: white; letter-spacing: -.03em; }
-.shelf h3 { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 24px; font-size: 18px; font-weight: 780; }
-.shelf h3 b { color: #7537b0; font-size: 15px; font-weight: 740; }
-.shelf h3 button { margin-left: auto; min-height: 44px; color: #5a4a9c; font-size: 13px; font-weight: 650; }
-.shelf > p { min-height: 365px; padding: 20px 24px; color: var(--sub); font-size: 15px; }
+/* 투자사 화면의 첫머리: 왼쪽 프로그램과 서비스, 오른쪽 운영하는 곳의 지도 */
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px; margin: 14px 0 26px; }
+.shelf { min-width: 0; min-height: 556px; scroll-margin-top: 84px; padding: 6px 0; border: 1px solid var(--line); border-radius: 20px; background: white; letter-spacing: -.03em; }
+.tabs { display: flex; align-items: center; gap: 22px; height: 56px; padding: 0 24px; }
+.tabs button { position: relative; height: 56px; color: #66738c; font-size: 18px; font-weight: 720; cursor: pointer; }
+.tabs button b { margin-left: 2px; font-size: 15px; font-weight: 740; }
+.tabs button[aria-pressed=true] { color: var(--ink); font-weight: 780; }
+.tabs button[aria-pressed=true] b { color: #7537b0; }
+.tabs button[aria-pressed=true]::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; border-radius: 3px 3px 0 0; background: #7537b0; }
+.map { position: sticky; top: 84px; isolation: isolate; overflow: hidden; height: 556px; border-radius: 20px; background: #f4f5f6; box-shadow: 0 0 0 1px var(--line); }
+.mine { position: absolute; z-index: 2; right: 14px; top: 14px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 0 13px; border-radius: 99px; background: #fff; color: #7537b0; font-size: 14px; font-weight: 720; letter-spacing: -.03em; box-shadow: 0 4px 16px #03071f4d; cursor: pointer; }
+.mine[aria-pressed=true] { background: #7537b0; color: #fff; }
+.mine:focus-visible { outline: 2px solid #7537b0; outline-offset: 3px; }
+.shelf > p button { min-height: 44px; color: #55309a; font-weight: 700; cursor: pointer; }
+.shelf > p { border-top: 1px solid #e8edf6; padding: 20px 24px; color: var(--sub); font-size: 15px; }
 .shelf li { border-top: 1px solid #e8edf6; }
 .shelf li > button { display: grid; gap: 3px; width: 100%; height: 72px; align-content: center; padding: 0 24px; text-align: left; }
 .shelf li > button > span { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .shelf strong { overflow: hidden; color: var(--ink); font-size: 16px; font-weight: 730; line-height: 1.45; white-space: nowrap; text-overflow: ellipsis; }
 .shelf li > button b { flex: none; max-width: 55%; overflow: hidden; color: #6b3ab0; font-size: 14px; font-weight: 690; white-space: nowrap; text-overflow: ellipsis; }
+.shelf u { flex: none; color: #33415c; font-size: 14px; font-weight: 650; text-decoration: none; }
 .shelf li > button em { overflow: hidden; color: var(--sub); font-size: 14px; font-style: normal; line-height: 1.5; white-space: nowrap; text-overflow: ellipsis; }
 .shelf i, .service i { flex: none; margin-left: auto; padding: 3px 8px; border-radius: 8px; background: #f0eaff; color: #6540b4; font-size: 12px; font-style: normal; font-weight: 720; }
 .shelf i[data-live] { background: #d4fbf0; color: #08735b; }
@@ -19,8 +27,9 @@
 .shelf li[data-on] strong { white-space: normal; word-break: keep-all; }
 .shelf li[data-on] em { display: none; }
 .shelf .text { padding: 0 24px 18px; }
-.more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 48px; border-top: 1px solid #e8edf6; color: #5a4a9c; font-size: 14px; font-weight: 700; }
-.more[aria-expanded=true] svg { rotate: 180deg; }
+.more { display: flex; border-top: 1px solid #e8edf6; }
+.more button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; color: #5a4a9c; font-size: 14px; font-weight: 700; cursor: pointer; }
+.more button[data-up] svg { rotate: 180deg; }
 .shelf button:focus-visible { outline: 2px solid #7537b0; outline-offset: -3px; border-radius: 14px; }
 @media (hover: hover) { .shelf li:not([data-on]) > button:hover { background: #faf8ff; } }
 
@@ -58,8 +67,9 @@
 @media (hover: hover) { .offers:hover { background: #e8e2ff; } }
 
 @media (max-width: 999px) {
-  .shelves { gap: 12px; }
-  .shelf h3, .shelf li > button { padding-inline: 18px; }
+  .split { gap: 12px; }
+  .tabs { gap: 16px; }
+  .tabs, .shelf li > button { padding-inline: 18px; }
   .shelf .text { padding-inline: 18px; }
 }
 @media (prefers-reduced-motion: no-preference) {

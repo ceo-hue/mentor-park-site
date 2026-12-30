@@ -30,6 +30,12 @@
 .paper .me { box-shadow: 0 0 0 2px #fff, 0 0 0 7px #ffb23f4d, 0 4px 14px #0a12384d; }
 .paper .km { color: #1d4fae; background: #ffffffe0; }
 
+/* 투자사는 보라색 */
+.paper[data-firms] .pin b { background: #7537b0; }
+.paper[data-firms] .pin:is([aria-pressed=true], [data-lit]) { background: #7537b0; }
+.paper[data-firms] .pin:is([aria-pressed=true], [data-lit]) b { background: #fff; color: #7537b0; }
+.paper[data-firms] :is(.zoom button, .corner b, .corner button[data-round]) { color: #7537b0; }
+
 /* PC 의 오른쪽 칸 */
 .paper[data-desk] > .naver { inset: 0; }
 .paper .pin { cursor: pointer; }
@@ -45,6 +51,7 @@
 /* 전국 지도의 왼쪽 위 단추 */
 .corner { position: absolute; z-index: 1; left: 14px; display: flex; gap: 8px; }
 .corner button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 99px; background: #fff; color: #33415c; font-size: 14px; font-weight: 720; letter-spacing: -.03em; white-space: nowrap; box-shadow: 0 4px 16px #03071f4d; cursor: pointer; }
+.corner span { align-self: center; padding: 6px 12px; border-radius: 99px; background: #ffffffe6; color: #33415c; font-size: 13px; font-weight: 680; letter-spacing: -.03em; white-space: nowrap; box-shadow: 0 0 0 1px #1b3a7a1f; }
 .corner[data-side] { left: auto !important; right: 16px; flex-direction: row-reverse; }
 .paper .pin[data-small] { padding: 1px 2px 1px 7px; }
 .paper .pin[data-small] b { min-width: 20px; margin-left: 1px; padding: 0 5px; }
