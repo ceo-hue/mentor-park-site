@@ -6,7 +6,7 @@ export const Saturn = () => <span className={styles.orb} aria-hidden="true"><i c
 /** 고르는 메뉴의 배경: 마우스를 올리면 아침 하늘에 해가 떠오른다. 링크나 버튼의 마지막 자식으로 두고, 펼치는 칸에는 peek 을 준다. */
 export const Horizon = ({ peek }: { peek?: boolean }) => <b className={styles.horizon} data-peek={peek || undefined} aria-hidden="true"><b /></b>;
 
-/** 켜고 끄기: 끄면 초승달이 뜬 밤, 켜면 해가 떠오른다. aria-pressed(aria-checked) 버튼의 첫 자식으로 둔다. */
+/** 켜고 끄기: 끄면 초승달이 뜬 밤, 켜면 달이 옆으로 곧게 넘어가 해가 된다. aria-pressed(aria-checked) 버튼의 첫 자식으로 둔다. */
 export const Sunrise = () => <i className={styles.sun} aria-hidden="true"><i /></i>;
 
 /** 공개와 비공개: 닫으면 달이 해를 가린 일식, 열면 해가 나와 낮이 된다. 옆에 글이나 스위치 역할이 따로 있어야 한다. */
