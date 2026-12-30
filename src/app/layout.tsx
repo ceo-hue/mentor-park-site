@@ -27,8 +27,8 @@ export const metadata: Metadata = {
   description,
   openGraph: { ...share, siteName: brand.nameKo, locale: "ko_KR", type: "website" },
   twitter: { card: "summary_large_image", ...share },
-  // 네이버 서치어드바이저 사이트 소유 확인
-  verification: { other: { "naver-site-verification": "63ff29c76cb80770487ae83ff103b0e83e1a2ee2" } },
+  // 구글 서치콘솔과 네이버 서치어드바이저의 사이트 소유 확인
+  verification: { google: "uqO634IBxFt_t8iAlmI1cJrnwjcN1GxoF2l8df-iIXg", other: { "naver-site-verification": "63ff29c76cb80770487ae83ff103b0e83e1a2ee2" } },
 };
 
 export const viewport: Viewport = {
