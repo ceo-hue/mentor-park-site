@@ -24,7 +24,7 @@ const publicAnnouncements = unstable_cache(async () => {
   const day = koreaDay(Date.now());
   const rows = await kstartup(plainKey(process.env.KSTARTUP_API_KEY!), day, AbortSignal.timeout(8000));
   return mergeFeed([], rows, master, day);
-}, ["kstartup-announcements-v4"], { revalidate: 3600 });
+}, ["kstartup-announcements-v5"], { revalidate: 3600 });
 
 /** 기본 목록 + 자동 수집한 공고 */
 export async function supportCatalog() {

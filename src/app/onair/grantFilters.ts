@@ -1,12 +1,14 @@
 import { getStatus } from "../support/catalog";
 import { benefits, benefitOf, benefitTypes, curate, type Benefit } from "./benefits";
 import type { Item } from "./directory";
+import { withoutExcluded, yearsIn } from "@/lib/support/founders";
 
 // 한 공고에 여러 대상이 있을 수 있다. 기관명·혜택 본문만으로 신청 자격을 추측하지 않는다.
 const audiencePatterns = {
-  예비창업자: /예비창업|창업예정|창업준비|창업희망/,
-  초기창업기업: /초기창업|창업초기|(?:창업|업력)(?:후)?3년(?:이내|미만)/,
-  청년: /청년/,
+  예비창업자: /예비창업|예비(?:및|또는|[~∼])|창업예정|창업준비|창업희망/,
+  초기창업기업: /초기창업|창업초기/,
+  "도약기 창업기업": /도약기|창업도약/,
+  청년: /청년|만?39세이하|[~∼]만?39세/,
   "중장년·시니어": /중장년|신중년|시니어|중년창업/,
   소상공인: /소상공인|소공인/,
   중소기업: /중소기업|중소벤처기업(?!부|진흥)/,
@@ -18,7 +20,7 @@ const audiencePatterns = {
   장애인기업: /장애인(?:예비)?(?:기업|창업|사업자|소상공인|대표)/,
   재창업: /재창업|재도전|재기창업/,
   "대학생·연구자": /대학(?:원)?생|재학생|연구자|연구원창업|교원창업/,
-  외국인: /외국인|외국국적|외국창업자/,
+  외국인: /외국인|외국국적|외국창업자|특별귀화|notakoreannational/,
   제대군인: /제대군인|전역(?:예정)?군인|전역예정자/,
 };
 export const regions = ["전국","서울","경기","인천","부산","대구","광주","대전","울산","세종","강원","충북","충남","전북","전남","경북","경남","제주"] as const;
@@ -26,6 +28,8 @@ type Region = (typeof regions)[number];
 type Audience = keyof typeof audiencePatterns;
 const audiences = Object.keys(audiencePatterns) as Audience[];
 const types = Object.keys(benefits) as Benefit[];
+/** 기관과 사업의 이름, 채용할 사람을 뜻하는 말이라 신청하는 사람으로 읽지 않는다. 「」 안은 법과 문서의 이름이다 */
+const NOT_WHO = /여성기업종합지원센터|한국여성벤처협회|장애인기업종합지원센터|청년해냄센터|청년창업사관학교|청년일자리도약장려금|여성인력개발센터/g;
 const normalize = (text:string) => text.normalize("NFKC").replace(/[\s·ㆍ()（）-]/g,"").toLowerCase();
 
 export const defaultGrants: {benefit:Benefit|"all"; audience:Audience|"all"; rolling:boolean; region:Region|"all"; /** 지도에서 더 들어간 시·군·구 */ district:string; nation:boolean} = {
@@ -37,9 +41,13 @@ export function grantRows(items:Item[], minute:string) {
     const p=item.notice!;
     const main=benefitOf(p);
     const offers=benefitTypes(main.type,p.benefit,p.highlights?.items,main.also);
-    const eligibility=[p.name.replace(/여성기업종합지원센터|한국여성벤처협회|장애인기업종합지원센터/g,""),p.target,...(p.highlights?.eligibility ?? [])].join("|");
+    const eligibility=[p.name.replace(NOT_WHO,""),withoutExcluded(p.target).replace(NOT_WHO,"").replace(/「[^」]*」|중소기업창업법/g,""),...(p.highlights?.eligibility ?? [])].join("|");
     const words=normalize(eligibility).replace(/(?:^|[|,;])[^|,;]*제외[^|,;]*/g,"");
-    const groups=audiences.filter(key=>audiencePatterns[key].test(words));
+    // K-스타트업 공고의 창업 기간은 받아 올 때 공식 자료와 글을 맞춰 정했다. 나머지는 글에서 읽는다.
+    const years=p.official ? p.stage.split(" · ") : yearsIn(eligibility);
+    const groups=audiences.filter(key=>key==="예비창업자"&&p.official ? years.includes("예비")
+      : key==="초기창업기업" ? years.includes("초기") : key==="도약기 창업기업" ? years.includes("도약")
+      : key==="청년"&&/청년일자리도약장려금/.test(p.name) ? false : audiencePatterns[key].test(words));
     const detail=p.highlights?.terms.join(" ") || main.detail;
     const text=normalize([p.name,eligibility,item.place,p.agency,p.host,main.label,detail,p.form,p.official,p.by,p.benefit,
       ...(p.highlights?.items ?? []),...groups,...Array.from(offers,k=>benefits[k])].join("|"));

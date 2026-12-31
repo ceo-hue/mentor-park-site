@@ -57,7 +57,7 @@ describe("정부지원사업 자동 갱신", () => {
     expect(fromKstartup({ ...row, sprv_inst: "중소벤처기업부" }, "20261231")).toMatchObject({ host: "중소벤처기업부", agency: "경남창조경제혁신센터" });
     expect(["서울특별시", "전라북도", "강원특별자치도", "서울,경기", "전국", "전남광주통합특별시"].map(supt_regin => fromKstartup({ ...row, supt_regin }, "20261231")!.region))
       .toEqual(["서울", "전북", "강원", "전국", "전국", "광주 · 전남"]);
-    expect(fromKstartup({ ...row, biz_enyy: "10년미만" }, "20261231")!.stage).toBe("도약");
+    expect(fromKstartup({ ...row, biz_enyy: "10년미만" }, "20261231")!.stage).toBe("초기 · 도약");
   });
 
   it("직함은 기관 이름으로 바꾸고, 기관을 뽑는 공고와 통합공고는 넣지 않는다", () => {

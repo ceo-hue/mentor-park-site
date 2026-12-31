@@ -1,5 +1,6 @@
 import type { GrantHighlights } from "./grant-highlights";
 import type { Program } from "@/app/support/catalog";
+import { foundersOf } from "./founders";
 
 /**
  * 정부지원사업 자동 갱신: 기업마당·K-Startup 공고를 지원사업 목록 형식으로 바꾸고,
@@ -183,12 +184,12 @@ export function fromKstartup(raw: Raw, day: string): FeedProgram | null {
   const target = [pick(raw, "aply_trgt_ctnt", "aply_trgt"), except && "제외 대상: " + except].filter(Boolean).join(" / ");
   const benefit = [...new Set([pick(raw, "support_ctnt"), pick(raw, "pbanc_ctnt")].filter(Boolean))].join(" / ");
   const start = pick(raw, "pbanc_rcpt_bgng_dt"), end = pick(raw, "pbanc_rcpt_end_dt");
-  const years = yearsOf(pick(raw, "biz_enyy")), official = pick(raw, "supt_biz_clsfc").replace(/[ㆍ・]/g, "·"), field = fieldOf(official);
+  const listed = yearsOf(pick(raw, "biz_enyy")), years = listed.length ? foundersOf(listed, target) : [], official = pick(raw, "supt_biz_clsfc").replace(/[ㆍ・]/g, "·"), field = fieldOf(official);
   if (years.length && /재창업|재도전/.test(name)) years.push("재도전");
   return {
     id: KSTARTUP_ID + Number(no), attachmentKey: "kstartup:" + Number(no), name: clip(name, 200),
     region: areaOf(pick(raw, "supt_regin")), district: "",
-    stage: years.join(" · ") || stageOf([pick(raw, "aply_trgt_ctnt", "aply_trgt"), name].join(" ")),
+    stage: years.join(" · ") || (listed.length ? "공통·전단계" : "") || stageOf([pick(raw, "aply_trgt_ctnt", "aply_trgt"), name].join(" ")),
     // 공식 분류를 그대로 따르고, 비어 있을 때만 이름에서 읽는다.
     form: field ?? formOf(official, name), ...(field && { official }), ...(/^민간/.test(pick(raw, "sprv_inst")) && isPrivate(host) && { by: "민간" as const }),
     // 공고를 낸 기관이 주관기관과 다를 때만 운영사로 적는다. 담당 부서는 문의처다.

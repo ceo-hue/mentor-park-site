@@ -57,4 +57,14 @@ describe("광장 지원사업",()=>{
     expect(sorted.map(r=>r.due)).toEqual(["7일 안에 마감","상시·수시","상시·수시"]);
     expect(counts.get("상시·수시")).toBe(2);
   });
+  it("창업 기간으로 예비, 초기, 도약기 창업자가 자기 공고를 찾는다",()=>{
+    const groups=(change:Partial<Program>)=>grantRows([noticeCard({...base,name:"입주기업 모집",...change},minute)],minute)[0].groups;
+    expect(groups({target:"창업 7년 이내 기업"})).toEqual(["초기창업기업","도약기 창업기업"]);
+    expect(groups({target:"예비 및 설립 3년 미만 창업자"})).toEqual(["예비창업자","초기창업기업"]);
+    expect(groups({target:"소상공인"})).toEqual(["소상공인"]);
+    // K-스타트업 공고는 받아 올 때 정한 창업 기간을 따른다
+    expect(groups({official:"사업화",stage:"예비 · 도약",target:"스타트업"})).toEqual(["예비창업자","도약기 창업기업"]);
+    expect(groups({official:"사업화",stage:"초기",target:"39세 이하 대표 / 제외 대상: 소상공인, 외국인"})).toEqual(["초기창업기업","청년"]);
+    expect(groups({official:"인력",stage:"초기",name:"청년일자리도약장려금 참여기업",target:"「중소기업기본법」에 따른 기업 · 청년: 만 34세 이하"})).toEqual(["초기창업기업"]);
+  });
 });
