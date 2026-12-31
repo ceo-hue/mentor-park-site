@@ -20,6 +20,7 @@ export type Program = {
   period: string;
   url: string;
   source: string;
+  msit?: { number: number; posted: string; department: string };
   kocca?: { code: string; number: string; category: string; posted: string; time: string };
   fanfan?: { code: string; type: string; state: "archive" | "open" | "closed" | "upcoming" | "check" };
   semas?: {

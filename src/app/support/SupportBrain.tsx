@@ -86,6 +86,8 @@ function Detail({ entry, history, open, remember, campuses, others, seek, tag, c
   const region = regions.includes(entry.region) ? entry.region : "";
   const role = entry.role?.lead ? entry.role : undefined;
   const fields = [
+    ["게시일", entry.msit?.posted || ""],
+    ["담당 부서", entry.msit?.department || ""],
     [noticeMonth(entry) ? "공고 시기" : "신청 기간", entry.period || "공고문 참고"],
     ["사업 시작일", entry.semas?.businessStart || ""],
     ["지원 대상", entry.target || "공고문 참고"],

@@ -50,6 +50,7 @@ describe("매일 공고 받아 오기", () => {
     vi.stubEnv("CRON_SECRET", "");
     const fetch = vi.fn(async (url: string) => {
       const request = new URL(url);
+      if (request.pathname.includes("/msitannouncementinfo/")) return new Response(null, { status: 503 });
       if (request.hostname === "www.kocca.kr") return new Response(null, { status: 503 });
       if (request.hostname === "fanfandaero.kr" || request.pathname.startsWith("/api/15162294/")) return new Response(null, { status: 503 });
       if (request.hostname === "www.sbiz24.kr") return new Response(null, { status: 503 });
@@ -69,7 +70,7 @@ describe("매일 공고 받아 오기", () => {
     const hosts = fetch.mock.calls.map(([url]) => new URL(url).hostname);
     expect(hosts.filter(host => host === "www.sbiz24.kr")).toHaveLength(3);
     expect(hosts.filter(host => host !== "www.sbiz24.kr").sort()).toEqual([
-      "api.odcloud.kr", "api.odcloud.kr", "apis.data.go.kr", "apis.data.go.kr", "fanfandaero.kr", "www.kocca.kr",
+      "api.odcloud.kr", "api.odcloud.kr", "apis.data.go.kr", "apis.data.go.kr", "apis.data.go.kr", "fanfandaero.kr", "www.kocca.kr",
     ]);
     expect(programs.find(p => p.id === 300000614)).toMatchObject({
       region: "대전", target: "소상공인", url: "https://www.sbiz24.kr/#/pbanc/614",
