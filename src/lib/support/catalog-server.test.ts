@@ -30,7 +30,7 @@ describe("매일 공고 받아 오기", () => {
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
   it("받아 온 공고를 저장하고, 20시간 안에는 다시 부르지 않는다", async () => {
-    const fetch = vi.fn(async (url: string) => new URL(url).hostname === "www.sbiz24.kr"
+    const fetch = vi.fn(async (url: string) => new URL(url).hostname !== "www.bizinfo.go.kr"
       ? new Response(null, { status: 503 }) : Response.json({ jsonArray: [item] }));
     vi.stubGlobal("fetch", fetch);
     const { refreshSupportFeed, supportCatalog } = await import("./catalog-server");
@@ -40,6 +40,7 @@ describe("매일 공고 받아 오기", () => {
     expect(await refreshSupportFeed()).toMatchObject({ ok: true, skipped: true });
     expect(fetch.mock.calls.filter(([url]) => new URL(url).hostname === "www.bizinfo.go.kr")).toHaveLength(1);
     expect(fetch.mock.calls.filter(([url]) => new URL(url).hostname === "www.sbiz24.kr")).toHaveLength(3);
+    expect(fetch.mock.calls.filter(([url]) => new URL(url).hostname === "fanfandaero.kr")).toHaveLength(1);
   });
 
   it("예약 수집 전에도 K-Startup 02의 여러 페이지를 읽는다", async () => {
@@ -48,6 +49,7 @@ describe("매일 공고 받아 오기", () => {
     vi.stubEnv("CRON_SECRET", "");
     const fetch = vi.fn(async (url: string) => {
       const request = new URL(url);
+      if (request.hostname === "fanfandaero.kr" || request.pathname.startsWith("/api/15162294/")) return new Response(null, { status: 503 });
       if (request.hostname === "www.sbiz24.kr") return new Response(null, { status: 503 });
       if (request.hostname === "api.odcloud.kr") return Response.json({ totalCount: 1, data: [{
         공고일련번호: 614, 공고명: "대전 오정 소공인특화지원센터 모집", 모집유형: "소상공인",
@@ -64,7 +66,9 @@ describe("매일 공고 받아 오기", () => {
     const { programs } = await supportCatalog();
     const hosts = fetch.mock.calls.map(([url]) => new URL(url).hostname);
     expect(hosts.filter(host => host === "www.sbiz24.kr")).toHaveLength(3);
-    expect(hosts.filter(host => host !== "www.sbiz24.kr").sort()).toEqual(["api.odcloud.kr", "apis.data.go.kr", "apis.data.go.kr"]);
+    expect(hosts.filter(host => host !== "www.sbiz24.kr").sort()).toEqual([
+      "api.odcloud.kr", "api.odcloud.kr", "apis.data.go.kr", "apis.data.go.kr", "fanfandaero.kr",
+    ]);
     expect(programs.find(p => p.id === 300000614)).toMatchObject({
       region: "대전", target: "소상공인", url: "https://www.sbiz24.kr/#/pbanc/614",
     });

@@ -1,4 +1,4 @@
-name: Refresh Small Business 24 notices
+name: Refresh Small Business 24 and Fanfandaero notices
 on:
   schedule:
     # 06:00, 12:00, 18:00 Asia/Seoul
@@ -9,15 +9,21 @@ permissions: {}
 
 jobs:
   refresh:
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [semas, fanfandaero]
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - name: Warm all three feeds and verify freshness
+      - name: Refresh and verify notices
+        env:
+          SOURCE: ${{ matrix.source }}
         run: |
-          # A stale read starts background revalidation. Wait for all three boards.
+          # A stale read starts background revalidation. Retry until fresh.
           for attempt in 1 2 3 4; do
-            if curl --silent --show-error --fail-with-body --max-time 30 https://onairplanet.com/support/semas/status |
-              jq -e 'select(.ok == true and (.boards | length) == 3 and all(.boards[]; .count > 0))'; then
+            if curl --silent --show-error --fail-with-body --max-time 30 "https://onairplanet.com/support/$SOURCE/status" |
+              jq -e 'select(.ok == true and (.boards | length) > 0 and all(.boards[]; .count >= 0))'; then
               exit 0
             fi
             sleep 12

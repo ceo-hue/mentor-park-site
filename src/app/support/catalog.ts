@@ -20,6 +20,7 @@ export type Program = {
   period: string;
   url: string;
   source: string;
+  fanfan?: { code: string; type: string; state: "archive" | "open" | "closed" | "upcoming" | "check" };
   semas?: {
     serial: number; businessStart: string; receptionYear: string;
     board?: "pbanc" | "lcgPbanc" | "extldPbanc";
@@ -81,6 +82,10 @@ function stillOpen(period: string, edition: number, minute: string) {
 // 날짜가 정해진 공고를 우선한다. 상시 임차 등 혜택의 기간은 모집 기간이 아니다.
 export function getStatus(program: Program, minute: string) {
   if (program.end && minute > program.end) return statuses[4];
+  const fanfan = program.fanfan?.state;
+  if (fanfan === "archive" || fanfan === "check") return statuses[3];
+  if (fanfan === "closed") return statuses[4];
+  if (fanfan === "upcoming") return statuses[1];
   if (program.semas?.application === "N") return statuses[4];
   if (program.semas?.application === "EX") return statuses[1];
   if (program.start && minute < program.start) return statuses[1];

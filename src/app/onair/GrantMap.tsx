@@ -131,6 +131,8 @@ export function GrantMap({ found, sorted, counts, conditions, update, reset, que
         <Link className={m.also} style={{ display: "inline-flex", alignItems: "center" }} prefetch={false}
           href="/support/semas">소상공인 공고 →</Link>
         <Link className={m.also} style={{ display: "inline-flex", alignItems: "center" }} prefetch={false}
+          href="/support/fanfandaero">판판대로 공고 →</Link>
+        <Link className={m.also} style={{ display: "inline-flex", alignItems: "center" }} prefetch={false}
           href={{ pathname: "/support/spaces", query: { region: conditions.region } }}>창업 공간 찾기 →</Link>
         {conditions.region !== "all" && conditions.region !== "전국" && found.nationCount > 0 && <button type="button" className={m.also} aria-pressed={conditions.nation} onClick={() => change({ nation: !conditions.nation })}>전국 사업 함께 <b>{found.nationCount}</b></button>}
         {active && <button type="button" className={m.also} onClick={() => { setLimit(page); setFront(undefined); reset(); }}>초기화</button>}

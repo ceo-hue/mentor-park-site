@@ -258,6 +258,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
     <div className={c.grantStatus}>
       <strong role="status">공고 {filtered.length}건</strong>
       <Link className={c.spaceLink} prefetch={false} href="/support/semas">소상공인 공고 →</Link>
+      <Link className={c.spaceLink} prefetch={false} href="/support/fanfandaero">판판대로 공고 →</Link>
       <Link className={c.spaceLink} prefetch={false} href={{ pathname: "/support/spaces", query: { region: conditions.region } }}>창업 공간 찾기 →</Link>
       <button type="button" aria-pressed={conditions.rolling} onClick={()=>update({rolling:!conditions.rolling})}>
         <Sunrise/>상시·수시만 <b>{rollingCount}건</b>
