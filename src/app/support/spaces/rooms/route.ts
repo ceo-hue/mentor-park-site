@@ -1,4 +1,6 @@
-import { buildings, centerRooms } from "@/lib/support/spaces";
+import { buildings, roomsOf } from "@/lib/support/spaces";
+
+export const maxDuration = 60;
 
 export async function GET(request: Request) {
   const id = new URL(request.url).searchParams.get("building");
@@ -6,10 +8,7 @@ export async function GET(request: Request) {
   try {
     const building = (await buildings()).find(item => item.id === Number(id));
     if (!building) return new Response(null, { status: 404 });
-    const rooms = await centerRooms(building.centerId, building.name);
-    return Response.json(rooms.filter(room => room.buildingId === building.id), {
-      headers: { "Cache-Control": "public, max-age=300, s-maxage=600" },
-    });
+    return Response.json(await roomsOf(building), { headers: { "Cache-Control": "public, max-age=300, s-maxage=600" } });
   } catch {
     return new Response(null, { status: 503 });
   }

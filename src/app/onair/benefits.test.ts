@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { grantHighlights } from "@/lib/support/grant-highlights";
-import { benefitOf, benefitTypes, curate, deadlineLabel, fieldsOf } from "./benefits";
+import { benefitOf, benefitTypes, curate, deadlineLabel, EMPTY, fieldsOf, targetLine } from "./benefits";
 
 it("투자유치 보조금과 직접투자, IR 기회를 구분한다",()=>{
   const classify=(benefit:string)=>benefitOf({name:"투자유치 프로그램",form:"직접투자",benefit});
@@ -58,4 +58,17 @@ it("K-Startup의 공식 분류를 카드의 종류로 쓰고, 글에서 읽은 �
   expect(of("팁스 창업기업 지원계획","해외마케팅 최대 1.5억원","사업화")[0]).toBe("사업화");
   expect(benefitOf({name:"도약 지원",form:"사업화패키지",benefit:"공고문 참고"}).label).toBe("사업화");
   expect([fieldsOf({form:"보육·입주공간 · 멘토링·교육"}),fieldsOf({form:"사업화패키지",official:"창업교육"}),fieldsOf({form:"IP·특허"})]).toEqual(["시설·공간·보육, 멘토링·컨설팅·교육","창업교육","IP·특허"]);
+});
+
+it("받아 올 때 넣은 안내문은 혜택으로 쓰지 않고, 운영할 곳을 찾는 공고를 구분한다",()=>{
+  const small={serial:1,businessStart:"",receptionYear:"2026"};
+  const p={name:"미국 전시회 참가기업 모집 공고",form:"기타",target:"창업벤처",semas:small,
+    benefit:"모집 대상은 창업벤처입니다. 지원 조건과 신청 방법은 소상공인24 원문에서 확인해 주세요."};
+  expect(benefitOf(p)).toMatchObject({type:"market",detail:EMPTY});
+  expect(targetLine(p)).toBe("대상 창업·벤처기업");
+  expect(benefitOf({...p,name:"재기사업화 주관기관 모집 공고"}).label).toBe("운영기관 모집");
+  expect(benefitOf({...p,name:"AI바우처 지원사업 공급기업 모집 공고"}).label).toBe("공급기업 모집");
+  expect(benefitOf({...p,benefit:"국내외 판로 개척과 전시관 운영 지원"}).detail).toBe("국내외 판로 개척과 전시관 운영 지원");
+  expect(targetLine({target:"공고문 확인",msit:{number:1,posted:"2026-12-30",department:"인공지능산업과"}})).toBe("12.30 게시 · 인공지능산업과");
+  expect(targetLine({target:"지원 자격은 원문에서 확인해 주세요."})).toBe("");
 });

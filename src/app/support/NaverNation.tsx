@@ -5,6 +5,7 @@ import type { NaverMapObject, NaverMaps } from "./naver";
 import { optionsOf, pxOf, still, useMapSize, useNaver, zoomOf } from "./naverView";
 import { arrange, KM, lngLat, spotAt, spread, type Place } from "./near";
 import { groupOf, pinSvg } from "./institutions/mark";
+import { MapGuard } from "./MapGuard";
 import { ZoomButtons } from "./NaverMap";
 import n from "./nearMap.module.css";
 
@@ -25,6 +26,8 @@ type Props = {
   coarse?: boolean;
   /** 투자사: 보라색 표시, "전국 사업" 없음 */
   firms?: boolean;
+  /** 전국을 대상으로 하는 것이 없는 자료: "전국 사업" 없음 */
+  bare?: boolean;
   unit?: string;
   /** 왼쪽 위 단추 옆 */
   beside?: ReactNode;
@@ -45,11 +48,10 @@ function pinAt(region: string, district: string) {
 /** 네이버 지도로 보는 전국. 시·도를 누르면 그 안의 시·군·구로 다가간다. 지도를 받지 못하면 children 의 우리 지도 */
 export default function NaverNation({ children, ...props }: Props & { children: ReactNode }) {
   const { maps, failed } = useNaver();
-  if (failed) return children;
-  return maps ? <Nation {...props} maps={maps}/> : <div className={n.paper} role="status" aria-label="지도 불러오는 중"/>;
+  return <MapGuard instead={children}>{failed ? children : maps ? <Nation {...props} maps={maps}/> : <div className={n.paper} role="status" aria-label="지도 불러오는 중"/>}</MapGuard>;
 }
 
-function Nation({ maps, everywhere, region, district, choose, lit, covered, desk, org, coarse: whole, firms, unit = "건", beside }: Props & { maps: NaverMaps }) {
+function Nation({ maps, everywhere, region, district, choose, lit, covered, desk, org, coarse: whole, firms, bare = firms, unit = "건", beside }: Props & { maps: NaverMaps }) {
   const box = useRef<HTMLDivElement>(null), map = useRef<NaverMapObject>(undefined);
   const size = useMapSize(maps, box, map, desk), sized = useRef(size);
   const [view, setView] = useState<View>(), [aim, setAim] = useState<View>(), [again, setAgain] = useState(0);
@@ -109,7 +111,7 @@ function Nation({ maps, everywhere, region, district, choose, lit, covered, desk
     const s = Math.min((size.w - 48) / (area.right - area.left), Math.max(70, size.h - covered - foot - 40) * (phone ? low ? 3.2 : 1.9 : 1) / (area.bottom - area.top));
     const zoom = Math.max(6, Math.min(near && !pinned ? 10 : 12, Math.floor(zoomOf(s, lat) + .35)));
     // PC 에서는 왼쪽 위의 기관 카드만큼 핀을 오른쪽에 둔다
-    const east = pinned && desk ? lngLat({ x: x - 175 / (pxOf(zoom, lat) * KM), y }).lng : lng;
+    const east = pinned && desk && (firms || !bare) ? lngLat({ x: x - 175 / (pxOf(zoom, lat) * KM), y }).lng : lng;
     const middle = lat + (covered - foot) / 2 / pxOf(zoom, lat) / 111.2, centre = new maps.LatLng(middle, east);
     const frame = requestAnimationFrame(() => setAim({ zoom, ...spotAt(east, middle) }));
     if (!map.current) {
@@ -131,7 +133,7 @@ function Nation({ maps, everywhere, region, district, choose, lit, covered, desk
     if (resized || still()) { map.current.setZoom(zoom, false); map.current.setCenter(centre); }
     else map.current.morph(centre, zoom, { duration: 420, easing: "easeOutCubic" });
     return () => cancelAnimationFrame(frame);
-  }, [maps, region, inside, near, district, size, covered, desk, low, tight, again, pinned]);
+  }, [maps, region, inside, near, district, size, covered, desk, low, tight, again, pinned, firms, bare]);
 
   // 고른 시·도의 경계, 고르거나 가리킨 곳
   const ink = firms ? "#7537b0" : "#225fca";
@@ -193,7 +195,7 @@ function Nation({ maps, everywhere, region, district, choose, lit, covered, desk
     <div ref={box} className={n.naver} role="group" aria-label={inside ? `${region} 시·군·구` : "지역"}/>
     <div className={n.corner} data-side={!desk && !inside && !tight || undefined} style={{ top: covered + (tight ? 8 : 14) }}>
       {inside ? <button type="button" onClick={() => choose("", "")}>전체 지도 <b>{region}{district && ` ${district}`}</b></button>
-        : !firms && <button type="button" aria-pressed={region === nationwide} onClick={() => pick(nationwide, "")}>전국 사업 <b>{everyone}</b></button>}
+        : !bare && <button type="button" aria-pressed={region === nationwide} onClick={() => pick(nationwide, "")}>전국 사업 <b>{everyone}</b></button>}
       {!tight && beside}
       {!!loose && !coarse && !tight && !pinned && <span>시·군·구 확인 전 <b>{loose}</b></span>}
       {away && !tight && <button type="button" data-round="" aria-label="처음 자리로" title="처음 자리로" onClick={() => setAgain(v => v + 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>}

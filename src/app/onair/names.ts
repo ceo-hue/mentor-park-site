@@ -6,7 +6,8 @@ const menus: Partial<Record<Tab, string>> = {
   support: "정부지원사업 공고", event: "창업 프로그램과 행사", talk: "창업자 커뮤니티", mentor: "분야별 창업 멘토",
 };
 export const investorsName = "투자사 · 액셀러레이터와 벤처캐피탈";
-export const menuName = (tab: Tab, investors = false) => investors ? investorsName : menus[tab];
+export const spacesName = "창업 공간 · 창업보육센터와 입주 공간";
+export const menuName = (tab: Tab, group?: string) => tab !== "support" ? menus[tab] : group === "investors" ? investorsName : group === "spaces" ? spacesName : menus[tab];
 export const titled = (name?: string) => name ? `${name} | ${brand.nameKo}` : `${brand.nameKo} | ${brand.creed}`;
 
 /** 화면마다 하나씩 정해 둔 주소. 검색에는 이 주소로 실린다 */

@@ -133,9 +133,17 @@ export function openUntil(word: string, end: string, minute: string) {
   return word + " · " + (end.slice(0, 4) === minute.slice(0, 4) ? "" : end.slice(2, 4) + ".") + end.slice(4, 6) + "." + end.slice(6, 8) + "까지";
 }
 
+/** 과기정통부 공고에는 접수 기간이 없다. 기업이 신청하는 새 공고만 "접수 기간 확인"으로 한 달 동안 보인다 */
+function freshMsit({ msit, name }: Program, minute: string) {
+  if (!msit || /선정\s*결과|결과\s*(?:공고|발표)|취소/.test(name) || !/창업|스타트업|벤처|기업|바우처|소상공인/.test(name)) return false;
+  const day = (y: string, m: string, d: string) => Date.UTC(+y, +m - 1, +d) / 86400000, [y, m, d] = msit.posted.split("-");
+  const age = day(minute.slice(0, 4), minute.slice(4, 6), minute.slice(6, 8)) - day(y, m, d);
+  return age >= 0 && age <= 30;
+}
+
 export function inPlaza(program: Program, minute: string) {
   const status=getStatus(program,minute);
-  return status==="접수 중" || status==="수시 공고";
+  return status==="접수 중" || status==="수시 공고" || freshMsit(program, minute);
 }
 
 const normalize = (value: string) => value.toLowerCase().replace(/[\s·ㆍ‧-]/g, "")

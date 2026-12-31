@@ -19,11 +19,11 @@ import s from "./plaza.module.css";
 import c from "./sections.module.css";
 import o from "./offers.module.css";
 
+export const boards = [["home", "지원사업"], ["investors", "투자사"], ["spaces", "창업 공간"]] as const;
+export type Board = (typeof boards)[number][0];
 type SwitchProps = {
-  investors: boolean;
-  programs: number;
-  firms: number;
-  change: (investors: boolean) => void;
+  board: Board;
+  change: (board: Board) => void;
   /** 지금 목록의 검색창이 들어올 자리 */
   find: (slot: HTMLElement | null) => void;
 };
@@ -36,28 +36,27 @@ function warp(box: HTMLElement, right: boolean) {
   box.animate([{backgroundPositionX:from,opacity:0},{opacity:1,offset:.35},{backgroundPositionX:to,opacity:0}],{duration:520,easing:"ease-out",pseudoElement:"::after"});
 }
 
-/** 지원사업과 투자사를 오가는 작은 알약 */
-export function Switcher({investors, programs, firms, change}: Omit<SwitchProps,"find">) {
+/** 지원사업, 투자사, 창업 공간을 오가는 작은 알약 */
+export function Switcher({board, change}: Omit<SwitchProps,"find">) {
   const box=useRef<HTMLDivElement>(null);
-  const go=(next:boolean)=>{
-    if(next===investors) return;
-    warp(box.current!,next);
+  const at=(id:Board)=>boards.findIndex(b=>b[0]===id);
+  const go=(next:Board)=>{
+    if(next===board) return;
+    warp(box.current!,at(next)>at(board));
     change(next);
   };
-  return <div ref={box} role="group" aria-label="지원사업과 투자사 전환" className={c.switcher} data-investors={investors}>
-      <button type="button" aria-pressed={!investors} onClick={()=>go(false)}>
-        지원사업 <span>{programs}</span>
-      </button>
-      <button type="button" aria-pressed={investors} onClick={()=>go(true)}>
-        투자사 <span>{firms}</span>
-      </button>
+  return <div ref={box} role="group" aria-label="지원사업, 투자사, 창업 공간 전환" className={c.switcher} data-board={board}>
+      {boards.map(([id,name])=><button key={id} type="button" aria-pressed={board===id} onClick={()=>go(id)}>
+        {name}
+      </button>)}
     </div>;
 }
 
-/** 지원사업·투자사 머리말: 왼쪽 홀로그램 영문, 가운데 검색창, 오른쪽 끝에 전환. */
+const heads:Record<Board,{en:string;sky:"way"|"nebula"}>={home:{en:"GRANTS",sky:"way"},investors:{en:"INVESTORS",sky:"nebula"},spaces:{en:"SPACES",sky:"way"}};
+/** 머리말: 왼쪽 홀로그램 영문, 가운데 검색창, 오른쪽 끝에 전환. */
 export function SupportSwitch({find, ...rest}: SwitchProps) {
-  const {investors}=rest;
-  return <HoloTitle en={investors?"INVESTORS":"GRANTS"} ko={investors?"투자사":"지원사업"} sky={investors?"nebula":"way"}>
+  const {en,sky}=heads[rest.board];
+  return <HoloTitle en={en} ko={boards.find(b=>b[0]===rest.board)![1]} sky={sky}>
     <div className={c.titleFind} ref={find}/>
     <Switcher {...rest}/>
   </HoloTitle>;

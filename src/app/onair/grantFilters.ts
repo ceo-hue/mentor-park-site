@@ -92,12 +92,13 @@ export function grantGroups(rows:ReturnType<typeof grantRows>, minute:string) {
   const day=(s:string)=>Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8))/86400000;
   const name=(r:typeof rows[number])=>{
     const end=r.item.notice!.end;
-    if(r.undated||!end) return "상시·수시";
+    if(r.undated) return "상시·수시";
+    if(!end) return "접수 기간 확인";
     const left=day(end)-day(minute);
     if(left<=7) return "7일 안에 마감";
     return (end.slice(0,4)===minute.slice(0,4)?"":end.slice(0,4)+"년 ")+Number(end.slice(4,6))+"월 마감";
   };
-  const at=(r:typeof rows[number])=>r.undated?"9":r.item.notice!.end?.slice(0,8)||"9";
+  const at=(r:typeof rows[number])=>r.undated?"9":r.item.notice!.end?.slice(0,8)||"99";
   const sorted=rows.map(r=>({...r,due:name(r)}))
     .sort((a,b)=>at(a).localeCompare(at(b))||Number(a.type==="loan")-Number(b.type==="loan"));
   const counts=new Map<string,number>();

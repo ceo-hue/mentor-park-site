@@ -26,7 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const running = agencyPrograms(investors.firms, programs, minute);
   return [
     page("", today), page("/?tab=support", today),
-    ...["/?tab=support&group=investors", "/?tab=event", "/?tab=talk", "/?tab=mentor"].map(path => page(path)),
+    ...["/?tab=support&group=investors", "/?tab=support&group=spaces", "/?tab=event", "/?tab=talk", "/?tab=mentor"].map(path => page(path)),
     ...open.map(p => page(noticePath(p.id), day(p.start))),
     ...allEvents(settings).filter(e => !eventHidden(e.slug, settings)).map(e => page(eventPath(e.slug))),
     ...mentors.filter(m => !mentorHidden(m.slug, settings)).map(m => page("/mentoring/mentors/" + m.slug)),

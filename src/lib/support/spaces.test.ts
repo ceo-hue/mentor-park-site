@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { GET } from "@/app/support/spaces/rooms/route";
-import { buildings } from "./spaces";
+import { groupRooms, kindOf, rangeOf, sizeText, spaceName, wonText } from "@/app/support/spaces/range";
+import { buildings, spaceList, type Room } from "./spaces";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
@@ -14,9 +15,10 @@ it("센터와 건물 번호를 대조해 중복 호실을 한 번씩만 보여 �
   vi.stubGlobal("fetch", vi.fn(async (path: string) => {
     const url = new URL(path);
     if (url.pathname.endsWith("/getCenterList")) return Response.json({ matchCount: 1, data: [center] });
-    expect(url.searchParams.get("cond[cntr_nm::LIKE]")).toBe(center.cntr_nm);
+    // 센터를 열 때마다 묻지 않고 전국의 호실을 한꺼번에 받는다
+    expect(url.searchParams.get("cond[cntr_nm::LIKE]")).toBeNull();
     const data = url.searchParams.get("page") === "1" ? [room, room] :
-      [{ ...room, cntr_id: 2, spce_id: 43 }, { ...room, buld_id: 5, spce_id: 44 }];
+      [{ ...room, buld_id: 6, cntr_id: 2, spce_id: 43 }, { ...room, buld_id: 5, spce_id: 44 }];
     return Response.json({ matchCount: 4, data });
   }));
   expect(await buildings()).toMatchObject([{ region: "광주", home: "" }]);
@@ -30,4 +32,48 @@ it("등록되지 않은 입력으로 공공 API를 호출하지 않는다", asyn
   const response = await GET(new Request("https://onairplanet.com/support/spaces/rooms?building=abc"));
   expect(response.status).toBe(400);
   expect(fetch).not.toHaveBeenCalled();
+});
+
+const centre = (over: object) => ({ cntr_id: 1, cntr_nm: "센터", regin_clss: "서울특별시", buld_id: 1, addr: "", ...over });
+it("본부가 서울이어도 주소가 있는 지역에 놓는다", async () => {
+  vi.stubEnv("KSTARTUP_API_KEY", "test-key");
+  const data = ["대구 달서구 달서대로 559", "경남 마산시 중앙동2가", "세종특별자치시 장군면 대학길 300", "전라북도 전주시 완산구 홍산로 249", ""].map((addr, i) => centre({ buld_id: i + 1, addr }));
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ matchCount: data.length, data })));
+  const placed = (await buildings()).sort((a, b) => a.id - b.id).map(b => [b.region, b.district]);
+  expect(placed).toEqual([["대구", "달서구"], ["경남", "창원시"], ["세종", ""], ["전북", "전주시"], ["서울", ""]]);
+});
+
+it("호실을 받지 못해도 센터 목록은 보이고, 거절된 뒤에는 바로 다시 묻지 않는다", async () => {
+  vi.stubEnv("KSTARTUP_API_KEY", "test-key");
+  const fetch = vi.fn(async (path: string) => path.includes("getCenterList")
+    ? Response.json({ matchCount: 1, data: [centre({ addr: "서울 강남구 역삼로 165" })] }) : new Response(null, { status: 429 }));
+  vi.stubGlobal("fetch", fetch);
+  expect(await spaceList()).toMatchObject([{ district: "강남구", rent: undefined }]);
+  const asked = fetch.mock.calls.length;
+  expect((await GET(new Request("https://onairplanet.com/support/spaces/rooms?building=1"))).status).toBe(503);
+  expect(fetch.mock.calls.length).toBeLessThanOrEqual(asked + 1);
+});
+
+const r = (over: Partial<Room>): Room => ({ id: 1, buildingId: 1, name: "101", type: "호실형", area: 33, deposit: 0, rent: 57000, status: "", ...over });
+it("면적과 비용이 같은 호실을 묶고, 0으로 비워 둔 칸은 값으로 쓰지 않는다", () => {
+  const rooms = [r({}), r({ id: 2, name: "102" }), r({ id: 3, name: "201", area: 0, rent: 0 }), r({ id: 4, name: "좌석 1", type: "좌석형", area: 629, rent: null }), r({ id: 5, name: "301", area: 66, status: "내부예약가능" }), r({ id: 6, status: "예약불가", name: "103" })];
+  expect(groupRooms(rooms).map(g => [g.names.length, g.area, g.rent, g.seat, g.open])).toEqual([
+    [1, 66, 57000, false, true], [3, 33, 57000, false, false], [1, undefined, undefined, false, false], [1, undefined, undefined, true, false]]);
+  expect(rangeOf(rooms)).toEqual({ size: [33, 66], rent: 57000, open: 1 });
+  expect(rangeOf([])).toEqual({ size: undefined, rent: undefined, open: undefined });
+});
+
+it("금액과 면적을 읽기 쉽게 적는다", () => {
+  expect([9167, 57000, 100000, 1234567].map(wonText)).toEqual(["9,167원", "5만 7,000원", "10만원", "123만 4,567원"]);
+  expect([sizeText([33.2, 33.4]), sizeText([7, 40])]).toEqual(["33㎡", "7~40㎡"]);
+  expect([kindOf("창업보육센터"), kindOf("국가철도공단")]).toEqual(["창업보육센터", "기타"]);
+});
+
+it("센터 이름을 되풀이하는 건물 이름은 빼고, 다른 건물만 덧붙인다", () => {
+  const to = (name: string, building: string) => spaceName({ name, building });
+  expect(to("충북대학교 창업보육센터", "충북대학교 창업보육건물")).toBe("충북대학교 창업보육센터");
+  expect(to("강남대학교 창업보육센터", "강남대 창업보육건물")).toBe("강남대학교 창업보육센터");
+  expect(to("대전창조경제혁신센터", "대전스타트업파크(전체)")).toBe("대전창조경제혁신센터 · 대전스타트업파크(전체)");
+  expect(to("배재대학교 창업보육센터", "배재대학교 대덕산학협력관")).toBe("배재대학교 창업보육센터 · 대덕산학협력관");
+  expect(to("센터", "")).toBe("센터");
 });

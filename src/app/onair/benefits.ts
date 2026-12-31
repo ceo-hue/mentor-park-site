@@ -16,6 +16,20 @@ const fields: [RegExp, Benefit, string][] = [
 export const fieldsOf = (p: Pick<Program,"form"|"official">) => p.official ||
   [...new Set((p.form||"").split(" · ").map(f=>fields.find(([word])=>word.test(f))?.[2] ?? f))].join(", ");
 
+/** 받아 올 때 넣은 안내문. 받는 것이 아니므로 혜택 자리에 쓰지 않는다 */
+const notes = /(?:모집 (?:대상|유형)은 [^.]*?입니다\.\s*)?지원 (?:조건|내용|대상)과 [^.]*확인해 주세요\.?|사업 내용은 [^.]*확인해 주세요\.?|\d{4}-\d\d-\d\d 게시[^.]*\./g;
+/** 창업자가 받는 사업이 아니라 그 사업을 맡을 곳을 찾는 공고 */
+const seats: [RegExp, string][] = [
+  [/공급(?:기업|업체)[^|]*모집/, "공급기업 모집"], [/(?:주관|운영|수행|전담|교육|멘토|위탁|전문)기관[^|]*(?:모집|선정|공모)|운영사업자[^|]*모집|민간참여자/, "운영기관 모집"],
+];
+/** 혜택이 적혀 있지 않은 공고에는 누구를 모집하는지 적는다 */
+export const EMPTY = "세부 혜택은 공고문 참고";
+export function targetLine(p: Pick<Program,"target"|"msit">) {
+  if (p.msit) return [p.msit.posted.slice(5).replace("-",".")+" 게시", p.msit.department].filter(Boolean).join(" · ");
+  const who = (p.target||"").replace(/\s*\(세부 자격은 원문 확인\)/,"").trim();
+  return !who || /공고문 확인|원문에서 확인/.test(who) ? "" : "대상 "+who.replace(/창업벤처/,"창업·벤처기업");
+}
+
 const money=/\d[\d,.]*\s*(?:천|백|만|억|천만|백만)?\s*원/;
 
 export function deadlineLabel(end: string | undefined, minute: string) {
@@ -26,8 +40,8 @@ export function deadlineLabel(end: string | undefined, minute: string) {
 }
 
 // 공고의 혜택 본문을 우선한다. 자격 요건·사업 배경에 쓰인 금액은 혜택으로 쓰지 않는다.
-export function benefitOf(p: Pick<Program,"name"|"form"|"benefit"|"official">) {
-  const source = (p.benefit || "").split(/\s*\|\s*개요|※|신청\s*(?:방법|기간|대상|자격)/)[0].trim();
+export function benefitOf(p: Pick<Program,"name"|"form"|"benefit"|"official"|"semas"|"fanfan"|"kocca"|"msit">) {
+  const source = (p.benefit || "").replace(notes, "").split(/\s*\|\s*개요|※|신청\s*(?:방법|기간|대상|자격)/)[0].trim();
   const text = [p.name,source].join(" ").replace(/\s/g,"");
   const form = (p.form || "").replace(/\s/g,"");
   let type: Benefit = "other";
@@ -50,6 +64,8 @@ export function benefitOf(p: Pick<Program,"name"|"form"|"benefit"|"official">) {
   else if (space.test(form)) type="space";
   else if (ir.test(form) || /직접투자/.test(form)) type="investment";
   if (type==="other") type=fields.find(([word,kind])=>["biz","event","people"].includes(kind)&&word.test(form))?.[1]??type;
+  // 판판대로는 판로 지원만 모은 곳이다
+  if (type==="other" && (p.fanfan || /참가\s*(?:브랜드|기업|업체)|박람회|페어|전시/.test(p.name))) type="market";
   if (type==="investment") {
     if (/직접투자/.test(source.replace(/\s/g,""))) label=/직접투자(검토|가능|심사|기회)/.test(text)?"직접투자 검토":"직접투자";
     else label=/투자상담/.test(text)?"IR·투자 상담":/IR|데모데이/i.test(text)?"IR·데모데이":"투자 연계";
@@ -72,14 +88,15 @@ export function benefitOf(p: Pick<Program,"name"|"form"|"benefit"|"official">) {
   }
   if (type==="space" && /공유오피스/.test(text)) label="공유오피스";
   if (type==="tech" && /시설하우스/.test(text)) label="시설·장비 지원";
-  if (type==="other") label=p.form?.split(" · ")[0] || benefits.other;
+  if (type==="other") label=p.form?.split(" · ")[0].replace(/^기타$/,"") || benefits.other;
+  if (p.semas || p.fanfan || p.kocca || p.msit) label=seats.find(([word])=>word.test(p.name))?.[1] ?? label;
   // 요약에는 한도와 자부담 조건을 함께 남긴다. 상세 화면에는 공고 원문을 사용한다.
   const parts=source.split(/\s+(?:\/\s*)?[-·]\s+|\s+\/\s+/).map(s=>s.trim()).filter(Boolean);
   const eligibleParts=parts.filter(s=>!/매출|자본금|등록비|납입|참가비|이상인|가입비|예산총액|총사업비|자격|공고일|등록증|신청일|대상자|신청자|공고문|참조|(?:자부담|본인\s*부담)(?!.*지원)|분야$/.test(s));
   const amount=eligibleParts.find(s=>money.test(s));
   const concrete=eligibleParts.find(s=>s.length>=5);
   const specific=eligibleParts.find(s=>/시설하우스|사용용도|임대료\(|계약 후/.test(s));
-  const detail = (((type==="grant" || type==="loan") && amount) || specific || concrete || "세부 혜택은 공고문 참고")
+  const detail = (((type==="grant" || type==="loan") && amount) || specific || concrete || EMPTY)
     .replace(/^-\s*/, "").replace(/^지원자금 사용용도\s*:\s*/, "")
     .replace(/(?<![\d,.])(\d{1,5})\s*백만원/g, (_, n) => (Number(n)*100).toLocaleString("ko-KR")+"만 원")
     .replace(/,\s*[^,]*\d+$/, "").replace(/\s*\/\s*$/, "");

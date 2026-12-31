@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Orb } from "@/components/ui/Orb";
-import { drafts, oldHref, oldPages, type OldPage } from "./old-pages";
+import { archives, drafts, oldHref, oldPages, type OldPage } from "./old-pages";
 
 const row = "flex min-h-14 items-center gap-3 px-5 py-3 text-[15px] font-bold transition-colors hover:bg-sky-1";
 
@@ -31,7 +31,10 @@ export function OldPanel() {
         {(Object.keys(oldPages) as OldPage[]).map((id) => open(oldPages[id].name, oldHref(id), oldPages[id].was))}
         <li><Link href="/mentoring/site?tab=pmf" prefetch={false} className={row}>PMF 쇼룸 관리<span className="ml-auto"><Orb small /></span></Link></li>
       </Group>
-      <Group title="시안">{drafts.map(([name, href]) => open(name, href))}</Group>
+      <div className="grid gap-6">
+        <Group title="시안">{drafts.map(([name, href]) => open(name, href))}</Group>
+        <Group title="지원사업 자료">{archives.map(([name, href]) => open(name, href))}</Group>
+      </div>
     </div>
   );
 }

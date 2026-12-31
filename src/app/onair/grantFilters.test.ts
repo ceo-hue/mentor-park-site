@@ -18,6 +18,15 @@ describe("광장 지원사업",()=>{
       {start:"202612220000"},{end:"202612210859"}]) expect(inPlaza({...base,...change},minute)).toBe(false);
     expect(inPlaza({...base,period:"연중 수시 (공실 발생 시)"},minute)).toBe(true);
   });
+  it("접수 기간이 없는 과기정통부 공고는 기업이 신청하는 새 공고만 따로 묶는다",()=>{
+    const msit=(posted:string,name="AI바우처 공급기업 모집 공고"):Program=>({...base,id:9,name,period:"원문에서 확인",msit:{number:1,posted,department:""}});
+    expect(inPlaza(msit("2026-12-10"),minute)).toBe(true);
+    expect(inPlaza(msit("2026-11-10"),minute)).toBe(false);
+    expect(inPlaza(msit("2026-12-10","AI바우처 지원기업 선정결과 공고"),minute)).toBe(false);
+    expect(inPlaza(msit("2026-12-10","집단연구 신규과제 공모"),minute)).toBe(false);
+    const sorted=grantGroups(grantRows([msit("2026-12-10"),base].map(p=>noticeCard(p,minute)),minute),minute).sorted;
+    expect(sorted.map(r=>r.due)).toEqual(["상시·수시","접수 기간 확인"]);
+  });
   it("각 토글 건수에는 반대편 선택 조건을 적용한다",()=>{
     const results=filterGrants(rows,{...defaultGrants,benefit:"loan",audience:"소셜벤처"});
     expect(results.filtered.map(r=>r.item.id)).toEqual(["support:1"]);

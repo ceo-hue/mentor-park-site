@@ -29,7 +29,7 @@ function identity(code: string, title: string) {
 function fields(name: string, type: string, target: string, area?: string) {
   const category = type.replace(/[·∙ㆍ]/g, "");
   const form = /유통|판로|홍보|마케팅/.test(category) ? "마케팅·판로" : formOf(category, name);
-  return { form, target, stage: stageOf(name + " " + target), district: "", region: areaOf(area === "서울시" ? "서울" : area || "") };
+  return { form, target, stage: stageOf(name + " " + target), district: "", region: areaOf(area === "서울시" ? "서울" : area || name.match(/ in (부산|대구|인천|광주|대전|울산|세종|강원|전주|제주)\)/)?.[1] || "") };
 }
 
 export function fromFanfanApi(row: ApiRow): FanfanNotice | null {

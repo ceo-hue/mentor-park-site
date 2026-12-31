@@ -26,7 +26,7 @@ import type { Stage } from "./MapStage";
 import g from "./grants.module.css";
 import type { Entry } from "../support/catalog";
 import { defaultGrants, grantGroups, grantRows, grantPreview, filterGrants } from "./grantFilters";
-import { benefits, deadlineLabel, type Benefit } from "./benefits";
+import { benefits, deadlineLabel, EMPTY, targetLine, type Benefit } from "./benefits";
 import { gainLine } from "@/lib/support/gain";
 import { whoOf, type Item, type Tab } from "./directory";
 import { destinations } from "./destinations";
@@ -237,7 +237,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
     return word&&!r.undated?openUntil(word,p.end!,minute):r.undated?(/상\s*시/.test(p.period)?"상시":/수\s*시/.test(p.period)?"수시":"연중"):deadlineLabel(p.end,minute);
   };
   const typeOf=(r:(typeof filtered)[number])=>conditions.benefit==="all"?r.type:conditions.benefit;
-  const getOf=({item:{notice:p},detail,label}:(typeof filtered)[number])=>p!.official&&p!.highlights&&!p!.highlights.ai?gainLine(p!.highlights,label):p!.highlights?.terms[0]||p!.highlights?.items.join(" · ")||detail;
+  const getOf=({item:{notice:p},detail,label}:(typeof filtered)[number])=>p!.official&&p!.highlights&&!p!.highlights.ai?gainLine(p!.highlights,label):p!.highlights?.terms[0]||p!.highlights?.items.join(" · ")||(detail===EMPTY&&targetLine(p!)||detail);
   if(space?.stage&&groups) return <GrantMap found={{filtered,benefitOptions,audienceOptions,regionOptions,nationCount,rollingCount,active,everywhere}}
     sorted={groups.sorted} counts={groups.counts} conditions={conditions} update={next=>{leave();change({...conditions,...next});}}
     reset={()=>{leave();search("");change(defaultGrants);}} query={query} search={type} orgs={{org,atlas,there,many,setMany,toOrg,toPlace,leave}} heart={heart} active={active}
@@ -257,11 +257,6 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
     </div>
     <div className={c.grantStatus}>
       <strong role="status">공고 {filtered.length}건</strong>
-      <Link className={c.spaceLink} prefetch={false} href="/support/semas">소상공인 공고 →</Link>
-      <Link className={c.spaceLink} prefetch={false} href="/support/fanfandaero">판판대로 공고 →</Link>
-      <Link className={c.spaceLink} prefetch={false} href="/support/kocca">콘텐츠진흥원 공고 →</Link>
-      <Link className={c.spaceLink} prefetch={false} href="/support/msit">과기정통부 공고 →</Link>
-      <Link className={c.spaceLink} prefetch={false} href={{ pathname: "/support/spaces", query: { region: conditions.region } }}>창업 공간 찾기 →</Link>
       <button type="button" aria-pressed={conditions.rolling} onClick={()=>update({rolling:!conditions.rolling})}>
         <Sunrise/>상시·수시만 <b>{rollingCount}건</b>
       </button>

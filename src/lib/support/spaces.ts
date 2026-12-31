@@ -1,5 +1,6 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
+import { rangeOf } from "@/app/support/spaces/range";
 
 type Row = Record<string, unknown>;
 const text = (value: unknown) => typeof value === "string" ? value.trim().replaceAll("&amp;", "&") : "";
@@ -24,9 +25,15 @@ const shortNames: Record<string, string> = {
   전라북도: "전북", 전북특별자치도: "전북", 전라남도: "전남",
 };
 
+const provinces = /^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주|충청[남북]도|전라[남북]도|경상[남북]도)/;
+/** 이름이 바뀐 시·군·구 */
+const moved: Record<string, string> = { 마산시: "창원시", 진해시: "창원시" };
+
 function building(row: Row) {
   const address = text(row.addr).replace(/\s+/g, " ");
-  const province = text(row.regin_clss) || address.split(" ")[0];
+  const [first = "", second = ""] = address.split(" ");
+  // 본부의 지역이 적힌 지방 센터가 있어 주소를 먼저 믿는다
+  const province = provinces.test(address) || first.startsWith("전남광주") ? first : text(row.regin_clss) || first;
   // 창업공간플랫폼은 광주와 전남에 같은 지역 코드를 쓴다.
   const region = province.startsWith("전남광주")
     ? (/^(광주|전남광주통합특별시\s+(동구|서구|남구|북구|광산구)(?:\s|$))/.test(address) ? "광주" : "전남")
@@ -34,6 +41,7 @@ function building(row: Row) {
   return {
     id: Number(row.buld_id), centerId: Number(row.cntr_id), name: text(row.cntr_nm),
     building: text(row.buld_nm), category: text(row.cntr_type_nm), address, region,
+    district: region !== "세종" && /[시군구]$/.test(second) ? moved[second] ?? second : "",
     count: amount(row.spce_cnt), home: homepage(row.hmpg),
   };
 }
@@ -48,11 +56,20 @@ function room(row: Row) {
 }
 export type Room = ReturnType<typeof room>;
 
+// 하루에 부를 수 있는 횟수가 정해져 있다. 거절되면 잠시 쉰다
+const refused = { all: 0, one: 0 };
+
 async function collect(method: "getCenterList" | "getCenterSpaceList", center?: string) {
+  const which = center ? "one" : "all";
+  if (Date.now() - refused[which] < (center ? 60_000 : 600_000)) throw Error("Space API resting");
+  try { return await read(method, center); } catch (error) { refused[which] = Date.now(); throw error; }
+}
+
+async function read(method: "getCenterList" | "getCenterSpaceList", center?: string) {
   const key = process.env.KSTARTUP_API_KEY?.trim();
   if (!key) throw Error("Missing data portal key");
   const rows: Row[] = [];
-  const signal = AbortSignal.timeout(20000);
+  const signal = AbortSignal.timeout(center ? 20000 : 45000);
   for (let page = 1; page <= 30; page++) {
     const params = new URLSearchParams({
       serviceKey: decodeURIComponent(key), returnType: "json", page: String(page), perPage: "500",
@@ -79,16 +96,49 @@ export const buildings = unstable_cache(async () => {
   }
   if (!result.size) throw Error("No centers");
   return Array.from(result.values()).sort((a, b) => a.name.localeCompare(b.name, "ko"));
-}, ["startup-buildings-v1"], { revalidate: 86400 });
+}, ["startup-buildings-v2"], { revalidate: 86400 });
 
-export const centerRooms = unstable_cache(async (centerId: number, name: string) => {
-  const rows = await collect("getCenterSpaceList", name);
+type Kept = [building: number, id: number, name: string, type: string, area: number | null, deposit: number | null, rent: number | null, status: string];
+const roomOf = ([buildingId, id, name, type, area, deposit, rent, status]: Kept): Room => ({ id, buildingId, name, type, area, deposit, rent, status });
+
+/** 전국의 호실을 하루에 한 번 한꺼번에 받는다. 센터를 열 때마다 물으면 금세 하루 횟수를 다 쓴다 */
+const everyRoom = unstable_cache(async (): Promise<Kept[]> => {
+  const result = new Map<string, Kept>();
   // 여러 건물이 있는 센터는 같은 호실이 건물 수만큼 응답에 반복된다.
+  for (const row of await collect("getCenterSpaceList")) {
+    const r = room(row);
+    if (r.id > 0) result.set(r.buildingId + "/" + r.id, [r.buildingId, r.id, r.name, r.type, r.area, r.deposit, r.rent, r.status]);
+  }
+  if (!result.size) throw Error("No rooms");
+  return [...result.values()];
+}, ["startup-every-room-v1"], { revalidate: 86400 });
+
+/** 전체를 받지 못한 날에는 그 센터만 묻는다 */
+const centerRooms = unstable_cache(async (centerId: number, name: string) => {
   const result = new Map<string, Room>();
-  for (const row of rows) {
+  for (const row of await collect("getCenterSpaceList", name)) {
     if (Number(row.cntr_id) !== centerId) continue;
     const item = room(row);
     if (item.id > 0) result.set(item.buildingId + "/" + item.id, item);
   }
-  return Array.from(result.values()).sort((a, b) => a.name.localeCompare(b.name, "ko", { numeric: true }));
-}, ["startup-rooms-v1"], { revalidate: 3600 });
+  return Array.from(result.values());
+}, ["startup-rooms-v1"], { revalidate: 86400 });
+
+export async function roomsOf(building: Building) {
+  const every = await everyRoom().catch(() => null);
+  const rooms = every ? every.filter(r => r[0] === building.id).map(roomOf)
+    : (await centerRooms(building.centerId, building.name)).filter(r => r.buildingId === building.id);
+  return rooms.sort((a, b) => a.name.localeCompare(b.name, "ko", { numeric: true }));
+}
+
+/** 목록에 보이는 창업 공간. 호실을 받은 날에는 면적과 임대료의 범위를 함께 */
+export async function spaceList() {
+  const items = await buildings();
+  const by = new Map<number, Room[]>();
+  for (const kept of await everyRoom().catch(() => [])) {
+    const r = roomOf(kept), had = by.get(r.buildingId);
+    if (had) had.push(r); else by.set(r.buildingId, [r]);
+  }
+  return items.map(b => ({ ...b, ...rangeOf(by.get(b.id) ?? []) }));
+}
+export type Space = Awaited<ReturnType<typeof spaceList>>[number];

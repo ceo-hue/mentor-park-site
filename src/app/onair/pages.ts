@@ -76,8 +76,10 @@ export function plazaPage(query: Query, { data, investorCount, post }: Sources):
       company, { "@type": "WebSite", "@id": full("/#website"), name: brand.nameKo, alternateName: brand.nameEn, url: full("/"), inLanguage: "ko", publisher: { "@id": company["@id"] } },
     ]);
     case "support": {
-      if (one(query.group) === "investors") return page(menuName(tab, true),
+      if (one(query.group) === "investors") return page(menuName(tab, "investors"),
         `TIPS 운영사, 액셀러레이터, 벤처캐피탈 ${investorCount}곳의 투자 분야와 단계, 운영하는 프로그램과 서비스를 지도와 목록으로 봅니다.`, "/?tab=support&group=investors");
+      if (one(query.group) === "spaces") return page(menuName(tab, "spaces"),
+        "전국 창업보육센터, 1인 창조기업 지원센터, 창조경제혁신센터의 위치와 호실 면적, 임대료, 보증금을 지도와 목록으로 봅니다.", "/?tab=support&group=spaces");
       const id = one(query.notice), notice = id && lists.support.find(i => i.id === "support:" + id)?.notice;
       if (notice) return noticePage(notice);
       return page(menuName(tab), `지금 신청할 수 있는 정부지원사업과 창업지원금 공고 ${lists.support.length}건을 지역, 지원혜택, 지원대상으로 찾고 지도에서 위치를 봅니다.`, "/?tab=support",

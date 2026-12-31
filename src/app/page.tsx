@@ -27,6 +27,6 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 /** 첫 주소: ON AIR 광장. 기존 홈은 사이트 관리의 개발 페이지 */
 export default async function Home({ searchParams }: Props) {
   const { ld } = await pageOf(await searchParams);
-  return <><ScrollUnlock /><Ld data={ld}/><Plaza data={await load()} investorCount={investors.firms.length}
+  return <><ScrollUnlock /><Ld data={ld}/><Plaza data={await load()}
     samples={process.env.NODE_ENV === "production" ? undefined : examples} /></>;
 }

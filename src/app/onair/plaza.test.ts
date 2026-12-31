@@ -17,7 +17,7 @@ const data: Data = {
   })),
 };
 function home() {
-  return renderToStaticMarkup(createElement(Plaza, {data, investorCount: 0}));
+  return renderToStaticMarkup(createElement(Plaza, {data}));
 }
 
 describe("광장 첫 화면", () => {

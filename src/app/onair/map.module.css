@@ -103,7 +103,7 @@
 .row:first-child h3 { padding-top: 2px; }
 .row h3 b { color: #225fca; font-size: 14px; font-weight: 740; }
 .row > div:not(.inside) { position: relative; border-bottom: 1px solid #e8edf6; }
-.row > div > button:first-child { display: grid; grid-template-columns: 62px minmax(0, 1fr) 40px; gap: 10px; align-items: start; width: 100%; padding: 12px 0; text-align: left; }
+.row > div > button:first-child { display: grid; grid-template-columns: 62px minmax(0, 1fr) minmax(40px, auto); gap: 10px; align-items: start; width: 100%; padding: 12px 0; text-align: left; }
 .row > div:not(.inside) > button:last-child:not(:first-child) { position: absolute; right: -8px; bottom: 4px; width: 40px; height: 40px; color: #7b89a3; background: none; box-shadow: none; }
 .row > div:not(.inside) > button:last-child:not(:first-child)[aria-pressed=true] { color: #eb3361; }
 .side { display: flex; flex-direction: column; gap: 2px; }
@@ -114,6 +114,7 @@
 .text .get { display: block; overflow: hidden; margin-top: 2px; color: #0b6e58; font-size: 14px; font-weight: 620; line-height: 1.5; white-space: nowrap; text-overflow: ellipsis; }
 .stage[data-tone=violet] .text .get { color: #6b3ab0; }
 .row em { color: #33415c; font-size: 13px; font-weight: 750; line-height: 1.7; font-style: normal; text-align: right; white-space: nowrap; }
+.row > div > button:first-child > em { max-width: 66px; white-space: normal; word-break: keep-all; }
 .row[data-on] > div:not(.inside) { border-color: transparent; }
 .row[data-on] .text strong { -webkit-line-clamp: none; color: #225fca; }
 .row[data-on] .text .get { white-space: normal; }

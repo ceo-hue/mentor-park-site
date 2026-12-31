@@ -3,6 +3,7 @@ import { ringsOf } from "./korea";
 import type { NaverMapObject, NaverMaps } from "./naver";
 import { optionsOf, pxOf, still, useMapSize, useNaver, zoomOf } from "./naverView";
 import { arrange, fit, KM, lngLat, spotAt, spotOf, type Place } from "./near";
+import { MapGuard } from "./MapGuard";
 import NearMap, { type NearProps } from "./NearMap";
 import n from "./nearMap.module.css";
 
@@ -11,8 +12,8 @@ const same = (a: Place | undefined, b: Place) => a?.region === b.region && a.dis
 /** 네이버 지도 위의 내 주변. 지도를 받지 못하면 우리 지도로 보인다 */
 export default function NaverMap(props: NearProps) {
   const { maps, failed } = useNaver();
-  if (failed) return <div className={n.night}><NearMap {...props}/></div>;
-  return maps ? <Around {...props} maps={maps}/> : <div className={n.paper} role="status" aria-label="지도 불러오는 중"/>;
+  const ours = <div className={n.night}><NearMap {...props}/></div>;
+  return <MapGuard instead={ours}>{failed ? ours : maps ? <Around {...props} maps={maps}/> : <div className={n.paper} role="status" aria-label="지도 불러오는 중"/>}</MapGuard>;
 }
 
 function Around({ maps, me, spots, at, pick, covered, home, desk, lit }: NearProps & { maps: NaverMaps }) {

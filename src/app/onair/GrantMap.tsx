@@ -1,5 +1,4 @@
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Views } from "@/components/Views";
 import { Icon } from "./Icon";
@@ -109,7 +108,7 @@ export function GrantMap({ found, sorted, counts, conditions, update, reset, que
 
   return <>
     <MapStage label="지원사업" tone="paper" sheet={sheet} setSheet={slide} scroll={list} onScroll={follow} switcher={stage.switcher}
-      note={many ? null : <>{active && <b>{rows.length}건 </b>}{close ? "가까운 순" : "마감 순"}</>}
+      note={many ? null : <><b>{rows.length}건 </b>{close ? "가까운 순" : "마감 순"}</>}
       map={low => nearby ? near && <AroundMap me={place} spots={spots} at={facingRow && exact(facingRow)} covered={low ? 0 : 108} home={home}
           pick={p => { const row = rows.find(r => samePlace(p, exact(r))); if (row) { if (chosen) go(noticeOf(row.item.id)); else show(row.item.id); } }}/>
         : <NaverNation everywhere={everywhere} region={region} district={district} covered={low ? 0 : 108} choose={pickPlace} org={pinned}
@@ -128,16 +127,6 @@ export function GrantMap({ found, sorted, counts, conditions, update, reset, que
         <button type="button" className={m.chip} data-on={conditions.rolling || undefined} aria-pressed={conditions.rolling} onClick={() => change({ rolling: !conditions.rolling })}><span>상시·수시</span></button>
       </>}
       tools={<>
-        <Link className={m.also} style={{ display: "inline-flex", alignItems: "center" }} prefetch={false}
-          href="/support/semas">소상공인 공고 →</Link>
-        <Link className={m.also} style={{ display: "inline-flex", alignItems: "center" }} prefetch={false}
-          href="/support/fanfandaero">판판대로 공고 →</Link>
-        <Link className={m.also} style={{ display: "inline-flex", alignItems: "center" }} prefetch={false}
-          href="/support/kocca">콘텐츠진흥원 공고 →</Link>
-        <Link className={m.also} style={{ display: "inline-flex", alignItems: "center" }} prefetch={false}
-          href="/support/msit">과기정통부 공고 →</Link>
-        <Link className={m.also} style={{ display: "inline-flex", alignItems: "center" }} prefetch={false}
-          href={{ pathname: "/support/spaces", query: { region: conditions.region } }}>창업 공간 찾기 →</Link>
         {conditions.region !== "all" && conditions.region !== "전국" && found.nationCount > 0 && <button type="button" className={m.also} aria-pressed={conditions.nation} onClick={() => change({ nation: !conditions.nation })}>전국 사업 함께 <b>{found.nationCount}</b></button>}
         {active && <button type="button" className={m.also} onClick={() => { setLimit(page); setFront(undefined); reset(); }}>초기화</button>}
         {nearby && <button type="button" className={m.round} aria-label="전국 지도" title="전국 지도" onClick={nation}><Icon name="map" size={21}/></button>}

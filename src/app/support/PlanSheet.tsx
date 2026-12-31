@@ -79,7 +79,7 @@ function Opened({ plan, cell, count, region, set, remember }: Pick<Props, "plan"
       {info.part !== "apply" && <button type="button" aria-pressed={ready} onClick={() => set({ ...plan, have: ready ? plan.have.filter(c => c !== cell) : [...plan.have, cell] })}><Sunrise />준비함</button>}
     </header>
     <div className={styles.ways}>
-      {cell === "space" && <Link href={{ pathname: "/support/spaces", query: { region } }} prefetch={false} onClick={remember}>창업 공간 찾기<Orb small /></Link>}
+      {cell === "space" && <Link href={{ pathname: "/", query: { tab: "support", group: "spaces", ...(region ? { region } : {}) } }} prefetch={false} onClick={remember}>창업 공간 찾기<Orb small /></Link>}
       <Link href="/?tab=mentor#crew" onClick={remember}>멘토 상담<Orb small /></Link>
       {cell === "invest" && <Link href={backersHref(backers, regions.includes(region) ? region : "")} onClick={remember}>{backers.label}<Orb small /></Link>}
       {info.place && <button type="button" aria-expanded={near} onClick={() => setNear(!near)}>{info.place}<Dawn size={22} /></button>}

@@ -319,16 +319,16 @@
 
 /* 지원사업과 투자사 전환: 밤하늘색 알약. 고른 쪽에 그 하늘(은하수·성운)이 비친다. */
 .switcher {
-  position: relative; display: grid; grid-template-columns: 1fr 1fr; isolation: isolate; flex-shrink: 0; margin-left: auto;
+  --at: 0; position: relative; display: grid; grid-template-columns: repeat(3, 1fr); isolation: isolate; flex-shrink: 0; margin-left: auto;
   padding: 4px; border-radius: 99px; background: #121a48; box-shadow: inset 0 0 0 1px #ffffff30, 0 6px 18px #0a12381f;
 }
 .switcher::before {
-  content: ""; position: absolute; inset: 4px auto 4px 4px; width: calc(50% - 4px);
+  content: ""; position: absolute; inset: 4px auto 4px 4px; width: calc((100% - 8px) / 3); transform: translateX(calc(var(--at) * 100%));
   z-index: -1; border-radius: 99px; background: linear-gradient(#0d2a7c80,#0d2a7c80), url(/orbit/banner-way.webp) 41% 62%/520px auto #2b5cc0; box-shadow: inset 0 0 0 1px #ffffff59, 0 0 16px #6fb8ff66;
 }
 @media (prefers-reduced-motion:no-preference) {
   .switcher::before { transition: transform .22s ease; }
-  .switcher button,.switcher span { transition: color .15s, background-color .15s; }
+  .switcher button { transition: color .15s, background-color .15s; }
 }
 /* 건너갈 때만 스치는 빛줄기 (InvestorBoard의 warp) */
 .switcher::after {
@@ -336,14 +336,14 @@
   content: ""; position: absolute; inset: 4px; border-radius: 99px; opacity: 0; pointer-events: none;
   background: var(--ray) 0 18%/42% 2px no-repeat, var(--ray) 0 50%/30% 1px no-repeat, var(--ray) 0 84%/42% 2px no-repeat;
 }
-.switcher[data-investors=true]::before { transform: translateX(100%); background: linear-gradient(#35148499,#35148499), url(/orbit/banner-nebula.webp) 78% 50%/760px auto #6a45b8; box-shadow: inset 0 0 0 1px #ffffff59, 0 0 16px #b77bff80; }
+.switcher[data-board=investors] { --at: 1; }
+.switcher[data-board=spaces] { --at: 2; }
+.switcher[data-board=investors]::before { background: linear-gradient(#35148499,#35148499), url(/orbit/banner-nebula.webp) 78% 50%/760px auto #6a45b8; box-shadow: inset 0 0 0 1px #ffffff59, 0 0 16px #b77bff80; }
 .switcher button {
   display: flex; gap: 6px; justify-content: center; align-items: center; min-height: 40px; padding: 0 14px;
   font-size: 15px; font-weight: 760; color: #c5d2f6; border-radius: inherit; white-space: nowrap; letter-spacing: -.03em;
 }
-.switcher span { color: #dfe8ff; font-size: 12px; font-weight: 700; border-radius: 14px; padding: 1px 7px; background: #ffffff1f; font-variant-numeric: tabular-nums; }
 .switcher [aria-pressed=true] { color: white; }
-.switcher [aria-pressed=true] span { color: white; background: #0a123880; }
 /* 타이틀 줄 가운데의 검색창. 남는 폭을 쓰고, 휴대폰에서는 제목 아래 한 줄을 다 쓴다 */
 .titleFind { flex: 1; display: flex; justify-content: flex-end; min-width: 0; min-height: 48px; }
 .filterHeading .toolSearch { max-width: 620px; height: 48px; }
@@ -373,8 +373,7 @@
 .firmAction { color: var(--blue); font-weight: 680; display: flex; align-items: center; gap: 4px; }
 .none button { color: var(--blue); font-weight: 700; }
 @media(max-width: 700px) {
-  .switcher button { font-size: 13px; min-height: 40px; padding: 0 10px; gap: 4px; }
-  .switcher span { font-size: 12px; padding: 1px 5px; }
+  .switcher button { font-size: 14px; min-height: 40px; padding: 0 11px; }
   .filterWrap { width: 100%; margin-bottom: 14px; }
   /* 휴대폰: 제목과 토글을 한 줄에. 토글의 한글 이름은 줄이고 '전체 0개 + 원'만 보인다 (이름은 화면 읽기용 라벨에 있다). */
   .filterHeading { margin-bottom: 16px; gap: 10px; }
@@ -521,8 +520,6 @@
 .grantPicker .filters:not([hidden]) { max-height:min(52dvh,410px); overflow-y:auto; overscroll-behavior:contain; width:min(100%,420px); }
 .grantPicker:first-child .filters:not([hidden]) { left:0; right:auto; }
 .grantStatus { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:12px 0 17px; font-size:14px; }
-.spaceLink { display: inline-flex; align-items: center; min-height: 40px; border-radius: 99px; padding: 7px 12px; background: #e7eefc; color: #2253a0; font-weight: 650; }
-.spaceLink:hover { background: #d8e7ff; }
 .grantStatus button { min-height:40px; padding:7px 12px; color:#465974; border-radius:99px; font-weight:650; }
 .grantStatus button[aria-pressed] { display:inline-flex; align-items:center; gap:6px; background:#e7eefc; color:#2253a0; }
 .grantStatus button[aria-pressed=true] { background:#112249; color:white; }

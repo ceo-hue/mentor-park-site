@@ -1,0 +1,63 @@
+/* 창업 공간: 왼쪽 센터 목록, 오른쪽 지도 */
+.kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; letter-spacing: -.03em; }
+.kinds button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 99px; background: white; color: #33415c; font-size: 15px; font-weight: 680; cursor: pointer; }
+.kinds b { color: #225fca; font-weight: 740; }
+.kinds button[aria-pressed=true] { border-color: #225fca; background: #225fca; color: white; }
+.kinds button[aria-pressed=true] b { color: #d5e5ff; }
+.kinds button:disabled { opacity: .45; cursor: default; }
+.kinds button:focus-visible { outline: 2px solid #225fca; outline-offset: 3px; }
+
+.shelf.shelf h3 { display: flex; align-items: center; justify-content: space-between; height: 54px; padding: 0 24px; font-size: 18px; font-weight: 770; }
+.shelf h3 b { margin-left: 3px; color: #225fca; font-size: 16px; }
+.shelf h3 button { min-height: 44px; color: #56647e; font-size: 14px; font-weight: 680; cursor: pointer; }
+.shelf.shelf li > button { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; height: 78px; cursor: pointer; }
+.shelf li > button > .words { display: grid; gap: 3px; }
+.words > span { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.shelf .words i { flex: none; margin: 0; padding: 0; background: none; color: #225fca; font-size: 14px; }
+.shelf.shelf li[data-on] { background: #f6f9ff; box-shadow: inset 3px 0 0 #225fca; }
+.shelf.shelf li[data-on] > button { height: auto; min-height: 78px; }
+.shelf.shelf li[data-on] em { display: block; }
+.shelf.shelf button:focus-visible { outline-color: #225fca; }
+.split :global(p) button { color: #225fca; }
+@media (hover: hover) { .shelf.shelf li:not([data-on]) > button:hover { background: #f6f9ff; } }
+
+.mark.mark { display: grid; place-items: center; place-content: center; padding: 0; width: 44px; height: 44px; border-radius: 14px; background: #e6efff; color: #225fca; }
+.mark svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mark[data-kind="1"] { background: #dff6f3; color: #0b7a70; }
+.mark[data-kind="2"] { background: #fff1d2; color: #8a5a00; }
+.mark[data-kind="3"] { background: #e9e6fd; color: #5640b2; }
+.mark[data-kind="4"] { background: #fde6f0; color: #a92a66; }
+.mark[data-kind="5"] { background: #e9eef6; color: #44546f; }
+.free { flex: none; padding: 4px 9px; border-radius: 8px; background: #d4fbf0; color: #08735b; font-size: 13px; font-weight: 740; white-space: nowrap; }
+
+/* 펼친 센터의 호실 */
+.rooms { padding: 0 24px 18px; font-size: 15px; line-height: 1.6; }
+.rooms p { color: #3c4a66; word-break: keep-all; overflow-wrap: anywhere; }
+.rooms p button { min-height: 44px; color: #225fca; font-weight: 700; cursor: pointer; }
+.rooms > div > a { background: #e6efff; color: #0f3f96; }
+.rooms ul { margin-top: 14px; border-top: 1px solid #dfe6f3; }
+.rooms.rooms li { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-top: 0; border-bottom: 1px solid #dfe6f3; }
+.rooms li > span:not(.box, .free) { display: grid; min-width: 0; }
+.rooms li > span:nth-child(3) { text-align: right; }
+.rooms.rooms strong { color: var(--ink); font-size: 16px; font-weight: 740; }
+.rooms.rooms strong small { margin-left: 3px; color: #56647e; font-size: 14px; font-weight: 640; }
+.rooms.rooms em { display: block; overflow: hidden; color: #56647e; font-size: 13px; font-style: normal; font-weight: 520; line-height: 1.5; text-align: inherit; white-space: nowrap; text-overflow: ellipsis; }
+.rooms li > .free { grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
+/* 방의 크기를 견주는 네모 */
+.box { display: flex; align-items: flex-end; width: 38px; height: 38px; border-radius: 6px; background: repeating-linear-gradient(0deg, #d9e4f7 0 1px, transparent 1px 9.500px), repeating-linear-gradient(90deg, #d9e4f7 0 1px, transparent 1px 9.500px); }
+.rooms .box i { margin: 0; padding: 0; aspect-ratio: 1; border-radius: 4px; background: #4f8bea; }
+.rooms .box i[data-seat] { border-radius: 50%; background: #0b9384; }
+.rest { width: 100%; min-height: 48px; color: #225fca; font-size: 14px; font-weight: 710; cursor: pointer; }
+.rooms > small { display: block; margin-top: 10px; color: #56647e; font-size: 13px; }
+
+/* 좁은 PC 칸에서는 면적과 임대료를 다음 줄에 둔다 */
+@media (min-width: 701px) and (max-width: 900px) {
+  .shelf.shelf li > button { height: auto; min-height: 78px; padding-block: 12px; }
+  .words > span { flex-wrap: wrap; gap: 0 9px; }
+}
+
+/* 휴대폰의 한 줄 */
+.line.line { grid-template-columns: 44px minmax(0, 1fr) !important; gap: 12px !important; }
+.where { display: flex; gap: 7px; margin-top: 1px; color: #56647e; font-size: 13px; font-weight: 620; }
+.where i { color: #225fca; font-style: normal; font-weight: 720; }
+@media (max-width: 700px) { .rooms { padding: 0; } }
