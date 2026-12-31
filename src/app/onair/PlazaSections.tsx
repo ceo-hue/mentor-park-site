@@ -1,3 +1,4 @@
+import { openUntil, openWord } from "../support/catalog";
 import { Here } from "./Here";
 import { noticePath } from "./names";
 import { Views } from "@/components/Views";
@@ -231,8 +232,8 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
     } else card.scrollIntoView({block:"start",behavior:"instant"});
   },[chosen,spaced]);
   const leftOf=(r:(typeof filtered)[number])=>{
-    const p=r.item.notice!;
-    return r.rolling?(/상\s*시/.test(p.period)?"상시":/수\s*시/.test(p.period)?"수시":"연중"):deadlineLabel(p.end,minute);
+    const p=r.item.notice!, word=openWord(p);
+    return word&&!r.undated?openUntil(word,p.end!,minute):r.undated?(/상\s*시/.test(p.period)?"상시":/수\s*시/.test(p.period)?"수시":"연중"):deadlineLabel(p.end,minute);
   };
   const typeOf=(r:(typeof filtered)[number])=>conditions.benefit==="all"?r.type:conditions.benefit;
   const getOf=({item:{notice:p},detail,label}:(typeof filtered)[number])=>p!.official&&p!.highlights&&!p!.highlights.ai?gainLine(p!.highlights,label):p!.highlights?.terms[0]||p!.highlights?.items.join(" · ")||detail;

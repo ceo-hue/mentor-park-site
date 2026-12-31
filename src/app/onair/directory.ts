@@ -1,5 +1,5 @@
 import type { Plaza, PlazaEvent } from "@/lib/site/onair";
-import { foldSeries, getStatus, inPlaza, noticeMonth } from "@/app/support/catalog";
+import { openUntil, openWord, foldSeries, getStatus, inPlaza, noticeMonth } from "@/app/support/catalog";
 
 export const sections = {
   home: "광장", support: "지원사업", event: "프로그램", talk: "커뮤니티", mentor: "멘토링",
@@ -20,7 +20,8 @@ const photos = ["/guides/ir/opening.webp","/guides/ir/team.webp","/orbit/dawn.we
 
 export function noticeCard(p:Program, minute:string):Item {
   const status = getStatus(p,minute);
-  const date = p.end && status==="접수 중" ? p.end.slice(4,6)+"."+p.end.slice(6,8)+" 마감" : status==="수시 공고" || (status==="접수 예정" && !p.end) ? p.period : status;
+  const word = openWord(p);
+  const date = word && status==="접수 중" ? openUntil(word,p.end!,minute) : p.end && status==="접수 중" ? p.end.slice(4,6)+"."+p.end.slice(6,8)+" 마감" : status==="수시 공고" || (status==="접수 예정" && !p.end) ? p.period : status;
   return {id:"support:"+p.id,group:"support",kind:"지원사업",title:p.name,photo:photos[2],
     date,place:[p.region,p.district].filter(Boolean).join(" "),body:p.benefit||p.form,notice:p,
     action:"공고 상세 보기",href:"/support?notice="+p.id};

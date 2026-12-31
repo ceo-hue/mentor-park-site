@@ -99,6 +99,22 @@ export function getStatus(program: Program, minute: string) {
   return statuses[2];
 }
 
+/**
+ * 날짜를 적었지만 공고에 상시나 수시로 모집한다고 밝힌 것. 날짜는 그대로 두고 함께 보인다.
+ * "상시 상담", "상시 멘토링"처럼 혜택이 상시인 것은 모집이 아니다.
+ */
+export function openWord(p: Pick<Program, "name" | "target" | "benefit" | "start" | "end">) {
+  if (!p.start || !p.end) return;
+  const found = p.name.match(/[([](상시|수시)[)\]]/) ?? [p.name, p.target, p.benefit].join(" / ")
+    .match(/(상시|수시)\s*모집|(?:신청|접수|모집)\s*(?:기한|기간)\s*:?\s*(상시|수시)/);
+  return (found?.[1] ?? found?.[2]) as "상시" | "수시" | undefined;
+}
+
+/** "상시 · 12.31까지". 해가 다르면 해도 적는다 */
+export function openUntil(word: string, end: string, minute: string) {
+  return word + " · " + (end.slice(0, 4) === minute.slice(0, 4) ? "" : end.slice(2, 4) + ".") + end.slice(4, 6) + "." + end.slice(6, 8) + "까지";
+}
+
 export function inPlaza(program: Program, minute: string) {
   const status=getStatus(program,minute);
   return status==="접수 중" || status==="수시 공고";

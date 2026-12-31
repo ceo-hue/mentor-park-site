@@ -1,6 +1,6 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { noticeMonth, regionsOf, type Entry } from "../support/catalog";
+import { openWord, noticeMonth, regionsOf, type Entry } from "../support/catalog";
 import { loadGraph, orgKey, type Role } from "../support/relations";
 import { fieldsOf } from "./benefits";
 import type { Item } from "./directory";
@@ -70,7 +70,7 @@ export function Hosts({ notice }: { notice: NonNullable<Item["notice"]> }) {
   const runs = [...new Map(role?.runs.map(r => [orgKey(r.org.name), r.org.name])).values()];
   const lead = role?.lead?.name || notice.host || notice.agency;
   return <dl className={g.hosts}>
-    <div><dt>{noticeMonth(notice) ? "공고 시기" : "신청 기간"}</dt><dd>{notice.period}</dd></div>
+    <div><dt>{noticeMonth(notice) ? "공고 시기" : "신청 기간"}</dt><dd>{[notice.period, openWord(notice) && openWord(notice) + " 모집"].filter(Boolean).join(" · ")}</dd></div>
     {notice.form && <div><dt>지원 분야</dt><dd>{fieldsOf(notice)}</dd></div>}
     {!notice.highlights && <div><dt>지원 대상</dt><dd>{notice.target || "공고문 확인"}</dd></div>}
     <div><dt>주관기관</dt><dd>{lead || "확인 전"}{lead && notice.by && <small>{notice.by}</small>}</dd></div>

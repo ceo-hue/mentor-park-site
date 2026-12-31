@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inPlaza, type Program } from "../support/catalog";
+import { inPlaza, openUntil, openWord, type Program } from "../support/catalog";
 import { noticeCard } from "./directory";
 import { defaultGrants, filterGrants, grantGroups, grantPreview, grantRows } from "./grantFilters";
 
@@ -66,5 +66,19 @@ describe("광장 지원사업",()=>{
     expect(groups({official:"사업화",stage:"예비 · 도약",target:"스타트업"})).toEqual(["예비창업자","도약기 창업기업"]);
     expect(groups({official:"사업화",stage:"초기",target:"39세 이하 대표 / 제외 대상: 소상공인, 외국인"})).toEqual(["초기창업기업","청년"]);
     expect(groups({official:"인력",stage:"초기",name:"청년일자리도약장려금 참여기업",target:"「중소기업기본법」에 따른 기업 · 청년: 만 34세 이하"})).toEqual(["초기창업기업"]);
+  });
+  it("날짜를 적은 상시 모집은 상시로도 찾고, 순서는 날짜를 따른다",()=>{
+    const dated={...base,start:"202608070000",end:"202612312359",target:"기업"};
+    const word=(change:Partial<Program>)=>openWord({...dated,...change});
+    expect(["입주기업 상시모집 안내","(상시) 입주기업 모집","입주기업 모집공고(상시)"].map(name=>word({name}))).toEqual(["상시","상시","상시"]);
+    expect([word({name:"입주기업 모집공고(수시모집)"}),word({name:"멘토링",benefit:"신청 기한 : 상시 (예산 소진 시 마감)"})]).toEqual(["수시","상시"]);
+    for(const name of ["상시 컨설팅 1월 참가자 모집","창업가 모집(상시멘토링 모집)","1:1 상시 상담 기업 모집"]) expect(word({name})).toBeUndefined();
+    expect(openWord({...base,name:"상시 모집"})).toBeUndefined();
+    const list=[{...dated,name:"입주기업 상시 모집"},{...dated,id:9,name:"입주기업 모집"}].map(p=>noticeCard(p,minute));
+    expect(list.map(i=>i.date)).toEqual(["상시 · 12.31까지","12.31 마감"]);
+    expect(openUntil("수시","202804302359",minute)).toBe("수시 · 28.04.30까지");
+    const rolling=filterGrants(grantRows(list,minute),{...defaultGrants,rolling:true}).filtered;
+    expect(rolling.map(r=>r.item.id)).toEqual(["support:1"]);
+    expect(grantGroups(rolling,minute).sorted[0].due).toBe("12월 마감");
   });
 });

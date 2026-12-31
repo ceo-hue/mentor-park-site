@@ -1,4 +1,4 @@
-import { getStatus } from "../support/catalog";
+import { openWord, getStatus } from "../support/catalog";
 import { benefits, benefitOf, benefitTypes, curate, type Benefit } from "./benefits";
 import type { Item } from "./directory";
 import { withoutExcluded, yearsIn } from "@/lib/support/founders";
@@ -51,8 +51,9 @@ export function grantRows(items:Item[], minute:string) {
     const detail=p.highlights?.terms.join(" ") || main.detail;
     const text=normalize([p.name,eligibility,item.place,p.agency,p.host,main.label,detail,p.form,p.official,p.by,p.benefit,
       ...(p.highlights?.items ?? []),...groups,...Array.from(offers,k=>benefits[k])].join("|"));
+    const undated=getStatus(p,minute)==="수시 공고";
     const areas=p.region.split(/\s*·\s*/);
-    return {areas,item,...main,detail,text,groups,offers,rolling:getStatus(p,minute)==="수시 공고"};
+    return {areas,item,...main,detail,text,groups,offers,undated,rolling:undated||!!openWord(p)};
   });
 }
 
@@ -91,12 +92,12 @@ export function grantGroups(rows:ReturnType<typeof grantRows>, minute:string) {
   const day=(s:string)=>Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8))/86400000;
   const name=(r:typeof rows[number])=>{
     const end=r.item.notice!.end;
-    if(r.rolling||!end) return "상시·수시";
+    if(r.undated||!end) return "상시·수시";
     const left=day(end)-day(minute);
     if(left<=7) return "7일 안에 마감";
     return (end.slice(0,4)===minute.slice(0,4)?"":end.slice(0,4)+"년 ")+Number(end.slice(4,6))+"월 마감";
   };
-  const at=(r:typeof rows[number])=>r.rolling?"9":r.item.notice!.end?.slice(0,8)||"9";
+  const at=(r:typeof rows[number])=>r.undated?"9":r.item.notice!.end?.slice(0,8)||"9";
   const sorted=rows.map(r=>({...r,due:name(r)}))
     .sort((a,b)=>at(a).localeCompare(at(b))||Number(a.type==="loan")-Number(b.type==="loan"));
   const counts=new Map<string,number>();
