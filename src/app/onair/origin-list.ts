@@ -8,7 +8,7 @@ export const origins = [
   { id: "msit", name: "과기정통부", title: "과학기술정보통신부", by: "", url: "https://www.msit.go.kr/", of: /^과학기술정보통신부/ },
 ] as const;
 export type Origin = (typeof origins)[number]["id"] | "other";
-const order: Origin[] = [...origins.map(o => o.id), "other"];
+export const order: Origin[] = [...origins.map(o => o.id), "other"];
 
 export const originOf = (source: string): Origin => origins.find(o => o.of.test(source))?.id ?? "other";
 export const originInfo = (id: Origin) => origins.find(o => o.id === id);
@@ -30,4 +30,11 @@ export function headsOf<T extends { origin: Origin; item: { id: string } }>(sort
     seen.set(r.origin, n);
     return n <= each || r.item.id === keep;
   });
+}
+
+/** 그 기관에 어떤 공고가 많은지: 많은 순서로 셋 */
+export function kindsOf(rows: { label: string }[]) {
+  const n = new Map<string, number>();
+  for (const r of rows) n.set(r.label, (n.get(r.label) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([label]) => label);
 }

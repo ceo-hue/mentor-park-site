@@ -12,8 +12,8 @@ import Link from "next/link";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HoloTitle } from "./HoloTitle";
 import { Icon } from "./Art";
-import { Origins, OriginTitle, Shelf } from "./Origins";
-import { byOrigin, headsOf, type Origin } from "./origin-list";
+import { Origins, OriginTitle, Shelf, useFolds } from "./Origins";
+import { byOrigin, headsOf, kindsOf, originOf, type Origin } from "./origin-list";
 import { BoardFilters } from "./BoardFilters";
 import { MapSearch } from "./MapSearch";
 import { OrgCard, OrgList, OrgsButton } from "./OrgCard";
@@ -201,6 +201,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
   const ordered=groups?.sorted;
   // 전체를 볼 때는 기관마다 한 줄씩 옆으로 넘기고, 모두 보기로 그 기관만 아래로 편다
   const brief=!!ordered&&!org&&conditions.origin==="all";
+  const [unfolded,turnFold]=useFolds(!!query.trim(),chosen?{id:chosen,origin:originOf(space!.chosen!.notice!.source)}:undefined);
   const reached=Math.max(limit,1+(chosen&&ordered?ordered.findIndex(r=>r.item.id===chosen):-1));
   const shown:(Row&{reach?:Reach;km?:number})[]=ordered?brief?headsOf(ordered,pageSize,chosen):ordered.slice(0,reached):!active?grantPreview(filtered,limit):filtered.slice(0,limit);
   function update(next:Partial<typeof defaultGrants>) {
@@ -300,7 +301,8 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
     <div ref={rail} className={space?g.folds:preview?c.grids+" "+c.peek:c.grids} aria-live="polite" onPointerOver={flow}>
       {brief&&groups?[...groups.counts].map(([id,count])=>{
         const cards=shown.filter(r=>r.origin===id), now=cards.find(r=>r.item.id===chosen)?.item;
-        return <Shelf key={id} id={id} count={count} shown={cards.length} first={cards[0]?.item.id} className={c.due} rail={g.rail} all={()=>toOrigin(id)}
+        return <Shelf key={id} id={id} count={count} shown={cards.length} first={cards[0]?.item.id} rail={g.rail}
+          kinds={kindsOf(ordered!.filter(r=>r.origin===id))} unfolded={unfolded.has(id)} fold={()=>{turnFold(id);if(now) space?.go();}} all={()=>toOrigin(id)}
           open={now&&{title:now.title,close:()=>space?.go(),body:space?.read(now)}}>
           {cards.map(row=><li key={row.item.id}>{foldCard(row)}</li>)}
         </Shelf>;

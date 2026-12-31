@@ -12,8 +12,8 @@ import { exact, kmText, placeName, samePlace, spotsOf, useNear, usePlace } from 
 import { whoOf, type Item } from "./directory";
 import { regionsOf, type Entry } from "../support/catalog";
 import type { Place, Reach } from "../support/near";
-import { Origins, OriginTitle, Shelf } from "./Origins";
-import { byOrigin, headsOf, type Origin } from "./origin-list";
+import { Origins, OriginTitle, Shelf, useFolds } from "./Origins";
+import { byOrigin, headsOf, kindsOf, originOf, type Origin } from "./origin-list";
 import type { defaultGrants, filterGrants } from "./grantFilters";
 import m from "./map.module.css";
 import n from "../support/nearMap.module.css";
@@ -33,7 +33,7 @@ type Props = {
   conditions: Conditions; update: (next: Partial<Conditions>) => void; reset: () => void;
   query: string; search: (text: string) => void;
   /** 카드에 적을 이름, 받는 것, 남은 날 */
-  words: (row: Row) => { type: string; get: string; left: string };
+  words: (row: Row) => { type: string; get: string; left: string };
   heart: (item: Item) => ReactNode;
   catalog: Entry[]; chosen?: Item; go: (id?: string) => void; read: (item: Item) => ReactNode;
   stage: Stage; others: ReactNode; active: boolean;
@@ -58,6 +58,7 @@ export function GrantMap({ found, sorted, conditions, update, reset, query, sear
   // 카드 줄은 마감 순이나 가까운 순, 펼친 목록은 기관별
   const groups = useMemo(() => byOrigin(rows), [rows]);
   const brief = sheet === "open" && !org && conditions.origin === "all";
+  const [unfolded, turnFold] = useFolds(!!query.trim(), chosen && { id: chosen.id, origin: originOf(chosen.notice!.source) });
   const listed = sheet === "open" ? groups.sorted : rows;
 
   // 주소나 지도로 연 공고도 목록에 보이게 한다
@@ -154,7 +155,8 @@ export function GrantMap({ found, sorted, conditions, update, reset, query, sear
         pick={o => { orgs.toOrg(o); setSheet("peek"); }} close={() => { orgs.setMany(false); setSheet("peek"); }}/>
       : !shown.length && !org ? <div className={m.empty}><p role="status">조건에 맞는 공고가 없습니다.</p>{others}</div> : brief ? [...groups.counts].map(([id, count]) => {
         const cards = shown.filter(r => r.origin === id), now = cards.find(r => r.item.id === chosen?.id)?.item;
-        return <Shelf key={id} id={id} count={count} shown={cards.length} first={cards[0]?.item.id} className={m.origin} rail={m.shelf} all={() => toOrigin(id)}
+        return <Shelf key={id} id={id} count={count} shown={cards.length} first={cards[0]?.item.id} rail={m.shelf}
+          kinds={kindsOf(rows.filter(r => r.origin === id))} unfolded={unfolded.has(id)} fold={() => { turnFold(id); if (now) go(); }} all={() => toOrigin(id)}
           open={now && { title: now.title, close: () => go(), body: <div className={m.inside}><p className={m.host}><span>{whoOf(now.notice!)}</span><Views item={now.id}/></p>{read(now)}</div> }}>
           {cards.map(cardOf)}
         </Shelf>;

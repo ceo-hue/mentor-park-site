@@ -6,9 +6,11 @@
 .origins button:hover { color: #225fca; }
 .origins button[aria-pressed=true] { background: #112249; color: white; }
 .origins button:disabled { color: #a3aec0; cursor: default; }
-.origins button:focus-visible, .title a:focus-visible { outline: 2px solid #225fca; outline-offset: 2px; }
-.title a { margin-left: auto; padding: 4px 0; color: #5a6982; font-size: 13px; font-weight: 640; letter-spacing: -.02em; text-decoration: underline; text-decoration-color: #b9c5d8; text-underline-offset: 3px; }
-.title a:hover { color: #225fca; }
+.origins button:focus-visible, .site:focus-visible { outline: 2px solid #225fca; outline-offset: 2px; }
+.site { flex: none; padding: 4px 0; color: #5a6982; font-size: 13px; font-weight: 640; letter-spacing: -.02em; white-space: nowrap; text-decoration: underline; text-decoration-color: #b9c5d8; text-underline-offset: 3px; }
+.site i { font-style: normal; }
+.site:hover { color: #225fca; }
+.title .site { margin-left: auto; }
 @media (max-width: 1240px) { .origins { font-size: 13px; } .origins > span { margin-right: 6px; } .origins button { padding: 0 6px; } }
 @media (max-width: 700px) {
   .origins { flex-wrap: nowrap; margin-inline: -16px; padding: 0 12px 0 16px; overflow-x: auto; scrollbar-width: none; font-size: 14px; }
@@ -16,16 +18,29 @@
   .origins button { min-height: 40px; padding: 0 10px; }
 }
 
-/* 기관마다 한 줄: 옆으로 넘기고, 다음 카드가 살짝 보인다 */
-.shelf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.bar { display: flex; align-items: center; gap: 12px; }
-.bar h3.title { flex: 1; min-width: 0; }
+/* 기관마다 한 줄: 접어 두고, 누르면 옆으로 넘기는 공고가 나온다 */
+.shelf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; scroll-margin: 84px 0 16px; }
+.bar { position: relative; display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 54px 8px 18px; border: 1px solid #dbe4f3; border-radius: 16px; background: white; transition: border-color .2s, box-shadow .2s; }
+@media (hover: hover) { .bar:hover { border-color: #a9c2ee; box-shadow: 0 4px 16px #1b3a7a12; } }
+.shelf[data-unfolded] .bar { border-color: #a9c2ee; }
+.bar h3 { flex: 1; min-width: 0; }
+.bar h3 button { display: block; width: 100%; text-align: left; cursor: pointer; }
+.bar h3 button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.bar h3 button:focus-visible { outline: none; }
+.bar h3 button:focus-visible::after { outline: 3px solid #225fca; border-radius: 16px; }
+.bar h3 span { display: flex; align-items: baseline; gap: 8px; font-size: 18px; font-weight: 770; line-height: 1.4; letter-spacing: -.035em; white-space: nowrap; }
+.bar h3 b { color: #225fca; font-size: 14.5px; font-weight: 740; font-variant-numeric: tabular-nums; }
+.bar h3 small { display: block; overflow: hidden; color: #5a6982; font-size: 13.5px; font-weight: 560; line-height: 1.5; letter-spacing: -.02em; white-space: nowrap; text-overflow: ellipsis; }
+.bar h3 button > i { position: absolute; right: 16px; top: 50%; translate: 0 -50%; }
+.bar > .site, .turn { position: relative; z-index: 1; }
 .turn { display: flex; flex: none; gap: 4px; }
 .turn button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #d5deed; border-radius: 50%; background: white; color: #2253a0; cursor: pointer; }
 .turn button:disabled { color: #b7c2d4; cursor: default; }
 .turn button:focus-visible, .all button:focus-visible, .now button:focus-visible { outline: 2px solid #225fca; outline-offset: 2px; }
 @media (hover: none) { .turn { display: none; } }
+@media (max-width: 1240px) { .bar .site i { display: none; } }
 .rail { position: relative; display: flex; gap: 12px; margin: 0 -4px; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-left: 4px; scrollbar-width: none; list-style: none; }
+.rail[hidden] { display: none; }
 .rail > li { flex: none; scroll-snap-align: start; }
 .all button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 148px; height: 100%; border: 1px solid #d5deed; border-radius: 19px; background: white; color: #5a6982; font-size: 13.5px; font-weight: 640; cursor: pointer; }
 .all b { color: #2253a0; font-size: 15px; font-weight: 760; }

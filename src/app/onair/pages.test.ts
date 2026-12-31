@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Plaza } from "@/lib/site/onair";
-import { plazaPage, type Query } from "./pages";
+import { noticeWords, plazaPage, type Query } from "./pages";
 
 const notice = { id: 17, name: "시제품 제작 지원", region: "대구", district: "북구", stage: "초기", form: "사업화", host: "중기부", agency: "-", contact: "053-000-0000", target: "예비창업자",
   benefit: "최대 5천만원 | 개요: 긴 설명", period: "2026.12.1 ~ 2027.1.6", url: "https://example.kr/a</script>", source: "", start: "202612010000", end: "202701061700" };
@@ -35,5 +35,10 @@ describe("광장의 검색 정보", () => {
     expect(metadata.description).toBe("지원 내용: 최대 5천만원. 대상: 예비창업자. 접수: 2026.12.1 ~ 2027.1.6. 기관: 중기부");
     expect(ld[0]).toMatchObject({ "@type": "GovernmentService", offers: { availabilityStarts: "2026-12-01T00:00:00+09:00", availabilityEnds: "2027-01-06T17:00:00+09:00" }, provider: { name: "중기부" } });
     expect(JSON.stringify(ld)).not.toContain("053-");
+  });
+  it("받는 것과 접수 기간이 자료에 없는 공고는 이름과 올린 날로 구분한다", () => {
+    const bare = { ...data.programs[0], name: "AI바우처 공급기업 모집 공고", benefit: "2026-12-30 게시 · 인공지능데이터진흥과. 지원 대상과 접수 기간은 공고문을 확인해 주세요.", target: "공고문 확인", period: "원문에서 확인",
+      host: "과학기술정보통신부", agency: "", msit: { number: 1, posted: "2026-12-30", department: "인공지능데이터진흥과" } };
+    expect(noticeWords(bare)).toBe("AI바우처 공급기업 모집 공고. 게시: 2026.12.30. 기관: 과학기술정보통신부 인공지능데이터진흥과");
   });
 });

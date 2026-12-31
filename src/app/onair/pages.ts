@@ -20,6 +20,8 @@ type Sources = { data: Plaza; investorCount: number; post?: Pick<PublicPost, "id
 const full = (path: string) => new URL(path, siteUrl).href;
 const one = (v: Query[string]) => typeof v === "string" ? v : v?.[0];
 const named = (v?: string) => v && !/^[-–\s]+$/.test(v) ? v : "";
+/** 자료에 없어 "공고문 확인"처럼 적어 둔 칸은 비운다 */
+const said = (v?: string) => /확인(?:해 주세요\.?)?$/.test(v ?? "") ? "" : named(v);
 /** 202701061700 → 2027-01-06T17:00:00+09:00 */
 const time = (v?: string) => v && /^\d{12}$/.test(v)
   ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}T${v.slice(8, 10)}:${v.slice(10)}:00+09:00` : undefined;
@@ -45,9 +47,12 @@ const company = {
 
 export function noticeWords(p: Notice) {
   const benefit = (p.highlights ? [...p.highlights.terms, ...p.highlights.items].join(" · ") : "") || p.benefit?.split("| 개요:")[0] || p.form;
+  const given = withoutNotes(benefit);
   return brief([
-    withoutNotes(benefit) && "지원 내용: " + brief(withoutNotes(benefit), 70), named(p.target) && "대상: " + brief(p.target, 45), named(p.period) && "접수: " + p.period,
-    "기관: " + [...new Set([named(p.host), named(p.agency)].filter(Boolean))].join(", "),
+    // 받는 것이 적혀 있지 않은 공고는 이름으로 시작해야 서로 구분된다
+    given ? "지원 내용: " + brief(given, 70) : brief(p.name, 90), said(p.target) && "대상: " + brief(p.target, 45), said(p.period) && "접수: " + p.period,
+    p.msit && "게시: " + p.msit.posted.replaceAll("-", "."),
+    "기관: " + [...new Set([[named(p.host), p.msit?.department].filter(Boolean).join(" "), named(p.agency)].filter(Boolean))].join(", "),
   ].filter(Boolean).join(". "), 200);
 }
 
