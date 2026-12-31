@@ -12,6 +12,8 @@ import { exact, kmText, placeName, samePlace, spotsOf, useNear, usePlace } from 
 import { whoOf, type Item } from "./directory";
 import { regionsOf, type Entry } from "../support/catalog";
 import type { Place, Reach } from "../support/near";
+import { Origins, OriginTitle, Shelf } from "./Origins";
+import { byOrigin, headsOf, type Origin } from "./origin-list";
 import type { defaultGrants, filterGrants } from "./grantFilters";
 import m from "./map.module.css";
 import n from "../support/nearMap.module.css";
@@ -21,13 +23,13 @@ const AroundMap = dynamic(() => import("../support/NaverMap"), { ssr: false });
 const NaverNation = dynamic(() => import("../support/NaverNation"), { ssr: false });
 const none: never[] = [];
 type Found = ReturnType<typeof filterGrants>;
-type Row = Found["filtered"][number] & { due?: string; reach?: Reach; km?: number };
+type Row = Found["filtered"][number] & { reach?: Reach; km?: number };
 type Conditions = typeof defaultGrants;
 
 type Props = {
   found: Found;
   /** 마감 순 */
-  sorted: Row[]; counts: Map<string, number>;
+  sorted: Row[];
   conditions: Conditions; update: (next: Partial<Conditions>) => void; reset: () => void;
   query: string; search: (text: string) => void;
   /** 카드에 적을 이름, 받는 것, 남은 날 */
@@ -42,7 +44,7 @@ type Props = {
 const page = 12, noticeOf = (id: string) => id.slice(8);
 
 /** 휴대폰의 지원사업: 지도를 바탕에 두고, 카드를 넘기면 지도가 그 자리를 짚는다 */
-export function GrantMap({ found, sorted, counts, conditions, update, reset, query, search, words, heart, catalog, chosen, go, read, stage, others, active, orgs }: Props) {
+export function GrantMap({ found, sorted, conditions, update, reset, query, search, words, heart, catalog, chosen, go, read, stage, others, active, orgs }: Props) {
   const { sheet, setSheet } = stage;
   const place = usePlace(), near = useNear(!!place);
   const [around, setAround] = useState(true), [asking, setAsking] = useState(false), [home, setHome] = useState(0);
@@ -53,11 +55,14 @@ export function GrantMap({ found, sorted, counts, conditions, update, reset, que
 
   const rows: Row[] = useMemo(() => close ? near.byDistance(sorted.map(r => ({ ...r, district: r.item.notice!.district })), place) : sorted, [close, near, place, sorted]);
   const spots = useMemo(() => spotsOf(rows), [rows]);
-  const tally = useMemo(() => { const n = new Map<string, number>(); for (const r of rows) if (r.reach) n.set(r.reach, (n.get(r.reach) ?? 0) + 1); return n; }, [rows]);
+  // 카드 줄은 마감 순이나 가까운 순, 펼친 목록은 기관별
+  const groups = useMemo(() => byOrigin(rows), [rows]);
+  const brief = sheet === "open" && !org && conditions.origin === "all";
+  const listed = sheet === "open" ? groups.sorted : rows;
 
   // 주소나 지도로 연 공고도 목록에 보이게 한다
-  const reached = Math.max(limit, 1 + rows.findIndex(r => r.item.id === chosen?.id));
-  const shown = rows.slice(0, reached);
+  const reached = Math.max(limit, 1 + listed.findIndex(r => r.item.id === (chosen?.id ?? front)));
+  const shown = brief ? headsOf(listed, page, chosen?.id ?? front) : listed.slice(0, reached);
   const facing: string = chosen?.id ?? (front && shown.some(r => r.item.id === front) ? front : shown[0]?.item.id ?? "");
   const facingRow = rows.find(r => r.item.id === facing);
 
@@ -103,12 +108,24 @@ export function GrantMap({ found, sorted, counts, conditions, update, reset, que
     if (chosen) go();
     change({ region: (r || "all") as Conditions["region"], district: d, nation: !!r && r === conditions.region && conditions.nation });
   }
-  const groupOf = (r: Row) => close ? r.reach! : r.due!;
+  function toOrigin(origin: Origin | "all") { if (chosen) go(); change({ origin }); }
+  const awayOf = (r: Row) => r.reach === "내 지역" ? "내 지역" : kmText(r.km);
   const where = (r: Row) => r.item.notice!.district || r.item.notice!.region + (r.item.notice!.region === "전국" || r.areas.length > 1 ? "" : " 전체");
+
+  const cardOf = (row: Row) => {
+    const { item } = row, w = words(row), distance = awayOf(row), on = chosen?.id === item.id;
+    return <li key={item.id} data-id={item.id} className={m.card} data-front={item.id === facing || undefined} data-on={on || undefined}>
+      <button type="button" aria-expanded={sheet === "open" ? on : undefined} onClick={() => go(on ? undefined : noticeOf(item.id))}>
+        <span className={m.line}><i>{w.type}</i><em>{w.left}</em></span>
+        <strong>{item.title}</strong>
+        <span className={m.get}>{w.get}</span>
+        <span className={m.at}><Icon name="pin" size={15}/><b>{where(row)}</b>{distance && <u>{distance}</u>}<span>{whoOf(item.notice!)}</span></span>
+      </button>{heart(item)}</li>;
+  };
 
   return <>
     <MapStage label="지원사업" tone="paper" sheet={sheet} setSheet={slide} scroll={list} onScroll={follow} switcher={stage.switcher}
-      note={many ? null : <><b>{rows.length}건 </b>{close ? "가까운 순" : "마감 순"}</>}
+      note={many ? null : <><b>{rows.length}건 </b>{brief ? "" : close ? "가까운 순" : "마감 순"}</>}
       map={low => nearby ? near && <AroundMap me={place} spots={spots} at={facingRow && exact(facingRow)} covered={low ? 0 : 108} home={home}
           pick={p => { const row = rows.find(r => samePlace(p, exact(r))); if (row) { if (chosen) go(noticeOf(row.item.id)); else show(row.item.id); } }}/>
         : <NaverNation everywhere={everywhere} region={region} district={district} covered={low ? 0 : 108} choose={pickPlace} org={pinned}
@@ -132,23 +149,23 @@ export function GrantMap({ found, sorted, counts, conditions, update, reset, que
         {nearby && <button type="button" className={m.round} aria-label="전국 지도" title="전국 지도" onClick={nation}><Icon name="map" size={21}/></button>}
         <button type="button" className={m.round} aria-label="내 위치로" title="내 위치로" onClick={approach}><Icon name="aim" size={21}/></button>
       </>}
-      jump={close && near.reaches.filter(r => tally.get(r)).map(r => <button type="button" key={r} onClick={() => { if (chosen) go(); show(rows.find(x => x.reach === r)!.item.id); }}>{r} <b>{tally.get(r)}</b></button>)}>
+      jump={!many && !org && <Origins options={found.originCounts} value={conditions.origin} onChange={toOrigin}/>}>
       {many && there.length > 0 && sheet === "open" ? <OrgList place={{ region: conditions.region, district: conditions.district }} orgs={there} sheet
         pick={o => { orgs.toOrg(o); setSheet("peek"); }} close={() => { orgs.setMany(false); setSheet("peek"); }}/>
-      : !shown.length && !org ? <div className={m.empty}><p role="status">조건에 맞는 공고가 없습니다.</p>{others}</div> : <ul key={org?.id ?? ""}>
+      : !shown.length && !org ? <div className={m.empty}><p role="status">조건에 맞는 공고가 없습니다.</p>{others}</div> : brief ? [...groups.counts].map(([id, count]) => {
+        const cards = shown.filter(r => r.origin === id), now = cards.find(r => r.item.id === chosen?.id)?.item;
+        return <Shelf key={id} id={id} count={count} shown={cards.length} first={cards[0]?.item.id} className={m.origin} rail={m.shelf} all={() => toOrigin(id)}
+          open={now && { title: now.title, close: () => go(), body: <div className={m.inside}><p className={m.host}><span>{whoOf(now.notice!)}</span><Views item={now.id}/></p>{read(now)}</div> }}>
+          {cards.map(cardOf)}
+        </Shelf>;
+      }) : <ul key={org?.id ?? ""}>
         {org && atlas && <li className={sheet === "peek" ? m.site : undefined}><OrgCard key={org.id} sheet org={org} atlas={atlas} count={rows.length} close={() => { orgs.leave(); setSheet("peek"); }}/></li>}
         {shown.map((row, i) => {
-          const { item } = row, w = words(row), group = groupOf(row), on = chosen?.id === item.id;
-          const distance = row.reach === "내 지역" ? "내 지역" : kmText(row.km);
-          if (sheet === "peek") return <li key={item.id} data-id={item.id} className={m.card} data-front={item.id === facing || undefined}>
-            <button type="button" onClick={() => go(noticeOf(item.id))}>
-              <span className={m.line}><i>{w.type}</i><em>{w.left}</em></span>
-              <strong>{item.title}</strong>
-              <span className={m.get}>{w.get}</span>
-              <span className={m.at}><Icon name="pin" size={15}/><b>{where(row)}</b>{distance && <u>{distance}</u>}<span>{whoOf(item.notice!)}</span></span>
-            </button>{heart(item)}</li>;
+          const { item } = row, w = words(row), on = chosen?.id === item.id;
+          const distance = awayOf(row);
+          if (sheet === "peek") return cardOf(row);
           return <li key={item.id} data-id={item.id} className={m.row} data-on={on || undefined}>
-            {group !== (i ? groupOf(shown[i - 1]) : "") && <h3>{group}<b>{close ? tally.get(group) : counts.get(group)}건</b></h3>}
+            {row.origin !== shown[i - 1]?.origin && <OriginTitle id={row.origin} count={groups.counts.get(row.origin)} className=""/>}
             <div>
               <button type="button" aria-expanded={on} onClick={() => go(on ? undefined : noticeOf(item.id))}>
                 <span className={m.side}><b>{where(row)}</b>{distance && <i>{distance}</i>}</span>

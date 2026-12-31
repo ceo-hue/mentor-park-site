@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { inPlaza, openUntil, openWord, type Program } from "../support/catalog";
 import { noticeCard } from "./directory";
-import { defaultGrants, filterGrants, grantGroups, grantPreview, grantRows } from "./grantFilters";
+import { defaultGrants, filterGrants, grantOrder, grantPreview, grantRows } from "./grantFilters";
 
 const minute="202612210900";
 const base:Program={id:1,name:"사회적기업 나눔보증",target:"(예비)사회적기업, 소셜 벤처",period:"상시",source:"2026 통합공고 p.19",
@@ -24,8 +24,8 @@ describe("광장 지원사업",()=>{
     expect(inPlaza(msit("2026-11-10"),minute)).toBe(false);
     expect(inPlaza(msit("2026-12-10","AI바우처 지원기업 선정결과 공고"),minute)).toBe(false);
     expect(inPlaza(msit("2026-12-10","집단연구 신규과제 공모"),minute)).toBe(false);
-    const sorted=grantGroups(grantRows([msit("2026-12-10"),base].map(p=>noticeCard(p,minute)),minute),minute).sorted;
-    expect(sorted.map(r=>r.due)).toEqual(["상시·수시","접수 기간 확인"]);
+    const sorted=grantOrder(grantRows([msit("2026-12-10"),base].map(p=>noticeCard(p,minute)),minute));
+    expect(sorted.map(r=>r.item.id)).toEqual(["support:"+base.id,"support:9"]);
   });
   it("각 토글 건수에는 반대편 선택 조건을 적용한다",()=>{
     const results=filterGrants(rows,{...defaultGrants,benefit:"loan",audience:"소셜벤처"});
@@ -61,10 +61,15 @@ describe("광장 지원사업",()=>{
     expect(filterGrants(list,defaultGrants).regionOptions.find(o=>o.id==="광주")?.count).toBe(1);
   });
 
-  it("마감이 가까운 순서로 묶고 상시 사업은 맨 뒤에 둔다",()=>{
-    const {sorted,counts}=grantGroups(rows,minute);
-    expect(sorted.map(r=>r.due)).toEqual(["7일 안에 마감","상시·수시","상시·수시"]);
-    expect(counts.get("상시·수시")).toBe(2);
+  it("마감이 가까운 순서로 놓고 상시 사업은 맨 뒤에 둔다",()=>{
+    expect(grantOrder(rows).map(r=>r.undated)).toEqual([false,true,true]);
+  });
+  it("받아 온 기관으로 고르면 다른 칸의 건수도 그 기관만 센다",()=>{
+    const list=grantRows([{...base,id:1,source:"K-Startup (자동 수집 2027-01-01)"},{...base,id:2,region:"서울",source:"소상공인24 · 유관기관"},{...base,id:3,source:"소상공인24 · 소진공"}].map(p=>noticeCard(p,minute)),minute);
+    const all=filterGrants(list,defaultGrants), one=filterGrants(list,{...defaultGrants,origin:"sbiz24"});
+    expect([...all.originCounts]).toEqual([["kstartup",1],["sbiz24",2]]);
+    expect([one.filtered.length,one.regionOptions[0].count,one.rollingCount,one.active,[...one.originCounts]]).toEqual([2,2,2,true,[["kstartup",1],["sbiz24",2]]]);
+    expect([...filterGrants(list,{...defaultGrants,region:"서울"}).originCounts][0]).toEqual(["kstartup",base.region==="서울"?1:0]);
   });
   it("창업 기간으로 예비, 초기, 도약기 창업자가 자기 공고를 찾는다",()=>{
     const groups=(change:Partial<Program>)=>grantRows([noticeCard({...base,name:"입주기업 모집",...change},minute)],minute)[0].groups;
@@ -88,6 +93,6 @@ describe("광장 지원사업",()=>{
     expect(openUntil("수시","202804302359",minute)).toBe("수시 · 28.04.30까지");
     const rolling=filterGrants(grantRows(list,minute),{...defaultGrants,rolling:true}).filtered;
     expect(rolling.map(r=>r.item.id)).toEqual(["support:1"]);
-    expect(grantGroups(rolling,minute).sorted[0].due).toBe("12월 마감");
+    expect(rolling[0].undated).toBe(false);
   });
 });

@@ -157,3 +157,10 @@
   .inside { animation: unfold .24s cubic-bezier(.2, .7, .3, 1); }
   @keyframes unfold { from { opacity: 0; transform: translateY(-6px); } }
 }
+/* 펼친 목록에서 기관마다 옆으로 넘기는 줄 */
+.origin { display: flex; align-items: baseline; gap: 8px; font-size: 17px; font-weight: 770; letter-spacing: -.035em; }
+.origin b { color: #225fca; font-size: 14px; font-weight: 740; }
+.list section { margin-bottom: 20px; }
+.shelf.shelf { margin: 0 -16px; padding: 3px 16px; scroll-padding-left: 16px; }
+.card[data-on] { box-shadow: 0 0 0 3px #ffc85c; }
+.list section .inside { margin: 0; padding: 0; background: none; }

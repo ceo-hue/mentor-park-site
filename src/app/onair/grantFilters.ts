@@ -1,6 +1,7 @@
 import { openWord, getStatus } from "../support/catalog";
 import { benefits, benefitOf, benefitTypes, curate, type Benefit } from "./benefits";
 import type { Item } from "./directory";
+import { originOf, type Origin } from "./origin-list";
 import { withoutExcluded, yearsIn } from "@/lib/support/founders";
 
 // 한 공고에 여러 대상이 있을 수 있다. 기관명·혜택 본문만으로 신청 자격을 추측하지 않는다.
@@ -32,8 +33,8 @@ const types = Object.keys(benefits) as Benefit[];
 const NOT_WHO = /여성기업종합지원센터|한국여성벤처협회|장애인기업종합지원센터|청년해냄센터|청년창업사관학교|청년일자리도약장려금|여성인력개발센터/g;
 const normalize = (text:string) => text.normalize("NFKC").replace(/[\s·ㆍ()（）-]/g,"").toLowerCase();
 
-export const defaultGrants: {benefit:Benefit|"all"; audience:Audience|"all"; rolling:boolean; region:Region|"all"; /** 지도에서 더 들어간 시·군·구 */ district:string; nation:boolean} = {
-  region:"all", district:"", nation:false, benefit:"all", audience:"all", rolling:false,
+export const defaultGrants: {benefit:Benefit|"all"; audience:Audience|"all"; rolling:boolean; region:Region|"all"; /** 지도에서 더 들어간 시·군·구 */ district:string; nation:boolean; /** 공고를 받아 온 기관 */ origin:Origin|"all"} = {
+  region:"all", district:"", nation:false, benefit:"all", audience:"all", rolling:false, origin:"all",
 };
 
 export function grantRows(items:Item[], minute:string) {
@@ -53,18 +54,23 @@ export function grantRows(items:Item[], minute:string) {
       ...(p.highlights?.items ?? []),...groups,...Array.from(offers,k=>benefits[k])].join("|"));
     const undated=getStatus(p,minute)==="수시 공고";
     const areas=p.region.split(/\s*·\s*/);
-    return {areas,item,...main,detail,text,groups,offers,undated,rolling:undated||!!openWord(p)};
+    return {areas,item,origin:originOf(p.source),...main,detail,text,groups,offers,undated,rolling:undated||!!openWord(p)};
   });
 }
 
 export function filterGrants(rows:ReturnType<typeof grantRows>, selection:typeof defaultGrants, query="", /** 고른 기관의 공고만 */ only?:Set<string>) {
   const term=normalize(query);
-  const {benefit,audience,rolling,region,district,nation}=selection;
+  const {benefit,audience,rolling,region,district,nation,origin}=selection;
   const byRegion=(r:typeof rows[number])=>region==="all"||(r.areas.includes(region)&&(!district||r.item.notice!.district===district))||(nation&&r.areas.includes("전국"));
   const byBenefit=(r:typeof rows[number])=>benefit==="all"||r.offers.has(benefit);
   const byAudience=(r:typeof rows[number])=>audience==="all"||r.groups.includes(audience);
   const matches=only ? rows.filter(r=>only.has(r.item.id)) : term ? rows.filter(r=>r.text.includes(term)) : rows;
-  const base=rolling ? matches.filter(r=>r.rolling) : matches;
+  const byOrigin=(r:typeof rows[number])=>origin==="all"||r.origin===origin;
+  const kept=rolling ? matches.filter(r=>r.rolling) : matches;
+  const base=kept.filter(byOrigin);
+  /** 고를 수 있는 기관과 그 공고 수. 지금 조건에 없는 기관도 0으로 남긴다 */
+  const originCounts=new Map<Origin,number>(rows.map(r=>[r.origin,0]));
+  for(const r of kept) if(byRegion(r)&&byBenefit(r)&&byAudience(r)) originCounts.set(r.origin,originCounts.get(r.origin)!+1);
   const local=base.filter(byRegion);
   const forBenefit=local.filter(byAudience);
   const forAudience=local.filter(byBenefit);
@@ -72,9 +78,10 @@ export function filterGrants(rows:ReturnType<typeof grantRows>, selection:typeof
   const filtered=forBenefit.filter(byBenefit);
   return {
     filtered,
+    originCounts,
     /** 지역만 빼고 고른 공고 */
     everywhere:forRegion,
-    rollingCount:matches.filter(r=>r.rolling && byBenefit(r) && byAudience(r) && byRegion(r)).length,
+    rollingCount:matches.filter(r=>r.rolling && byOrigin(r) && byBenefit(r) && byAudience(r) && byRegion(r)).length,
     nationCount:forRegion.filter(r=>r.areas.includes("전국")).length,
     regionOptions:[{id:"all" as const,label:"전체",count:forRegion.length},
       ...regions.map(id=>id===region&&district?{id,label:id+" "+district,count:filtered.length}
@@ -83,27 +90,14 @@ export function filterGrants(rows:ReturnType<typeof grantRows>, selection:typeof
       ...types.map(id=>({id,label:benefits[id],count:forBenefit.filter(r=>r.offers.has(id)).length})).filter(o=>o.id!=="other"||o.count||benefit==="other")],
     audienceOptions:[{id:"all" as const,label:"전체",count:forAudience.length},
       ...audiences.map(id=>({id,label:id,count:forAudience.filter(r=>r.groups.includes(id)).length}))],
-    active:!!only || !!term || rolling || region!=="all" || benefit!=="all" || audience!=="all",
+    active:!!only || !!term || rolling || origin!=="all" || region!=="all" || benefit!=="all" || audience!=="all",
   };
 }
 
-/** 마감이 가까운 순서로 묶는다. 같은 날에는 융자·보증을 뒤에 둔다 */
-export function grantGroups(rows:ReturnType<typeof grantRows>, minute:string) {
-  const day=(s:string)=>Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8))/86400000;
-  const name=(r:typeof rows[number])=>{
-    const end=r.item.notice!.end;
-    if(r.undated) return "상시·수시";
-    if(!end) return "접수 기간 확인";
-    const left=day(end)-day(minute);
-    if(left<=7) return "7일 안에 마감";
-    return (end.slice(0,4)===minute.slice(0,4)?"":end.slice(0,4)+"년 ")+Number(end.slice(4,6))+"월 마감";
-  };
+/** 마감이 가까운 순서. 같은 날에는 융자·보증을 뒤에 둔다 */
+export function grantOrder(rows:ReturnType<typeof grantRows>) {
   const at=(r:typeof rows[number])=>r.undated?"9":r.item.notice!.end?.slice(0,8)||"99";
-  const sorted=rows.map(r=>({...r,due:name(r)}))
-    .sort((a,b)=>at(a).localeCompare(at(b))||Number(a.type==="loan")-Number(b.type==="loan"));
-  const counts=new Map<string,number>();
-  for(const r of sorted) counts.set(r.due,(counts.get(r.due)??0)+1);
-  return {sorted,counts};
+  return [...rows].sort((a,b)=>at(a).localeCompare(at(b))||Number(a.type==="loan")-Number(b.type==="loan"));
 }
 
 export function grantPreview(all:ReturnType<typeof grantRows>, limit:number) {

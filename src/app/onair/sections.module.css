@@ -520,14 +520,17 @@
 .grantPicker .filters:not([hidden]) { max-height:min(52dvh,410px); overflow-y:auto; overscroll-behavior:contain; width:min(100%,420px); }
 .grantPicker:first-child .filters:not([hidden]) { left:0; right:auto; }
 .grantStatus { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:12px 0 17px; font-size:14px; }
-.grantStatus button { min-height:40px; padding:7px 12px; color:#465974; border-radius:99px; font-weight:650; }
-.grantStatus button[aria-pressed] { display:inline-flex; align-items:center; gap:6px; background:#e7eefc; color:#2253a0; }
-.grantStatus button[aria-pressed=true] { background:#112249; color:white; }
-.grantStatus button:last-child:not([aria-pressed]) { margin-left:auto; text-decoration:underline; text-underline-offset:3px; }
+.grantStatus > button { min-height:40px; padding:7px 12px; color:#465974; border-radius:99px; font-weight:650; }
+.grantStatus > button[aria-pressed] { display:inline-flex; align-items:center; gap:6px; background:#e7eefc; color:#2253a0; }
+.grantStatus > button[aria-pressed=true] { background:#112249; color:white; }
+/* 기관 표시는 아래 지도의 왼쪽 선에서 시작한다. 자리가 모자라면 오른쪽 끝에 붙는다 */
+.grantStatus > div { min-width:calc(50% - 9px); margin-left:auto; }
+.grantStatus > button:not([aria-pressed]) { text-decoration:underline; text-underline-offset:3px; }
 .topline span[data-rolling] { color:#007573; }
 .sky .topline span[data-rolling] { color:white; }
 @media(max-width:900px) {
   .grantTools { display:grid; grid-template-columns:100%; gap:10px; }
+  .grantStatus > div { min-width:100%; }
 }
 @media(max-width:650px) {
   .grantPickers { gap:8px; }
@@ -535,7 +538,7 @@
   .grantPicker .menuSel { justify-content:flex-start; border:0; padding:0; font-size:13px; white-space:normal; word-break:keep-all; }
   .grantPicker .menuSel b, .grantPicker .filters button span { white-space:nowrap; }
   .grantStatus { font-size:13px; gap:6px; }
-  .grantStatus button { padding:7px 10px; }
+  .grantStatus > button { padding:7px 10px; }
 }
 /* 지원사업: 지역 · 혜택 · 대상 세 칸 */
 .grantTools { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
@@ -566,3 +569,5 @@
 .others { display:flex; align-items:center; flex-wrap:wrap; gap:4px 9px; width:100%; min-height:48px; margin-top:16px; padding:10px 18px; border-radius:14px; background:#e8f0ff; color:#33415c; font-size:15px; font-weight:620; text-align:left; }
 .others b { color:var(--blue); font-weight:760; }
 .others > :last-child { margin-left:auto; }
+/* 휴대폰의 기관 표시는 화면 끝까지 옆으로 넘긴다 */
+@media(max-width:700px) { .grantStatus > div { flex:none; min-width:0; width:calc(100% + 32px); margin:0 -16px; } }

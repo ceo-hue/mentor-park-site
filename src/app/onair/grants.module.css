@@ -55,8 +55,9 @@
   .body { grid-area: body; }
   .pane { grid-area: pane; align-self: start; position: sticky; top: 84px; height: max(480px, min(760px, calc(100dvh - 290px))); }
   /* 지도의 위 끝은 마감 제목이 아니라 첫 공고에 맞춘다 */
-  .folds > h3:first-child { height: 30px; margin-top: 0; align-items: center; }
-  .split:has(.folds > h3:first-child) .pane { margin-top: 42px; }
+  .folds > :is(h3:first-child, section:first-child) { margin-top: 0; }
+  .folds > h3:first-child, .folds > section:first-child h3:first-child { height: 30px; margin-top: 0; align-items: center; }
+  .split:has(.folds > :is(h3, section):first-child) .pane { margin-top: 42px; }
   .pane .map > :first-child { width: max(100%, 616px); margin-inline: min(0px, (100% - 616px) / 2); }
 }
 @media (max-width:999px) {
@@ -83,3 +84,19 @@
 .fold[data-on] .where > :last-child { color: #6b3f00; }
 .fold[data-on] .where > :last-child::before { opacity: 1; transform: none; }
 .fold[data-on] .where > :last-child::after { transform: rotate(180deg); }
+/* 옆으로 넘기는 카드: 좁아서 이름은 두 줄까지, 맡은 곳은 한 줄 위에 */
+.rail > li { display: flex; width: min(268px, 78%); }
+.folds section + section { margin-top: 14px; }
+.folds section h3:first-child { margin-top: 0; }
+.rail .fold { display: flex; width: 100%; scroll-margin-top: 130px; }
+.rail .fold .top.top { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 14px 16px; }
+.rail .fold[data-on] .top { border-radius: 19px; }
+.rail .fold .top h3.name { padding-right: 0; font-size: 17px; }
+.rail .name > * { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.rail .fold .get { display: block; margin-bottom: 8px; }
+.rail .where { flex-wrap: wrap; gap: 2px 9px; margin-top: auto; }
+.rail .where .who { order: -1; flex: 1 0 100%; }
+.rail .top > :first-child { gap: 6px; padding-right: 46px; white-space: nowrap; }
+.rail .top > :first-child strong { gap: 5px; padding: 6px 8px; font-size: 14px; letter-spacing: -.03em; }
+.rail .top > :first-child strong svg { width: 18px; height: 18px; }
+.rail .top > :first-child > span { padding: 3px 7px; font-size: 13px; letter-spacing: -.02em; }
