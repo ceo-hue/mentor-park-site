@@ -50,6 +50,17 @@ it("홈페이지를 옮긴 센터는 새 주소로 잇는다", async () => {
   expect((await buildings()).sort((a, b) => a.id - b.id).map(b => b.home)).toEqual(["https://sssc.kr/", "http://gibf.or.kr/"]);
 });
 
+it("같은 센터가 같은 주소로 두 번 올라 있으면 빈 줄만 뺀다", async () => {
+  vi.stubEnv("KSTARTUP_API_KEY", "test-key");
+  const hall = "경남 김해시 주촌면 골든루트로 80-16", data = [
+    centre({ buld_id: 1, addr: hall, buld_nm: "본관", spce_cnt: 22 }), centre({ buld_id: 2, addr: hall + " ", buld_nm: "본 관", spce_cnt: 0 }),
+    centre({ buld_id: 7, addr: hall, buld_nm: "센터", spce_cnt: 0 }), centre({ buld_id: 8, addr: hall, buld_nm: "별관", spce_cnt: 0 }),
+    centre({ buld_id: 3, addr: "경남 김해시 다른길 1", spce_cnt: 0 }), centre({ buld_id: 4, addr: hall, cntr_nm: "다른 센터", spce_cnt: 0 }),
+    centre({ buld_id: 5, spce_cnt: 3 }), centre({ buld_id: 6, spce_cnt: 0 })];
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ matchCount: data.length, data })));
+  expect((await buildings()).map(b => b.id).sort()).toEqual([1, 3, 4, 5, 6, 8]);
+});
+
 it("호실을 받지 못해도 센터 목록은 보이고, 거절된 뒤에는 바로 다시 묻지 않는다", async () => {
   vi.stubEnv("KSTARTUP_API_KEY", "test-key");
   const fetch = vi.fn(async (path: string) => path.includes("getCenterList")

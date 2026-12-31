@@ -102,6 +102,15 @@ async function collect(method: Method, center?: string) {
   throw Error("Incomplete space response");
 }
 
+/** 같은 센터가 같은 주소로 두 번 올라 있으면 공간이 없는 줄은 뺀다. 같은 주소의 다른 건물은 그대로 둔다 */
+function withoutEmptyTwins(list: Building[]) {
+  const plain = (s: string) => s.replace(/\s/g, ""), place = (b: Building) => plain(b.name + "|" + b.address);
+  const filled = list.filter(b => b.count);
+  /** 건물 이름 자리에 센터 이름을 적은 줄은 어느 건물인지 적지 않은 것과 같다 */
+  const unnamed = (b: Building) => !b.building || plain(b.building) === plain(b.name);
+  return list.filter(b => b.count || !b.address || !filled.some(f => place(f) === place(b) && (unnamed(b) || plain(f.building) === plain(b.building))));
+}
+
 export const buildings = unstable_cache(async () => {
   const rows = await collect("getCenterList");
   const result = new Map<number, Building>();
@@ -110,8 +119,8 @@ export const buildings = unstable_cache(async () => {
     if (item.name && item.id > 0 && item.centerId > 0) result.set(item.id, item);
   }
   if (!result.size) throw Error("No centers");
-  return Array.from(result.values()).sort((a, b) => a.name.localeCompare(b.name, "ko"));
-}, ["startup-buildings-v3"], { revalidate: 86400 });
+  return withoutEmptyTwins(Array.from(result.values())).sort((a, b) => a.name.localeCompare(b.name, "ko"));
+}, ["startup-buildings-v5"], { revalidate: 86400 });
 
 type Kept = [building: number, id: number, name: string, type: string, area: number | null, deposit: number | null, rent: number | null, status: string];
 const roomOf = ([buildingId, id, name, type, area, deposit, rent, status]: Kept): Room => ({ id, buildingId, name, type, area, deposit, rent, status });
