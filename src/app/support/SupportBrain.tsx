@@ -507,7 +507,9 @@ export default function SupportBrain() {
                   {!resting && past}
                 </>}
           </div>
-          <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> : "2026. 12. 23. 수집 자료 기준 · 신청 전 공고 확인 · 지도 통계청"}<PolicyLinks/></footer>
+          <footer>{syncError ? <button onClick={refresh}>{syncError} 다시 시도</button> :
+            (data.some(p => p.source.startsWith("K-Startup (자동 수집")) ? "K-Startup 공고 포함" : "2026. 12. 23. 수집 자료 기준") +
+            " · 신청 전 공고 확인 · 지도 통계청"}<PolicyLinks/></footer>
         </section>
       </div>
       {loginRequired && <CollectionLogin onClose={() => setLoginRequired(false)} remember={remember} />}

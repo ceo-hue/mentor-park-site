@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import type { Program } from "@/app/support/catalog";
 import programs from "../../../public/support/programs.json";
 import { collectBoard, publicBoards } from "./special-feeds";
@@ -15,11 +16,26 @@ const master = programs as Program[];
 const TTL = process.env.NODE_ENV === "development" ? 0 : 60_000;
 let memo: { at: number; programs: FeedProgram[]; updated: string | null } | null = null;
 
-/** 기본 목록 + 매일 자동 수집한 공고. 저장소를 못 읽으면 기본 목록만 */
+/** 예약 수집이 설정되지 않은 환경에서도 공고를 제공한다. 인증키는 캐시 인수에 넣지 않는다. */
+const publicAnnouncements = unstable_cache(async () => {
+  const day = koreaDay(Date.now());
+  const rows = await kstartup(plainKey(process.env.KSTARTUP_API_KEY!), day, AbortSignal.timeout(8000));
+  return mergeFeed([], rows, master, day);
+}, ["kstartup-announcements-v2"], { revalidate: 3600 });
+
+/** 기본 목록 + 자동 수집한 공고 */
 export async function supportCatalog() {
   if (memo && Date.now() - memo.at < TTL) return memo;
   const feed = await getStore()?.getSupportFeed().catch(() => null) ?? null;
-  memo = { at: Date.now(), programs: catalogOf(master, feed?.items ?? []), updated: feed?.updated_at ?? null };
+  let items = feed?.items ?? [];
+  if (process.env.KSTARTUP_API_KEY && (!process.env.CRON_SECRET || !feed?.report?.kstartup?.ok)) {
+    const announcements = await publicAnnouncements().catch(() => null);
+    if (announcements) {
+      const ids = new Set(announcements.map(p => p.id));
+      items = [...items.filter(p => !ids.has(p.id)), ...announcements];
+    }
+  }
+  memo = { at: Date.now(), programs: catalogOf(master, items), updated: feed?.updated_at ?? null };
   return memo;
 }
 
@@ -43,13 +59,16 @@ async function bizinfo(key: string, day: string, signal: AbortSignal) {
 async function kstartup(key: string, day: string, signal: AbortSignal) {
   const out: FeedProgram[] = [];
   const size = 200;
+  let received = 0;
   for (let page = 1; page <= 25; page++) {
     const query = new URLSearchParams({ serviceKey: key, page: String(page), perPage: String(size), returnType: "json" });
     query.set("cond[rcrt_prgs_yn::EQ]", "Y");
-    const data = await getJson("https://apis.data.go.kr/B552735/kisedKstartupService01/getAnnouncementInformation01?" + query, signal);
+    const data = await getJson("https://apis.data.go.kr/B552735/kisedKstartupService02/getAnnouncementInformation02?" + query, signal);
+    if (!Array.isArray(data?.data)) throw Error("K-Startup 공고 목록 확인 필요");
     const items = kstartupItems(data);
     out.push(...items.map(r => fromKstartup(r, day)).filter((p): p is FeedProgram => !!p));
-    if (items.length < size) break;
+    received += items.length;
+    if (!items.length || received >= (data.matchCount ?? Infinity) || (data.matchCount == null && items.length < size)) break;
   }
   return out;
 }

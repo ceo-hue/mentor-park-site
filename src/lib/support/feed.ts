@@ -58,7 +58,7 @@ export function stageOf(words: string) {
   const found = [
     /예비창업|창업예정|예비창업자/.test(s) && "예비",
     /초기|창업3년이내|3년이내|3년미만|업력3년/.test(s) && "초기",
-    /도약|창업3년초과|3년이상|7년이내|업력7년|성장단계|스케일업/.test(s) && "도약",
+    /도약|창업3년초과|3년이상|7년이내|7년미만|업력7년|성장단계|스케일업/.test(s) && "도약",
     /재창업|재도전|재기/.test(s) && "재도전",
   ].filter(Boolean);
   return found.length ? found.join(" · ") : "공통·전단계";
@@ -115,7 +115,7 @@ export function fromBizinfo(raw: Raw, day: string): FeedProgram | null {
   };
 }
 
-/** K-Startup(공공데이터포털) 응답: { data: [...] }. 항목 이름은 첫 실제 응답으로 다시 확인한다. */
+/** K-Startup(공공데이터포털) 응답: { data: [...] }. */
 export function kstartupItems(data: unknown): Raw[] {
   const list = ((data ?? {}) as Raw).data;
   return Array.isArray(list) ? list.filter((x): x is Raw => !!x && typeof x === "object") : [];
@@ -129,14 +129,16 @@ export function fromKstartup(raw: Raw, day: string): FeedProgram | null {
   if (!/^https?:\/\//.test(url)) url = "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=" + no;
   const host = pick(raw, "pbanc_ntrp_nm", "sprv_inst");
   const target = [...new Set([pick(raw, "aply_trgt_ctnt", "aply_trgt"), pick(raw, "biz_enyy")].filter(Boolean))].join(" · ");
-  const benefit = clip(pick(raw, "pbanc_ctnt"), 5000);
+  const benefit = clip(pick(raw, "support_ctnt", "pbanc_ctnt"), 5000);
   const start = pick(raw, "pbanc_rcpt_bgng_dt"), end = pick(raw, "pbanc_rcpt_end_dt");
-  const region = pick(raw, "supt_regin").split(/[,\s]+/).map(r => r.replace(/특별자치도|특별자치시|광역시|특별시|도$/, "")).find(r => REGIONS.includes(r));
+  const regions = pick(raw, "supt_regin").replace("전남광주", "광주,전남").split(/[,\s·ㆍ]+/)
+    .map(r => r.replace(/특별자치도|특별자치시|광역시|특별시|도$/, "")).filter(r => REGIONS.includes(r));
+  const category = pick(raw, "supt_biz_clsfc").replaceAll("ㆍ", "·");
   return {
     id: KSTARTUP_ID + Number(no), attachmentKey: "kstartup:" + Number(no), name: clip(name, 200),
-    region: region ?? "전국", district: "",
-    stage: stageOf([target, pick(raw, "biz_enyy"), name].join(" ")),
-    form: formOf(pick(raw, "supt_biz_clsfc"), name),
+    region: [...new Set(regions)].join(" · ") || "전국", district: "",
+    stage: stageOf([target, name].join(" ")),
+    form: category || formOf("", name),
     host, agency: pick(raw, "biz_prch_dprt_nm"), contact: clip(pick(raw, "prch_cnpl_no"), 200),
     target: clip(target, 1200), benefit, url,
     source: "K-Startup (자동 수집 " + day.slice(0, 4) + "-" + day.slice(4, 6) + "-" + day.slice(6) + ")",

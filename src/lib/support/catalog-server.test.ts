@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupportFeed } from "@/lib/mentoring/stores/shared";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ unstable_cache: (fn: () => unknown) => fn }));
 vi.mock("./documents", () => ({ checkDocuments: async () => ({ pages:new Map(), deferred:new Set(), report:{ok:true,count:0} }) }));
 let saved: SupportFeed | null = null;
 vi.mock("@/lib/mentoring/store", () => ({
@@ -37,6 +38,26 @@ describe("매일 공고 받아 오기", () => {
     expect((await supportCatalog()).programs.some(p => p.name === "새 창업 공고")).toBe(true);
     expect(await refreshSupportFeed()).toMatchObject({ ok: true, skipped: true });
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("예약 수집 전에도 K-Startup 02의 여러 페이지를 읽는다", async () => {
+    vi.resetModules();
+    vi.stubEnv("KSTARTUP_API_KEY", KEY);
+    vi.stubEnv("CRON_SECRET", "");
+    const fetch = vi.fn(async (url: string) => {
+      const request = new URL(url);
+      expect(request.pathname).toBe("/B552735/kisedKstartupService02/getAnnouncementInformation02");
+      expect(request.searchParams.get("cond[rcrt_prgs_yn::EQ]")).toBe("Y");
+      const page = Number(request.searchParams.get("page"));
+      return Response.json({ matchCount: 2, data: [{ pbanc_sn: 180000 + page, biz_pbanc_nm: "공고 " + page,
+        supt_regin: "전남광주", support_ctnt: "사업비 지원", biz_enyy: "7년미만" }] });
+    });
+    vi.stubGlobal("fetch", fetch);
+    const { supportCatalog } = await import("./catalog-server");
+    const { programs } = await supportCatalog();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(programs.find(p => p.id === 200180002)).toMatchObject({ region: "광주 · 전남", benefit: "사업비 지원", stage: "도약" });
+    expect(JSON.stringify(programs)).not.toContain(KEY);
   });
 
   it("실패하면 어제 묶음을 그대로 두고, 오류 문구에 키를 남기지 않는다", async () => {
