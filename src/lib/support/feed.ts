@@ -268,7 +268,8 @@ export function catalogOf(master: Program[], feed: FeedProgram[]): FeedProgram[]
     if (!original) {
       const twin = twinOf(p);
       if (twins.has(twin)) continue;
-      if (twin) twins.add(twin);
+      // 소진공은 공고명과 마감일이 같아도 모집 유형별로 일련번호를 따로 발급한다.
+      if (twin && !p.semas) twins.add(twin);
       rows.set(p.id, notice);
       continue;
     }

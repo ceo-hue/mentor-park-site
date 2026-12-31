@@ -87,6 +87,7 @@ function Detail({ entry, history, open, remember, campuses, others, seek, tag, c
   const role = entry.role?.lead ? entry.role : undefined;
   const fields = [
     [noticeMonth(entry) ? "공고 시기" : "신청 기간", entry.period || "공고문 참고"],
+    ["사업 시작일", entry.semas?.businessStart || ""],
     ["지원 대상", entry.target || "공고문 참고"],
     ["지원 내용", entry.benefit.replace(/\s*\| 개요: 신청방법 및 대상.*/, "").replace(" | 개요: ", "\n")],
     ["주관기관", role?.lead?.name ?? entry.host], ["운영사", role ? "" : entry.agency],

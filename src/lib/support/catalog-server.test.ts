@@ -46,6 +46,10 @@ describe("매일 공고 받아 오기", () => {
     vi.stubEnv("CRON_SECRET", "");
     const fetch = vi.fn(async (url: string) => {
       const request = new URL(url);
+      if (request.hostname === "api.odcloud.kr") return Response.json({ totalCount: 1, data: [{
+        공고일련번호: 614, 공고명: "대전 오정 소공인특화지원센터 모집", 모집유형: "소상공인",
+        사업시작일자: "2026-02-01", 접수시작일: "2026-02-01", 접수종료일: "2027-02-01",
+      }] });
       expect(request.pathname).toBe("/B552735/kisedKstartupService02/getAnnouncementInformation02");
       expect(request.searchParams.get("cond[rcrt_prgs_yn::EQ]")).toBe("Y");
       const page = Number(request.searchParams.get("page"));
@@ -55,7 +59,10 @@ describe("매일 공고 받아 오기", () => {
     vi.stubGlobal("fetch", fetch);
     const { supportCatalog } = await import("./catalog-server");
     const { programs } = await supportCatalog();
-    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(programs.find(p => p.id === 300000614)).toMatchObject({
+      region: "대전", target: "소상공인", url: "https://www.sbiz24.kr/#/pbanc/614",
+    });
     expect(programs.find(p => p.id === 200180002)).toMatchObject({ region: "광주 · 전남", benefit: "사업비 지원", stage: "도약" });
     expect(JSON.stringify(programs)).not.toContain(KEY);
   });

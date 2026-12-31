@@ -20,6 +20,7 @@ export type Program = {
   period: string;
   url: string;
   source: string;
+  semas?: { serial: number; businessStart: string; receptionYear: string };
   /** K-Startup이 정한 지원 분야. 우리가 읽은 분류보다 먼저 따른다 */
   official?: string;
   /** 공공기관이 아닌 곳이 모집하는 공고 */
