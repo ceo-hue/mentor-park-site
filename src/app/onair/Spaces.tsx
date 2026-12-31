@@ -230,11 +230,11 @@ function Rooms({ space }: { space: Space }) {
   useEffect(() => {
     if (rooms || failed) return;
     const control = new AbortController();
-    fetch("/support/spaces/rooms?building=" + space.id, { signal: control.signal })
+    fetch("/support/spaces/rooms?building=" + space.id + (space.size || space.rent ? "&ready" : ""), { signal: control.signal })
       .then(r => { if (!r.ok) throw Error(); return r.json(); }).then(setRooms)
       .catch(() => { if (!control.signal.aborted) setFailed(true); });
     return () => control.abort();
-  }, [space.id, rooms, failed]);
+  }, [space, rooms, failed]);
   const groups = rooms && groupRooms(rooms), widest = Math.max(1, ...groups?.map(r => r.area ?? 0) ?? []);
   return <div className={p.rooms}>
     <p>{space.address}</p>

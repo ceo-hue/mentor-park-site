@@ -56,47 +56,47 @@ function room(row: Row) {
 }
 export type Room = ReturnType<typeof room>;
 
-// 하루에 부를 수 있는 횟수가 정해져 있다. 거절되면 잠시 쉰다
-const refused = { all: 0, one: 0 };
+type Method = "getCenterList" | "getCenterSpaceList";
+// 짧은 사이에 몰아서 물으면 1분쯤 거절된다(429). 거절되면 쉬었다가, 받은 쪽은 두고 이어서 받는다
+const resting = { all: 0, one: 0 };
+let asked = 0;
 
-async function collect(method: "getCenterList" | "getCenterSpaceList", center?: string) {
+async function ask(method: Method, page: number, size: number, center?: string) {
   const which = center ? "one" : "all";
-  if (Date.now() - refused[which] < (center ? 60_000 : 600_000)) throw Error("Space API resting");
-  try { return await read(method, center); } catch (error) {
-    refused[which] = Date.now();
-    console.warn("[spaces]", method, which, error instanceof Error ? error.message : "failed");
-    throw error;
-  }
-}
-
-async function read(method: "getCenterList" | "getCenterSpaceList", center?: string) {
-  const key = process.env.KSTARTUP_API_KEY?.trim();
-  if (!key) throw Error("Missing data portal key");
-  const rows: Row[] = [];
-  const signal = AbortSignal.timeout(center ? 20000 : 45000);
-  const ask = async (page: number) => {
+  if (Date.now() < resting[which]) throw Error("Space API resting");
+  try {
+    const key = process.env.KSTARTUP_API_KEY?.trim();
+    if (!key) throw Error("Missing data portal key");
+    const wait = asked + 300 - Date.now();
+    asked = Math.max(Date.now(), asked + 300);
+    if (wait > 0) await new Promise(done => setTimeout(done, wait));
     const params = new URLSearchParams({
-      serviceKey: decodeURIComponent(key), returnType: "json", page: String(page), perPage: "500",
+      serviceKey: decodeURIComponent(key), returnType: "json", page: String(page), perPage: String(size),
     });
     if (center) params.set("cond[cntr_nm::LIKE]", center);
     const response = await fetch("https://apis.data.go.kr/B552735/kisedSlpService/" + method + "?" + params,
-      { cache: "no-store", signal });
+      { cache: "no-store", signal: AbortSignal.timeout(20000) });
     if (!response.ok) throw Error("Space API HTTP " + response.status);
     const { data, matchCount } = await response.json();
     if (!Array.isArray(data) || !Number.isInteger(matchCount)) throw Error("Invalid space response");
     return { data: data as Row[], total: matchCount as number };
-  };
-  const first = await ask(1), { total } = first;
-  rows.push(...first.data);
-  // 한 번에 주는 줄 수는 저쪽이 줄일 수 있어 첫 응답으로 센다. 같은 호실이 건물 수만큼 되풀이되어 전국은 1만 줄이 넘는다
-  const last = rows.length ? Math.ceil(total / rows.length) : 1;
-  if (last > 100) throw Error(`Too many space pages: ${total} rows`);
-  for (let page = 2; page <= last; page += 4) {
-    const some = await Promise.all(Array.from({ length: Math.min(4, last - page + 1) }, (_, i) => ask(page + i)));
-    for (const { data } of some) rows.push(...data);
+  } catch (error) {
+    resting[which] = Date.now() + 60_000;
+    console.warn("[spaces]", method, which, page, error instanceof Error ? error.message : "failed");
+    throw error;
   }
-  if (rows.length < total) throw Error(`Incomplete space response: ${rows.length}/${total}`);
-  return rows;
+}
+
+/** 몇 쪽 안 되는 것을 끝까지 */
+async function collect(method: Method, center?: string) {
+  const rows: Row[] = [];
+  for (let page = 1; page <= 10; page++) {
+    const { data, total } = await ask(method, page, 500, center);
+    rows.push(...data);
+    if (rows.length >= total) return rows;
+    if (!data.length) break;
+  }
+  throw Error("Incomplete space response");
 }
 
 export const buildings = unstable_cache(async () => {
@@ -113,22 +113,29 @@ export const buildings = unstable_cache(async () => {
 type Kept = [building: number, id: number, name: string, type: string, area: number | null, deposit: number | null, rent: number | null, status: string];
 const roomOf = ([buildingId, id, name, type, area, deposit, rent, status]: Kept): Room => ({ id, buildingId, name, type, area, deposit, rent, status });
 
-/** 전국의 호실을 하루에 한 번 한꺼번에 받는다. 센터를 열 때마다 물으면 금세 하루 횟수를 다 쓴다 */
-const allRooms = unstable_cache(async (): Promise<Kept[]> => {
-  const result = new Map<string, Kept>();
+/** 전국 호실의 한 쪽. 쪽마다 하루 동안 두어, 중간에 거절되어도 다음에는 남은 쪽만 묻는다 */
+const roomPage = unstable_cache(async (page: number) => {
+  const { data, total } = await ask("getCenterSpaceList", page, 2000);
+  if (!data.length) throw Error("Empty space page");
+  const rooms = data.map((row): Kept => { const r = room(row); return [r.buildingId, r.id, r.name, r.type, r.area, r.deposit, r.rent, r.status]; });
+  return { rooms, total };
+}, ["startup-room-page-v1"], { revalidate: 86400 });
+
+/** 전국의 호실. 아직 다 받지 못했으면 null */
+async function everyRoom(): Promise<Kept[] | null> {
   // 여러 건물이 있는 센터는 같은 호실이 건물 수만큼 응답에 반복된다.
-  for (const row of await collect("getCenterSpaceList")) {
-    const r = room(row);
-    if (r.id > 0) result.set(r.buildingId + "/" + r.id, [r.buildingId, r.id, r.name, r.type, r.area, r.deposit, r.rent, r.status]);
-  }
-  if (!result.size) throw Error("No rooms");
-  return [...result.values()];
-}, ["startup-every-room-v1"], { revalidate: 86400 });
+  const result = new Map<string, Kept>(), until = Date.now() + 35_000;
+  try {
+    const first = await roomPage(1), last = Math.ceil(first.total / first.rooms.length);
+    for (let page = 1; page <= last; page++) {
+      if (Date.now() > until) return null;
+      for (const r of (page === 1 ? first : await roomPage(page)).rooms) if (r[1] > 0) result.set(r[0] + "/" + r[1], r);
+    }
+  } catch { return null; }
+  return result.size ? [...result.values()] : null;
+}
 
-/** 받지 못했으면 한 시간 동안은 어느 서버도 다시 묻지 않는다 */
-const everyRoom = unstable_cache(() => allRooms().catch(() => null), ["startup-every-room-hour-v1"], { revalidate: 3600 });
-
-/** 전체를 받지 못한 날에는 그 센터만 묻는다 */
+/** 전체를 아직 받지 못했을 때는 그 센터만 묻는다 */
 const centerRooms = unstable_cache(async (centerId: number, name: string) => {
   const result = new Map<string, Room>();
   for (const row of await collect("getCenterSpaceList", name)) {
@@ -139,8 +146,9 @@ const centerRooms = unstable_cache(async (centerId: number, name: string) => {
   return Array.from(result.values());
 }, ["startup-rooms-v1"], { revalidate: 86400 });
 
-export async function roomsOf(building: Building) {
-  const every = await everyRoom();
+/** ready: 목록에 면적이나 임대료가 이미 보이는 곳. 전체를 받아 둔 것에서 찾는다 */
+export async function roomsOf(building: Building, ready = false) {
+  const every = ready ? await everyRoom() : null;
   const rooms = every ? every.filter(r => r[0] === building.id).map(roomOf)
     : (await centerRooms(building.centerId, building.name)).filter(r => r.buildingId === building.id);
   return rooms.sort((a, b) => a.name.localeCompare(b.name, "ko", { numeric: true }));

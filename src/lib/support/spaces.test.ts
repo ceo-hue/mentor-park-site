@@ -22,7 +22,7 @@ it("센터와 건물 번호를 대조해 중복 호실을 한 번씩만 보여 �
     return Response.json({ matchCount: 4, data });
   }));
   expect(await buildings()).toMatchObject([{ region: "광주", home: "" }]);
-  const response = await GET(new Request("https://onairplanet.com/support/spaces/rooms?building=4"));
+  const response = await GET(new Request("https://onairplanet.com/support/spaces/rooms?building=4&ready"));
   expect(await response.json()).toMatchObject([{ name: "회의실", rent: 0, deposit: null }]);
 });
 
@@ -78,18 +78,21 @@ it("센터 이름을 되풀이하는 건물 이름은 빼고, 다른 건물만 �
   expect(to("센터", "")).toBe("센터");
 });
 
-it("전국의 호실이 여러 쪽이어도 모두 받는다", async () => {
+it("중간에 거절되면 받은 데까지 두고, 쉬었다가 다시 받아 채운다", async () => {
   // 앞의 시험에서 거절된 뒤의 쉬는 시간이 지난 때
-  vi.useFakeTimers({ now: Date.now() + 3_600_000, toFake: ["Date"] });
+  vi.useFakeTimers({ now: Date.now() + 3_600_000, shouldAdvanceTime: true, advanceTimeDelta: 200 });
   vi.stubEnv("KSTARTUP_API_KEY", "test-key");
-  const rows = Array.from({ length: 45 }, (_, i) => ({ spce_id: i + 1, buld_id: 1, cntr_id: 1, spce_nm: String(i), spce_type_nm: "호실형", excuse_ar: 10 + i, rent: 1000 }));
+  const rows = Array.from({ length: 5 }, (_, i) => ({ spce_id: i + 1, buld_id: 1, cntr_id: 1, spce_nm: String(i), spce_type_nm: "호실형", excuse_ar: 10 + i, rent: 1000 }));
   const asked: number[] = [];
+  let stop = 3;
   vi.stubGlobal("fetch", vi.fn(async (path: string) => {
     if (path.includes("getCenterList")) return Response.json({ matchCount: 1, data: [centre({ addr: "서울 강남구 역삼로 165" })] });
-    // 500줄을 청해도 한 번에 1줄만 주는 경우
+    // 2000줄을 청해도 한 번에 2줄만 주는 경우
     const page = Number(new URL(path).searchParams.get("page")); asked.push(page);
-    return Response.json({ matchCount: rows.length, data: rows.slice(page - 1, page) });
+    return page === stop ? new Response(null, { status: 429 }) : Response.json({ matchCount: rows.length, data: rows.slice(page * 2 - 2, page * 2) });
   }));
-  expect(await spaceList()).toMatchObject([{ size: [10, 54], rent: 1000 }]);
-  expect(asked.sort((a, b) => a - b)).toEqual(rows.map((_, i) => i + 1));
+  expect(await spaceList()).toMatchObject([{ size: undefined }]);
+  stop = 0; vi.setSystemTime(Date.now() + 61_000);
+  expect(await spaceList()).toMatchObject([{ size: [10, 14], rent: 1000 }]);
+  expect(asked).toEqual([1, 2, 3, 1, 2, 3]);
 });
