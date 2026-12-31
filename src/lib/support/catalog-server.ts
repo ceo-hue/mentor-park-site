@@ -6,6 +6,7 @@ import institutions from "../../../public/support/institutions.json";
 import { placeReader } from "./place-of";
 import { smallBusinessFeed } from "./sbiz24";
 import { fanfanFeed } from "./fanfandaero";
+import { koccaFeed } from "./kocca";
 import { collectBoard, publicBoards } from "./special-feeds";
 import { checkDocuments } from "./documents";
 import { openBudget } from "./grant-budget";
@@ -31,10 +32,11 @@ const publicAnnouncements = unstable_cache(async () => {
 /** 기본 목록 + 자동 수집한 공고 */
 export async function supportCatalog() {
   if (memo && Date.now() - memo.at < TTL) return memo;
-  const [feed, semas, fanfan] = await Promise.all([
+  const [feed, semas, fanfan, kocca] = await Promise.all([
     getStore()?.getSupportFeed().catch(() => null),
     smallBusinessFeed(),
     fanfanFeed(),
+    koccaFeed().catch(() => null),
   ]);
   let items = feed?.items ?? [];
   if (process.env.KSTARTUP_API_KEY && (!process.env.CRON_SECRET || !feed?.report?.kstartup?.ok)) {
@@ -44,7 +46,8 @@ export async function supportCatalog() {
       items = [...items.filter(p => !ids.has(p.id)), ...announcements];
     }
   }
-  memo = { at: Date.now(), programs: catalogOf(master, [...items, ...semas.notices, ...fanfan.notices]), updated: feed?.updated_at ?? null };
+  const additions = [...items, ...semas.notices, ...fanfan.notices, ...(kocca?.notices ?? [])];
+  memo = { at: Date.now(), programs: catalogOf(master, additions), updated: feed?.updated_at ?? null };
   return memo;
 }
 

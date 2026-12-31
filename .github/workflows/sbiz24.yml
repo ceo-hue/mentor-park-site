@@ -1,4 +1,4 @@
-name: Refresh Small Business 24 and Fanfandaero notices
+name: Refresh Small Business 24, Fanfandaero and KOCCA notices
 on:
   schedule:
     # 06:00, 12:00, 18:00 Asia/Seoul
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        source: [semas, fanfandaero]
+        source: [semas, fanfandaero, kocca]
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:

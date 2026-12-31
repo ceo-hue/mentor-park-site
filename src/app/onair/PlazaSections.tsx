@@ -233,7 +233,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
   },[chosen,spaced]);
   const leftOf=(r:(typeof filtered)[number])=>{
     const p=r.item.notice!, word=openWord(p);
-    if (p.semas && !p.semas.application && p.end?.slice(0, 8) === minute.slice(0, 8)) return "오늘 마감 · 시간 확인";
+    if (((p.semas && !p.semas.application) || (p.kocca && !p.kocca.time)) && p.end?.slice(0, 8) === minute.slice(0, 8)) return "오늘 마감 · 시간 확인";
     return word&&!r.undated?openUntil(word,p.end!,minute):r.undated?(/상\s*시/.test(p.period)?"상시":/수\s*시/.test(p.period)?"수시":"연중"):deadlineLabel(p.end,minute);
   };
   const typeOf=(r:(typeof filtered)[number])=>conditions.benefit==="all"?r.type:conditions.benefit;
@@ -259,6 +259,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
       <strong role="status">공고 {filtered.length}건</strong>
       <Link className={c.spaceLink} prefetch={false} href="/support/semas">소상공인 공고 →</Link>
       <Link className={c.spaceLink} prefetch={false} href="/support/fanfandaero">판판대로 공고 →</Link>
+      <Link className={c.spaceLink} prefetch={false} href="/support/kocca">콘텐츠진흥원 공고 →</Link>
       <Link className={c.spaceLink} prefetch={false} href={{ pathname: "/support/spaces", query: { region: conditions.region } }}>창업 공간 찾기 →</Link>
       <button type="button" aria-pressed={conditions.rolling} onClick={()=>update({rolling:!conditions.rolling})}>
         <Sunrise/>상시·수시만 <b>{rollingCount}건</b>
