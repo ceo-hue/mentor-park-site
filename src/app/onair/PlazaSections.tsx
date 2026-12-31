@@ -233,7 +233,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
   },[chosen,spaced]);
   const leftOf=(r:(typeof filtered)[number])=>{
     const p=r.item.notice!, word=openWord(p);
-    if (p.semas && p.end?.slice(0, 8) === minute.slice(0, 8)) return "오늘 마감 · 시간 확인";
+    if (p.semas && !p.semas.application && p.end?.slice(0, 8) === minute.slice(0, 8)) return "오늘 마감 · 시간 확인";
     return word&&!r.undated?openUntil(word,p.end!,minute):r.undated?(/상\s*시/.test(p.period)?"상시":/수\s*시/.test(p.period)?"수시":"연중"):deadlineLabel(p.end,minute);
   };
   const typeOf=(r:(typeof filtered)[number])=>conditions.benefit==="all"?r.type:conditions.benefit;

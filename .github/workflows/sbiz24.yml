@@ -1,0 +1,25 @@
+name: Refresh Small Business 24 notices
+on:
+  schedule:
+    # 06:00, 12:00, 18:00 Asia/Seoul
+    - cron: "0 3,9,21 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Warm all three feeds and verify freshness
+        run: |
+          # A stale read starts background revalidation. Wait for all three boards.
+          for attempt in 1 2 3 4; do
+            if curl --silent --show-error --fail-with-body --max-time 30 https://onairplanet.com/support/semas/status |
+              jq -e 'select(.ok == true and (.boards | length) == 3 and all(.boards[]; .count > 0))'; then
+              exit 0
+            fi
+            sleep 12
+          done
+          exit 1

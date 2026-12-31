@@ -4,7 +4,7 @@ import type { Program } from "@/app/support/catalog";
 import programs from "../../../public/support/programs.json";
 import institutions from "../../../public/support/institutions.json";
 import { placeReader } from "./place-of";
-import { semasNotices } from "./semas";
+import { smallBusinessFeed } from "./sbiz24";
 import { collectBoard, publicBoards } from "./special-feeds";
 import { checkDocuments } from "./documents";
 import { openBudget } from "./grant-budget";
@@ -32,7 +32,7 @@ export async function supportCatalog() {
   if (memo && Date.now() - memo.at < TTL) return memo;
   const [feed, semas] = await Promise.all([
     getStore()?.getSupportFeed().catch(() => null),
-    process.env.KSTARTUP_API_KEY ? semasNotices().catch(() => []) : [],
+    smallBusinessFeed(),
   ]);
   let items = feed?.items ?? [];
   if (process.env.KSTARTUP_API_KEY && (!process.env.CRON_SECRET || !feed?.report?.kstartup?.ok)) {
@@ -42,7 +42,7 @@ export async function supportCatalog() {
       items = [...items.filter(p => !ids.has(p.id)), ...announcements];
     }
   }
-  memo = { at: Date.now(), programs: catalogOf(master, [...items, ...semas]), updated: feed?.updated_at ?? null };
+  memo = { at: Date.now(), programs: catalogOf(master, [...items, ...semas.notices]), updated: feed?.updated_at ?? null };
   return memo;
 }
 

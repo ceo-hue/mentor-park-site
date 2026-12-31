@@ -20,7 +20,13 @@ export type Program = {
   period: string;
   url: string;
   source: string;
-  semas?: { serial: number; businessStart: string; receptionYear: string };
+  semas?: {
+    serial: number; businessStart: string; receptionYear: string;
+    board?: "pbanc" | "lcgPbanc" | "extldPbanc";
+    externalId?: string;
+    listed?: string;
+    application?: "Y" | "N" | "EX";
+  };
   /** K-Startup이 정한 지원 분야. 우리가 읽은 분류보다 먼저 따른다 */
   official?: string;
   /** 공공기관이 아닌 곳이 모집하는 공고 */
@@ -75,6 +81,8 @@ function stillOpen(period: string, edition: number, minute: string) {
 // 날짜가 정해진 공고를 우선한다. 상시 임차 등 혜택의 기간은 모집 기간이 아니다.
 export function getStatus(program: Program, minute: string) {
   if (program.end && minute > program.end) return statuses[4];
+  if (program.semas?.application === "N") return statuses[4];
+  if (program.semas?.application === "EX") return statuses[1];
   if (program.start && minute < program.start) return statuses[1];
   if (program.start && program.end) return statuses[0];
 

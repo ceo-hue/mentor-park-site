@@ -1,6 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { periodOf, stageOf } from "./feed";
+import type { Program } from "@/app/support/catalog";
 
 const endpoint = "https://api.odcloud.kr/api/15173368/v1/uddi:5841c96b-8650-4b35-b9f1-b60d5d30fd4d";
 const provider = "소상공인시장진흥공단";
@@ -11,7 +12,7 @@ const cities: Record<string, string> = {
   청주: "충북", 성남: "경기", 군포: "경기", 안양: "경기", 부천: "경기", 시흥: "경기",
   포천: "경기", 김해: "경남", 무안: "전남", 전주: "전북",
 };
-function locationOf(name: string) {
+export function locationOf(name: string) {
   const [place] = name.split(/\s/);
   if (name.includes("소공인특화지원센터")) {
     const province = cities[place];
@@ -48,7 +49,7 @@ export function fromSemas(row: Row) {
   };
 }
 
-export type SemasNotice = ReturnType<typeof fromSemas>;
+export type SemasNotice = Program & { semas: NonNullable<Program["semas"]> };
 
 export const semasNotices = unstable_cache(async () => {
   const key = process.env.KSTARTUP_API_KEY?.trim();

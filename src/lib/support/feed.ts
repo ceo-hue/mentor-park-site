@@ -35,7 +35,7 @@ const clip = (v: string, max: number) => (v.length > max ? v.slice(0, max - 1) +
 
 /** 같은 공고인지 알아보는 열쇠 (공고 주소의 공고번호) */
 export function sourceKey(url: string) {
-  const biz = url.match(/pblancId=PBLN_0*(\d+)/);
+  const biz = url.match(/pblancId=PBLN_0*(\d+)/) ?? url.match(/^https:\/\/www\.sbiz24\.kr\/#\/extldPbanc\/PBLN_0*(\d+)$/);
   if (biz) return "bizinfo:" + biz[1];
   const ks = url.match(/pbancSn=(\d+)/);
   if (ks) return "kstartup:" + ks[1];
@@ -84,7 +84,7 @@ const FIELDS: [RegExp, string][] = [[/융자|보증|금융/, "정책자금·보�
 
 const fieldOf = (category: string) => FIELDS.find(([word]) => word.test(category))?.[1];
 
-function formOf(category: string, name: string) {
+export function formOf(category: string, name: string) {
   const s = name.replace(/\s/g, "");
   if (/입주|보육센터|창업공간|사무공간/.test(s)) return "보육·입주공간";
   if (/박람회|전시회|데모데이|네트워킹|경진대회|페스티벌/.test(s)) return "행사·네트워크";
@@ -138,7 +138,7 @@ export function kstartupPage(data: unknown): { items: Raw[]; total: number } {
 }
 
 const LONG: Record<string, string> = { 충청북: "충북", 충청남: "충남", 전라북: "전북", 전라남: "전남", 경상북: "경북", 경상남: "경남" };
-function areaOf(raw: string) {
+export function areaOf(raw: string) {
   const found = new Set(raw.replace(/전남광주|광주전남/g, "광주,전남").split(/[,·\s]+/)
     .map(r => r.replace(/(?:통합)?특별자치도|특별자치시|통합특별시|광역시|특별시|도$/, "")).map(r => LONG[r] ?? r).filter(r => REGIONS.includes(r)));
   if (found.size === 2 && found.has("광주") && found.has("전남")) return "광주 · 전남";
@@ -256,11 +256,15 @@ const twinOf = (p: Program) => p.end
 /** 새 공고는 추가하고 변경 공고는 같은 위치에 한 번만 표시한다. */
 export function catalogOf(master: Program[], feed: FeedProgram[]): FeedProgram[] {
   const base = masterIndex(master);
+  // 기업마당에서 직접 받은 공고는 상세 안내와 기존 관심 목록 번호를 보존한다.
+  const direct = new Set(feed.filter(p => !p.semas).map(p => p.attachmentKey || sourceKey(p.url)).filter(Boolean));
   const rows = new Map<number, FeedProgram>(master.map(p => [p.id, p]));
   const twins = new Set(master.map(twinOf));
   twins.delete("");
   for (const p of feed) {
-    const original = base.get(p.attachmentKey || sourceKey(p.url));
+    const key = p.attachmentKey || sourceKey(p.url);
+    const original = base.get(key);
+    if (p.semas?.board === "extldPbanc" && direct.has(key)) continue;
     const notice = { ...p };
     delete notice.pendingSince;
     delete notice.documents;
@@ -279,6 +283,7 @@ export function catalogOf(master: Program[], feed: FeedProgram[]): FeedProgram[]
     const end = sameDay(original.end, p.end) ? original.end : p.end ?? original.end;
     rows.set(original.id, {
       ...notice, id: original.id, start, end,
+      ...(p.semas?.board === "extldPbanc" && { benefit: original.benefit || notice.benefit, form: original.form || notice.form }),
       period: start === original.start && end === original.end ? original.period : p.period,
       agency: p.agency || original.agency, host: p.host || original.host,
       district: p.district || original.district, series: original.series, seat: original.seat, contact: p.contact || original.contact,
