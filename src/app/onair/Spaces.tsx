@@ -36,7 +36,7 @@ export const KindMark = ({ kind }: { kind: SpaceKind }) => <span className={p.ma
 const squash = (t: string) => t.toLowerCase().replace(/\s/g, "");
 const placeText = (b: Space) => [b.region, b.district].filter(Boolean).join(" ");
 const siteOf = (b: Space): Place => ({ region: b.region, district: b.district });
-const factsOf = (b: Space) => [b.count ? `공간 ${b.count}개` : "", b.size ? sizeText(b.size) : "", b.rent ? wonText(b.rent) + "부터" : ""].filter(Boolean).join(" · ");
+const factsOf = (b: Space) => [b.count ? `${b.seats ? "좌석" : "공간"} ${b.count}개` : "", b.size ? sizeText(b.size) : "", b.rent ? wonText(b.rent) + "부터" : "", b.free ?? ""].filter(Boolean).join(" · ");
 
 type Props = {
   active: boolean;
@@ -230,12 +230,12 @@ function Rooms({ space }: { space: Space }) {
   useEffect(() => {
     if (rooms || failed) return;
     const control = new AbortController();
-    fetch("/support/spaces/rooms?building=" + space.id + (space.size || space.rent ? "&ready" : ""), { signal: control.signal })
+    fetch("/support/spaces/rooms?building=" + space.id + (space.size || space.rent || space.free || space.open || space.seats ? "&ready" : ""), { signal: control.signal })
       .then(r => { if (!r.ok) throw Error(); return r.json(); }).then(setRooms)
       .catch(() => { if (!control.signal.aborted) setFailed(true); });
     return () => control.abort();
   }, [space, rooms, failed]);
-  const groups = rooms && groupRooms(rooms), widest = Math.max(1, ...groups?.map(r => r.area ?? 0) ?? []);
+  const groups = rooms && groupRooms(rooms, space.category), widest = Math.max(1, ...groups?.map(r => r.area ?? 0) ?? []);
   return <div className={p.rooms}>
     <p>{space.address}</p>
     <div className={o.go}>
@@ -251,12 +251,12 @@ function Rooms({ space }: { space: Space }) {
             <span className={p.box} aria-hidden="true"><i style={{ width: r.area ? Math.max(16, Math.sqrt(r.area / widest) * 100) + "%" : "28%" }} data-seat={r.seat || undefined}/></span>
             <span><strong>{r.seat ? "좌석" : r.area ? <>{Math.round(r.area)}㎡ <small>{pyeong(r.area)}</small></> : "면적 확인 전"}</strong>
               <em>{r.names.length > 1 ? `${r.names[0]} 외 ${r.names.length - 1}` : r.names[0]}</em></span>
-            <span><strong>{r.rent ? wonText(r.rent) : "문의"}</strong>{!!r.deposit && <em>보증금 {wonText(r.deposit)}</em>}</span>
+            <span><strong data-free={r.free || undefined}>{r.rent ? wonText(r.rent) : r.free ? "무료" : "문의"}</strong>{!!r.deposit && <em>보증금 {wonText(r.deposit)}</em>}</span>
             {r.open && <span className={p.free}>예약 가능</span>}
           </li>)}
         </ul>
         {groups.length > first && !whole && <button type="button" className={p.rest} onClick={() => setWhole(true)}>호실 {groups.slice(first).reduce((sum, r) => sum + r.names.length, 0)}개 더 보기</button>}
-        <small>빈자리와 임대료는 센터에서 확인합니다. 자료 창업진흥원</small>
+        <small>{groups.every(r => r.free) ? "빈자리는" : "빈자리와 임대료는"} 센터에서 확인합니다. 자료 창업진흥원</small>
       </>}
   </div>;
 }

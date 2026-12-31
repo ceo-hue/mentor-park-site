@@ -43,6 +43,13 @@ it("본부가 서울이어도 주소가 있는 지역에 놓는다", async () =>
   expect(placed).toEqual([["대구", "달서구"], ["경남", "창원시"], ["세종", ""], ["전북", "전주시"], ["서울", ""]]);
 });
 
+it("홈페이지를 옮긴 센터는 새 주소로 잇는다", async () => {
+  vi.stubEnv("KSTARTUP_API_KEY", "test-key");
+  const data = [centre({ hmpg: "http://sssc.co.kr/sssc/" }), centre({ buld_id: 2, hmpg: "http://gibf.or.kr/" })];
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ matchCount: 2, data })));
+  expect((await buildings()).sort((a, b) => a.id - b.id).map(b => b.home)).toEqual(["https://sssc.kr/", "http://gibf.or.kr/"]);
+});
+
 it("호실을 받지 못해도 센터 목록은 보이고, 거절된 뒤에는 바로 다시 묻지 않는다", async () => {
   vi.stubEnv("KSTARTUP_API_KEY", "test-key");
   const fetch = vi.fn(async (path: string) => path.includes("getCenterList")
@@ -95,4 +102,15 @@ it("중간에 거절되면 받은 데까지 두고, 쉬었다가 다시 받아 �
   stop = 0; vi.setSystemTime(Date.now() + 61_000);
   expect(await spaceList()).toMatchObject([{ size: [10, 14], rent: 1000 }]);
   expect(asked).toEqual([1, 2, 3, 1, 2, 3]);
+});
+
+it("중장년 기술창업센터의 좌석은 무료로, 알 수 없는 호실과 다른 유형은 그대로 둔다", () => {
+  const senior = "중장년기술창업센터", seat = r({ type: "좌석형", rent: 0 }), hall = r({ id: 2, name: "회의실", area: 200, rent: null });
+  expect(rangeOf([seat], senior)).toMatchObject({ seats: true, free: "무료" });
+  expect(rangeOf([seat, hall], senior)).toMatchObject({ seats: undefined, free: "좌석 무료", size: [200, 200] });
+  expect(rangeOf([hall], senior).free).toBe("무료");
+  expect(rangeOf([seat], "1인창조기업지원센터").free).toBeUndefined();
+  expect(rangeOf([], senior).free).toBeUndefined();
+  expect(groupRooms([seat, hall], senior).map(g => [g.seat, g.free])).toEqual([[false, false], [true, true]]);
+  expect(groupRooms([{ ...seat, deposit: 200000 }], senior)[0]).toMatchObject({ free: true, deposit: 200000 });
 });

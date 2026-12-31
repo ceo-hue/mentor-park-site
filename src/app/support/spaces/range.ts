@@ -6,22 +6,35 @@ export const isSeat = (r: Pick<Room, "type">) => r.type.includes("좌석");
 export const isOpen = (r: Pick<Room, "status">) => r.status.includes("가능") && !r.status.includes("불가");
 const least = (list: number[]) => list.length ? Math.min(...list) : undefined;
 
-export function rangeOf(rooms: Room[]) {
+/**
+ * 중장년 기술창업센터의 좌석은 무료다. 자료에는 임대료가 0이거나 비어 있다.
+ * 좌석이 있는 센터의 따로 적힌 호실(회의실 등)은 알 수 없어 넣지 않는다. 센터 전체를 호실로 올린 곳은 좌석과 같게 본다
+ */
+function freeIn(rooms: Room[], category: string) {
+  const senior = category === "중장년기술창업센터", seats = rooms.some(isSeat);
+  return (r: Room) => senior && !r.rent && (isSeat(r) || !seats);
+}
+
+export function rangeOf(rooms: Room[], category = "") {
+  const free = rooms.filter(freeIn(rooms, category)).length;
   const areas = rooms.filter(r => !isSeat(r)).flatMap(r => r.area ? [r.area] : []);
   return {
     size: areas.length ? [Math.min(...areas), Math.max(...areas)] as [number, number] : undefined,
     rent: least(rooms.flatMap(r => r.rent ? [r.rent] : [])),
     open: rooms.filter(isOpen).length || undefined,
+    seats: rooms.length > 0 && rooms.every(isSeat) || undefined,
+    free: !free ? undefined : free === rooms.length ? "무료" : "좌석 무료",
   };
 }
 
 /** 면적과 비용이 같은 호실은 한 줄로 묶는다. 작은 곳부터, 예약되는 곳은 맨 앞 */
-export function groupRooms(rooms: Room[]) {
-  const groups = new Map<string, { key: string; seat: boolean; open: boolean; area?: number; rent?: number; deposit?: number; names: string[] }>();
+export function groupRooms(rooms: Room[], category = "") {
+  const freeOf = freeIn(rooms, category);
+  const groups = new Map<string, { key: string; seat: boolean; open: boolean; free: boolean; area?: number; rent?: number; deposit?: number; names: string[] }>();
   for (const r of rooms) {
-    const seat = isSeat(r), open = isOpen(r), area = seat ? undefined : r.area || undefined, rent = r.rent || undefined, deposit = r.deposit || undefined;
-    const key = [seat, open, area, rent, deposit].join("|"), had = groups.get(key), name = r.name || "이름 미등록";
-    if (had) had.names.push(name); else groups.set(key, { key, seat, open, area, rent, deposit, names: [name] });
+    const seat = isSeat(r), open = isOpen(r), free = freeOf(r), area = seat ? undefined : r.area || undefined, rent = r.rent || undefined, deposit = r.deposit || undefined;
+    const key = [seat, open, free, area, rent, deposit].join("|"), had = groups.get(key), name = r.name || "이름 미등록";
+    if (had) had.names.push(name); else groups.set(key, { key, seat, open, free, area, rent, deposit, names: [name] });
   }
   return [...groups.values()].sort((a, b) => Number(b.open) - Number(a.open) || Number(a.seat) - Number(b.seat) || (a.area ?? 1e9) - (b.area ?? 1e9) || (a.rent ?? 1e12) - (b.rent ?? 1e12));
 }

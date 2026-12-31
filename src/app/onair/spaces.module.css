@@ -40,6 +40,7 @@
 .rooms li > span:not(.box, .free) { display: grid; min-width: 0; }
 .rooms li > span:nth-child(3) { text-align: right; }
 .rooms.rooms strong { color: var(--ink); font-size: 16px; font-weight: 740; }
+.rooms.rooms strong[data-free] { color: #08735b; }
 .rooms.rooms strong small { margin-left: 3px; color: #56647e; font-size: 14px; font-weight: 640; }
 .rooms.rooms em { display: block; overflow: hidden; color: #56647e; font-size: 13px; font-style: normal; font-weight: 520; line-height: 1.5; text-align: inherit; white-space: nowrap; text-overflow: ellipsis; }
 .rooms li > .free { grid-column: 2 / -1; justify-self: start; margin-top: -4px; }

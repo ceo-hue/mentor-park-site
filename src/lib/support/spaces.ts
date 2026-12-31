@@ -10,8 +10,11 @@ function amount(value: unknown) {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
+/** 자료에 아직 예전 주소로 남아 있는 센터 */
+const movedHome: [RegExp, string][] = [[/^https?:\/\/(www\.)?sssc\.co\.kr/i, "https://sssc.kr/"]];
+
 function homepage(value: unknown) {
-  const raw = text(value);
+  const given = text(value), raw = movedHome.find(([old]) => old.test(given))?.[1] ?? given;
   if (!raw) return "";
   try {
     const url = new URL(/^www\./i.test(raw) ? "https://" + raw : raw);
@@ -108,7 +111,7 @@ export const buildings = unstable_cache(async () => {
   }
   if (!result.size) throw Error("No centers");
   return Array.from(result.values()).sort((a, b) => a.name.localeCompare(b.name, "ko"));
-}, ["startup-buildings-v2"], { revalidate: 86400 });
+}, ["startup-buildings-v3"], { revalidate: 86400 });
 
 type Kept = [building: number, id: number, name: string, type: string, area: number | null, deposit: number | null, rent: number | null, status: string];
 const roomOf = ([buildingId, id, name, type, area, deposit, rent, status]: Kept): Room => ({ id, buildingId, name, type, area, deposit, rent, status });
@@ -162,6 +165,6 @@ export async function spaceList() {
     const r = roomOf(kept), had = by.get(r.buildingId);
     if (had) had.push(r); else by.set(r.buildingId, [r]);
   }
-  return items.map(b => ({ ...b, ...rangeOf(by.get(b.id) ?? []) }));
+  return items.map(b => ({ ...b, ...rangeOf(by.get(b.id) ?? [], b.category) }));
 }
 export type Space = Awaited<ReturnType<typeof spaceList>>[number];
