@@ -74,6 +74,9 @@ describe("정부지원사업 자동 갱신", () => {
     const rent = { ...row, biz_pbanc_nm: "판교테크노밸리 입주기업 임대보증금 지원사업" };
     expect(fromKstartup({ ...rent, supt_biz_clsfc: "융자ㆍ보증", sprv_inst: "민간" }, "20261231")).toMatchObject({ form: "정책자금·보증", official: "융자·보증", by: "민간" });
     expect(fromKstartup(rent, "20261231")).toMatchObject({ form: "보육·입주공간" });
+    const by = (pbanc_ntrp_nm: string) => fromKstartup({ ...rent, sprv_inst: "민간", pbanc_ntrp_nm }, "20261231")!.by;
+    expect(["광진구청장", "과학기술정보통신부", "우송대학교", "대·중소기업·농어업협력재단", "서귀포시 스타트업베이 센터", "대구노동권익센터"].map(by)).toEqual(Array(6).fill(undefined));
+    expect(["(주)스파크랩", "주식회사 다임", "(주)엠비즈플래닛 산하 인증지원센터", "앤틀러코리아 주식회사", "박준범행정사사무소", "룩픽", "(사)부산경영자총협회"].map(by)).toEqual(Array(7).fill("민간"));
     expect(fromKstartup({ ...rent, sprv_inst: "공공기관" }, "20261231")).not.toHaveProperty("by");
     expect(["사업화", "판로ㆍ해외진출", "멘토링ㆍ컨설팅ㆍ교육", "기술개발(R&D)", "인력"].map(supt_biz_clsfc => fromKstartup({ ...row, biz_pbanc_nm: "공고", supt_biz_clsfc }, "20261231")!.form))
       .toEqual(["사업화패키지", "마케팅·판로", "멘토링·교육", "R&D", "인력양성"]);

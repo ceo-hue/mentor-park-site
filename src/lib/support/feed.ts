@@ -159,6 +159,13 @@ function officeOf(raw: string) {
   return raw.replace(/\s*사무총장$|\s+총장$/, "").replace(/(부|처|청|원|센터|재단|공사|공단|사업단|협회)\s*장관?$/, "$1").trim();
 }
 
+/**
+ * K-Startup의 "민간"은 공고를 맡아 운영하는 곳의 유형이라 "광진구청"에도 붙는다.
+ * 기관 이름이 관공서, 공공기관, 대학이면 민간으로 적지 않는다. 이름만으로 모르는 센터도 적지 않는다.
+ */
+const isPrivate = (host: string) => /주식회사|㈜|\([주사]\)/.test(host) ||
+  !/(?:[가-힣](?:부|처|청|시|군|구|도)|의회|공사|공단|진흥원|대학|대학교|협력재단|센터)$|[가-힣](?:시|군|구)\s/.test(host);
+
 /** 0220391686 → 02-2039-1686 */
 const phoneOf = (raw: string) => /^0\d{8,10}$/.test(raw) ? raw.replace(/^(02|0\d{2})(\d{3,4})(\d{4})$/, "$1-$2-$3") : /^1\d{7}$/.test(raw) ? raw.slice(0, 4) + "-" + raw.slice(4) : raw;
 
@@ -183,7 +190,7 @@ export function fromKstartup(raw: Raw, day: string): FeedProgram | null {
     region: areaOf(pick(raw, "supt_regin")), district: "",
     stage: years.join(" · ") || stageOf([pick(raw, "aply_trgt_ctnt", "aply_trgt"), name].join(" ")),
     // 공식 분류를 그대로 따르고, 비어 있을 때만 이름에서 읽는다.
-    form: field ?? formOf(official, name), ...(field && { official }), ...(/^민간/.test(pick(raw, "sprv_inst")) && { by: "민간" as const }),
+    form: field ?? formOf(official, name), ...(field && { official }), ...(/^민간/.test(pick(raw, "sprv_inst")) && isPrivate(host) && { by: "민간" as const }),
     // 공고를 낸 기관이 주관기관과 다를 때만 운영사로 적는다. 담당 부서는 문의처다.
     host, agency: org && org !== host ? org : "",
     contact: clip([pick(raw, "biz_prch_dprt_nm"), phoneOf(pick(raw, "prch_cnpl_no"))].filter(Boolean).join(" "), 200),
