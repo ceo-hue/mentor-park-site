@@ -119,4 +119,6 @@ export const mentorFields = [
 export const fieldsOf = (tags: string[]): string[] => mentorFields.filter(f => f.pattern.test(tags.join(" "))).map(f => f.label);
 
 /** 카드에 적을 기관. 자료에 "-"로 비워 둔 칸은 쓰지 않는다 */
+/** 카드에 적는 기관. 공공기관이 아니면 먼저 밝힌다 */
+export const whoOf = (p: { agency?: string; host?: string; by?: string }) => [p.by, hostOf(p)].filter(Boolean).join(" · ");
 export const hostOf = (p: { agency?: string; host?: string }) => [p.agency, p.host].find(name => name && !/^[-–\s]+$/.test(name)) ?? "";

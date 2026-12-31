@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { grantHighlights } from "@/lib/support/grant-highlights";
-import { benefitOf, curate, deadlineLabel } from "./benefits";
+import { benefitOf, benefitTypes, curate, deadlineLabel, fieldsOf } from "./benefits";
 
 it("투자유치 보조금과 직접투자, IR 기회를 구분한다",()=>{
   const classify=(benefit:string)=>benefitOf({name:"투자유치 프로그램",form:"직접투자",benefit});
@@ -49,4 +49,13 @@ it("새 공고의 제공 항목과 지원 한도를 표시하고 자격 요건�
     expect(benefitOf({name, form: "사업화", benefit: text}).detail).not.toMatch(/\d/);
   }
   expect(grantHighlights({name, benefit: "멘토링 지원 제외"})).toBeUndefined();
+});
+
+it("K-Startup의 공식 분류를 카드의 종류로 쓰고, 글에서 읽은 종류로도 찾아진다",()=>{
+  const of=(name:string,benefit:string,official:string)=>{const b=benefitOf({name,form:"",benefit,official});return [b.label,...benefitTypes(b.type,benefit,[],b.also)];};
+  expect(of("창업보육센터 입주기업 모집","융자 정보 제공","시설·공간·보육")).toEqual(["입주 공간","space"]);
+  expect(of("청년창업지원센터 입주스타트업 모집","입주공간 무료","사업화")).toEqual(["사업화","biz","space"]);
+  expect(of("팁스 창업기업 지원계획","해외마케팅 최대 1.5억원","사업화")[0]).toBe("사업화");
+  expect(benefitOf({name:"도약 지원",form:"사업화패키지",benefit:"공고문 참고"}).label).toBe("사업화");
+  expect([fieldsOf({form:"보육·입주공간 · 멘토링·교육"}),fieldsOf({form:"사업화패키지",official:"창업교육"}),fieldsOf({form:"IP·특허"})]).toEqual(["시설·공간·보육, 멘토링·컨설팅·교육","창업교육","IP·특허"]);
 });

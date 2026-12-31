@@ -2,16 +2,19 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import type { Program } from "@/app/support/catalog";
 import programs from "../../../public/support/programs.json";
+import institutions from "../../../public/support/institutions.json";
+import { placeReader } from "./place-of";
 import { collectBoard, publicBoards } from "./special-feeds";
 import { checkDocuments } from "./documents";
 import { openBudget } from "./grant-budget";
 import { analyzePending } from "./analyze-grants";
 import { getStore } from "@/lib/mentoring/store";
 import { ifMissing, type SupportFeed } from "@/lib/mentoring/stores/shared";
-import { bizinfoItems, catalogOf, fromBizinfo, fromKstartup, kstartupItems, mergeFeed, type FeedProgram } from "./feed";
+import { bizinfoItems, catalogOf, fromBizinfo, fromKstartup, kstartupPage, mergeFeed, type FeedProgram } from "./feed";
 
 /** 원장님이 정리한 기본 목록 (scripts/import-support.py로 만든다) */
 const master = programs as Program[];
+const placeOf = placeReader(master, institutions.institutions as { name: string; region: string; district: string }[]);
 // 개발 서버의 페이지와 예약 경로는 모듈 캐시를 공유하지 않을 수 있다.
 const TTL = process.env.NODE_ENV === "development" ? 0 : 60_000;
 let memo: { at: number; programs: FeedProgram[]; updated: string | null } | null = null;
@@ -21,7 +24,7 @@ const publicAnnouncements = unstable_cache(async () => {
   const day = koreaDay(Date.now());
   const rows = await kstartup(plainKey(process.env.KSTARTUP_API_KEY!), day, AbortSignal.timeout(8000));
   return mergeFeed([], rows, master, day);
-}, ["kstartup-announcements-v2"], { revalidate: 3600 });
+}, ["kstartup-announcements-v3"], { revalidate: 3600 });
 
 /** 기본 목록 + 자동 수집한 공고 */
 export async function supportCatalog() {
@@ -45,7 +48,7 @@ const plainKey = (key: string) => (key.includes("%") ? decodeURIComponent(key) :
 
 async function getJson(url: string, signal: AbortSignal) {
   const res = await fetch(url, { cache: "no-store", signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]) });
-  if (!res.ok) throw Error("HTTP " + res.status);
+  if (!res.ok) throw Error(res.status === 401 || res.status === 403 ? "인증키 확인 필요" : res.status === 429 ? "하루 호출 한도 초과" : "HTTP " + res.status);
   return res.json();
 }
 
@@ -58,18 +61,20 @@ async function bizinfo(key: string, day: string, signal: AbortSignal) {
 
 async function kstartup(key: string, day: string, signal: AbortSignal) {
   const out: FeedProgram[] = [];
-  const size = 200;
-  let received = 0;
-  for (let page = 1; page <= 25; page++) {
+  const size = 100;
+  let read = 0;
+  for (let page = 1; page <= 30; page++) {
     const query = new URLSearchParams({ serviceKey: key, page: String(page), perPage: String(size), returnType: "json" });
     query.set("cond[rcrt_prgs_yn::EQ]", "Y");
     const data = await getJson("https://apis.data.go.kr/B552735/kisedKstartupService02/getAnnouncementInformation02?" + query, signal);
-    if (!Array.isArray(data?.data)) throw Error("K-Startup 공고 목록 확인 필요");
-    const items = kstartupItems(data);
-    out.push(...items.map(r => fromKstartup(r, day)).filter((p): p is FeedProgram => !!p));
-    received += items.length;
-    if (!items.length || received >= (data.matchCount ?? Infinity) || (data.matchCount == null && items.length < size)) break;
+    const { items, total } = kstartupPage(data);
+    // API는 시·도까지만 알려 준다. 지도에 놓이도록 시·군·구를 채운다.
+    for (const p of items.map(r => fromKstartup(r, day))) if (p) out.push({ ...p, ...placeOf(p) });
+    read += items.length;
+    // 한 쪽에 담기는 수를 API가 줄일 수 있어, 쪽 크기가 아니라 전체 수로 끝을 안다.
+    if (!items.length || read >= total) break;
   }
+  if (read && !out.length) throw Error("응답 항목 이름 확인 필요");
   return out;
 }
 
@@ -92,7 +97,7 @@ async function refresh(now: number) {
   const store = getStore();
   if (!store) return { ok: false, reason: "storage" };
   const keys = SOURCES.flatMap(s => (process.env[s.env] ? [{ ...s, key: plainKey(process.env[s.env]!) }] : []));
-  const boards = process.env.SUPPORT_PUBLIC_FEEDS === "off" ? [] : Object.keys(publicBoards) as (keyof typeof publicBoards)[];
+  const boards = process.env.SUPPORT_PUBLIC_FEEDS === "on" ? Object.keys(publicBoards) as (keyof typeof publicBoards)[] : [];
   if (!keys.length && !boards.length) return { ok: false, reason: "no keys" };
   const previous = await store.getSupportFeed().catch(ifMissing(undefined));
   if (previous === undefined) return { ok: false, reason: "no table" };
@@ -123,14 +128,16 @@ async function refresh(now: number) {
   const items = mergeFeed(previous?.items ?? [], fresh, master, day);
   // 먼저 원문과 대기 상태를 저장한다. 다른 실행이 선점했다면 과금 요청을 보내지 않는다.
   const known = new Set(items.map(p => p.id));
-  // 공개 게시판만 사용하는 환경에서 기존 목록의 PDF 전체를 내려받지 않는다.
-  const existing: FeedProgram[] = !keys.length && !process.env.ANTHROPIC_API_KEY?.trim() ? [] : master.filter(p => !known.has(p.id) && p.start && p.end &&
+  // 첨부는 Claude 분석에만 쓴다. 분석하지 않으면 공고문을 내려받지 않는다.
+  const reads = !!process.env.ANTHROPIC_API_KEY?.trim();
+  const existing: FeedProgram[] = !reads ? [] : master.filter(p => !known.has(p.id) && p.start && p.end &&
     p.start.slice(0,8) <= day && p.end.slice(0,8) >= day).map(p => ({...p}));
   const budget = openBudget(previous?.usage ?? {}, day,
     process.env.ANTHROPIC_API_KEY?.trim() ? (items.length + existing.length) * 2 : 0);
   const claimed = await store.saveSupportFeed({ items, report, usage:budget.reserved }, previous?.updated_at ?? null);
   if (claimed === false) return { ok: true, skipped: true };
   memo = null;
+  if (!reads) return { ok: true, added: items.length, report };
   const docs = await checkDocuments([...items, ...existing], day, AbortSignal.any([deadline, AbortSignal.timeout(95_000)]));
   for (const p of existing) if (p.documents) items.push(p);
   report.attachments = docs.report;

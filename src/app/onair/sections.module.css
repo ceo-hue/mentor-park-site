@@ -167,6 +167,9 @@
 .grant[data-type=training] { --tone: #00758a; --tint: #def7fc; --hue: #12b4d8; }
 .grant[data-type=market] { --tone: #b13b6e; --tint: #ffebf1; --hue: #f05088; }
 .grant[data-type=global] { --tone: #2e509c; --tint: #eaefff; --hue: #5570ff; }
+.grant[data-type=biz] { --tone: #3a49b8; --tint: #e9ebff; --hue: #5b6bff; }
+.grant[data-type=event] { --tone: #a8482a; --tint: #ffeee6; --hue: #f0764a; }
+.grant[data-type=people] { --tone: #4b6b1f; --tint: #eef7df; --hue: #86b83c; }
 .grant[data-type=other] { --tone: #415477; --tint: #edf1f8; --hue: #8fa3cc; }
 .read { width: 100%; height: 100%; text-align: left; display: flex; flex-direction: column; padding: 22px 24px 18px; border-radius: inherit; }
 .topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding-right: 44px; color: var(--tone); }

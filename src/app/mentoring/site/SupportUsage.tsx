@@ -16,10 +16,12 @@ const messages: Record<string,string> = {
 export async function SupportUsage({store,month}:{store:Store;month?:string}) {
   const feed = await store.getSupportFeed().catch(()=>undefined);
   if (feed === undefined) return <p role="alert">수집 기록을 읽지 못했습니다. 잠시 후 다시 시도해 주세요.</p>;
-  return <div className="space-y-5"><UsageView feed={feed} month={month} current={koreaMinute().slice(0,6)}/><SearchWords store={store}/></div>;
+  // K-Startup은 예약 수집과 따로 1시간마다 받는다
+  const live = process.env.KSTARTUP_API_KEY ? (await (await import("@/lib/support/catalog-server")).supportCatalog()).programs.filter(p=>p.attachmentKey?.startsWith("kstartup:")).length : 0;
+  return <div className="space-y-5"><UsageView live={live} feed={feed} month={month} current={koreaMinute().slice(0,6)}/><SearchWords store={store}/></div>;
 }
 
-export function UsageView({feed,month,current}:{feed:SupportFeed|null;month?:string;current:string}) {
+export function UsageView({feed,month,current,live=0}:{feed:SupportFeed|null;live?:number;month?:string;current:string}) {
   const usage = feed?.usage ?? {};
   const days = Object.keys(usage).sort().reverse();
   const months = [...new Set([current,...days.map(d=>d.slice(0,6))])];
@@ -60,11 +62,11 @@ export function UsageView({feed,month,current}:{feed:SupportFeed|null;month?:str
       <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
         {Object.entries(sources).map(([key,source])=>{
           const result=feed?.report[key];
-          const enabled=key==="bizinfo" ? !!process.env.BIZINFO_API_KEY : key==="kstartup" ? !!process.env.KSTARTUP_API_KEY : process.env.SUPPORT_PUBLIC_FEEDS!=="off";
+          const enabled=key==="bizinfo" ? !!process.env.BIZINFO_API_KEY : key==="kstartup" ? !!process.env.KSTARTUP_API_KEY : process.env.SUPPORT_PUBLIC_FEEDS==="on";
           return <li key={key} className="flex justify-between gap-2 rounded-xl bg-slate-50 p-3">
             <span>{source.name}</span>
             <strong className={result?.error?"text-amber-800":"text-blue-800"}>
-              {!enabled?"미설정":!result?"수집 전":!result.ok?"수집 실패":result.count+"건"+(result.error?" · "+result.error:"")}
+              {!enabled?"미설정":key==="kstartup"&&!result?.ok?(live?live+"건 · 1시간마다":"응답 없음"):!result?"수집 전":!result.ok?"수집 실패"+(result.error?" · "+result.error:""):result.count+"건"+(result.error?" · "+result.error:"")}
             </strong>
           </li>;
         })}

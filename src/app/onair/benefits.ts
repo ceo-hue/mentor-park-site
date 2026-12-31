@@ -1,10 +1,20 @@
 import type { Program } from "../support/catalog";
 
 export const benefits = {
-  grant: "지원금·비용", space: "입주 공간", investment: "투자·IR", loan: "융자·보증",
-  training: "교육·상담", market: "판로·홍보", tech: "기술·제작", global: "해외 진출", other: "기타 지원",
+  biz: "사업화", grant: "지원금·비용", space: "입주 공간", investment: "투자·IR", loan: "융자·보증",
+  training: "교육·상담", market: "판로·홍보", tech: "기술·제작", global: "해외 진출", event: "행사·네트워크", people: "인력", other: "기타 지원",
 };
 export type Benefit = keyof typeof benefits;
+
+/** 분야 이름과 지원 종류. 이름은 창업지원사업 통합공고와 K-Startup이 쓰는 것이다 */
+const fields: [RegExp, Benefit, string][] = [
+  [/융자|보증|정책자금/, "loan", "융자·보증"], [/판로/, "market", "판로·해외진출"], [/R&D|기술개발/i, "tech", "기술개발(R&D)"],
+  [/글로벌|해외/, "global", "글로벌"], [/인력/, "people", "인력"], [/시설|공간|보육/, "space", "시설·공간·보육"],
+  [/행사|네트워크/, "event", "행사·네트워크"], [/멘토링|컨설팅|교육/, "training", "멘토링·컨설팅·교육"], [/사업화/, "biz", "사업화"],
+];
+/** 화면에 적는 지원 분야. 우리끼리 쓰던 이름은 공식 이름으로 바꾼다 */
+export const fieldsOf = (p: Pick<Program,"form"|"official">) => p.official ||
+  [...new Set((p.form||"").split(" · ").map(f=>fields.find(([word])=>word.test(f))?.[2] ?? f))].join(", ");
 
 const money=/\d[\d,.]*\s*(?:천|백|만|억|천만|백만)?\s*원/;
 
@@ -16,7 +26,7 @@ export function deadlineLabel(end: string | undefined, minute: string) {
 }
 
 // 공고의 혜택 본문을 우선한다. 자격 요건·사업 배경에 쓰인 금액은 혜택으로 쓰지 않는다.
-export function benefitOf(p: Pick<Program,"name"|"form"|"benefit">) {
+export function benefitOf(p: Pick<Program,"name"|"form"|"benefit"|"official">) {
   const source = (p.benefit || "").split(/\s*\|\s*개요|※|신청\s*(?:방법|기간|대상|자격)/)[0].trim();
   const text = [p.name,source].join(" ").replace(/\s/g,"");
   const form = (p.form || "").replace(/\s/g,"");
@@ -39,6 +49,7 @@ export function benefitOf(p: Pick<Program,"name"|"form"|"benefit">) {
   else if (form==="글로벌진출") type="global";
   else if (space.test(form)) type="space";
   else if (ir.test(form) || /직접투자/.test(form)) type="investment";
+  if (type==="other") type=fields.find(([word,kind])=>["biz","event","people"].includes(kind)&&word.test(form))?.[1]??type;
   if (type==="investment") {
     if (/직접투자/.test(source.replace(/\s/g,""))) label=/직접투자(검토|가능|심사|기회)/.test(text)?"직접투자 검토":"직접투자";
     else label=/투자상담/.test(text)?"IR·투자 상담":/IR|데모데이/i.test(text)?"IR·데모데이":"투자 연계";
@@ -72,7 +83,10 @@ export function benefitOf(p: Pick<Program,"name"|"form"|"benefit">) {
     .replace(/^-\s*/, "").replace(/^지원자금 사용용도\s*:\s*/, "")
     .replace(/(?<![\d,.])(\d{1,5})\s*백만원/g, (_, n) => (Number(n)*100).toLocaleString("ko-KR")+"만 원")
     .replace(/,\s*[^,]*\d+$/, "").replace(/\s*\/\s*$/, "");
-  return { type, label:label||benefits[type], detail:detail===label?"":detail };
+  // 공식 분류가 있으면 그것이 카드의 종류다. 글에서 읽은 종류는 함께 찾아지는 조건으로만 쓴다.
+  const official = p.official && fields.find(([word])=>word.test(p.official!))?.[1];
+  if (official && official!==type) return { type:official, label:benefits[official], detail, also:type };
+  return { type, label:label||benefits[type], detail:detail===label?"":detail, also:undefined };
 }
 
 // 복합 지원의 세부 항목도 검색한다. 소개 문구나 신청 자격에 언급된 활동은 제외한다.
@@ -87,11 +101,12 @@ const additional: [Benefit,RegExp][] = [
   ["loan", /특례보증|정책자금융자|대출이자지원|이차보전/],
 ];
 
-export function benefitTypes(primary:Benefit, benefit:string, items:string[] = []) {
+export function benefitTypes(primary:Benefit, benefit:string, items:string[] = [], also?:Benefit) {
   const summary=(benefit||"").split(/\s*\|\s*개요|※|신청\s*(?:방법|기간|대상|자격)/)[0];
   const words=[summary,...items].join("|").replace(/\s/g,"");
   const matches=new Set<Benefit>([primary]);
   for (const [type,pattern] of additional) if (pattern.test(words)) matches.add(type);
+  if(also==="grant"||also==="space"||also==="investment") matches.add(also);
   if(matches.size>1) matches.delete("other");
   return matches;
 }

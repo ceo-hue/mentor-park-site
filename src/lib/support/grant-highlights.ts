@@ -1,4 +1,5 @@
 import type { Program } from "@/app/support/catalog";
+import { gainOf } from "./gain";
 
 export type GrantEvidence = {
   file: string; hash: string; page: number; quotes: string[]; scanned?: boolean;
@@ -18,9 +19,9 @@ function key(name: string, source: string) {
   return name + "\n" + source.split("| 개요")[0].trim();
 }
 
-export function grantHighlights(p: Pick<Program, "name" | "benefit">) {
+export function grantHighlights(p: Pick<Program, "name" | "benefit" | "official">): GrantHighlights | undefined {
   const source = (p.benefit || "").split(/\s*\|\s*개요/)[0].trim();
-  return summaries.get(key(p.name, source)) ?? extractHighlights(source);
+  return summaries.get(key(p.name, source)) ?? (p.official ? gainOf(p) : extractHighlights(source));
 }
 
 // 새 공고는 명시적인 지원 항목만 추린다. 한도는 대상과 비율을 분리하지 않고 원문 그대로 둔다.
@@ -39,7 +40,7 @@ const services: [RegExp, string][] = [
   [/홍보물 제작/, "홍보물 제작"],
   [/전시회 참가/, "전시회 참가"],
   [/보증료 지원/, "보증료 지원"],
-  [/이차보전|이자 지원/, "대출이자 지원"],
+  [/이차보전|(?<!무)이자 지원/, "대출이자 지원"],
 ];
 
 function extractHighlights(source: string): GrantHighlights | undefined {

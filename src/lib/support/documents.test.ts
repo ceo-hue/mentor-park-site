@@ -20,7 +20,8 @@ it("공식 사이트에서 공고문만 선택하고 임의의 외부 주소는 
   expect(attachments(html+html.replace("공고문","개인정보 동의서")+'<a href="https://example.com/abc.pdf">',base))
     .toEqual([{name:"공고문.pdf",url:base+"/cmm/fms/fileDown.do?fileSn=1&downloadToken=temporary"}]);
   expect(attachments('<a title="[첨부파일] 모집공고.hwpx"></a><a href="/afile/fileDownload/abc-123_4">',"https://www.k-startup.go.kr"))
-    .toHaveLength(1);
+    .toHaveLength(0);
+  expect(announcement({...notice(),attachmentKey:"kstartup:180001"})).toBeUndefined();
 });
 
 it("임시 URL만 바뀌면 다시 분석하지 않고 교체된 파일은 이전 근거를 지운다",async()=>{

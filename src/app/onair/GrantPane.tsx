@@ -2,6 +2,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { noticeMonth, regionsOf, type Entry } from "../support/catalog";
 import { loadGraph, orgKey, type Role } from "../support/relations";
+import { fieldsOf } from "./benefits";
 import type { Item } from "./directory";
 import g from "./grants.module.css";
 
@@ -70,9 +71,9 @@ export function Hosts({ notice }: { notice: NonNullable<Item["notice"]> }) {
   const lead = role?.lead?.name || notice.host || notice.agency;
   return <dl className={g.hosts}>
     <div><dt>{noticeMonth(notice) ? "공고 시기" : "신청 기간"}</dt><dd>{notice.period}</dd></div>
-    {notice.form && <div><dt>지원 분야</dt><dd>{notice.form}</dd></div>}
+    {notice.form && <div><dt>지원 분야</dt><dd>{fieldsOf(notice)}</dd></div>}
     {!notice.highlights && <div><dt>지원 대상</dt><dd>{notice.target || "공고문 확인"}</dd></div>}
-    <div><dt>주관기관</dt><dd>{lead || "확인 전"}</dd></div>
+    <div><dt>주관기관</dt><dd>{lead || "확인 전"}{lead && notice.by && <small>{notice.by}</small>}</dd></div>
     <div><dt>운영사</dt><dd>{runs.length > 4 ? <>{runs.slice(0, 3).join(" · ")} 외 {runs.length - 3}곳</>
       : runs.join(" · ") || (role?.open ? "모집 중" : "확인 전")}{!runs.length && role?.place && <small>{role.place}</small>}</dd></div>
     {notice.contact && <div><dt>문의</dt><dd>{notice.contact}</dd></div>}

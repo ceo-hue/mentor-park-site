@@ -28,7 +28,7 @@ const FORMS: Record<string, string> = {
 type Raw = Record<string, unknown>;
 const text = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "")
   .replace(/<\/?(?:p|div|br|li|ul|ol|tr|td|h\d)\b[^>]*>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<")
-  .replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
+  .replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&#(\d{2,5});/g, (_, n) => String.fromCharCode(+n)).replace(/\s+/g, " ").trim();
 const pick = (raw: Raw, ...keys: string[]) => keys.map(k => text(raw[k])).find(Boolean) ?? "";
 const clip = (v: string, max: number) => (v.length > max ? v.slice(0, max - 1) + "…" : v);
 
@@ -77,13 +77,19 @@ function districtOf(host: string) {
   return m ? m[1] : "";
 }
 
+/** K-Startup 지원 분야 (가운뎃점 모양이 여럿이라 낱말로 찾는다) */
+const FIELDS: [RegExp, string][] = [[/융자|보증|금융/, "정책자금·보증"], [/판로/, "마케팅·판로"], [/R&D|기술개발/i, "R&D"], [/글로벌|해외/, "글로벌진출"], [/인력/, "인력양성"],
+  [/시설|공간|보육/, "보육·입주공간"], [/행사|네트워크/, "행사·네트워크"], [/멘토링|컨설팅|교육/, "멘토링·교육"], [/사업화/, "사업화패키지"]];
+
+const fieldOf = (category: string) => FIELDS.find(([word]) => word.test(category))?.[1];
+
 function formOf(category: string, name: string) {
   const s = name.replace(/\s/g, "");
   if (/입주|보육센터|창업공간|사무공간/.test(s)) return "보육·입주공간";
   if (/박람회|전시회|데모데이|네트워킹|경진대회|페스티벌/.test(s)) return "행사·네트워크";
-  if (/특허|지식재산|IP/.test(s)) return "IP·특허";
+  if (/특허|지식재산|(?<![A-Z])IP(?![A-Z])/.test(s)) return "IP·특허";
   if (/교육|아카데미|멘토링|컨설팅/.test(s)) return "멘토링·교육";
-  return FORMS[category] ?? "기타";
+  return FORMS[category] ?? fieldOf(category) ?? "기타";
 }
 
 /** 기업마당 응답(dataType=json): { jsonArray: [...] } 또는 { jsonArray: { item: [...] } } */
@@ -115,32 +121,74 @@ export function fromBizinfo(raw: Raw, day: string): FeedProgram | null {
   };
 }
 
-/** K-Startup(공공데이터포털) 응답: { data: [...] }. */
-export function kstartupItems(data: unknown): Raw[] {
-  const list = ((data ?? {}) as Raw).data;
-  return Array.isArray(list) ? list.filter((x): x is Raw => !!x && typeof x === "object") : [];
+/**
+ * K-Startup(공공데이터포털) 응답 한 쪽: { data: [...] } 또는 { data: { item: [...] } }.
+ * 오류 응답은 정상 코드로 올 때도 있다. 빈 목록으로 넘기지 않고 알린다.
+ */
+export function kstartupPage(data: unknown): { items: Raw[]; total: number } {
+  const root = (data ?? {}) as Raw;
+  const list = Array.isArray(root.data) ? root.data : (root.data as Raw | null | undefined)?.item;
+  const items = (Array.isArray(list) ? list : list ? [list] : []).filter((x): x is Raw => !!x && typeof x === "object");
+  if (!items.length && root.matchCount === undefined && root.totalCount === undefined) {
+    const header = (root.OpenAPI_ServiceResponse as Raw | undefined)?.cmmMsgHeader as Raw | undefined;
+    throw Error(pick(header ?? {}, "returnAuthMsg", "errMsg") || pick(root, "msg", "message") || "응답 형식 확인 필요");
+  }
+  return { items, total: Number(root.matchCount ?? root.totalCount ?? Infinity) };
 }
 
+const LONG: Record<string, string> = { 충청북: "충북", 충청남: "충남", 전라북: "전북", 전라남: "전남", 경상북: "경북", 경상남: "경남" };
+function areaOf(raw: string) {
+  const found = new Set(raw.replace(/전남광주|광주전남/g, "광주,전남").split(/[,·\s]+/)
+    .map(r => r.replace(/(?:통합)?특별자치도|특별자치시|통합특별시|광역시|특별시|도$/, "")).map(r => LONG[r] ?? r).filter(r => REGIONS.includes(r)));
+  if (found.size === 2 && found.has("광주") && found.has("전남")) return "광주 · 전남";
+  return found.size === 1 ? [...found][0] : "전국";
+}
+
+/** 창업 기간("예비창업자,1년미만,…,7년미만")은 신청할 수 있는 구간을 모두 적은 것이다 */
+function yearsOf(raw: string) {
+  const s = raw.replace(/\s/g, "");
+  return [/예비/.test(s) && "예비", /(?<!\d)[123]년미만/.test(s) && "초기", /(?<!\d)(?:5|7|10)년미만/.test(s) && "도약"].filter(Boolean) as string[];
+}
+
+/** 주관기관 칸에 기관 이름이 아니라 유형만 적힌 공고가 있다 */
+const KIND = /^(?:공공기관|민간|민간기관|교육기관|지자체|지방자치단체|정부부처|중앙부처|공기업|기타|해당없음)$/;
+
+/** 기관 칸에 공고를 낸 사람의 직함이 적히기도 한다: 광진구청장 → 광진구청 */
+function officeOf(raw: string) {
+  if (/^Minister of SMEs/i.test(raw)) return "중소벤처기업부";
+  return raw.replace(/\s*사무총장$|\s+총장$/, "").replace(/(부|처|청|원|센터|재단|공사|공단|사업단|협회)\s*장관?$/, "$1").trim();
+}
+
+/** 0220391686 → 02-2039-1686 */
+const phoneOf = (raw: string) => /^0\d{8,10}$/.test(raw) ? raw.replace(/^(02|0\d{2})(\d{3,4})(\d{4})$/, "$1-$2-$3") : /^1\d{7}$/.test(raw) ? raw.slice(0, 4) + "-" + raw.slice(4) : raw;
+
+/** 창업자가 신청하는 사업이 아닌 것: 사업을 맡을 기관을 뽑는 공고, 여러 사업을 묶은 통합공고 */
+const NOT_FOR_FOUNDERS = /(?:주관|운영|협업|멘토|수행|전담)기관(?:\([^)]*\))?\s*(?:추가\s*)?모집|운영사(?:\([^)]*\))?\s*모집|운영\s*제안\s*모집|창업지원사업\s*통합공고/;
+
+/** K-Startup 공고. 상세 주소는 응답에 적힌 것을 쓰지 않고 공고 번호로 만든다. */
 export function fromKstartup(raw: Raw, day: string): FeedProgram | null {
   const name = pick(raw, "biz_pbanc_nm", "intg_pbanc_biz_nm");
   const no = pick(raw, "pbanc_sn").replace(/\D/g, "");
-  if (!name || !no) return null;
-  let url = pick(raw, "detl_pg_url");
-  if (!/^https?:\/\//.test(url)) url = "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=" + no;
-  const host = pick(raw, "pbanc_ntrp_nm", "sprv_inst");
-  const target = [...new Set([pick(raw, "aply_trgt_ctnt", "aply_trgt"), pick(raw, "biz_enyy")].filter(Boolean))].join(" · ");
-  const benefit = clip(pick(raw, "support_ctnt", "pbanc_ctnt"), 5000);
+  if (!name || !Number(no) || NOT_FOR_FOUNDERS.test(name)) return null;
+  const org = officeOf(pick(raw, "pbanc_ntrp_nm")), named = officeOf(pick(raw, "sprv_inst").replace(KIND, ""));
+  const host = named || org;
+  const except = pick(raw, "aply_excl_trgt_ctnt");
+  const target = [pick(raw, "aply_trgt_ctnt", "aply_trgt"), except && "제외 대상: " + except].filter(Boolean).join(" / ");
+  const benefit = [...new Set([pick(raw, "support_ctnt"), pick(raw, "pbanc_ctnt")].filter(Boolean))].join(" / ");
   const start = pick(raw, "pbanc_rcpt_bgng_dt"), end = pick(raw, "pbanc_rcpt_end_dt");
-  const regions = pick(raw, "supt_regin").replace("전남광주", "광주,전남").split(/[,\s·ㆍ]+/)
-    .map(r => r.replace(/특별자치도|특별자치시|광역시|특별시|도$/, "")).filter(r => REGIONS.includes(r));
-  const category = pick(raw, "supt_biz_clsfc").replaceAll("ㆍ", "·");
+  const years = yearsOf(pick(raw, "biz_enyy")), official = pick(raw, "supt_biz_clsfc").replace(/[ㆍ・]/g, "·"), field = fieldOf(official);
+  if (years.length && /재창업|재도전/.test(name)) years.push("재도전");
   return {
     id: KSTARTUP_ID + Number(no), attachmentKey: "kstartup:" + Number(no), name: clip(name, 200),
-    region: [...new Set(regions)].join(" · ") || "전국", district: "",
-    stage: stageOf([target, name].join(" ")),
-    form: category || formOf("", name),
-    host, agency: pick(raw, "biz_prch_dprt_nm"), contact: clip(pick(raw, "prch_cnpl_no"), 200),
-    target: clip(target, 1200), benefit, url,
+    region: areaOf(pick(raw, "supt_regin")), district: "",
+    stage: years.join(" · ") || stageOf([pick(raw, "aply_trgt_ctnt", "aply_trgt"), name].join(" ")),
+    // 공식 분류를 그대로 따르고, 비어 있을 때만 이름에서 읽는다.
+    form: field ?? formOf(official, name), ...(field && { official }), ...(/^민간/.test(pick(raw, "sprv_inst")) && { by: "민간" as const }),
+    // 공고를 낸 기관이 주관기관과 다를 때만 운영사로 적는다. 담당 부서는 문의처다.
+    host, agency: org && org !== host ? org : "",
+    contact: clip([pick(raw, "biz_prch_dprt_nm"), phoneOf(pick(raw, "prch_cnpl_no"))].filter(Boolean).join(" "), 200),
+    target: clip(target, 1200), benefit: clip(benefit, 5000),
+    url: "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=" + Number(no),
     source: "K-Startup (자동 수집 " + day.slice(0, 4) + "-" + day.slice(4, 6) + "-" + day.slice(6) + ")",
     ...periodOf(start && end ? start + " ~ " + end : ""), seen: day,
   };
@@ -154,7 +202,7 @@ const daysBefore = (day: string, days: number) => {
 // 수집일, 연락처, 추적용 URL 변경은 요약에 영향을 주지 않는다.
 function sameNotice(a: Program, b: Program) {
   return a.name === b.name && a.benefit === b.benefit && a.target === b.target &&
-    a.region === b.region && a.district === b.district && a.form === b.form &&
+    a.region === b.region && a.district === b.district && a.form === b.form && a.official === b.official &&
     a.period === b.period && a.start === b.start && a.end === b.end;
 }
 
@@ -193,10 +241,16 @@ export function mergeFeed(previous: FeedProgram[], fresh: FeedProgram[], master:
     .slice(0, max);
 }
 
+/** 다른 곳에 올라온 같은 공고: 이름, 마감일, 지역이 모두 같을 때만. 하나라도 다르면 따로 둔다. */
+const twinOf = (p: Program) => p.end
+  ? [p.name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/(?:모집)?(?:공고|안내)$|모집$/, ""), p.end.slice(0, 8), p.region].join("|") : "";
+
 /** 새 공고는 추가하고 변경 공고는 같은 위치에 한 번만 표시한다. */
 export function catalogOf(master: Program[], feed: FeedProgram[]): FeedProgram[] {
   const base = masterIndex(master);
   const rows = new Map<number, FeedProgram>(master.map(p => [p.id, p]));
+  const twins = new Set(master.map(twinOf));
+  twins.delete("");
   for (const p of feed) {
     const original = base.get(p.attachmentKey || sourceKey(p.url));
     const notice = { ...p };
@@ -204,6 +258,9 @@ export function catalogOf(master: Program[], feed: FeedProgram[]): FeedProgram[]
     delete notice.documents;
     delete notice.seen;
     if (!original) {
+      const twin = twinOf(p);
+      if (twins.has(twin)) continue;
+      if (twin) twins.add(twin);
       rows.set(p.id, notice);
       continue;
     }

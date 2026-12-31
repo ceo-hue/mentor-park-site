@@ -83,6 +83,33 @@ describe("매일 공고 받아 오기", () => {
     expect(saved?.items[0].name).toBe("여성벤처기업 모집");
   });
 
+  it("K-Startup 공고를 전체 수만큼 끝까지 받고, 공고문은 내려받지 않는다", async () => {
+    vi.stubEnv("BIZINFO_API_KEY", "");
+    vi.stubEnv("KSTARTUP_API_KEY", encodeURIComponent("a+b/c=="));
+    const urls: URL[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (raw: string) => {
+      const url = new URL(raw), page = Number(url.searchParams.get("page"));
+      urls.push(url);
+      return Response.json({ page, matchCount: 3, data: (page === 1 ? [1, 2] : page === 2 ? [3] : []).map(n => ({ pbanc_sn: 190000 + n, biz_pbanc_nm: "시험 공고 " + n, pbanc_ntrp_nm: "광진구청장", supt_regin: "서울",
+        pbanc_rcpt_bgng_dt: "20270101", pbanc_rcpt_end_dt: "20270131" })) });
+    }));
+    const { refreshSupportFeed } = await import("./catalog-server");
+    expect(await refreshSupportFeed(Date.UTC(2027, 0, 4))).toMatchObject({ ok: true, added: 3, report: { kstartup: { ok: true, count: 3 } } });
+    expect(urls).toHaveLength(2);
+    expect(saved?.items.map(p => [p.id, p.name, p.host, p.district]).sort()).toEqual([1, 2, 3].map(n => [200_190_000 + n, "시험 공고 " + n, "광진구청", "광진구"]));
+    expect(urls[0].pathname).toBe("/B552735/kisedKstartupService02/getAnnouncementInformation02");
+    expect(urls[0].searchParams.get("serviceKey")).toBe("a+b/c==");
+  });
+
+  it("K-Startup 키가 틀리면 0건 성공이 아니라 실패로 남긴다", async () => {
+    vi.stubEnv("BIZINFO_API_KEY", "");
+    vi.stubEnv("KSTARTUP_API_KEY", KEY);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({}, { status: 401 })));
+    const { refreshSupportFeed } = await import("./catalog-server");
+    expect(await refreshSupportFeed()).toMatchObject({ ok: false, report: { kstartup: { ok: false, error: "인증키 확인 필요" } } });
+    expect(saved).toBeNull();
+  });
+
   it("공개 게시판을 끄고 키도 없으면 아무것도 부르지 않는다", async () => {
     vi.stubEnv("BIZINFO_API_KEY", "");
     const fetch = vi.fn();

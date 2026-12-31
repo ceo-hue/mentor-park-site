@@ -36,12 +36,12 @@ export function grantRows(items:Item[], minute:string) {
   return items.map(item=>{
     const p=item.notice!;
     const main=benefitOf(p);
-    const offers=benefitTypes(main.type,p.benefit,p.highlights?.items);
+    const offers=benefitTypes(main.type,p.benefit,p.highlights?.items,main.also);
     const eligibility=[p.name.replace(/여성기업종합지원센터|한국여성벤처협회|장애인기업종합지원센터/g,""),p.target,...(p.highlights?.eligibility ?? [])].join("|");
     const words=normalize(eligibility).replace(/(?:^|[|,;])[^|,;]*제외[^|,;]*/g,"");
     const groups=audiences.filter(key=>audiencePatterns[key].test(words));
     const detail=p.highlights?.terms.join(" ") || main.detail;
-    const text=normalize([p.name,eligibility,item.place,p.agency,p.host,main.label,detail,p.form,p.benefit,
+    const text=normalize([p.name,eligibility,item.place,p.agency,p.host,main.label,detail,p.form,p.official,p.by,p.benefit,
       ...(p.highlights?.items ?? []),...groups,...Array.from(offers,k=>benefits[k])].join("|"));
     const areas=p.region.split(/\s*·\s*/);
     return {areas,item,...main,detail,text,groups,offers,rolling:getStatus(p,minute)==="수시 공고"};
@@ -71,7 +71,7 @@ export function filterGrants(rows:ReturnType<typeof grantRows>, selection:typeof
       ...regions.map(id=>id===region&&district?{id,label:id+" "+district,count:filtered.length}
         :{id,label:id as string,count:forRegion.filter(r=>r.areas.includes(id)||(nation&&r.areas.includes("전국"))).length})],
     benefitOptions:[{id:"all" as const,label:"전체",count:forBenefit.length},
-      ...types.map(id=>({id,label:benefits[id],count:forBenefit.filter(r=>r.offers.has(id)).length}))],
+      ...types.map(id=>({id,label:benefits[id],count:forBenefit.filter(r=>r.offers.has(id)).length})).filter(o=>o.id!=="other"||o.count||benefit==="other")],
     audienceOptions:[{id:"all" as const,label:"전체",count:forAudience.length},
       ...audiences.map(id=>({id,label:id,count:forAudience.filter(r=>r.groups.includes(id)).length}))],
     active:!!only || !!term || rolling || region!=="all" || benefit!=="all" || audience!=="all",

@@ -9,32 +9,27 @@ type FileLink = { name: string; url: string };
 type RawPage = Pick<Page, "text" | "image" | "page">;
 const digest = (data: Uint8Array | string) => createHash("sha256").update(data).digest("hex");
 const business = "https://www.bizinfo.go.kr";
-const startup = "https://www.k-startup.go.kr";
 
 export function announcement(p: FeedProgram) {
   const [site, no] = (p.attachmentKey || sourceKey(p.url)).split(":");
   if (!/^\d{1,15}$/.test(no)) return;
   if (site === "bizinfo") return business + "/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_" + no.padStart(15, "0");
-  if (site === "kstartup") return startup + "/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=" + no;
+  // K-Startup은 robots.txt로 첨부와 공고 목록을 막았다. 공식 API로 받은 내용만 쓴다.
 }
 
 // Only official download routes are accepted. Temporary download tokens stay in memory.
 export function attachments(html: string, origin: string) {
   const links: FileLink[] = [];
-  let name = "";
   for (const m of html.matchAll(/<a\b[^>]{1,6000}>/gi)) {
     const a = m[0];
     const title = a.match(/\btitle=["']([^"']+)["']/i)?.[1] ?? "";
-    if (/\[첨부파일\]/.test(title)) name = title.replace(/^.*?\[첨부파일\]\s*/, "");
     const path = a.match(/\bhref=["']([^"']+)["']/i)?.[1]?.replace(/&amp;/g, "&");
     if (!path) continue;
-    if (origin === business && /^\/cmm\/fms\/fileDown\.do\?/.test(path)) {
-      name = title.replace(/^첨부파일\s*/, "").replace(/\s*다운로드$/, "");
-    } else if (origin !== startup || !/^\/afile\/fileDownload\/[a-z0-9_-]+$/i.test(path)) continue;
+    if (origin !== business || !/^\/cmm\/fms\/fileDown\.do\?/.test(path)) continue;
+    const name = title.replace(/^첨부파일\s*/, "").replace(/\s*다운로드$/, "");
     if (/\.(?:pdf|hwpx?)$/i.test(name) && !/개인정보|동의서|제출서식|신청서|사업계획서|작성예시|확약서|신청양식/.test(name.replace(/\s/g,""))) {
       links.push({ name: name.slice(-180), url: origin + path });
     }
-    name = "";
   }
   const score = (f: FileLink) => /공고|요강/.test(f.name) ? 0 : /지침|운영|안내/.test(f.name) ? 1 : 2;
   return links.sort((a,b) => score(a)-score(b)).slice(0, 3);

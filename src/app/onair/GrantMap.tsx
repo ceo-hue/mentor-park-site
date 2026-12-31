@@ -9,7 +9,7 @@ import type { Institution } from "../support/institutions/institutions";
 import { Chip, frontOf, MapStage, PlaceChip, toCard, type Stage } from "./MapStage";
 import { PlacePicker } from "./PlacePicker";
 import { exact, kmText, placeName, samePlace, spotsOf, useNear, usePlace } from "./place";
-import { hostOf, type Item } from "./directory";
+import { whoOf, type Item } from "./directory";
 import { regionsOf, type Entry } from "../support/catalog";
 import type { Place, Reach } from "../support/near";
 import type { defaultGrants, filterGrants } from "./grantFilters";
@@ -145,7 +145,7 @@ export function GrantMap({ found, sorted, counts, conditions, update, reset, que
               <span className={m.line}><i>{w.type}</i><em>{w.left}</em></span>
               <strong>{item.title}</strong>
               <span className={m.get}>{w.get}</span>
-              <span className={m.at}><Icon name="pin" size={15}/><b>{where(row)}</b>{distance && <u>{distance}</u>}<span>{hostOf(item.notice!)}</span></span>
+              <span className={m.at}><Icon name="pin" size={15}/><b>{where(row)}</b>{distance && <u>{distance}</u>}<span>{whoOf(item.notice!)}</span></span>
             </button>{heart(item)}</li>;
           return <li key={item.id} data-id={item.id} className={m.row} data-on={on || undefined}>
             {group !== (i ? groupOf(shown[i - 1]) : "") && <h3>{group}<b>{close ? tally.get(group) : counts.get(group)}건</b></h3>}
@@ -156,7 +156,7 @@ export function GrantMap({ found, sorted, counts, conditions, update, reset, que
                 <em>{w.left}</em>
               </button>{heart(item)}
             </div>
-            {on && <div className={m.inside}><p className={m.host}><span>{hostOf(item.notice!)}</span><Views item={item.id}/></p>{read(item)}</div>}
+            {on && <div className={m.inside}><p className={m.host}><span>{whoOf(item.notice!)}</span><Views item={item.id}/></p>{read(item)}</div>}
           </li>;
         })}
       </ul>}

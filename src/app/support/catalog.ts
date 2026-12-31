@@ -20,6 +20,10 @@ export type Program = {
   period: string;
   url: string;
   source: string;
+  /** K-Startup이 정한 지원 분야. 우리가 읽은 분류보다 먼저 따른다 */
+  official?: string;
+  /** 공공기관이 아닌 곳이 모집하는 공고 */
+  by?: "민간";
   start?: string;
   end?: string;
   /** 해마다, 차수마다 다시 낸 같은 사업의 묶음 번호 (scripts/group-support.py) */

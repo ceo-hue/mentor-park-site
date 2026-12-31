@@ -26,7 +26,8 @@ import g from "./grants.module.css";
 import type { Entry } from "../support/catalog";
 import { defaultGrants, grantGroups, grantRows, grantPreview, filterGrants } from "./grantFilters";
 import { benefits, deadlineLabel, type Benefit } from "./benefits";
-import { hostOf, type Item, type Tab } from "./directory";
+import { gainLine } from "@/lib/support/gain";
+import { whoOf, type Item, type Tab } from "./directory";
 import { destinations } from "./destinations";
 import s from "./plaza.module.css";
 import c from "./sections.module.css";
@@ -102,6 +103,9 @@ const symbols: Record<Benefit,string> = {
   market:"M3 10h5l12-6v16L8 14H3zM8 10v4M6 14l2 6h3l-2-5",
   tech:"M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10",
   global:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-8 10 0 20 8-10 0-20",
+  biz:"M5 21c0-6 2-12 7-18 5 6 7 12 7 18l-7-4zM12 8v4",
+  event:"M4 6h16v15H4zM4 11h16M8 3v5M16 3v5M9 16h6",
+  people:"M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21q0-7 7-7t7 7M17 4a4 4 0 0 1 0 7M19 14q3 2 3 7",
   other:"M4 4h16v16H4zM8 9h8M8 14h6",
 };
 
@@ -231,7 +235,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
     return r.rolling?(/상\s*시/.test(p.period)?"상시":/수\s*시/.test(p.period)?"수시":"연중"):deadlineLabel(p.end,minute);
   };
   const typeOf=(r:(typeof filtered)[number])=>conditions.benefit==="all"?r.type:conditions.benefit;
-  const getOf=({item:{notice:p},detail}:(typeof filtered)[number])=>p!.highlights?.terms[0]||p!.highlights?.items.join(" · ")||detail;
+  const getOf=({item:{notice:p},detail,label}:(typeof filtered)[number])=>p!.official&&p!.highlights&&!p!.highlights.ai?gainLine(p!.highlights,label):p!.highlights?.terms[0]||p!.highlights?.items.join(" · ")||detail;
   if(space?.stage&&groups) return <GrantMap found={{filtered,benefitOptions,audienceOptions,regionOptions,nationCount,rollingCount,active,everywhere}}
     sorted={groups.sorted} counts={groups.counts} conditions={conditions} update={next=>{leave();change({...conditions,...next});}}
     reset={()=>{leave();search("");change(defaultGrants);}} query={query} search={type} orgs={{org,atlas,there,many,setMany,toOrg,toPlace,leave}} heart={heart} active={active}
@@ -279,7 +283,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
               <h3 className={g.name}><Here className={c.openNotice} role="button" aria-expanded={chosen===item.id} href={noticePath(p.id)}
                 act={e=>fold(item.id,e.currentTarget.closest("article")!)}>{item.title}</Here></h3>
               <p className={g.get}>{getOf(row)}</p>
-              <div className={g.where}><b>{item.place||"지역 확인"}</b>{row.km!==undefined&&<i>{kmText(row.km)}</i>}<span>{hostOf(p)}</span><Views item={item.id}/><Dawn size={24}/></div>
+              <div className={g.where}><b>{item.place||"지역 확인"}</b>{row.km!==undefined&&<i>{kmText(row.km)}</i>}<span>{whoOf(p)}</span><Views item={item.id}/><Dawn size={24}/></div>
           </div>
           {chosen===item.id&&<div className={s.modal+" "+g.inside}><div>{space.read(item)}</div></div>}
           {heart(item)}
@@ -293,7 +297,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
               <h3><Here className={c.openNotice} href={noticePath(p.id)} act={()=>open(item)}>{item.title}</Here></h3>
             </div>
             <GrantSummary notice={p} fallback={detail}/>
-            <footer><span>{item.place||"지역 확인"}</span><span>{hostOf(p)}</span><Views item={item.id}/><span>{item.date}</span></footer>
+            <footer><span>{item.place||"지역 확인"}</span><span>{whoOf(p)}</span><Views item={item.id}/><span>{item.date}</span></footer>
           </div>
           {heart(item)}
         </article>}</Fragment>;

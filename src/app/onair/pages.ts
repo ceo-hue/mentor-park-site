@@ -4,6 +4,7 @@ import type { Plaza } from "@/lib/site/onair";
 import { brief, listOf, trail } from "@/lib/site/ld";
 import { siteUrl } from "@/lib/site-url";
 import type { PublicPost } from "@/lib/talk/talk";
+import { fieldsOf } from "./benefits";
 import { directory, hostOf, tabs, type Tab } from "./directory";
 import { menuName, noticePath, postPath, programPath, titled } from "./names";
 
@@ -55,7 +56,7 @@ function noticePage(p: Notice) {
   const host = named(p.host), runner = hostOf(p), source = p.url.startsWith("http") ? p.url : undefined;
   return page(p.name.includes(p.region) || !place ? p.name : `${p.name} · ${place}`, words, path, [
     {
-      "@type": "GovernmentService", name: p.name, description: words, url: full(path), serviceType: p.form,
+      "@type": "GovernmentService", name: p.name, description: words, url: full(path), serviceType: fieldsOf(p),
       ...(place ? { areaServed: { "@type": "AdministrativeArea", name: p.region === "전국" ? "대한민국" : place } } : {}),
       ...(host ? { provider: { "@type": "Organization", name: host } } : {}),
       ...(runner ? { serviceOperator: { "@type": "Organization", name: runner } } : {}),
