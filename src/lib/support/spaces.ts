@@ -62,7 +62,11 @@ const refused = { all: 0, one: 0 };
 async function collect(method: "getCenterList" | "getCenterSpaceList", center?: string) {
   const which = center ? "one" : "all";
   if (Date.now() - refused[which] < (center ? 60_000 : 600_000)) throw Error("Space API resting");
-  try { return await read(method, center); } catch (error) { refused[which] = Date.now(); throw error; }
+  try { return await read(method, center); } catch (error) {
+    refused[which] = Date.now();
+    console.warn("[spaces]", method, which, error instanceof Error ? error.message : "failed");
+    throw error;
+  }
 }
 
 async function read(method: "getCenterList" | "getCenterSpaceList", center?: string) {
@@ -70,7 +74,7 @@ async function read(method: "getCenterList" | "getCenterSpaceList", center?: str
   if (!key) throw Error("Missing data portal key");
   const rows: Row[] = [];
   const signal = AbortSignal.timeout(center ? 20000 : 45000);
-  for (let page = 1; page <= 30; page++) {
+  const ask = async (page: number) => {
     const params = new URLSearchParams({
       serviceKey: decodeURIComponent(key), returnType: "json", page: String(page), perPage: "500",
     });
@@ -80,11 +84,19 @@ async function read(method: "getCenterList" | "getCenterSpaceList", center?: str
     if (!response.ok) throw Error("Space API HTTP " + response.status);
     const { data, matchCount } = await response.json();
     if (!Array.isArray(data) || !Number.isInteger(matchCount)) throw Error("Invalid space response");
-    rows.push(...data);
-    if (rows.length >= matchCount) return rows;
-    if (!data.length) break;
+    return { data: data as Row[], total: matchCount as number };
+  };
+  const first = await ask(1), { total } = first;
+  rows.push(...first.data);
+  // 한 번에 주는 줄 수는 저쪽이 줄일 수 있어 첫 응답으로 센다. 같은 호실이 건물 수만큼 되풀이되어 전국은 1만 줄이 넘는다
+  const last = rows.length ? Math.ceil(total / rows.length) : 1;
+  if (last > 100) throw Error(`Too many space pages: ${total} rows`);
+  for (let page = 2; page <= last; page += 4) {
+    const some = await Promise.all(Array.from({ length: Math.min(4, last - page + 1) }, (_, i) => ask(page + i)));
+    for (const { data } of some) rows.push(...data);
   }
-  throw Error("Incomplete space response");
+  if (rows.length < total) throw Error(`Incomplete space response: ${rows.length}/${total}`);
+  return rows;
 }
 
 export const buildings = unstable_cache(async () => {
@@ -102,7 +114,7 @@ type Kept = [building: number, id: number, name: string, type: string, area: num
 const roomOf = ([buildingId, id, name, type, area, deposit, rent, status]: Kept): Room => ({ id, buildingId, name, type, area, deposit, rent, status });
 
 /** 전국의 호실을 하루에 한 번 한꺼번에 받는다. 센터를 열 때마다 물으면 금세 하루 횟수를 다 쓴다 */
-const everyRoom = unstable_cache(async (): Promise<Kept[]> => {
+const allRooms = unstable_cache(async (): Promise<Kept[]> => {
   const result = new Map<string, Kept>();
   // 여러 건물이 있는 센터는 같은 호실이 건물 수만큼 응답에 반복된다.
   for (const row of await collect("getCenterSpaceList")) {
@@ -112,6 +124,9 @@ const everyRoom = unstable_cache(async (): Promise<Kept[]> => {
   if (!result.size) throw Error("No rooms");
   return [...result.values()];
 }, ["startup-every-room-v1"], { revalidate: 86400 });
+
+/** 받지 못했으면 한 시간 동안은 어느 서버도 다시 묻지 않는다 */
+const everyRoom = unstable_cache(() => allRooms().catch(() => null), ["startup-every-room-hour-v1"], { revalidate: 3600 });
 
 /** 전체를 받지 못한 날에는 그 센터만 묻는다 */
 const centerRooms = unstable_cache(async (centerId: number, name: string) => {
@@ -125,7 +140,7 @@ const centerRooms = unstable_cache(async (centerId: number, name: string) => {
 }, ["startup-rooms-v1"], { revalidate: 86400 });
 
 export async function roomsOf(building: Building) {
-  const every = await everyRoom().catch(() => null);
+  const every = await everyRoom();
   const rooms = every ? every.filter(r => r[0] === building.id).map(roomOf)
     : (await centerRooms(building.centerId, building.name)).filter(r => r.buildingId === building.id);
   return rooms.sort((a, b) => a.name.localeCompare(b.name, "ko", { numeric: true }));
@@ -135,7 +150,7 @@ export async function roomsOf(building: Building) {
 export async function spaceList() {
   const items = await buildings();
   const by = new Map<number, Room[]>();
-  for (const kept of await everyRoom().catch(() => [])) {
+  for (const kept of await everyRoom() ?? []) {
     const r = roomOf(kept), had = by.get(r.buildingId);
     if (had) had.push(r); else by.set(r.buildingId, [r]);
   }

@@ -18,6 +18,7 @@ export const fieldsOf = (p: Pick<Program,"form"|"official">) => p.official ||
 
 /** 받아 올 때 넣은 안내문. 받는 것이 아니므로 혜택 자리에 쓰지 않는다 */
 const notes = /(?:모집 (?:대상|유형)은 [^.]*?입니다\.\s*)?지원 (?:조건|내용|대상)과 [^.]*확인해 주세요\.?|사업 내용은 [^.]*확인해 주세요\.?|\d{4}-\d\d-\d\d 게시[^.]*\./g;
+export const withoutNotes = (benefit: string) => benefit.replace(notes, "").trim();
 /** 창업자가 받는 사업이 아니라 그 사업을 맡을 곳을 찾는 공고 */
 const seats: [RegExp, string][] = [
   [/공급(?:기업|업체)[^|]*모집/, "공급기업 모집"], [/(?:주관|운영|수행|전담|교육|멘토|위탁|전문)기관[^|]*(?:모집|선정|공모)|운영사업자[^|]*모집|민간참여자/, "운영기관 모집"],

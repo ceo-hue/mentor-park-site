@@ -4,7 +4,7 @@ import type { Plaza } from "@/lib/site/onair";
 import { brief, listOf, trail } from "@/lib/site/ld";
 import { siteUrl } from "@/lib/site-url";
 import type { PublicPost } from "@/lib/talk/talk";
-import { fieldsOf } from "./benefits";
+import { fieldsOf, withoutNotes } from "./benefits";
 import { directory, hostOf, tabs, type Tab } from "./directory";
 import { menuName, noticePath, postPath, programPath, titled } from "./names";
 
@@ -46,7 +46,7 @@ const company = {
 export function noticeWords(p: Notice) {
   const benefit = (p.highlights ? [...p.highlights.terms, ...p.highlights.items].join(" · ") : "") || p.benefit?.split("| 개요:")[0] || p.form;
   return brief([
-    "지원 내용: " + brief(benefit, 70), named(p.target) && "대상: " + brief(p.target, 45), named(p.period) && "접수: " + p.period,
+    withoutNotes(benefit) && "지원 내용: " + brief(withoutNotes(benefit), 70), named(p.target) && "대상: " + brief(p.target, 45), named(p.period) && "접수: " + p.period,
     "기관: " + [...new Set([named(p.host), named(p.agency)].filter(Boolean))].join(", "),
   ].filter(Boolean).join(". "), 200);
 }

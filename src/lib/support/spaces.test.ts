@@ -5,7 +5,7 @@ import { buildings, spaceList, type Room } from "./spaces";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 it("센터와 건물 번호를 대조해 중복 호실을 한 번씩만 보여 준다", async () => {
   vi.stubEnv("KSTARTUP_API_KEY", "test-key");
@@ -76,4 +76,20 @@ it("센터 이름을 되풀이하는 건물 이름은 빼고, 다른 건물만 �
   expect(to("대전창조경제혁신센터", "대전스타트업파크(전체)")).toBe("대전창조경제혁신센터 · 대전스타트업파크(전체)");
   expect(to("배재대학교 창업보육센터", "배재대학교 대덕산학협력관")).toBe("배재대학교 창업보육센터 · 대덕산학협력관");
   expect(to("센터", "")).toBe("센터");
+});
+
+it("전국의 호실이 여러 쪽이어도 모두 받는다", async () => {
+  // 앞의 시험에서 거절된 뒤의 쉬는 시간이 지난 때
+  vi.useFakeTimers({ now: Date.now() + 3_600_000, toFake: ["Date"] });
+  vi.stubEnv("KSTARTUP_API_KEY", "test-key");
+  const rows = Array.from({ length: 45 }, (_, i) => ({ spce_id: i + 1, buld_id: 1, cntr_id: 1, spce_nm: String(i), spce_type_nm: "호실형", excuse_ar: 10 + i, rent: 1000 }));
+  const asked: number[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (path: string) => {
+    if (path.includes("getCenterList")) return Response.json({ matchCount: 1, data: [centre({ addr: "서울 강남구 역삼로 165" })] });
+    // 500줄을 청해도 한 번에 1줄만 주는 경우
+    const page = Number(new URL(path).searchParams.get("page")); asked.push(page);
+    return Response.json({ matchCount: rows.length, data: rows.slice(page - 1, page) });
+  }));
+  expect(await spaceList()).toMatchObject([{ size: [10, 54], rent: 1000 }]);
+  expect(asked.sort((a, b) => a - b)).toEqual(rows.map((_, i) => i + 1));
 });
