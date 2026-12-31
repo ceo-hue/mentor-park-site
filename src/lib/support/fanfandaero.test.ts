@@ -30,6 +30,8 @@ describe("판판대로", () => {
     expect(status({ rcritRlsYn: "Y" })).toBe("접수 예정");
     expect(status({ aplyDdlnYn: "Y" })).toBe("마감");
     expect(status({ rcritEndChk: "Y" })).toBe("수시 공고");
+    expect(status({ rcritEndChk: "Y", rcritBgngYmd: "20251231" })).toBe("수시 공고");
+    expect(status({ rcritEndChk: "Y", rcritBgngYmd: "20251231", aplyDdlnYn: "Y" })).toBe("마감");
     expect(fromFanfanBoard({ ...row, rcritEndChk: "Y" }).end).toBeUndefined();
     expect(getStatus(fromFanfanBoard(row), "202701081701")).toBe("마감");
     expect(() => fromFanfanBoard({ ...row, sprtBizCd: "../" })).toThrow();

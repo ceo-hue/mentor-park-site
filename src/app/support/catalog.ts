@@ -95,6 +95,8 @@ export function getStatus(program: Program, minute: string) {
   const year = Number(minute.slice(0,4));
   const notice = Number(program.source?.match(/^(20\d{2})\s*통합공고/)?.[1]);
   if (notice < latestNotice && !stillOpen(period, notice, minute)) return statuses[4];
+  // 전년도에 접수를 시작해도 판판대로가 현재 신청 가능으로 안내하는 예산 소진 공고가 있다.
+  if (fanfan === "open" && program.start && /예산소진/.test(period)) return statuses[2];
   if (program.start && /소진/.test(period)) return year === Number(program.start.slice(0,4)) ? statuses[2] : statuses[4];
   if (!/상시|수시|연중/.test(period) || /(?:임차|이용|서비스)상시|접수마감|모집종료/.test(period)) {
     const month = noticeMonth(program);
