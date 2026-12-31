@@ -1,4 +1,5 @@
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Views } from "@/components/Views";
 import { Icon } from "./Icon";
@@ -127,6 +128,8 @@ export function GrantMap({ found, sorted, counts, conditions, update, reset, que
         <button type="button" className={m.chip} data-on={conditions.rolling || undefined} aria-pressed={conditions.rolling} onClick={() => change({ rolling: !conditions.rolling })}><span>상시·수시</span></button>
       </>}
       tools={<>
+        <Link className={m.also} style={{ display: "inline-flex", alignItems: "center" }} prefetch={false}
+          href={{ pathname: "/support/spaces", query: { region: conditions.region } }}>창업 공간 찾기 →</Link>
         {conditions.region !== "all" && conditions.region !== "전국" && found.nationCount > 0 && <button type="button" className={m.also} aria-pressed={conditions.nation} onClick={() => change({ nation: !conditions.nation })}>전국 사업 함께 <b>{found.nationCount}</b></button>}
         {active && <button type="button" className={m.also} onClick={() => { setLimit(page); setFront(undefined); reset(); }}>초기화</button>}
         {nearby && <button type="button" className={m.round} aria-label="전국 지도" title="전국 지도" onClick={nation}><Icon name="map" size={21}/></button>}

@@ -521,6 +521,8 @@
 .grantPicker .filters:not([hidden]) { max-height:min(52dvh,410px); overflow-y:auto; overscroll-behavior:contain; width:min(100%,420px); }
 .grantPicker:first-child .filters:not([hidden]) { left:0; right:auto; }
 .grantStatus { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:12px 0 17px; font-size:14px; }
+.spaceLink { display: inline-flex; align-items: center; min-height: 40px; border-radius: 99px; padding: 7px 12px; background: #e7eefc; color: #2253a0; font-weight: 650; }
+.spaceLink:hover { background: #d8e7ff; }
 .grantStatus button { min-height:40px; padding:7px 12px; color:#465974; border-radius:99px; font-weight:650; }
 .grantStatus button[aria-pressed] { display:inline-flex; align-items:center; gap:6px; background:#e7eefc; color:#2253a0; }
 .grantStatus button[aria-pressed=true] { background:#112249; color:white; }
