@@ -11,11 +11,15 @@ import { Icon } from "./Icon";
 import { Chip, frontOf, MapStage, PlaceChip, toCard, type Stage } from "./MapStage";
 import { PlacePicker } from "./PlacePicker";
 import { kmText, placeName, samePlace, useNear, usePlace } from "./place";
+import { WideTabs } from "./Origins";
+import { Row, useHeld } from "./Row";
 import g from "./grants.module.css";
 import n from "../support/nearMap.module.css";
 import m from "./map.module.css";
 import o from "./offers.module.css";
+import s from "./plaza.module.css";
 import p from "./spaces.module.css";
+import w from "./rows.module.css";
 
 const AroundMap = dynamic(() => import("../support/NaverMap"), { ssr: false });
 const NaverNation = dynamic(() => import("../support/NaverNation"), { ssr: false });
@@ -31,11 +35,12 @@ const marks: Record<SpaceKind, string> = {
   여성기업종합지원센터: "M12 14a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 14v7M9 18h6",
   기타: "M4 21V9l8-5 8 5v12zM9 21v-7h6v7",
 };
-export const KindMark = ({ kind }: { kind: SpaceKind }) => <span className={p.mark} data-kind={spaceKinds.indexOf(kind)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={marks[kind]}/></svg></span>;
 
 const squash = (t: string) => t.toLowerCase().replace(/\s/g, "");
 const placeText = (b: Space) => [b.region, b.district].filter(Boolean).join(" ");
 const siteOf = (b: Space): Place => ({ region: b.region, district: b.district });
+/** 그 유형의 창업 공간 주소 */
+const hrefOf = (b: Space) => "/?tab=support&group=spaces&region=" + encodeURIComponent(b.region);
 const factsOf = (b: Space) => [b.count ? `${b.seats ? "좌석" : "공간"} ${b.count}개` : "", b.size ? sizeText(b.size) : "", b.rent ? wonText(b.rent) + "부터" : "", b.free ?? ""].filter(Boolean).join(" · ");
 
 type Props = {
@@ -56,7 +61,8 @@ export function SpaceBoard({ active, find, region = "", stage, others, ask }: Pr
   const [picked, pick] = useState<Place>({ region, district: "" });
   const [opened, open] = useState<number>(), [pointed, point] = useState<number>(), [limit, setLimit] = useState(page);
   const [asking, setAsking] = useState(false), [around, setAround] = useState(true), [home, setHome] = useState(0);
-  const place = usePlace(), near = useNear(active && !!place), top = useRef<HTMLDivElement>(null);
+  const place = usePlace(), near = useNear(active && !!place), body = useRef<HTMLDivElement>(null);
+  const hold = useHeld(body, opened === undefined ? undefined : String(opened), !stage);
 
   useEffect(() => {
     if (!active || items || failed) return;
@@ -98,7 +104,7 @@ export function SpaceBoard({ active, find, region = "", stage, others, ask }: Pr
   const map = (covered: number, front?: Space) => {
     const facing = chosen ?? front, focus = facing && siteOf(facing);
     return mine ? near && <AroundMap desk={!stage} me={mine} spots={spots} covered={covered} home={home} at={focus && (focus.district || focus.region === "세종") ? focus : undefined} lit={lit && siteOf(lit)}
-        pick={to => { const b = list.find(x => samePlace(to, siteOf(x))); if (b) show(b.id); }}/>
+        pick={to => { const b = list.find(x => samePlace(to, siteOf(x))); if (b) open(b.id); }}/>
       : <NaverNation bare desk={!stage} covered={covered} everywhere={pins} unit="곳" region={at.region} district={at.district} choose={choose}
           org={known ? { name: chosen.name, cat: "창업보육센터" } : undefined} lit={known ? undefined : lit ? siteOf(lit) : focus}>
           {/* 네이버 지도를 받지 못했을 때 */}
@@ -106,12 +112,6 @@ export function SpaceBoard({ active, find, region = "", stage, others, ask }: Pr
             region={at.region} district="" select={e => choose(items?.find(b => b.id === e.id)?.region ?? "", "")} covered={false} choose={r => choose(r, "")}/></div></div>
         </NaverNation>;
   };
-  function show(id: number) {
-    setLimit(v => Math.max(v, list.findIndex(b => b.id === id) + 1));
-    open(id);
-    if (stage) return;
-    requestAnimationFrame(() => top.current?.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }));
-  }
   const picker = asking && <PlacePicker place={place} close={() => setAsking(false)} done={next => { if (next) { go(nowhere); setAround(true); setHome(v => v + 1); } }}/>;
   const state = failed ? <p role="alert">창업 공간을 불러오지 못했습니다. <button type="button" onClick={() => setFailed(false)}>다시 시도</button></p>
     : !items ? <p role="status">불러오는 중…</p> : !list.length ? <p role="status">조건에 맞는 공간이 없습니다.</p> : null;
@@ -126,25 +126,9 @@ export function SpaceBoard({ active, find, region = "", stage, others, ask }: Pr
   </>;
   return <>
     {find && createPortal(<ToolSearch label="창업 공간 검색" placeholder="센터·지역·주소 검색" value={query} onChange={change}/>, find)}
-    <div className={p.kinds} role="group" aria-label="센터 유형">
-      {options.map(x => <button key={x.id} type="button" aria-pressed={kind === x.id} disabled={!x.count && kind !== x.id} onClick={() => { reset(); setKind(x.id); }}>{x.label}<b>{x.count}</b></button>)}
-    </div>
-    <div className={o.split + " " + p.split}>
-      <section ref={top} className={o.shelf + " " + p.shelf} aria-label="창업 공간 목록">
-        <h3><span role="status">{[picked.region, picked.district].filter(Boolean).join(" ") || (mine ? placeName(mine) + "에서 가까운 순" : "전국")} <b>{items ? list.length + "곳" : ""}</b></span>{active2 && <button type="button" onClick={clear}>초기화</button>}</h3>
-        {state ?? <ul onPointerLeave={() => point(undefined)}>
-          {list.slice(0, limit).map(b => <li key={b.id} data-id={b.id} data-on={opened === b.id || undefined} onPointerEnter={() => point(b.id)}>
-            <button type="button" aria-expanded={opened === b.id} onClick={() => open(opened === b.id ? undefined : b.id)}>
-              <KindMark kind={kindOf(b.category)}/>
-              <span className={p.words}><strong>{spaceName(b)}</strong><span><u>{placeText(b)}</u>{b.km !== undefined && <i>{kmText(b.km)}</i>}<em>{factsOf(b)}</em></span></span>
-              {!!b.open && <span className={p.free}>예약 가능 {b.open}</span>}
-            </button>
-            {opened === b.id && <Rooms space={b}/>}
-          </li>)}
-        </ul>}
-        {limit < list.length && <div className={o.more}><button type="button" onClick={() => setLimit(limit + page)}>더 보기<Icon name="down" size={16}/></button></div>}
-      </section>
-      <div className={o.map} role="region" aria-label="창업 공간 지도">
+    <div className={p.top}><WideTabs label="센터 유형" tabs={options} value={kind} onChange={id => { reset(); setKind(id); }}/></div>
+    <div className={g.split + " " + p.board}>
+      <div className={g.pane} role="region" aria-label="창업 공간 지도" data-at={opened ? "" : undefined}>
         <div className={g.around}>{map(0)}</div>
         {mine && <button type="button" className={g.mine} aria-label={"내 위치 " + placeName(mine) + ", 바꾸기"} onClick={() => setAsking(true)}><Icon name="pin" size={17}/>{placeName(mine)}</button>}
         <div className={g.tools}>
@@ -152,10 +136,29 @@ export function SpaceBoard({ active, find, region = "", stage, others, ask }: Pr
           <button type="button" aria-label="내 위치로" title="내 위치로" data-round={!!mine || undefined} onClick={approach}><Icon name="aim" size={mine ? 21 : 19}/>{!mine && "내 위치"}</button>
         </div>
       </div>
+      <div ref={body} className={g.body}>
+        {state ? <div className={o.note}>{state}</div> : <SpaceList list={list} limit={limit} more={() => setLimit(limit + page)} opened={opened} point={point}
+          press={(id, row) => { hold(String(id), row); open(opened === id ? undefined : id); }}/>}
+        {others}
+      </div>
     </div>
-    {others}
     {picker}
   </>;
+}
+
+type ListProps = { list: (Space & { km?: number })[]; limit: number; more: () => void; opened?: number; /** 펼치지 않았어도 보이게 둘 곳 */ keep?: number; press: (id: number, row: HTMLElement) => void; point?: (id?: number) => void };
+
+/** 센터 한 줄씩. PC의 왼쪽과 휴대폰의 펼친 목록이 함께 쓴다 */
+function SpaceList({ list, limit, more, opened, keep, press, point }: ListProps) {
+  const shown = list.filter((b, i) => i < limit || b.id === (opened ?? keep));
+  return <section className={w.panel} aria-label="창업 공간 목록">
+    <ul className={w.rows}>
+      {shown.map(b => { const kind = kindOf(b.category), on = opened === b.id;
+        return <Row key={b.id} id={String(b.id)} href={hrefOf(b)} title={spaceName(b)} mark={marks[kind]} get={factsOf(b)} badge={b.open ? `예약 가능 ${b.open}` : undefined} tone="live"
+          place={placeText(b)} distance={b.km !== undefined && kmText(b.km)} who={kindName[kind]} on={on} press={row => press(b.id, row)} point={point && (over => point(over ? b.id : undefined))}><Rooms space={b}/></Row>; })}
+    </ul>
+    {list.length > shown.length && <button type="button" className={w.more} onClick={more}>더 보기<small>{shown.length} / {list.length}</small></button>}
+  </section>;
 }
 
 type StageProps = {
@@ -182,8 +185,9 @@ function SpaceStage({ stage, list, limit, setLimit, opened, open, state, others,
     tick.current = requestAnimationFrame(() => {
       const el = rail.current;
       if (!el) return;
-      if (sheet === "peek") setFront(Number(frontOf(el)) || undefined);
-      if (sheet === "peek" ? el.scrollLeft + el.clientWidth * 3 > el.scrollWidth : el.scrollTop + el.clientHeight * 2 > el.scrollHeight) setLimit(v => v < list.length ? v + page : v);
+      if (sheet !== "peek") return;
+      setFront(Number(frontOf(el)) || undefined);
+      if (el.scrollLeft + el.clientWidth * 3 > el.scrollWidth) setLimit(v => v < list.length ? v + page : v);
     });
   }
   const facing = list.find(b => b.id === front) ?? (close || picked.region ? undefined : list[0]);
@@ -199,24 +203,17 @@ function SpaceStage({ stage, list, limit, setLimit, opened, open, state, others,
       {clear && <button type="button" className={m.also} onClick={clear}>초기화</button>}
       {mine && <button type="button" className={m.round} aria-label="전국 지도" title="전국 지도" onClick={nation}><Icon name="map" size={21}/></button>}
       <button type="button" className={m.round} aria-label="내 위치로" title="내 위치로" onClick={approach}><Icon name="aim" size={21}/></button>
-    </>}>
-    {state ? <div className={m.empty}>{state}</div> : <ul>
+    </>}
+    jump={<WideTabs label="센터 유형" tabs={options} value={kind} onChange={setKind}/>}>
+    {state ? <div className={m.empty}>{state}</div> : sheet === "open" ? <SpaceList list={list} limit={limit} more={() => setLimit(v => v + page)} opened={opened} keep={front} press={id => open(opened === id ? undefined : id)}/> : <ul>
       {list.slice(0, limit).map(b => {
-        const on = opened === b.id, kindOfB = kindOf(b.category);
-        if (sheet === "peek") return <li key={b.id} data-id={b.id} className={m.card}>
+        return <li key={b.id} data-id={b.id} className={m.card}>
           <button type="button" onClick={() => { open(b.id); setSheet("open"); }}>
-            <span className={m.line}><i>{kindName[kindOfB]}</i>{!!b.open && <em>예약 가능 {b.open}</em>}</span>
+            <span className={m.line}><i>{kindName[kindOf(b.category)]}</i>{!!b.open && <em>예약 가능 {b.open}</em>}</span>
             <strong>{spaceName(b)}</strong>
             <span className={m.get}>{factsOf(b)}</span>
             <span className={m.at}><Icon name="pin" size={15}/><b>{placeText(b)}</b>{b.km !== undefined && <u>{kmText(b.km)}</u>}</span>
           </button></li>;
-        return <li key={b.id} data-id={b.id} className={m.row} data-on={on || undefined}>
-          <div><button type="button" aria-expanded={on} onClick={() => open(on ? undefined : b.id)} className={p.line}>
-            <KindMark kind={kindOfB}/>
-            <span className={m.text}><strong>{spaceName(b)}</strong><span className={m.get}>{factsOf(b)}</span><span className={p.where}>{placeText(b)}{b.km !== undefined && <i>{kmText(b.km)}</i>}</span></span>
-          </button></div>
-          {on && <div className={m.inside}><Rooms space={b}/></div>}
-        </li>;
       })}
     </ul>}
     {!state && sheet === "open" && others}
@@ -236,27 +233,24 @@ function Rooms({ space }: { space: Space }) {
     return () => control.abort();
   }, [space, rooms, failed]);
   const groups = rooms && groupRooms(rooms, space.category), widest = Math.max(1, ...groups?.map(r => r.area ?? 0) ?? []);
-  return <div className={p.rooms}>
-    <p>{space.address}</p>
-    <div className={o.go}>
-      <a href={"https://map.naver.com/p/search/" + encodeURIComponent(space.address.replace(/\s*\(.*$/, ""))} target="_blank" rel="noreferrer">길 찾기<Orb small/></a>
-      {space.home && <a href={space.home} target="_blank" rel="noreferrer">센터 홈페이지<Orb small/></a>}
-    </div>
-    {failed ? <p role="alert">호실을 불러오지 못했습니다. <button type="button" onClick={() => setFailed(false)}>다시 시도</button></p>
+  const map = "https://map.naver.com/p/search/" + encodeURIComponent(space.address.replace(/\s*\(.*$/, ""));
+  return <div className={m.inside}>
+    <dl><div><dt>주소</dt><dd>{space.address} <a className={p.way} href={map} target="_blank" rel="noreferrer">길 찾기</a></dd></div></dl>
+    {failed ? <p role="alert">호실을 불러오지 못했습니다. <button type="button" className={p.way} onClick={() => setFailed(false)}>다시 시도</button></p>
       : !groups ? <p role="status">호실 불러오는 중…</p>
       : !groups.length ? <p>등록된 호실이 없습니다.</p>
-      : <>
+      : <div className={p.rooms}>
         <ul>
           {groups.slice(0, whole ? undefined : first).map(r => <li key={r.key}>
             <span className={p.box} aria-hidden="true"><i style={{ width: r.area ? Math.max(16, Math.sqrt(r.area / widest) * 100) + "%" : "28%" }} data-seat={r.seat || undefined}/></span>
-            <span><strong>{r.seat ? "좌석" : r.area ? <>{Math.round(r.area)}㎡ <small>{pyeong(r.area)}</small></> : "면적 확인 전"}</strong>
+            <span><strong>{r.seat ? "좌석" : r.area ? <>{Math.round(r.area)}㎡ <small>{pyeong(r.area)}</small></> : "면적 확인 전"}{r.open && <b>예약 가능</b>}</strong>
               <em>{r.names.length > 1 ? `${r.names[0]} 외 ${r.names.length - 1}` : r.names[0]}</em></span>
             <span><strong data-free={r.free || undefined}>{r.rent ? wonText(r.rent) : r.free ? "무료" : "문의"}</strong>{!!r.deposit && <em>보증금 {wonText(r.deposit)}</em>}</span>
-            {r.open && <span className={p.free}>예약 가능</span>}
           </li>)}
         </ul>
-        {groups.length > first && !whole && <button type="button" className={p.rest} onClick={() => setWhole(true)}>호실 {groups.slice(first).reduce((sum, r) => sum + r.names.length, 0)}개 더 보기</button>}
-        <small>{groups.every(r => r.free) ? "빈자리는" : "빈자리와 임대료는"} 센터에서 확인합니다. 자료 창업진흥원</small>
-      </>}
+        {groups.length > first && !whole && <button type="button" onClick={() => setWhole(true)}>호실 {groups.slice(first).reduce((sum, r) => sum + r.names.length, 0)}개 더 보기</button>}
+        <small>{groups.every(r => r.free) ? "빈자리는" : "빈자리와 임대료는"} 센터에서 확인합니다. 출처 창업진흥원</small>
+      </div>}
+    {space.home && <div className={o.act}><a className={s.cta} href={space.home} target="_blank" rel="noopener noreferrer">센터 홈페이지<Orb/></a></div>}
   </div>;
 }

@@ -6,37 +6,6 @@
 .about { color: #33415c; font-size: 16px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
 .about + dl { margin-top: 12px; }
 
-/* 창업 공간의 목록 */
-.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px; margin: 14px 0 26px; }
-.shelf { min-width: 0; min-height: 556px; scroll-margin-top: 84px; padding: 6px 0; border: 1px solid var(--line); border-radius: 20px; background: white; letter-spacing: -.03em; }
-.map { position: sticky; top: 84px; isolation: isolate; overflow: hidden; height: 556px; border-radius: 20px; background: #f4f5f6; box-shadow: 0 0 0 1px var(--line); }
-.shelf > p button { min-height: 44px; color: #55309a; font-weight: 700; cursor: pointer; }
-.shelf > p { border-top: 1px solid #e8edf6; padding: 20px 24px; color: var(--sub); font-size: 15px; }
-.shelf li { border-top: 1px solid #e8edf6; }
-.shelf li > button { display: grid; gap: 3px; width: 100%; height: 72px; align-content: center; padding: 0 24px; text-align: left; }
-.shelf li > button > span { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.shelf strong { overflow: hidden; color: var(--ink); font-size: 16px; font-weight: 730; line-height: 1.45; white-space: nowrap; text-overflow: ellipsis; }
-.shelf li > button b { flex: none; max-width: 55%; overflow: hidden; color: #6b3ab0; font-size: 14px; font-weight: 690; white-space: nowrap; text-overflow: ellipsis; }
-.shelf u { flex: none; color: #33415c; font-size: 14px; font-weight: 650; text-decoration: none; }
-.shelf li > button em { overflow: hidden; color: var(--sub); font-size: 14px; font-style: normal; line-height: 1.5; white-space: nowrap; text-overflow: ellipsis; }
-.shelf i { flex: none; margin-left: auto; padding: 3px 8px; border-radius: 8px; background: #f0eaff; color: #6540b4; font-size: 12px; font-style: normal; font-weight: 720; }
-.shelf i[data-live] { background: #d4fbf0; color: #08735b; }
-.shelf li[data-on] { background: #faf8ff; box-shadow: inset 3px 0 0 #7537b0; }
-.shelf li[data-on] > button { height: auto; min-height: 72px; padding-block: 12px; }
-.shelf li[data-on] strong { white-space: normal; word-break: keep-all; }
-.shelf li[data-on] em { display: none; }
-.more { display: flex; border-top: 1px solid #e8edf6; }
-.more button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; color: #5a4a9c; font-size: 14px; font-weight: 700; cursor: pointer; }
-.more button[data-up] svg { rotate: 180deg; }
-.shelf button:focus-visible { outline: 2px solid #7537b0; outline-offset: -3px; border-radius: 14px; }
-@media (hover: hover) { .shelf li:not([data-on]) > button:hover { background: #faf8ff; } }
-
-
-/* 펼친 내용 */
-.go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.go > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 99px; background: #efe8ff; color: #55309a; font-size: 14px; font-weight: 720; cursor: pointer; }
-@media (hover: hover) { .go > *:hover { background: #e4d9ff; } }
-
 /* 펼친 프로그램과 투자사의 단추 */
 .act { display: grid; gap: 6px; margin-top: 14px; }
 .act > a { width: 100%; }
@@ -53,5 +22,3 @@
 .service i { margin-left: 8px; padding: 3px 8px; border-radius: 8px; background: #edf1f8; color: #42526d; font-size: 13px; font-style: normal; font-weight: 700; }
 .service p { margin-top: 4px; color: #33415c; font-size: 14px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
 .service a { display: inline-flex; align-items: center; min-height: 44px; color: #6230a0; font-size: 14px; font-weight: 700; }
-
-@media (max-width: 999px) { .split { gap: 12px; } }

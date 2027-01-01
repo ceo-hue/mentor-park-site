@@ -16,17 +16,21 @@ export function Sources({ value }: { value: Origin | "all" }) {
   </p>;
 }
 
-/** 공고를 받아 온 기관별 탭. 맨 앞은 모두 모은 것 */
-export function OriginTabs({ options, value, onChange }: { options: Map<Origin, number>; value: Origin | "all"; onChange: (next: Origin | "all") => void }) {
+/** 목록과 지도를 함께 바꾸는 탭. 둘의 위에 길게 놓는다 */
+export function WideTabs<T extends string>({ label, tabs, value, onChange }: { label: string; tabs: { id: T; label: string; count: number }[]; value: T; onChange: (next: T) => void }) {
   const box = useRef<HTMLDivElement>(null);
-  const tabs = [{ id: "all" as const, name: "전체", count: [...options.values()].reduce((sum, n) => sum + n, 0) },
-    ...[...origins, { id: "other" as const, name: "그 외" }].filter(x => options.has(x.id)).map(x => ({ id: x.id, name: x.name, count: options.get(x.id)! }))];
   // 휴대폰에서는 탭이 옆으로 이어진다. 고른 탭이 가운데 오게 한다
   useEffect(() => {
     const el = box.current, on = el?.querySelector<HTMLElement>("[aria-pressed=true]");
     if (el && on) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
   }, [value]);
-  return <div ref={box} className={w.tabs + " " + o.tabs} role="group" aria-label="공고를 받아 온 기관">
-    {tabs.map(t => <button key={t.id} type="button" aria-pressed={value === t.id} disabled={!t.count && value !== t.id} onClick={() => onChange(t.id)}>{t.name}<b>{t.count}</b></button>)}
+  return <div ref={box} className={w.tabs + " " + o.tabs} role="group" aria-label={label}>
+    {tabs.map(t => <button key={t.id} type="button" aria-pressed={value === t.id} disabled={!t.count && value !== t.id} onClick={() => onChange(t.id)}>{t.label}<b>{t.count}</b></button>)}
   </div>;
+}
+
+/** 공고를 받아 온 기관별 탭. 맨 앞은 모두 모은 것 */
+export function OriginTabs({ options, ...rest }: { options: Map<Origin, number>; value: Origin | "all"; onChange: (next: Origin | "all") => void }) {
+  return <WideTabs<Origin | "all"> {...rest} label="공고를 받아 온 기관" tabs={[{ id: "all", label: "전체", count: [...options.values()].reduce((sum, n) => sum + n, 0) },
+    ...[...origins, { id: "other" as const, name: "그 외" }].filter(x => options.has(x.id)).map(x => ({ id: x.id, label: x.name, count: options.get(x.id)! }))]}/>;
 }
