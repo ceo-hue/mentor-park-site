@@ -1,23 +1,17 @@
-import { useViewed, Views } from "@/components/Views";
 import { useLoginView } from "@/components/member/LoginLink";
-import { Orb } from "@/components/ui/Orb";
 import { createPortal } from "react-dom";
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { initial, kinds, money, order, searchText, sinceOf, type Data, type Extras, type Firm, type Kind } from "../support/investors/finder";
+import { initial, order, searchText, sinceOf, type Data, type Extras, type Kind } from "../support/investors/finder";
 import { useFirmPrograms } from "../support/investors/FirmPrograms";
-import { contactOf, isIn, offerWeight, programOffers, serviceOffers, withIr, withSeats } from "../support/investors/offers";
+import { offerWeight, programOffers, serviceOffers, withIr, withSeats } from "../support/investors/offers";
 import { opportunities, sectorsOf, stageOf } from "../support/investors/profile";
 import { HoloTitle } from "./HoloTitle";
-import { BoardFilters, ToolSearch } from "./BoardFilters";
-import { Icon } from "./Icon";
+import { ToolSearch } from "./BoardFilters";
 import { InvestorMap } from "./InvestorMap";
 import type { Seats } from "../support/investors/seats";
-import { FirmOffers, OfferBoard, type OfferView } from "./Offers";
+import { OfferBoard, type FirmView } from "./Offers";
 import type { Stage } from "./MapStage";
-import s from "./plaza.module.css";
 import c from "./sections.module.css";
-import o from "./offers.module.css";
 
 export const boards = [["home", "지원사업"], ["investors", "투자사"], ["spaces", "창업 공간"]] as const;
 export type Board = (typeof boards)[number][0];
@@ -66,7 +60,6 @@ type Props = {
   active: boolean;
   /** 타이틀 줄의 검색 자리 */
   find?: HTMLElement | null;
-  saved?: string[];
   heart: (item: {id:string;title:string}) => ReactNode;
   /** 휴대폰일 때만: 지도를 바탕에 둔 화면 */
   stage?: Stage;
@@ -75,22 +68,17 @@ type Props = {
   ask?: (text: string) => void;
 };
 
-const pageSize = 12;
-export function InvestorBoard({active, find, saved, heart, stage, others, ask}: Props) {
+export function InvestorBoard({active, find, heart, stage, others, ask}: Props) {
   const {index,failed:programError,retry}=useFirmPrograms(active);
-  const [selected,setSelected]=useState<Firm>();
-  const dialog=useRef<HTMLDialogElement>(null);
   const [data,setData] = useState<Data & Pick<Extras,"tools">>();
   const [failed,setFailed] = useState(false);
   const [kind,select] = useState<Kind|"all">("all");
   const [query,search] = useState("");
-  const [limit,setLimit] = useState(pageSize);
-  const [view,setView] = useState<OfferView>("program");
+  const [view,setView] = useState<FirmView>("program");
   const [picked,pick] = useState({region:"",district:""});
-  useLoginView("plazaInvestors",{kind,query,limit,view,picked}, saved=>{
+  useLoginView("plazaInvestors",{kind,query,view,picked}, saved=>{
     select(saved.kind);
     search(saved.query);
-    setLimit(saved.limit);
     if(saved.view) setView(saved.view);
     if(saved.picked) pick(saved.picked);
   },active && !!data);
@@ -130,85 +118,14 @@ export function InvestorBoard({active, find, saved, heart, stage, others, ask}: 
   if (!data) return <p className={c.none} style={{ marginBottom: "100svh" }} role="status">투자사 정보를 불러오는 중…</p>;
 
   const term=query.replace(/\s/g,"").toLowerCase();
-  const matches=saved?rows.filter(({f})=>saved.includes("investor:"+f.id)):
-    term?rows.filter(r=>r.text.includes(term)):rows;
+  const matches=term?rows.filter(r=>r.text.includes(term)):rows;
   const offers={program:term?programs.filter(x=>x.words.includes(term)):programs,service:term?services.filter(x=>x.words.includes(term)):services};
   const waiting=!index&&!programError;
   if (stage) return <InvestorMap {...{kind,select,query,search,heart,stage,others,offers,waiting}} rows={matches} every={rows}/>;
-  // 지도에서 고른 지역은 투자사 목록에도. 투자사는 시·도까지만 안다
-  const base=saved?matches:matches.filter(({f})=>isIn(f,{region:picked.region,district:""}));
-  const show=(f:Firm)=>{setSelected(f);dialog.current?.showModal();};
-  const chosen=rows.find(r=>r.f.id===selected?.id);
-  const options=[
-    {id:"all" as const,label:"전체",count:base.length},
-    ...kinds.map(({id,label})=>({id,label,count:base.filter(({f})=>f.kinds.includes(id)).length})),
-  ];
-  const results=kind==="all"?base:base.filter(({f})=>f.kinds.includes(kind));
   return <>
     {find&&createPortal(<ToolSearch label="투자사 검색" placeholder="투자사·분야·단계 검색" value={query}
-      onChange={v=>{search(v);pick({region:"",district:""});setLimit(pageSize);}}/>,find)}
-    {!saved&&(waiting||!!offers.program.length||!!offers.service.length)&&<OfferBoard key={term} offers={offers} waiting={waiting} retry={programError?retry:undefined}
-      view={view} setView={setView} picked={picked} choose={next=>{pick(next);setLimit(pageSize);}} show={show}/>}
-    {!saved&&<BoardFilters art="dna" label="투자사 유형" unit="곳" options={options} value={kind}
-      onChange={id=>{select(id);setLimit(pageSize);}} left={<h3 className={o.title}>{picked.region} 투자사 <b>{results.length}곳</b></h3>}/>}
-    <div className={c.grids} aria-live="polite">
-      {results.slice(0,limit).map(({f,stage,sectors,items,services:own})=>{
-        const primary=term?items.find(p=>p.title.replace(/\s/g,"").toLowerCase().includes(term))??items[0]:items[0];
-        return <article key={f.id} className={c.grant+" "+c.firm} data-type="investment">
-          <div className={c.nebula}>
-            <div className={c.firmKinds}>
-              {kinds.filter(k=>f.kinds.includes(k.id)).map(k=><span data-kind={k.id} key={k.id}>{k.label}</span>)}
-            </div>
-            <h3>{f.name}</h3>
-          </div>
-          <dl className={c.facts}>
-            <div><dt>투자 분야</dt><dd>
-              {sectors.length?sectors.slice(0,3).map((field,i)=><span key={i}>{field}
-                {i===2&&sectors.length>3&&<em> +{sectors.length-3}</em>}
-              </span>):"분야 미확인"}
-            </dd></div>
-            <div><dt>투자 단계</dt><dd><b data-known={!!stage.source}>{stage.label}</b>
-              {stage.source&&<small>· {stage.source}</small>}</dd></div>
-          </dl>
-          {(primary||!!own.length||contactOf(f))&&<button type="button" className={o.offers} aria-haspopup="dialog" onClick={()=>show(f)}>
-            {primary&&<span><span>{primary.status==="마감"?"지난 공고":"프로그램"}</span><strong>{primary.title}</strong>{items.length>1&&<small>+{items.length-1}</small>}</span>}
-            {!!own.length&&<span><span>서비스</span><strong>{own[0].title}</strong>{own.length>1&&<small>+{own.length-1}</small>}</span>}
-            {contactOf(f)&&<span><span>투자 문의</span><strong>공식 창구</strong></span>}
-          </button>}
-          <Link href={"/support/investors?firm="+f.id} prefetch={false} className={c.firmDetail} aria-label={f.name+" 상세 보기"}>
-            <span>{[f.region, f.vc?.live?"운용 펀드 "+f.vc.live+"개 · "+money(f.vc.liveSize):""].filter(Boolean).join("　")}</span>
-            <Views item={"investor:"+f.id}/>
-            <span className={c.firmAction}>상세 보기</span>
-          </Link>
-          {heart({id:"investor:"+f.id,title:f.name})}
-        </article>;
-      })}
-    </div>
-    <dialog ref={dialog} aria-label={selected?selected.name+" 프로그램과 서비스":undefined} className={c.programDialog} data-lenis-prevent=""
-      onClose={()=>setSelected(undefined)}
-      onClick={e=>{if(e.target===e.currentTarget||(e.target as Element).closest("a")) e.currentTarget.close();}}>
-      {chosen&&<FirmSheet key={chosen.f.id} firm={chosen.f} close={()=>dialog.current?.close()}>
-        <FirmOffers firm={chosen.f} items={chosen.items} services={chosen.services}/>
-      </FirmSheet>}
-    </dialog>
-    {!results.length&&<div className={c.none}>{saved?"확인할 수 있는 투자사가 없습니다.":<>
-      조건에 맞는 투자사가 없습니다. <button onClick={()=>{search("");select("all");pick({region:"",district:""});setLimit(pageSize);}}>전체 보기</button>
-    </>}</div>}
-    {results.length>limit&&<div className={s.load}>
-      <button className={s.more} onClick={()=>setLimit(n=>n+pageSize)}>투자사 더 보기 <Icon name="down" size={16}/></button>
-    </div>}
-    {others}
+      onChange={v=>{search(v);pick({region:"",district:""});}}/>,find)}
+    <OfferBoard offers={offers} firms={matches} every={rows} wide={!!term} waiting={waiting} retry={programError?retry:undefined}
+      view={view} setView={setView} picked={picked} choose={pick} kind={kind} select={select} heart={heart} others={others}/>
   </>;
-}
-
-function FirmSheet({firm,close,children}:{firm:Firm;close:()=>void;children:ReactNode}) {
-  useViewed("investor:"+firm.id);
-  return <div>
-    <header>
-      <h3><small>{kinds.filter(k=>firm.kinds.includes(k.id)).map(k=>k.label).join(" · ")}</small>{firm.name}</h3>
-      <button onClick={close} aria-label="닫기"><Icon name="close"/></button>
-    </header>
-    {children}
-    <Link href={"/support/investors?firm="+firm.id} prefetch={false} className={o.all}>투자사 상세 보기<Orb small/></Link>
-  </div>;
 }

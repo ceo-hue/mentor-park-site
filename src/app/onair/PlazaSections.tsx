@@ -9,12 +9,13 @@ import { useLoginView } from "@/components/member/LoginLink";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HoloTitle } from "./HoloTitle";
 import { Icon } from "./Art";
 import { GrantRow } from "./GrantRow";
-import { Origins, Shelf, useFolds } from "./Origins";
-import { byOrigin, headsOf, kindsOf, originOf, type Origin } from "./origin-list";
+import { useHeld } from "./Row";
+import { OriginTabs, Sources } from "./Origins";
+import type { Origin } from "./origin-list";
 import { BoardFilters } from "./BoardFilters";
 import { MapSearch } from "./MapSearch";
 import { OrgCard, OrgList, OrgsButton } from "./OrgCard";
@@ -27,9 +28,10 @@ import { exact, kmText, placeName, samePlace, spotsOf, useNear, usePlace } from 
 import type { Reach } from "../support/near";
 import type { Stage } from "./MapStage";
 import g from "./grants.module.css";
+import w from "./rows.module.css";
 import type { Entry } from "../support/catalog";
 import { defaultGrants, grantOrder, grantRows, grantPreview, filterGrants } from "./grantFilters";
-import { benefits, deadlineLabel, EMPTY, targetLine, type Benefit } from "./benefits";
+import { benefits, deadlineLabel, EMPTY, symbols, targetLine } from "./benefits";
 import { gainLine } from "@/lib/support/gain";
 import { whoOf, type Item, type Tab } from "./directory";
 import { destinations } from "./destinations";
@@ -97,22 +99,6 @@ export function PlazaDock({tab, navigate, className}: {
     </button>)}
   </nav>;
 }
-
-const symbols: Record<Benefit,string> = {
-  grant:"M2 8h20v13H2zM6 8V4h12v4M7 12l2 6 3-6 3 6 2-6M6 15h12",
-  space:"M3 21h18M5 21V5l10-2v18M15 9h4v12M9 8h2M9 12h2M9 16h2",
-  investment:"M3 20V4M3 20h18M6 15l5-6 4 3 6-8M15 4h6v6",
-  loan:"M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6",
-  training:"M2 8l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 8v9",
-  market:"M3 10h5l12-6v16L8 14H3zM8 10v4M6 14l2 6h3l-2-5",
-  tech:"M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10",
-  global:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-8 10 0 20 8-10 0-20",
-  biz:"M5 21c0-6 2-12 7-18 5 6 7 12 7 18l-7-4zM12 8v4",
-  event:"M4 6h16v15H4zM4 11h16M8 3v5M16 3v5M9 16h6",
-  people:"M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21q0-7 7-7t7 7M17 4a4 4 0 0 1 0 7M19 14q3 2 3 7",
-  other:"M4 4h16v16H4zM8 9h8M8 14h6",
-};
-
 
 export function GrantSummary({notice, fallback}: {notice: NonNullable<Item["notice"]>; fallback?: string}) {
   const summary = notice.highlights;
@@ -198,11 +184,8 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
     return {sorted,spots:spotsOf(sorted)};
   },[mine,near,due]);
   // 지도의 별이나 주소로 연 공고도 목록에 보이게 한다
-  const groups=useMemo(()=>{ const list:(Row&{reach?:Reach;km?:number})[]|undefined=nearby?.sorted??due??undefined; return list&&byOrigin(list); },[nearby,due]);
-  const ordered=groups?.sorted;
-  // 기관마다 접어 둔다. 찾은 말이나 고른 기관이 있으면 그 줄을 편다
-  const folds=useFolds(!!query.trim()||!!org||conditions.origin!=="all",chosen?{id:chosen,origin:originOf(space!.chosen!.notice!.source)}:undefined);
-  const shown:(Row&{reach?:Reach;km?:number})[]=ordered?headsOf(ordered,folds.each,chosen):!active?grantPreview(filtered,limit):filtered.slice(0,limit);
+  const ordered:(Row&{reach?:Reach;km?:number})[]|undefined=space&&(nearby?.sorted??due??undefined);
+  const shown:(Row&{reach?:Reach;km?:number})[]=ordered?ordered.filter((r,i)=>i<limit||r.item.id===chosen):!active?grantPreview(filtered,limit):filtered.slice(0,limit);
   function update(next:Partial<typeof defaultGrants>) {
     leave();
     change({...conditions,...next});
@@ -214,27 +197,11 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
   const ask=space?.ask;
   useEffect(()=>ask?.(query),[ask,query]);
   const body=useRef<HTMLDivElement>(null), rail=useRef<HTMLDivElement>(null);
-  /** 누른 카드가 화면의 어디에 있었는지: 위의 카드가 접혀도 그 자리에 둔다 */
-  const held=useRef<{id:string;top:number}>(undefined);
+  const hold=useHeld(body,chosen,spaced);
   function fold(id:string,card:HTMLElement) {
-    held.current={id,top:card.getBoundingClientRect().top};
+    hold(id,card);
     space?.go(chosen===id?undefined:id.slice(8));
   }
-  useLayoutEffect(()=>{
-    if(!spaced) return;
-    const was=held.current, id=was?.id??chosen;
-    held.current=undefined;
-    const card=id&&body.current?.querySelector<HTMLElement>(`[data-id="${id}"]`);
-    if(!card) return;
-    if(was) {
-      window.scrollBy({top:card.getBoundingClientRect().top-was.top,behavior:"instant"});
-      if(chosen!==id) return;
-      // 펼친 내용이 화면 아래로 넘치면 그만큼 올린다. 제목은 늘 보이게 둔다
-      const {top}=card.getBoundingClientRect(), {bottom}=card.getBoundingClientRect(), edge=parseFloat(getComputedStyle(card).scrollMarginTop);
-      const up=Math.min(bottom+80-innerHeight,top-edge);
-      if(up>0) window.scrollBy({top:up,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
-    } else card.scrollIntoView({block:"start",behavior:"instant"});
-  },[chosen,spaced]);
   const leftOf=(r:(typeof filtered)[number])=>{
     const p=r.item.notice!, word=openWord(p);
     if (((p.semas && !p.semas.application) || (p.kocca && !p.kocca.time)) && p.end?.slice(0, 8) === minute.slice(0, 8)) return "오늘 마감 · 시간 확인";
@@ -261,15 +228,17 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
       </div>
     </div>
     <div className={c.grantStatus}>
-      <strong role="status">공고 {filtered.length}건</strong>
+      {/* 탭에 건수가 보이면 글로는 되풀이하지 않는다 */}
+      <strong role="status" className={space&&!org?c.srOnly:undefined}>공고 {filtered.length}건</strong>
       <button type="button" aria-pressed={conditions.rolling} onClick={()=>update({rolling:!conditions.rolling})}>
         <Sunrise/>상시·수시만 <b>{rollingCount}건</b>
       </button>
       {conditions.region!=="all" && conditions.region!=="전국" && nationCount>0 && <button type="button" aria-pressed={conditions.nation}
         onClick={()=>update({nation:!conditions.nation})}>전국 사업 함께 <b>{nationCount}건</b></button>}
       {active && <button type="button" onClick={()=>{search("");change(defaultGrants);leave();setLimit(pageSize);if(chosen) space?.go();}}>초기화</button>}
-      <Origins options={originCounts} value={conditions.origin} onChange={toOrigin}/>
+      <Sources value={conditions.origin}/>
     </div>
+    {space && !org && <OriginTabs options={originCounts} value={conditions.origin} onChange={toOrigin}/>}
   </>;
   const rowView=(row:(typeof shown)[number])=>{
     const {item}=row, p=item.notice!, on=chosen===item.id;
@@ -279,11 +248,10 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
   };
   const list=<>
     <div ref={rail} className={space?g.folds:preview?c.grids+" "+c.peek:c.grids} aria-live="polite" onPointerOver={flow}>
-      {groups?[...groups.counts].map(([id,count])=>{
-        const rows=shown.filter(r=>r.origin===id);
-        return <Shelf key={id} id={id} count={count} shown={rows.length} kinds={kindsOf(ordered!.filter(r=>r.origin===id))} unfolded={folds.open.has(id)}
-          fold={()=>{folds.turn(id);if(rows.some(r=>r.item.id===chosen)) space?.go();}} more={()=>folds.more(id)}>{rows.map(rowView)}</Shelf>;
-      }):shown.map(row=>{
+      {ordered?!!shown.length&&<section className={w.panel} aria-label="공고 목록">
+        <ul className={w.rows}>{shown.map(rowView)}</ul>
+        {ordered.length>shown.length&&<button type="button" className={w.more} onClick={()=>setLimit(limit+pageSize)}>더 보기<small>{shown.length} / {ordered.length}</small></button>}
+      </section>:shown.map(row=>{
         const {item,type:primary,label,detail,rolling}=row;
         const p=item.notice!;
         const type=typeOf(row);
@@ -307,7 +275,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
     {!shown.length && <div className={c.none}>
       {org?"접수 중인 공고가 없습니다.":"조건에 맞는 공고가 없습니다."} {conditions.benefit==="investment" && <Link href="/?tab=support&group=investors">투자사 보기<Orb small /></Link>}
     </div>}
-    {!groups && filtered.length>shown.length && (!preview || active) && <div className={s.load}>
+    {!ordered && filtered.length>shown.length && (!preview || active) && <div className={s.load}>
       <button className={s.more} onClick={()=>setLimit(shown.length+12)}>공고 더 보기 <Icon name="down" size={16}/></button>
     </div>}
   </>;

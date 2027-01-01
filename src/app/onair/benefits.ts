@@ -5,6 +5,21 @@ export const benefits = {
   training: "교육·상담", market: "판로·홍보", tech: "기술·제작", global: "해외 진출", event: "행사·네트워크", people: "인력", other: "기타 지원",
 };
 export type Benefit = keyof typeof benefits;
+/** 지원 종류의 그림 */
+export const symbols: Record<Benefit,string> = {
+  grant:"M2 8h20v13H2zM6 8V4h12v4M7 12l2 6 3-6 3 6 2-6M6 15h12",
+  space:"M3 21h18M5 21V5l10-2v18M15 9h4v12M9 8h2M9 12h2M9 16h2",
+  investment:"M3 20V4M3 20h18M6 15l5-6 4 3 6-8M15 4h6v6",
+  loan:"M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6",
+  training:"M2 8l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 8v9",
+  market:"M3 10h5l12-6v16L8 14H3zM8 10v4M6 14l2 6h3l-2-5",
+  tech:"M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10",
+  global:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-8 10 0 20 8-10 0-20",
+  biz:"M5 21c0-6 2-12 7-18 5 6 7 12 7 18l-7-4zM12 8v4",
+  event:"M4 6h16v15H4zM4 11h16M8 3v5M16 3v5M9 16h6",
+  people:"M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21q0-7 7-7t7 7M17 4a4 4 0 0 1 0 7M19 14q3 2 3 7",
+  other:"M4 4h16v16H4zM8 9h8M8 14h6",
+};
 
 /** 분야 이름과 지원 종류. 이름은 창업지원사업 통합공고와 K-Startup이 쓰는 것이다 */
 const fields: [RegExp, Benefit, string][] = [

@@ -66,10 +66,7 @@
 .head p { overflow: hidden; color: #4c5a72; font-size: 14px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
 .head p b { color: #225fca; font-weight: 700; }
 .stage[data-tone=violet] .head p b { color: #7537b0; }
-.jump { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 0 16px 10px; scrollbar-width: none; }
-.panel > .jump { touch-action: pan-x; padding-bottom: 10px; }
-.jump button { flex: none; min-height: 38px; padding: 0 13px; border-radius: 99px; background: #e8f0ff; color: #0f3f96; font-size: 14px; font-weight: 600; }
-.jump b { color: #225fca; font-weight: 700; }
+.jump { flex: none; padding-bottom: 10px; }
 
 /* 내려와 있을 때: 옆으로 넘기는 카드 */
 .rail { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-left: 16px; scrollbar-width: none; touch-action: pan-x; }
@@ -87,7 +84,6 @@
 .stage[data-tone=violet] .line i { background: #f1e8fc; color: #7537b0; }
 .card strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; width: 100%; margin-top: 7px; font-size: 16px; font-weight: 700; line-height: 1.35; letter-spacing: -.04em; word-break: keep-all; overflow-wrap: anywhere; }
 .card .get { overflow: hidden; flex: none; width: 100%; margin-top: 2px; color: #0b6e58; font-size: 14px; font-weight: 600; line-height: 1.5; white-space: nowrap; text-overflow: ellipsis; }
-.stage[data-tone=violet] .card .get { color: #6b3ab0; }
 .at { display: flex; align-items: center; gap: 4px; width: 100%; margin-top: auto; margin-left: -2px; font-size: 13px; white-space: nowrap; }
 .at svg { flex: none; }
 .at b { flex: none; font-weight: 700; }
@@ -115,7 +111,6 @@
 .text { min-width: 0; min-height: 58px; }
 .text strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 16px; font-weight: 700; line-height: 1.4; letter-spacing: -.04em; word-break: keep-all; overflow-wrap: anywhere; }
 .text .get { display: block; overflow: hidden; margin-top: 2px; color: #0b6e58; font-size: 14px; font-weight: 600; line-height: 1.5; white-space: nowrap; text-overflow: ellipsis; }
-.stage[data-tone=violet] .text .get { color: #6b3ab0; }
 .row em { color: #33415c; font-size: 13px; font-weight: 700; line-height: 1.7; font-style: normal; text-align: right; white-space: nowrap; }
 .row > div > button:first-child > em { max-width: 66px; white-space: normal; word-break: keep-all; }
 .row[data-on] > div:not(.inside) { border-color: transparent; }

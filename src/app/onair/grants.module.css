@@ -37,21 +37,21 @@
 .hosts dd { margin: 0; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
 .hosts small { display: block; margin: 0; text-align: left; font-weight: 500; }
 
-@media (min-width:1000px) {
+@media (min-width:860px) {
   .split { display: grid; gap: 0 18px; grid-template: "head head" auto "body pane" 1fr / minmax(0,1fr) minmax(0,1fr); }
   .head { grid-area: head; }
   .body { grid-area: body; }
   .pane { grid-area: pane; align-self: start; position: sticky; top: 84px; height: max(480px, min(760px, calc(100dvh - 290px))); }
   .pane .map > :first-child { width: max(100%, 616px); margin-inline: min(0px, (100% - 616px) / 2); }
 }
-@media (max-width:999px) {
+@media (max-width:859px) {
   .pane { height: clamp(310px, 60vw, 470px); margin-bottom: 20px; }
   /* 공고를 펼치면 지도가 작아져 위에 머물며 위치를 알린다 */
   .pane[data-at] { position: sticky; top: 8px; z-index: 6; height: 200px; box-shadow: 0 10px 26px #0a123840; }
   .pane[data-at] [role=group] button[aria-pressed=false] { visibility: hidden; }
   .pane[data-at] [role=group] ~ button { left: 8px; top: 8px; translate: none; min-height: 40px; padding: 0 13px; font-size: 13px; }
 }
-@media (min-width:701px) and (max-width:999px) {
+@media (min-width:701px) and (max-width:859px) {
   /* 메뉴 줄 아래에 머문다 */
   .pane[data-at] { top: 70px; }
 }

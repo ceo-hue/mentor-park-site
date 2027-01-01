@@ -13,10 +13,11 @@ import { whoOf, type Item } from "./directory";
 import { regionsOf, type Entry } from "../support/catalog";
 import type { Place, Reach } from "../support/near";
 import { GrantRow } from "./GrantRow";
-import { Origins, Shelf, useFolds } from "./Origins";
-import { byOrigin, headsOf, kindsOf, originOf, type Origin } from "./origin-list";
+import { OriginTabs, Sources } from "./Origins";
+import type { Origin } from "./origin-list";
 import type { defaultGrants, filterGrants } from "./grantFilters";
 import m from "./map.module.css";
+import w from "./rows.module.css";
 import n from "../support/nearMap.module.css";
 
 const KoreaMap = dynamic(() => import("../support/KoreaMap"), { ssr: false });
@@ -56,15 +57,11 @@ export function GrantMap({ found, sorted, conditions, update, reset, query, sear
 
   const rows: Row[] = useMemo(() => close ? near.byDistance(sorted.map(r => ({ ...r, district: r.item.notice!.district })), place) : sorted, [close, near, place, sorted]);
   const spots = useMemo(() => spotsOf(rows), [rows]);
-  // 카드 줄은 마감 순이나 가까운 순, 펼친 목록은 기관별
-  const groups = useMemo(() => byOrigin(rows), [rows]);
   const open = sheet === "open";
-  const folds = useFolds(!!query.trim() || !!org || conditions.origin !== "all", chosen && { id: chosen.id, origin: originOf(chosen.notice!.source) });
-  const listed = open ? groups.sorted : rows;
 
   // 주소나 지도로 연 공고도 목록에 보이게 한다
-  const reached = Math.max(limit, 1 + listed.findIndex(r => r.item.id === (chosen?.id ?? front)));
-  const shown = open ? headsOf(listed, folds.each, chosen?.id ?? front) : listed.slice(0, reached);
+  const reached = Math.max(limit, 1 + rows.findIndex(r => r.item.id === (chosen?.id ?? front)));
+  const shown = open ? rows.filter((r, i) => i < limit || r.item.id === (chosen?.id ?? front)) : rows.slice(0, reached);
   const facing: string = chosen?.id ?? (front && shown.some(r => r.item.id === front) ? front : shown[0]?.item.id ?? "");
   const facingRow = rows.find(r => r.item.id === facing);
 
@@ -156,16 +153,16 @@ export function GrantMap({ found, sorted, conditions, update, reset, query, sear
         {nearby && <button type="button" className={m.round} aria-label="전국 지도" title="전국 지도" onClick={nation}><Icon name="map" size={21}/></button>}
         <button type="button" className={m.round} aria-label="내 위치로" title="내 위치로" onClick={approach}><Icon name="aim" size={21}/></button>
       </>}
-      jump={!many && !org && <Origins options={found.originCounts} value={conditions.origin} onChange={toOrigin}/>}>
+      jump={!many && !org && <OriginTabs options={found.originCounts} value={conditions.origin} onChange={toOrigin}/>}>
       {many && there.length > 0 && sheet === "open" ? <OrgList place={{ region: conditions.region, district: conditions.district }} orgs={there} sheet
         pick={o => { orgs.toOrg(o); setSheet("peek"); }} close={() => { orgs.setMany(false); setSheet("peek"); }}/>
       : !shown.length && !org ? <div className={m.empty}><p role="status">조건에 맞는 공고가 없습니다.</p>{others}</div> : open ? <>
         {org && atlas && <OrgCard key={org.id} sheet org={org} atlas={atlas} count={rows.length} close={() => { orgs.leave(); setSheet("peek"); }}/>}
-        {[...groups.counts].map(([id, count]) => {
-          const mine = shown.filter(r => r.origin === id);
-          return <Shelf key={id} id={id} count={count} shown={mine.length} kinds={kindsOf(rows.filter(r => r.origin === id))} unfolded={folds.open.has(id)}
-            fold={() => { folds.turn(id); if (mine.some(r => r.item.id === chosen?.id)) go(); }} more={() => folds.more(id)}>{mine.map(rowView)}</Shelf>;
-        })}
+        {!org && <Sources value={conditions.origin}/>}
+        {!!shown.length && <section className={w.panel} aria-label="공고 목록">
+          <ul className={w.rows}>{shown.map(rowView)}</ul>
+          {rows.length > shown.length && <button type="button" className={w.more} onClick={() => setLimit(limit + page)}>더 보기<small>{shown.length} / {rows.length}</small></button>}
+        </section>}
       </> : <ul key={org?.id ?? ""}>
         {org && atlas && <li className={m.site}><OrgCard key={org.id} sheet org={org} atlas={atlas} count={rows.length} close={() => { orgs.leave(); setSheet("peek"); }}/></li>}
         {shown.map(cardOf)}

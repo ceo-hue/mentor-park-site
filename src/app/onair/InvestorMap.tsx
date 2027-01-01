@@ -1,20 +1,14 @@
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Orb } from "@/components/ui/Orb";
-import { useViewed, Views } from "@/components/Views";
-import { fields, kinds, money, type Firm, type Kind } from "../support/investors/finder";
+import { fields, kinds, type Firm, type Kind } from "../support/investors/finder";
 import { isIn, pinsOf, placeText, type Offer } from "../support/investors/offers";
-import type { Opportunity } from "../support/investors/profile";
 import { Icon } from "./Icon";
 import { ToolSearch } from "./BoardFilters";
 import { Chip, frontOf, MapStage, PlaceChip, toCard, type Stage } from "./MapStage";
-import { FirmMap, FirmOffers, offerViews as views, OfferText, type OfferView } from "./Offers";
+import { FirmMap, FirmTabs, firmId, focusOf, gist, offerViews as views, ownOf, type FirmRow, type FirmView, type OfferView } from "./Offers";
 import { PlacePicker } from "./PlacePicker";
 import { usePlace } from "./place";
-import s from "./plaza.module.css";
 import m from "./map.module.css";
 
-export type FirmRow = { f: Firm; items: Opportunity[]; services: Offer[]; stage: { label: string; source: string }; sectors: string[] };
 type Props = {
   /** 검색어까지 거른 투자사 */
   rows: FirmRow[];
@@ -28,13 +22,11 @@ type Props = {
   stage: Stage; others: ReactNode;
 };
 const page = 12;
-type View = "firms" | OfferView;
+type View = FirmView;
 const nowhere = { region: "", district: "" };
-const ownOf = (r: FirmRow) => { const own = [...r.items.filter(i => i.status !== "마감").map(i => i.title), ...r.services.map(x => x.title)]; return own.length ? own[0] + (own.length > 1 ? ` 외 ${own.length - 1}` : "") : ""; };
 const steps = ["창업 초기", "스케일업", "단계 미확인"] as const;
 type Step = (typeof steps)[number];
 const stepOf = (r: FirmRow): Step => /시드|초기/.test(r.stage.label) ? "창업 초기" : r.stage.label === "스케일업" ? "스케일업" : "단계 미확인";
-const Seen = ({ id }: { id: string }) => { useViewed(id); return <Views item={id}/>; };
 
 /** 휴대폰의 투자사: 지원사업과 같은 구도. 처음에는 프로그램과 그것을 운영하는 곳을 보인다 */
 export function InvestorMap({ rows, every, kind, select, offers, waiting, query, search, heart, stage, others }: Props) {
@@ -43,6 +35,9 @@ export function InvestorMap({ rows, every, kind, select, offers, waiting, query,
   const [want, setView] = useState<View>("program");
   const [picked, pick] = useState(nowhere), [field, setField] = useState("all"), [step, setStep] = useState<Step | "all">("all");
   const [asking, setAsking] = useState(false), [limit, setLimit] = useState(page), [front, setFront] = useState<string>(), [opened, open] = useState<string>();
+  // 프로그램에서 넘어온 투자사는 목록의 맨 앞에 둔다
+  const [lead, setLead] = useState<Firm>();
+  const leading = (list: FirmRow[]) => lead ? [...every.filter(r => r.f.id === lead.id), ...list.filter(r => r.f.id !== lead.id)] : list;
   const list = useRef<HTMLDivElement>(null), tick = useRef(0);
 
   const byKind = (r: FirmRow) => kind === "all" || r.f.kinds.includes(kind);
@@ -66,34 +61,41 @@ export function InvestorMap({ rows, every, kind, select, offers, waiting, query,
   const wide = list0?.filter(x => x.firm ? allowed.has(x.firm.id) : !narrowed) ?? [];
   const found = wide.filter(x => isIn(x.firm, picked));
   const total = list0 ? found.length : results.length;
-  const firmCount = rows.filter(r => byKind(r) && byField(r) && byStep(r) && isIn(r.f, { region, district: "" })).length;
+  // 펼친 목록의 세 탭: 같은 조건으로 거른 프로그램, 서비스, 투자사
+  const firmsHere = rows.filter(r => byKind(r) && byField(r) && byStep(r) && isIn(r.f, { region, district: "" })), firmCount = firmsHere.length;
+  const fitting = new Set(every.filter(r => byKind(r) && byField(r) && byStep(r)).map(r => r.f.id));
+  const ofView = (v: OfferView) => offers[v].filter(x => (x.firm ? fitting.has(x.firm.id) : !narrowed) && isIn(x.firm, picked));
+  const inside = { program: ofView("program"), service: ofView("service") };
   const loading = waiting && view === "program";
-  const shown = list0 ? [] : results.slice(0, limit), shownOffers = found.slice(0, limit);
+  const shown = list0 ? [] : leading(results).slice(0, limit), shownOffers = found.slice(0, limit);
 
   const hostKey = String(list0 ? wide.map(x => x.firm?.id ?? 0) : all.map(r => r.f.id));
   const pins = useMemo(() => { const by = new Map(every.map(r => [r.f.id, r.f])); return pinsOf(hostKey.split(",").map(id => ({ firm: by.get(Number(id)) }))); }, [every, hostKey]);
-  const firmOf = (id?: string) => id ? found.find(x => x.id === id)?.firm ?? every.find(r => "investor:" + r.f.id === id)?.f : undefined;
-  const facing = front ?? shownOffers[0]?.id ?? (shown[0] && "investor:" + shown[0].f.id);
+  const firmOf = (id?: string) => id ? found.find(x => x.id === id)?.firm ?? every.find(r => firmId(r.f) === id)?.f : undefined;
+  const firstId = shownOffers[0]?.id ?? (shown[0] && firmId(shown[0].f)), facing = front ?? firstId;
 
-  const setting = [view, region, district, field, step, kind, query].join("|");
+  const setting = [sheet === "peek" && view, region, district, field, step, kind, query].join("|");
   useEffect(() => { list.current?.scrollTo({ left: 0, top: 0, behavior: "instant" }); }, [setting]);
-  useEffect(() => { const id = opened ?? front; if (id) toCard(list.current, id, false); }, [sheet, opened]); // eslint-disable-line react-hooks/exhaustive-deps
-  function change(run: () => void) { setLimit(page); setFront(undefined); open(undefined); run(); }
+  useEffect(() => { const id = opened ?? (front === firstId ? undefined : front); if (id) toCard(list.current, id, false); }, [sheet, opened]); // eslint-disable-line react-hooks/exhaustive-deps
+  function change(run: () => void) { setLimit(page); setFront(undefined); open(undefined); setLead(undefined); run(); }
   function slide(next: Stage["sheet"]) { if (next === "peek" && opened) { setFront(opened); open(undefined); } setSheet(next); }
   function follow() {
     cancelAnimationFrame(tick.current);
     tick.current = requestAnimationFrame(() => {
       const el = list.current;
       if (!el) return;
-      const near = sheet === "peek" ? el.scrollLeft + el.clientWidth * 3 > el.scrollWidth : el.scrollTop + el.clientHeight * 2 > el.scrollHeight;
-      if (sheet === "peek") setFront(frontOf(el));
-      if (near) setLimit(n => n < total ? n + page : n);
+      if (sheet !== "peek") return;
+      setFront(frontOf(el));
+      if (el.scrollLeft + el.clientWidth * 3 > el.scrollWidth) setLimit(n => n < total ? n + page : n);
     });
   }
+  function unfold(id: string) { open(id); setSheet("open"); }
+  /** 펼친 목록의 탭을 바꾸면 지도도 그것을 센다 */
+  function turnTo(next: View) { setLimit(page); setFront(undefined); open(undefined); setLead(undefined); setView(next); if (next === "firms" && district) pick({ region, district: "" }); }
   const options = <T extends string>(first: string, ids: readonly { id: T; label: string }[], base: FirmRow[], has: (r: FirmRow, id: T) => boolean) =>
     [{ id: "all" as T | "all", label: first, count: base.length }, ...ids.map(o => ({ ...o, count: base.filter(r => has(r, o.id)).length }))];
   const active = filtered || !!query || want !== "program";
-  const toFirm = (f: Firm) => { change(() => { setView("firms"); pick(nowhere); setField("all"); setStep("all"); select("all"); search(f.name); open("investor:" + f.id); }); setSheet("open"); };
+  const toFirm = (f: Firm) => change(() => { setView("firms"); if (district) pick({ region, district: "" }); setLead(f); open(firmId(f)); });
 
   return <>
     <MapStage label="투자사" tone="violet" sheet={sheet} setSheet={slide} scroll={list} onScroll={follow} switcher={stage.switcher}
@@ -111,54 +113,25 @@ export function InvestorMap({ rows, every, kind, select, offers, waiting, query,
       </>}
       tools={<>{view !== "firms" && firmCount > 0 && <button type="button" className={m.also} onClick={() => change(() => { setView("firms"); if (district) pick({ region, district: "" }); })}>투자사 <b>{firmCount}곳</b></button>}
         {active && <button type="button" className={m.also} onClick={() => change(() => { pick(nowhere); setField("all"); setStep("all"); select("all"); setView("program"); search(""); })}>초기화</button>}</>}>
-      {loading ? <div className={m.empty}><p role="status">불러오는 중…</p></div> : !total ? <div className={m.empty}><p role="status">조건에 맞는 {views.find(v => v.id === view)?.label ?? "투자사"}{view === "program" ? "이" : "가"} 없습니다.</p>{others}</div> : <ul>
+      {loading ? <div className={m.empty}><p role="status">불러오는 중…</p></div> : !total && !(sheet === "open" && (inside.program.length || inside.service.length || firmsHere.length)) ? <div className={m.empty}><p role="status">조건에 맞는 {views.find(v => v.id === view)?.label ?? "투자사"}{view === "program" ? "이" : "가"} 없습니다.</p>{others}</div> : sheet === "open" ? <FirmTabs offers={inside} firms={leading(firmsHere)} whole={firmCount} view={view} setView={turnTo} opened={opened} keep={front} press={id => open(id)} heart={heart} show={toFirm}/> : <ul>
         {shownOffers.map(x => {
-          const on = opened === x.id, at = placeText(x.firm);
-          if (sheet === "peek") return <li key={x.id} data-id={x.id} className={m.card}>
-            <button type="button" onClick={() => { open(x.id); setSheet("open"); }}>
+          return <li key={x.id} data-id={x.id} className={m.card} data-front={x.id === facing || undefined}>
+            <button type="button" onClick={() => unfold(x.id)}>
               <span className={m.line}><i>{x.badge || views.find(v => v.id === view)?.label}</i></span>
               <strong>{x.title}</strong>
-              <span className={m.get}>{x.text}</span>
-              <span className={m.at}><Icon name="pin" size={15}/><b>{at}</b><span>{x.by}</span></span>
+              <span className={m.get}>{gist(x.text)}</span>
+              <span className={m.at}><Icon name="pin" size={15}/><b>{placeText(x.firm)}</b><span>{x.by}</span></span>
             </button></li>;
-          return <li key={x.id} data-id={x.id} className={m.row} data-on={on || undefined}>
-            <div data-offer=""><button type="button" aria-expanded={on} onClick={() => open(on ? undefined : x.id)}>
-              <span className={m.side}><b>{x.firm?.seat || x.firm?.region || (x.firm ? "확인 전" : "해외")}</b></span>
-              <span className={m.text}><strong>{x.title}</strong><span className={m.get}>{x.by}{x.badge && x.badge !== "해외" && " · " + x.badge.replace("해외 · ", "")}</span></span>
-            </button></div>
-            {on && <div className={m.inside}><OfferText offer={x} show={toFirm}/></div>}
-          </li>;
         })}
         {shown.map(r => {
-          const { f, items, services, stage: step, sectors } = r;
-          const id = "investor:" + f.id, on = opened === id;
-          const kindsOf = kinds.filter(k => f.kinds.includes(k.id)).map(k => k.label), focus = sectors.slice(0, 3).join(" · ") || "분야 미확인";
-          const heartOf = heart({ id, title: f.name });
-          if (sheet === "peek") return <li key={id} data-id={id} className={m.card}>
-            <button type="button" onClick={() => { open(id); setSheet("open"); }}>
-              <span className={m.line}>{kindsOf.slice(0, 2).map(k => <i key={k}>{k}</i>)}</span>
+          const { f, stage: step } = r, id = firmId(f);
+          return <li key={id} data-id={id} className={m.card} data-front={id === facing || undefined}>
+            <button type="button" onClick={() => unfold(id)}>
+              <span className={m.line}>{kinds.filter(k => f.kinds.includes(k.id)).slice(0, 2).map(k => <i key={k.id}>{k.label}</i>)}</span>
               <strong>{f.name}</strong>
-              <span className={m.get}>{ownOf(r) || focus}</span>
+              <span className={m.get}>{ownOf(r) || focusOf(r)}</span>
               <span className={m.at}><Icon name="pin" size={15}/><b>{f.region || "지역 확인 전"}</b><span>{step.label}</span></span>
-            </button>{heartOf}</li>;
-          return <li key={id} data-id={id} className={m.row} data-on={on || undefined}>
-            <div>
-              <button type="button" aria-expanded={on} onClick={() => open(on ? undefined : id)}>
-                <span className={m.side}><b>{f.region || "확인 전"}</b></span>
-                <span className={m.text}><strong>{f.name}</strong><span className={m.get}>{ownOf(r) || focus}</span></span>
-              </button>{heartOf}
-            </div>
-            {on && <div className={m.inside}>
-              <p className={m.host}><span>{kindsOf.join(" · ")}</span><Seen id={id}/></p>
-              <FirmOffers firm={f} items={items} services={services}/>
-              <dl>
-                <div><dt>투자 분야</dt><dd>{sectors.join(" · ") || "분야 미확인"}</dd></div>
-                <div><dt>투자 단계</dt><dd>{step.label}{step.source && <small>{step.source}</small>}</dd></div>
-                {!!f.vc?.live && <div><dt>운용 펀드</dt><dd>{f.vc.live}개 · {money(f.vc.liveSize)}</dd></div>}
-              </dl>
-              <Link className={s.cta} href={"/support/investors?firm=" + f.id} prefetch={false}>상세 보기<Orb/></Link>
-            </div>}
-          </li>;
+            </button>{heart({ id, title: f.name })}</li>;
         })}
       </ul>}
       {!!total && sheet === "open" && others}
