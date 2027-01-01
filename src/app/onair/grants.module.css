@@ -16,25 +16,13 @@
 .around { isolation: isolate; position: absolute; inset: 0; background: #f4f5f6; }
 .pane:has(.around) { box-shadow: 0 0 0 1px var(--line); }
 .tools { position: absolute; z-index: 2; right: 14px; top: 14px; display: flex; gap: 8px; }
-.tools button, .mine { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px 0 13px; border-radius: 99px; background: #fff; color: #225fca; font-size: 14px; font-weight: 720; letter-spacing: -.03em; box-shadow: 0 4px 16px #03071f4d; cursor: pointer; }
+.tools button, .mine { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px 0 13px; border-radius: 99px; background: #fff; color: #225fca; font-size: 14px; font-weight: 700; letter-spacing: -.03em; box-shadow: 0 4px 16px #03071f4d; cursor: pointer; }
 .tools button[data-round] { width: 44px; padding: 0; }
 .mine { position: absolute; z-index: 2; left: 14px; top: 14px; background: #225fca; color: #fff; }
 .tools button:focus-visible, .mine:focus-visible { outline: 2px solid #225fca; outline-offset: 3px; }
 
-/* 접힌 공고는 은하수 머리만, 펼치면 아래로 내용이 이어진다 */
+/* 기관별 판이 아래로 이어진다. 줄의 모양은 rows.module.css */
 .folds { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; overflow-anchor: none; }
-.fold.fold { overflow-anchor: none; scroll-margin-top: 84px; }
-.fold .top.top { margin: 0; padding: 16px 20px; border-radius: 19px; }
-.fold[data-on] .top { border-radius: 19px 19px 0 0; }
-.fold[data-on] { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue); }
-.fold .top h3.name { display: block; max-width: none; min-height: 0; margin: 11px 0 0; padding-right: 8px; font-size: 18px; font-weight: 760; line-height: 1.4; letter-spacing: -.035em; word-break: keep-all; overflow-wrap: anywhere; }
-.get { overflow: hidden; margin-top: 3px; color: #bfe9ff; font-size: 14px; font-weight: 640; line-height: 1.5; white-space: nowrap; text-overflow: ellipsis; }
-.fold[data-on] .get { display: none; }
-.where { display: flex; align-items: center; gap: 10px; margin-top: 7px; font-size: 13px; line-height: 1.5; color: #cfdcf5; }
-.where b { flex: none; color: white; font-weight: 720; }
-.where i { flex: none; margin-left: -4px; color: #ffd98a; font-style: normal; font-weight: 720; }
-.where span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.where > :last-child { flex: none; margin-left: auto; }
 .inside.inside { width: auto; max-height: none; margin: 0; border-radius: 0 0 19px 19px; box-shadow: none; }
 .inside.inside > div { padding: 18px 20px 22px; }
 .inside > div > :first-child { margin-top: 0; }
@@ -44,9 +32,9 @@
 }
 
 .hosts { margin: 16px 0; border-top: 1px solid var(--line); }
-.hosts > div { display: grid; grid-template-columns: 76px minmax(0,1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.55; }
+.hosts > div { display: grid; grid-template-columns: 76px minmax(0,1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 1.55; }
 .hosts dt { color: var(--sub); font-size: 14px; }
-.hosts dd { margin: 0; font-weight: 640; word-break: keep-all; overflow-wrap: anywhere; }
+.hosts dd { margin: 0; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
 .hosts small { display: block; margin: 0; text-align: left; font-weight: 500; }
 
 @media (min-width:1000px) {
@@ -54,10 +42,6 @@
   .head { grid-area: head; }
   .body { grid-area: body; }
   .pane { grid-area: pane; align-self: start; position: sticky; top: 84px; height: max(480px, min(760px, calc(100dvh - 290px))); }
-  /* 지도의 위 끝은 마감 제목이 아니라 첫 공고에 맞춘다 */
-  .folds > h3:first-child { margin-top: 0; }
-  .folds > h3:first-child { height: 30px; margin-top: 0; align-items: center; }
-  .split:has(.folds > h3:first-child) .pane { margin-top: 42px; }
   .pane .map > :first-child { width: max(100%, 616px); margin-inline: min(0px, (100% - 616px) / 2); }
 }
 @media (max-width:999px) {
@@ -66,36 +50,13 @@
   .pane[data-at] { position: sticky; top: 8px; z-index: 6; height: 200px; box-shadow: 0 10px 26px #0a123840; }
   .pane[data-at] [role=group] button[aria-pressed=false] { visibility: hidden; }
   .pane[data-at] [role=group] ~ button { left: 8px; top: 8px; translate: none; min-height: 40px; padding: 0 13px; font-size: 13px; }
-  .fold.fold { scroll-margin-top: 220px; }
 }
 @media (min-width:701px) and (max-width:999px) {
   /* 메뉴 줄 아래에 머문다 */
   .pane[data-at] { top: 70px; }
-  .fold.fold { scroll-margin-top: 282px; }
 }
 @media (max-width:700px) {
   /* 펼친 동안에는 지도만 위에 머문다: 머리줄은 맨 위에 두고 온다 */
   :global(body):has(.pane[data-at]) header { position: static; transform: none; }
-  .fold .top.top { padding: 14px 16px; }
-  .fold .top h3.name { font-size: 17px; }
   .inside.inside > div { padding: 16px 16px 20px; }
 }
-/* 접기 표시: 펼치면 해가 뜬다 (toggles 의 fold 와 같은 모습) */
-.fold[data-on] .where > :last-child { color: #6b3f00; }
-.fold[data-on] .where > :last-child::before { opacity: 1; transform: none; }
-.fold[data-on] .where > :last-child::after { transform: rotate(180deg); }
-/* 옆으로 넘기는 카드: 좁아서 이름은 두 줄까지, 맡은 곳은 한 줄 위에 */
-.rail > li { display: flex; width: min(268px, 78%); }
-.folds > section[data-unfolded] + section { margin-top: 8px; }
-.rail .fold { display: flex; width: 100%; scroll-margin-top: 162px; }
-.rail .fold .top.top { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 14px 16px; }
-.rail .fold[data-on] .top { border-radius: 19px; }
-.rail .fold .top h3.name { padding-right: 0; font-size: 17px; }
-.rail .name > * { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.rail .fold .get { display: block; margin-bottom: 8px; }
-.rail .where { flex-wrap: wrap; gap: 2px 9px; margin-top: auto; }
-.rail .where .who { order: -1; flex: 1 0 100%; }
-.rail .top > :first-child { gap: 6px; padding-right: 46px; white-space: nowrap; }
-.rail .top > :first-child strong { gap: 5px; padding: 6px 8px; font-size: 14px; letter-spacing: -.03em; }
-.rail .top > :first-child strong svg { width: 18px; height: 18px; }
-.rail .top > :first-child > span { padding: 3px 7px; font-size: 13px; letter-spacing: -.02em; }

@@ -3,7 +3,7 @@ import { Here } from "./Here";
 import { noticePath } from "./names";
 import { Views } from "@/components/Views";
 import { Orb } from "@/components/ui/Orb";
-import { Dawn, Horizon, Saturn, Sunrise } from "@/components/ui/toggles/Marks";
+import { Horizon, Saturn, Sunrise } from "@/components/ui/toggles/Marks";
 import t from "@/components/ui/toggles/toggles.module.css";
 import { useLoginView } from "@/components/member/LoginLink";
 import { createPortal } from "react-dom";
@@ -12,7 +12,8 @@ import Link from "next/link";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HoloTitle } from "./HoloTitle";
 import { Icon } from "./Art";
-import { Origins, OriginTitle, Shelf, useFolds } from "./Origins";
+import { GrantRow } from "./GrantRow";
+import { Origins, Shelf, useFolds } from "./Origins";
 import { byOrigin, headsOf, kindsOf, originOf, type Origin } from "./origin-list";
 import { BoardFilters } from "./BoardFilters";
 import { MapSearch } from "./MapSearch";
@@ -199,11 +200,9 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
   // 지도의 별이나 주소로 연 공고도 목록에 보이게 한다
   const groups=useMemo(()=>{ const list:(Row&{reach?:Reach;km?:number})[]|undefined=nearby?.sorted??due??undefined; return list&&byOrigin(list); },[nearby,due]);
   const ordered=groups?.sorted;
-  // 전체를 볼 때는 기관마다 한 줄씩 옆으로 넘기고, 모두 보기로 그 기관만 아래로 편다
-  const brief=!!ordered&&!org&&conditions.origin==="all";
-  const [unfolded,turnFold]=useFolds(!!query.trim(),chosen?{id:chosen,origin:originOf(space!.chosen!.notice!.source)}:undefined);
-  const reached=Math.max(limit,1+(chosen&&ordered?ordered.findIndex(r=>r.item.id===chosen):-1));
-  const shown:(Row&{reach?:Reach;km?:number})[]=ordered?brief?headsOf(ordered,pageSize,chosen):ordered.slice(0,reached):!active?grantPreview(filtered,limit):filtered.slice(0,limit);
+  // 기관마다 접어 둔다. 찾은 말이나 고른 기관이 있으면 그 줄을 편다
+  const folds=useFolds(!!query.trim()||!!org||conditions.origin!=="all",chosen?{id:chosen,origin:originOf(space!.chosen!.notice!.source)}:undefined);
+  const shown:(Row&{reach?:Reach;km?:number})[]=ordered?headsOf(ordered,folds.each,chosen):!active?grantPreview(filtered,limit):filtered.slice(0,limit);
   function update(next:Partial<typeof defaultGrants>) {
     leave();
     change({...conditions,...next});
@@ -230,14 +229,8 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
     if(was) {
       window.scrollBy({top:card.getBoundingClientRect().top-was.top,behavior:"instant"});
       if(chosen!==id) return;
-      // 옆으로 넘기는 줄에서는 반쯤 보이던 카드를 다 보이게 옮긴다
-      const shelf=card.closest<HTMLElement>("[data-shelf]");
-      if(shelf) {
-        const a=shelf.getBoundingClientRect(), b=card.getBoundingClientRect();
-        if(b.right>a.right||b.left<a.left) shelf.scrollBy({left:b.left-a.left-4,behavior:"smooth"});
-      }
       // 펼친 내용이 화면 아래로 넘치면 그만큼 올린다. 제목은 늘 보이게 둔다
-      const {top}=card.getBoundingClientRect(), {bottom}=(card.closest("section")?.querySelector("[data-open]")??card).getBoundingClientRect(), edge=parseFloat(getComputedStyle(card).scrollMarginTop);
+      const {top}=card.getBoundingClientRect(), {bottom}=card.getBoundingClientRect(), edge=parseFloat(getComputedStyle(card).scrollMarginTop);
       const up=Math.min(bottom+80-innerHeight,top-edge);
       if(up>0) window.scrollBy({top:up,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
     } else card.scrollIntoView({block:"start",behavior:"instant"});
@@ -252,7 +245,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
   if(space?.stage&&due) return <GrantMap found={{filtered,benefitOptions,audienceOptions,regionOptions,nationCount,rollingCount,active,everywhere,originCounts}}
     sorted={due} conditions={conditions} update={next=>{leave();change({...conditions,...next});}}
     reset={()=>{leave();search("");change(defaultGrants);}} query={query} search={type} orgs={{org,atlas,there,many,setMany,toOrg,toPlace,leave}} heart={heart} active={active}
-    words={r=>({type:typeOf(r)===r.type?r.label:benefits[typeOf(r)],get:getOf(r),left:leftOf(r)})}
+    words={r=>({mark:symbols[typeOf(r)],type:typeOf(r)===r.type?r.label:benefits[typeOf(r)],get:getOf(r),left:leftOf(r)})}
     catalog={space.catalog} chosen={space.chosen} go={space.go} read={space.read} stage={space.stage} others={space.others}/>;
   function toOrigin(origin:Origin|"all") { update({origin}); rise(); }
   const tools=<>
@@ -278,43 +271,24 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
       <Origins options={originCounts} value={conditions.origin} onChange={toOrigin}/>
     </div>
   </>;
-  const foldCard=(row:(typeof shown)[number])=>{
-    const {item,label,type:primary,rolling}=row, p=item.notice!, type=typeOf(row), left=leftOf(row);
-    const distance=row.reach==="내 지역"?"내 지역":row.km!==undefined&&kmText(row.km);
-    return <article className={c.grant+" "+g.fold} data-type={type} data-id={item.id} data-on={chosen===item.id||undefined}
-      onPointerEnter={()=>point(item.id)} onPointerLeave={()=>point(undefined)}>
-      <div className={c.sky+" "+g.top}>
-          <div className={c.topline}>
-            <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d={symbols[type]}/></svg>{type===primary?label:benefits[type]}</strong>
-            <span data-rolling={rolling||undefined}>{left}</span>
-          </div>
-          <h3 className={g.name}><Here className={c.openNotice} role="button" aria-expanded={chosen===item.id} href={noticePath(p.id)}
-            act={e=>fold(item.id,e.currentTarget.closest("article")!)}>{item.title}</Here></h3>
-          <p className={g.get}>{getOf(row)}</p>
-          <div className={g.where}><b>{item.place||"지역 확인"}</b>{distance&&<i>{distance}</i>}<span className={g.who}>{whoOf(p)}</span><Views item={item.id}/><Dawn size={24}/></div>
-      </div>
-      {chosen===item.id&&!brief&&<div className={s.modal+" "+g.inside}><div>{space?.read(item)}</div></div>}
-      {heart(item)}
-    </article>;
+  const rowView=(row:(typeof shown)[number])=>{
+    const {item}=row, p=item.notice!, on=chosen===item.id;
+    return <GrantRow key={item.id} id={item.id} notice={p.id} title={item.title} mark={symbols[typeOf(row)]} get={getOf(row).replace(/^[①-⑳]\s*/,"")} left={leftOf(row)}
+      place={item.place||"지역 확인"} distance={row.reach==="내 지역"?"내 지역":row.km!==undefined&&kmText(row.km)} who={whoOf(p)} views={<Views item={item.id}/>}
+      on={on} press={el=>fold(item.id,el)} point={over=>point(over?item.id:undefined)} heart={heart(item)}>{on&&space?.read(item)}</GrantRow>;
   };
   const list=<>
     <div ref={rail} className={space?g.folds:preview?c.grids+" "+c.peek:c.grids} aria-live="polite" onPointerOver={flow}>
-      {brief&&groups?[...groups.counts].map(([id,count])=>{
-        const cards=shown.filter(r=>r.origin===id), now=cards.find(r=>r.item.id===chosen)?.item;
-        return <Shelf key={id} id={id} count={count} shown={cards.length} first={cards[0]?.item.id} rail={g.rail}
-          kinds={kindsOf(ordered!.filter(r=>r.origin===id))} unfolded={unfolded.has(id)} fold={()=>{turnFold(id);if(now) space?.go();}} all={()=>toOrigin(id)}
-          open={now&&{title:now.title,close:()=>space?.go(),body:space?.read(now)}}>
-          {cards.map(row=><li key={row.item.id}>{foldCard(row)}</li>)}
-        </Shelf>;
-      }):shown.map((row,index)=>{
+      {groups?[...groups.counts].map(([id,count])=>{
+        const rows=shown.filter(r=>r.origin===id);
+        return <Shelf key={id} id={id} count={count} shown={rows.length} kinds={kindsOf(ordered!.filter(r=>r.origin===id))} unfolded={folds.open.has(id)}
+          fold={()=>{folds.turn(id);if(rows.some(r=>r.item.id===chosen)) space?.go();}} more={()=>folds.more(id)}>{rows.map(rowView)}</Shelf>;
+      }):shown.map(row=>{
         const {item,type:primary,label,detail,rolling}=row;
-        const before=shown[index-1];
         const p=item.notice!;
         const type=typeOf(row);
         const left=leftOf(row);
-        return <Fragment key={item.id}>
-        {groups&&row.origin!==before?.origin&&<OriginTitle id={row.origin} count={groups.counts.get(row.origin)} className={c.due}/>}
-        {space?foldCard(row):<article className={c.grant} data-type={type}>
+        return <article key={item.id} className={c.grant} data-type={type}>
           <div className={c.read}>
             <div className={c.sky}>
               <div className={c.topline}>
@@ -327,13 +301,13 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
             <footer><span>{item.place||"지역 확인"}</span><span>{whoOf(p)}</span><Views item={item.id}/><span>{item.date}</span></footer>
           </div>
           {heart(item)}
-        </article>}</Fragment>;
+        </article>;
       })}
     </div>
     {!shown.length && <div className={c.none}>
       {org?"접수 중인 공고가 없습니다.":"조건에 맞는 공고가 없습니다."} {conditions.benefit==="investment" && <Link href="/?tab=support&group=investors">투자사 보기<Orb small /></Link>}
     </div>}
-    {!brief && filtered.length>shown.length && (!preview || active) && <div className={s.load}>
+    {!groups && filtered.length>shown.length && (!preview || active) && <div className={s.load}>
       <button className={s.more} onClick={()=>setLimit(shown.length+12)}>공고 더 보기 <Icon name="down" size={16}/></button>
     </div>}
   </>;

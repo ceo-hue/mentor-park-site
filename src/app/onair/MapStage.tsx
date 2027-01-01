@@ -165,13 +165,8 @@ export function toCard(rail: HTMLElement | null, id: string, smooth = true) {
   const card = rail?.querySelector<HTMLElement>(`li[data-id="${id}"]`);
   if (!rail || !card) return;
   const behavior = smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant";
-  const shelf = card.closest<HTMLElement>("[data-shelf]");
-  if (shelf) {
-    const at = card.getBoundingClientRect(), row = card.closest("section")!.getBoundingClientRect();
-    shelf.scrollTo({ left: shelf.scrollLeft + at.left - shelf.getBoundingClientRect().left - 16, behavior });
-    rail.scrollTo({ top: rail.scrollTop + row.top - rail.getBoundingClientRect().top, behavior });
-  } else if (rail.scrollWidth > rail.clientWidth + 1) rail.scrollTo({ left: card.offsetLeft - 16, behavior });
-  else rail.scrollTo({ top: card.offsetTop - 6, behavior });
+  if (rail.scrollWidth > rail.clientWidth + 1) rail.scrollTo({ left: card.offsetLeft - 16, behavior });
+  else rail.scrollTo({ top: rail.scrollTop + card.getBoundingClientRect().top - rail.getBoundingClientRect().top - 6, behavior });
 }
 export const PlaceChip = ({ name, on, press }: { name?: string; on: boolean; press: () => void }) =>
   <button type="button" className={m.chip + " " + m.place} data-on={on || undefined} aria-haspopup="dialog" aria-label={name ? "내 위치 " + name : "내 위치 고르기"} onClick={press}>

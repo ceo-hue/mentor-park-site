@@ -22,13 +22,13 @@ export function byOrigin<T extends { origin: Origin }>(rows: T[]) {
   return { sorted: [...rows].sort((a, b) => order.indexOf(a.origin) - order.indexOf(b.origin)), counts: new Map([...counts].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))) };
 }
 
-/** 기관마다 앞의 몇 건만. 펼친 공고(keep)는 뒤에 있어도 넣는다 */
-export function headsOf<T extends { origin: Origin; item: { id: string } }>(sorted: T[], each: number, keep?: string) {
+/** 기관마다 앞의 몇 건만(기관별로 다르게 줄 수 있다). 펼친 공고(keep)는 뒤에 있어도 넣는다 */
+export function headsOf<T extends { origin: Origin; item: { id: string } }>(sorted: T[], each: number | ((id: Origin) => number), keep?: string) {
   const seen = new Map<Origin, number>();
   return sorted.filter(r => {
     const n = (seen.get(r.origin) ?? 0) + 1;
     seen.set(r.origin, n);
-    return n <= each || r.item.id === keep;
+    return n <= (typeof each === "number" ? each : each(r.origin)) || r.item.id === keep;
   });
 }
 
