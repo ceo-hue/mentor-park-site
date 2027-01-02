@@ -37,7 +37,8 @@ export function useViewed(item?: string) {
 export function Viewed({ item }: { item: string }) { useViewed(item); return null; }
 
 /** "조회 12". 읽는 동안은 자리만 잡고 보이지 않는다 */
-export function Views({ item, className }: { item: string; className?: string }) {
+export function Views({ item, className, before }: { item: string; className?: string; /** 목록의 줄: 앞에 붙일 말. 0이면 통째로 비운다 */ before?: string }) {
   const all = useSyncExternalStore(listen, () => counts, none);
-  return <span className={className} data-views={item} style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", visibility: all ? undefined : "hidden" }}>조회 {viewWords(all?.[item] ?? 0)}</span>;
+  if (before !== undefined && !all?.[item]) return null;
+  return <span className={className} data-views={item} style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", visibility: all ? undefined : "hidden" }}>{before}조회 {viewWords(all?.[item] ?? 0)}</span>;
 }

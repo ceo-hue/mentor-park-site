@@ -8,6 +8,8 @@ export type NearProps = {
   me: Place;
   /** PC 의 오른쪽 칸 */
   desk?: boolean;
+  /** 네이버 지도에 긋는 선의 색 */
+  tone?: string;
   /** 목록에서 가리킨 곳 */
   lit?: Place;
   /** 이름표에 적을 곳과 건수 */

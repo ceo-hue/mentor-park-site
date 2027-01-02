@@ -17,24 +17,25 @@
 .me i { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ffb23f 60%, #e78500); }
 .km { padding: 0 5px; border-radius: 6px; font-size: 12px; font-weight: 650; color: #bfe0ff; background: #0e1a42cc; pointer-events: none; }
 
+/* 색은 --map-* 로 바꿀 수 있다 (planet.module.css). 적지 않으면 지금 사이트의 색 */
 /* 네이버 지도: 밝은 바탕. 아래의 둥근 판에 로고와 저작권이 가리지 않게 조금 올린다 */
 .night { position: absolute; inset: 0; background: linear-gradient(#0a123866, #0a123899), url(/orbit/sky.webp) 50% / cover #0b1438; }
 .paper { position: absolute; inset: 0; background: #f4f5f6; color-scheme: light; }
 .paper > .naver { position: absolute !important; inset: 0 0 22px; }
 /* 흰 이름표에 파란 건수. 어느 지역이나 같은 모습이다 */
-.paper .pin { padding: 3px 4px 3px 10px; background: #fff; color: #16264f; font-weight: 720; line-height: 20px; box-shadow: 0 0 0 1px #1b3a7a1f, 0 3px 10px #0a123840; }
-.paper .pin b { display: inline-block; min-width: 22px; margin-left: 3px; padding: 0 6px; border-radius: 99px; background: #225fca; color: #fff; font-size: 12px; text-align: center; }
+.paper .pin { padding: 3px 4px 3px 10px; background: #fff; color: var(--map-ink, #16264f); font-weight: 720; line-height: 20px; box-shadow: 0 0 0 1px var(--map-line, #1b3a7a1f), 0 3px 10px #0a123840; }
+.paper .pin b { display: inline-block; min-width: 22px; margin-left: 3px; padding: 0 6px; border-radius: 99px; background: var(--map-blue, #225fca); color: #fff; font-size: 12px; text-align: center; }
 .paper .pin[data-dot] { padding: 2px; width: auto; height: auto; } .paper .pin[data-dot] b { margin: 0; }
-.paper .pin:is([aria-pressed=true], [data-lit]) { background: #225fca; color: #fff; box-shadow: 0 0 0 2.5px #fff, 0 4px 16px #0a123880; }
-.paper .pin:is([aria-pressed=true], [data-lit]) b { background: #fff; color: #225fca; }
+.paper .pin:is([aria-pressed=true], [data-lit]) { background: var(--map-blue, #225fca); color: #fff; box-shadow: 0 0 0 2.5px #fff, 0 4px 16px #0a123880; }
+.paper .pin:is([aria-pressed=true], [data-lit]) b { background: #fff; color: var(--map-blue, #225fca); }
 .paper .me { box-shadow: 0 0 0 2px #fff, 0 0 0 7px #ffb23f4d, 0 4px 14px #0a12384d; }
-.paper .km { color: #1d4fae; background: #ffffffe0; }
+.paper .km { color: var(--map-deep, #1d4fae); background: #ffffffe0; }
 
 /* 투자사는 보라색 */
-.paper[data-firms] .pin b { background: #7537b0; }
-.paper[data-firms] .pin:is([aria-pressed=true], [data-lit]) { background: #7537b0; }
-.paper[data-firms] .pin:is([aria-pressed=true], [data-lit]) b { background: #fff; color: #7537b0; }
-.paper[data-firms] :is(.zoom button, .corner b, .corner button[data-round]) { color: #7537b0; }
+.paper[data-firms] .pin b { background: var(--map-firm, #7537b0); }
+.paper[data-firms] .pin:is([aria-pressed=true], [data-lit]) { background: var(--map-firm, #7537b0); }
+.paper[data-firms] .pin:is([aria-pressed=true], [data-lit]) b { background: #fff; color: var(--map-firm, #7537b0); }
+.paper[data-firms] :is(.zoom button, .corner b, .corner button[data-round]) { color: var(--map-firm, #7537b0); }
 
 /* PC 의 오른쪽 칸 */
 .paper[data-desk] > .naver { inset: 0; }
@@ -42,30 +43,30 @@
 .paper .pin[data-lit] { z-index: 3; }
 .paper .me { cursor: pointer; }
 .zoom { position: absolute; right: 14px; bottom: 14px; display: grid; overflow: hidden; border-radius: 14px; background: #fff; box-shadow: 0 4px 16px #03071f4d; }
-.zoom button { width: 44px; height: 44px; display: grid; place-items: center; color: #225fca; cursor: pointer; }
+.zoom button { width: 44px; height: 44px; display: grid; place-items: center; color: var(--map-blue, #225fca); cursor: pointer; }
 .zoom button + button { border-top: 1px solid #e3e9f4; }
-.zoom button:hover { background: #eef4ff; }
-.zoom button:focus-visible { outline: 2px solid #225fca; outline-offset: -3px; }
+.zoom button:hover { background: var(--map-over, #eef4ff); }
+.zoom button:focus-visible { outline: 2px solid var(--map-blue, #225fca); outline-offset: -3px; }
 .zoom svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 
 /* 전국 지도의 왼쪽 위 단추 */
 .corner { position: absolute; z-index: 1; left: 14px; display: flex; gap: 8px; }
-.corner button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 99px; background: #fff; color: #33415c; font-size: 14px; font-weight: 720; letter-spacing: -.03em; white-space: nowrap; box-shadow: 0 4px 16px #03071f4d; cursor: pointer; }
-.corner span { align-self: center; padding: 6px 12px; border-radius: 99px; background: #ffffffe6; color: #33415c; font-size: 13px; font-weight: 680; letter-spacing: -.03em; white-space: nowrap; box-shadow: 0 0 0 1px #1b3a7a1f; }
+.corner button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 99px; background: #fff; color: var(--map-text, #33415c); font-size: 14px; font-weight: 720; letter-spacing: -.03em; white-space: nowrap; box-shadow: 0 4px 16px #03071f4d; cursor: pointer; }
+.corner span { align-self: center; padding: 6px 12px; border-radius: 99px; background: #ffffffe6; color: var(--map-text, #33415c); font-size: 13px; font-weight: 680; letter-spacing: -.03em; white-space: nowrap; box-shadow: 0 0 0 1px var(--map-line, #1b3a7a1f); }
 .corner[data-side] { left: auto !important; right: 16px; flex-direction: row-reverse; }
 .paper .pin[data-small] { padding: 1px 2px 1px 7px; }
 .paper .pin[data-small] b { min-width: 20px; margin-left: 1px; padding: 0 5px; }
 .paper .pin[data-dot][data-small] { padding: 1px; }
-.corner b { color: #225fca; font-weight: 780; }
-.corner button[aria-pressed=true] { background: #225fca; color: #fff; }
+.corner b { color: var(--map-blue, #225fca); font-weight: 780; }
+.corner button[aria-pressed=true] { background: var(--map-blue, #225fca); color: #fff; }
 .corner button[aria-pressed=true] b { color: #fff; }
-.corner button[data-round] { width: 44px; padding: 0; color: #225fca; }
-.corner button:focus-visible { outline: 2px solid #225fca; outline-offset: 3px; }
+.corner button[data-round] { width: 44px; padding: 0; color: var(--map-blue, #225fca); }
+.corner button:focus-visible { outline: 2px solid var(--map-blue, #225fca); outline-offset: 3px; }
 .corner svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 700px) { .corner { left: 16px; } .corner button { min-height: 40px; padding: 0 14px; font-size: 13px; } .corner button[data-round] { width: 40px; } }
 
 /* 고른 기관의 핀: 물방울의 끝이 그 자리 */
 .org { position: absolute; display: grid; justify-items: center; transform: translate(-50%, -51px); pointer-events: none; }
 .org svg { filter: drop-shadow(0 5px 6px #0a123859); }
-.org b { max-width: 220px; margin-top: 1px; padding: 3px 10px; overflow: hidden; border-radius: 99px; background: #fff; color: #16264f; font-size: 13px; font-weight: 760; line-height: 20px; letter-spacing: -.03em; white-space: nowrap; text-overflow: ellipsis; box-shadow: 0 0 0 1px #1b3a7a1f, 0 3px 10px #0a123840; }
+.org b { max-width: 220px; margin-top: 1px; padding: 3px 10px; overflow: hidden; border-radius: 99px; background: #fff; color: var(--map-ink, #16264f); font-size: 13px; font-weight: 760; line-height: 20px; letter-spacing: -.03em; white-space: nowrap; text-overflow: ellipsis; box-shadow: 0 0 0 1px var(--map-line, #1b3a7a1f), 0 3px 10px #0a123840; }
 @media (prefers-reduced-motion: no-preference) { .org svg { transform-origin: 50% 94%; animation: stand .34s cubic-bezier(.2, .9, .3, 1.25); } @keyframes stand { from { transform: translateY(-14px) scale(.8); opacity: 0; } } }

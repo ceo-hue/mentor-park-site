@@ -29,6 +29,8 @@ type Props = {
   /** 전국을 대상으로 하는 것이 없는 자료: "전국 사업" 없음 */
   bare?: boolean;
   unit?: string;
+  /** 경계의 색. 새 디자인만 정하고, 그때는 좁은 칸에서도 단추가 이름표를 가리지 않게 비킨다 */
+  tone?: string;
   /** 왼쪽 위 단추 옆 */
   beside?: ReactNode;
 };
@@ -51,7 +53,7 @@ export default function NaverNation({ children, ...props }: Props & { children: 
   return <MapGuard instead={children}>{failed ? children : maps ? <Nation {...props} maps={maps}/> : <div className={n.paper} role="status" aria-label="지도 불러오는 중"/>}</MapGuard>;
 }
 
-function Nation({ maps, everywhere, region, district, choose, lit, covered, desk, org, coarse: whole, firms, bare = firms, unit = "건", beside }: Props & { maps: NaverMaps }) {
+function Nation({ maps, everywhere, region, district, choose, lit, covered, desk, org, coarse: whole, firms, bare = firms, unit = "건", beside, tone }: Props & { maps: NaverMaps }) {
   const box = useRef<HTMLDivElement>(null), map = useRef<NaverMapObject>(undefined);
   const size = useMapSize(maps, box, map, desk), sized = useRef(size);
   const [view, setView] = useState<View>(), [aim, setAim] = useState<View>(), [again, setAgain] = useState(0);
@@ -136,7 +138,7 @@ function Nation({ maps, everywhere, region, district, choose, lit, covered, desk
   }, [maps, region, inside, near, district, size, covered, desk, low, tight, again, pinned, firms, bare]);
 
   // 고른 시·도의 경계, 고르거나 가리킨 곳
-  const ink = firms ? "#7537b0" : "#225fca";
+  const ink = tone ?? (firms ? "#7537b0" : "#225fca");
   const ready = !!view, litRegion = lit?.region ?? "", litDistrict = lit?.district ?? "";
   useEffect(() => {
     const m = map.current;
@@ -172,7 +174,7 @@ function Nation({ maps, everywhere, region, district, choose, lit, covered, desk
     const placed = inside && !tight
       ? arrange(pins.filter(p => p.on || p.x > 12 && p.x < size.w - 12 && p.y > covered + 14 && p.y < size.h - 34), taken, [0, size.w]).filter(p => p.named || p.count)
       : spread(pins, { small: low, ...away || tight ? { top: -Infinity, bottom: Infinity, blocks: [] }
-        : { top: covered + 16, bottom: size.h - (desk ? 38 : 31), blocks: desk ? [] : [[size.w - 112, covered + 8, size.w, covered + 60], [size.w - 68, size.h - 74, size.w, size.h]] } }).map(p => ({ ...p, named: true }));
+        : { top: covered + 16, bottom: size.h - (desk ? 38 : 31), blocks: desk ? !tone || size.w > 480 ? [] : [...bare ? [] : [[0, 8, 136, 60]], [size.w - 116, 8, size.w, 60], [size.w - 66, size.h - 110, size.w, size.h]] : [[size.w - 112, covered + 8, size.w, covered + 60], [size.w - 68, size.h - 74, size.w, size.h]] } }).map(p => ({ ...p, named: true }));
     const drawn = placed.map(p => {
       const el = document.createElement("button"), b = document.createElement("b");
       el.type = "button"; el.className = n.pin; b.textContent = String(p.count);
@@ -187,7 +189,7 @@ function Nation({ maps, everywhere, region, district, choose, lit, covered, desk
       return new maps.Marker({ map: m, position: new maps.LatLng(at.lat, at.lng), icon: { content: el, anchor: new maps.Point(0, 0) }, clickable: false, zIndex: p.on ? 4 : 2 });
     });
     return () => drawn.forEach(d => d.setMap(null));
-  }, [maps, view, tags, inside, district, size, covered, desk, tight, low, away, only, orgName, orgCat, region, unit, !beside]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [maps, view, tags, inside, district, size, covered, desk, tight, low, away, only, orgName, orgCat, region, unit, !beside, !tone]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { box.current?.querySelectorAll<HTMLElement>("button[data-at]").forEach(el => el.toggleAttribute("data-lit", el.dataset.at === key)); }, [key, view, tags, tight, size]);
 
   const everyone = everywhere.filter(p => regionsOf(p).includes(nationwide)).length;

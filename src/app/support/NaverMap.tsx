@@ -16,7 +16,7 @@ export default function NaverMap(props: NearProps) {
   return <MapGuard instead={ours}>{failed ? ours : maps ? <Around {...props} maps={maps}/> : <div className={n.paper} role="status" aria-label="지도 불러오는 중"/>}</MapGuard>;
 }
 
-function Around({ maps, me, spots, at, pick, covered, home, desk, lit }: NearProps & { maps: NaverMaps }) {
+function Around({ maps, me, spots, at, pick, covered, home, desk, lit, tone = "#225fca" }: NearProps & { maps: NaverMaps }) {
   const box = useRef<HTMLDivElement>(null), map = useRef<NaverMapObject>(undefined);
   const size = useMapSize(maps, box, map, desk), [view, setView] = useState<{ zoom: number; x: number; y: number }>();
   const choose = useRef(pick), sized = useRef(size);
@@ -54,12 +54,12 @@ function Around({ maps, me, spots, at, pick, covered, home, desk, lit }: NearPro
     if (!m || !ready) return;
     const point = (x: number, y: number) => { const p = lngLat({ x, y }); return new maps.LatLng(p.lat, p.lng); };
     const area = (r: string, d: string, on: boolean) => new maps.Polygon({ map: m, clickable: false, paths: ringsOf(r, d).map(ring => ring.map(([x, y]) => point(x, y))),
-      fillColor: on ? "#225fca" : "#ffb23f", fillOpacity: on ? .16 : .2, strokeColor: on ? "#225fca" : "#e78500", strokeOpacity: .9, strokeWeight: 2 });
+      fillColor: on ? tone : "#ffb23f", fillOpacity: on ? .16 : .2, strokeColor: on ? tone : "#e78500", strokeOpacity: .9, strokeWeight: 2 });
     const drawn = [area(region, district, false)];
     if (atRegion && atDistrict !== undefined) drawn.push(area(atRegion, atDistrict, true));
-    if (tx !== undefined && ty !== undefined) drawn.push(new maps.Polyline({ map: m, clickable: false, path: [point(fx, fy), point(tx, ty)], strokeColor: "#225fca", strokeOpacity: .85, strokeWeight: 2.5, strokeStyle: "shortdash", strokeLineCap: "round" }));
+    if (tx !== undefined && ty !== undefined) drawn.push(new maps.Polyline({ map: m, clickable: false, path: [point(fx, fy), point(tx, ty)], strokeColor: tone, strokeOpacity: .85, strokeWeight: 2.5, strokeStyle: "shortdash", strokeLineCap: "round" }));
     return () => drawn.forEach(d => d.setMap(null));
-  }, [maps, ready, region, district, atRegion, atDistrict, fx, fy, tx, ty]);
+  }, [maps, ready, region, district, atRegion, atDistrict, fx, fy, tx, ty, tone]);
 
   // 이름표와 거리 원은 확대할 때마다 겹치지 않게 다시 놓는다
   const label = JSON.stringify(spots);
@@ -89,7 +89,7 @@ function Around({ maps, me, spots, at, pick, covered, home, desk, lit }: NearPro
       .filter(p => p.on || p.x + sx > 12 && p.x + sx < size.w - 12 && p.y + sy > covered + 14 && p.y + sy < size.h - 52)
       .sort((a, b) => Number(b.on) - Number(a.on) || Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)), taken, [-sx, size.w - sx]);
     const drawn = [
-      ...rings.map(r => new maps.Circle({ map: m, clickable: false, center: point({ x: fx, y: fy }), radius: r * 1000, fillColor: "#225fca", fillOpacity: .025, strokeColor: "#225fca", strokeOpacity: .5, strokeWeight: 1.5, strokeStyle: "shortdash" })),
+      ...rings.map(r => new maps.Circle({ map: m, clickable: false, center: point({ x: fx, y: fy }), radius: r * 1000, fillColor: tone, fillOpacity: .025, strokeColor: tone, strokeOpacity: .5, strokeWeight: 1.5, strokeStyle: "shortdash" })),
       ...marks.map(p => { const el = document.createElement("span"); el.className = n.km; el.textContent = p.r + "km"; return put(p, el, 1); }),
       ...pins.map(p => {
         const el = button(n.pin, p.place, p.count, p.named ? p.name : "");

@@ -21,6 +21,7 @@ export const archives = [
 
 /** 아직 공개하지 않은 시안 */
 export const drafts = [
+  ["행성 디자인", "/mentoring/site/planet"],
   ["새 디자인", "/mentoring/site/design"],
   ["새 광장", "/mentoring/site/dive"],
   ["광장 플랫폼", "/mentoring/site/dive/plan/platform.html"],
