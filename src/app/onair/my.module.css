@@ -1,6 +1,6 @@
 /* MY: 왼쪽에서 코너를 고르고 오른쪽에서 바로 본다. 흰 판과 접기는 커뮤니티, 지원사업과 같다 */
 .split > * { min-width: 0; }
-.who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; padding: 20px; border-radius: 20px; }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; padding: 20px var(--in); border-radius: 20px; }
 .who strong { font-size: 20px; font-weight: 780; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .who em { padding: 3px 9px; border-radius: 8px; background: #ffffff24; font-size: 13px; font-style: normal; font-weight: 680; }
 .who > span { flex-basis: 100%; color: #cfdcf5; font-size: 14px; overflow-wrap: anywhere; }
@@ -54,7 +54,7 @@
   .corners b { position: absolute; top: 7px; left: calc(50% + 13px); margin: 0; font-size: 13px; }
 }
 @media (max-width:700px) {
-  .who { padding: 15px 17px; border-radius: 17px; }
+  .who { padding: 15px var(--in); border-radius: 17px; }
   .who strong { font-size: 18px; }
   .main h2 { font-size: 20px; }
   .line { grid-template-columns: 62px minmax(0,1fr) auto; gap: 11px; padding: 13px 14px; }

@@ -247,7 +247,7 @@ export default function Plaza({data,samples=noTales,first,other}:{data:Data;
   const people=showCrew&&<People key={tab} data={data} people={crew}
         all={home?<All tab="mentor" navigate={navigate}/>:null}
         find={!home&&<ToolSearch label="멘토 검색" placeholder="이름·분야 검색" value={words} onChange={text=>seek({tab,words:text})}/>} corner={m=>heart({id:"mentor:"+m.slug,title:m.name+" 멘토"})}/>;
-  const grid=tab!=="support"&&<div key={view} className={home?s.grid+" "+c.rail:s.grid} data-programs={tab==="event"||undefined}>
+  const grid=tab!=="support"&&<div key={view} className={home?s.grid+" "+c.rail:s.grid} data-inset={home||undefined} data-programs={tab==="event"||undefined}>
           {visible.map((i,index)=><article key={i.id} className={s.card}
             data-portrait={posterRows.has(Math.floor(index/4)) || undefined}>
             <Here className={s.cardBody} href={i.notice?noticePath(i.notice.id):i.event?programPath(i.event):i.href} act={()=>open(i)}>

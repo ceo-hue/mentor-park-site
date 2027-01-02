@@ -1,7 +1,9 @@
-.plaza, .stage {--blue:#225fca;--ink:#101c35;--sub:#56647e;--line:#e1e7f0;--surface:#f7f9fc;--lift:0 2px 5px #182c5103,0 8px 24px #182c5107; color:var(--ink);background:var(--surface);min-height:100svh;letter-spacing:-.024em}
+/* --in: 카드 테두리에서 글자까지. 제목 줄, 고르기, 카드, 글 목록의 글자가 모두 이 세로줄에 선다 */
+.plaza, .stage {--in:25px;--blue:#225fca;--ink:#101c35;--sub:#56647e;--line:#e1e7f0;--surface:#f7f9fc;--lift:0 2px 5px #182c5103,0 8px 24px #182c5107; color:var(--ink);background:var(--surface);min-height:100svh;letter-spacing:-.024em}
 .stage{display:grid;place-items:center;background:radial-gradient(ellipse at 60% 36%,#e4fbff,transparent 54%),linear-gradient(120deg,#dee8ff,#eeeafe);height:100dvh}
 .stage iframe{width:min(390px,100%);height:min(844px,100dvh - 32px);border-radius:28px;box-shadow:0 18px 60px #25388225,0 0 0 7px #ffffffc9}
 :global(body):has(.plaza,.stage) :global(nextjs-portal){display:none}
+@media(max-width:700px){.plaza, .stage {--in:19px}}
 .width{max-width:1200px;width:91%;margin:auto}
 /* 푸터는 홈에만 있다. 다른 화면은 끝에 숨 쉴 자리만 둔다 */
 .plaza:not(:has(>footer))>main{padding-bottom:clamp(24px,4vw,56px)}
@@ -35,7 +37,7 @@
 .slide{position:relative}
 @media(prefers-reduced-motion:no-preference){.slide{animation:appear .3s ease-out}}
 @keyframes appear{from{opacity:.5;transform:translateY(4px)}}
-.copy{position:relative;width:50%;padding:clamp(28px,2.6vw,37px) 0 clamp(28px,2.6vw,37px) 5.4%}
+.copy{position:relative;width:50%;padding:clamp(28px,2.6vw,37px) 0 clamp(28px,2.6vw,37px) var(--in)}
 .eyebrow{gap:6px;color:#184fa8;font-size:14px;font-weight:670;letter-spacing:-.015em}
 .copy h1{font-size:clamp(38px,3.65vw,52px);line-height:1.13;letter-spacing:-.046em;font-weight:765;margin:14px 0 16px}
 .line{font-size:17px;font-weight:560}
@@ -43,7 +45,7 @@
 .when i,.cardBody>p i{width:1px;height:.78em;background:currentColor;opacity:.46}
 .cta{composes:light from "@/components/ui/planet.module.css";--planet:50px;font-size:15px}
 .copy .cta{margin-top:23px}
-.controls{position:absolute;right:25px;bottom:20px;gap:3px;font-size:13px;letter-spacing:.02em;font-variant-numeric:tabular-nums;font-weight:730;background:#ffffffe0;color:#172950;border-radius:99px;box-shadow:0 2px 15px #1528660f}
+.controls{position:absolute;right:var(--in);bottom:20px;gap:3px;font-size:13px;letter-spacing:.02em;font-variant-numeric:tabular-nums;font-weight:730;background:#ffffffe0;color:#172950;border-radius:99px;box-shadow:0 2px 15px #1528660f}
 .hero .controls{background:#ffffffe6;backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px #ffffff80,0 3px 12px #1528660d}
 .controls em{font-style:normal;color:#627397}
 .progress{display:flex;align-items:center;gap:5px}
@@ -88,7 +90,7 @@
 .cardBody>p{margin-top:auto}
 .photo{aspect-ratio:1.67;position:relative;isolation:isolate;overflow:hidden;border-radius:20px;background-color:#0d1a37;background-size:cover;background-position:center;transition:transform .22s,box-shadow .22s}
 .photo canvas{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
-.photo span{position:absolute;left:13px;top:13px;background:#0c142fa6;color:white;border:1px solid #ffffff38;backdrop-filter:blur(12px);padding:4px 10px;font-size:12px;border-radius:9px;font-weight:600}
+.photo span{position:absolute;left:14px;top:14px;background:#0c142fa6;color:white;border:1px solid #ffffff38;backdrop-filter:blur(12px);padding:4px 10px;font-size:12px;border-radius:9px;font-weight:600}
 .heart{background:white;box-shadow:0 2px 10px #19294b1f;transition:transform .2s}
 .photo[data-id="pitch"]{background-position:95% center}
 .card .heart{position:absolute;right:12px;top:calc(100cqw / 1.67 - 46px);width:34px;height:34px}
@@ -111,6 +113,13 @@
   .grid[data-programs] .cardBody>p{margin-top:0}
   .grid[data-programs] .cardBody>p [data-views]{margin-top:auto}
 }
+/* 홈에서는 포스터 아래 글자도 그 세로줄에, 날짜는 같은 가로줄에 */
+.grid[data-inset] .cardBody>:not(.photo),.grid[data-inset] .crew{margin-inline:var(--in)}
+.grid[data-inset] .card h3{min-height:2.84em}
+.grid[data-inset] .cardBody>p{flex:1;margin-top:0}
+.grid[data-inset] .cardBody>p [data-views]{margin-top:auto}
+.grid[data-inset] .card[data-portrait] .cardBody>p span:first-child{flex-basis:auto}
+.grid[data-inset] .card .heart{right:var(--in)}
 .dot{margin-right:-.5em}.gap{word-spacing:.5em}
 .card h3{text-wrap:balance;margin:15px 0 8px;font-size:18px;font-weight:690;line-height:1.42;letter-spacing:-.028em;overflow-wrap:anywhere}
 .cardBody>p,.person p,.modal p{color:var(--sub);font-size:14px;font-weight:500}
@@ -162,7 +171,7 @@
   .creed>span:last-child{gap:.33em;font-size:.86em}
   .creed b{font-size:1.82em}
   .hero{margin-top:15px;border-radius:20px;container-type:inline-size}
-  .copy{width:66%;padding:25px 0 24px 5.8%}
+  .copy{width:66%;padding:25px 0 24px var(--in)}
   .copy h1{font-size:clamp(24px,6.5vw,33px);margin:12px 0 11px;line-height:1.14}
   .eyebrow{font-size:12px;gap:3px}
   .when{gap:6px;font-size:12px}
@@ -172,7 +181,7 @@
   .art i{top:14%;left:19%;width:9%}.art i:nth-of-type(2){top:79%;width:7%}
   .art b{top:12%;left:78%;width:10%}.art b:last-child{left:26%;top:84%;width:7%}
   .ring{height:66%;width:150%}.ring:nth-child(2){height:48%}
-  .controls{right:12px;bottom:26px;gap:0;font-size:12px;height:38px}
+  .controls{bottom:26px;gap:0;font-size:12px;height:38px}
   .controls button{width:40px;height:44px}.controls button:hover{background:none}
   .dock [aria-pressed=true]::before{content:"";position:absolute;top:0;height:2px;width:30px;background:var(--blue);border-radius:0 0 4px 4px}
   .slide canvas{right:-8%;width:62%;top:-6%}
@@ -249,10 +258,11 @@
   .mentorNav .controls span{min-width:62px}
 }
 .mentorGrid>article{border-color:var(--line);box-shadow:var(--lift);container-type:inline-size}
+.mentorGrid>article>div{padding-inline:calc(var(--in) - 1px)}
 .mentorGrid>article:focus-within{border-color:#8bb0e9}
 @media(hover:hover){.mentorGrid>article:hover{border-color:#b5c9e5;box-shadow:0 6px 24px #163e7610}}
 @media(prefers-reduced-motion:no-preference){.mentorGrid>article{transition:border-color .2s,box-shadow .2s}}
-.mentorGrid .heart{position:relative;flex:none;margin:-4px -6px 0 0;color:white;background:#ffffff1a;border:1px solid #ffffff2e;box-shadow:none}
+.mentorGrid .heart{position:relative;flex:none;margin:-4px 0 0;color:white;background:#ffffff1a;border:1px solid #ffffff2e;box-shadow:none}
 .mentorGrid .heart:after{content:"";position:absolute;inset:-4px}
 .mentorGrid .heart[aria-pressed=true]{color:#eb3361;background:#fff4f7}
 .meet{display:block;border-radius:14px;background:#edf3ff;color:var(--blue);font-size:13px;font-weight:680;padding:9px 12px;word-break:keep-all}

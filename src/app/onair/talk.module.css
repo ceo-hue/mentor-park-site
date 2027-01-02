@@ -67,11 +67,11 @@
 .same { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 17px; border-radius: 99px; background: #f0f4fb; color: #41526f; font-size: 14px; font-weight: 680; }
 .same[aria-pressed=true] { background: #ffeef2; color: #c21e4b; }
 /* 게시판 줄까지 메뉴 아래에 고정하고, 글만 그 밑으로 지나간다. --under는 고정된 줄의 높이 */
-.top, .top ~ div { --under: 225px; }
+.top, .top ~ div { --under: calc(165px + 3 * var(--gap)); }
 .top ~ div { scroll-margin-top: var(--under); }
-.top { position: sticky; top: 77px; z-index: 7; display: flow-root; margin-inline: -16px; padding-inline: 16px; background: var(--surface); box-shadow: 0 -14px var(--surface); }
+.top { position: sticky; top: calc(57px + var(--gap)); z-index: 7; display: flow-root; margin-inline: -16px; padding-inline: 16px; background: var(--surface); box-shadow: 0 calc(6px - var(--gap)) var(--surface); }
 /* 낮은 화면에서는 게시판 줄만 남고, 글쓰기와 검색은 메뉴 뒤로 들어간다 */
-@media (min-width:701px) and (max-height:719px) { .top { top: -1px; } .top, .top ~ div { --under: 147px; } }
+@media (min-width:701px) and (max-height:719px) { .top { top: 5px; } .top .write { box-shadow: none; } .top, .top ~ div { --under: calc(113px + 2 * var(--gap)); } }
 
 /* 목록 3, 글 7. 글은 화면과 함께 움직이고 목록은 제자리에서 따로 움직인다 */
 @media (min-width:1000px) {
@@ -111,7 +111,7 @@
   .picks button { padding: 0 10px; }
   .write.write { padding-inline: 16px; font-size: 14px; }
   .list { border-radius: 16px; }
-  .list a { grid-template-columns: 58px minmax(0,1fr) auto; gap: 7px 10px; padding: 17px 16px 17px 14px; }
+  .list a { grid-template-columns: 58px minmax(0,1fr) auto; gap: 7px 10px; padding: 17px calc(var(--in) - 1px); }
   .text { grid-row: 1; grid-column: 2 / -1; }
   .meta { grid-column: 2; }
   .list .board { grid-row: 1; align-self: start; padding: 3px 7px; letter-spacing: -.03em; }
@@ -125,8 +125,8 @@
   .modal.sheet > div { padding: 20px 20px 32px; }
   /* 게시판 줄은 위에 붙어 있고, 머리줄이 다시 나오면 그 아래로 내려간다 */
   .top { display: contents; }
-  .top ~ div { --under: 136px; }
-  .boards { position: sticky; top: 0; z-index: 6; margin: -6px -16px 10px; padding: 6px 16px; background: var(--surface); }
+  .top ~ div { --under: calc(120px + var(--gap)); }
+  .boards { position: sticky; top: 0; z-index: 6; margin: -6px -16px calc(var(--gap) - 6px); padding: 6px 16px; background: var(--surface); }
   .boards > div { margin-bottom: 0; }
   header:not([data-hide]) ~ main .boards { top: 68px; }
   @media (prefers-reduced-motion:no-preference) { .boards { transition: top .22s ease; } }
