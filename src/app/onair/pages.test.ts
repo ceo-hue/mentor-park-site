@@ -63,6 +63,15 @@ describe("광장의 검색 정보", () => {
     expect(known.ld).toContainEqual(expect.objectContaining({ "@type": "WebPage", dateModified: "2027-01-02", isBasedOn: "https://example.kr/a</script>" }));
     expect(JSON.stringify(from("판판대로 지원사업 안내 (2026. 8. 24. 기준)").ld)).not.toContain("dateModified");
   });
+  it("지금 목록에 없는 공고도 상태를 먼저 말하며 열고, 마감된 것은 검색에 싣지 않는다", () => {
+    const shown = (change: object) => plazaPage({ tab: "support", notice: "99" }, { data, investorCount: 1, other: { ...data.programs[0], id: 99, ...change } }).metadata;
+    const closed = shown({ end: "202001010000" }), soon = shown({ start: "209901010000", end: "209902010000" });
+    expect(closed.description).toMatch(/^마감\. /);
+    expect(closed.robots).toEqual({ index: false, follow: true });
+    expect(soon.description).toMatch(/^접수 예정\. /);
+    expect(soon.robots).toBeUndefined();
+    expect(soon.alternates?.canonical).toBe("/?tab=support&notice=99");
+  });
   it("받는 것과 접수 기간이 자료에 없는 공고는 이름과 올린 날로 구분한다", () => {
     const bare = { ...data.programs[0], name: "AI바우처 공급기업 모집 공고", benefit: "2026-12-30 게시 · 인공지능데이터진흥과. 지원 대상과 접수 기간은 공고문을 확인해 주세요.", target: "공고문 확인", period: "원문에서 확인",
       host: "과학기술정보통신부", agency: "", msit: { number: 1, posted: "2026-12-30", department: "인공지능데이터진흥과" } };

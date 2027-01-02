@@ -28,12 +28,12 @@ export function OldPanel() {
   return (
     <div className="grid items-start gap-6 md:grid-cols-2">
       <Group title="쓰지 않는 페이지">
-        {(Object.keys(oldPages) as OldPage[]).map((id) => open(oldPages[id].name, oldHref(id), oldPages[id].was))}
+        {(Object.keys(oldPages) as OldPage[]).filter((id) => !archives.includes(id)).map((id) => open(oldPages[id].name, oldHref(id), oldPages[id].was))}
         <li><Link href="/mentoring/site?tab=pmf" prefetch={false} className={row}>PMF 쇼룸 관리<span className="ml-auto"><Orb small /></span></Link></li>
       </Group>
       <div className="grid gap-6">
         <Group title="시안">{drafts.map(([name, href]) => open(name, href))}</Group>
-        <Group title="지원사업 자료">{archives.map(([name, href]) => open(name, href))}</Group>
+        <Group title="지원사업 자료">{archives.map((id) => open(oldPages[id].name, oldHref(id), oldPages[id].was))}</Group>
       </div>
     </div>
   );

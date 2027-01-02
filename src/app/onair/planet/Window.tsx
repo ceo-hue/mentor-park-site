@@ -5,7 +5,7 @@ import { useViewed } from "@/components/Views";
 import type { PlazaMentor } from "@/lib/site/onair";
 import { BOARD } from "@/lib/talk/talk";
 import { matches, whoOf, type Item } from "../directory";
-import { noticePath, postPath, programPath } from "../names";
+import { firmPath, noticePath, postPath, programPath } from "../names";
 import { getStatus } from "../../support/catalog";
 import { Reading, talkMatches } from "../Talk";
 import { Book, Empty, Glyph, names, Open, Search, Segments, useKit, type Shown, type Spot } from "./kit";
@@ -89,7 +89,7 @@ function Find({ start }: { start: string }) {
           {groups.map(([of, hits]) => <section key={of}><div className={s.bar}><h3>{names[of]} {hits.length}</h3>{hits.length > 3 && whole !== of && <button type="button" className={s.link} onClick={() => setWhole(of)}>모두 보기</button>}</div>
             <ul className={s.rows}>{hits.slice(0, whole === of ? 60 : 3).map(h => <li key={h.id}><div className={s.row}><Open href={h.href} act={() => show(h.to)}><span className={s.small}>{h.small}</span><strong>{h.title}</strong></Open><Book id={h.id} title={h.title}/></div></li>)}</ul></section>)}
           {!!houses.length && <section><div className={s.bar}><h3>투자사 {houses.length}</h3>{houses.length > 3 && whole !== "invest" && <button type="button" className={s.link} onClick={() => setWhole("invest")}>모두 보기</button>}</div>
-            <ul className={s.rows}>{houses.slice(0, whole === "invest" ? 60 : 3).map(f => <li key={f.id}><div className={s.row}><Link className={s.open} href={"/support/investors?firm=" + f.id} prefetch={false}><span className={s.small}>{[f.region, f.fields?.slice(0, 2).join(" · ")].filter(Boolean).join("　·　")}</span><strong>{f.name}</strong></Link><Book id={"investor:" + f.id} title={f.name}/></div></li>)}</ul></section>}
+            <ul className={s.rows}>{houses.slice(0, whole === "invest" ? 60 : 3).map(f => <li key={f.id}><div className={s.row}><Link className={s.open} href={firmPath(f.id)} prefetch={false}><span className={s.small}>{[f.region, f.fields?.slice(0, 2).join(" · ")].filter(Boolean).join("　·　")}</span><strong>{f.name}</strong></Link><Book id={"investor:" + f.id} title={f.name}/></div></li>)}</ul></section>}
         </>}
     </div></>;
 }

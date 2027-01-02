@@ -51,7 +51,7 @@ export function Voyage() {
         <small>© {new Date().getFullYear()} {brand.nameEn}</small>
         <a href={"tel:"+brand.phone.replaceAll(".","")}>{brand.phone}</a>
         <a href={"mailto:"+brand.email}>{brand.email}</a>
-        <Link href={pathname === "/preview/project/journey" ? "/preview/project" : "/universe/project"} prefetch={false}>프로젝트 의뢰</Link>
+        <Link href={pathname === "/preview/project/journey" ? "/preview/project" : "/mentoring/inquiry"} prefetch={false}>프로젝트 의뢰</Link>
       </div>
     </footer>
   </>;

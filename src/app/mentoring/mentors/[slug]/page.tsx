@@ -24,7 +24,6 @@ import { hasGroups, hasOneOnOne, type Project } from "@/lib/mentoring/config";
 import { CardLabel, Num, Pill, SectionLabel, T, Tag } from "../../ui";
 import { siteSettings } from "@/lib/site/settings";
 import { eventHidden, openCrew } from "@/lib/site/overrides";
-import SpaceLink from "@/app/universe/SpaceLink";
 
 /** 프로필 정보 줄 이름 → 영문 꼬리표 */
 const INFO_EN: Record<string, string> = { "회사·직책": "COMPANY", 전화: "PHONE", 이메일: "EMAIL", 웹사이트: "WEB" };
@@ -248,7 +247,6 @@ export default async function MentorProfilePage({ params, searchParams }: Mentor
               <p className={T.heading}>PMF 검증 · MVP 제작 · IR 자료 준비</p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-3">
-              <SpaceLink to="project" label="3D로 범위 설계하기" />
               <Link href="/mentoring/inquiry" className={planet.light}>
                 프로젝트 의뢰하기<Orb />
               </Link>

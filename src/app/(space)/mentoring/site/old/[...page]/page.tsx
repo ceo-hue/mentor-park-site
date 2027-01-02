@@ -8,8 +8,14 @@ import { MyPosts } from "@/app/pmf/MyPosts";
 import { Shell } from "@/app/pmf/_ui/Shell";
 import { orderedNeurons } from "@/app/support/brain";
 import { indexCatalog } from "@/app/support/catalog";
+import Fanfandaero from "@/app/support/fanfandaero/Fanfandaero";
 import Investors from "@/app/support/investors/Investors";
+import Kocca from "@/app/support/kocca/Kocca";
+import Msit from "@/app/support/msit/Msit";
+import Semas from "@/app/support/semas/Semas";
+import SupportBrain from "@/app/support/SupportBrain";
 import Universe from "@/app/support/Universe";
+import Project from "@/app/universe/project-design/Project";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
 import World from "@/app/universe/World";
 import { siteAdminAccess } from "@/lib/mentoring/auth";
@@ -40,6 +46,12 @@ export default async function OldPageView({ params, searchParams }: Props) {
     case "home": return <OrbitSite />;
     case "classic": return <Classic />;
     case "universe": return <Universe links={orderedNeurons(indexCatalog(programs)).map((node) => node.links)} />;
+    case "support": return <><ScrollUnlock /><SupportBrain /></>;
+    case "project": return <Project />;
+    case "semas": return <Semas />;
+    case "fanfandaero": return <Fanfandaero />;
+    case "kocca": return <Kocca />;
+    case "msit": return <Msit />;
     case "investors": return <><ScrollUnlock /><Investors /></>;
     case "idea": {
       if (post) return <Idea id={post} />;

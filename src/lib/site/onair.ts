@@ -57,6 +57,12 @@ export type Plaza = {
   programs: (Program & { highlights?: GrantHighlights })[];
 };
 
+/** 주소에 적힌 공고가 지금 목록에 없을 때 (접수 예정, 일정 확인, 마감): 그 공고만 따로 찾는다 */
+export async function unlistedNotice(id: string) {
+  const p = (await supportCatalog()).programs.find(p => String(p.id) === id);
+  return p && { ...p, highlights: p.highlights ?? grantHighlights(p) };
+}
+
 export async function plaza(): Promise<Plaza> {
   const [, settings] = await Promise.all([mentorsReady(), siteSettings()]);
   const store = getStore();

@@ -101,7 +101,7 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
       {firm.kinds.includes("tips")&&<div className={styles.next}>
         <a href="https://jointips.or.kr/intro/support-process" target="_blank" rel="noopener noreferrer">TIPS 운영사 추천과 기술개발 지원 절차 ↗</a>
       </div>}
-      {firm.lips&&<div className={styles.next}><Link href="/support?notice=479">LIPS 지원사업 보기<Orb small /></Link></div>}
+      {firm.lips&&<div className={styles.next}><Link href="/?tab=support&notice=479">LIPS 지원사업 보기<Orb small /></Link></div>}
       {failed&&<button className={styles.stageSource} onClick={retry}>연계 공고 다시 불러오기</button>}
       <dl>{rows.filter(([, value]) => value).map(([label, value]) =>
         <div key={label}><dt>{label}</dt><dd>{label === "등록된 전문 분야" || label === "립스 투자 분야" ? <Terms text={value} /> : value}</dd></div>)}</dl>
@@ -123,7 +123,7 @@ function Detail({ firm, heart }: { firm: Firm; heart?: Heart }) {
       </p>}
       <p className={styles.note}>공개 자료 기준 · 연락 전 홈페이지에서 최신 정보 확인</p>
       <div className={styles.next}>
-        <Link href={`/support?topic=${encodeURIComponent("투자 유치")}`}>투자 유치 지원사업 보기<Orb small /></Link>
+        <Link href={`/mentoring/site/old/support?topic=${encodeURIComponent("투자 유치")}`}>투자 유치 지원사업 보기<Orb small /></Link>
         <Link href="/?tab=mentor">IR 준비를 멘토와 상의하기<Orb small /></Link>
       </div>
     </article>
@@ -362,7 +362,7 @@ export default function Investors() {
                     <aside className={styles.angel}>
                       <b>엔젤투자</b>
                       <p>매칭펀드 · 개인투자조합</p>
-                      <Link href={`/support?q=${encodeURIComponent("엔젤")}`}>지원사업 보기<Orb small /></Link>
+                      <Link href={`/mentoring/site/old/support?q=${encodeURIComponent("엔젤")}`}>지원사업 보기<Orb small /></Link>
                     </aside>
                     <details className={styles.sources}>
                       <summary>자료 출처<Dawn size={20} /></summary>

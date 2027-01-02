@@ -1,6 +1,6 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { openWord, noticeMonth, regionsOf, type Entry } from "../support/catalog";
+import { indexCatalog, openWord, noticeMonth, regionsOf, type Entry } from "../support/catalog";
 import { loadGraph, orgKey, type Role } from "../support/relations";
 import { fieldsOf } from "./benefits";
 import type { Item } from "./directory";
@@ -40,7 +40,8 @@ export function GrantPane({ catalog, shown, everywhere, region, district, choose
   const all = useMemo(() => catalog.filter(p => everywhere.has(idOf(p))), [catalog, everywhere]);
   const lit = chosen?.id ?? pointed;
   // 전국 사업은 한 곳을 짚지 않고 전국을 켠다
-  const focus = useMemo(() => catalog.find(p => idOf(p) === lit && p.region !== "전국"), [catalog, lit]);
+  const notice = chosen?.notice;
+  const focus = useMemo(() => (catalog.find(p => idOf(p) === lit) ?? (notice && indexCatalog([notice])[0])), [catalog, lit, notice]);
   const at = chosen?.notice ? { region: chosen.notice.region.split(" · ")[0], district: chosen.notice.district } : org ?? { region, district };
   const pinned = !chosen && org?.region && (org.district || org.region === "세종") ? org : undefined;
   // 펼친 공고가 있는 시·군·구를 다시 누르면 그곳의 공고만 본다
@@ -48,11 +49,11 @@ export function GrantPane({ catalog, shown, everywhere, region, district, choose
 
   return <div className={g.pane} role="region" aria-label="지원사업 지도" data-at={!!chosen || undefined}>
     {around ?? <div className={g.around}><NaverNation desk everywhere={all} region={at.region} district={at.district} covered={0} choose={pickPlace} org={pinned} beside={!chosen && beside}
-      lit={!pinned && focus ?  { region: regionsOf(focus)[0], district: regionsOf(focus).length > 1 ? "" : focus.district } : undefined}>
+      lit={!pinned && focus && focus.region !== "전국" ? { region: regionsOf(focus)[0], district: regionsOf(focus).length > 1 ? "" : focus.district } : undefined}>
     {/* 네이버 지도를 받지 못했을 때 */}
     <div className={g.map}>
       <KoreaMap even whole={!!chosen} catalog={catalog} schools={none} campuses={none} results={results} everywhere={all} quiet={false}
-        region={at.region} district={at.district} focus={focus} select={p => pick(String(p.id))} covered={false}
+        region={at.region} district={at.district} focus={focus?.region === "전국" ? undefined : focus} select={p => pick(String(p.id))} covered={false}
         choose={pickPlace}/>
     </div></NaverNation></div>}
     {tools}

@@ -1,5 +1,5 @@
 export const journeyKey = "onairplanet.support.journey.v1";
-export const resumeSupport = "/support?resume=1";
+export const resumeSupport = "/mentoring/site/old/support?resume=1";
 export const universeHref = "/mentoring/site/old/universe";
 export function lastNotice(): string {
   try {

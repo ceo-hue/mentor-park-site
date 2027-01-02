@@ -98,6 +98,6 @@ export function MyProjects({light=false}:{light?:boolean}){
     {error?<p role="alert">{error}</p>:!projects?<p role="status">의뢰를 불러오는 중…</p>
       :projects.length?projects.map((p,i)=><ProjectCard key={p.id} project={p} first={i===0} reload={reload}/>)
       :<div className={s.empty}><Icon name="cube" size={32}/><p>이 계정으로 접수한 의뢰가 없습니다.</p>
-        <Link href={light?"/mentoring/inquiry":"/universe/project"}>{light?"프로젝트 의뢰하기":"사업개발 프로젝트 설계하기"}<Orb small /></Link></div>}
+        <Link href="/mentoring/inquiry">프로젝트 의뢰하기<Orb small /></Link></div>}
   </div>;
 }

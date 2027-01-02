@@ -1,7 +1,7 @@
 import { ifMissing, type Store } from "@/lib/mentoring/stores/shared";
 import { STATUS } from "@/lib/pmf/showroom";
 import { benefitOf } from "@/app/onair/benefits";
-import { firmPath } from "@/app/onair/names";
+import { firmPath, noticePath } from "@/app/onair/names";
 import type { Appointment, Choice } from "@/lib/mentoring/member-plaza";
 import { eventName, eventPath, todayKST } from "@/content/events";
 import { mentors } from "@/content/mentors";
@@ -67,7 +67,7 @@ export async function workspaceItems(lists: Record<Choice, string[]>, activity: 
       const status = getStatus(p, minute);
       entries.set("support:" + p.id, {
         kind: "지원사업", title: p.name, info: [benefitOf(p).label, p.agency || p.host, p.period].filter(Boolean).join(" · "),
-        href: "/support?notice=" + p.id, status, past: status === "마감",
+        href: noticePath(p.id), status, past: status === "마감",
         date: p.end?.slice(0, 8).replace(/(....)(..)(..)/, "$1-$2-$3"),
       });
     }

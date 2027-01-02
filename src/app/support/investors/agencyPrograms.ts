@@ -1,5 +1,5 @@
 import { noticePath } from "@/app/onair/names";
-import { getStatus, inPlaza, type Program } from "../catalog";
+import { getStatus, type Program } from "../catalog";
 import type { ProgramIndex, Opportunity } from "./profile";
 
 // 법인 표기와 담당 부서를 제외한 기관명이 완전히 일치할 때만 연결한다.
@@ -20,8 +20,7 @@ export function agencyPrograms(firms: {name:string}[], programs: Program[], minu
     const summary=(p.benefit||"").split(/\s*\|\s*개요|※|신청방법/)[0].trim();
     if (!/멘토|실증|검증|기술|교육|입주|공간|센터|프로그램|보육|창업지원|창업자|창업기업|지원사업|진출|육성|협업|컨설팅|마케팅|판로|네트워|경진|아카데미|데모데이|액셀|엑셀|이노베이션|제작|캠프|성장|챌린지|포럼|PoC/i.test(p.name+summary)) continue;
     const rows=index[name]??=[];
-    // 접수 중인 공고는 광장에서, 광장에 없는 공고는 예전 상세에서 연다
-    const url=inPlaza(p,minute)?noticePath(p.id):"/support?notice="+p.id;
+    const url=noticePath(p.id);
     if (rows.some(row=>row.url===url)) continue;
     const status=getStatus(p,minute);
     const record:Opportunity={

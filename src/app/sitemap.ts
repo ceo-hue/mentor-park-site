@@ -33,6 +33,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // 프로그램을 운영하는 투자사만. 나머지는 투자사 목록에서 찾는다
     ...investors.firms.filter(f => running[f.name]?.length).map(f => page(firmPath(f.id))),
     ...posts.map(p => page(postPath(p.id), new Date(p.edited ?? p.at))),
-    page("/mentoring/inquiry"), page("/universe/project"), page("/terms"), page("/privacy"),
+    page("/mentoring/inquiry"), page("/terms"), page("/privacy"),
   ];
 }

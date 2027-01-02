@@ -51,7 +51,9 @@ type EventView=keyof typeof eventViews;
 const eventKeys=Object.keys(eventViews) as EventView[];
 
 const noTales:Tale[]=[];
-export default function Plaza({data,samples=noTales,first}:{data:Data;
+export default function Plaza({data,samples=noTales,first,other}:{data:Data;
+  /** 주소로 열었지만 지금 목록에 없는 공고 (접수 예정 · 일정 확인 · 마감) */
+  other?:Data["programs"][number];
   /** 주소로 바로 열었을 때 서버가 먼저 보낸 목록 */
   first?:First;
   /** 커뮤니티의 예시 글. 공개된 사이트에는 넣지 않는다 */
@@ -92,11 +94,16 @@ export default function Plaza({data,samples=noTales,first}:{data:Data;
     if(allowed()) setDraft(d=>({open:true,board,tale,turn:d.turn}));
   }
   const lists=useMemo(()=>directory(data,minute),[data,minute]);
-  const {extra}=useAllNotices(!!member&&mine);
+  const noticeId=params.get("notice")??undefined, asked=tab==="support"&&listed&&noticeId?"support:"+noticeId:undefined;
+  const current=lists.support.find(i=>i.id===asked), known=asked&&other&&"support:"+other.id===asked?other:undefined;
+  const {extra}=useAllNotices((!!member&&mine)||(!!asked&&!current&&!known));
+  // 지금 목록에 없는 공고는 그 공고만 목록 맨 위에 펼친다. 목록과 건수는 그대로 둔다
+  const apart=known??(current?undefined:extra?.find(p=>"support:"+p.id===asked));
+  const chosen=useMemo(()=>current??(apart&&noticeCard(apart,minute)),[current,apart,minute]);
   const searchable=useMemo(()=>{
     if(!extra) return lists.all;
-    const current=new Set(lists.support.map(i=>i.notice!.id));
-    return [...lists.all,...extra.filter(p=>!current.has(p.id)).map(p=>noticeCard(p,minute))];
+    const listedIds=new Set(lists.support.map(i=>i.notice!.id));
+    return [...lists.all,...extra.filter(p=>!listedIds.has(p.id)).map(p=>noticeCard(p,minute))];
   },[extra,lists,minute]);
   // 휴대폰: 맨 위 머리줄(로고·문구)은 내려 읽을 때 숨고, 위로 올리면 다시 나온다.
   const [headerHidden,setHeaderHidden]=useState(false);
@@ -132,7 +139,7 @@ export default function Plaza({data,samples=noTales,first}:{data:Data;
   }
 
   /** 커뮤니티 글마다 주소가 있다. 닫을 때는 연 자리로 돌아간다 */
-  const post=params.get("post")??undefined, noticeId=params.get("notice")??undefined;
+  const post=params.get("post")??undefined;
   const opened=useRef(false);
   function openPost(id?:string){
     const url=new URL("/?tab=talk",location.origin);
@@ -153,7 +160,6 @@ export default function Plaza({data,samples=noTales,first}:{data:Data;
     if(phone&&!id&&noticePushed.current){ noticePushed.current=false; history.back(); return; }
     history.replaceState(null,"","/?tab=support"+(id?"&notice="+id:""));
   }
-  const chosen=tab==="support"&&listed&&noticeId?lists.support.find(i=>i.id==="support:"+noticeId):undefined;
   // 지도의 별은 분이 바뀌어도 그대로 둔다
   const stars=useMemo(()=>bySchedule(indexCatalog(foldSeries(data.programs.map(p=>({...p,status:getStatus(p,data.minute)})))),data.minute),[data]);
 

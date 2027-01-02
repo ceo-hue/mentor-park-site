@@ -1,4 +1,4 @@
-import { openUntil, openWord } from "../support/catalog";
+import { getStatus, openUntil, openWord } from "../support/catalog";
 import { Here } from "./Here";
 import { noticePath } from "./names";
 import { Views } from "@/components/Views";
@@ -173,6 +173,8 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
   const reach=useMemo(()=>new Set(everywhere.map(r=>r.item.id)),[everywhere]);
   const due=useMemo(()=>preview?null:grantOrder(filtered),[preview,filtered]);
   const chosen=space?.chosen?.id;
+  // 주소나 투자사, MY에서 연 공고 가운데 지금 신청할 수 없는 것: 목록과 건수에 넣지 않고 맨 위에 따로 보인다
+  const apart=useMemo(()=>space?.chosen&&!items.some(i=>i.id===space.chosen!.id)?grantRows([space.chosen],minute)[0]:undefined,[space?.chosen,items,minute]);
   // PC 의 내 위치: 고르면 오른쪽은 내 주변 지도, 왼쪽은 가까운 순
   const spaced=!!space&&!space.stage;
   const place=usePlace(), near=useNear(spaced&&!!place);
@@ -202,13 +204,14 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
   }
   const leftOf=(r:(typeof filtered)[number])=>{
     const p=r.item.notice!, word=openWord(p);
+    if (r===apart) { const status=getStatus(p,minute), day=status==="접수 예정"?p.start:status==="마감"?p.end:""; return day?status+" · "+Number(day.slice(4,6))+"."+Number(day.slice(6,8))+(status==="마감"?"":"부터"):status; }
     if (((p.semas && !p.semas.application) || (p.kocca && !p.kocca.time)) && p.end?.slice(0, 8) === minute.slice(0, 8)) return "오늘 마감 · 시간 확인";
     return word&&!r.undated?openUntil(word,p.end!,minute):r.undated?(/상\s*시/.test(p.period)?"상시":/수\s*시/.test(p.period)?"수시":"연중"):deadlineLabel(p.end,minute);
   };
   const typeOf=(r:(typeof filtered)[number])=>conditions.benefit==="all"?r.type:conditions.benefit;
   const getOf=({item:{notice:p},detail,label}:(typeof filtered)[number])=>p!.official&&p!.highlights&&!p!.highlights.ai?gainLine(p!.highlights,label):p!.highlights?.terms[0]||p!.highlights?.items.join(" · ")||(detail===EMPTY&&targetLine(p!)||detail);
   if(space?.stage&&due) return <GrantMap found={{filtered,benefitOptions,audienceOptions,regionOptions,nationCount,rollingCount,active,everywhere,originCounts}}
-    sorted={due} conditions={conditions} update={next=>{leave();change({...conditions,...next});}}
+    sorted={due} apart={apart} conditions={conditions} update={next=>{leave();change({...conditions,...next});}}
     reset={()=>{leave();search("");change(defaultGrants);}} query={query} search={type} orgs={{org,atlas,there,many,setMany,toOrg,toPlace,leave}} heart={heart} active={active}
     words={r=>({mark:symbols[typeOf(r)],type:typeOf(r)===r.type?r.label:benefits[typeOf(r)],get:getOf(r),left:leftOf(r)})}
     catalog={space.catalog} chosen={space.chosen} go={space.go} read={space.read} stage={space.stage}/>;
@@ -257,8 +260,8 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
   };
   const list=<>
     <div ref={rail} className={space?g.folds:preview?c.grids+" "+c.peek:c.grids} aria-live="polite" onPointerOver={flow}>
-      {ordered?!!shown.length&&<section className={w.panel} aria-label="공고 목록">
-        <ul className={w.rows}>{shown.map(rowView)}</ul>
+      {ordered?(!!shown.length||!!apart)&&<section className={w.panel} aria-label="공고 목록">
+        <ul className={w.rows}>{apart&&rowView(apart)}{shown.map(rowView)}</ul>
         {ordered.length>shown.length&&<button type="button" className={w.more} onClick={()=>setLimit(limit+pageSize)}>더 보기<small>{shown.length} / {ordered.length}</small></button>}
       </section>:shown.map(row=>{
         const {item,type:primary,label,detail,rolling}=row;
@@ -281,7 +284,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
         </article>;
       })}
     </div>
-    {!shown.length && <div className={c.none}>
+    {!shown.length && !apart && <div className={c.none}>
       {org?"접수 중인 공고가 없습니다.":"조건에 맞는 공고가 없습니다."} {conditions.benefit==="investment" && <Link href="/?tab=support&group=investors">투자사 보기<Orb small /></Link>}
     </div>}
     {!ordered && filtered.length>shown.length && (!preview || active) && <div className={s.load}>

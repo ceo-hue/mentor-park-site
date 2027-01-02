@@ -14,7 +14,7 @@ vi.mock("next/navigation", async (load) => ({
   notFound: () => { throw new Error("not found"); },
 }));
 // 화면 자체는 브라우저에서 확인한다. 여기서는 누구에게 열리는지만 본다
-for (const file of ["@/motion/orbit/OrbitSite", "@/app/classic/Classic", "@/app/support/Universe", "@/app/universe/World", "@/app/pmf/idea/Idea"])
+for (const file of ["@/motion/orbit/OrbitSite", "@/app/classic/Classic", "@/app/support/Universe", "@/app/support/SupportBrain", "@/app/universe/project-design/Project", "@/app/universe/World", "@/app/pmf/idea/Idea"])
   vi.doMock(file, () => ({ default: () => null }));
 
 const { default: OldPageView } = await import("@/app/(space)/mentoring/site/old/[...page]/page");
@@ -40,15 +40,15 @@ describe("쓰지 않는 페이지", () => {
     const target = (from: string) => moved.find((r) => r.source === from || (r.source.endsWith("/:path*") && from.startsWith(r.source.slice(0, -6))))?.destination;
     const listed = (await sitemap()).map((p) => new URL(p.url).pathname);
     for (const { was } of Object.values(oldPages)) {
-      expect(target(was), was).toMatch(/^\/(\?tab=(mentor|event|support&group=investors))?$/);
+      expect(target(was), was).toMatch(/^\/(\?tab=(mentor|event|support(&group=investors)?)|mentoring\/inquiry)?$/);
       expect(listed).not.toContain(was);
     }
-    expect(target("/universe/project")).toBeUndefined();
+    expect(target("/support/spaces")).toBe("/?tab=support&group=spaces");
   });
 
   it("공개 화면의 코드에는 예전 주소로 가는 링크가 없다", () => {
     const root = path.join(process.cwd(), "src");
-    const dead = /["'`](\/about|\/classic|\/universe(\/(mentor|event|pmf|support))?|\/pmf(\/[^"'`]*)?|\/\?tab=pmf)([?#][^"'`]*)?["'`]/;
+    const dead = /["'`](\/about|\/classic|\/universe(\/(mentor|event|pmf|support|project))?|\/support(\/(investors|semas|fanfandaero|kocca|msit|spaces))?|\/pmf(\/[^"'`]*)?|\/\?tab=pmf)([?#][^"'`]*)?["'`]/;
     // 주소를 정리하는 곳, 개발 서버에서만 열리는 미리보기, 예전 PMF 기록(광장으로 돌아간다)은 뺀다
     const names = /(old-pages|format|hierarchy|RouteMotion|me[\\/]plaza[\\/]workspace|\.test)\.tsx?$|^app[\\/]preview[\\/]/;
     const bad = readdirSync(root, { recursive: true, encoding: "utf8" })

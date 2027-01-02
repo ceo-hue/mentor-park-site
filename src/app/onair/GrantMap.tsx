@@ -10,7 +10,7 @@ import { Chip, frontOf, MapStage, PlaceChip, toCard, type Stage } from "./MapSta
 import { PlacePicker } from "./PlacePicker";
 import { exact, kmText, placeName, samePlace, spotsOf, useNear, usePlace } from "./place";
 import { whoOf, type Item } from "./directory";
-import { regionsOf, type Entry } from "../support/catalog";
+import { indexCatalog, regionsOf, type Entry } from "../support/catalog";
 import type { Place, Reach } from "../support/near";
 import { GrantRow } from "./GrantRow";
 import { OriginTabs, Sources } from "./Origins";
@@ -32,6 +32,8 @@ type Props = {
   found: Found;
   /** 마감 순 */
   sorted: Row[];
+  /** 지금 목록에 없지만 주소로 연 공고 */
+  apart?: Row;
   conditions: Conditions; update: (next: Partial<Conditions>) => void; reset: () => void;
   query: string; search: (text: string) => void;
   /** 카드에 적을 이름, 받는 것, 남은 날 */
@@ -46,7 +48,7 @@ type Props = {
 const page = 12, noticeOf = (id: string) => id.slice(8);
 
 /** 휴대폰의 지원사업: 지도를 바탕에 두고, 카드를 넘기면 지도가 그 자리를 짚는다 */
-export function GrantMap({ found, sorted, conditions, update, reset, query, search, words, heart, catalog, chosen, go, read, stage, active, orgs }: Props) {
+export function GrantMap({ found, sorted, apart, conditions, update, reset, query, search, words, heart, catalog, chosen, go, read, stage, active, orgs }: Props) {
   const { sheet, setSheet } = stage;
   const place = usePlace(), near = useNear(!!place);
   const [around, setAround] = useState(true), [asking, setAsking] = useState(false), [home, setHome] = useState(0);
@@ -101,7 +103,7 @@ export function GrantMap({ found, sorted, conditions, update, reset, query, sear
   const results = useMemo(() => { const on = new Set(found.filtered.map(r => r.item.id)); return catalog.filter(p => on.has("support:" + p.id)); }, [catalog, found.filtered]);
   const everywhere = useMemo(() => { const on = new Set(found.everywhere.map(r => r.item.id)); return catalog.filter(p => on.has("support:" + p.id)); }, [catalog, found.everywhere]);
   const facingId = Number(noticeOf(facing));
-  const focus = useMemo(() => catalog.find(p => p.id === facingId && p.region !== "전국"), [catalog, facingId]);
+  const focus = useMemo(() => (apart ? indexCatalog([apart.item.notice!]) : catalog).find(p => p.id === facingId && p.region !== "전국"), [catalog, facingId, apart]);
   function pickPlace(r: string, d: string) {
     if (chosen) go();
     change({ region: (r || "all") as Conditions["region"], district: d, nation: !!r && r === conditions.region && conditions.nation });
@@ -156,11 +158,11 @@ export function GrantMap({ found, sorted, conditions, update, reset, query, sear
       jump={!many && !org && <OriginTabs options={found.originCounts} value={conditions.origin} onChange={toOrigin}/>}>
       {many && there.length > 0 && sheet === "open" ? <OrgList place={{ region: conditions.region, district: conditions.district }} orgs={there} sheet
         pick={o => { orgs.toOrg(o); setSheet("peek"); }} close={() => { orgs.setMany(false); setSheet("peek"); }}/>
-      : !shown.length && !org ? <div className={m.empty}><p role="status">조건에 맞는 공고가 없습니다.</p></div> : open ? <>
+      : !shown.length && !org && !apart ? <div className={m.empty}><p role="status">조건에 맞는 공고가 없습니다.</p></div> : open ? <>
         {org && atlas && <OrgCard key={org.id} sheet org={org} atlas={atlas} count={rows.length} close={() => { orgs.leave(); setSheet("peek"); }}/>}
         {!org && <Sources value={conditions.origin}/>}
-        {!!shown.length && <section className={w.panel} aria-label="공고 목록">
-          <ul className={w.rows}>{shown.map(rowView)}</ul>
+        {(!!shown.length || !!apart) && <section className={w.panel} aria-label="공고 목록">
+          <ul className={w.rows}>{apart && rowView(apart)}{shown.map(rowView)}</ul>
           {rows.length > shown.length && <button type="button" className={w.more} onClick={() => setLimit(limit + page)}>더 보기<small>{shown.length} / {rows.length}</small></button>}
         </section>}
       </> : <ul key={org?.id ?? ""}>

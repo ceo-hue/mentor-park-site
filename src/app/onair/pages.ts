@@ -8,6 +8,7 @@ import { fieldsOf, withoutNotes } from "./benefits";
 import { directory, hostOf, noticeCard, relatedMentors, tabs, type Tab } from "./directory";
 import type { FirmRow } from "./firm-rows";
 import { firmPath, firmTitle, menuName, noticePath, postPath, programPath, titled } from "./names";
+import { getStatus } from "../support/catalog";
 import { kindLabel } from "../support/investors/finder";
 import { originInfo, originOf } from "./origin-list";
 
@@ -18,7 +19,7 @@ import { originInfo, originOf } from "./origin-list";
 export type Query = Record<string, string | string[] | undefined>;
 export type PlazaPage = { metadata: Metadata; ld: object[] };
 type Notice = Plaza["programs"][number];
-type Sources = { data: Plaza; investorCount: number; post?: Pick<PublicPost, "id" | "title" | "body" | "by" | "at" | "same" | "count"> | null; /** 주소에 적힌 투자사 */ firm?: FirmRow };
+type Sources = { data: Plaza; investorCount: number; post?: Pick<PublicPost, "id" | "title" | "body" | "by" | "at" | "same" | "count"> | null; /** 주소에 적힌 투자사 */ firm?: FirmRow; /** 주소에 적혔지만 지금 목록에 없는 공고 */ other?: Notice };
 
 const full = (path: string) => new URL(path, siteUrl).href;
 const one = (v: Query[string]) => typeof v === "string" ? v : v?.[0];
@@ -99,7 +100,7 @@ function firmPage({ f, items, services, stage, sectors }: FirmRow) {
   ], { about: { "@id": id } });
 }
 
-export function plazaPage(query: Query, { data, investorCount, post, firm }: Sources): PlazaPage {
+export function plazaPage(query: Query, { data, investorCount, post, firm, other }: Sources): PlazaPage {
   const asked = one(query.tab) ?? "home", tab: Tab = Object.hasOwn(tabs, asked) ? asked as Tab : "home";
   const lists = directory(data, data.minute);
   switch (tab) {
@@ -114,6 +115,12 @@ export function plazaPage(query: Query, { data, investorCount, post, firm }: Sou
         brand.nameKo + "이 정리한 전국 창업보육센터, 1인 창조기업 지원센터, 창조경제혁신센터의 위치와 호실 면적, 임대료, 보증금을 지도와 목록으로 봅니다.", "/?tab=support&group=spaces");
       const id = one(query.notice), notice = id && lists.support.find(i => i.id === "support:" + id)?.notice;
       if (notice) return noticePage(notice, data);
+      if (id && other && String(other.id) === id) {
+        // 신청할 수 없는 공고는 상태를 먼저 말하고, 끝난 것은 검색에 싣지 않는다
+        const shown = noticePage(other, data), status = getStatus(other, data.minute), description = `${status}. ${shown.metadata.description}`;
+        return { ...shown, metadata: { ...shown.metadata, description, openGraph: { ...shown.metadata.openGraph, description }, twitter: { ...shown.metadata.twitter, description },
+          ...(status === "마감" ? { robots: { index: false, follow: true } } : {}) } };
+      }
       return page(menuName(tab), `${brand.nameKo}이 정리한, 지금 신청할 수 있는 정부지원사업과 창업지원금 공고 ${lists.support.length}건을 지역, 지원혜택, 지원대상으로 찾고 지도에서 위치를 봅니다.`, "/?tab=support",
         [listOf("신청할 수 있는 정부지원사업", lists.support.map(i => ({ name: i.title, url: full(noticePath(i.notice!.id)), note: shortOf(i.notice!) })))]);
     }

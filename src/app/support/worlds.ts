@@ -1,7 +1,7 @@
 // The site's services. The menu has four (`services`); the investor finder and
 // the lead mentor's project inquiry sit one level below (`parents`).
 export const worlds = {
-  support: { name: "지원사업", label: "SUPPORT BRAIN", tone: "#9eeaff", href: "/support", action: "검색으로 돌아가기",
+  support: { name: "지원사업", label: "SUPPORT BRAIN", tone: "#9eeaff", href: "/mentoring/site/old/support", action: "검색으로 돌아가기",
     description: "정부지원사업 · 투자사" },
   mentor: { name: "멘토링", label: "SYNAPSE", tone: "#6fffe1", href: "/?tab=mentor", action: "3D 멘토 연결망 들어가기",
     description: "사업계획서부터 투자 발표까지" },
@@ -23,8 +23,8 @@ export type Service = (typeof services)[number];
 export const parents: Partial<Record<World, Service>> = { investor: "support", project: "mentor" };
 /** the worlds drawn on the universe map: the four services and the investor DNA */
 export const mapIds: World[] = ["support", "mentor", "event", "pmf", "investor"];
-/** the 3D view of each world. 지원사업과 투자자는 그 화면이 곧 3D이고, 나머지는 사이트 관리의 개발 페이지로 옮겼다 */
-export const spaceOf = (id: World) => (id === "support" || id === "investor" ? worlds[id].href : id === "project" ? "/universe/project" : `/mentoring/site/old/${id}`);
+/** the 3D view of each world. 투자사는 광장에서, 나머지는 사이트 관리의 개발 페이지에서 연다 */
+export const spaceOf = (id: World) => (id === "investor" ? worlds[id].href : `/mentoring/site/old/${id}`);
 export type Suggestion = { id: World; reason: string };
 
 export function suggestService(subject: string): Suggestion | undefined {

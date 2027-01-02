@@ -169,7 +169,7 @@ describe("회원별 광장",()=>{
     data.requests.push({email:alice,status:"requested",mentor:"park",details:{event:"spring"},note:"private"});
     expect((await read()).details).toBeUndefined();
     const result = (await details()).details;
-    expect(result.saved[0]).toMatchObject({title:"시제품 지원", href:"/support?notice=651"});
+    expect(result.saved[0]).toMatchObject({title:"시제품 지원", href:"/?tab=support&notice=651"});
     expect(result.calendar).toHaveLength(1);
     expect(result.history).toMatchObject([{kind:"행사 멘토링",status:"요청 접수"}]);
     expect(result.calendar[0]).toMatchObject({title:"창업 행사", status:"요청 접수"});

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
 import { semasSource } from "@/lib/support/semas";
@@ -6,14 +5,6 @@ import { smallBusinessFeed } from "@/lib/support/sbiz24";
 import { koreaMinute } from "../catalog";
 import Notices from "./Notices";
 import styles from "../spaces/spaces.module.css";
-
-export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
-  title: "소상공인 공고 | 온에어플래닛",
-  description: "소상공인24의 소진공, 지방정부, 유관기관 지원사업을 공고명, 지역, 모집 유형과 접수 연도로 찾아보세요.",
-  alternates: { canonical: "/support/semas" },
-};
 
 export default async function SemasPage() {
   const { notices, sources, archiveCount } = await smallBusinessFeed();
@@ -34,7 +25,7 @@ export default async function SemasPage() {
       </a>)}
     </div>
     {notices.length ? <Notices notices={notices} minute={minute} /> :
-      <p role="alert">공고를 불러오지 못했어요. <a href="/support/semas">다시 시도</a></p>}
+      <p role="alert">공고를 불러오지 못했어요. <Link href="/mentoring/site/old/semas" prefetch={false}>다시 시도</Link></p>}
     <footer><a href="https://www.data.go.kr/data/15173368/fileData.do" target="_blank" rel="noreferrer">{semasSource} ↗</a>
       <br />{archiveCount ? "기존 " + archiveCount + "건 중 소상공인24와 겹치는 공고는 최신 내용으로 표시합니다." : "기존 공공데이터 자료를 불러오지 못했어요."}</footer>
   </main>;

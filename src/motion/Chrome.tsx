@@ -79,7 +79,7 @@ export function Chrome() {
               {c.label}
             </a>
           ))}
-          <a href="/support" className={`hidden min-[420px]:inline ${dark ? "text-white hover:text-planet-soft" : "text-planet-ink hover:text-ink"}`}>
+          <a href="/?tab=support" className={`hidden min-[420px]:inline ${dark ? "text-white hover:text-planet-soft" : "text-planet-ink hover:text-ink"}`}>
             정부지원사업
           </a>
           <Link

@@ -76,6 +76,11 @@ const nextConfig: NextConfig = {
         .map((source) => ({ source, destination: "/", permanent: false })),
       // 투자자 찾기는 광장의 투자사로 옮겼다. 투자사 번호와 유형, 지역은 그대로 따라간다
       { source: "/support/investors", destination: "/?tab=support&group=investors", permanent: true },
+      // 예전 지원사업 찾기와 기관별 전체 공고. 공고 번호는 그대로 따라가 그 공고가 열린다
+      ...["/support", "/support/semas", "/support/fanfandaero", "/support/kocca", "/support/msit"]
+        .map((source) => ({ source, destination: "/?tab=support", permanent: true })),
+      { source: "/support/spaces", destination: "/?tab=support&group=spaces", permanent: true },
+      { source: "/universe/project", destination: "/mentoring/inquiry", permanent: true },
       { source: "/universe/mentor", destination: "/?tab=mentor", permanent: false },
       { source: "/universe/event", destination: "/?tab=event", permanent: false },
     ];

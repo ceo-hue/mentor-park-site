@@ -1,16 +1,8 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
 import { msitFeed } from "@/lib/support/msit";
 import Notices from "./Notices";
 import styles from "../spaces/spaces.module.css";
-
-export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "과학기술정보통신부 사업공고 | 온에어플래닛",
-  description: "과학기술정보통신부의 연구개발과 지원사업 공고를 공고명, 게시 연도, 담당 부서로 찾아보세요.",
-  alternates: { canonical: "/support/msit" },
-};
 
 export default async function MsitPage() {
   const { records, at, complete } = await msitFeed();

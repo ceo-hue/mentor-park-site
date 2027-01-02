@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
 import { useAccountMenu } from "@/app/support/Account";
@@ -68,7 +67,6 @@ export function InquirySpace({ submissionId, experts, contact, children }: Props
         <p className={s.eyebrow}>BUSINESS DEVELOPMENT</p>
         <h1>프로젝트 <span>의뢰</span></h1>
         <p className={s.subtitle}>법인 설립부터 투자 유치까지</p>
-        <Link className={s.back} href="/universe/project"><span aria-hidden="true">←</span> 3D로 설계하기</Link>
         {roomy&&<Cube plan={plan} paused={paused}/>}
       </div>
       <div className={s.main}>

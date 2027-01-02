@@ -26,7 +26,7 @@ describe("광장",()=>{
     expect(d.past).toHaveLength(0);
   });
   it("브레인 공고 ID를 유지하고 신청 마감 분이 지나면 추천에서 뺀다",()=>{
-    expect(directory(data,"202612171800").support[0].href).toBe("/support?notice=17");
+    expect(directory(data,"202612171800").support[0].href).toBe("/?tab=support&notice=17");
     expect(directory(data,"202612171801").support).toHaveLength(0);
   });
   it("상태 버튼은 지금 신청 가능 · 마감 임박 · 곧 열림으로 나눈다",()=>{

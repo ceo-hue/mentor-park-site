@@ -61,6 +61,8 @@ export function pageLabel(path: string): string {
   if (path === "/") return "온에어 광장";
   if (path === "/about") return "기존 홈";
   if (path === "/classic") return "예전 개인 사이트";
+  if (path === "/support") return "예전 지원사업 찾기";
+  if (path === "/universe/project") return "예전 3D 프로젝트 설계";
   const ev = path.match(/^\/events\/([^/]+)/);
   if (ev) {
     const e = events.find((x) => x.slug === ev[1]);
