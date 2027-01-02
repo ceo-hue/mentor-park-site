@@ -10,7 +10,7 @@ type Notice = {
 export type NoticeKind = "signup" | "role" | "project" | "mentor" | "event" | "booking"
   | "proposal" | "join" | "group" | "roster" | "card";
 export const notices: Record<NoticeKind,Notice> = {
-  signup:{title:"회원가입",purpose:"이메일 인증, 계정 생성, 관심·일정·활동 기록 연결",fields:"이메일 주소",period:"회원 탈퇴 시까지"},
+  signup:{title:"회원가입",purpose:"이메일 인증, 계정 생성, 관심·일정·활동 기록과 멘토링 일지 연결",fields:"이메일 주소",period:"회원 탈퇴 시까지"},
   role:{title:"멘토·기관 등록 신청",purpose:"신청자 확인, 자격 검토 및 결과 안내",fields:"이름, 가입 이메일, 소속 또는 기관명, 신청 유형",period:"심사 종료 시까지, 승인된 경우 해당 역할 종료 시까지",
     optional:"휴대폰 번호, 직책, 전문 분야 또는 프로그램 설명",keys:["phone","title","note"],optionalPurpose:"신청 내용 보완 및 추가 연락"},
   project:{title:"프로젝트 의뢰",purpose:"전문가 추천, 프로젝트팀 배정, 상담 연락 및 협업 범위 협의",fields:contact+", 현재 단계, 관심 분야, 협업 방식, 문의 내용",period:inquiry,
