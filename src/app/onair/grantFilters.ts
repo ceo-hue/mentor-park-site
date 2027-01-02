@@ -33,8 +33,8 @@ const types = Object.keys(benefits) as Benefit[];
 const NOT_WHO = /여성기업종합지원센터|한국여성벤처협회|장애인기업종합지원센터|청년해냄센터|청년창업사관학교|청년일자리도약장려금|여성인력개발센터/g;
 const normalize = (text:string) => text.normalize("NFKC").replace(/[\s·ㆍ()（）-]/g,"").toLowerCase();
 
-export const defaultGrants: {benefit:Benefit|"all"; audience:Audience|"all"; rolling:boolean; region:Region|"all"; /** 지도에서 더 들어간 시·군·구 */ district:string; nation:boolean; /** 공고를 받아 온 기관 */ origin:Origin|"all"} = {
-  region:"all", district:"", nation:false, benefit:"all", audience:"all", rolling:false, origin:"all",
+export const defaultGrants: {benefit:Benefit|"all"; audience:Audience|"all"; rolling:boolean; /** 신청할 수 있는 공고 대신 마감된 공고를 본다 */ past:boolean; region:Region|"all"; /** 지도에서 더 들어간 시·군·구 */ district:string; nation:boolean; /** 공고를 받아 온 기관 */ origin:Origin|"all"} = {
+  region:"all", district:"", nation:false, benefit:"all", audience:"all", rolling:false, past:false, origin:"all",
 };
 
 export function grantRows(items:Item[], minute:string) {
@@ -70,6 +70,7 @@ export function filterGrants(rows:ReturnType<typeof grantRows>, selection:typeof
   const base=kept.filter(byOrigin);
   /** 고를 수 있는 기관과 그 공고 수. 지금 조건에 없는 기관도 0으로 남긴다 */
   const originCounts=new Map<Origin,number>(rows.map(r=>[r.origin,0]));
+  if(origin!=="all"&&!originCounts.has(origin)) originCounts.set(origin,0);
   for(const r of kept) if(byRegion(r)&&byBenefit(r)&&byAudience(r)) originCounts.set(r.origin,originCounts.get(r.origin)!+1);
   const local=base.filter(byRegion);
   const forBenefit=local.filter(byAudience);
@@ -92,6 +93,12 @@ export function filterGrants(rows:ReturnType<typeof grantRows>, selection:typeof
       ...audiences.map(id=>({id,label:id,count:forAudience.filter(r=>r.groups.includes(id)).length}))],
     active:!!only || !!term || rolling || origin!=="all" || region!=="all" || benefit!=="all" || audience!=="all",
   };
+}
+
+/** 마감된 공고는 최근에 끝난 것부터. 끝난 날이 자료에 없으면 맨 뒤에 둔다 */
+export function pastOrder(rows:ReturnType<typeof grantRows>) {
+  const at=(r:typeof rows[number])=>r.item.notice!.end??"";
+  return [...rows].sort((a,b)=>at(b).localeCompare(at(a)));
 }
 
 /** 마감이 가까운 순서. 같은 날에는 융자·보증을 뒤에 둔다 */

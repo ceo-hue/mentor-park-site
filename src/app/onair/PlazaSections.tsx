@@ -1,4 +1,4 @@
-import { getStatus, openUntil, openWord } from "../support/catalog";
+import { bySchedule, getStatus, indexCatalog, openUntil, openWord } from "../support/catalog";
 import { Here } from "./Here";
 import { noticePath } from "./names";
 import { Views } from "@/components/Views";
@@ -30,7 +30,7 @@ import type { Stage } from "./MapStage";
 import g from "./grants.module.css";
 import w from "./rows.module.css";
 import type { Entry } from "../support/catalog";
-import { defaultGrants, grantOrder, grantRows, grantPreview, filterGrants } from "./grantFilters";
+import { defaultGrants, grantOrder, grantRows, grantPreview, pastOrder, filterGrants } from "./grantFilters";
 import { benefits, deadlineLabel, EMPTY, symbols, targetLine } from "./benefits";
 import { gainLine } from "@/lib/support/gain";
 import { whoOf, type Item, type Tab } from "./directory";
@@ -133,7 +133,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
   navigate?:Navigate;
   conditions:typeof defaultGrants; change:(next:typeof defaultGrants)=>void;
   /** 지원사업 화면일 때만: 타이틀 줄의 검색 자리, 오른쪽 지도와 그 자리에서 펼치는 공고 */
-  space?:{find:HTMLElement|null; catalog:Entry[]; chosen?:Item; go:(id?:string)=>void; read:(item:Item)=>ReactNode;
+  space?:{find:HTMLElement|null; catalog:Entry[]; /** 마감된 공고 (고른 뒤에 받아 온다) */ past?:Item[]; unread?:boolean; chosen?:Item; go:(id?:string)=>void; read:(item:Item)=>ReactNode;
     /** 휴대폰일 때만: 지도를 바탕에 둔 화면 */
     stage?:Stage};
 }) {
@@ -146,13 +146,15 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
     search(saved.query);
     setLimit(saved.limit);
   });
-  const rows=useMemo(()=>grantRows(items,minute),[items,minute]);
+  const past=!!space&&kept.past, closed=space?.past;
+  const rows=useMemo(()=>grantRows(past?closed??[]:items,minute),[past,closed,items,minute]);
   // 지도에서 찾은 기관: 고르기를 잠시 비우고 그 기관의 공고만 본다. 닫으면 고르던 자리로 돌아온다
   const [org,setOrg]=useState<Institution>(), [many,setMany]=useState(false);
-  const conditions=org?defaultGrants:kept;
+  const conditions=useMemo(()=>org?{...defaultGrants,past:kept.past}:kept,[org,kept]);
   const spot=kept.region!=="all"&&(kept.district||kept.region==="세종")?{region:kept.region as string,district:kept.district}:undefined;
   const atlas=useAtlas(!!space&&(!!org||!!spot));
-  const catalog=space?.catalog;
+  const live=space?.catalog;
+  const catalog=useMemo(()=>past?bySchedule(indexCatalog((closed??[]).map(i=>i.notice!)),minute):live,[past,closed,live,minute]);
   const work=useMemo(()=>org&&atlas&&catalog?atlas.workOf(org,catalog):undefined,[org,atlas,catalog]);
   const there=useMemo(()=>atlas&&spot?atlas.orgsIn(atlas.list,spot):[],[atlas,spot?.region,spot?.district]); // eslint-disable-line react-hooks/exhaustive-deps
   function leave() { setMany(false); if(org) { setOrg(undefined); search(""); } }
@@ -171,10 +173,10 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
   const {filtered,benefitOptions,audienceOptions,regionOptions,nationCount,rollingCount,active,everywhere,originCounts}=useMemo(()=>filterGrants(rows,conditions,query,work),[rows,conditions,query,work]);
   const listed=useMemo(()=>new Set(filtered.map(r=>r.item.id)),[filtered]);
   const reach=useMemo(()=>new Set(everywhere.map(r=>r.item.id)),[everywhere]);
-  const due=useMemo(()=>preview?null:grantOrder(filtered),[preview,filtered]);
+  const due=useMemo(()=>preview?null:past?pastOrder(filtered):grantOrder(filtered),[preview,past,filtered]);
   const chosen=space?.chosen?.id;
   // 주소나 투자사, MY에서 연 공고 가운데 지금 신청할 수 없는 것: 목록과 건수에 넣지 않고 맨 위에 따로 보인다
-  const apart=useMemo(()=>space?.chosen&&!items.some(i=>i.id===space.chosen!.id)?grantRows([space.chosen],minute)[0]:undefined,[space?.chosen,items,minute]);
+  const apart=useMemo(()=>space?.chosen&&!rows.some(r=>r.item.id===space.chosen!.id)?grantRows([space.chosen],minute)[0]:undefined,[space?.chosen,rows,minute]);
   // PC 의 내 위치: 고르면 오른쪽은 내 주변 지도, 왼쪽은 가까운 순
   const spaced=!!space&&!space.stage;
   const place=usePlace(), near=useNear(spaced&&!!place);
@@ -204,17 +206,23 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
   }
   const leftOf=(r:(typeof filtered)[number])=>{
     const p=r.item.notice!, word=openWord(p);
-    if (r===apart) { const status=getStatus(p,minute), day=status==="접수 예정"?p.start:status==="마감"?p.end:""; return day?status+" · "+Number(day.slice(4,6))+"."+Number(day.slice(6,8))+(status==="마감"?"":"부터"):status; }
+    if (past||r===apart) {
+      const status=getStatus(p,minute), day=(v:string)=>Number(v.slice(4,6))+"."+Number(v.slice(6,8));
+      if (status==="마감") return p.end?"마감 · "+p.end.slice(0,4)+"."+day(p.end):status;
+      if (status==="접수 예정") return p.start?status+" · "+day(p.start)+"부터":status;
+      if (status==="일정 확인") return status;
+    }
     if (((p.semas && !p.semas.application) || (p.kocca && !p.kocca.time)) && p.end?.slice(0, 8) === minute.slice(0, 8)) return "오늘 마감 · 시간 확인";
     return word&&!r.undated?openUntil(word,p.end!,minute):r.undated?(/상\s*시/.test(p.period)?"상시":/수\s*시/.test(p.period)?"수시":"연중"):deadlineLabel(p.end,minute);
   };
   const typeOf=(r:(typeof filtered)[number])=>conditions.benefit==="all"?r.type:conditions.benefit;
   const getOf=({item:{notice:p},detail,label}:(typeof filtered)[number])=>p!.official&&p!.highlights&&!p!.highlights.ai?gainLine(p!.highlights,label):p!.highlights?.terms[0]||p!.highlights?.items.join(" · ")||(detail===EMPTY&&targetLine(p!)||detail);
+  const wait=past&&!closed&&(space.unread?"마감된 공고를 불러오지 못했습니다.":"마감된 공고를 불러옵니다.");
   if(space?.stage&&due) return <GrantMap found={{filtered,benefitOptions,audienceOptions,regionOptions,nationCount,rollingCount,active,everywhere,originCounts}}
     sorted={due} apart={apart} conditions={conditions} update={next=>{leave();change({...conditions,...next});}}
-    reset={()=>{leave();search("");change(defaultGrants);}} query={query} search={type} orgs={{org,atlas,there,many,setMany,toOrg,toPlace,leave}} heart={heart} active={active}
+    past={past} wait={wait} reset={()=>{leave();search("");change(defaultGrants);}} query={query} search={type} orgs={{org,atlas,there,many,setMany,toOrg,toPlace,leave}} heart={heart} active={active}
     words={r=>({mark:symbols[typeOf(r)],type:typeOf(r)===r.type?r.label:benefits[typeOf(r)],get:getOf(r),left:leftOf(r)})}
-    catalog={space.catalog} chosen={space.chosen} go={space.go} read={space.read} stage={space.stage}/>;
+    catalog={catalog!} chosen={space.chosen} go={space.go} read={space.read} stage={space.stage}/>;
   function toOrigin(origin:Origin|"all") { update({origin}); rise(); }
   function clear() { search(""); change(defaultGrants); leave(); setLimit(pageSize); if(chosen) space?.go(); }
   const nationToggle=conditions.region!=="all" && conditions.region!=="전국" && nationCount>0 && <button type="button" aria-pressed={conditions.nation}
@@ -222,13 +230,14 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
   const tools=space?<>
     {space.find && createPortal(<MapSearch value={query} onChange={type} toPlace={p=>{toPlace(p);rise();}} toOrg={o=>{toOrg(o,true);rise();}}/>,space.find)}
     <GrantBar head={<>
-      <strong role="status" className={org?undefined:c.srOnly}>공고 {filtered.length}건</strong>
+      <strong role="status" className={org?undefined:c.srOnly}>{past?"마감된 공고":"공고"} {filtered.length}건</strong>
       {!org&&<Shield/>}
       {!org&&<OriginTabs bare options={originCounts} value={conditions.origin} onChange={toOrigin}/>}
     </>}>
       <BoardFilters art="brain" slim label="지원혜택" unit="건" options={benefitOptions} value={conditions.benefit} onChange={benefit=>update({benefit})}/>
       <BoardFilters art="brain" slim label="지원대상" unit="건" options={audienceOptions} value={conditions.audience} onChange={audience=>update({audience})}/>
-      <button type="button" aria-pressed={conditions.rolling} aria-label={`상시·수시만 ${rollingCount}건`} onClick={()=>update({rolling:!conditions.rolling})}><Sunrise/>상시·수시</button>
+      {!past&&<button type="button" aria-pressed={conditions.rolling} aria-label={`상시·수시만 ${rollingCount}건`} onClick={()=>update({rolling:!conditions.rolling})}><Sunrise/>상시·수시</button>}
+      <button type="button" data-past aria-pressed={past} aria-label="마감된 공고 보기" onClick={()=>update({past:!past,rolling:false})}>마감</button>
       {(!!org||!!query||conditions.benefit!=="all"||conditions.audience!=="all"||conditions.rolling)&&<button type="button" aria-label="초기화" title="초기화" onClick={clear}><Icon name="close" size={16}/></button>}
     </GrantBar>
   </>:<>
@@ -285,7 +294,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
       })}
     </div>
     {!shown.length && !apart && <div className={c.none}>
-      {org?"접수 중인 공고가 없습니다.":"조건에 맞는 공고가 없습니다."} {conditions.benefit==="investment" && <Link href="/?tab=support&group=investors">투자사 보기<Orb small /></Link>}
+      {wait||(org?past?"마감된 공고가 없습니다.":"접수 중인 공고가 없습니다.":"조건에 맞는 공고가 없습니다.")} {conditions.benefit==="investment" && <Link href="/?tab=support&group=investors">투자사 보기<Orb small /></Link>}
     </div>}
     {!ordered && filtered.length>shown.length && (!preview || active) && <div className={s.load}>
       <button className={s.more} onClick={()=>setLimit(shown.length+12)}>공고 더 보기 <Icon name="down" size={16}/></button>
@@ -306,7 +315,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
   const site=org&&atlas?.placeOf(org);
   if(space) return <div className={g.split}>
     <div className={g.head}>{tools}</div>
-    <GrantPane catalog={space.catalog} shown={listed} everywhere={reach} region={conditions.region==="all"?"":conditions.region} district={conditions.district}
+    <GrantPane catalog={catalog!} shown={listed} everywhere={reach} region={conditions.region==="all"?"":conditions.region} district={conditions.district}
       choose={(region,district)=>{
         update({region:(region||"all") as typeof conditions.region,district,nation:!!region&&region===conditions.region&&conditions.nation});
         rise();

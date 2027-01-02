@@ -59,8 +59,10 @@ describe("매일 공고 받아 오기", () => {
         사업시작일자: "2026-02-01", 접수시작일: "2026-02-01", 접수종료일: "2027-02-01",
       }] });
       expect(request.pathname).toBe("/B552735/kisedKstartupService02/getAnnouncementInformation02");
-      expect(request.searchParams.get("cond[rcrt_prgs_yn::EQ]")).toBe("Y");
       const page = Number(request.searchParams.get("page"));
+      // 마감된 공고는 따로 한 쪽만 더 읽는다. 모집 중인 것과 번호가 같으면 모집 중인 것을 쓴다
+      if (request.searchParams.get("cond[rcrt_prgs_yn::EQ]") === "N") return Response.json({ matchCount: 3, data: [180001, 170001, 170002].map((no, i) => ({
+        pbanc_sn: no, biz_pbanc_nm: "지난 공고 " + no, supt_regin: "서울", support_ctnt: "사업비 지원", pbanc_rcpt_bgng_dt: "20260101", pbanc_rcpt_end_dt: i === 2 ? "20991231" : "20260131" })) });
       return Response.json({ matchCount: 2, data: [{ pbanc_sn: 180000 + page, biz_pbanc_nm: "공고 " + page,
         supt_regin: "전남광주", support_ctnt: "사업비 지원", biz_enyy: "7년미만" }] });
     });
@@ -70,12 +72,15 @@ describe("매일 공고 받아 오기", () => {
     const hosts = fetch.mock.calls.map(([url]) => new URL(url).hostname);
     expect(hosts.filter(host => host === "www.sbiz24.kr")).toHaveLength(3);
     expect(hosts.filter(host => host !== "www.sbiz24.kr").sort()).toEqual([
-      "api.odcloud.kr", "api.odcloud.kr", "apis.data.go.kr", "apis.data.go.kr", "apis.data.go.kr", "fanfandaero.kr", "www.kocca.kr",
+      "api.odcloud.kr", "api.odcloud.kr", "apis.data.go.kr", "apis.data.go.kr", "apis.data.go.kr", "apis.data.go.kr", "fanfandaero.kr", "www.kocca.kr",
     ]);
     expect(programs.find(p => p.id === 300000614)).toMatchObject({
       region: "대전", target: "소상공인", url: "https://www.sbiz24.kr/#/pbanc/614",
     });
     expect(programs.find(p => p.id === 200180002)).toMatchObject({ region: "광주 · 전남", benefit: "사업비 지원", stage: "도약" });
+    expect(programs.find(p => p.id === 200180001)?.name).toBe("공고 1");
+    expect(programs.find(p => p.id === 200170001)).toMatchObject({ name: "지난 공고 170001", end: expect.stringMatching(/^20260131/) });
+    expect(programs.find(p => p.id === 200170002)).toBeUndefined();
     expect(JSON.stringify(programs)).not.toContain(KEY);
   });
 

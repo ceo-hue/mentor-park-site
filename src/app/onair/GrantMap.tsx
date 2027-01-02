@@ -34,6 +34,8 @@ type Props = {
   sorted: Row[];
   /** 지금 목록에 없지만 주소로 연 공고 */
   apart?: Row;
+  /** 마감된 공고를 보는 중. wait는 아직 받지 못했을 때의 말 */
+  past: boolean; wait: string | false;
   conditions: Conditions; update: (next: Partial<Conditions>) => void; reset: () => void;
   query: string; search: (text: string) => void;
   /** 카드에 적을 이름, 받는 것, 남은 날 */
@@ -48,7 +50,7 @@ type Props = {
 const page = 12, noticeOf = (id: string) => id.slice(8);
 
 /** 휴대폰의 지원사업: 지도를 바탕에 두고, 카드를 넘기면 지도가 그 자리를 짚는다 */
-export function GrantMap({ found, sorted, apart, conditions, update, reset, query, search, words, heart, catalog, chosen, go, read, stage, active, orgs }: Props) {
+export function GrantMap({ found, sorted, apart, past, wait, conditions, update, reset, query, search, words, heart, catalog, chosen, go, read, stage, active, orgs }: Props) {
   const { sheet, setSheet } = stage;
   const place = usePlace(), near = useNear(!!place);
   const [around, setAround] = useState(true), [asking, setAsking] = useState(false), [home, setHome] = useState(0);
@@ -122,7 +124,7 @@ export function GrantMap({ found, sorted, apart, conditions, update, reset, quer
     const { item } = row, w = words(row), distance = awayOf(row), on = chosen?.id === item.id;
     return <li key={item.id} data-id={item.id} className={m.card} data-front={item.id === facing || undefined} data-on={on || undefined}>
       <button type="button" onClick={() => go(on ? undefined : noticeOf(item.id))}>
-        <span className={m.line}><i>{w.type}</i><em>{w.left}</em></span>
+        <span className={m.line}><i>{w.type}</i><em data-past={past || undefined}>{w.left}</em></span>
         <strong>{item.title}</strong>
         <span className={m.get}>{w.get}</span>
         <span className={m.at}><Icon name="pin" size={15}/><b>{where(row)}</b>{distance && <u>{distance}</u>}<span>{whoOf(item.notice!)}</span></span>
@@ -131,7 +133,7 @@ export function GrantMap({ found, sorted, apart, conditions, update, reset, quer
 
   return <>
     <MapStage label="지원사업" tone="paper" sheet={sheet} setSheet={slide} scroll={list} onScroll={follow} switcher={stage.switcher}
-      note={many ? null : <><b>{rows.length}건 </b>{open ? "" : close ? "가까운 순" : "마감 순"}</>}
+      note={many ? null : <><b>{rows.length}건 </b>{open ? "" : close ? "가까운 순" : past ? "최근 마감 순" : "마감 순"}</>}
       map={low => nearby ? near && <AroundMap me={place} spots={spots} at={facingRow && exact(facingRow)} covered={low ? 0 : 108} home={home}
           pick={p => { const row = rows.find(r => samePlace(p, exact(r))); if (row) { if (chosen) go(noticeOf(row.item.id)); else show(row.item.id); } }}/>
         : <NaverNation everywhere={everywhere} region={region} district={district} covered={low ? 0 : 108} choose={pickPlace} org={pinned}
@@ -147,7 +149,8 @@ export function GrantMap({ found, sorted, apart, conditions, update, reset, quer
         <PlaceChip name={place && placeName(place)} on={nearby} press={() => place && !nearby ? approach() : setAsking(true)}/>
         <Chip label="지원혜택" unit="건" options={found.benefitOptions} value={conditions.benefit} onChange={benefit => change({ benefit })}/>
         <Chip label="지원대상" unit="건" options={found.audienceOptions} value={conditions.audience} onChange={audience => change({ audience })}/>
-        <button type="button" className={m.chip} data-on={conditions.rolling || undefined} aria-pressed={conditions.rolling} onClick={() => change({ rolling: !conditions.rolling })}><span>상시·수시</span></button>
+        {!past && <button type="button" className={m.chip} data-on={conditions.rolling || undefined} aria-pressed={conditions.rolling} onClick={() => change({ rolling: !conditions.rolling })}><span>상시·수시</span></button>}
+        <button type="button" className={m.chip} data-on={past || undefined} aria-pressed={past} aria-label="마감된 공고 보기" onClick={() => { if (chosen) go(); change({ past: !past, rolling: false }); }}><span>마감</span></button>
       </>}
       tools={<>
         {conditions.region !== "all" && conditions.region !== "전국" && found.nationCount > 0 && <button type="button" className={m.also} aria-pressed={conditions.nation} onClick={() => change({ nation: !conditions.nation })}>전국 사업 함께 <b>{found.nationCount}</b></button>}
@@ -158,7 +161,7 @@ export function GrantMap({ found, sorted, apart, conditions, update, reset, quer
       jump={!many && !org && <OriginTabs options={found.originCounts} value={conditions.origin} onChange={toOrigin}/>}>
       {many && there.length > 0 && sheet === "open" ? <OrgList place={{ region: conditions.region, district: conditions.district }} orgs={there} sheet
         pick={o => { orgs.toOrg(o); setSheet("peek"); }} close={() => { orgs.setMany(false); setSheet("peek"); }}/>
-      : !shown.length && !org && !apart ? <div className={m.empty}><p role="status">조건에 맞는 공고가 없습니다.</p></div> : open ? <>
+      : !shown.length && !org && !apart ? <div className={m.empty}><p role="status">{wait || "조건에 맞는 공고가 없습니다."}</p></div> : open ? <>
         {org && atlas && <OrgCard key={org.id} sheet org={org} atlas={atlas} count={rows.length} close={() => { orgs.leave(); setSheet("peek"); }}/>}
         {!org && <Sources value={conditions.origin}/>}
         {(!!shown.length || !!apart) && <section className={w.panel} aria-label="공고 목록">

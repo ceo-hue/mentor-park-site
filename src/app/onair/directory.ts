@@ -28,6 +28,13 @@ export function noticeCard(p:Program, minute:string):Item {
     action:"공고 상세 보기",href:noticePath(p.id)};
 }
 
+/** 마감된 공고 모두. 한 사업이 해마다 낸 공고도 저마다 남기고, 본 공고가 있으면 날짜 없는 예고는 뺀다 */
+export function closedCards(all:Program[], minute:string):Item[] {
+  const closed = all.filter(p=>getStatus(p,minute)==="마감");
+  const held = new Set(closed.flatMap(p=>p.end&&p.series?[p.series]:[]));
+  return closed.filter(p=>p.end||!p.series||!held.has(p.series)).map(p=>noticeCard(p,minute));
+}
+
 export function eventCard(e:PlazaEvent):Item {
   const request = e.tickets?.open;
   const status = request ? "멘토링 접수" : e.ended ? "지난 프로그램" : e.state==="live" ? "진행 중" : "개최 예정";

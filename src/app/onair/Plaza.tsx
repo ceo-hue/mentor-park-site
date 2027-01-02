@@ -12,7 +12,7 @@ import { CollectionLogin } from "@/components/member/MyMenu";
 import { defaultGrants } from "./grantFilters";
 import { bySchedule, foldSeries, getStatus, indexCatalog, koreaMinute } from "@/app/support/catalog";
 import type { Plaza as Data } from "@/lib/site/onair";
-import { directory, matches, noticeCard, relatedMentors, tabs, type Item, type Tab } from "./directory";
+import { closedCards, directory, matches, noticeCard, relatedMentors, tabs, type Item, type Tab } from "./directory";
 import { Here } from "./Here";
 import { firmPath, firmTitle, menuName, noticePath, programPath, titled } from "./names";
 import { useAllNotices, useCollections } from "./collections";
@@ -96,8 +96,9 @@ export default function Plaza({data,samples=noTales,first,other}:{data:Data;
   const lists=useMemo(()=>directory(data,minute),[data,minute]);
   const noticeId=params.get("notice")??undefined, asked=tab==="support"&&listed&&noticeId?"support:"+noticeId:undefined;
   const current=lists.support.find(i=>i.id===asked), known=asked&&other&&"support:"+other.id===asked?other:undefined;
-  const {extra}=useAllNotices((!!member&&mine)||(!!asked&&!current&&!known));
+  const {extra,failed:unread}=useAllNotices((!!member&&mine)||(!!asked&&!current&&!known)||(tab==="support"&&conditions.past));
   // 지금 목록에 없는 공고는 그 공고만 목록 맨 위에 펼친다. 목록과 건수는 그대로 둔다
+  const past=useMemo(()=>extra&&conditions.past?closedCards(extra,minute):undefined,[extra,conditions.past,minute]);
   const apart=known??(current?undefined:extra?.find(p=>"support:"+p.id===asked));
   const chosen=useMemo(()=>current??(apart&&noticeCard(apart,minute)),[current,apart,minute]);
   const searchable=useMemo(()=>{
@@ -365,7 +366,7 @@ export default function Plaza({data,samples=noTales,first,other}:{data:Data;
         :programTitle}
         {tab==="support"?<>
           {kept&&<div hidden={!listed}><GrantBoard conditions={conditions} change={changeGrants} items={lists.support} minute={minute} open={open} heart={heart}
-            space={{find:listed?slot:null,catalog:stars,chosen,go:openNotice,read:item=>reading(item,true),stage}}/></div>}
+            space={{find:listed?slot:null,catalog:stars,past,unread,chosen,go:openNotice,read:item=>reading(item,true),stage}}/></div>}
           <InvestorBoard active={board==="investors"} find={slot} heart={heart} stage={stage} first={first?.investors?.list} go={openFirm}
             asked={{firm:firmId,kind:params.get("kind")??undefined,region:params.get("region")??undefined}}/>
           <SpaceBoard active={board==="spaces"} find={slot} region={params.get("region")??""} stage={stage} first={first?.spaces}/>

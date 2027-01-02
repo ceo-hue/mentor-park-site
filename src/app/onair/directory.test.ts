@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Plaza, PlazaEvent } from "@/lib/site/onair";
-import { byStatus, directory, fieldsOf, matches, noticeCard, relatedMentors } from "./directory";
+import { closedCards, byStatus, directory, fieldsOf, matches, noticeCard, relatedMentors } from "./directory";
+import { grantRows, pastOrder } from "./grantFilters";
 
 const event:PlazaEvent = {
   key:"test",name:"창업 특강",when:"12월 9일",date:"2026-12-09",ended:true,featured:true,
@@ -39,6 +40,12 @@ describe("광장",()=>{
     expect(ids("open")).toEqual(["support:17","event:on","crew"]);
     expect(ids("closing")).toEqual(["support:17"]);
     expect(ids("soon")).toEqual(["support:18","event:up"]);
+  });
+  it("마감된 공고는 해마다 낸 것을 저마다 남기고, 본 공고가 있는 예고와 신청할 수 있는 공고는 뺀다",()=>{
+    const one=data.programs[0], rows=[{...one,id:1,end:"202401010000",series:9},{...one,id:2,end:"202501010000",series:9},
+      {...one,id:3,start:undefined,end:undefined,period:"’25.1월",source:"2025 통합공고 p.1",series:9},{...one,id:4,start:undefined,end:undefined,period:"’25.1월",source:"2025 통합공고 p.2",series:8},{...one,id:5,end:"209901010000"}];
+    expect(closedCards(rows,"202701021200").map(i=>i.notice!.id)).toEqual([1,2,4]);
+    expect(pastOrder(grantRows(closedCards(rows,"202701021200"),"202701021200")).map(r=>r.item.notice!.id)).toEqual([2,1,4]);
   });
   it("멘토 전문 분야를 분야 버튼으로 묶는다",()=>{
     expect(fieldsOf(["투자유치·IR","투자심사","ESG 경영"])).toEqual(["투자·IR","창업 보육·컨설팅"]);

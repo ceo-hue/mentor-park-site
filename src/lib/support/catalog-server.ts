@@ -30,15 +30,22 @@ const publicAnnouncements = unstable_cache(async () => {
   return mergeFeed([], rows, master, day);
 }, ["kstartup-announcements-v5"], { revalidate: 3600 });
 
+/** K-스타트업이 이미 마감한 공고. 신청 목록에는 나오지 않고 지난 공고로만 본다. 하루에 한 번 받는다 */
+const closedAnnouncements = unstable_cache(async () =>
+  kstartupClosed(plainKey(process.env.KSTARTUP_API_KEY!), koreaDay(Date.now()), AbortSignal.timeout(20_000)),
+["kstartup-closed-v1"], { revalidate: 86_400 });
+
 /** 기본 목록 + 자동 수집한 공고 */
 export async function supportCatalog() {
   if (memo && Date.now() - memo.at < TTL) return memo;
-  const [feed, semas, fanfan, kocca, msit] = await Promise.all([
+  const [feed, semas, fanfan, kocca, msit, closed] = await Promise.all([
     getStore()?.getSupportFeed().catch(() => null),
     smallBusinessFeed(),
     fanfanFeed(),
     koccaFeed().catch(() => null),
     msitRecent(),
+    // 처음 받는 날에는 오래 걸릴 수 있어 화면이 기다리지 않게 한다
+    process.env.KSTARTUP_API_KEY ? Promise.race([closedAnnouncements().catch(() => []), new Promise<FeedProgram[]>(done => setTimeout(done, 3000, []))]) : [],
   ]);
   let items = feed?.items ?? [];
   if (process.env.KSTARTUP_API_KEY && (!process.env.CRON_SECRET || !feed?.report?.kstartup?.ok)) {
@@ -49,6 +56,8 @@ export async function supportCatalog() {
     }
   }
   const additions = [...items, ...semas.notices, ...fanfan.notices, ...(kocca?.notices ?? []), ...msit];
+  const open = new Set(additions.map(p => p.id));
+  additions.push(...closed.filter(p => !open.has(p.id)));
   memo = { at: Date.now(), programs: catalogOf(master, additions), updated: feed?.updated_at ?? null };
   return memo;
 }
@@ -68,6 +77,21 @@ async function bizinfo(key: string, day: string, signal: AbortSignal) {
   const data = await getJson("https://www.bizinfo.go.kr/uss/rss/bizinfoApi.do?" + query, signal);
   if (data?.reqErr) throw Error(String(data.reqErr));
   return bizinfoItems(data).map(r => fromBizinfo(r, day)).filter((p): p is FeedProgram => !!p);
+}
+
+/** 마감된 공고 가운데 최근 것 6쪽. 자료가 새 공고부터인지 옛 공고부터인지는 첫 쪽의 날짜로 안다 */
+async function kstartupClosed(key: string, day: string, signal: AbortSignal) {
+  const size = 100, pages = 6;
+  const read = async (page: number) => {
+    const query = new URLSearchParams({ serviceKey: key, page: String(page), perPage: String(size), returnType: "json" });
+    query.set("cond[rcrt_prgs_yn::EQ]", "N");
+    const { items, total } = kstartupPage(await getJson("https://apis.data.go.kr/B552735/kisedKstartupService02/getAnnouncementInformation02?" + query, signal));
+    return { total, rows: items.map(r => fromKstartup(r, day)).filter((p): p is FeedProgram => !!p?.end && p.end.slice(0, 8) < day).map(p => ({ ...p, ...placeOf(p) })) };
+  };
+  const first = await read(1), last = Number.isFinite(first.total) ? Math.ceil(first.total / size) : 1;
+  const old = last > pages && first.rows.every(p => p.end!.slice(0, 4) < String(Number(day.slice(0, 4)) - 1));
+  const rest = old ? Array.from({ length: pages }, (_, i) => last - i) : Array.from({ length: Math.min(pages, last) - 1 }, (_, i) => i + 2);
+  return [...(old ? [] : first.rows), ...(await Promise.all(rest.map(read))).flatMap(r => r.rows)];
 }
 
 async function kstartup(key: string, day: string, signal: AbortSignal) {

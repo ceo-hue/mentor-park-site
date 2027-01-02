@@ -96,6 +96,7 @@
 .line :is(i, em) { height: 25px; display: inline-flex; align-items: center; padding: 0 9px; border-radius: 8px; background: #e6efff; color: #225fca; font-size: 13px; font-weight: 700; font-style: normal; white-space: nowrap; }
 .card:not(:has(> button + button)) .line { padding-right: 0; }
 .line em { margin-left: auto; background: #edf1f8; color: #42526d; }
+.stage[data-tone] .line em[data-past] { background: #eef2f8; color: #4b5b76; }
 .stage[data-tone=violet] .line i { background: #f1e8fc; color: #7537b0; }
 .card strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; width: 100%; margin-top: 7px; font-size: 16px; font-weight: 660; line-height: 1.38; letter-spacing: -.026em; word-break: keep-all; overflow-wrap: anywhere; }
 .card .get { overflow: hidden; flex: none; width: 100%; margin-top: 2px; color: #0b6e58; font-size: 14px; font-weight: 600; line-height: 1.5; white-space: nowrap; text-overflow: ellipsis; }
