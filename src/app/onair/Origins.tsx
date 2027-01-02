@@ -13,6 +13,7 @@ export function Sources({ value }: { value: Origin | "all" }) {
   return <p className={o.sources}>
     <Shield/>
     {list.map(x => <a key={x.id} href={x.url} target="_blank" rel="noreferrer" aria-label={`${x.by || x.title} 누리집 (새 창)`}>{one ? x.title + (x.by && `(${x.by})`) : x.name}</a>)}
+    <b>온에어플래닛 정리</b>
   </p>;
 }
 

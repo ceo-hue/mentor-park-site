@@ -1,10 +1,10 @@
 import { useLoginView } from "@/components/member/LoginLink";
 import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { initial, order, searchText, sinceOf, type Data, type Extras, type Kind } from "../support/investors/finder";
+import type { Data, Extras, Kind } from "../support/investors/finder";
 import { useFirmPrograms } from "../support/investors/FirmPrograms";
-import { offerWeight, programOffers, serviceOffers, withIr, withSeats } from "../support/investors/offers";
-import { opportunities, sectorsOf, stageOf } from "../support/investors/profile";
+import { programOffers, serviceOffers, withIr, withSeats } from "../support/investors/offers";
+import { firmRows } from "./firm-rows";
 import { HoloTitle } from "./HoloTitle";
 import { ToolSearch } from "./BoardFilters";
 import { InvestorMap } from "./InvestorMap";
@@ -63,9 +63,11 @@ type Props = {
   heart: (item: {id:string;title:string}) => ReactNode;
   /** 휴대폰일 때만: 지도를 바탕에 둔 화면 */
   stage?: Stage;
+  /** 자료를 받기 전에 놓는 목록 */
+  first?: ReactNode;
 };
 
-export function InvestorBoard({active, find, heart, stage}: Props) {
+export function InvestorBoard({active, find, heart, stage, first}: Props) {
   const {index,failed:programError,retry}=useFirmPrograms(active);
   const [data,setData] = useState<Data & Pick<Extras,"tools">>();
   const [failed,setFailed] = useState(false);
@@ -98,25 +100,19 @@ export function InvestorBoard({active, find, heart, stage}: Props) {
   },[active,data,failed]);
 
   const services=useMemo(()=>data?serviceOffers(data.tools,data.firms):[],[data]);
-  const rows=useMemo(()=>data?order(data.firms,initial,sinceOf(data.meta.built)).map(f=>{
-    const items=opportunities(f,index??{});
-    const own=services.filter(x=>x.firm===f);
-    const stage=stageOf(f);
-    const sectors=sectorsOf(f);
-    const text=[searchText(f),stage.label,...items.map(i=>i.title),...own.map(x=>x.title)].join(" ").replace(/\s/g,"").toLowerCase();
-    return {f,items,services:own,stage,sectors,text,weight:offerWeight(f,items,own)};
-  }).sort((a,b)=>b.weight-a.weight):[],[data,index,services]);
+  const rows=useMemo(()=>data?firmRows(data.firms,index??{},services,data.meta.built):[],[data,index,services]);
   const programs=useMemo(()=>programOffers(rows),[rows]);
   if (!active) return null;
   if (failed) return <div className={c.none} role="alert">
     투자사 정보를 불러오지 못했습니다. <button onClick={()=>setFailed(false)}>다시 시도</button>
   </div>;
+  const waiting=!index&&!programError;
+  if (first&&!stage&&(!data||waiting)) return first;
   if (!data) return <p className={c.none} style={{ marginBottom: "100svh" }} role="status">투자사 정보를 불러오는 중…</p>;
 
   const term=query.replace(/\s/g,"").toLowerCase();
   const matches=term?rows.filter(r=>r.text.includes(term)):rows;
   const offers={program:term?programs.filter(x=>x.words.includes(term)):programs,service:term?services.filter(x=>x.words.includes(term)):services};
-  const waiting=!index&&!programError;
   if (stage) return <InvestorMap {...{kind,select,query,search,heart,stage,offers,waiting}} rows={matches} every={rows}/>;
   return <>
     {find&&createPortal(<ToolSearch label="투자사 검색" placeholder="투자사·분야·단계 검색" value={query}

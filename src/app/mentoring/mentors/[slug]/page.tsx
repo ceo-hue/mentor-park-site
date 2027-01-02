@@ -8,7 +8,7 @@ import { notFound } from "next/navigation";
 import { eventName, eventPath } from "@/content/events";
 import { eventsOfIn } from "@/lib/site/custom-events";
 import { findMentor, type Mentor } from "@/content/mentors";
-import { Ld, trail } from "@/lib/site/ld";
+import { company, Ld, trail } from "@/lib/site/ld";
 import { siteUrl } from "@/lib/site-url";
 import { shareImage, specialties } from "@/content/site";
 import { FoldList } from "../FoldList";
@@ -65,9 +65,9 @@ export async function generateMetadata({ params, searchParams }: MentorProfilePa
 function mentorSummary(m: Mentor) {
   const url = new URL("/mentoring/mentors/" + m.slug, siteUrl).href;
   return [{
-    "@type": "ProfilePage", url, inLanguage: "ko",
-    mainEntity: { "@type": "Person", name: m.name, jobTitle: m.title, description: m.summary, image: new URL(m.photo, siteUrl).href, knowsAbout: m.tags, url },
-  }, trail(new URL("/", siteUrl).href, [["분야별 멘토", new URL("/?tab=mentor", siteUrl).href], [m.name, url]])];
+    "@type": "ProfilePage", url, inLanguage: "ko", publisher: { "@id": company["@id"] },
+    mainEntity: { "@type": "Person", name: m.name, jobTitle: m.title, description: m.summary, image: new URL(m.photo, siteUrl).href, knowsAbout: m.tags, url, memberOf: { "@id": company["@id"] } },
+  }, trail(new URL("/", siteUrl).href, [["분야별 멘토", new URL("/?tab=mentor", siteUrl).href], [m.name, url]]), company];
 }
 
 export default async function MentorProfilePage({ params, searchParams }: MentorProfilePageProps) {

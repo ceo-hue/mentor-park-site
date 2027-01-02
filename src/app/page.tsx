@@ -5,6 +5,7 @@ import { Ld } from "@/lib/site/ld";
 import { plaza } from "@/lib/site/onair";
 import { publicPostOf } from "@/lib/talk/listed";
 import Plaza from "./onair/Plaza";
+import { firstOf } from "./onair/first-lists";
 import { plazaPage, type Query } from "./onair/pages";
 import { examples } from "./onair/talk-examples";
 import investors from "../../public/support/investors.json";
@@ -26,7 +27,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 /** 첫 주소: ON AIR 광장. 기존 홈은 사이트 관리의 개발 페이지 */
 export default async function Home({ searchParams }: Props) {
-  const { ld } = await pageOf(await searchParams);
-  return <><ScrollUnlock /><Ld data={ld}/><Plaza data={await load()}
+  const query = await searchParams, [{ ld }, data, first] = await Promise.all([pageOf(query), load(), firstOf(query)]);
+  return <><ScrollUnlock /><Ld data={ld}/><Plaza data={data} first={first}
     samples={process.env.NODE_ENV === "production" ? undefined : examples} /></>;
 }

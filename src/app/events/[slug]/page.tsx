@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { randomUUID } from "node:crypto";
-import { Ld, trail } from "@/lib/site/ld";
+import { branded, Ld, trail } from "@/lib/site/ld";
 import { backdropOf, eventName, eventPath, todayKST, type EventSession, type MentorEvent } from "@/content/events";
 import { EventBackdrop } from "./EventBackdrop";
 import { findEventIn } from "@/lib/site/custom-events";
@@ -43,7 +43,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 /** 검색엔진이 읽는 행사 요약. 장소가 정해지기 전에는 넣지 않는다 */
 function eventSummary(e: MentorEvent) {
   const url = site() + eventPath(e.slug), many = lastDay(e) !== e.date;
-  if (!e.venue && !e.online) return [];
+  const brand = branded(eventName(e), e.tagline || e.subtitle || eventName(e), eventPath(e.slug));
+  if (!e.venue && !e.online) return brand;
   return [{
     "@type": "Event", name: [eventName(e), e.subtitle].filter(Boolean).join(" · "), description: e.tagline || e.subtitle, url, inLanguage: "ko",
     // 여러 날에 걸친 행사는 화면에도 시간을 보이지 않는다
@@ -53,7 +54,7 @@ function eventSummary(e: MentorEvent) {
     location: e.online || !e.venue ? { "@type": "VirtualLocation", url } : { "@type": "Place", name: e.venue.name, address: e.venue.address },
     ...(e.poster ? { image: new URL(e.poster, site()).href } : {}),
     ...(e.hosts.length ? { organizer: e.hosts.map((name) => ({ "@type": "Organization", name })) } : {}),
-  }, trail(site() + "/", [["프로그램", site() + "/?tab=event"], [eventName(e), url]])];
+  }, trail(site() + "/", [["프로그램", site() + "/?tab=event"], [eventName(e), url]]), ...brand];
 }
 
 /** 공유 그림 주소에 붙이는 짧은 표시: 행사 내용이 바뀌면 카톡이 새 그림을 받아 가게 한다 */

@@ -4,6 +4,8 @@ export const brand = {
   nameEn: "ONAIR PLANET",
   nameKo: "온에어플래닛",
   creed: "창업자의 아이디어가 ON AIR 할 때까지",
+  /** 무엇을 하는 곳인가. 검색과 AI가 온에어플래닛을 소개할 때 읽는 한 줄 */
+  about: "극초기 창업자에게 지원사업, 투자사, 창업 공간, 프로그램, 커뮤니티, 멘토를 이어 주는 창업 플랫폼",
   url: "onairplanet.com",
   email: "ceo@onairplanet.com",
   phone: "010.2078.2285",

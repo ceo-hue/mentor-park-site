@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
 import { shareImage } from "@/content/site";
 import { firmPath, titled } from "@/app/onair/names";
-import { Ld, trail } from "@/lib/site/ld";
+import { branded, Ld, trail } from "@/lib/site/ld";
 import { siteUrl } from "@/lib/site-url";
 import investors from "../../../../public/support/investors.json";
 import { kindLabel, type Firm } from "./finder";
@@ -28,7 +28,7 @@ const about = (f: Firm) => [
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const f = await firmOf(searchParams);
-  const shown = f ? { title: f.name + " 투자 분야와 프로그램", description: about(f) } : { title, description };
+  const shown = f ? { title: f.name + " 투자 분야와 프로그램", description: about(f) + ". 온에어플래닛 정리" } : { title, description };
   return {
     ...shown, title: f ? titled(shown.title) : title,
     // 목록은 광장의 투자사와 같다. 검색에는 광장의 주소 하나로 싣는다
@@ -45,6 +45,7 @@ export default async function InvestorsPage({ searchParams }: Props) {
       {f && <Ld data={[
         { "@type": "Organization", name: f.name, description: about(f), ...(f.home ? { url: f.home } : {}), ...(f.region ? { address: { "@type": "PostalAddress", addressRegion: f.region, addressCountry: "KR" } } : {}) },
         trail(full("/"), [["투자사", full("/?tab=support&group=investors")], [f.name, full(firmPath(f.id))]]),
+        ...branded(f.name + " 투자 분야와 프로그램", about(f), firmPath(f.id)),
       ]}/>}
       <ScrollUnlock />
       <Investors />

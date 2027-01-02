@@ -3,7 +3,8 @@
 .sources > span { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; color: #2253a0; font-weight: 700; }
 .sources svg { width: 16px; height: 16px; fill: #dfe9fd; stroke: #225fca; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sources a { padding: 6px 0; white-space: nowrap; }
-.sources a:not(:last-child)::after { content: "·"; display: inline-block; width: 14px; text-align: center; }
+.sources a:not(:last-of-type)::after { content: "·"; display: inline-block; width: 14px; text-align: center; }
+.sources b { padding-left: 14px; color: #33415c; font-weight: 600; white-space: nowrap; }
 .sources a:hover { color: #225fca; text-decoration: underline; text-underline-offset: 3px; }
 .sources a:focus-visible { outline: 2px solid #225fca; outline-offset: 1px; border-radius: 6px; }
 

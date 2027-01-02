@@ -12,7 +12,7 @@ import { CollectionLogin } from "@/components/member/MyMenu";
 import { defaultGrants } from "./grantFilters";
 import { bySchedule, foldSeries, getStatus, indexCatalog, koreaMinute } from "@/app/support/catalog";
 import type { Plaza as Data } from "@/lib/site/onair";
-import { directory, matches, noticeCard, relatedMentors, sections, tabs, type Item, type Tab } from "./directory";
+import { directory, matches, noticeCard, relatedMentors, tabs, type Item, type Tab } from "./directory";
 import { Here } from "./Here";
 import { menuName, noticePath, programPath, titled } from "./names";
 import { useAllNotices, useCollections } from "./collections";
@@ -30,6 +30,7 @@ import { useTalk } from "./useTalk";
 import { TalkBoard } from "./Talk";
 import { boards, InvestorBoard, SupportSwitch, Switcher, type Board } from "./InvestorBoard";
 import { SpaceBoard } from "./Spaces";
+import type { First } from "./First";
 import { MySpace, isCorner } from "./My";
 import { ProgramBoard } from "./Programs";
 import { benefitOf } from "./benefits";
@@ -49,7 +50,9 @@ type EventView=keyof typeof eventViews;
 const eventKeys=Object.keys(eventViews) as EventView[];
 
 const noTales:Tale[]=[];
-export default function Plaza({data,samples=noTales}:{data:Data;
+export default function Plaza({data,samples=noTales,first}:{data:Data;
+  /** 주소로 바로 열었을 때 서버가 먼저 보낸 목록 */
+  first?:First;
   /** 커뮤니티의 예시 글. 공개된 사이트에는 넣지 않는다 */
   samples?:Tale[]}) {
   const params=useSearchParams();
@@ -60,6 +63,9 @@ export default function Plaza({data,samples=noTales}:{data:Data;
   const [previewEvent,setPreviewEvent]=useState<EventView>("home");
   const [conditions,changeGrants]=useState(defaultGrants);
   const home=tab==="home", mine=isCorner(tab);
+  // 공고 목록은 처음 볼 때 놓고, 투자사나 창업 공간을 오가도 찾던 조건이 남게 그대로 둔다
+  const [kept,keep]=useState(listed);
+  if(tab==="support"&&listed&&!kept) keep(true);
 
   const [minute,setMinute]=useState(data.minute);
   const [limit,setLimit]=useState(pageSize);
@@ -296,12 +302,12 @@ export default function Plaza({data,samples=noTales}:{data:Data;
           {record&&<div className={c.record}>{record}</div>}
           {error&&<p role="alert">{error}</p>}
           {!!related.length&&detail.id!=="crew"&&<div className={s.related}>
-            <strong>{detail.event?"참여 멘토·연사":"관련 분야 멘토"}</strong>
+            <strong>{detail.event?"참여 멘토·연사":"온에어플래닛 멘토"}</strong>
             {related.map(m=><Profile key={m.slug} m={m}/>)}
           </div>}
     </>;
   }
-  return <div className={s.plaza} ref={root} data-stage={mapped||undefined} data-known={phone!==undefined||undefined}>
+  return <div className={s.plaza} ref={root} data-stage={mapped||undefined} data-wait={!!program||undefined} data-known={phone!==undefined||undefined}>
     <header className={s.header} data-hide={headerHidden||undefined}>
       <div className={s.width}>
         <div className={s.top}>
@@ -311,7 +317,7 @@ export default function Plaza({data,samples=noTales}:{data:Data;
             navigate("home");
             window.scrollTo({top:0,behavior:"instant"});
           }}><BrandLogo className={s.logo}/></Link>
-          <p className={s.creed}><span>창업자의 아이디어가</span> <span><b>ON AIR</b> 할 때까지</span></p>
+          <p className={s.creed}><span className={c.srOnly}>온에어플래닛</span><span>창업자의 아이디어가</span> <span><b>ON AIR</b> 할 때까지</span></p>
           <HeaderTools member={member} mine={mine} go={()=>navigate("calendar")} hidden={headerHidden}/>
         </div>
       </div>
@@ -345,10 +351,10 @@ export default function Plaza({data,samples=noTales}:{data:Data;
         {tab==="support"?!phone&&<SupportSwitch {...swap} find={setSlot}/>
         :programTitle}
         {tab==="support"?<>
-          <div hidden={!listed}><GrantBoard conditions={conditions} change={changeGrants} items={lists.support} minute={minute} open={open} heart={heart}
-            space={{find:listed?slot:null,catalog:stars,chosen,go:openNotice,read:item=>reading(item,true),stage}}/></div>
-          <InvestorBoard active={board==="investors"} find={slot} heart={heart} stage={stage}/>
-          <SpaceBoard active={board==="spaces"} find={slot} region={params.get("region")??""} stage={stage}/>
+          {kept&&<div hidden={!listed}><GrantBoard conditions={conditions} change={changeGrants} items={lists.support} minute={minute} open={open} heart={heart}
+            space={{find:listed?slot:null,catalog:stars,chosen,go:openNotice,read:item=>reading(item,true),stage}}/></div>}
+          <InvestorBoard active={board==="investors"} find={slot} heart={heart} stage={stage} first={first?.investors?.list}/>
+          <SpaceBoard active={board==="spaces"} find={slot} region={params.get("region")??""} stage={stage} first={first?.spaces}/>
         </>:
           tab==="event"?<ProgramBoard items={program&&!items.includes(program)?[program,...items]:items} chosen={program} grid={grid} go={openProgram} heart={heart}
             marks={i=>{const {date,record}=marks(i); return <>{date}{record}</>;}} read={i=>reading(i,true)}/>:grid}

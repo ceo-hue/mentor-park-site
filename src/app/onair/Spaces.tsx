@@ -7,6 +7,7 @@ import type { Entry } from "../support/catalog";
 import { spaceName, groupRooms, kindName, kindOf, pyeong, sizeText, spaceKinds, wonText, type SpaceKind } from "../support/spaces/range";
 import type { Place } from "../support/near";
 import { ToolSearch } from "./BoardFilters";
+import type { First } from "./First";
 import { Icon } from "./Icon";
 import { Chip, frontOf, MapStage, PlaceChip, toCard, type Stage } from "./MapStage";
 import { PlacePicker } from "./PlacePicker";
@@ -50,10 +51,12 @@ type Props = {
   /** 주소로 받은 지역 */
   region?: string;
   stage?: Stage;
+  /** 자료를 받기 전에 놓는 목록 */
+  first?: First["spaces"];
 };
 
 /** 창업 공간: 왼쪽은 센터, 오른쪽은 그 자리. 센터를 누르면 호실이 그 자리에서 펼쳐진다 */
-export function SpaceBoard({ active, find, region = "", stage }: Props) {
+export function SpaceBoard({ active, find, region = "", stage, first }: Props) {
   const [items, setItems] = useState<Space[]>(), [failed, setFailed] = useState(false);
   const [query, search] = useState(""), [kind, setKind] = useState<SpaceKind | "all">("all");
   const [picked, pick] = useState<Place>({ region, district: "" });
@@ -83,7 +86,7 @@ export function SpaceBoard({ active, find, region = "", stage }: Props) {
   const found = wide.filter(isHere);
   const list: (Space & { km?: number; reach?: string })[] = close ? near.byDistance(found.map(b => ({ ...b, areas: [b.region] })), mine) : found;
   const spots = close ? [...list.reduce((map, b) => { const k = b.region + b.district, had = map.get(k); if (had) had.count++; else map.set(k, { place: siteOf(b), count: 1 }); return map; }, new Map<string, { place: Place; count: number }>()).values()] : none;
-  const options = [{ id: "all" as const, label: "전체", count: matches.filter(isHere).length }, ...spaceKinds.map(id => ({ id, label: kindName[id], count: matches.filter(b => isHere(b) && kindOf(b.category) === id).length }))];
+  const options = [{ id: "all" as const, label: "전체", count: items ? matches.filter(isHere).length : first?.counts?.all ?? 0 }, ...spaceKinds.map(id => ({ id, label: kindName[id], count: items ? matches.filter(b => isHere(b) && kindOf(b.category) === id).length : first?.counts?.[id] ?? 0 }))];
   if (!active) return null;
 
   const chosen = list.find(b => b.id === opened), lit = list.find(b => b.id === pointed);
@@ -134,7 +137,7 @@ export function SpaceBoard({ active, find, region = "", stage }: Props) {
         </div>
       </div>
       <div ref={body} className={g.body}>
-        {state ? <div className={o.note}>{state}</div> : <SpaceList list={list} limit={limit} more={() => setLimit(limit + page)} opened={opened} point={point}
+        {!items && !failed && first ? first.list : state ? <div className={o.note}>{state}</div> : <SpaceList list={list} limit={limit} more={() => setLimit(limit + page)} opened={opened} point={point}
           press={(id, row) => { hold(String(id), row); open(opened === id ? undefined : id); }}/>}
       </div>
     </div>

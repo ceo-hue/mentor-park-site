@@ -31,10 +31,12 @@ export function ProgramBoard({ items, chosen, grid, go, ...rest }: Props) {
   const wide = useWide();
   const sheet = useSheet(!!chosen, chosen?.id);
   // 나뉘는 순간 두 칸이 메뉴 바로 아래에 오게 해, 오른쪽 칸이 잘리지 않는다
+  // 서버는 화면 크기를 모른다. 바깥 기록은 넓은 화면의 모양으로 먼저 보내, 내용이 처음부터 글에 담긴다
+  const beside = !!chosen && (wide ?? chosen.event!.external);
   const split = useRef<HTMLDivElement>(null), parted = !!chosen && !!wide;
   useEffect(() => { if (parted) split.current?.scrollIntoView({ block: "start", behavior: "instant" }); }, [parted]);
   return <>
-    {chosen && wide ? <div ref={split} className={p.split}>
+    {chosen && beside ? <div ref={split} className={p.split}>
       <ul className={p.list}>{items.map(i => <li key={i.id} data-on={i.id === chosen.id || undefined}>
         <button type="button" aria-current={i.id === chosen.id ? "true" : undefined} onClick={() => go(i.event!.key)}>
           <Poster item={i} className={p.thumb}/>

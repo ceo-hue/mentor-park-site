@@ -33,9 +33,23 @@ describe("광장의 검색 정보", () => {
   it("공고의 요약은 자료에 있는 것만 담고 연락처는 넣지 않는다", () => {
     const { metadata, ld } = of({ tab: "support", notice: "17" });
     expect(metadata.title).toBe("시제품 제작 지원 · 대구 북구 | 온에어플래닛");
-    expect(metadata.description).toBe("지원 내용: 최대 5천만원. 대상: 예비창업자. 접수: 2026.12.1 ~ 2027.1.6. 기관: 중기부");
+    expect(metadata.description).toBe("지원 내용: 최대 5천만원. 대상: 예비창업자. 접수: 2026.12.1 ~ 2027.1.6. 기관: 중기부. 온에어플래닛 정리");
     expect(ld[0]).toMatchObject({ "@type": "GovernmentService", offers: { availabilityStarts: "2026-12-01T00:00:00+09:00", availabilityEnds: "2027-01-06T17:00:00+09:00" }, provider: { name: "중기부" } });
     expect(JSON.stringify(ld)).not.toContain("053-");
+  });
+  it("어느 화면이든 온에어플래닛이 누구인지와 그 화면을 펴낸 곳을 함께 전한다", () => {
+    for (const q of [{}, { tab: "support" }, { tab: "support", group: "investors" }, { tab: "support", group: "spaces" }, { tab: "support", notice: "17" }, { tab: "event" }, { tab: "talk" }, { tab: "mentor" }] as Query[]) {
+      const { ld, metadata } = of(q);
+      expect(ld).toContainEqual(expect.objectContaining({ "@type": "Organization", name: "온에어플래닛", slogan: "창업자의 아이디어가 ON AIR 할 때까지" }));
+      expect(metadata.description).toContain("온에어플래닛");
+    }
+  });
+  it("공고는 원문, 받아 온 곳과 날짜를 적고, 날짜가 자료에 없으면 적지 않는다", () => {
+    const from = (source: string) => plazaPage({ tab: "support", notice: "17" }, { data: { ...data, programs: [{ ...data.programs[0], source }] }, investorCount: 1 });
+    const known = from("K-Startup (자동 수집 2027-01-02)");
+    expect(known.metadata.description).toMatch(/온에어플래닛 정리 \(K-스타트업, 2027\.1\.2 확인\)$/);
+    expect(known.ld).toContainEqual(expect.objectContaining({ "@type": "WebPage", dateModified: "2027-01-02", isBasedOn: "https://example.kr/a</script>" }));
+    expect(JSON.stringify(from("판판대로 지원사업 안내 (2026. 8. 24. 기준)").ld)).not.toContain("dateModified");
   });
   it("받는 것과 접수 기간이 자료에 없는 공고는 이름과 올린 날로 구분한다", () => {
     const bare = { ...data.programs[0], name: "AI바우처 공급기업 모집 공고", benefit: "2026-12-30 게시 · 인공지능데이터진흥과. 지원 대상과 접수 기간은 공고문을 확인해 주세요.", target: "공고문 확인", period: "원문에서 확인",
