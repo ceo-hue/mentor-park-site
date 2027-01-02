@@ -1,23 +1,42 @@
 /* 창업 공간: 위는 센터 유형 탭, 왼쪽은 센터 목록, 오른쪽은 지도. 줄의 모양은 rows.module.css */
-.top { margin-top: 14px; }
+.top { margin-top: 16px; }
+.top > [role=group] { overflow-x: auto; scrollbar-width: thin; box-shadow: var(--lift); }
+.top > [role=group] button { font-weight: 560; letter-spacing: -.024em; }
+.top > [role=group] button[aria-pressed=true] { font-weight: 670; }
+.top > [role=group] button:disabled { opacity: .68; }
 .board { margin-bottom: 26px; }
 /* 탭 아래에서 시작하는 지도가 첫 화면에 다 들어오게 한다 */
 @media (min-width: 860px) { .board > :first-child { height: max(480px, min(760px, calc(100dvh - 356px))); } }
-.way { min-height: 24px; color: #225fca; font-weight: 700; white-space: nowrap; text-decoration: underline; text-decoration-color: #b9c5d8; text-underline-offset: 3px; cursor: pointer; }
+.address { display: grid; grid-template-columns: 18px minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 11px 12px; background: white; border: 1px solid #e0e8f4; border-radius: 14px; color: #304360; font-size: 14px; font-weight: 550; line-height: 1.6; word-break: keep-all; }
+.address svg { color: #476aa5; }
+.way { display: inline-flex; align-items: center; min-height: 36px; padding-inline: 12px; border-radius: 99px; background: #ecf3ff; color: #1e52ab; font-size: 13px; font-weight: 640; white-space: nowrap; cursor: pointer; }
+.way:hover { background: #ddeaff; }
 
 /* 펼친 센터의 호실 */
-.rooms { margin-top: 4px; }
-.rooms li { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid #dfe6f3; }
-.rooms li > span:not(.box) { display: grid; min-width: 0; }
-.rooms li > span:last-child { text-align: right; }
-.rooms strong { color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.45; letter-spacing: -.03em; }
+.rooms { margin-top: 8px; font-variant-numeric: tabular-nums; }
+.rooms ul { list-style: none; }
+.rooms li { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 70px; padding: 12px 2px; border-bottom: 1px solid #dfe6f3; }
+.rooms li > span:not(.box) { display: grid; gap: 3px; min-width: 0; }
+.rooms li > span:last-child { text-align: right; white-space: nowrap; }
+.rooms strong { color: var(--ink); font-size: 16px; font-weight: 660; line-height: 1.45; letter-spacing: -.022em; }
 .rooms strong[data-free] { color: #08735b; }
 .rooms strong small { margin-left: 3px; color: #5a6982; font-size: 14px; font-weight: 500; }
-.rooms strong b { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 8px; background: #d4fbf0; color: #08735b; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.rooms strong b { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 7px; background: #dff5ed; color: #09694f; font-size: 12px; font-weight: 620; white-space: nowrap; }
 .rooms em { overflow: hidden; color: #5a6982; font-size: 13px; font-style: normal; line-height: 1.5; white-space: nowrap; text-overflow: ellipsis; }
-.rooms > button { width: 100%; min-height: 48px; color: #2253a0; font-size: 14px; font-weight: 700; cursor: pointer; }
-.rooms > small { display: block; margin-top: 10px; color: #5a6982; font-size: 13px; }
+.rooms > button { width: 100%; min-height: 48px; color: #2253a0; font-size: 14px; font-weight: 620; cursor: pointer; border-radius: 10px; }
+.rooms > button:hover { background: #eaf1fd; }
+.rooms > small { display: block; margin-top: 14px; color: #5a6982; font-size: 13px; line-height: 1.6; word-break: keep-all; }
 /* 방의 크기를 견주는 네모 */
 .box { display: flex; align-items: flex-end; width: 38px; height: 38px; border-radius: 6px; background: repeating-linear-gradient(0deg, #d9e4f7 0 1px, transparent 1px 9.500px), repeating-linear-gradient(90deg, #d9e4f7 0 1px, transparent 1px 9.500px); }
-.box i { aspect-ratio: 1; border-radius: 4px; background: #4f8bea; }
-.box i[data-seat] { border-radius: 50%; background: #0b9384; }
+.box i { aspect-ratio: 1; border-radius: 4px; background: #6694da; }
+.box i[data-seat] { border-radius: 50%; background: #198777; }
+@container (max-width: 400px) {
+  .address { grid-template-columns: minmax(0,1fr) auto; padding: 10px; gap: 6px; }
+  .address svg, .rooms .box { display: none; }
+  .way { min-height: 40px; padding-inline: 10px; }
+  .rooms li { grid-template-columns: minmax(0,1fr) auto; gap: 8px; padding: 12px 0; }
+  .rooms strong { font-size: 15px; }
+  .rooms strong b { margin-left: 5px; padding-inline: 6px; }
+  .rooms strong small, .rooms em { font-size: 12px; }
+  .rooms li > span:first-of-type + span em { white-space: normal; overflow-wrap: anywhere; }
+}

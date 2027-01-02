@@ -89,7 +89,7 @@ export function FirmTabs({ offers, firms, whole = firms.length, view, setView, o
   // 펼친 것은 뒤에 있어도 보이게 한다
   const shown = Math.min(ids.length, Math.max(5 + (more[view] ?? 0), 1 + ids.indexOf(opened ?? keep ?? "")));
   if (!waiting && !retry && tabs.every(t => !t.count)) return <p className={o.note} role="status">조건에 맞는 투자사가 없습니다.</p>;
-  return <section className={w.panel} data-violet aria-label={now.label}>
+  return <section className={w.panel} data-violet data-firms={view === "firms" || undefined} aria-label={now.label}>
     <div className={w.tabs} role="group" aria-label="프로그램, 서비스, 투자사 전환">
       {tabs.map(t => <button key={t.id} type="button" aria-pressed={view === t.id} disabled={!t.count && view !== t.id && !(t.id === "program" && (waiting || retry))} onClick={() => setView(t.id)}>
         {t.label}{!(t.id === "program" && (waiting || retry)) && <b>{t.count}{t.unit}</b>}</button>)}
@@ -115,12 +115,12 @@ export function FirmTabs({ offers, firms, whole = firms.length, view, setView, o
 /** 펼친 투자사: 운영하는 것, 투자 분야와 단계 */
 function FirmText({ row: { f, items, services, stage, sectors } }: { row: FirmRow }) {
   return <div className={m.inside}>
-    <FirmOffers firm={f} items={items} services={services}/>
-    <dl>
+    <dl className={o.facts}>
       <div><dt>투자 분야</dt><dd>{sectors.join(" · ") || "분야 미확인"}</dd></div>
       <div><dt>투자 단계</dt><dd>{stage.label}{stage.source && <small>{stage.source}</small>}</dd></div>
       {!!f.vc?.live && <div><dt>운용 펀드</dt><dd>{f.vc.live}개 · {money(f.vc.liveSize)}</dd></div>}
     </dl>
+    <FirmOffers firm={f} items={items} services={services}/>
     <div className={o.act}><Link className={s.cta} href={firmHref(f)} prefetch={false}>투자사 상세 보기<Orb/></Link></div>
   </div>;
 }
@@ -132,11 +132,11 @@ type BoardProps = {
   view: FirmView; setView: (view: FirmView) => void;
   picked: Place; choose: (place: Place) => void;
   kind: Kind | "all"; select: (kind: Kind | "all") => void;
-  heart: TabsProps["heart"]; others?: ReactNode;
+  heart: TabsProps["heart"];
 };
 
 /** PC 의 투자사: 왼쪽은 프로그램, 서비스, 투자사 탭, 오른쪽은 운영하는 곳의 지도 */
-export function OfferBoard({ offers, firms, every, wide, waiting, retry, view, setView, picked, choose, kind, select, heart, others }: BoardProps) {
+export function OfferBoard({ offers, firms, every, wide, waiting, retry, view, setView, picked, choose, kind, select, heart }: BoardProps) {
   const [opened, open] = useState<string>(), [pointed, point] = useState<string>(), [asking, setAsking] = useState(false);
   // 프로그램에서 넘어온 투자사는 목록의 맨 앞에 둔다
   const [lead, setLead] = useState<Firm>();
@@ -174,7 +174,6 @@ export function OfferBoard({ offers, firms, every, wide, waiting, retry, view, s
           kinds={near.length > 5 && <div className={w.kinds} role="group" aria-label="투자사 유형">{options.map(x => <button key={x.id} type="button" aria-pressed={kind === x.id} disabled={!x.count && kind !== x.id}
             onClick={() => { open(undefined); setLead(undefined); select(x.id); }}>{x.label}<b>{x.count}</b></button>)}</div>}/>
       </div>
-      {others}
     </div>
     {asking && <PlacePicker place={place} close={() => setAsking(false)} done={next => { if (next) go({ region: next.region, district: "" }); }}/>}
   </div>;
@@ -186,7 +185,7 @@ export function OfferText({ offer: x, show }: { offer: Offer; show: (firm: Firm)
   return <div className={m.inside}>
     {/* 줄에 다 보인 설명은 되풀이하지 않는다 */}
     {x.text.replace(/\s/g, "") !== gist(x.text).replace(/\s/g, "") && <p className={o.about}>{x.text}</p>}
-    {!!x.facts.length && <dl>{x.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+    {!!x.facts.length && <dl className={o.facts}>{x.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
     <div className={o.act}>
       {x.url.startsWith("/") ? <Link className={s.cta} href={x.url} prefetch={false}>공고 보기<Orb/></Link>
         : <a className={s.cta} href={x.url} target="_blank" rel="noopener noreferrer">공식 사이트<Orb/></a>}

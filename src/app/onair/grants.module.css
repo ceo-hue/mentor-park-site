@@ -14,15 +14,17 @@
 
 /* 네이버 지도의 자리 */
 .around { isolation: isolate; position: absolute; inset: 0; background: #f4f5f6; }
-.pane:has(.around) { box-shadow: 0 0 0 1px var(--line); }
+.pane:has(.around) { box-shadow: 0 0 0 1px var(--line), var(--lift); }
 .tools { position: absolute; z-index: 2; right: 14px; top: 14px; display: flex; gap: 8px; }
-.tools button, .mine { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px 0 13px; border-radius: 99px; background: #fff; color: #225fca; font-size: 14px; font-weight: 700; letter-spacing: -.03em; box-shadow: 0 4px 16px #03071f4d; cursor: pointer; }
+.tools button, .mine { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px 0 13px; border-radius: 99px; background: #fff; color: #225fca; font-size: 14px; font-weight: 640; letter-spacing: -.02em; box-shadow: 0 3px 12px #03071f26; cursor: pointer; }
 .tools button[data-round] { width: 44px; padding: 0; }
 .mine { position: absolute; z-index: 2; left: 14px; top: 14px; background: #225fca; color: #fff; }
 .tools button:focus-visible, .mine:focus-visible { outline: 2px solid #225fca; outline-offset: 3px; }
 
 /* 기관별 판이 아래로 이어진다. 줄의 모양은 rows.module.css */
 .folds { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; overflow-anchor: none; }
+.origin { display: flex; padding: 10px 4px 0; }
+.origin > p { margin: 0; }
 .inside.inside { width: auto; max-height: none; margin: 0; border-radius: 0 0 19px 19px; box-shadow: none; }
 .inside.inside > div { padding: 18px 20px 22px; }
 .inside > div > :first-child { margin-top: 0; }

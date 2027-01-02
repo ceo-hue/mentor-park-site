@@ -5,7 +5,7 @@ export const sections = {
   home: "광장", support: "지원사업", event: "프로그램", talk: "커뮤니티", mentor: "멘토링",
 } as const;
 export type Section = keyof typeof sections;
-export const tabs = {...sections, search: "검색",
+export const tabs = {...sections, 
   calendar: "내 일정", saved: "관심", posts: "내 글", history: "내 활동", projects: "내 의뢰", info: "내 정보"};
 export type Tab = keyof typeof tabs;
 type Program = Plaza["programs"][number];
@@ -50,9 +50,6 @@ export function directory(data:Plaza, minute:string) {
   return {events,past,support,mentoring,home:[...first,...more],
     all:[...events,...mentoring,...past,...support]};
 }
-
-/** 검색 결과에서 지금 신청할 수 있는 것이 먼저 나오게 한다 */
-export const closed = (i: Item, minute: string) => i.notice ? !inPlaza(i.notice, minute) && getStatus(i.notice, minute) !== "접수 예정" : !!i.event?.ended && !i.event.tickets?.open;
 
 export function matches(text:string,query:string){
   const clean=(v:string)=>v.toLowerCase().replace(/[\s·ㆍ‧-]/g,"");

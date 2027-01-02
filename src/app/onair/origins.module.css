@@ -4,11 +4,11 @@
 .sources svg { width: 16px; height: 16px; fill: #dfe9fd; stroke: #225fca; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sources a { padding: 6px 0; white-space: nowrap; }
 .sources a:not(:last-child)::after { content: "·"; display: inline-block; width: 14px; text-align: center; }
-.sources a:hover { color: #225fca; }
+.sources a:hover { color: #225fca; text-decoration: underline; text-underline-offset: 3px; }
 .sources a:focus-visible { outline: 2px solid #225fca; outline-offset: 1px; border-radius: 6px; }
 
 /* 기관별 탭: 목록과 지도를 함께 바꾸므로 둘의 위에 걸친다 */
-.tabs.tabs { --tint: #225fca; --deep: #2253a0; margin-bottom: 14px; padding: 0 8px; border: 1px solid #dbe4f3; border-radius: 16px; background: white; }
+.tabs.tabs { --tint: #225fca; --deep: #2253a0; margin-bottom: 16px; padding: 0 8px; border: 1px solid #dbe4f3; border-radius: 16px; background: white; }
 .tabs.tabs button { flex: auto; min-height: 50px; padding: 13px 6px 0; }
 @media (max-width: 1100px) { .tabs.tabs button { gap: 4px; padding: 15px 4px 0; font-size: 14px; } .tabs.tabs b { font-size: 13px; } }
 @media (max-width: 859px) {
@@ -22,3 +22,31 @@
   .sources { margin: 0 0 8px; }
   .sources a { padding: 2px 0; }
 }
+
+/* 지원사업의 고르기 한 줄 (PC): 기관별 탭 | 혜택 · 대상 · 상시 */
+.bar { container-type: inline-size; position: relative; z-index: 5; margin-bottom: 16px; }
+.bar { display: flex; align-items: center; min-height: 52px; border: 1px solid #dbe4f3; border-radius: 16px; background: white; }
+.from { flex: 1; min-width: 0; display: flex; align-items: center; }
+.from > :last-child { flex: 1; min-width: 0; }
+/* 탭의 기관이 곧 출처다. 좁으면 목록 끝의 출처만 남긴다 */
+.from > span { display: none; flex: none; align-items: center; gap: 4px; padding-left: 16px; color: #2253a0; font-size: 13px; font-weight: 650; letter-spacing: -.02em; }
+.from svg { width: 16px; height: 16px; fill: #dfe9fd; stroke: #225fca; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+@container (min-width: 1160px) { .from > span { display: inline-flex; } }
+@container (max-width: 1060px) { .tabs.tabs[data-bare] button { gap: 4px; padding: 15px 4px 0; font-size: 14px; } .tabs.tabs[data-bare] b { font-size: 13px; } }
+/* 더 좁으면 고른 탭의 건수만 보인다 */
+@container (max-width: 980px) { .tabs.tabs[data-bare] button[aria-pressed=false] b { position: absolute; clip-path: inset(50%); } }
+@container (max-width: 830px) { .tabs.tabs[data-bare] { mask-image: linear-gradient(90deg, #000 calc(100% - 22px), #0000); } .tabs.tabs[data-bare] button { padding-inline: 8px; } }
+.from > strong { padding-left: 20px; font-size: 16px; font-weight: 660; }
+.tabs.tabs[data-bare] { margin: 0; padding: 0 4px; border: 0; background: none; }
+.picks { flex: none; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 12px; }
+.picks::before { content: ""; width: 1px; height: 22px; margin-right: 6px; background: #dfe7f3; }
+.picks > button, .pick > button { display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 0 9px 0 12px; border-radius: 99px; background: #f3f6fb; color: #3b4b68; font-size: 14px; font-weight: 600; letter-spacing: -.03em; white-space: nowrap; cursor: pointer; }
+.picks > button { gap: 7px; padding-inline: 8px 12px; }
+.picks > button[aria-label="초기화"] { justify-content: center; width: 32px; min-height: 32px; padding: 0; background: none; color: #56647e; }
+.pick.pick { margin: 0; }
+.pick > button span { max-width: 116px; overflow: hidden; text-overflow: ellipsis; }
+.pick > button[data-on], .picks > button[aria-pressed=true] { background: #e6efff; color: #1d4fae; }
+.pick > button[aria-expanded=true] { box-shadow: inset 0 0 0 1.5px #7ba5ea; }
+.picks button:focus-visible { outline: 2px solid #225fca; outline-offset: 2px; }
+@media (hover: hover) { :is(.picks, .pick) > button:hover { background: #e6efff; color: #1d4fae; } }
+.pick > div:not([hidden]) { width: 400px; max-height: min(52dvh, 410px); overflow-y: auto; overscroll-behavior: contain; }

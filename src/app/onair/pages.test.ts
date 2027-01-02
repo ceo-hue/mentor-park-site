@@ -25,9 +25,10 @@ describe("광장의 검색 정보", () => {
   it("접수가 끝났거나 없는 공고, 모르는 메뉴는 그 목록의 주소로 모은다", () => {
     expect(canonical({ tab: "support", notice: "999" })).toBe("/?tab=support");
     expect(canonical({ tab: "toString" })).toBe("/");
+    expect(canonical({ tab: "search", q: "창업" })).toBe("/");
   });
-  it("검색 결과, MY, 숨기거나 지운 글은 검색에 싣지 않는다", () => {
-    for (const q of [{ tab: "search", q: "창업" }, { tab: "saved" }, { tab: "info" }, { tab: "talk", post: "gone12345" }]) expect(of(q).metadata.robots).toMatchObject({ index: false });
+  it("MY, 숨기거나 지운 글은 검색에 싣지 않는다", () => {
+    for (const q of [{ tab: "saved" }, { tab: "info" }, { tab: "talk", post: "gone12345" }]) expect(of(q).metadata.robots).toMatchObject({ index: false });
   });
   it("공고의 요약은 자료에 있는 것만 담고 연락처는 넣지 않는다", () => {
     const { metadata, ld } = of({ tab: "support", notice: "17" });

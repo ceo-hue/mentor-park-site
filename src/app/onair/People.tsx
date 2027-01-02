@@ -10,6 +10,7 @@ import { Icon } from "./Art";
 import { BoardFilters } from "./BoardFilters";
 import { fieldsOf, mentorFields } from "./directory";
 import s from "./plaza.module.css";
+import c from "./sections.module.css";
 
 export function Profile({m}:{m:PlazaMentor}) {
   return <Link prefetch={false} className={s.person} href={`/mentoring/mentors/${m.slug}`}>
@@ -24,9 +25,11 @@ type PeopleProps = {
   corner: (mentor: PlazaMentor) => ReactNode;
   savedOnly?: boolean;
   all?: ReactNode;
+  /** 제목 줄의 검색창 */
+  find?: ReactNode;
 };
 
-export default function People({data,people,corner,savedOnly,all}:PeopleProps) {
+export default function People({data,people,corner,savedOnly,all,find}:PeopleProps) {
   const events=data.events.filter(e=>e.mentors.length).sort((a,b)=>b.date.localeCompare(a.date));
   const [selectedField,setField]=useState("");
   useLoginView("people",selectedField,setField);
@@ -45,14 +48,14 @@ export default function People({data,people,corner,savedOnly,all}:PeopleProps) {
     />;
   });
   return <section id="crew" className={s.block}>
-    {fields.length>0
-      ? <BoardFilters art="synapse" title={title} en={savedOnly?"MY MENTORS":"MENTORS"} label="전문 분야" unit="명" value={field} onChange={setField} all={all}
+    {fields.length>0||find
+      ? <BoardFilters art="synapse" title={title} en={savedOnly?"MY MENTORS":"MENTORS"} label="전문 분야" unit="명" value={field} onChange={setField} all={all} find={find}
           options={[{id:"",label:"전체 분야",count:people.length},...fields]}/>
       : <div className={s.heading}><h2>{title}<small>{shown.length}명</small></h2>{all}</div>}
     {all && !field
       ? <MentorRail count={shown.length} all={all}>{cards}</MentorRail>
       : <div className={s.grid+" "+s.mentorGrid} id="apply">{cards}</div>}
-    {!shown.length&&<p>검색 조건에 맞는 멘토가 없습니다.</p>}
+    {!shown.length&&<p role="status" className={c.none}>조건에 맞는 멘토가 없습니다.</p>}
   </section>;
 }
 

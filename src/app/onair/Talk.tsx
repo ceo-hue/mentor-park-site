@@ -2,12 +2,12 @@
 
 import { useViewed, Views } from "@/components/Views";
 import { Orb } from "@/components/ui/Orb";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BOARD } from "@/lib/talk/talk";
 import { ToolSearch } from "./BoardFilters";
 import { HoloTitle } from "./HoloTitle";
 import { TitleLink } from "./PlazaSections";
-import { useSheet } from "./useSheet";
+import { usePhone, useSheet } from "./useSheet";
 import { Icon } from "./Icon";
 import { matches, type Tab } from "./directory";
 import type { Reply, Tale } from "./talk-examples";
@@ -45,25 +45,21 @@ type Props = {
   go: (id?: string) => void;
   /** 광장 홈의 미리 보기일 때만: 제목 줄에서 전체 화면으로 간다 */
   navigate?: (tab: Tab) => void;
-  /** 통합 검색 결과일 때만 */
-  found?: Tale[];
-  /** 다른 메뉴의 결과와, 그것을 찾을 검색어 알리기 */
-  others?: ReactNode;
-  ask?: (text: string) => void;
 };
 
 /** 댓글과 공감이 많은 글이 위로 온다 */
 const heat = (x: Tale) => answers(x) * 6 + x.same;
 
-export function TalkBoard({ talk, compose, allowed, post, go, navigate, found, others, ask }: Props) {
+export function TalkBoard({ talk, compose, allowed, post, go, navigate }: Props) {
   const { tales, load, find } = talk;
   const [board, setBoard] = useState(-1);
   const [best, setBest] = useState(false);
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(12);
   const pane = useRef<HTMLDivElement>(null);
-  const page = !navigate && !found;
-  const rows = (found ?? tales.filter(x => (board < 0 || x.b === board) && (!query || talkMatches(x, query))))
+  const page = !navigate;
+  const phone = usePhone();
+  const rows = tales.filter(x => (board < 0 || x.b === board) && (!query || talkMatches(x, query)))
     .toSorted((a, b) => best && page ? heat(b) - heat(a) : hours(a) - hours(b));
   const shown = rows.slice(0, navigate ? 5 : limit);
   const chosen = page ? tales.find(x => x.id === post) : undefined;
@@ -76,7 +72,6 @@ export function TalkBoard({ talk, compose, allowed, post, go, navigate, found, o
 
   // 옛글은 서버에서 찾고, 주소로 바로 연 글이 목록에 없으면 따로 읽는다
   useEffect(() => find(query), [find, query]);
-  useEffect(() => ask?.(query), [ask, query]);
   const absent = page && !!post && !chosen && talk.state === "ready";
   useEffect(() => { if (absent) void load(post!); }, [absent, post, load]);
 
@@ -92,26 +87,30 @@ export function TalkBoard({ talk, compose, allowed, post, go, navigate, found, o
   </li>)}</ul> : <p role="status" className={t.none}>{talk.state === "loading" ? "불러오는 중…" : talk.state === "failed" ? <>글을 불러오지 못했습니다. <button type="button" onClick={talk.retry}>다시 읽기</button></> : tales.length ? "해당하는 글이 없습니다." : "아직 글이 없습니다."}</p>;
   const more = !navigate && (rows.length > limit || page && !query && talk.more) && <div className={s.load}><button className={s.more} onClick={() => { if (rows.length <= limit + 12) void talk.older(); setLimit(n => n + 12); }}>글 더 보기 <Icon name="down" size={16}/></button></div>;
 
+  const order = <div role="group" aria-label="순서" className={t.order}>
+    <button type="button" aria-pressed={!best} onClick={() => narrow(() => setBest(false))}>최신</button>
+    <button type="button" aria-pressed={best} onClick={() => narrow(() => setBest(true))}>베스트</button>
+  </div>;
+
   return <>
-    {found ? <div className={s.heading}><h2>커뮤니티<small>{found.length}</small></h2></div>
-      : <HoloTitle en="COMMUNITY" ko="커뮤니티">
-        {page && <div className={h.titleFind}><ToolSearch label="커뮤니티 검색" placeholder="글과 댓글 검색" value={query} onChange={v => narrow(() => setQuery(v))}/></div>}
+    <HoloTitle en="COMMUNITY" ko="커뮤니티">
+        {page && <div className={h.titleFind}>
+          <ToolSearch label="커뮤니티 검색" placeholder="글과 댓글 검색" value={query} onChange={v => narrow(() => setQuery(v))}/>
+          {phone && order}
+        </div>}
         {page && <button type="button" className={s.cta + " " + t.write} onClick={() => compose(board)}>글쓰기<Orb/></button>}
         {navigate && <TitleLink tab="talk" navigate={navigate} name="커뮤니티" count={tales.length + (talk.more ? "개 넘음" : "개")}/>}
-      </HoloTitle>}
+      </HoloTitle>
     {page && <div className={t.controls}>
       <div role="group" aria-label="게시판" className={t.boards}>
         {["전체", ...BOARD].map((name, i) => <button type="button" key={name} aria-pressed={board === i - 1} onClick={() => narrow(() => setBoard(i - 1))}>{name}</button>)}
       </div>
-      <div role="group" aria-label="순서" className={t.order}>
-        <button type="button" aria-pressed={!best} onClick={() => narrow(() => setBest(false))}>최신</button>
-        <button type="button" aria-pressed={best} onClick={() => narrow(() => setBest(true))}>베스트</button>
-      </div>
+      {!phone && order}
     </div>}
     {page && (open || talk.state === "loading") ? <div className={t.split}>
-      <div>{list}{more}{others}</div>
+      <div>{list}{more}</div>
       <div className={t.pane} ref={pane} role="region" aria-label="글">{open && <Reading key={open.id} tale={open} picked={open === chosen} {...{ talk, compose, allowed }} gone={() => go("")}/>}</div>
-    </div> : <>{list}{more}{others}</>}
+    </div> : <>{list}{more}</>}
 
     {page && <dialog ref={sheet} className={s.modal + " " + t.modal + " " + t.sheet} aria-label={chosen?.title}
       onCancel={e => { e.preventDefault(); go(); }} onClick={e => { if (e.target === sheet.current) go(); }}>

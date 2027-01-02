@@ -50,12 +50,10 @@ type Props = {
   /** 주소로 받은 지역 */
   region?: string;
   stage?: Stage;
-  others?: ReactNode;
-  ask?: (text: string) => void;
 };
 
 /** 창업 공간: 왼쪽은 센터, 오른쪽은 그 자리. 센터를 누르면 호실이 그 자리에서 펼쳐진다 */
-export function SpaceBoard({ active, find, region = "", stage, others, ask }: Props) {
+export function SpaceBoard({ active, find, region = "", stage }: Props) {
   const [items, setItems] = useState<Space[]>(), [failed, setFailed] = useState(false);
   const [query, search] = useState(""), [kind, setKind] = useState<SpaceKind | "all">("all");
   const [picked, pick] = useState<Place>({ region, district: "" });
@@ -73,7 +71,6 @@ export function SpaceBoard({ active, find, region = "", stage, others, ask }: Pr
       .catch(() => { if (!control.signal.aborted) setFailed(true); });
     return () => control.abort();
   }, [active, items, failed]);
-  useEffect(() => { if (active) ask?.(query); }, [active, ask, query]);
 
   const words = useMemo(() => new Map(items?.map(b => [b.id, squash([b.region, b.name, b.building, b.address, b.category].join("|"))])), [items]);
   const terms = query.trim().split(/\s+/).map(squash).filter(Boolean);
@@ -120,7 +117,7 @@ export function SpaceBoard({ active, find, region = "", stage, others, ask }: Pr
   const change = (text: string) => { reset(); pick(nowhere); search(text); };
 
   if (stage) return <>
-    <SpaceStage {...{ stage, list, limit, setLimit, opened, open, state, others, options, kind, query, picked, place, close, map }} mine={!!mine}
+    <SpaceStage {...{ stage, list, limit, setLimit, opened, open, state, options, kind, query, picked, place, close, map }} mine={!!mine}
       setKind={id => { reset(); setKind(id); }} search={change} approach={approach} ask={() => setAsking(true)} nation={() => { reset(); setAround(false); }} clear={active2 ? clear : undefined}/>
     {picker}
   </>;
@@ -139,7 +136,6 @@ export function SpaceBoard({ active, find, region = "", stage, others, ask }: Pr
       <div ref={body} className={g.body}>
         {state ? <div className={o.note}>{state}</div> : <SpaceList list={list} limit={limit} more={() => setLimit(limit + page)} opened={opened} point={point}
           press={(id, row) => { hold(String(id), row); open(opened === id ? undefined : id); }}/>}
-        {others}
       </div>
     </div>
     {picker}
@@ -151,7 +147,7 @@ type ListProps = { list: (Space & { km?: number })[]; limit: number; more: () =>
 /** 센터 한 줄씩. PC의 왼쪽과 휴대폰의 펼친 목록이 함께 쓴다 */
 function SpaceList({ list, limit, more, opened, keep, press, point }: ListProps) {
   const shown = list.filter((b, i) => i < limit || b.id === (opened ?? keep));
-  return <section className={w.panel} aria-label="창업 공간 목록">
+  return <section className={w.panel} data-spaces aria-label="창업 공간 목록">
     <ul className={w.rows}>
       {shown.map(b => { const kind = kindOf(b.category), on = opened === b.id;
         return <Row key={b.id} id={String(b.id)} href={hrefOf(b)} title={spaceName(b)} mark={marks[kind]} get={factsOf(b)} badge={b.open ? `예약 가능 ${b.open}` : undefined} tone="live"
@@ -163,7 +159,7 @@ function SpaceList({ list, limit, more, opened, keep, press, point }: ListProps)
 
 type StageProps = {
   stage: Stage; list: (Space & { km?: number; reach?: string })[]; limit: number; setLimit: (fn: (v: number) => number) => void;
-  opened?: number; open: (id?: number) => void; state: ReactNode; others: ReactNode;
+  opened?: number; open: (id?: number) => void; state: ReactNode;
   options: { id: SpaceKind | "all"; label: string; count: number }[]; kind: SpaceKind | "all"; setKind: (id: SpaceKind | "all") => void;
   query: string; search: (text: string) => void; picked: Place; place?: Place; mine: boolean; close: boolean;
   map: (covered: number, front?: Space) => ReactNode;
@@ -171,7 +167,7 @@ type StageProps = {
 };
 
 /** 휴대폰: 지원사업, 투자사와 같은 구도 */
-function SpaceStage({ stage, list, limit, setLimit, opened, open, state, others, options, kind, setKind, query, search, picked, place, mine, close, map, approach, ask, nation, clear }: StageProps) {
+function SpaceStage({ stage, list, limit, setLimit, opened, open, state, options, kind, setKind, query, search, picked, place, mine, close, map, approach, ask, nation, clear }: StageProps) {
   const { sheet, setSheet } = stage;
   const [front, setFront] = useState<number>(), rail = useRef<HTMLDivElement>(null), tick = useRef(0);
   const setting = [kind, query, picked.region, picked.district, mine].join("|");
@@ -207,7 +203,7 @@ function SpaceStage({ stage, list, limit, setLimit, opened, open, state, others,
     jump={<WideTabs label="센터 유형" tabs={options} value={kind} onChange={setKind}/>}>
     {state ? <div className={m.empty}>{state}</div> : sheet === "open" ? <SpaceList list={list} limit={limit} more={() => setLimit(v => v + page)} opened={opened} keep={front} press={id => open(opened === id ? undefined : id)}/> : <ul>
       {list.slice(0, limit).map(b => {
-        return <li key={b.id} data-id={b.id} className={m.card}>
+        return <li key={b.id} data-id={b.id} className={m.card} data-front={b === facing || undefined}>
           <button type="button" onClick={() => { open(b.id); setSheet("open"); }}>
             <span className={m.line}><i>{kindName[kindOf(b.category)]}</i>{!!b.open && <em>예약 가능 {b.open}</em>}</span>
             <strong>{spaceName(b)}</strong>
@@ -216,7 +212,6 @@ function SpaceStage({ stage, list, limit, setLimit, opened, open, state, others,
           </button></li>;
       })}
     </ul>}
-    {!state && sheet === "open" && others}
   </MapStage>;
 }
 
@@ -235,16 +230,19 @@ function Rooms({ space }: { space: Space }) {
   const groups = rooms && groupRooms(rooms, space.category), widest = Math.max(1, ...groups?.map(r => r.area ?? 0) ?? []);
   const map = "https://map.naver.com/p/search/" + encodeURIComponent(space.address.replace(/\s*\(.*$/, ""));
   return <div className={m.inside}>
-    <dl><div><dt>주소</dt><dd>{space.address} <a className={p.way} href={map} target="_blank" rel="noreferrer">길 찾기</a></dd></div></dl>
+    <div className={p.address}>
+      <Icon name="pin" size={17}/><span>{space.address}</span>
+      <a className={p.way} href={map} target="_blank" rel="noreferrer">길 찾기</a>
+    </div>
     {failed ? <p role="alert">호실을 불러오지 못했습니다. <button type="button" className={p.way} onClick={() => setFailed(false)}>다시 시도</button></p>
       : !groups ? <p role="status">호실 불러오는 중…</p>
       : !groups.length ? <p>등록된 호실이 없습니다.</p>
       : <div className={p.rooms}>
-        <ul>
+        <ul aria-label="호실별 면적과 임대료">
           {groups.slice(0, whole ? undefined : first).map(r => <li key={r.key}>
             <span className={p.box} aria-hidden="true"><i style={{ width: r.area ? Math.max(16, Math.sqrt(r.area / widest) * 100) + "%" : "28%" }} data-seat={r.seat || undefined}/></span>
             <span><strong>{r.seat ? "좌석" : r.area ? <>{Math.round(r.area)}㎡ <small>{pyeong(r.area)}</small></> : "면적 확인 전"}{r.open && <b>예약 가능</b>}</strong>
-              <em>{r.names.length > 1 ? `${r.names[0]} 외 ${r.names.length - 1}` : r.names[0]}</em></span>
+              <em title={r.names.join(", ")}>{r.names.length > 1 ? `${r.names[0]} 외 ${r.names.length - 1}` : r.names[0]}</em></span>
             <span><strong data-free={r.free || undefined}>{r.rent ? wonText(r.rent) : r.free ? "무료" : "문의"}</strong>{!!r.deposit && <em>보증금 {wonText(r.deposit)}</em>}</span>
           </li>)}
         </ul>

@@ -1,12 +1,12 @@
 /* 머리줄의 오른쪽: 로그인과 설정 */
 .tools { position: relative; z-index: 10; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .door, .gear { min-height: 44px; border-radius: 99px; background: #fff; color: #1b2b52; box-shadow: inset 0 0 0 1px var(--line); }
-.door { display: inline-flex; align-items: center; gap: 8px; padding: 0 15px 0 17px; font-size: 15px; font-weight: 700; letter-spacing: -.035em; white-space: nowrap; }
+.door { display: inline-flex; align-items: center; gap: 8px; padding: 0 15px 0 17px; font-size: 15px; font-weight: 620; letter-spacing: -.023em; white-space: nowrap; }
 .gear { flex: none; width: 44px; display: grid; place-items: center; }
 .gear:is([aria-expanded=true], [data-mine]) { background: #e8f0ff; color: #225fca; }
-.menu { position: absolute; right: 0; top: calc(100% + 8px); width: 252px; padding: 8px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 16px 40px #19346829; }
+.menu { position: absolute; right: 0; top: calc(100% + 8px); width: 252px; padding: 8px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 5px 12px #19346809, 0 16px 40px #19346819; }
 .menu[hidden] { display: none; }
-.menu > :is(button, a) { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 12px; color: #1b2b52; font-size: 15px; font-weight: 680; letter-spacing: -.035em; text-align: left; }
+.menu > :is(button, a) { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 12px; color: #1b2b52; font-size: 15px; font-weight: 590; letter-spacing: -.02em; text-align: left; }
 .menu > [aria-current] { color: #225fca; background: #eef4ff; }
 .menu > :is(button, a) > svg { flex: none; color: #225fca; }
 .menu b { min-width: 0; margin-left: auto; overflow: hidden; color: #225fca; font-weight: 640; white-space: nowrap; text-overflow: ellipsis; }

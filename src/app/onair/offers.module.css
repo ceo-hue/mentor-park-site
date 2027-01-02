@@ -2,23 +2,37 @@
 .board { margin-top: 14px; }
 .board > :first-child > div:last-child > button { color: #7537b0; }
 .board > :first-child > div:last-child > button[aria-pressed=true] { background: #7537b0; color: white; }
-.note { padding: 20px 18px; border: 1px solid #dbe4f3; border-radius: 16px; background: white; color: #5a6982; font-size: 16px; }
-.about { color: #33415c; font-size: 16px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
-.about + dl { margin-top: 12px; }
+.note { padding: 24px 20px; border: 1px solid var(--line); border-radius: 18px; background: white; color: var(--sub); font-size: 15px; text-align: center; box-shadow: var(--lift); }
+.note button { display: block; margin: 12px auto 0; border-radius: 99px; min-height: 42px; padding-inline: 20px; background: #edf4ff; color: #224e9c; font-weight: 600; }
+.about { color: #33415c; font-size: 15px; line-height: 1.75; word-break: keep-all; overflow-wrap: anywhere; }
+.about + dl { margin-top: 16px; }
+dl.facts { padding: 4px 16px; border: 1px solid #e9e4f3; border-radius: 14px; background: #ffffffdf; }
+dl.facts > div { grid-template-columns: 68px minmax(0,1fr); padding: 11px 0; border-top-color: #eceaf4; }
+dl.facts > div:first-child { border-top: 0; }
+dl.facts dt { font-size: 13px; line-height: 1.8; color: #62577a; }
+dl.facts dd { font-size: 15px; font-weight: 570; line-height: 1.6; }
+dl.facts dd small { display: block; margin: 2px 0 0; color: var(--sub); }
+@container (max-width: 390px) {
+  dl.facts { padding-inline: 12px; }
+  dl.facts > div { grid-template-columns: 56px minmax(0,1fr); gap: 8px; }
+  dl.facts dd { font-size: 14px; }
+}
 
 /* 펼친 프로그램과 투자사의 단추 */
-.act { display: grid; gap: 6px; margin-top: 14px; }
+.act { display: grid; gap: 8px; margin-top: 18px; }
 .act > a { width: 100%; }
 .act > button { min-height: 44px; border-radius: 99px; color: #6230a0; font-size: 14px; font-weight: 700; cursor: pointer; }
 @media (hover: hover) { .act > button:hover { background: #f1e8fc; } }
 
 /* 한 투자사가 운영하는 것 */
-.firm h4 { margin: 18px 0 0; font-size: 16px; font-weight: 700; }
-.firm:has(section) + dl { margin-top: 12px; }
+.firm section h4 { margin: 18px 0 4px; color: var(--deep); font-size: 14px; font-weight: 660; letter-spacing: -.015em; }
+.firm:has(section) { margin-top: 20px; }
 .firm section:first-child h4 { margin-top: 0; }
 .firm section + section { margin-top: 6px; border-top: 1px solid #e6eaf5; }
-.service { padding: 8px 0 6px; }
-.service strong { font-size: 16px; font-weight: 700; line-height: 1.45; }
-.service i { margin-left: 8px; padding: 3px 8px; border-radius: 8px; background: #edf1f8; color: #42526d; font-size: 13px; font-style: normal; font-weight: 700; }
-.service p { margin-top: 4px; color: #33415c; font-size: 14px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
-.service a { display: inline-flex; align-items: center; min-height: 44px; color: #6230a0; font-size: 14px; font-weight: 700; }
+.service { padding: 5px 0 6px; }
+.service + .service { padding-top: 14px; border-top: 1px solid #e6eaf5; }
+.service strong { font-size: 16px; font-weight: 670; line-height: 1.45; }
+.service i { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 7px; background: #eeeaf8; color: #60448d; font-size: 12px; font-style: normal; font-weight: 600; }
+.service p { margin-top: 7px; color: #41516b; font-size: 14px; line-height: 1.75; word-break: keep-all; overflow-wrap: anywhere; }
+.service a { display: inline-flex; align-items: center; min-height: 44px; color: #6230a0; font-size: 14px; font-weight: 620; }
+.service a:hover { text-decoration: underline; text-underline-offset: 4px; }

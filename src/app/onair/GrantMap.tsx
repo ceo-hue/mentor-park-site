@@ -38,7 +38,7 @@ type Props = {
   words: (row: Row) => { type: string; mark: string; get: string; left: string };
   heart: (item: Item) => ReactNode;
   catalog: Entry[]; chosen?: Item; go: (id?: string) => void; read: (item: Item) => ReactNode;
-  stage: Stage; others: ReactNode; active: boolean;
+  stage: Stage; active: boolean;
   /** 지도에서 찾은 기관과 고른 시·군·구의 기관들 */
   orgs: { org?: Institution; atlas?: Atlas; there: Institution[]; many: boolean; setMany: (on: boolean) => void; toOrg: (org: Institution, searched?: boolean) => void; toPlace: (place: Place) => void; leave: () => void };
 };
@@ -46,7 +46,7 @@ type Props = {
 const page = 12, noticeOf = (id: string) => id.slice(8);
 
 /** 휴대폰의 지원사업: 지도를 바탕에 두고, 카드를 넘기면 지도가 그 자리를 짚는다 */
-export function GrantMap({ found, sorted, conditions, update, reset, query, search, words, heart, catalog, chosen, go, read, stage, others, active, orgs }: Props) {
+export function GrantMap({ found, sorted, conditions, update, reset, query, search, words, heart, catalog, chosen, go, read, stage, active, orgs }: Props) {
   const { sheet, setSheet } = stage;
   const place = usePlace(), near = useNear(!!place);
   const [around, setAround] = useState(true), [asking, setAsking] = useState(false), [home, setHome] = useState(0);
@@ -156,7 +156,7 @@ export function GrantMap({ found, sorted, conditions, update, reset, query, sear
       jump={!many && !org && <OriginTabs options={found.originCounts} value={conditions.origin} onChange={toOrigin}/>}>
       {many && there.length > 0 && sheet === "open" ? <OrgList place={{ region: conditions.region, district: conditions.district }} orgs={there} sheet
         pick={o => { orgs.toOrg(o); setSheet("peek"); }} close={() => { orgs.setMany(false); setSheet("peek"); }}/>
-      : !shown.length && !org ? <div className={m.empty}><p role="status">조건에 맞는 공고가 없습니다.</p>{others}</div> : open ? <>
+      : !shown.length && !org ? <div className={m.empty}><p role="status">조건에 맞는 공고가 없습니다.</p></div> : open ? <>
         {org && atlas && <OrgCard key={org.id} sheet org={org} atlas={atlas} count={rows.length} close={() => { orgs.leave(); setSheet("peek"); }}/>}
         {!org && <Sources value={conditions.origin}/>}
         {!!shown.length && <section className={w.panel} aria-label="공고 목록">
@@ -167,7 +167,6 @@ export function GrantMap({ found, sorted, conditions, update, reset, query, sear
         {org && atlas && <li className={m.site}><OrgCard key={org.id} sheet org={org} atlas={atlas} count={rows.length} close={() => { orgs.leave(); setSheet("peek"); }}/></li>}
         {shown.map(cardOf)}
       </ul>}
-      {!!shown.length && sheet === "open" && !many && others}
     </MapStage>
     {asking && <PlacePicker place={place} close={() => setAsking(false)} done={next => { if (next) { if (org || conditions.region !== "all") change({ region: "all", district: "", nation: false }); setAround(true); setHome(n => n + 1); setFront(undefined); } }}/>}
   </>;

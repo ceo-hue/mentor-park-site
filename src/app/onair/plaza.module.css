@@ -1,4 +1,4 @@
-.plaza, .stage {--blue:#225fca;--ink:#101c35;--sub:#56647e;--line:#e2e8f2; color:var(--ink);background:#f7f9ff;min-height:100svh;letter-spacing:-.028em}
+.plaza, .stage {--blue:#225fca;--ink:#101c35;--sub:#56647e;--line:#e1e7f0;--surface:#f7f9fc;--lift:0 2px 5px #182c5103,0 8px 24px #182c5107; color:var(--ink);background:var(--surface);min-height:100svh;letter-spacing:-.024em}
 .stage{display:grid;place-items:center;background:radial-gradient(ellipse at 60% 36%,#e4fbff,transparent 54%),linear-gradient(120deg,#dee8ff,#eeeafe);height:100dvh}
 .stage iframe{width:min(390px,100%);height:min(844px,100dvh - 32px);border-radius:28px;box-shadow:0 18px 60px #25388225,0 0 0 7px #ffffffc9}
 :global(body):has(.plaza,.stage) :global(nextjs-portal){display:none}
@@ -15,35 +15,44 @@
 .top>a{display:inline-flex;align-items:center;min-height:44px;justify-self:start}
 /* 한 문장으로 읽히게 한 줄로 둔다. 휴대폰은 두 줄이고, 두 줄의 폭을 똑같이 맞춘다. 크기를 바꿀 때는 font-size 하나만 바꾼다 */
 .creed,.creed>span{display:flex;align-items:baseline;gap:.3em}
-.creed{font-size:22px;line-height:1;font-weight:740;letter-spacing:-.04em;color:#112249;white-space:nowrap}
+.creed{font-size:20px;line-height:1.15;font-weight:630;letter-spacing:-.035em;color:#112249;white-space:nowrap}
 @media(max-width:900px){.creed{font-size:19px}}
 /* ON AIR: 섹션 제목과 같은 홀로그램 글자. 처음 들어올 때 불이 한 번 켜지고 그대로 켜져 있다 */
 .creed b{
   font:400 1.55em/1 var(--font-display);letter-spacing:.05em;
   background:linear-gradient(110deg,#7c5cff,#225fca 34%,#13b7c9 64%,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:grayscale(0) opacity(1) drop-shadow(0 0 7px #8fa8ff80);
+  filter:grayscale(0) opacity(1) drop-shadow(0 1px 4px #8fa8ff42);
 }
-@media(prefers-reduced-motion:no-preference){.creed b{animation:onAir 1.1s .35s linear backwards}}
+@media(prefers-reduced-motion:no-preference){.creed b{animation:onAir .65s ease-out}}
 @keyframes onAir{
-  0%,18%,44%,62%{filter:grayscale(1) opacity(.32) drop-shadow(0 0 0 #8fa8ff00)}
-  24%,38%{filter:grayscale(.2) opacity(.85) drop-shadow(0 0 4px #8fa8ff60)}
+  from{filter:grayscale(.45) opacity(.82) drop-shadow(0 0 0 #8fa8ff00)}
+  70%{filter:grayscale(0) opacity(1) drop-shadow(0 0 7px #8fa8ff60)}
 }
 .eyebrow span{background:#f64366;width:7px;height:7px;border-radius:50%;margin-right:3px}
 .more{min-height:40px;font-size:14px;font-weight:650;color:var(--sub);gap:6px}
-.hero{position:relative;isolation:isolate;margin-top:24px;overflow:hidden;border-radius:28px;background:radial-gradient(ellipse 38% 99% at 85% 92%,#99f6edaa,transparent),radial-gradient(ellipse 42% 150% at 69% -30%,#ffd9fc,transparent),linear-gradient(116deg,#d1e0ff,#e8eaff 40%,#c8ceff 66%,#c6f9fa);box-shadow:inset 0 0 0 1px #698fc11c}
-.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#1c4f9833 .8px,transparent 1px) 0 0/7px 7px;mask-image:linear-gradient(108deg,#0002,transparent 25%,#000a 75%,black)}
-.slide{position:relative;animation:appear .36s ease-out}
+.hero{position:relative;isolation:isolate;margin-top:24px;overflow:hidden;border-radius:28px;background:radial-gradient(ellipse 38% 99% at 85% 92%,#99f6ed96,transparent),radial-gradient(ellipse 42% 150% at 69% -30%,#ffe4fa,transparent),linear-gradient(116deg,#e2ecff,#edf0ff 40%,#d0d8ff 66%,#cef6fa);box-shadow:inset 0 0 0 1px #698fc11c}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#1c4f981e .8px,transparent 1px) 0 0/7px 7px;mask-image:linear-gradient(108deg,#0002,transparent 25%,#000a 75%,black)}
+.slide{position:relative}
+@media(prefers-reduced-motion:no-preference){.slide{animation:appear .3s ease-out}}
 @keyframes appear{from{opacity:.5;transform:translateY(4px)}}
 .copy{position:relative;width:50%;padding:clamp(28px,2.6vw,37px) 0 clamp(28px,2.6vw,37px) 5.4%}
-.eyebrow{gap:5px;color:#184fa8;font-size:14px;font-weight:770}
-.copy h1{font-size:clamp(38px,3.65vw,52px);line-height:1.09;letter-spacing:-.052em;font-weight:870;margin:12px 0}
-.line{font-size:17px;font-weight:610}
-.when{font-weight:540;font-size:15px;color:#3e5274;margin-top:4px;gap:10px}
+.eyebrow{gap:6px;color:#184fa8;font-size:14px;font-weight:670;letter-spacing:-.015em}
+.copy h1{font-size:clamp(38px,3.65vw,52px);line-height:1.13;letter-spacing:-.046em;font-weight:765;margin:14px 0 16px}
+.line{font-size:17px;font-weight:560}
+.when{font-weight:480;font-size:15px;color:#43587b;margin-top:5px;gap:10px}
 .when i,.cardBody>p i{width:1px;height:.78em;background:currentColor;opacity:.46}
 .cta{composes:light from "@/components/ui/planet.module.css";--planet:50px;font-size:15px}
-.copy .cta{margin-top:21px}
+.copy .cta{margin-top:23px}
 .controls{position:absolute;right:25px;bottom:20px;gap:3px;font-size:13px;letter-spacing:.02em;font-variant-numeric:tabular-nums;font-weight:730;background:#ffffffe0;color:#172950;border-radius:99px;box-shadow:0 2px 15px #1528660f}
+.hero .controls{background:#ffffffe6;backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px #ffffff80,0 3px 12px #1528660d}
 .controls em{font-style:normal;color:#627397}
+.progress{display:flex;align-items:center;gap:5px}
+.progress i{width:5px;height:5px;border-radius:5px;background:#9aaac4}
+.progress i[data-current]{width:16px;background:#17325f}
+@media(prefers-reduced-motion:no-preference){
+  .progress i{transition:width .22s ease,background-color .22s ease}
+  .controls button{transition:background-color .15s ease}
+}
 .controls button,.close,.heart{width:38px;height:38px;justify-content:center;border-radius:50%}
 .controls button:hover,.close:hover{background:#e8f0ff}
 .hero[data-dark=true]{background:linear-gradient(90deg,#0b1237cc,#101c4980),url('/orbit/sky.webp') center/cover;color:white}
@@ -79,14 +88,31 @@
 .cardBody>p{margin-top:auto}
 .photo{aspect-ratio:1.67;position:relative;isolation:isolate;overflow:hidden;border-radius:20px;background-color:#0d1a37;background-size:cover;background-position:center;transition:transform .22s,box-shadow .22s}
 .photo canvas{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
-.photo span{position:absolute;left:13px;top:13px;background:#0c142fb8;color:white;border:1px solid #ffffff47;backdrop-filter:blur(8px);padding:4px 10px;font-size:12px;border-radius:8px;font-weight:680}
+.photo span{position:absolute;left:13px;top:13px;background:#0c142fa6;color:white;border:1px solid #ffffff38;backdrop-filter:blur(12px);padding:4px 10px;font-size:12px;border-radius:9px;font-weight:600}
 .heart{background:white;box-shadow:0 2px 10px #19294b1f;transition:transform .2s}
 .photo[data-id="pitch"]{background-position:95% center}
 .card .heart{position:absolute;right:12px;top:calc(100cqw / 1.67 - 46px);width:34px;height:34px}
 .heart[aria-pressed=true]{color:#eb3361}
 .heart:hover{transform:scale(1.09)}
-.cardBody:hover .photo{box-shadow:0 8px 20px #16295424;transform:translateY(-3px)}
-.card h3{text-wrap:balance;margin:13px 0 5px;font-size:18px;font-weight:740;line-height:1.35;letter-spacing:-.035em}
+@media(hover:hover){
+  .cardBody:hover .photo{box-shadow:0 8px 22px #1629541c;transform:translateY(-2px)}
+  .cardBody:hover h3{color:#184c9c}
+}
+.cardBody:focus-visible{border-radius:16px}
+.card[data-portrait] .cardBody:not(:hover) .photo{box-shadow:var(--lift)}
+.card[data-portrait] .heart{background:#ffffffed;backdrop-filter:blur(10px)}
+/* 프로그램 한 줄에서 포스터, 제목, 일정, 참여 멘토의 시작선을 맞춘다. */
+@supports(grid-template-rows:subgrid){
+  .grid[data-programs] .card{container-type:normal;display:grid;grid-row:span 4;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;row-gap:0}
+  .grid[data-programs] .photo,.grid[data-programs] .crew{container-type:inline-size}
+  .grid[data-programs] .card .heart{grid-row:1 / 2;top:auto;bottom:12px}
+  @media(max-width:700px){.grid[data-programs] .card .heart{bottom:8px}}
+  .grid[data-programs] .cardBody{display:grid;grid-row:span 3;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;row-gap:0;min-width:0}
+  .grid[data-programs] .cardBody>p{margin-top:0}
+  .grid[data-programs] .cardBody>p [data-views]{margin-top:auto}
+}
+.dot{margin-right:-.5em}.gap{word-spacing:.5em}
+.card h3{text-wrap:balance;margin:15px 0 8px;font-size:18px;font-weight:690;line-height:1.42;letter-spacing:-.028em;overflow-wrap:anywhere}
 .cardBody>p,.person p,.modal p{color:var(--sub);font-size:14px;font-weight:500}
 .cardBody>p{display:flex;align-items:center;gap:8px}
 .person{padding:15px;background:white;gap:13px;border-radius:20px;border:1px solid var(--line)}
@@ -132,22 +158,23 @@
   @media(prefers-reduced-motion:no-preference){.header{transition:transform .22s ease}}
   .logo{width:76px}
   .top{height:68px;gap:10px}
-  .creed{display:grid;justify-items:center;gap:.12em;font-size:16.5px}
+  .creed{display:grid;justify-items:center;gap:.18em;font-size:15px}
   .creed>span:last-child{gap:.33em;font-size:.86em}
-  .creed b{font-size:1.92em}
-  .hero{margin-top:15px;border-radius:20px}
+  .creed b{font-size:1.82em}
+  .hero{margin-top:15px;border-radius:20px;container-type:inline-size}
   .copy{width:66%;padding:25px 0 24px 5.8%}
   .copy h1{font-size:clamp(24px,6.5vw,33px);margin:12px 0 11px;line-height:1.14}
   .eyebrow{font-size:12px;gap:3px}
   .when{gap:6px;font-size:12px}
-  .copy .cta{--planet:42px;margin-top:17px;font-size:13px}
+  .copy .cta{--planet:42px;margin-top:17px;font-size:13px;max-width:calc(94.2cqw - 138px);word-break:keep-all}
   .art{width:51%;top:7%;right:0%;height:80%}
   .ticket{width:min(88%,230px);transform:rotateZ(-14deg) rotateY(-14deg) rotateX(10deg)}
   .art i{top:14%;left:19%;width:9%}.art i:nth-of-type(2){top:79%;width:7%}
   .art b{top:12%;left:78%;width:10%}.art b:last-child{left:26%;top:84%;width:7%}
   .ring{height:66%;width:150%}.ring:nth-child(2){height:48%}
-  .controls{right:10px;bottom:12px;gap:0;font-size:12px;height:36px}
+  .controls{right:12px;bottom:26px;gap:0;font-size:12px;height:38px}
   .controls button{width:40px;height:44px}.controls button:hover{background:none}
+  .dock [aria-pressed=true]::before{content:"";position:absolute;top:0;height:2px;width:30px;background:var(--blue);border-radius:0 0 4px 4px}
   .slide canvas{right:-8%;width:62%;top:-6%}
   .block{margin-top:26px}.heading h2{font-size:21px}.heading{gap:13px;margin-bottom:15px}
   .more{font-size:13px;gap:3px}
@@ -159,20 +186,23 @@
   .card .heart{right:7px;width:29px;height:29px;top:calc(100cqw / 1.39 - 37px)}
   .card .heart:after{content:"";position:absolute;inset:-8px}
   .card .heart svg{width:16px}
-  .card h3{margin:9px 0 6px;font-size:15px;line-height:1.36}
+  .card h3{margin:11px 0 7px;font-size:15px;line-height:1.42}
   .cardBody>p{gap:5px;font-size:clamp(12px,3.3vw,13px);flex-wrap:wrap}
   .person{padding:12px;gap:9px;flex-wrap:wrap}.person strong{font-size:15px}
   .person p{font-size:12px}
   .dock{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fffffff5;backdrop-filter:blur(16px);border-top:1px solid var(--line);box-shadow:0 -5px 20px #19346808;padding:0 5px env(safe-area-inset-bottom);z-index:9}
   .dock>*{position:relative;height:65px;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:12px;color:var(--sub);font-weight:650;letter-spacing:-.04em}
   .dock svg{width:22px;height:22px}
-  .dock :is([aria-pressed=true],[aria-expanded=true],[aria-current]){color:var(--blue);font-weight:800}
-  .dock :is([aria-pressed=true],[aria-current]) svg{fill:#e2ecff}
+  .dock :is([aria-pressed=true],[aria-expanded=true],[aria-current]){color:var(--blue);font-weight:700}
+  .dock :is([aria-pressed=true],[aria-current]) svg{fill:#deebff}
 }
 @media(max-width:370px){
   .width{width:calc(100% - 24px)}
   .modal>div{padding-inline:16px}.modal .person{padding:9px}.modal .person p{font-size:12px}
   .copy h1{font-size:22px}.when{font-size:12px}.art{right:-.5%}
+  .copy .cta{padding-inline:1em;gap:.55em;max-width:calc(94.2cqw - 124px)}
+  .hero .controls button{width:36px}
+  .progress{gap:3px}.progress i[data-current]{width:12px}
   .logo{width:70px}.top{gap:8px}
   .filters button{padding-inline:7px}.card h3{font-size:14px}
 }
@@ -218,8 +248,11 @@
   .mentorNav .controls{font-size:13px;gap:0}
   .mentorNav .controls span{min-width:62px}
 }
-.mentorGrid>article:hover{border-color:#669aea}
-.mentorGrid .heart{position:relative;flex:none;margin:-4px -6px 0 0;color:white;background:#ffffff26;box-shadow:none}
+.mentorGrid>article{border-color:var(--line);box-shadow:var(--lift);container-type:inline-size}
+.mentorGrid>article:focus-within{border-color:#8bb0e9}
+@media(hover:hover){.mentorGrid>article:hover{border-color:#b5c9e5;box-shadow:0 6px 24px #163e7610}}
+@media(prefers-reduced-motion:no-preference){.mentorGrid>article{transition:border-color .2s,box-shadow .2s}}
+.mentorGrid .heart{position:relative;flex:none;margin:-4px -6px 0 0;color:white;background:#ffffff1a;border:1px solid #ffffff2e;box-shadow:none}
 .mentorGrid .heart:after{content:"";position:absolute;inset:-4px}
 .mentorGrid .heart[aria-pressed=true]{color:#eb3361;background:#fff4f7}
 .meet{display:block;border-radius:14px;background:#edf3ff;color:var(--blue);font-size:13px;font-weight:680;padding:9px 12px;word-break:keep-all}
@@ -271,7 +304,9 @@
 .photo[data-poster=true]:after{content:"";position:absolute;inset:0;z-index:-1;background:inherit;background-size:contain;background-repeat:no-repeat;background-position:center}
 .card[data-portrait] .photo{aspect-ratio:.72}
 /* 행사 카드는 폭이 좁다: 날짜와 장소를 한 줄씩 */
-.card[data-portrait] .cardBody>p{flex-flow:column nowrap;align-items:flex-start;gap:1px}
+.card[data-portrait] .cardBody>p{flex-flow:column nowrap;align-items:flex-start;gap:3px;line-height:1.5;overflow-wrap:anywhere}
+.card[data-portrait] .cardBody>p span:first-child{color:#354864;font-weight:570;font-variant-numeric:tabular-nums;text-wrap:balance}
+.card[data-portrait] .cardBody>p [data-views]{font-size:12px;color:#62718a}
 .card[data-portrait] .cardBody>p i{display:none}
 .card[data-portrait] .heart{top:calc(100cqw / .72 - 46px)}
 /* 포스터가 없는 행사의 포스터 스킨 */
@@ -286,19 +321,24 @@
 .skin small{position:relative;margin-top:3cqw;font-size:clamp(9px,3.4cqw,12px);font-weight:800;letter-spacing:.22em;color:#ffffffb3}
 @media(max-width:700px){.card[data-portrait] .heart{top:calc(100cqw / .72 - 37px)}}
 /* 행사 카드: 참여 멘토 (얼굴 줄을 누르면 펼쳐진다) */
-.crew{position:relative;margin-top:10px;border-top:1px solid var(--line);padding-top:4px}
-.crew>button{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;white-space:nowrap;font-size:13px;font-weight:700;color:var(--blue);text-align:left}
+.crew{position:relative;margin-top:12px;border-top:1px solid var(--line);padding-top:4px}
+.crew>button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;white-space:nowrap;font-size:13px;font-weight:630;color:var(--blue);text-align:left}
 .crew>button>i{margin-left:auto}
-@media(max-width:700px){.crew>button{gap:6px;letter-spacing:-.05em}.crew .faces i:nth-of-type(n+3){display:none}}
 .faces{display:flex;align-items:center}
+@container (max-width: 168px){.crew .faces b{display:none}}
+@container (max-width: 145px){.crew .faces i:nth-of-type(n+2){display:none}}
 .faces i,.crew li i{width:26px;height:26px;border-radius:50%;background:#dbe6fb center/cover;border:2px solid white;box-shadow:0 1px 3px #1a2b5426}
 .faces i+i{margin-left:-9px}
-/* 휴대폰은 얼굴이 둘이라 남은 수가 다르다 */
+/* 좁은 카드에는 두 명까지만 보여 주고 남은 수를 맞춘다. */
 .faces em{font-style:normal}.faces em+em{display:none}
-@media(min-width:701px){.faces b[data-few]{display:none}}
-@media(max-width:700px){.faces em{display:none}.faces em+em{display:inline}}
+@container (width > 230px){.faces b[data-few]{display:none}}
+@container (max-width:230px){
+  .crew>button{gap:5px;font-size:12px;letter-spacing:-.025em}
+  .crew .faces i:nth-of-type(n+3),.faces em{display:none}
+  .faces em+em{display:inline}
+}
 .faces b{margin-left:-9px;min-width:26px;height:26px;border-radius:99px;padding:0 5px;display:grid;place-items:center;background:#e8efff;color:var(--blue);font-size:12px;border:2px solid white}
-.crew ul{position:absolute;left:-6px;right:-6px;top:calc(100% + 6px);z-index:7;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:6px;max-height:290px;overflow:hidden auto;background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px #16295433}
+.crew ul{position:absolute;left:-6px;right:-6px;top:calc(100% + 6px);z-index:7;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:6px;max-height:290px;overflow:hidden auto;background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px #1629541c}
 .crew li a{display:flex;align-items:center;gap:9px;padding:6px;border-radius:8px}
 .crew li a:hover{background:#edf3ff}
 .crew li i{width:32px;height:32px;flex-shrink:0}
@@ -308,9 +348,9 @@
 /* 스태거드 스크롤: 화면에 들어온 카드가 차례로 떠오른다 (useStagger가 data-reveal / data-shown을 단다). */
 @media(prefers-reduced-motion:no-preference){
   .plaza[data-reveal] main article:not([data-shown]){opacity:0}
-  .plaza[data-reveal] main article[data-shown]{animation:rise .5s cubic-bezier(.2,.7,.2,1) var(--reveal-delay,0ms) backwards}
+  .plaza[data-reveal] main article[data-shown]{animation:rise .38s cubic-bezier(.2,.7,.2,1) var(--reveal-delay,0ms) backwards}
 }
-@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 /* 컨트롤드 패럴렉스 (useParallax가 --p를 -1~1로 적는다): 배너 그림은 글보다 느리게, 배너 망점은 반대로 흘러 깊이가 생긴다. */
 @media(prefers-reduced-motion:no-preference){
   .hero .art,.hero .slide canvas{translate:0 calc(var(--p,0) * 34px)}

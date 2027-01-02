@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { originInfo, origins, type Origin } from "./origin-list";
 import o from "./origins.module.css";
 import w from "./rows.module.css";
@@ -11,26 +11,33 @@ export function Sources({ value }: { value: Origin | "all" }) {
   const one = value !== "all" && originInfo(value), list = one ? [one] : value === "all" ? origins : [];
   if (!list.length) return null;
   return <p className={o.sources}>
-    <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8 16.6 4v5.2c0 4.1-2.7 7.2-6.6 9-3.9-1.8-6.6-4.9-6.6-9V4z"/><path d="m6.9 9.9 2.2 2.2 4.1-4.4"/></svg>출처</span>
+    <Shield/>
     {list.map(x => <a key={x.id} href={x.url} target="_blank" rel="noreferrer" aria-label={`${x.by || x.title} 누리집 (새 창)`}>{one ? x.title + (x.by && `(${x.by})`) : x.name}</a>)}
   </p>;
 }
 
 /** 목록과 지도를 함께 바꾸는 탭. 둘의 위에 길게 놓는다 */
-export function WideTabs<T extends string>({ label, tabs, value, onChange }: { label: string; tabs: { id: T; label: string; count: number }[]; value: T; onChange: (next: T) => void }) {
+export function WideTabs<T extends string>({ label, tabs, value, onChange, bare }: { /** 다른 판 안에 놓을 때 */ bare?: boolean; label: string; tabs: { id: T; label: string; count: number }[]; value: T; onChange: (next: T) => void }) {
   const box = useRef<HTMLDivElement>(null);
   // 휴대폰에서는 탭이 옆으로 이어진다. 고른 탭이 가운데 오게 한다
   useEffect(() => {
     const el = box.current, on = el?.querySelector<HTMLElement>("[aria-pressed=true]");
     if (el && on) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
   }, [value]);
-  return <div ref={box} className={w.tabs + " " + o.tabs} role="group" aria-label={label}>
+  return <div ref={box} className={w.tabs + " " + o.tabs} role="group" aria-label={label} data-bare={bare || undefined}>
     {tabs.map(t => <button key={t.id} type="button" aria-pressed={value === t.id} disabled={!t.count && value !== t.id} onClick={() => onChange(t.id)}>{t.label}<b>{t.count}</b></button>)}
   </div>;
 }
 
+/** 방패 표시와 "출처" */
+export const Shield = () => <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8 16.6 4v5.2c0 4.1-2.7 7.2-6.6 9-3.9-1.8-6.6-4.9-6.6-9V4z"/><path d="m6.9 9.9 2.2 2.2 4.1-4.4"/></svg>출처</span>;
+
+/** PC의 고르기 한 줄: 왼쪽은 기관별 탭, 오른쪽은 혜택 · 대상 · 상시 */
+export const GrantBar = ({ head, children }: { /** 탭 대신 놓는 것 */ head: ReactNode; children: ReactNode }) =>
+  <div className={o.bar}><div className={o.from}>{head}</div><div className={o.picks}>{children}</div></div>;
+
 /** 공고를 받아 온 기관별 탭. 맨 앞은 모두 모은 것 */
-export function OriginTabs({ options, ...rest }: { options: Map<Origin, number>; value: Origin | "all"; onChange: (next: Origin | "all") => void }) {
+export function OriginTabs({ options, ...rest }: { bare?: boolean; options: Map<Origin, number>; value: Origin | "all"; onChange: (next: Origin | "all") => void }) {
   return <WideTabs<Origin | "all"> {...rest} label="공고를 받아 온 기관" tabs={[{ id: "all", label: "전체", count: [...options.values()].reduce((sum, n) => sum + n, 0) },
     ...[...origins, { id: "other" as const, name: "그 외" }].filter(x => options.has(x.id)).map(x => ({ id: x.id, label: x.name, count: options.get(x.id)! }))]}/>;
 }

@@ -19,7 +19,7 @@ type Props = {
   offers: Record<OfferView, Offer[]>; waiting: boolean;
   query: string; search: (text: string) => void;
   heart: (item: { id: string; title: string }) => ReactNode;
-  stage: Stage; others: ReactNode;
+  stage: Stage;
 };
 const page = 12;
 type View = FirmView;
@@ -29,7 +29,7 @@ type Step = (typeof steps)[number];
 const stepOf = (r: FirmRow): Step => /시드|초기/.test(r.stage.label) ? "창업 초기" : r.stage.label === "스케일업" ? "스케일업" : "단계 미확인";
 
 /** 휴대폰의 투자사: 지원사업과 같은 구도. 처음에는 프로그램과 그것을 운영하는 곳을 보인다 */
-export function InvestorMap({ rows, every, kind, select, offers, waiting, query, search, heart, stage, others }: Props) {
+export function InvestorMap({ rows, every, kind, select, offers, waiting, query, search, heart, stage }: Props) {
   const { sheet, setSheet } = stage;
   const place = usePlace();
   const [want, setView] = useState<View>("program");
@@ -113,7 +113,7 @@ export function InvestorMap({ rows, every, kind, select, offers, waiting, query,
       </>}
       tools={<>{view !== "firms" && firmCount > 0 && <button type="button" className={m.also} onClick={() => change(() => { setView("firms"); if (district) pick({ region, district: "" }); })}>투자사 <b>{firmCount}곳</b></button>}
         {active && <button type="button" className={m.also} onClick={() => change(() => { pick(nowhere); setField("all"); setStep("all"); select("all"); setView("program"); search(""); })}>초기화</button>}</>}>
-      {loading ? <div className={m.empty}><p role="status">불러오는 중…</p></div> : !total && !(sheet === "open" && (inside.program.length || inside.service.length || firmsHere.length)) ? <div className={m.empty}><p role="status">조건에 맞는 {views.find(v => v.id === view)?.label ?? "투자사"}{view === "program" ? "이" : "가"} 없습니다.</p>{others}</div> : sheet === "open" ? <FirmTabs offers={inside} firms={leading(firmsHere)} whole={firmCount} view={view} setView={turnTo} opened={opened} keep={front} press={id => open(id)} heart={heart} show={toFirm}/> : <ul>
+      {loading ? <div className={m.empty}><p role="status">불러오는 중…</p></div> : !total && !(sheet === "open" && (inside.program.length || inside.service.length || firmsHere.length)) ? <div className={m.empty}><p role="status">조건에 맞는 {views.find(v => v.id === view)?.label ?? "투자사"}{view === "program" ? "이" : "가"} 없습니다.</p></div> : sheet === "open" ? <FirmTabs offers={inside} firms={leading(firmsHere)} whole={firmCount} view={view} setView={turnTo} opened={opened} keep={front} press={id => open(id)} heart={heart} show={toFirm}/> : <ul>
         {shownOffers.map(x => {
           return <li key={x.id} data-id={x.id} className={m.card} data-front={x.id === facing || undefined}>
             <button type="button" onClick={() => unfold(x.id)}>
@@ -134,7 +134,6 @@ export function InvestorMap({ rows, every, kind, select, offers, waiting, query,
             </button>{heart({ id, title: f.name })}</li>;
         })}
       </ul>}
-      {!!total && sheet === "open" && others}
     </MapStage>
     {asking && <PlacePicker place={place} close={() => setAsking(false)} done={next => change(() => pick(next ? { region: next.region, district: "" } : nowhere))}/>}
   </>;

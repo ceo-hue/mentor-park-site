@@ -63,12 +63,9 @@ type Props = {
   heart: (item: {id:string;title:string}) => ReactNode;
   /** 휴대폰일 때만: 지도를 바탕에 둔 화면 */
   stage?: Stage;
-  /** 다른 메뉴의 결과와, 그것을 찾을 검색어 알리기 */
-  others?: ReactNode;
-  ask?: (text: string) => void;
 };
 
-export function InvestorBoard({active, find, heart, stage, others, ask}: Props) {
+export function InvestorBoard({active, find, heart, stage}: Props) {
   const {index,failed:programError,retry}=useFirmPrograms(active);
   const [data,setData] = useState<Data & Pick<Extras,"tools">>();
   const [failed,setFailed] = useState(false);
@@ -110,7 +107,6 @@ export function InvestorBoard({active, find, heart, stage, others, ask}: Props) 
     return {f,items,services:own,stage,sectors,text,weight:offerWeight(f,items,own)};
   }).sort((a,b)=>b.weight-a.weight):[],[data,index,services]);
   const programs=useMemo(()=>programOffers(rows),[rows]);
-  useEffect(()=>{ if(active) ask?.(query); },[active,ask,query]);
   if (!active) return null;
   if (failed) return <div className={c.none} role="alert">
     투자사 정보를 불러오지 못했습니다. <button onClick={()=>setFailed(false)}>다시 시도</button>
@@ -121,11 +117,11 @@ export function InvestorBoard({active, find, heart, stage, others, ask}: Props) 
   const matches=term?rows.filter(r=>r.text.includes(term)):rows;
   const offers={program:term?programs.filter(x=>x.words.includes(term)):programs,service:term?services.filter(x=>x.words.includes(term)):services};
   const waiting=!index&&!programError;
-  if (stage) return <InvestorMap {...{kind,select,query,search,heart,stage,others,offers,waiting}} rows={matches} every={rows}/>;
+  if (stage) return <InvestorMap {...{kind,select,query,search,heart,stage,offers,waiting}} rows={matches} every={rows}/>;
   return <>
     {find&&createPortal(<ToolSearch label="투자사 검색" placeholder="투자사·분야·단계 검색" value={query}
       onChange={v=>{search(v);pick({region:"",district:""});}}/>,find)}
     <OfferBoard offers={offers} firms={matches} every={rows} wide={!!term} waiting={waiting} retry={programError?retry:undefined}
-      view={view} setView={setView} picked={picked} choose={pick} kind={kind} select={select} heart={heart} others={others}/>
+      view={view} setView={setView} picked={picked} choose={pick} kind={kind} select={select} heart={heart}/>
   </>;
 }

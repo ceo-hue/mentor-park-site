@@ -47,7 +47,9 @@ export default function Spotlight({ event, count, mentors }: { event?:Item; coun
     </div>
     <div className={s.controls}>
       <button onClick={()=>change(-1)} aria-label="이전 추천"><Icon name="prev" size={17}/></button>
-      <span>0{index+1} <em>/ 03</em></span>
+      <span className={s.progress} role="img" aria-label={`추천 ${slides.length}개 중 ${index+1}번째`}>
+        {slides.map((slide,i)=><i key={slide.href} data-current={i===index||undefined}/>)}
+      </span>
       <button onClick={()=>change(1)} aria-label="다음 추천"><Icon name="next" size={17}/></button>
     </div>
   </section>;
