@@ -8,11 +8,12 @@ import { LoginLink } from "@/components/member/LoginLink";
 import { LogoutButton } from "@/components/member/LogoutButton";
 import { officesOf } from "@/components/member/useMember";
 import { PolicyLinks } from "@/components/PolicyLinks";
+import { BrandLogo } from "@/components/ui/LogoMark";
 import { memberLogout } from "@/app/mentoring/logout-action";
 import { koreaMinute } from "@/app/support/catalog";
 import type { Plaza } from "@/lib/site/onair";
-import { useCollections } from "../collections";
-import { directory } from "../directory";
+import { useAllNotices, useCollections } from "../collections";
+import { directory, noticeCard } from "../directory";
 import { menuName, titled } from "../names";
 import { PlacePicker } from "../PlacePicker";
 import { placeName, usePlace } from "../place";
@@ -22,12 +23,12 @@ import { useTalk } from "../useTalk";
 import { Centers } from "./Centers";
 import { Firms } from "./Firms";
 import { Grants } from "./Grants";
-import { Glyph, Here, hrefs, names, Planet as Context, type Shown, type Spot, useAt } from "./kit";
+import { arts, Glyph, Here, hrefs, names, Planet as Context, type Shown, type Spot, useAt } from "./kit";
 import { Community, Events, Front, Mentors, Saved } from "./Pages";
 import { Window } from "./Window";
 import s from "./planet.module.css";
 
-const noTales: Tale[] = [], menus: Spot[] = ["home", "support", "invest", "space", "event", "talk", "mentor"];
+const noTales: Tale[] = [], menus = Object.keys(arts) as (keyof typeof arts)[];
 const tabsOf: Record<string, Spot> = { event: "event", talk: "talk", mentor: "mentor", saved: "mine" };
 
 /** 대표의 디자인 샘플을 뼈대로 다시 지은 광장. 자료와 기능은 지금 사이트의 것을 잇는다 */
@@ -40,12 +41,15 @@ export default function Planet({ data, samples = noTales }: { data: Plaza; sampl
   const { member, liked, schedule, recorded, toggle, ready, busy, error, refresh, loginRequired, setLoginRequired } = useCollections(false, spot === "mine");
   const talk = useTalk({ samples, on: true, own: false, who: member?.role ?? "" }), { load } = talk;
   const [picked, setShown] = useState<Shown>(), [draft, setDraft] = useState<{ open: boolean; board: number; tale?: Tale; turn: number }>({ open: false, board: -1, turn: 0 });
-  const [menu, setMenu] = useState(false), [tools, setTools] = useState(false), [asking, setAsking] = useState(false), box = useRef<HTMLDivElement>(null);
+  const [tools, setTools] = useState(false), [asking, setAsking] = useState(false), box = useRef<HTMLDivElement>(null);
   const place = usePlace(), at = useAt();
 
   // 주소에 적힌 글, 프로그램, 검색어는 창으로 연다
   const event = program ? [...lists.events, ...lists.past].find(i => i.event!.key === program) : undefined;
-  const shown: Shown | undefined = loginRequired ? { of: "login" } : picked ?? (post && spot === "talk" ? { of: "post", id: post } : event && spot === "event" ? { of: "event", item: event } : sought !== undefined ? { of: "find", query: sought } : undefined);
+  const firm = spot === "invest" ? params.get("firm") ?? undefined : undefined, number = spot === "support" ? params.get("notice") : null;
+  const open = number ? lists.support.find(i => String(i.notice!.id) === number) : undefined, { extra } = useAllNotices(!!number && !open);
+  const old = useMemo(() => { const p = number && !open ? extra?.find(x => String(x.id) === number) : undefined; return p && noticeCard(p, minute); }, [number, open, extra, minute]), notice = open ?? old;
+  const shown: Shown | undefined = loginRequired ? { of: "login" } : picked ?? (post && spot === "talk" ? { of: "post", id: post } : notice ? { of: "notice", item: notice } : event && spot === "event" ? { of: "event", item: event } : sought !== undefined ? { of: "find", query: sought } : undefined);
   useEffect(() => { if (post && talk.state === "ready") void load(post); }, [post, talk.state, load]);
   useEffect(() => { document.title = titled(spot === "home" ? undefined : spot === "mine" ? names.mine : menuName(tab as never, group ?? undefined)); }, [spot, tab, group]);
   useEffect(() => {
@@ -55,24 +59,31 @@ export default function Planet({ data, samples = noTales }: { data: Plaza; sampl
     return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", key); };
   }, [tools]);
 
-  function go(next: Spot) { setMenu(false); setShown(undefined); history.pushState(null, "", at(hrefs[next])); window.scrollTo({ top: 0, behavior: "instant" }); }
-  function close() { if (loginRequired) { setLoginRequired(false); return; } setShown(undefined); if (post || program || sought !== undefined) history.replaceState(null, "", at(sought !== undefined ? "/" : hrefs[spot])); }
+  function go(next: Spot) { setShown(undefined); history.pushState(null, "", at(hrefs[next])); window.scrollTo({ top: 0, behavior: "instant" }); }
+  function close() { if (loginRequired) { setLoginRequired(false); return; } setShown(undefined); if (post || program || number || firm || sought !== undefined) history.replaceState(null, "", at(sought !== undefined ? "/" : hrefs[spot])); }
+  /** 창에 띄운다. 지원사업의 공고와 투자사는 주소에도 남겨 그대로 나눌 수 있다 */
+  function show(next: Shown) {
+    setShown(next);
+    if (next.of === "notice" && spot === "support") history.replaceState(null, "", at(hrefs.support + "&notice=" + next.item.notice!.id));
+    if (next.of === "firm" && spot === "invest") history.replaceState(null, "", at(hrefs.invest + "&firm=" + next.row.f.id));
+  }
   function allowed() { if (member !== null) return true; setShown(undefined); setLoginRequired(true); return false; }
   const compose = (board = -1, tale?: Tale) => { if (allowed()) setDraft(d => ({ open: true, board, tale, turn: d.turn })); };
   const save = (id: string, kind: "liked" | "schedule" = "liked") => { if (member === null) setShown(undefined); void toggle(id, kind); };
 
-  return <Context value={{ data, minute, lists, go, show: setShown, liked, dated: schedule, save, ready: ready && !busy, talk, compose, allowed }}>
+  const entries = menus.map(m => <Here key={m} href={hrefs[m]} aria-current={spot === m ? "page" : undefined} act={() => go(m)}>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src={`/planet/${arts[m]}.webp`} alt=""/><span>{names[m]}</span></Here>);
+
+  return <Context value={{ data, minute, lists, go, show, liked, dated: schedule, save, ready: ready && !busy, talk, compose, allowed }}>
     <div className={s.page}>
-      <header className={s.top} data-home={spot === "home" || undefined}><div className={s.wrap + " " + s.bar}>
+      <header className={s.top}><div className={s.wrap + " " + s.bar}>
         <Here className={s.brand} href="/" act={() => go("home")} aria-label="온에어플래닛 홈">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/symbol.svg" alt="" style={{ filter: "brightness(0) invert(1)" }}/>온에어플래닛</Here>
-        <nav className={s.menu} id="planet-menu" data-open={menu || undefined} aria-label="메뉴">{menus.map(m => <Here key={m} href={hrefs[m]} aria-current={spot === m ? "page" : undefined} act={() => go(m)}>{names[m]}</Here>)}</nav>
+          <BrandLogo className={s.logo}/></Here>
+        <nav className={s.menu} aria-label="메뉴">{entries}</nav>
         <div className={s.tools} ref={box}>
-          <button type="button" aria-label="통합 검색" title="통합 검색" onClick={() => setShown({ of: "find", query: "" })}><Glyph name="lens"/></button>
           <button type="button" aria-label="저장 목록" title="저장 목록" aria-current={spot === "mine" ? "page" : undefined} onClick={() => go("mine")}><Glyph name="save"/></button>
           <button type="button" aria-label="로그인과 설정" title="로그인과 설정" aria-expanded={tools} onClick={() => setTools(!tools)}><Glyph name="person"/></button>
-          <button type="button" className={s.toggle} aria-label="메뉴" aria-expanded={menu} aria-controls="planet-menu" onClick={() => setMenu(!menu)}><Glyph name={menu ? "cross" : "menu"}/></button>
           {tools && <div className={s.sheet}>
             {member && officesOf(member).map(o => <Link key={o.id} href={o.href} prefetch={false}>{o.name}</Link>)}
             <button type="button" onClick={() => { setTools(false); setAsking(true); }}>내 위치<small>{place ? placeName(place) : "고르기"}</small></button>
@@ -81,9 +92,10 @@ export default function Planet({ data, samples = noTales }: { data: Plaza; sampl
         </div>
       </div></header>
       {error && <p className={s.wrap + " " + s.summary} role="alert">{error} <button type="button" className={s.link} onClick={refresh}>다시 시도</button></p>}
-      {spot === "home" ? <Front/> : spot === "support" ? <Grants notice={params.get("notice") ?? undefined} open={id => history.replaceState(null, "", at(hrefs.support + (id ? "&notice=" + id : "")))}/>
-        : spot === "invest" ? <Firms/> : spot === "space" ? <Centers region={params.get("region") ?? ""}/> : spot === "event" ? <Events/> : spot === "talk" ? <Community/> : spot === "mentor" ? <Mentors/> : <Saved member={member} version={busy ? "saving" : [liked, schedule, recorded].join("|")}/>}
+      {spot === "home" ? <Front/> : spot === "support" ? <Grants/>
+        : spot === "invest" ? <Firms firm={firm}/> : spot === "space" ? <Centers region={params.get("region") ?? ""}/> : spot === "event" ? <Events/> : spot === "talk" ? <Community/> : spot === "mentor" ? <Mentors/> : <Saved member={member} version={busy ? "saving" : [liked, schedule, recorded].join("|")}/>}
       <footer className={s.foot}><div className={s.wrap}><strong>온에어플래닛</strong><p>창업자의 아이디어가 ON AIR 할 때까지</p><BusinessInfo compact/><PolicyLinks/></div></footer>
+      <nav className={s.dock} aria-label="메뉴">{entries}</nav>
       <Window shown={shown} close={close}/>
       <div className={s.borrow}>{asking && <PlacePicker place={place} close={() => setAsking(false)} done={() => {}}/>}
       <TalkWrite key={draft.tale ? draft.tale.id : "new" + draft.turn} open={draft.open} board={draft.board} tale={draft.tale} talk={talk} close={() => setDraft(d => ({ ...d, open: false }))}

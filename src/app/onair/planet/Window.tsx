@@ -9,6 +9,7 @@ import { firmPath, noticePath, postPath, programPath } from "../names";
 import { getStatus } from "../../support/catalog";
 import { Reading, talkMatches } from "../Talk";
 import { Book, Empty, Glyph, names, Open, Search, Segments, useKit, type Shown, type Spot } from "./kit";
+import { SpaceFacts } from "./Centers";
 import { FirmFacts, OfferFacts } from "./Firms";
 import { GrantFacts } from "./Grants";
 import { mentorHit } from "./Pages";
@@ -27,6 +28,7 @@ export function Window({ shown, close }: { shown?: Shown; close: () => void }) {
 
 function Inside({ shown, close }: { shown: Shown; close: () => void }) {
   const { data, talk, compose, allowed, minute } = useKit();
+  if (shown.of === "space") return <SpaceFacts key={shown.space.id} space={shown.space}/>;
   if (shown.of === "notice") return <><p>{whoOf(shown.item.notice!)} · {getStatus(shown.item.notice!, minute)}</p><h2>{shown.item.title}</h2><GrantFacts item={shown.item}/></>;
   if (shown.of === "event") return <Program item={shown.item}/>;
   if (shown.of === "firm") return <FirmFacts key={shown.row.f.id} row={shown.row}/>;
