@@ -25,7 +25,7 @@
 }
 
 /* 고르기 한 줄: 탭 | 지역과 조건. 좁으면 두 줄 */
-.bar { container-type: inline-size; position: relative; z-index: 5; margin-bottom: 16px; }
+.bar { container-type: inline-size; position: relative; z-index: 5; margin-bottom: var(--gap, 16px); }
 .bar { display: flex; align-items: center; min-height: 52px; border: 1px solid #dbe4f3; border-radius: 16px; background: white; }
 .from { flex: 1; min-width: 0; display: flex; align-items: center; }
 .from > :last-child { flex: 1; min-width: 0; }
@@ -62,7 +62,6 @@
   .picks .pick > div:not([hidden]) { left: 0; right: 0; top: calc(100% + 6px); width: auto; max-width: 480px; }
 }
 @media (max-width: 700px) {
-  .bar { margin-bottom: 12px; }
   .picks { gap: 5px; }
   .picks > button, .pick > button { gap: 2px; padding: 0 5px 0 10px; }
   .picks > button { padding-inline: 10px; }

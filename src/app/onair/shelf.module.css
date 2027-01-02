@@ -1,6 +1,7 @@
 /* 지원사업, 투자사, 창업 공간: 갈래마다 제목 하나와 옆으로 이어지는 카드. 누른 카드는 그 줄 아래에 펼친다 */
 .shelf { --gap: 14px; container-type: inline-size; margin-top: 24px; scroll-margin-top: 84px; }
-.shelf:first-child { margin-top: 4px; }
+/* 첫 제목은 글자가 위 줄과 같은 간격으로 보이게 여백만큼 당긴다 */
+.shelf:first-child { margin-top: -8px; }
 .head { display: flex; align-items: center; gap: 12px; min-height: 40px; margin-bottom: 10px; }
 /* 핀: 눕혀 두었다가 누르면 바로 서서 꽂힌다. 그림의 왼쪽 끝이 카드의 왼쪽 끝과 맞는다 */
 .pin { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 -16px 0 -11px; border-radius: 50%; color: #7b89a3; cursor: pointer; }
@@ -82,7 +83,7 @@
 /* 휴대폰: 카드가 화면 끝까지 이어지고 다음 카드가 조금 보인다 */
 @media (max-width: 700px) {
   .shelf { --gap: 10px; margin-top: 20px; }
-  .shelf:first-child { margin-top: 2px; }
+  .shelf:first-child { margin-top: -6px; }
   .card.card { scroll-margin-top: 76px; }
   .head { min-height: 36px; margin-bottom: 6px; }
   .turn { display: none; }
