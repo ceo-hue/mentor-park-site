@@ -35,7 +35,7 @@ export function WideTabs<T extends string>({ label, tabs, value, onChange, bare 
 /** 방패 표시와 "출처" */
 const Shield = () => <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8 16.6 4v5.2c0 4.1-2.7 7.2-6.6 9-3.9-1.8-6.6-4.9-6.6-9V4z"/><path d="m6.9 9.9 2.2 2.2 4.1-4.4"/></svg>출처</span>;
 
-/** 고르기 한 줄: 왼쪽은 탭, 오른쪽은 지역과 조건. 휴대폰에서는 두 줄 */
-export const GrantBar = ({ head, line, lead, children }: { /** 단추만 놓는 줄. head는 화면 낭독기만 읽는 건수 */ lead?: boolean; /** 고를 것이 적어 휴대폰에서도 한 줄 */ line?: boolean; /** 탭 자리에 놓는 것 */ head: ReactNode; children?: ReactNode }) =>
+/** 고르기 한 줄 */
+export const GrantBar = ({ head, line, lead, children }: { /** 단추만 놓는 줄. head는 화면 낭독기만 읽는 건수 */ lead?: boolean; /** 왼쪽은 단추 두세 개, 그 옆은 탭. 휴대폰에서도 한 줄 */ line?: boolean; /** 탭 자리에 놓는 것 */ head: ReactNode; children?: ReactNode }) =>
   <div className={o.bar} data-line={line || undefined} data-lead={lead || undefined}>
-    {!lead && <div className={o.from}>{head}</div>}{children && <div className={o.picks}>{children}</div>}{lead && <div className="sr-only">{head}</div>}</div>;
+    {children && <div className={o.picks}>{children}</div>}{!lead && <div className={o.from}>{head}</div>}{lead && <div className="sr-only">{head}</div>}</div>;

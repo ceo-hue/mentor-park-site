@@ -12,6 +12,7 @@
 .text strong { display: block; font-size: 17px; font-weight: 690; line-height: 1.45; letter-spacing: -.025em; word-break: keep-all; overflow-wrap: anywhere; }
 .text > span { display: block; margin-top: 5px; line-height: 1.55; overflow: hidden; color: var(--sub); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
 .meta { display: flex; align-items: center; gap: 8px; color: var(--sub); font-size: 13px; min-width: 0; flex-wrap: wrap; row-gap: 3px; overflow-wrap: anywhere; }
+.meta > span { display: inline-flex; align-items: center; gap: inherit; }
 .meta i { width: 3px; height: 3px; border-radius: 50%; background: #a5b2c5; }
 .count { justify-self: end; color: var(--blue); font-size: 14px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .count[data-none] { color: #66748c; font-weight: 600; }
@@ -30,7 +31,7 @@
 .replies { margin-top: 28px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 17px; font-weight: 740; }
 .replies b { color: var(--blue); }
 .thread li { padding: 16px 0; }
-.thread li:last-child { padding-bottom: 0; }
+.thread li:last-child { padding-bottom: 0; scroll-margin-bottom: 190px; }
 .thread li + li { border-top: 1px solid #edf1f7; }
 .thread li[data-under] { margin: 0 0 14px 14px; padding: 2px 0 2px 16px; border-top: 0; border-left: 2px solid #dbe5f6; }
 .reading .thread .who { margin-bottom: 4px; }
@@ -65,30 +66,72 @@
 .reading h2 + .who { margin-top: 10px; }
 .same { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 17px; border-radius: 99px; background: #f0f4fb; color: #41526f; font-size: 14px; font-weight: 680; }
 .same[aria-pressed=true] { background: #ffeef2; color: #c21e4b; }
+/* 게시판 줄까지 메뉴 아래에 고정하고, 글만 그 밑으로 지나간다. --under는 고정된 줄의 높이 */
+.top, .top ~ div { --under: 217px; }
+.top ~ div { scroll-margin-top: var(--under); }
+.top { position: sticky; top: 71px; z-index: 7; display: flow-root; margin-inline: -16px; padding-inline: 16px; background: var(--surface); box-shadow: 0 -8px var(--surface); }
+/* 낮은 화면에서는 게시판 줄만 남고, 글쓰기와 검색은 메뉴 뒤로 들어간다 */
+@media (min-width:701px) and (max-height:719px) { .top { top: -5px; } .top, .top ~ div { --under: 141px; } }
+
+/* 목록 3, 글 7. 글은 화면과 함께 움직이고 목록은 제자리에서 따로 움직인다 */
 @media (min-width:1000px) {
-  .split { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; gap: 18px; }
-  .split .list a { grid-template-columns: auto minmax(0,1fr) auto; gap: 11px 10px; padding: 18px 22px; }
-  .split .text { grid-row: 1; grid-column: 1 / -1; }
-  .split .board { padding: 3px 8px; font-size: 12px; }
-  .split .list li[data-on] { background: #f1f6ff; box-shadow: inset 3px 0 0 var(--blue); }
-  .split .list li[data-on] strong { color: #17408f; }
-  .pane { display: block; position: sticky; top: 84px; max-height: calc(100dvh - 104px); overflow-y: auto; overscroll-behavior: contain; padding: 26px 28px 24px; border: 1px solid var(--line); border-radius: 20px; background: white; }
+  /* 댓글이 늦게 들어와도 글의 처음에 머문다 */
+  .split { overflow-anchor: none; }
+  .split { display: grid; grid-template-columns: minmax(286px,1fr) minmax(0,2.15fr); align-items: start; gap: 18px; margin-bottom: calc(20px - clamp(24px,4vw,56px)); }
+  .side, .pane { border: 1px solid var(--line); border-radius: 20px; background: white; box-shadow: var(--lift); }
+  .side { position: sticky; top: var(--under); max-height: calc(100dvh - var(--under) - 20px); overflow-y: auto; scrollbar-width: none; }
+  .side .list { border: 0; border-radius: 0; box-shadow: none; }
+  .side .list a { grid-template-columns: 58px minmax(0,1fr) auto; gap: 4px 10px; padding: 14px 18px 14px 16px; }
+  .side .text { grid-row: 1; grid-column: 2 / -1; }
+  .side .meta { grid-column: 2; }
+  /* 종류는 제목의 첫 줄 앞에 선다 */
+  .side .board { grid-row: 1; align-self: start; }
+  .side .text strong { font-size: 16px; line-height: 1.5; }
+  .side .text > span, .side .meta > span { display: none; }
+  .side .board { padding: 3px 7px; font-size: 12px; letter-spacing: -.03em; }
+  .side .list li[data-on] { background: #f1f6ff; box-shadow: inset 3px 0 0 var(--blue); }
+  .side .list li[data-on] strong { color: #17408f; }
+  .pane { display: block; min-height: calc(100dvh - var(--under) - 20px); padding: 32px 44px 36px; }
+  .pane .reading h2 { font-size: 26px; }
   .pane .board { padding: 5px 10px; font-size: 13px; }
 }
+
+/* 좁은 화면의 글 창: 게시판 이름과 닫기가 늘 보인다 */
+.sheet.sheet > .head { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 6px 8px 6px 20px; border-bottom: 1px solid var(--line); background: white; }
+.sheet.sheet .head .kind { margin: 0; }
+.head button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.next { display: grid; gap: 3px; width: 100%; margin-top: 24px; padding: 15px 18px; border: 1px solid var(--line); border-radius: 16px; background: #f7f9fe; text-align: left; }
+.next span { color: var(--sub); font-size: 13px; }
+.next strong { font-size: 15px; font-weight: 690; line-height: 1.5; letter-spacing: -.02em; word-break: keep-all; overflow-wrap: anywhere; }
+.next:focus-visible { outline-offset: -3px; }
+@media (hover:hover) { .next:hover { background: #eef4ff; } .head button:hover { background: #e8f0ff; } }
 
 @media (max-width:700px) {
   .picks { gap: 6px; }
   .picks button { padding: 0 10px; }
   .write.write { padding-inline: 16px; font-size: 14px; }
   .list { border-radius: 16px; }
-  .list a { grid-template-columns: auto minmax(0,1fr) auto; gap: 10px 8px; padding: 17px 16px; }
-  .text { grid-row: 1; grid-column: 1 / -1; }
+  .list a { grid-template-columns: 58px minmax(0,1fr) auto; gap: 7px 10px; padding: 17px 16px 17px 14px; }
+  .text { grid-row: 1; grid-column: 2 / -1; }
+  .meta { grid-column: 2; }
+  .list .board { grid-row: 1; align-self: start; padding: 3px 7px; letter-spacing: -.03em; }
   .text strong { font-size: 16px; }
   .board { padding: 3px 8px; font-size: 12px; }
   .meta { gap: 3px 5px; font-size: 12px; }
   .count { font-size: 13px; }
-  .reading h2 { font-size: 21px; padding-right: 26px; }
+  .reading h2 { font-size: 21px; }
   /* 글은 화면을 다 쓴다 */
   .sheet { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
-  .modal.sheet > div { padding: 22px 20px 32px; }
+  .modal.sheet > div { padding: 20px 20px 32px; }
+  /* 게시판 줄은 위에 붙어 있고, 머리줄이 다시 나오면 그 아래로 내려간다 */
+  .top { display: contents; }
+  .top ~ div { --under: 132px; }
+  .boards { position: sticky; top: 0; z-index: 6; margin: -6px -16px 6px; padding: 6px 16px; background: var(--surface); }
+  .boards > div { margin-bottom: 0; }
+  header:not([data-hide]) ~ main .boards { top: 68px; }
+  @media (prefers-reduced-motion:no-preference) { .boards { transition: top .22s ease; } }
+  /* 목록은 제목으로 훑는다 */
+  .top ~ div .list a { row-gap: 4px; padding-block: 14px; }
+  .top ~ div .text > span { display: none; }
 }
+@media (max-width:370px) { .boards { margin-inline: -12px; padding-inline: 12px; } }

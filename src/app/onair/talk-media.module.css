@@ -41,7 +41,8 @@
 .to { display: flex; align-items: center; justify-content: space-between; color: #1a50ab; font-size: 14px; font-weight: 680; }
 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; }
 .quiet { min-height: 44px; padding: 0 11px; border-radius: 99px; color: #536580; font-size: 14px; font-weight: 650; }
-.thread { display: flex; gap: 2px; margin: 0 0 -4px -11px; }
+.thread { display: flex; gap: 2px; }
+.thread.thread.thread { margin: -5px 0 -14px -11px; }
 .thread .quiet { font-size: 13px; }
 .acts .quiet:first-of-type { margin-left: auto; }
 @media (hover:hover) { .quiet:hover { background: #f0f4fb; } .tools > :hover { background: #dce8ff; } }
@@ -49,4 +50,10 @@
   .tools > * { padding: 0 14px; }
   .attached > :is(img,video), .tube > :is(button,iframe) { border-radius: 14px; }
   .name { min-width: 0; }
+  /* 글 창의 댓글 칸은 화면 아래에 머물고, 누르면 펼쳐진다 */
+  dialog .reply { position: sticky; bottom: 0; z-index: 2; gap: 8px; margin: 18px -20px 0; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: white; }
+  dialog .reply textarea { display: block; resize: none; }
+  dialog .reply > p { margin: 0; }
+  dialog .reply:not(:focus-within, :has(textarea:not(:placeholder-shown), .to)) > div { display: none; }
+  dialog .reply:not(:focus-within, :has(textarea:not(:placeholder-shown), .to)) textarea { height: 50px; }
 }

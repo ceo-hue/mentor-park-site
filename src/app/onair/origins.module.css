@@ -72,17 +72,22 @@
 /* 탭과 단추 두세 개뿐인 줄: 휴대폰에서도 한 줄 */
 .bar[data-line] .tabs.tabs { mask-image: none; }
 .bar[data-line] .tabs.tabs button { flex: auto; }
+.bar[data-line] .picks { padding: 0 4px 0 7px; }
+.bar[data-line] .picks::before { display: none; }
+.bar[data-line] .picks::after { content: ""; width: 1px; height: 22px; margin-left: 6px; background: #dfe7f3; }
 @media (max-width: 900px) {
   .bar[data-line] { flex-direction: row; align-items: center; }
   .bar[data-line] .from { border-bottom: 0; }
-  .bar[data-line] .picks { flex-wrap: nowrap; padding: 0 8px 0 4px; }
+  .bar[data-line] .picks { flex-wrap: nowrap; padding: 0 2px 0 7px; }
 }
 @media (max-width: 500px) {
   .bar[data-line] .tabs.tabs { padding: 0 2px; }
   .bar[data-line] .tabs.tabs button { min-height: 48px; padding: 12px 4px 0; font-size: 14px; }
-  .bar[data-line] .picks { gap: 2px; padding: 0 6px 0 2px; }
+  .bar[data-line] .picks { gap: 2px; padding: 0 0 0 6px; }
+  .bar[data-line] .picks::after { margin-left: 4px; }
   .bar[data-line] .picks button { min-height: 36px; padding: 0 7px; font-size: 13px; }
 }
+@media (max-width: 370px) { .bar[data-line] .tabs.tabs { padding: 0; } .bar[data-line] .tabs.tabs button { padding-inline: 3px; } }
 /* 고르는 단추만 놓는 줄 (지원사업). 다섯 단추가 줄을 같은 폭으로 나눠 쓴다 */
 .bar[data-lead] .picks { flex: 1; min-width: 0; flex-wrap: nowrap; gap: 0; padding: 6px; }
 .bar[data-lead] .picks::before { display: none; }
