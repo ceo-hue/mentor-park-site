@@ -8,7 +8,7 @@
 .sources a:hover { color: #225fca; text-decoration: underline; text-underline-offset: 3px; }
 .sources a:focus-visible { outline: 2px solid #225fca; outline-offset: 1px; border-radius: 6px; }
 
-/* 기관별 탭: 목록과 지도를 함께 바꾸므로 둘의 위에 걸친다 */
+/* 목록을 바꾸는 탭: 기관, 센터 유형, 투자사의 프로그램과 서비스 */
 .tabs.tabs { --tint: #225fca; --deep: #2253a0; margin-bottom: 16px; padding: 0 8px; border: 1px solid #dbe4f3; border-radius: 16px; background: white; }
 .tabs.tabs button { flex: auto; min-height: 50px; padding: 13px 6px 0; }
 @media (max-width: 1100px) { .tabs.tabs button { gap: 4px; padding: 15px 4px 0; font-size: 14px; } .tabs.tabs b { font-size: 13px; } }
@@ -24,7 +24,7 @@
   .sources a { padding: 2px 0; }
 }
 
-/* 지원사업의 고르기 한 줄 (PC): 기관별 탭 | 혜택 · 대상 · 상시 */
+/* 고르기 한 줄: 탭 | 지역과 조건. 좁으면 두 줄 */
 .bar { container-type: inline-size; position: relative; z-index: 5; margin-bottom: 16px; }
 .bar { display: flex; align-items: center; min-height: 52px; border: 1px solid #dbe4f3; border-radius: 16px; background: white; }
 .from { flex: 1; min-width: 0; display: flex; align-items: center; }
@@ -35,7 +35,7 @@
 @container (min-width: 1160px) { .from > span { display: inline-flex; } }
 @container (max-width: 1060px) { .tabs.tabs[data-bare] button { gap: 4px; padding: 15px 4px 0; font-size: 14px; } .tabs.tabs[data-bare] b { font-size: 13px; } }
 /* 더 좁으면 고른 탭의 건수만 보인다 */
-@container (max-width: 980px) { .tabs.tabs[data-bare] button[aria-pressed=false] b { position: absolute; clip-path: inset(50%); } }
+@container (min-width: 869px) and (max-width: 980px) { .tabs.tabs[data-bare] button[aria-pressed=false] b { position: absolute; clip-path: inset(50%); } }
 @container (max-width: 830px) { .tabs.tabs[data-bare] { mask-image: linear-gradient(90deg, #000 calc(100% - 22px), #0000); } .tabs.tabs[data-bare] button { padding-inline: 8px; } }
 .from > strong { padding-left: 20px; font-size: 16px; font-weight: 660; }
 .tabs.tabs[data-bare] { margin: 0; padding: 0 4px; border: 0; background: none; }
@@ -51,3 +51,39 @@
 .picks button:focus-visible { outline: 2px solid #225fca; outline-offset: 2px; }
 @media (hover: hover) { :is(.picks, .pick) > button:hover { background: #e6efff; color: #1d4fae; } }
 .pick > div:not([hidden]) { width: 400px; max-height: min(52dvh, 410px); overflow-y: auto; overscroll-behavior: contain; }
+.bar[data-violet] .tabs.tabs { --tint: #7040ab; --deep: #603395; }
+.bar[data-violet] .tabs.tabs button { flex: none; padding-inline: 20px; }
+.bar[data-violet] :is(.pick > button[data-on], .picks > button[aria-pressed=true]) { background: #f2edfc; color: #603395; }
+@media (max-width: 900px) {
+  .bar { flex-direction: column; align-items: stretch; }
+  .from { min-height: 46px; border-bottom: 1px solid #e8edf6; }
+  .tabs.tabs[data-bare] { overflow-x: auto; }
+  /* 고르는 판은 이 줄의 폭을 다 쓴다 */
+  .picks { position: relative; flex-wrap: wrap; padding: 8px 10px; }
+  .picks::before { display: none; }
+  .pick.pick { position: static; }
+  .picks .pick > div:not([hidden]) { left: 0; right: 0; top: calc(100% + 6px); width: auto; max-width: 480px; }
+}
+@media (max-width: 700px) {
+  .bar { margin-bottom: 12px; }
+  .bar[data-violet] .tabs.tabs button { padding-inline: 12px; }
+  .picks { gap: 5px; }
+  .picks > button, .pick > button { gap: 2px; padding: 0 5px 0 10px; }
+  .picks > button { padding-inline: 10px; }
+  .picks > button[aria-label="초기화"] { width: 26px; }
+  .picks > button:has(svg) { gap: 4px; padding-left: 8px; }
+}
+/* 탭과 단추 두세 개뿐인 줄: 휴대폰에서도 한 줄 */
+.bar[data-line] .tabs.tabs { mask-image: none; }
+.bar[data-line] .tabs.tabs button { flex: auto; }
+@media (max-width: 900px) {
+  .bar[data-line] { flex-direction: row; align-items: center; }
+  .bar[data-line] .from { border-bottom: 0; }
+  .bar[data-line] .picks { flex-wrap: nowrap; padding: 0 8px 0 4px; }
+}
+@media (max-width: 500px) {
+  .bar[data-line] .tabs.tabs { padding: 0 2px; }
+  .bar[data-line] .tabs.tabs button { min-height: 48px; padding: 12px 4px 0; font-size: 14px; }
+  .bar[data-line] .picks { gap: 2px; padding: 0 6px 0 2px; }
+  .bar[data-line] .picks button { min-height: 36px; padding: 0 7px; font-size: 13px; }
+}

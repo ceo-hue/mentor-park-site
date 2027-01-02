@@ -1,14 +1,4 @@
-/* 창업 공간: 위는 센터 유형 탭, 왼쪽은 센터 목록, 오른쪽은 지도. 줄의 모양은 rows.module.css */
-.top { margin-top: 16px; }
-.top > [role=group] { overflow-x: auto; scrollbar-width: thin; box-shadow: var(--lift); }
-.top > [role=group] button { font-weight: 560; letter-spacing: -.024em; }
-.top > [role=group] button[aria-pressed=true] { font-weight: 670; }
-.top > [role=group] button:disabled { opacity: .68; }
-.board { margin-bottom: 26px; }
-/* 탭 아래에서 시작하는 지도가 첫 화면에 다 들어오게 한다 */
-@media (min-width: 860px) { .board > :first-child { height: max(480px, min(760px, calc(100dvh - 356px))); } }
-.address { display: grid; grid-template-columns: 18px minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 11px 12px; background: white; border: 1px solid #e0e8f4; border-radius: 14px; color: #304360; font-size: 14px; font-weight: 550; line-height: 1.6; word-break: keep-all; }
-.address svg { color: #476aa5; }
+/* 창업 공간: 줄의 모양은 rows.module.css */
 .way { display: inline-flex; align-items: center; min-height: 36px; padding-inline: 12px; border-radius: 99px; background: #ecf3ff; color: #1e52ab; font-size: 13px; font-weight: 640; white-space: nowrap; cursor: pointer; }
 .way:hover { background: #ddeaff; }
 
@@ -31,8 +21,7 @@
 .box i { aspect-ratio: 1; border-radius: 4px; background: #6694da; }
 .box i[data-seat] { border-radius: 50%; background: #198777; }
 @container (max-width: 400px) {
-  .address { grid-template-columns: minmax(0,1fr) auto; padding: 10px; gap: 6px; }
-  .address svg, .rooms .box { display: none; }
+  .rooms .box { display: none; }
   .way { min-height: 40px; padding-inline: 10px; }
   .rooms li { grid-template-columns: minmax(0,1fr) auto; gap: 8px; padding: 12px 0; }
   .rooms strong { font-size: 15px; }

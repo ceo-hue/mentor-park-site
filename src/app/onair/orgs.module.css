@@ -10,8 +10,8 @@
 .found span > b, .many li span > b { overflow: hidden; font-size: 15px; font-weight: 700; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
 .found small, .many li small { overflow: hidden; color: #5a6c8f; font-size: 13px; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
 
-/* 지도 위의 기관 카드 */
-.card { position: absolute; z-index: 3; left: 14px; top: 70px; width: min(330px, calc(100% - 90px)); padding: 15px 16px 14px; border-radius: 20px; background: #fff; color: #16264f; letter-spacing: -.03em; box-shadow: 0 0 0 1px #1b3a7a14, 0 12px 34px #0a123840; }
+/* 목록 맨 앞의 기관 카드 */
+.card { container-type: inline-size; margin-bottom: 12px; padding: 15px 18px; border: 1px solid #dae4f2; border-radius: 18px; background: #fff; color: #16264f; letter-spacing: -.03em; box-shadow: var(--lift); }
 .card header { display: flex; align-items: center; gap: 11px; }
 .card header > div { flex: 1; min-width: 0; }
 .card header small { display: block; color: #5a6c8f; font-size: 13px; line-height: 1.35; }
@@ -19,25 +19,24 @@
 .card h3 b { color: #225fca; }
 .card header button { flex: none; align-self: start; width: 44px; height: 44px; margin: -8px -10px -8px 0; display: grid; place-items: center; border-radius: 50%; color: #5a6c8f; cursor: pointer; }
 .at { display: flex; align-items: center; gap: 9px; margin-top: 11px; font-size: 14px; }
-.at b { font-weight: 720; } .at i { color: #a65f00; font-style: normal; font-weight: 720; } .at span { margin-left: auto; color: #225fca; font-weight: 720; }
+.at b { font-weight: 720; } .at i { color: #a65f00; font-style: normal; font-weight: 720; }
 .addr { margin-top: 3px; color: #5a6c8f; font-size: 13px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
 .go { display: flex; gap: 7px; margin-top: 12px; }
 .go a { flex: 1; min-height: 44px; display: grid; place-items: center; border-radius: 99px; background: #edf3ff; color: #1d4fae; font-size: 14px; font-weight: 720; white-space: nowrap; }
 .card :is(a, button):focus-visible { outline: 2px solid #225fca; outline-offset: 2px; }
-.many { display: flex; flex-direction: column; max-height: min(400px, calc(100% - 110px)); padding: 12px 8px 8px; }
+.many { display: flex; flex-direction: column; max-height: 400px; padding: 12px 8px 8px; }
 .many header { padding: 0 8px 6px; }
 .many ul { overflow-y: auto; overscroll-behavior: contain; }
 .many li button { width: 100%; display: flex; align-items: center; gap: 11px; min-height: 50px; padding: 6px 8px; border-radius: 14px; text-align: left; cursor: pointer; }
 @media (hover: hover) { .many li button:hover, .go a:hover { background: #e2ecff; } .card header button:hover { background: #f1f5fd; } }
 
-/* 휴대폰: 목록의 첫 카드 */
-.card[data-sheet] { position: relative; left: auto; top: auto; width: 100%; max-height: none; border-radius: 20px; box-shadow: inset 0 0 0 1px #cddcf6; background: #f7faff; }
-.card[data-sheet] .go a { background: #e3edff; }
-.card[data-sheet].many { padding: 0; background: none; box-shadow: none; } .card[data-sheet].many ul { overflow: visible; }
 @media (max-width: 700px) {
   .found { max-height: min(330px, 46dvh); }
-  .card[data-sheet]:not(.many) { padding: 10px 12px; }
-  .card[data-sheet] h3 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
   .at { margin-top: 5px; font-size: 13px; } .go { margin-top: 7px; } .go a { min-height: 40px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: no-preference) { .card { animation: rise .24s cubic-bezier(.2, .7, .3, 1); } @keyframes rise { from { opacity: 0; transform: translateY(-8px); } } }
+/* 넓으면 전화, 홈페이지, 지도는 오른쪽에 선다 */
+@container (min-width: 620px) { .go { float: right; margin: -44px 0 0; } .go a { padding-inline: 20px; } .addr { padding-right: 330px; } }
+.there { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; margin-bottom: 12px; padding: 0 16px; border: 1px solid #dbe4f3; border-radius: 99px; background: #fff; color: #3b4b68; font-size: 14px; font-weight: 600; letter-spacing: -.02em; cursor: pointer; }
+.there b { color: #225fca; font-weight: 700; }
+.there:focus-visible { outline: 2px solid #225fca; outline-offset: 2px; }

@@ -1,4 +1,4 @@
-/* 지도 옆의 흰 판: 공고나 프로그램 한 줄씩. 아래로만 움직인다 */
+/* 흰 판 하나: 공고나 프로그램 한 줄씩. 아래로만 움직인다 */
 .panel { --tint: #225fca; --deep: #2253a0; --wash: #e6efff; --pale: #f6f9ff; --edge: #dae4f2; overflow: clip; border: 1px solid var(--edge); border-radius: 18px; background: white; box-shadow: var(--lift); scroll-margin: 84px 0 16px; }
 /* 투자사 */
 .panel[data-violet] { --tint: #7040ab; --deep: #603395; --wash: #f2edfc; --pale: #faf8fe; --edge: #e5dfef; }
@@ -51,32 +51,21 @@
 .tabs button:disabled { opacity: .5; cursor: default; }
 .tabs button:focus-visible { outline: 2px solid var(--tint); outline-offset: -4px; border-radius: 12px; }
 @media (hover: hover) { .tabs button:not(:disabled, [aria-pressed=true]):hover { color: var(--deep); } }
-.tabs + .kinds { padding-top: 13px; border-top: 1px solid #ece9f3; }
 .blank { padding: 20px 18px; border-top: 1px solid #e8edf6; color: #5a6982; font-size: 16px; }
 .blank button { min-height: 44px; color: var(--tint); font-weight: 700; cursor: pointer; }
-/* 판 안의 고르기 */
-.kinds { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 16px 13px; }
-.kinds button { min-height: 38px; padding: 0 12px; border-radius: 99px; background: #f6f5fa; color: #49536d; font-size: 14px; font-weight: 580; letter-spacing: -.025em; cursor: pointer; }
-@media (hover:hover) { .kinds button:not(:disabled,[aria-pressed=true]):hover { background: var(--wash); color: var(--deep); } }
-.kinds b { margin-left: 5px; font-weight: 560; font-size: 13px; font-variant-numeric: tabular-nums; }
-.kinds button[aria-pressed=true] { background: var(--tint); color: white; }
-.kinds button:disabled { opacity: .45; cursor: default; }
-.kinds button:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
 
-/* 지도 옆과 휴대폰에서 목록의 실제 폭에 맞춘다. */
+/* 목록의 실제 폭에 맞춘다. */
 .panel:is([data-violet],[data-spaces]) { container-type: inline-size; }
 .panel[data-violet] .get { color: #435574; }
 .panel[data-firms] .left b { background: var(--wash); color: var(--deep); }
 .panel:is([data-violet],[data-spaces]) .left b { font-weight: 620; border-radius: 8px; }
 .panel:is([data-violet],[data-spaces]) .left[data-tone=live] b { color: #086754; background: #e2f7ef; }
-.panel[data-spaces] .get { font-variant-numeric: tabular-nums; }
+.panel[data-spaces] .get { font-variant-numeric: tabular-nums; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
 .panel[data-firms] .at [data-views] { color: #65738d; font-size: 12px; }
 .panel[data-firms] .face:not(:has(.left)) { padding-right: 60px; }
 .panel:is([data-spaces],[data-violet]) .row[data-on] .at { flex-wrap: wrap; white-space: normal; gap: 3px 8px; overflow-wrap: anywhere; }
 .panel:is([data-spaces],[data-violet]) .row[data-on] .get { overflow-wrap: anywhere; }
 @container (max-width: 482px) {
-  .kinds { display: grid; grid-template-columns: 1fr 1fr; padding-inline: 14px; }
-  .kinds button { display: flex; align-items: center; justify-content: space-between; }
   .panel:is([data-spaces],[data-violet]) .face { grid-template-columns: minmax(0,1fr) auto; padding-inline: 16px; }
   .panel:is([data-spaces],[data-violet]) .mark { display: none; }
 }
@@ -94,15 +83,11 @@
   .panel[data-spaces] .face { column-gap: 6px; }
   .panel[data-spaces] .left b { font-size: 12px; padding-inline: 6px; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .kinds button { transition: background-color .16s, color .16s; }
-}
 .more { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border-top: 1px solid #e8edf6; color: var(--deep); font-size: 14px; font-weight: 700; cursor: pointer; }
 .more small { color: #5a6982; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
 @media (hover: hover) { .more:hover { background: var(--pale); } }
 
 @media (max-width: 1100px) { .inside { padding-left: 18px; } }
-@media (max-width: 859px) { .row { scroll-margin-top: 282px; } }
 /* 휴대폰: 이름을 끝까지 읽게 그림을 빼고 폭을 준다 */
 @media (max-width: 700px) {
   .panel { margin-bottom: 10px; scroll-margin: 4px 0 10px; }

@@ -12,7 +12,10 @@ import { placeText, programOffers, serviceOffers, withIr, withSeats, type Offer 
 import { seatsOf } from "../support/investors/seats";
 import { kindName, kindOf, sizeText, spaceName, wonText } from "../support/spaces/range";
 import type { First } from "./First";
-import { FirstList, FirstSplit, type FirstRow } from "./First";
+import { FirstList, type FirstRow } from "./First";
+import { GrantBar } from "./Origins";
+import b from "./origins.module.css";
+import w from "./rows.module.css";
 import { FirmText } from "./FirmText";
 import { firmRows, focusOf, ownOf, type FirmRow } from "./firm-rows";
 import { firmPath } from "./names";
@@ -40,14 +43,15 @@ const firmRow = (r: FirmRow): FirstRow => ({
 
 async function investorList(opened?: FirmRow) {
   const { firms, services, rows } = await investorBoard(), offered = programOffers(rows);
-  const tabs: [string, string][] = [["프로그램", offered.length + "건"], ["서비스", services.length + "개"], ["투자사", firms.length + "곳"]];
-  if (opened) return <FirstSplit><FirstList violet label="투자사" tabs={tabs} at={2}
-    rows={[{ ...firmRow(opened), inside: <FirmText row={opened}/> }, ...rows.filter(r => r.f.id !== opened.f.id).slice(0, 4).map(firmRow)]}/></FirstSplit>;
+  const tabs = [["프로그램", offered.length], ["서비스", services.length], ["투자사", firms.length]];
+  const bar = <GrantBar violet head={<div className={w.tabs + " " + b.tabs} data-bare="">{tabs.map(([name, count], i) => <button key={name} type="button" aria-pressed={i === (opened ? 2 : 0)}>{name}<b>{count}</b></button>)}</div>}/>;
+  if (opened) return <>{bar}<FirstList violet label="투자사"
+    rows={[{ ...firmRow(opened), inside: <FirmText row={opened}/> }, ...rows.filter(r => r.f.id !== opened.f.id).slice(0, 4).map(firmRow)]}/></>;
   const busy = new Set([...offered, ...services].map(x => x.firm?.id)), groups = new Map<string, string[]>();
   for (const { f } of rows) if (!busy.has(f.id)) { const at = f.region || "지역 확인 전"; groups.set(at, [...groups.get(at) ?? [], f.name]); }
-  return <FirstSplit><FirstList violet label="투자사의 프로그램과 서비스" tabs={tabs}
+  return <>{bar}<FirstList violet label="투자사의 프로그램과 서비스"
     rows={[...offered.map(rowOf), ...services.map(rowOf), ...rows.filter(r => busy.has(r.f.id)).map(firmRow)]}
-    rest={{ title: "지역별 투자사", groups: [...groups].sort((a, b) => b[1].length - a[1].length) }}/></FirstSplit>;
+    rest={{ title: "지역별 투자사", groups: [...groups].sort((a, b) => b[1].length - a[1].length) }}/></>;
 }
 
 async function spaceRows(region?: string): Promise<First["spaces"]> {

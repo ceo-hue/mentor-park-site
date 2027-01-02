@@ -4,13 +4,13 @@ import r from "./rows.module.css";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** 지도 옆 목록의 한 줄. PC의 목록과 휴대폰의 펼친 목록이 함께 쓴다. 누르면 내용(children)이 바로 아래에 이어진다 */
-export function Row({ id, href, title, mark, get, badge, more, tone, place, distance, who, views, on, press, point, heart, children }: {
+/** 목록의 한 줄. 누르면 내용(children)이 바로 아래에 이어진다 */
+export function Row({ id, href, title, mark, get, badge, more, tone, place, distance, who, views, on, press, heart, children }: {
   id: string; href: string; title: string; /** 종류의 그림 */ mark: string; /** 받는 것 */ get: string;
   /** 오른쪽의 상태. more는 그 아래에 작게 */ badge?: string; more?: string; tone?: "soon" | "live"; place: string; distance?: string | false;
-  who: string; views?: ReactNode; on: boolean; press: (row: HTMLElement) => void; point?: (on: boolean) => void; heart?: ReactNode; children?: ReactNode;
+  who: string; views?: ReactNode; on: boolean; press: (row: HTMLElement) => void; heart?: ReactNode; children?: ReactNode;
 }) {
-  return <li className={r.row} data-id={id} data-on={on || undefined} onPointerEnter={point && (() => point(true))} onPointerLeave={point && (() => point(false))}>
+  return <li className={r.row} data-id={id} data-on={on || undefined}>
     <div className={r.face}>
       <span className={r.mark}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={mark}/></svg></span>
       <div className={r.words}>
@@ -27,7 +27,7 @@ export function Row({ id, href, title, mark, get, badge, more, tone, place, dist
 
 /**
  * PC 에서 줄을 펼치고 접을 때 누른 줄을 보던 자리에 둔다. 위의 줄이 접혀도 밀리지 않는다.
- * 지도나 주소로 연 줄은 화면 위로 데려온다
+ * 주소로 연 줄은 화면 위로 데려온다
  */
 export function useHeld(body: RefObject<HTMLElement | null>, chosen?: string, live = true) {
   const held = useRef<{ id: string; top: number }>(undefined);

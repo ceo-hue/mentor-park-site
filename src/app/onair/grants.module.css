@@ -1,27 +1,7 @@
-/* 지원사업: 고르기는 전체 폭, 그 아래 왼쪽은 접힌 목록, 오른쪽은 늘 지도. 공고를 펼치면 지도가 그 자리를 짚는다 */
-.split > * { min-width: 0; }
-.body { scroll-margin-top: 84px; }
-.pane { position: relative; overflow: hidden; border-radius: 20px; background: #0b1438; }
-.map {
-  --ice: #78eee0; --glass: #1a2248;
-  position: relative; display: flex; height: 100%; color: #f2f7ff; color-scheme: dark; letter-spacing: -.025em;
-  background: linear-gradient(#0a123866, #0a123899), url(/orbit/sky.webp) 50% / cover;
-}
-/* 바깥 고리는 칸 밖으로 조금 나가고, 땅이 칸을 채운다 */
-.pane .map > :first-child { position: relative; inset: auto; flex: 1 0 auto; width: 100%; height: 100%; margin: 0; }
-.map button { cursor: pointer; }
-.map button:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
+/* 지원사업, 투자사, 창업 공간: 고르기 한 줄 아래에 목록 하나. 펼친 내용 안의 지도는 where.module.css */
+.body { scroll-margin-top: 84px; margin-bottom: 26px; }
 
-/* 네이버 지도의 자리 */
-.around { isolation: isolate; position: absolute; inset: 0; background: #f4f5f6; }
-.pane:has(.around) { box-shadow: 0 0 0 1px var(--line), var(--lift); }
-.tools { position: absolute; z-index: 2; right: 14px; top: 14px; display: flex; gap: 8px; }
-.tools button, .mine { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px 0 13px; border-radius: 99px; background: #fff; color: #225fca; font-size: 14px; font-weight: 640; letter-spacing: -.02em; box-shadow: 0 3px 12px #03071f26; cursor: pointer; }
-.tools button[data-round] { width: 44px; padding: 0; }
-.mine { position: absolute; z-index: 2; left: 14px; top: 14px; background: #225fca; color: #fff; }
-.tools button:focus-visible, .mine:focus-visible { outline: 2px solid #225fca; outline-offset: 3px; }
-
-/* 기관별 판이 아래로 이어진다. 줄의 모양은 rows.module.css */
+/* 줄의 모양은 rows.module.css */
 .folds { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; overflow-anchor: none; }
 .origin { display: flex; padding: 10px 4px 0; }
 .origin > p { margin: 0; }
@@ -39,26 +19,6 @@
 .hosts dd { margin: 0; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
 .hosts small { display: block; margin: 0; text-align: left; font-weight: 500; }
 
-@media (min-width:860px) {
-  .split { display: grid; gap: 0 18px; grid-template: "head head" auto "body pane" 1fr / minmax(0,1fr) minmax(0,1fr); }
-  .head { grid-area: head; }
-  .body { grid-area: body; }
-  .pane { grid-area: pane; align-self: start; position: sticky; top: 84px; height: max(480px, min(760px, calc(100dvh - 290px))); }
-  .pane .map > :first-child { width: max(100%, 616px); margin-inline: min(0px, (100% - 616px) / 2); }
-}
-@media (max-width:859px) {
-  .pane { height: clamp(310px, 60vw, 470px); margin-bottom: 20px; }
-  /* 공고를 펼치면 지도가 작아져 위에 머물며 위치를 알린다 */
-  .pane[data-at] { position: sticky; top: 8px; z-index: 6; height: 200px; box-shadow: 0 10px 26px #0a123840; }
-  .pane[data-at] [role=group] button[aria-pressed=false] { visibility: hidden; }
-  .pane[data-at] [role=group] ~ button { left: 8px; top: 8px; translate: none; min-height: 40px; padding: 0 13px; font-size: 13px; }
-}
-@media (min-width:701px) and (max-width:859px) {
-  /* 메뉴 줄 아래에 머문다 */
-  .pane[data-at] { top: 70px; }
-}
 @media (max-width:700px) {
-  /* 펼친 동안에는 지도만 위에 머문다: 머리줄은 맨 위에 두고 온다 */
-  :global(body):has(.pane[data-at]) header { position: static; transform: none; }
   .inside.inside > div { padding: 16px 16px 20px; }
 }

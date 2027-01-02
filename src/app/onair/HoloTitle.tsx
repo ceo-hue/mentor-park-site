@@ -8,8 +8,8 @@ type Props = {
   en?: string;
   /** 화면 읽기용 한글 이름. 영문이 없으면 그대로 보인다 */
   ko: string;
-  /** 마우스를 올렸을 때 떠오르는 하늘. 지원사업은 은하수, 투자사는 성운, 나머지는 별밤 */
-  sky?: "way" | "nebula";
+  /** 마우스를 올렸을 때 떠오르는 하늘. 지원사업은 은하수, 나머지는 별밤 */
+  sky?: "way";
   /** 오른쪽 토글이나 버튼 */
   children?: ReactNode;
   box?: RefObject<HTMLDivElement | null>;

@@ -9,7 +9,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { BrandLogo } from "@/components/ui/LogoMark";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { CollectionLogin } from "@/components/member/MyMenu";
-import { defaultGrants } from "./grantFilters";
+import { defaultGrants, spotsOf } from "./grantFilters";
 import { bySchedule, foldSeries, getStatus, indexCatalog, koreaMinute } from "@/app/support/catalog";
 import type { Plaza as Data } from "@/lib/site/onair";
 import { closedCards, directory, matches, noticeCard, relatedMentors, tabs, type Item, type Tab } from "./directory";
@@ -24,11 +24,12 @@ import s from "./plaza.module.css";
 
 import { All, GrantBoard, GrantSummary, PlazaDock, PlazaIndex } from "./PlazaSections";
 import { BoardFilters, ToolSearch } from "./BoardFilters";
+import { MenuHead, Switcher } from "./MenuHead";
 import type { Tale } from "./talk-examples";
 import { TalkWrite } from "./TalkWrite";
 import { useTalk } from "./useTalk";
 import { TalkBoard } from "./Talk";
-import { boards, InvestorBoard, SupportSwitch, Switcher, type Board } from "./InvestorBoard";
+import { boards, InvestorBoard, SupportSwitch, type Board } from "./InvestorBoard";
 import { SpaceBoard } from "./Spaces";
 import type { First } from "./First";
 import type { Firm } from "../support/investors/finder";
@@ -39,14 +40,14 @@ import c from "./sections.module.css";
 import { useStagger } from "./useStagger";
 import { useParallax } from "./useParallax";
 import { usePhone, wide } from "./useSheet";
-import type { Sheet } from "./MapStage";
-import { Hosts } from "./GrantPane";
+import { Hosts } from "./Hosts";
+import { Beside, Where } from "./Where";
 import { Moon, Dawn } from "@/components/ui/toggles/Marks";
 import { EasterEgg } from "./EasterEgg";
 
 const pageSize=12;
 // 프로그램 탭 안의 선택지
-const eventViews={home:"전체",live:"진행 중",upcoming:"예정",past:"지난 프로그램"} as const;
+const eventViews={home:"전체",live:"진행 중",upcoming:"예정",past:"지난"} as const;
 type EventView=keyof typeof eventViews;
 const eventKeys=Object.keys(eventViews) as EventView[];
 
@@ -153,15 +154,8 @@ export default function Plaza({data,samples=noTales,first,other}:{data:Data;
     else { opened.current=false; history.replaceState(null,"",url); }
   }
   /** 펼친 공고도 주소에 남는다. 접고 펼치는 것은 방문 기록을 늘리지 않는다 */
-  // 휴대폰에서는 판이 화면을 채우므로 뒤로 가기로도 닫힌다
-  const noticePushed=useRef(false);
-  useEffect(()=>{ if(!noticeId) noticePushed.current=false; },[noticeId]);
-  function openNotice(id?:string){
-    if(phone&&id&&!noticeId){ noticePushed.current=true; history.pushState(null,"","/?tab=support&notice="+id); return; }
-    if(phone&&!id&&noticePushed.current){ noticePushed.current=false; history.back(); return; }
-    history.replaceState(null,"","/?tab=support"+(id?"&notice="+id:""));
-  }
-  // 지도의 별은 분이 바뀌어도 그대로 둔다
+  function openNotice(id?:string){ history.replaceState(null,"","/?tab=support"+(id?"&notice="+id:"")); }
+  // 기관과 이을 공고. 분이 바뀌어도 그대로 둔다
   const stars=useMemo(()=>bySchedule(indexCatalog(foldSeries(data.programs.map(p=>({...p,status:getStatus(p,data.minute)})))),data.minute),[data]);
 
   /** 프로그램도 저마다 주소가 있다. 닫으면 연 자리로 돌아간다 */
@@ -227,16 +221,14 @@ export default function Plaza({data,samples=noTales,first,other}:{data:Data;
     past:pastList,
   };
   const [slot,setSlot]=useState<HTMLElement|null>(null);
-  // 휴대폰의 지원사업·투자사는 지도가 화면을 채운다. 서버가 그린 화면은 크기를 알 때까지 감춰 둔다
-  const phone=usePhone(), mapped=tab==="support";
-  const [sheet,setSheet]=useState<Sheet>("peek");
+  // 주소로 연 프로그램은 화면 크기에 따라 모양이 달라, 크기를 알 때까지 감춰 둔다
+  const phone=usePhone();
   const swap={board,change:(next:Board)=>navigate("support",next)};
-  const stage=phone?{sheet,setSheet,switcher:<Switcher {...swap}/>}:undefined;
-  const programTitle=<BoardFilters art="galaxy" title="프로그램" en="PROGRAMS" label="진행 상태" unit="건" value={view}
-    all={home&&<All tab="event" navigate={navigate}/>}
-    options={eventKeys.map(id=>({id,label:eventViews[id],count:eventsByView[id].length}))}
-    onChange={id=>home?setPreviewEvent(id):navigate("event",id)}
-    find={!home&&<ToolSearch label="프로그램 검색" placeholder="프로그램·장소·멘토 검색" value={words} onChange={text=>{seek({tab,words:text});setLimit(pageSize);}}/>}/>;
+  const stages=eventKeys.map(id=>({id,label:eventViews[id],count:eventsByView[id].length}));
+  const programTitle=home?<BoardFilters art="galaxy" title="프로그램" en="PROGRAMS" label="진행 상태" unit="건" value={view}
+    all={<All tab="event" navigate={navigate}/>} options={stages} onChange={setPreviewEvent}/>
+    :<MenuHead name="프로그램" pick={<Switcher label="진행 상태" options={stages} value={view} onChange={id=>navigate("event",id)}/>}
+      find={<ToolSearch label="프로그램 검색" placeholder="프로그램·장소·멘토 검색" value={words} onChange={text=>{seek({tab,words:text});setLimit(pageSize);}}/>}/>;
   const items:Item[]=mine?[]:(()=>{
     switch(tab){
       case "home":
@@ -292,9 +284,7 @@ export default function Plaza({data,samples=noTales,first,other}:{data:Data;
   /** 공고, 프로그램 상세. 지원사업 목록에서 펼칠 때는 카드에 이미 있는 제목과 하트를 뺀다 */
   function reading(detail:Item,inside=false){
     const related=relatedMentors(data,detail), {date,record}=marks(detail);
-    return <>{!inside&&<><p className={s.eyebrow}>{detail.kind}</p>
-          <h2>{detail.title}</h2>
-          <p className={s.when}>{detail.event?.when??detail.date} {detail.place}{detail.notice&&<><i/><Views item={detail.id}/></>}</p></>}
+    const body=<>
           {detail.notice?<><div className={c.benefit}>
             <GrantSummary notice={detail.notice}/>
             <details open={!detail.notice.highlights}>
@@ -302,7 +292,7 @@ export default function Plaza({data,samples=noTales,first,other}:{data:Data;
               <p>{detail.notice.benefit?.split("| 개요:")[0].replace(/\s+\/\s+-\s+/g,"\n· ")||detail.notice.form}</p>
               {detail.notice.highlights && <p>지원 대상　{detail.notice.target || "공고문에서 확인하세요."}</p>}
             </details>
-          </div><Hosts notice={detail.notice}/>
+          </div><Where spots={spotsOf(detail.notice)}/><Hosts notice={detail.notice}/>
             {getStatus(detail.notice,minute)==="수시 공고" && <p>모집 여부 · 잔여 예산은 주관 기관 확인</p>}</>:<p>{detail.body}</p>}
           {detail.event?.tickets?.open&&<Link className={s.request} href={detail.href+"#request"}>
             멘토링 요청하기 · {detail.event.tickets.left!==null&&detail.event.tickets.left+"장 남음 · "}{detail.event.tickets.until} 마감<Orb small />
@@ -320,8 +310,12 @@ export default function Plaza({data,samples=noTales,first,other}:{data:Data;
             {related.map(m=><Profile key={m.slug} m={m}/>)}
           </div>}
     </>;
+    return <>{!inside&&<><p className={s.eyebrow}>{detail.kind}</p>
+          <h2>{detail.title}</h2>
+          <p className={s.when}>{detail.event?.when??detail.date} {detail.place}{detail.notice&&<><i/><Views item={detail.id}/></>}</p></>}
+      {detail.notice?<Beside>{body}</Beside>:body}</>;
   }
-  return <div className={s.plaza} ref={root} data-stage={mapped||undefined} data-wait={!!program||undefined} data-known={phone!==undefined||undefined}>
+  return <div className={s.plaza} ref={root} data-wait={!!program||undefined} data-known={phone!==undefined||undefined}>
     <header className={s.header} data-hide={headerHidden||undefined}>
       <div className={s.width}>
         <div className={s.top}>
@@ -362,14 +356,14 @@ export default function Plaza({data,samples=noTales,first,other}:{data:Data;
         heart={heart} drop={id=>toggle(id,"schedule")} talk={talk} compose={compose} allowed={allowed}
         carry={member&&localCount>0&&<div className={s.links}><button disabled={busy} onClick={importLocal}>이 기기에 저장한 {localCount}개 가져오기</button></div>}/></section>}
       {!mine&&tab!=="mentor"&&tab!=="talk"&&<section className={s.block} id="live">
-        {tab==="support"?!phone&&<SupportSwitch {...swap} find={setSlot}/>
+        {tab==="support"?<SupportSwitch {...swap} find={setSlot}/>
         :programTitle}
         {tab==="support"?<>
           {kept&&<div hidden={!listed}><GrantBoard conditions={conditions} change={changeGrants} items={lists.support} minute={minute} open={open} heart={heart}
-            space={{find:listed?slot:null,catalog:stars,past,unread,chosen,go:openNotice,read:item=>reading(item,true),stage}}/></div>}
-          <InvestorBoard active={board==="investors"} find={slot} heart={heart} stage={stage} first={first?.investors?.list} go={openFirm}
+            space={{find:listed?slot:null,catalog:stars,past,unread,chosen,go:openNotice,read:item=>reading(item,true)}}/></div>}
+          <InvestorBoard active={board==="investors"} find={slot} heart={heart} first={first?.investors?.list} go={openFirm}
             asked={{firm:firmId,kind:params.get("kind")??undefined,region:params.get("region")??undefined}}/>
-          <SpaceBoard active={board==="spaces"} find={slot} region={params.get("region")??""} stage={stage} first={first?.spaces}/>
+          <SpaceBoard active={board==="spaces"} find={slot} region={params.get("region")??""} first={first?.spaces}/>
         </>:
           tab==="event"?<ProgramBoard items={program&&!items.includes(program)?[program,...items]:items} chosen={program} grid={grid} go={openProgram} heart={heart}
             marks={i=>{const {date,record}=marks(i); return <>{date}{record}</>;}} read={i=>reading(i,true)}/>:grid}

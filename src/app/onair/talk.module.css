@@ -1,6 +1,6 @@
 /* 광장 커뮤니티: 흰 판 한 장에 글을 한 줄씩. 색과 둥근 모서리는 지원사업 카드와 같다 */
 /* 제목 줄이 밤하늘이 되면 테두리로 드러난다 */
-.write.write { flex: none; border: 1px solid var(--title-line, transparent); }
+.write.write { --planet: 48px; flex: none; border: 1px solid var(--title-line, transparent); }
 .sample { flex: none; padding: 4px 10px; border-radius: 8px; background: #e9eef8; color: #4a5c7c; font-size: 13px; font-weight: 700; }
 .list { background: white; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
 .list, .pane { box-shadow: var(--lift); }
@@ -54,17 +54,9 @@
 .reading .warn { margin: 14px 0 0; color: #0b6b66; font-size: 14px; font-weight: 650; }
 
 /* 게시판과 순서: 늘 보이게 한 줄로 */
-.controls { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 12px 14px; margin: -4px 0 18px; }
-.boards { display: flex; gap: 6px; min-width: 0; }
-.boards button { min-height: 44px; padding: 0 17px; border-radius: 99px; background: white; box-shadow: inset 0 0 0 1px var(--line); color: #41526f; font-size: 15px; font-weight: 620; white-space: nowrap; }
-.boards button[aria-pressed=true] { background: #0b7a74; box-shadow: none; color: white; }
-.order { display: flex; justify-self: end; padding: 4px; border-radius: 99px; background: #eaf0f8; }
-.order button { min-height: 36px; padding: 0 15px; border-radius: 99px; color: #41526f; font-size: 14px; font-weight: 640; }
-.order button[aria-pressed=true] { background: white; color: #17408f; box-shadow: 0 1px 4px #1b3d6d1a; }
 @media (prefers-reduced-motion: no-preference) {
-  .list a, .boards button, .order button { transition: background-color .16s ease, color .16s ease, box-shadow .16s ease; }
+  .list a { transition: background-color .16s ease, color .16s ease, box-shadow .16s ease; }
 }
-@media (hover:hover) { .boards button:not([aria-pressed=true]):hover { background: #eaf7f4; color: #0b6b66; } }
 
 /* 왼쪽 목록, 오른쪽 글. 오른쪽은 메뉴 아래에 머문다 */
 .pane { display: none; }
@@ -87,8 +79,7 @@
 @media (max-width:700px) {
   .picks { gap: 6px; }
   .picks button { padding: 0 10px; }
-  .controls { display: block; margin: -12px 0 14px; }
-  .write.write { --planet: 44px; font-size: 14px; padding-inline: 16px; }
+  .write.write { padding-inline: 16px; font-size: 14px; }
   .list { border-radius: 16px; }
   .list a { grid-template-columns: auto minmax(0,1fr) auto; gap: 10px 8px; padding: 17px 16px; }
   .text { grid-row: 1; grid-column: 1 / -1; }
@@ -96,11 +87,6 @@
   .board { padding: 3px 8px; font-size: 12px; }
   .meta { gap: 3px 5px; font-size: 12px; }
   .count { font-size: 13px; }
-  .boards { gap: 0; border-bottom: 1px solid var(--line); justify-content: space-between; flex-wrap: wrap; }
-  .boards button[aria-pressed=true] { background: transparent; color: #096861; box-shadow: inset 0 -2px currentColor; }
-  .boards button { flex: auto; padding: 0 3px; font-size: clamp(13px, 3.7vw, 15px); background: transparent; border-radius: 0; box-shadow: none; }
-  .order { flex: none; margin-left: 8px; padding: 2px; }
-  .order button { min-height: 40px; padding: 0 clamp(8px, 2.4vw, 12px); font-size: 13px; }
   .reading h2 { font-size: 21px; padding-right: 26px; }
   /* 글은 화면을 다 쓴다 */
   .sheet { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }

@@ -1,5 +1,4 @@
 import { firmKey, type Extras, type Firm, type Ir, type Tool } from "./finder";
-import type { Entry } from "../catalog";
 import type { Place } from "../near";
 import type { Opportunity } from "./profile";
 import type { Seats } from "./seats";
@@ -31,12 +30,6 @@ export const withSeats = (firms: Firm[], seats: Seats | null) => seats ? firms.m
 export const seatOf = (f?: Firm): Place | undefined => f?.region ? { region: f.region, district: f.seat ?? "" } : undefined;
 export const placeText = (f?: Firm) => f ? [f.region, f.seat].filter(Boolean).join(" ") || "지역 확인 전" : "해외";
 export const isIn = (f: Firm | undefined, { region, district }: Place) => !region || f?.region === region && (!district || f.seat === district);
-/** 지도에 세는 것: 운영하는 곳의 자리마다 하나 */
-export const pinsOf = (list: { firm?: Firm }[]) => list.flatMap((x, id) => {
-  const at = seatOf(x.firm);
-  return at ? [{ id, name: x.firm!.name, links: [], ...at } as unknown as Entry] : [];
-});
-
 /** 서비스를 운영하는 투자사: 이름이 같거나, 그 투자사의 자체 서비스와 주소가 같은 곳 (DSC인베스트먼트 → 디에스씨인베스트먼트) */
 export const ownerOf = (t: Tool, firms: Firm[]) => firms.find(f => firmKey(f.name) === firmKey(orgOf(t)))
   ?? firms.find(f => f.ir?.service && (f.ir.service.name === t.name || !!host(t.url) && host(f.ir.service.url) === host(t.url)));

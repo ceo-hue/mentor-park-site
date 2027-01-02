@@ -80,10 +80,7 @@ export function filterGrants(rows:ReturnType<typeof grantRows>, selection:typeof
   return {
     filtered,
     originCounts,
-    /** 지역만 빼고 고른 공고 */
-    everywhere:forRegion,
     rollingCount:matches.filter(r=>r.rolling && byOrigin(r) && byBenefit(r) && byAudience(r) && byRegion(r)).length,
-    nationCount:forRegion.filter(r=>r.areas.includes("전국")).length,
     regionOptions:[{id:"all" as const,label:"전체",count:forRegion.length},
       ...regions.map(id=>id===region&&district?{id,label:id+" "+district,count:filtered.length}
         :{id,label:id as string,count:forRegion.filter(r=>r.areas.includes(id)||(nation&&r.areas.includes("전국"))).length})],
@@ -94,6 +91,12 @@ export function filterGrants(rows:ReturnType<typeof grantRows>, selection:typeof
     active:!!only || !!term || rolling || origin!=="all" || region!=="all" || benefit!=="all" || audience!=="all",
   };
 }
+
+/** 공고가 있는 곳. 지도가 짚을 수 없는 전국 공고는 비운다 */
+export const spotsOf=({region,district}:{region:string;district:string})=>region.split(/\s*·\s*/).filter(r=>r!=="전국"&&(regions as readonly string[]).includes(r)).map((r,_,all)=>({region:r,district:all.length===1?district:""}));
+
+/** 고른 지역의 공고를 먼저, 어디서나 신청하는 전국 공고를 뒤에 둔다. 저마다의 차례는 그대로다 */
+export const regionFirst=<T extends {areas:string[]},>(rows:T[], region:string)=>region==="all"?rows:[...rows.filter(r=>r.areas.includes(region)),...rows.filter(r=>!r.areas.includes(region))];
 
 /** 마감된 공고는 최근에 끝난 것부터. 끝난 날이 자료에 없으면 맨 뒤에 둔다 */
 export function pastOrder(rows:ReturnType<typeof grantRows>) {

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef } from "react";
-import { areaAt, districtBounds, heartOf, regionAt, regionBounds, regionNames, ringsIn, ringsOf } from "../../support/korea";
-import { MapGuard } from "../../support/MapGuard";
-import type { NaverMapObject, NaverMaps } from "../../support/naver";
-import { optionsOf, useNaver, zoomOf } from "../../support/naverView";
-import { lngLat, type Place } from "../../support/near";
-import s from "./planet.module.css";
+import { areaAt, districtBounds, heartOf, regionAt, regionBounds, regionNames, ringsIn, ringsOf } from "../support/korea";
+import { MapGuard } from "../support/MapGuard";
+import type { NaverMapObject, NaverMaps } from "../support/naver";
+import { optionsOf, useNaver, zoomOf } from "../support/naverView";
+import { lngLat, type Place } from "../support/near";
+import s from "./where.module.css";
 
 const blue = "#1f6dc2";
 const ringsAt = (p: Place) => { const own = p.district ? ringsOf(p.region, p.district) : []; return own.length ? own : ringsIn(p.region); };

@@ -282,7 +282,7 @@
 .related{margin-top:22px;display:grid;gap:8px}
 .related .person>div:first-child{width:43px;height:53px}
 .related .person{padding:10px}
-.modal .when{display:block}
+.modal .when{display:block}.modal .when i{display:inline-block;margin:0 9px}
 .empty{padding:36px 0;color:var(--sub)}
 .empty .links{justify-content:center;margin:0}
 @media(max-width:700px){
@@ -360,8 +360,7 @@
   .hero .art,.hero .slide canvas{translate:0 calc(var(--p,0) * 20px)}
 }
 /* 검색 결과를 보는 동안 열려 있는 검색창이 내용을 가리지 않게 */
-/* 휴대폰의 지도 화면: 페이지는 움직이지 않고, 크기를 알 때까지 넓은 화면의 모습을 감춘다 */
+/* 휴대폰에서 주소로 연 프로그램은 크기를 알 때까지 넓은 화면의 모습을 감춘다 */
 @media(max-width:700px){
-  .plaza[data-stage]{height:100svh;min-height:0;padding-bottom:0;overflow:hidden;background:#0b1438}
-  .plaza:is([data-stage],[data-wait]):not([data-known]) main{visibility:hidden}
+  .plaza[data-wait]:not([data-known]) main{visibility:hidden}
 }

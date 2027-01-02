@@ -6,8 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { BOARD } from "@/lib/talk/talk";
 import { ToolSearch } from "./BoardFilters";
 import { HoloTitle } from "./HoloTitle";
+import { MenuHead } from "./MenuHead";
+import { GrantBar, WideTabs } from "./Origins";
 import { TitleLink } from "./PlazaSections";
-import { usePhone, useSheet } from "./useSheet";
+import { useSheet } from "./useSheet";
 import { Icon } from "./Icon";
 import { matches, type Tab } from "./directory";
 import type { Reply, Tale } from "./talk-examples";
@@ -17,7 +19,6 @@ import { failed, type Talk } from "./useTalk";
 import s from "./plaza.module.css";
 import t from "./talk.module.css";
 import a from "./talk-media.module.css";
-import h from "./sections.module.css";
 
 const since = (h: number) => h < .05 ? "방금 전" : h < 1 ? Math.round(h * 60) + "분 전" : h < 24 ? Math.floor(h) + "시간 전" : Math.floor(h / 24) + "일 전";
 const sinceAt = (at: number) => since((Date.now() - at) / 36e5);
@@ -47,6 +48,9 @@ type Props = {
   navigate?: (tab: Tab) => void;
 };
 
+const orders = [{ best: false, label: "최신" }, { best: true, label: "베스트" }];
+const boards = ["전체", ...BOARD].map((label, i) => ({ id: String(i - 1), label }));
+
 /** 댓글과 공감이 많은 글이 위로 온다 */
 const heat = (x: Tale) => answers(x) * 6 + x.same;
 
@@ -58,7 +62,6 @@ export function TalkBoard({ talk, compose, allowed, post, go, navigate }: Props)
   const [limit, setLimit] = useState(12);
   const pane = useRef<HTMLDivElement>(null);
   const page = !navigate;
-  const phone = usePhone();
   const rows = tales.filter(x => (board < 0 || x.b === board) && (!query || talkMatches(x, query)))
     .toSorted((a, b) => best && page ? heat(b) - heat(a) : hours(a) - hours(b));
   const shown = rows.slice(0, navigate ? 5 : limit);
@@ -87,26 +90,14 @@ export function TalkBoard({ talk, compose, allowed, post, go, navigate }: Props)
   </li>)}</ul> : <p role="status" className={t.none}>{talk.state === "loading" ? "불러오는 중…" : talk.state === "failed" ? <>글을 불러오지 못했습니다. <button type="button" onClick={talk.retry}>다시 읽기</button></> : tales.length ? "해당하는 글이 없습니다." : "아직 글이 없습니다."}</p>;
   const more = !navigate && (rows.length > limit || page && !query && talk.more) && <div className={s.load}><button className={s.more} onClick={() => { if (rows.length <= limit + 12) void talk.older(); setLimit(n => n + 12); }}>글 더 보기 <Icon name="down" size={16}/></button></div>;
 
-  const order = <div role="group" aria-label="순서" className={t.order}>
-    <button type="button" aria-pressed={!best} onClick={() => narrow(() => setBest(false))}>최신</button>
-    <button type="button" aria-pressed={best} onClick={() => narrow(() => setBest(true))}>베스트</button>
-  </div>;
-
   return <>
-    <HoloTitle en="COMMUNITY" ko="커뮤니티">
-        {page && <div className={h.titleFind}>
-          <ToolSearch label="커뮤니티 검색" placeholder="글과 댓글 검색" value={query} onChange={v => narrow(() => setQuery(v))}/>
-          {phone && order}
-        </div>}
-        {page && <button type="button" className={s.cta + " " + t.write} onClick={() => compose(board)}>글쓰기<Orb/></button>}
-        {navigate && <TitleLink tab="talk" navigate={navigate} name="커뮤니티" count={tales.length + (talk.more ? "개 넘음" : "개")}/>}
-      </HoloTitle>
-    {page && <div className={t.controls}>
-      <div role="group" aria-label="게시판" className={t.boards}>
-        {["전체", ...BOARD].map((name, i) => <button type="button" key={name} aria-pressed={board === i - 1} onClick={() => narrow(() => setBoard(i - 1))}>{name}</button>)}
-      </div>
-      {!phone && order}
-    </div>}
+    {navigate ? <HoloTitle en="COMMUNITY" ko="커뮤니티"><TitleLink tab="talk" navigate={navigate} name="커뮤니티" count={tales.length + (talk.more ? "개 넘음" : "개")}/></HoloTitle> : <>
+      <MenuHead name="커뮤니티" pick={<button type="button" className={s.cta + " " + t.write} onClick={() => compose(board)}>글쓰기<Orb/></button>}
+        find={<ToolSearch label="커뮤니티 검색" placeholder="글과 댓글 검색" value={query} onChange={v => narrow(() => setQuery(v))}/>}/>
+      <GrantBar line head={<WideTabs bare label="게시판" tabs={boards} value={String(board)} onChange={id => narrow(() => setBoard(+id))}/>}>
+        {orders.map(o => <button key={o.label} type="button" aria-pressed={best === o.best} onClick={() => narrow(() => setBest(o.best))}>{o.label}</button>)}
+      </GrantBar>
+    </>}
     {page && (open || talk.state === "loading") ? <div className={t.split}>
       <div>{list}{more}</div>
       <div className={t.pane} ref={pane} role="region" aria-label="글">{open && <Reading key={open.id} tale={open} picked={open === chosen} {...{ talk, compose, allowed }} gone={() => go("")}/>}</div>

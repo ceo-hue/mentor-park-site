@@ -108,7 +108,6 @@
   background: linear-gradient(90deg,#0a123c80,#1a1a5530 55%,#0a123c80), var(--title-sky, url(/orbit/title-night.webp)) 50%/cover #10183f;
 }
 .filterHeading[data-sky=way] { --title-sky: linear-gradient(90deg,#0a1238e0 12%,#0a123800 62%), url(/orbit/banner-way.webp); }
-.filterHeading[data-sky=nebula] { --title-sky: linear-gradient(90deg,#0a1238b3 12%,#0a123800 55%), url(/orbit/banner-nebula.webp); }
 .holoEn { position: relative; }
 .holoEn::after {
   content: attr(data-text); position: absolute; inset: 0; opacity: var(--title-night, 0);
@@ -318,55 +317,47 @@
 @keyframes dock { from { stroke-dashoffset: 24; } }
 .record small { color: var(--sub); font-size: 12px; word-break: keep-all; }
 
-/* 지원사업과 투자사 전환: 밤하늘색 알약. 고른 쪽에 그 하늘(은하수·성운)이 비친다. */
+/* 메뉴의 머리줄: 왼쪽에 갈래, 바로 옆에 검색창이 오른쪽 끝까지 */
+.menuHead { position: relative; z-index: 7; display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding-block: 8px; }
+.menuFind { flex: 1; display: flex; min-width: 0; min-height: 48px; }
+.menuFind .toolSearch { max-width: none; height: 48px; }
+/* 갈래를 고르는 밤하늘색 알약. 고른 쪽에 그 하늘(은하수·성운)이 비친다. */
 .switcher {
-  --at: 0; position: relative; display: grid; grid-template-columns: repeat(3, 1fr); isolation: isolate; flex-shrink: 0; margin-left: auto;
+  position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; isolation: isolate; flex-shrink: 0;
   padding: 4px; border-radius: 99px; background: #121a48; box-shadow: inset 0 0 0 1px #ffffff30, 0 3px 10px #0a123813;
 }
 .switcher::before {
-  content: ""; position: absolute; inset: 4px auto 4px 4px; width: calc((100% - 8px) / 3); transform: translateX(calc(var(--at) * 100%));
+  content: ""; position: absolute; inset: 4px auto 4px 4px; width: calc((100% - 8px) / var(--n)); transform: translateX(calc(var(--at) * 100%));
   z-index: -1; border-radius: 99px; background: linear-gradient(#0d2a7c80,#0d2a7c80), url(/orbit/banner-way.webp) 41% 62%/520px auto #2b5cc0; box-shadow: inset 0 0 0 1px #ffffff59, 0 0 10px #6fb8ff3b;
 }
 @media (prefers-reduced-motion:no-preference) {
   .switcher::before { transition: transform .22s ease; }
   .switcher button { transition: color .15s, background-color .15s; }
 }
-/* 건너갈 때만 스치는 빛줄기 (InvestorBoard의 warp) */
+/* 건너갈 때만 스치는 빛줄기 (MenuHead의 warp) */
 .switcher::after {
   --ray: linear-gradient(90deg,transparent,#7fd6ff,#fff);
   content: ""; position: absolute; inset: 4px; border-radius: 99px; opacity: 0; pointer-events: none;
   background: var(--ray) 0 18%/42% 2px no-repeat, var(--ray) 0 50%/30% 1px no-repeat, var(--ray) 0 84%/42% 2px no-repeat;
 }
-.switcher[data-board=investors] { --at: 1; }
-.switcher[data-board=spaces] { --at: 2; }
-.switcher[data-board=investors]::before { background: linear-gradient(#35148499,#35148499), url(/orbit/banner-nebula.webp) 78% 50%/760px auto #6a45b8; box-shadow: inset 0 0 0 1px #ffffff59, 0 0 10px #b77bff45; }
+.switcher[data-sky=nebula]::before { background: linear-gradient(#35148499,#35148499), url(/orbit/banner-nebula.webp) 78% 50%/760px auto #6a45b8; box-shadow: inset 0 0 0 1px #ffffff59, 0 0 10px #b77bff45; }
 .switcher button {
   display: flex; gap: 6px; justify-content: center; align-items: center; min-height: 40px; padding: 0 14px;
   font-size: 15px; font-weight: 650; color: #d0daf8; border-radius: inherit; white-space: nowrap; letter-spacing: -.03em;
 }
 .switcher [aria-pressed=true] { color: white; }
-/* 타이틀 줄 가운데의 검색창. 남는 폭을 쓰고, 휴대폰에서는 제목 아래 한 줄을 다 쓴다 */
-.titleFind { flex: 1; display: flex; justify-content: flex-end; min-width: 0; min-height: 48px; }
-.filterHeading .toolSearch { max-width: 620px; height: 48px; }
-.titleFind + * { margin-left: 0; }
-/* 넓은 화면의 기준선: 제목 줄, 고르기, 목록과 오른쪽 칸이 모두 가운데 선(간격 18px)에서 나뉜다 */
-@media(min-width:1000px) {
-  .holoTitle:has(+ .titleFind) { flex: 0 0 calc(50% - 7px); }
-  .filterHeading .toolSearch { max-width: none; }
-  /* 어느 메뉴에서나 같은 자리, 같은 길이. 오른쪽 단추는 끝에 붙는다 */
-  .filterHeading .titleFind { flex: 0 0 calc(50% - 276px); }
-  .filterHeading .titleFind + * { margin-left: auto; }
-}
-@media(min-width:701px) and (max-width:999px) {
-  .holoTitle:has(+ .titleFind) { flex: 0 0 190px; }
-  .filterHeading .titleFind { flex: 0 0 calc(100% - 478px); }
-  .filterHeading .titleFind + * { margin-left: auto; }
-}
-@media(min-width:701px) and (max-width:767px) {
-  .filterHeading .toolSearch { padding-inline: 12px 6px; gap: 6px; }
-  .filterHeading .toolSearch input { font-size: 13px; }
-}
-@media(min-width:1000px) and (max-width:1100px) { .filterHeading .toolSearch { gap: 7px; padding: 0 12px; } .filterHeading .toolSearch input { font-size: 14px; } }
+.switcher b { color: #9fb2e6; font-size: 13px; font-weight: 560; font-variant-numeric: tabular-nums; }
+.switcher [aria-pressed=true] b { color: #cfe3ff; }
+.switcher button:disabled { opacity: .5; cursor: default; }
+.switcher button:focus-visible { outline: 2px solid #8fc1ff; outline-offset: -3px; }
+/* 갈래가 많으면 이름 길이대로. 좁으면 접어서 단추 하나 */
+.many { grid-auto-columns: auto; }
+.many::before, .many::after { display: none; }
+.many [aria-pressed=true] { background: linear-gradient(#0d2a7c80,#0d2a7c80), url(/orbit/banner-way.webp) 41% 62%/520px auto #2b5cc0; box-shadow: inset 0 0 0 1px #ffffff59, 0 0 10px #6fb8ff3b; }
+.fold { display: none; }
+.fold.fold.fold > div > button { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 14px 0 18px; border-radius: 99px; background: linear-gradient(#0d2a7c80,#0d2a7c80), url(/orbit/banner-way.webp) 41% 62%/520px auto #2b5cc0; box-shadow: inset 0 0 0 4px #121a48; color: white; font-size: 15px; font-weight: 650; letter-spacing: -.03em; white-space: nowrap; }
+.fold.fold .filters:not([hidden]) { left: 0; right: auto; width: min(420px, 100%); }
+@media (max-width: 1099px) { .many { display: none; } .fold { display: block; flex: none; } .fold > div { position: static; margin: 0; } }
 /* 도구 줄: 왼쪽 버튼, 오른쪽에 섹션 제목과 같은 홀로그램 토글. 둘 다 높이 44px. */
 .toolRow { position: relative; z-index: 6; display: flex; align-items: center; gap: 10px 18px; margin: -6px 0 18px; }
 .toolSearch {
@@ -384,7 +375,11 @@
 .toolRow .menuToggle { min-height: 44px; padding: 5px 60px 5px 18px; border-radius: 99px; }
 .none button { color: var(--blue); font-weight: 700; }
 @media(max-width: 700px) {
-  .switcher button { font-size: 14px; min-height: 40px; padding: 0 11px; }
+  .switcher button { font-size: 14px; min-height: 40px; padding: 0 6px; }
+  .switcher b { display: none; }
+  .fold.fold.fold > div > button { gap: 4px; padding: 0 12px 0 16px; font-size: 14px; }
+  .menuHead { gap: 8px; margin-bottom: 12px; }
+  .menuFind .toolSearch { padding: 0 12px; gap: 7px; }
   .filterWrap { width: 100%; margin-bottom: 14px; }
   /* 휴대폰: 제목과 토글을 한 줄에. 토글의 한글 이름은 줄이고 '전체 0개 + 원'만 보인다 (이름은 화면 읽기용 라벨에 있다). */
   .filterHeading { margin-bottom: 16px; gap: 10px; }
@@ -411,10 +406,6 @@
   .filters button { padding-inline: 9px; font-size: 13px; }
     /* 휴대폰: 검색창과 토글을 한 줄에. 토글은 이름을 줄이고 '전체 76건 + 원'만 보인다 (이름은 화면 읽기용 라벨에 있다). */
   .toolRow { gap: 8px; margin: -4px 0 12px; }
-  .filterHeading:has(.titleFind) { flex-wrap: wrap; }
-  .titleFind { order: 1; flex-basis: 100%; min-height: 44px; }
-  .titleFind + * { margin-left: auto; }
-  .filterHeading .toolSearch { max-width: none; height: 44px; padding: 0 13px; gap: 7px; }
   .toolSearch input { font-size: 16px; }
   .toolRow .menuName { display: none; }
   .toolRow .menuToggle { --sun-right: 12px; padding: 4px 46px 4px 14px; }
@@ -496,3 +487,15 @@
 .read footer span:first-child, .read footer [data-views] { flex-shrink:0; }
 .read footer span:last-child { flex-shrink:0; max-width:52%; overflow:hidden; text-overflow:ellipsis; }
 /* 휴대폰의 기관 표시는 화면 끝까지 옆으로 넘긴다 */
+/* 검색창이 짧으면 안내말도 짧게 */
+.menuFind { container-type: inline-size; }
+.menuFind .toolSearch { position: relative; }
+@container (max-width: 214px) {
+  .toolSearch input::placeholder { color: transparent; }
+  .toolSearch:has(input:placeholder-shown)::after { content: "검색"; position: absolute; left: 38px; color: #64728b; font-size: 15px; pointer-events: none; }
+}
+/* 작은 휴대폰: 검색창을 누르면 그 줄을 다 쓰고, 찾은 목록이 떠 있는 동안 그대로 있는다 */
+@media(max-width: 500px) {
+  .menuFind:is(:focus-within, :has([role=listbox])) { position: absolute; z-index: 1; inset: 8px 0 auto; }
+  .menuHead:has(.menuFind:focus-within, [role=listbox]) > :not(.menuFind) { opacity: 0; }
+}

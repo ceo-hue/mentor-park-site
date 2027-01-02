@@ -11,7 +11,7 @@ import { gist } from "../Offers";
 import { Card } from "./Card";
 import { Book, Choice, Empty, Hero, jump, Pages, Search, Tiles, usePaged, useAt, useKit } from "./kit";
 import { branches, branchesOf, sectorArt, vary, type Branch } from "./themes";
-import { Where } from "./Where";
+import { Where } from "../Where";
 import s from "./planet.module.css";
 
 /** 투자사, 그들의 프로그램과 서비스. 자료와 차례는 지금 화면과 같다 */

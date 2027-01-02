@@ -5,7 +5,7 @@ import { kmText, useNear, usePlace } from "../place";
 import { Card, NearButton } from "./Card";
 import { Choice, Empty, Hero, jump, Pages, Search, Tiles, usePaged, useKit } from "./kit";
 import { centerArt, centerIcon, vary } from "./themes";
-import { Where } from "./Where";
+import { Where } from "../Where";
 import s from "./planet.module.css";
 
 const squash = (t: string) => t.toLowerCase().replace(/\s/g, "");

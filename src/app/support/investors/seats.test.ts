@@ -4,7 +4,7 @@ import investors from "../../../../public/support/investors.json";
 import type { Institution } from "../institutions/institutions";
 import { districtAt } from "../korea";
 import type { Firm } from "./finder";
-import { pinsOf, seatOf, withSeats, type Offer } from "./offers";
+import { seatOf, withSeats } from "./offers";
 import { seatsOf } from "./seats";
 
 const firms = investors.firms as unknown as Firm[], seats = seatsOf(firms, institutions.institutions as Institution[]);
@@ -21,6 +21,5 @@ it("지도에는 자리를 아는 만큼만 올린다", () => {
   const [a, b] = withSeats(firms.filter(f => ["대구창조경제혁신센터", "프라이머"].includes(f.name)), seats).sort((x, y) => x.name.localeCompare(y.name, "ko"));
   expect(seatOf(a)).toEqual({ region: "대구", district: "북구" });
   expect(seatOf(b)).toEqual({ region: "서울", district: "" });
-  const offer = (firm?: Firm) => ({ id: "x", title: "t", firm }) as Offer;
-  expect(pinsOf([offer(a), offer(), offer(b)]).map(p => [p.region, p.district])).toEqual([["대구", "북구"], ["서울", ""]]);
+  expect(seatOf()).toBeUndefined();
 });

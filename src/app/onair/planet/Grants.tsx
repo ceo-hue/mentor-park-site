@@ -7,7 +7,7 @@ import { firstTel } from "../../support/institutions/institutions";
 import { fieldsOf, withoutNotes } from "../benefits";
 import { useAllNotices } from "../collections";
 import { closedCards, whoOf, type Item } from "../directory";
-import { defaultGrants, filterGrants, grantOrder, grantPreview, grantRows, pastOrder, regions } from "../grantFilters";
+import { defaultGrants, filterGrants, grantOrder, grantPreview, grantRows, pastOrder, regionFirst, spotsOf } from "../grantFilters";
 import { MapSearch } from "../MapSearch";
 import { noticePath } from "../names";
 import { originInfo, origins, type Origin } from "../origin-list";
@@ -17,7 +17,7 @@ import { Card } from "./Card";
 import { Book, Choice, Empty, Hero, jump, Pages, Tiles, usePaged, useKit } from "./kit";
 import { iconOf, inTheme, originArt, themes } from "./themes";
 import { dayText, gainOf, leftOf } from "./words";
-import { Where } from "./Where";
+import { Where } from "../Where";
 import s from "./planet.module.css";
 
 type Row = ReturnType<typeof grantRows>[number];
@@ -47,7 +47,7 @@ export function GrantFacts({ item }: { item: Item }) {
   const runs = [...new Map(role?.runs.map(r => [orgKey(r.org.name), r.org.name])).values()], lead = role?.lead?.name || p.host || p.agency, from = originInfo(origins.find(o => o.of.test(p.source))?.id ?? "other");
   const body = withoutNotes(p.benefit ?? "").split("| 개요:")[0].replace(/\s+\/\s+-\s+/g, "\n· ").trim();
   // 시·도를 아는 공고는 지도 칸이 지역을 말한다
-  const spots = p.region.split(/\s*·\s*/).filter(r => r !== "전국" && (regions as readonly string[]).includes(r)).map((region, _, all) => ({ region, district: all.length === 1 ? p.district : "" }));
+  const spots = spotsOf(p);
   const first: [string, string | undefined][] = [
     ["지원 내용", h ? [h.items.join(" · "), h.terms.join(" · ")].filter(Boolean).join("\n") || body : body],
     ["지원 대상", h?.eligibility?.join(" · ") || p.target || "공고문 확인"],
@@ -93,8 +93,7 @@ export function Grants() {
     return { found, at, counts: new Map(themes.map(t => { const has = inTheme(t.id); return [t.id, any.filtered.filter(r => has(r.offers)).length]; })) };
   }, [all, kind, now, query, work]);
   const sorted = useMemo(() => {
-    const rows = past ? pastOrder(found.filtered) : grantOrder(found.filtered), here = (r: Row) => r.areas.includes(now.region);
-    return now.region === "all" ? rows : [...rows.filter(here), ...rows.filter(r => !here(r))];
+    return regionFirst(past ? pastOrder(found.filtered) : grantOrder(found.filtered), now.region);
   }, [found, past, now.region]);
   const { shown, ...pages } = usePaged(sorted, 12, JSON.stringify([now, kind, query, org?.id]));
   const total = [...found.originCounts.values()].reduce((a, b) => a + b, 0);

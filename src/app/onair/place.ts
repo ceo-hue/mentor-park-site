@@ -1,6 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Place } from "../support/near";
-import type { Item } from "./directory";
 
 /** 고른 내 위치. 이 기기에만 두고 서버로 보내지 않는다 */
 const KEY = "onair-place";
@@ -30,21 +29,6 @@ const listen = (tell: () => void) => {
 export const usePlace = () => useSyncExternalStore<Place | undefined>(listen, read, () => undefined);
 export const placeName = (p: Place) => p.district || p.region;
 
-type Row = { item: Item; areas: string[] };
-/** 공고가 한 시·군·구의 것일 때 그 자리 */
-export const exact = (row: Row): Place | undefined => row.areas.length === 1 && (row.item.notice!.district || row.areas[0] === "세종") ? { region: row.areas[0], district: row.item.notice!.district } : undefined;
-export const samePlace = (a?: Place, b?: Place) => !!a && a.region === b?.region && a.district === b.district;
-/** 시·군·구마다의 건수 */
-export function spotsOf(rows: Row[]) {
-  const tally = new Map<string, { place: Place; count: number }>();
-  for (const row of rows) {
-    const at = exact(row);
-    if (!at) continue;
-    const k = at.region + "|" + at.district, had = tally.get(k);
-    if (had) had.count++; else tally.set(k, { place: at, count: 1 });
-  }
-  return [...tally.values()];
-}
 export const kmText = (km?: number) => km === undefined ? "" : Math.max(1, Math.round(km)) + "km";
 
 export type Near = typeof import("../support/near");

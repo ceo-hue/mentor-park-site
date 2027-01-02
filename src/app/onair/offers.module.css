@@ -1,7 +1,4 @@
-/* 투자사: 왼쪽은 프로그램, 서비스, 투자사의 탭, 오른쪽은 운영하는 곳의 지도. 줄의 모양은 rows.module.css */
-.board { margin-top: 14px; }
-.board > :first-child > div:last-child > button { color: #7537b0; }
-.board > :first-child > div:last-child > button[aria-pressed=true] { background: #7537b0; color: white; }
+/* 투자사의 펼친 내용. 줄의 모양은 rows.module.css */
 .note { padding: 24px 20px; border: 1px solid var(--line); border-radius: 18px; background: white; color: var(--sub); font-size: 15px; text-align: center; box-shadow: var(--lift); }
 .note button { display: block; margin: 12px auto 0; border-radius: 99px; min-height: 42px; padding-inline: 20px; background: #edf4ff; color: #224e9c; font-weight: 600; }
 .about { color: #33415c; font-size: 15px; line-height: 1.75; word-break: keep-all; overflow-wrap: anywhere; }

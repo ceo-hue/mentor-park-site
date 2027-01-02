@@ -8,6 +8,7 @@ import { MentorCard } from "@/app/mentoring/MentorCard";
 import type { Plaza, PlazaMentor } from "@/lib/site/onair";
 import { Icon } from "./Art";
 import { BoardFilters } from "./BoardFilters";
+import { ManySwitch, MenuHead } from "./MenuHead";
 import { fieldsOf, mentorFields } from "./directory";
 import s from "./plaza.module.css";
 import c from "./sections.module.css";
@@ -23,13 +24,12 @@ type PeopleProps = {
   data: Plaza;
   people: PlazaMentor[];
   corner: (mentor: PlazaMentor) => ReactNode;
-  savedOnly?: boolean;
   all?: ReactNode;
-  /** 제목 줄의 검색창 */
+  /** 멘토 메뉴의 검색창. 광장 홈에는 없다 */
   find?: ReactNode;
 };
 
-export default function People({data,people,corner,savedOnly,all,find}:PeopleProps) {
+export default function People({data,people,corner,all,find}:PeopleProps) {
   const events=data.events.filter(e=>e.mentors.length).sort((a,b)=>b.date.localeCompare(a.date));
   const [selectedField,setField]=useState("");
   useLoginView("people",selectedField,setField);
@@ -39,7 +39,8 @@ export default function People({data,people,corner,savedOnly,all,find}:PeoplePro
   })).filter(option=>option.count>0);
   const field=fields.some(option=>option.id===selectedField)?selectedField:"";
   const shown=field?tagged.filter(row=>row.fields.includes(field)).map(row=>row.mentor):people;
-  const title=savedOnly?"관심 멘토":"분야별 멘토";
+  const title="분야별 멘토";
+  const options=[{id:"",label:"전체",count:people.length},...fields];
   const cards=shown.map(m=>{
     const meeting=events.find(e=>e.state!=="past"&&e.mentors.includes(m.slug));
     return <MentorCard key={m.slug} m={m}
@@ -48,9 +49,9 @@ export default function People({data,people,corner,savedOnly,all,find}:PeoplePro
     />;
   });
   return <section id="crew" className={s.block}>
-    {fields.length>0||find
-      ? <BoardFilters art="synapse" title={title} en={savedOnly?"MY MENTORS":"MENTORS"} label="전문 분야" unit="명" value={field} onChange={setField} all={all} find={find}
-          options={[{id:"",label:"전체 분야",count:people.length},...fields]}/>
+    {find ? <MenuHead name={title} find={find} pick={<ManySwitch label="전문 분야" short="분야" unit="명" value={field} onChange={setField} options={options}/>}/>
+      : fields.length>0
+      ? <BoardFilters art="synapse" title={title} en="MENTORS" label="전문 분야" unit="명" value={field} onChange={setField} all={all} options={options}/>
       : <div className={s.heading}><h2>{title}<small>{shown.length}명</small></h2>{all}</div>}
     {all && !field
       ? <MentorRail count={shown.length} all={all}>{cards}</MentorRail>
