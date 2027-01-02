@@ -50,7 +50,7 @@ export function MySide({ here: at, member, counts = {}, todo = [], mentor, navig
   useEffect(() => {
     const box = side.current, on = box?.querySelector("[aria-current]");
     if (!box || !on || box.scrollHeight <= box.clientHeight) return;
-    const under = on.getBoundingClientRect().bottom + 12 - box.getBoundingClientRect().bottom;
+    const under = on.getBoundingClientRect().bottom + 12 - Math.min(box.getBoundingClientRect().bottom, innerHeight);
     if (under > 0) box.scrollTop += under;
   }, [at.group, at.id]);
   const work = at.group !== "my";
