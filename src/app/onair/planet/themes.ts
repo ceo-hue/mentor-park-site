@@ -1,5 +1,6 @@
 import type { Firm } from "../../support/investors/finder";
 import type { Benefit } from "../benefits";
+import { inBranch, type Branch } from "../firm-rows";
 import type { Origin } from "../origin-list";
 
 /** 지원사업의 테마. 12가지 지원 종류를 빠짐없이 나눠 담는다. 그림은 public/planet의 물건 */
@@ -38,13 +39,13 @@ export const fieldArt: Record<string, string> = { "사업계획서": "write", "�
 /** 공고를 받아 오는 기관의 그림. 기관이 돕는 일의 물건 */
 export const originArt: Record<Origin, string> = { kstartup: "business-rocket", mss: "hiring-briefcase", sbiz24: "local-store", fanfan: "promotion-bag", kocca: "makers-blocks", msit: "research-flask", other: "write" };
 /** 투자사의 갈래. 한 곳이 여러 갈래일 수 있다 */
-export type Branch = "lips" | "tips" | "ac" | "vc" | "lab" | "program" | "service";
+export type { Branch };
 export const branches: { id: Branch; name: string; art: string }[] = [
   { id: "lips", name: "립스", art: "local-store" }, { id: "tips", name: "팁스", art: "business-rocket" },
   { id: "ac", name: "AC", art: "incubation-sprout" }, { id: "vc", name: "VC", art: "grant-money" },
   { id: "lab", name: "기술지주", art: "research-flask" }, { id: "program", name: "프로그램", art: "pitch-stage" }, { id: "service", name: "서비스", art: "online-laptop" },
 ];
-export const branchesOf = (f: Pick<Firm, "name" | "kinds" | "lips">) => branches.filter(b => b.id === "lips" ? f.lips : b.id === "lab" ? /기술지주/.test(f.name) : (f.kinds as string[]).includes(b.id));
+export const branchesOf = (f: Pick<Firm, "name" | "kinds" | "lips">) => branches.filter(b => inBranch(f, b.id));
 
 /** 투자 분야와 창업 공간 유형의 그림 */
 export const sectorArt: Record<string, string> = { "AI·소프트웨어": "digital-chip", "바이오·헬스": "research-flask", "제조·소재·부품": "prototyping-printer", "에너지·환경": "incubation-sprout", "콘텐츠·문화": "makers-blocks",

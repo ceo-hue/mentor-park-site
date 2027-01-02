@@ -1,14 +1,15 @@
 import { useLoginView } from "@/components/member/LoginLink";
 import { createPortal } from "react-dom";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { kindLabel, regions, type Data, type Extras, type Firm, type Kind } from "../support/investors/finder";
+import { regions, type Data, type Extras, type Firm } from "../support/investors/finder";
 import { useFirmPrograms } from "../support/investors/FirmPrograms";
 import { programOffers, serviceOffers, withIr, withSeats } from "../support/investors/offers";
-import { firmRows } from "./firm-rows";
+import { firmRows, isBranch } from "./firm-rows";
 import { ToolSearch } from "./BoardFilters";
 import { MenuHead, Switcher } from "./MenuHead";
 import type { Seats } from "../support/investors/seats";
-import { OfferBoard, type FirmView } from "./Offers";
+import { nothing, OfferBoard, type Picks } from "./Offers";
+import o from "./offers.module.css";
 import c from "./sections.module.css";
 
 export const boards = [["home", "지원사업"], ["investors", "투자사"], ["spaces", "창업 공간"]] as const;
@@ -43,27 +44,20 @@ export function InvestorBoard({active, find, heart, first, asked, go}: Props) {
   const {index,failed:programError,retry}=useFirmPrograms(active);
   const [data,setData] = useState<Data & Pick<Extras,"tools">>();
   const [failed,setFailed] = useState(false);
-  const [kind,select] = useState<Kind|"all">(asked.kind&&Object.hasOwn(kindLabel,asked.kind)?asked.kind as Kind:"all");
-  const [query,search] = useState("");
-  const [view,setView] = useState<FirmView>(asked.firm||asked.kind?"firms":"program");
-  const [region,pick] = useState<string>(regions.find(r=>r===asked.region)??"");
-  // 주소가 밖에서 바뀌면 그 투자사를 펼쳐 새로 놓는다. 이 화면에서 펼쳐 바뀐 주소는 그대로 둔다
-  const [came,arrive]=useState({firm:asked.firm,turn:0}), [seen,see]=useState(asked.firm), [own,setOwn]=useState(asked.firm);
-  if(asked.firm!==seen) {
-    see(asked.firm);
-    if(asked.firm!==own) {
+  const wanted=(a:Props["asked"]):Picks=>({...nothing,region:regions.find(r=>r===a.region)??"",whole:isBranch(a.kind)?a.kind:undefined});
+  const [picks,pick] = useState(()=>wanted(asked)), [query,search] = useState("");
+  // 주소가 밖에서 바뀌면 그 투자사를 펼치거나 그 갈래를 새로 놓는다. 이 화면에서 펼쳐 바뀐 주소는 그대로 둔다
+  const [came,arrive]=useState({firm:asked.firm,turn:0}), [seen,see]=useState(asked), [own,setOwn]=useState(asked.firm);
+  if(asked.firm!==seen.firm||asked.kind!==seen.kind||asked.region!==seen.region) {
+    see(asked);
+    if(asked.firm!==own||asked.kind&&(asked.kind!==seen.kind||asked.region!==seen.region)) {
       setOwn(asked.firm);
       arrive({firm:asked.firm,turn:came.turn+1});
-      if(asked.firm) { setView("firms"); select("all"); search(""); pick(""); }
+      if(asked.firm||asked.kind) { pick(wanted(asked)); search(""); }
     }
   }
   function tell(firm?:Firm){ setOwn(firm&&String(firm.id)); go(firm); }
-  useLoginView("plazaInvestors",{kind,query,view,region}, saved=>{
-    select(saved.kind);
-    search(saved.query);
-    if(saved.view) setView(saved.view);
-    if(saved.region) pick(saved.region);
-  },active && !!data);
+  useLoginView("plazaFirms",{query,picks}, saved=>{ search(saved.query); pick(saved.picks); },active && !!data);
 
   // 투자사 화면을 처음 열 때만 자료를 요청하고, 지원사업과 전환할 때는 검색 조건을 유지한다.
   useEffect(()=>{
@@ -90,17 +84,18 @@ export function InvestorBoard({active, find, heart, first, asked, go}: Props) {
     투자사 정보를 불러오지 못했습니다. <button onClick={()=>setFailed(false)}>다시 시도</button>
   </div>;
   const waiting=!index&&!programError;
-  if (first&&(!data||waiting)) return first;
-  if (!data) return <p className={c.none} style={{ marginBottom: "100svh" }} role="status">투자사 정보를 불러오는 중…</p>;
+  if (!data&&!first) return <p className={c.none} style={{ marginBottom: "100svh" }} role="status">투자사 정보를 불러오는 중…</p>;
 
   const term=query.replace(/\s/g,"").toLowerCase();
-  const matches=term?rows.filter(r=>r.text.includes(term)):rows;
-  const offers={program:term?programs.filter(x=>x.words.includes(term)):programs,service:term?services.filter(x=>x.words.includes(term)):services};
-  const start=came.firm?data.firms.find(f=>String(f.id)===came.firm):undefined;
+  // 서버가 보낸 목록이 있으면 프로그램까지 받은 뒤 한 번에 바꾼다
+  const ready=data&&!(first&&waiting)?rows:[];
+  const start=came.firm?data?.firms.find(f=>String(f.id)===came.firm):undefined;
+  const has=<T extends {words:string}>(list:T[])=>term?list.filter(x=>x.words.includes(term)):list;
   return <>
     {find&&createPortal(<ToolSearch label="투자사 검색" placeholder="투자사·분야·단계 검색" value={query}
-      onChange={v=>{search(v);pick("");}}/>,find)}
-    <OfferBoard key={came.turn} start={start} tell={tell} offers={offers} firms={matches} every={rows} wide={!!term} clear={()=>search("")} waiting={waiting} retry={programError?retry:undefined}
-      view={view} setView={setView} region={region} choose={pick} kind={kind} select={select} heart={heart}/>
+      onChange={v=>{search(v);pick({...picks,region:""});}}/>,find)}
+    <OfferBoard key={came.turn+(ready.length?"ready":"")} start={start} tell={tell} every={ready} firms={term?ready.filter(r=>r.text.includes(term)):ready} offers={{program:has(programs),service:has(services)}}
+      searching={!!term} clear={()=>search("")} first={first} picks={picks} pick={pick} heart={heart}
+      note={waiting?<p className={o.note} role="status">프로그램을 불러오는 중…</p>:programError&&<p className={o.note}>프로그램을 불러오지 못했습니다. <button type="button" onClick={retry}>다시 시도</button></p>||undefined}/>
   </>;
 }

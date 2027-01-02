@@ -1,6 +1,5 @@
-/* 자료를 받기 전의 목록. 받은 뒤의 첫 화면과 높이가 비슷하게 두고 안에서 내린다 */
-.first { max-height: max(560px, calc(100dvh - 200px)); overflow-y: auto; }
-.rest { padding: 18px; border-top: 1px solid var(--edge); color: #5a6982; font-size: 14px; line-height: 1.7; word-break: keep-all; }
+/* 화면이 자료를 받기 전에만 보이는 나머지 투자사의 이름 */
+.rest { margin: 24px 0; padding: 18px 22px; border: 1px solid #dae4f2; border-radius: 18px; background: white; color: #5a6982; font-size: 14px; line-height: 1.7; word-break: keep-all; }
 .rest h4 { margin-bottom: 8px; color: var(--ink); font-size: 16px; font-weight: 660; }
 .rest p + p { margin-top: 8px; }
 .rest b { color: #33415c; }

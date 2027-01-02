@@ -33,14 +33,9 @@ export function WideTabs<T extends string>({ label, tabs, value, onChange, bare 
 }
 
 /** 방패 표시와 "출처" */
-export const Shield = () => <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8 16.6 4v5.2c0 4.1-2.7 7.2-6.6 9-3.9-1.8-6.6-4.9-6.6-9V4z"/><path d="m6.9 9.9 2.2 2.2 4.1-4.4"/></svg>출처</span>;
+const Shield = () => <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8 16.6 4v5.2c0 4.1-2.7 7.2-6.6 9-3.9-1.8-6.6-4.9-6.6-9V4z"/><path d="m6.9 9.9 2.2 2.2 4.1-4.4"/></svg>출처</span>;
 
 /** 고르기 한 줄: 왼쪽은 탭, 오른쪽은 지역과 조건. 휴대폰에서는 두 줄 */
-export const GrantBar = ({ head, violet, line, children }: { /** 고를 것이 적어 휴대폰에서도 한 줄 */ line?: boolean; /** 탭 자리에 놓는 것 */ head: ReactNode; violet?: boolean; children?: ReactNode }) =>
-  <div className={o.bar} data-violet={violet || undefined} data-line={line || undefined}><div className={o.from}>{head}</div>{children && <div className={o.picks}>{children}</div>}</div>;
-
-/** 공고를 받아 온 기관별 탭. 맨 앞은 모두 모은 것 */
-export function OriginTabs({ options, ...rest }: { bare?: boolean; options: Map<Origin, number>; value: Origin | "all"; onChange: (next: Origin | "all") => void }) {
-  return <WideTabs<Origin | "all"> {...rest} label="공고를 받아 온 기관" tabs={[{ id: "all", label: "전체", count: [...options.values()].reduce((sum, n) => sum + n, 0) },
-    ...[...origins, { id: "other" as const, name: "그 외" }].filter(x => options.has(x.id)).map(x => ({ id: x.id, label: x.name, count: options.get(x.id)! }))]}/>;
-}
+export const GrantBar = ({ head, line, lead, children }: { /** 단추만 놓는 줄. head는 화면 낭독기만 읽는 건수 */ lead?: boolean; /** 고를 것이 적어 휴대폰에서도 한 줄 */ line?: boolean; /** 탭 자리에 놓는 것 */ head: ReactNode; children?: ReactNode }) =>
+  <div className={o.bar} data-line={line || undefined} data-lead={lead || undefined}>
+    {!lead && <div className={o.from}>{head}</div>}{children && <div className={o.picks}>{children}</div>}{lead && <div className="sr-only">{head}</div>}</div>;

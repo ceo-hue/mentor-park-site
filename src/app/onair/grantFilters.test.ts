@@ -71,6 +71,13 @@ describe("광장 지원사업",()=>{
     expect([one.filtered.length,one.regionOptions[0].count,one.rollingCount,one.active,[...one.originCounts]]).toEqual([2,2,2,true,[["kstartup",1],["sbiz24",2]]]);
     expect([...filterGrants(list,{...defaultGrants,region:"서울"}).originCounts][0]).toEqual(["kstartup",base.region==="서울"?1:0]);
   });
+  it("핀을 꽂으면 그 기관의 공고에서만 고르고 세며, 한 기관만 볼 때는 핀을 쓰지 않는다",()=>{
+    const list=grantRows([{...base,id:1,region:"서울",source:"K-Startup (자동 수집 2027-01-01)"},{...base,id:2,region:"서울",source:"소상공인24 · 유관기관"},{...base,id:3,region:"부산",source:"소상공인24 · 소진공"}].map(p=>noticeCard(p,minute)),minute);
+    const ids=(change:object,pins?:("kstartup"|"sbiz24"|"mss")[])=>filterGrants(list,{...defaultGrants,...change},"",undefined,pins).filtered.map(r=>r.item.notice!.id);
+    expect([ids({region:"서울"}),ids({region:"서울"},[]),ids({region:"서울"},["sbiz24"]),ids({region:"서울"},["kstartup","sbiz24"]),ids({region:"서울"},["mss"])]).toEqual([[1,2],[1,2],[2],[1,2],[]]);
+    expect(filterGrants(list,defaultGrants,"",undefined,["sbiz24"]).regionOptions.filter(o=>o.count).map(o=>[o.id,o.count])).toEqual([["all",2],["서울",1],["부산",1]]);
+    expect(ids({origin:"kstartup"},["sbiz24"])).toEqual([1]);
+  });
   it("창업 기간으로 예비, 초기, 도약기 창업자가 자기 공고를 찾는다",()=>{
     const groups=(change:Partial<Program>)=>grantRows([noticeCard({...base,name:"입주기업 모집",...change},minute)],minute)[0].groups;
     expect(groups({target:"창업 7년 이내 기업"})).toEqual(["초기창업기업","도약기 창업기업"]);

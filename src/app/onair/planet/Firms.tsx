@@ -7,7 +7,7 @@ import { contactOf, isIn, offerWeight, placeText, programOffers, seatOf, service
 import { opportunities, sectorsOf, stageOf } from "../../support/investors/profile";
 import type { Seats } from "../../support/investors/seats";
 import { firmHref, firmId, focusOf, ownOf, type FirmRow } from "../firm-rows";
-import { gist } from "../Offers";
+import { gist } from "../faces";
 import { Card } from "./Card";
 import { Book, Choice, Empty, Hero, jump, Pages, Search, Tiles, usePaged, useAt, useKit } from "./kit";
 import { branches, branchesOf, sectorArt, vary, type Branch } from "./themes";

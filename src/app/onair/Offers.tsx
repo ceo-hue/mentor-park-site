@@ -2,120 +2,101 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Orb } from "@/components/ui/Orb";
 import { useViewed, Views } from "@/components/Views";
-import { fields, kinds, regions, type Firm, type Kind } from "../support/investors/finder";
+import { fields, regions, type Firm } from "../support/investors/finder";
 import { placeText, seatOf, type Offer } from "../support/investors/offers";
-import { benefitOf, symbols } from "./benefits";
 import { FirmText } from "./FirmText";
-import { firmHref, firmId, focusOf, ownOf, type FirmRow } from "./firm-rows";
 import { BoardFilters } from "./BoardFilters";
+import { firmFace, gist, offerFace } from "./faces";
+import { branches, branchText, firmId, inBranch, spread, stepOf, steps, type Branch, type FirmRow } from "./firm-rows";
 import { Icon } from "./Icon";
-import { GrantBar, WideTabs } from "./Origins";
-import { Row, useHeld } from "./Row";
+import { GrantBar } from "./Origins";
+import { usePins } from "./pins";
+import { Card, inOrder, Opened, page, Shelves } from "./Shelf";
 import { Beside, Where } from "./Where";
 import g from "./grants.module.css";
 import m from "./map.module.css";
 import o from "./offers.module.css";
 import s from "./plaza.module.css";
-import w from "./rows.module.css";
 
-export const offerViews = [{ id: "program", label: "프로그램", unit: "건" }, { id: "service", label: "서비스", unit: "개" }] as const;
-export type OfferView = (typeof offerViews)[number]["id"];
-
-export type FirmView = OfferView | "firms";
-const firmViews = ["program", "service", "firms"] as const satisfies readonly FirmView[];
-const kindMarks: Record<Kind, string> = { tips: symbols.biz, ac: "M12 21v-9M12 12q0-7-8-7q0 7 8 7M12 15q0-6 8-6q0 6-8 6M7 21h10", vc: symbols.investment };
-/** 공고문에서 온 긴 설명은 첫 토막만 줄에 둔다 */
-export const gist = (text: string) => text.replace(/^[\s\-·○❍□■▪•*]+/, "").split(/\s*[□■❍▪]\s*/)[0].replace(/[‧･ㆍ]/g, "·").replace(/\s+(?:\/\s*)?-\s+/g, " · ").replace(/(?:[\s,]*·\s+)+/g, " · ").trim();
 const Seen = ({ id }: { id: string }) => { useViewed(id); return <Views item={id}/>; };
 
-const steps = ["창업 초기", "스케일업", "단계 미확인"] as const;
-type Step = (typeof steps)[number];
-const stepOf = (r: FirmRow): Step => /시드|초기/.test(r.stage.label) ? "창업 초기" : r.stage.label === "스케일업" ? "스케일업" : "단계 미확인";
-const inField = (r: FirmRow, field: string) => r.sectors.includes(field) || r.sectors.includes("전 분야");
+/** 고른 것. 화면을 오가도 남는다. whole은 모두 보는 갈래 */
+export type Picks = { region: string; field: string; step: string; whole?: Branch };
+export const nothing: Picks = { region: "", field: "all", step: "all" };
+type Key = "region" | "field" | "step";
+const checks: Record<Key, (r: FirmRow, v: string) => boolean> = {
+  region: (r, v) => r.f.region === v,
+  field: (r, v) => r.sectors.includes(v) || r.sectors.includes("전 분야"),
+  step: (r, v) => stepOf(r) === v,
+};
+const keys = Object.keys(checks) as Key[], order = branches.map(b => b.id);
+/** 카드 하나: 투자사이거나, 투자사가 여는 것 */
+type One = { id: string; row?: FirmRow; offer?: Offer };
 
 type BoardProps = {
-  /** 검색어까지 거른 것 */
-  offers: Record<OfferView, Offer[]>; firms: FirmRow[]; every: FirmRow[];
-  /** 검색하는 중 */ wide: boolean; clear: () => void; waiting: boolean; retry?: () => void;
-  view: FirmView; setView: (view: FirmView) => void;
-  region: string; choose: (region: string) => void;
-  kind: Kind | "all"; select: (kind: Kind | "all") => void;
-  heart: (item: { id: string; title: string }) => ReactNode;
+  /** 모든 투자사 */ every: FirmRow[]; /** 검색어까지 거른 것 */ firms: FirmRow[]; offers: { program: Offer[]; service: Offer[] };
+  /** 검색하는 중 */ searching: boolean; clear: () => void;
+  /** 자료를 받기 전에 놓는 목록 */ first?: ReactNode; /** 프로그램 줄에 놓는 말 */ note?: ReactNode;
+  picks: Picks; pick: (next: Picks) => void; heart: (item: { id: string; title: string }) => ReactNode;
   /** 주소로 연 투자사 */ start?: Firm; /** 펼친 투자사를 주소에 남긴다 */ tell: (firm?: Firm) => void;
 };
-const page = 12;
 
-/** 투자사: 위는 프로그램, 서비스, 투자사 탭과 고르기, 아래는 한 줄씩. 누르면 내용과 지도가 그 자리에서 펼쳐진다 */
-export function OfferBoard({ offers, firms, every, wide, clear, waiting, retry, view, setView, region, choose, kind, select, heart, start, tell }: BoardProps) {
-  const [opened, open] = useState(start && firmId(start)), [limit, setLimit] = useState(page);
-  const [field, setField] = useState("all"), [step, setStep] = useState<Step | "all">("all");
-  // 프로그램에서 넘어온 투자사는 목록의 맨 앞에 둔다
-  const [lead, setLead] = useState(start);
-  const body = useRef<HTMLDivElement>(null), hold = useHeld(body, opened);
-  const told = every.find(r => firmId(r.f) === opened)?.f;
-  useEffect(() => tell(told), [told]); // eslint-disable-line react-hooks/exhaustive-deps
+/** 투자사: 프로그램, 서비스, 립스, 팁스, AC, VC, 기술지주가 한 줄씩. 카드를 누르면 내용과 지도가 그 줄 아래에 펼쳐진다 */
+export function OfferBoard({ every, firms, offers, searching, clear, first, note, picks, pick, heart, start, tell }: BoardProps) {
+  const body = useRef<HTMLDivElement>(null), [pins, toggle] = usePins("investors", order, body);
+  const [key, setKey] = useState<string>(), [asked, ask] = useState(start), { whole } = picks;
+  const byId = new Map(every.map(r => [r.f.id, r])), rowOf = (x: Offer) => x.firm && byId.get(x.firm.id);
+  const isOn = (k: Key) => picks[k] !== nothing[k], fits = (r?: FirmRow, but?: Key) => keys.every(k => k === but || !isOn(k) || !!r && checks[k](r, picks[k]));
+  // 핀을 꽂은 줄이 있으면 고르기와 검색은 그 줄에서만 찾는다. 아무것도 고르지 않았으면 모두 보이고, 핀 꽂은 줄이 먼저 온다
+  const narrow = searching || keys.some(isOn), within = !whole && !!pins.length && narrow;
 
-  // 프로그램과 서비스는 그것을 운영하는 투자사로 고른다
-  const byId = new Map(every.map(r => [r.f.id, r]));
-  const checks = {
-    region: (r?: FirmRow, v: string = region) => !v || r?.f.region === v,
-    kind: (r?: FirmRow, v: Kind | "all" = kind) => v === "all" || !!r?.f.kinds.includes(v),
-    field: (r?: FirmRow, v: string = field) => v === "all" || !!r && inField(r, v),
-    step: (r?: FirmRow, v: Step | "all" = step) => v === "all" || !!r && stepOf(r) === v,
+  const ones = (id: Branch): One[] => id === "program" || id === "service" ? offers[id].filter(x => fits(rowOf(x))).map(offer => ({ id: offer.id, offer, row: rowOf(offer) }))
+    : firms.filter(r => inBranch(r.f, id) && fits(r)).map(row => cards.get(row.f.id)!);
+  const cards = new Map(firms.map(row => [row.f.id, { id: firmId(row.f), row } as One]));
+  const found = inOrder(branches.map(b => ({ ...b, items: ones(b.id), note: b.id === "program" ? note : undefined })), pins, within, whole);
+  const spun = spread(found.map(x => x.items), page);
+  // 검색으로 몇 곳만 나오면 같은 투자사를 줄마다 되풀이하지 않는다
+  const list = found.map((x, i) => ({ ...x, items: whole ? x.items : spun[i].items })).filter((x, i) => within || !searching || !x.items.length || spun[i].fresh);
+
+  const asking = asked && firmId(asked), home = asking && list.find(x => x.items.some(one => one.id === asking));
+  const opened = key ?? (asking ? (home ? home.id : "lead") + "/" + asking : undefined);
+  const told = every.find(r => opened?.endsWith("/" + firmId(r.f)))?.f, alone = opened?.startsWith("lead/") ? every.find(r => r.f.id === asked!.id) : undefined;
+  useEffect(() => { if (every.length) tell(told); }, [told]); // eslint-disable-line react-hooks/exhaustive-deps
+  function open(next?: string) { ask(undefined); setKey(next); }
+  function change(next: Partial<Picks>) { open(); pick({ ...picks, ...next }); }
+  /** 프로그램에서 그 투자사로 */
+  function show(firm: Firm) { setKey(undefined); ask(firm); pick({ ...picks, whole: undefined }); }
+
+  /** 고를 수 있는 것과 그 수. 투자사의 줄이 하나라도 있으면 투자사를 센다 */
+  const scope = whole ? [whole] : pins.length ? pins : order;
+  const pool = (ids: readonly Branch[]): (FirmRow | undefined)[] => {
+    const of = ids.filter(id => id !== "program" && id !== "service");
+    return of.length ? firms.filter(r => of.some(id => inBranch(r.f, id))) : ids.flatMap(id => offers[id as "program"].map(rowOf));
   };
-  type Check = keyof typeof checks;
-  const keys = Object.keys(checks) as Check[];
-  const fits = (r?: FirmRow, but?: Check) => keys.every(k => k === but || checks[k](r));
-  const rowOf = (x: Offer) => x.firm && byId.get(x.firm.id);
-  const found = { program: offers.program.filter(x => fits(rowOf(x))), service: offers.service.filter(x => fits(rowOf(x))), firms: firms.filter(r => fits(r)) };
-  // 검색한 말이 다른 쪽에만 있으면 그쪽을 보인다
-  const size = { program: offers.program.length, service: offers.service.length, firms: firms.length };
-  const now = wide && !waiting && !size[view] ? firmViews.find(v => size[v]) ?? view : view;
-  const unit = now === "firms" ? "곳" : offerViews.find(v => v.id === now)!.unit;
-  const pool = now === "firms" ? firms : offers[now].map(rowOf);
-  function options<T extends string>(key: Check, all: T, ids: readonly { id: T; label: string }[]) {
-    const base = pool.filter(r => fits(r, key)), has = checks[key] as (r: FirmRow | undefined, v: T) => boolean;
-    return [{ id: all, label: "전체", count: base.length }, ...ids.map(x => ({ ...x, count: base.filter(r => has(r, x.id)).length }))];
+  const unit = scope.some(id => id !== "program" && id !== "service") ? "곳" : scope.includes("program") ? "건" : "개";
+  function options(k: Key, ids: readonly string[]) {
+    const mine = pool(scope).filter(r => fits(r, k)), free = !whole && !searching && !keys.some(x => x !== k && isOn(x));
+    return [{ id: nothing[k], label: "전체", count: free ? pool(order).length : mine.length }, ...ids.map(id => ({ id, label: id, count: mine.filter(r => r && checks[k](r, id)).length }))];
   }
-  const named = <T extends string>(list: readonly T[]) => list.map(id => ({ id, label: id as string }));
-  const results = lead ? [...every.filter(r => r.f.id === lead.id), ...found.firms.filter(r => r.f.id !== lead.id)] : found.firms;
-  const ids = now === "firms" ? results.map(r => firmId(r.f)) : found[now].map(x => x.id);
-  // 펼친 것은 뒤에 있어도 보이게 한다
-  const shown = Math.min(ids.length, Math.max(limit, 1 + ids.indexOf(opened ?? "")));
-  const held = now === "program" && (waiting || !!retry);
-
-  function change(run: () => void) { open(undefined); setLead(undefined); setLimit(page); run(); }
-  function show(firm: Firm) { change(() => setView("firms")); setLead(firm); open(firmId(firm)); }
-  function press(id: string, row: HTMLElement) { hold(id, row); open(opened === id ? undefined : id); }
-  const narrowed = !!region || kind !== "all" || field !== "all" || step !== "all";
-  const label = now === "firms" ? "투자사" : offerViews.find(v => v.id === now)!.label;
+  const close = () => open(), total = new Set(list.flatMap(x => x.items.map(one => one.id))).size;
+  const noteOf = (x: One) => x.offer ? [x.offer.by, placeText(x.offer.firm), x.offer.badge].filter(Boolean).join(" · ") : [branchText(x.row!.f), x.row!.f.region].filter(Boolean).join(" · ");
 
   return <>
-    <GrantBar violet head={<WideTabs bare label="프로그램, 서비스, 투자사 전환" value={now} onChange={next => change(() => setView(next))}
-      tabs={[...offerViews.map(v => ({ id: v.id as FirmView, label: v.label, count: v.id === "program" && (waiting || retry) ? undefined : found[v.id].length })), { id: "firms", label: "투자사", count: found.firms.length }]}/>}>
-      <BoardFilters art="resonance" slim label="지역" unit={unit} options={options("region", "", named(regions))} value={region} onChange={next => change(() => choose(next))}/>
-      <BoardFilters art="resonance" slim label="유형" unit={unit} options={options<Kind | "all">("kind", "all", kinds)} value={kind} onChange={next => change(() => select(next))}/>
-      <BoardFilters art="resonance" slim label="분야" unit={unit} options={options("field", "all", named(fields))} value={field} onChange={next => change(() => setField(next))}/>
-      <BoardFilters art="resonance" slim label="단계" unit={unit} options={options<Step | "all">("step", "all", named(steps))} value={step} onChange={next => change(() => setStep(next))}/>
-      {(narrowed || wide) && <button type="button" aria-label="초기화" title="초기화" onClick={() => change(() => { choose(""); select("all"); setField("all"); setStep("all"); clear(); })}><Icon name="close" size={16}/></button>}
+    <GrantBar lead head={<strong role="status">{within && `핀 ${pins.length}곳 · `}투자사와 프로그램 {total.toLocaleString()}개</strong>}>
+      <BoardFilters art="resonance" slim label="지역" unit={unit} options={options("region", regions)} value={picks.region} onChange={region => change({ region })}/>
+      <BoardFilters art="resonance" slim label="투자 분야" short="분야" unit={unit} options={options("field", fields)} value={picks.field} onChange={field => change({ field })}/>
+      <BoardFilters art="resonance" slim label="투자 단계" short="단계" unit={unit} options={options("step", steps)} value={picks.step} onChange={step => change({ step })}/>
+      {narrow && <button type="button" aria-label="초기화" title="초기화" onClick={() => { clear(); change(nothing); }}><Icon name="close" size={16}/></button>}
     </GrantBar>
     <div ref={body} className={g.body}>
-      <section className={w.panel} data-violet data-firms={now === "firms" || undefined} aria-label={label + " 목록"} aria-live="polite">
-        {held ? <p className={w.blank} role="status">{waiting ? "프로그램을 불러오는 중…" : <>프로그램을 불러오지 못했습니다. <button type="button" onClick={retry}>다시 시도</button></>}</p>
-          : !ids.length ? <p className={w.blank} role="status">조건에 맞는 {label}{now === "program" ? "이" : "가"} 없습니다.</p>
-          : <ul className={w.rows}>
-            {now !== "firms" ? found[now].slice(0, shown).map(x => <Row key={x.id} id={x.id} href={x.url} title={x.title} mark={symbols[benefitOf({ name: x.title, form: "", benefit: x.text }).type]} get={gist(x.text)}
-              badge={x.badge} tone={x.badge === "접수 중" ? "live" : undefined} place={placeText(x.firm)} who={x.by} on={opened === x.id}
-              press={row => press(x.id, row)}><OfferText offer={x} show={show}/></Row>)
-            : results.slice(0, shown).map(r => {
-              const id = firmId(r.f), on = opened === id, mine = kinds.filter(k => r.f.kinds.includes(k.id));
-              return <Row key={id} id={id} href={firmHref(r.f)} title={r.f.name} mark={kindMarks[mine[0]?.id ?? "ac"]} get={ownOf(r) || focusOf(r)} badge={r.stage.source ? r.stage.label : undefined}
-                place={r.f.region || "지역 확인 전"} who={mine.map(k => k.label).join(" · ")} views={on ? <Seen id={id}/> : <Views item={id}/>} on={on}
-                press={row => press(id, row)} heart={heart({ id, title: r.f.name })}><FirmText row={r}/></Row>;
-            })}
-          </ul>}
-        {!held && ids.length > shown && <button type="button" className={w.more} onClick={() => setLimit(shown + page)}>더 보기<small>{shown} / {ids.length}</small></button>}
-      </section>
+      {!every.length ? first : <div className={g.folds} aria-live="polite">
+        <Shelves body={body} list={list} pins={pins} pin={(id, button) => { if (narrow && !whole) open(); toggle(id as Branch, button); }} within={within} whole={whole} see={id => change({ whole: id as Branch | undefined })}
+          opened={opened} open={open} turn={JSON.stringify([picks, searching && firms.length])} idOf={x => x.id} none={within ? "핀을 꽂은 곳에는 맞는 투자사가 없습니다." : "조건에 맞는 투자사가 없습니다."}
+          lead={alone && <Opened id={opened} title={alone.f.name} note={noteOf({ id: "", row: alone })} close={close}><FirmText row={alone}/></Opened>}
+          card={(x, _, hands) => x.offer ? <Card key={x.id} {...offerFace(x.offer, x.row, picks.field)} {...hands}/>
+            : <Card key={x.id} {...firmFace(x.row!, picks.field)} {...hands} views={hands.on ? <Seen id={x.id}/> : <Views item={x.id}/>} heart={heart({ id: x.id, title: x.row!.f.name })}/>}
+          inside={(x, shut) => <Opened title={x.offer?.title ?? x.row!.f.name} note={noteOf(x)} close={shut}>{x.offer ? <OfferText offer={x.offer} show={show}/> : <FirmText row={x.row!}/>}</Opened>}/>
+      </div>}
     </div>
   </>;
 }

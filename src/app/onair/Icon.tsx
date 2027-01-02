@@ -17,6 +17,7 @@ const paths = {
   arrow:"M4 12h16m-6-6 6 6-6 6", down:"m6 9 6 6 6-6", check:"m4 13 5 5L20 6",
   aim:"M18.5 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0M12 2v4m0 12v4M2 12h4m12 0h4",
   map:"M9 4 3.500 6.200V20L9 17.800l6 2.200 5.500-2.200V4L15 6.200ZM9 4v13.800M15 6.200V20",
+  tack:"M8 3h8M9 3v7.500L5.500 15v1.500h13V15L15 10.500V3M12 16.500V22",
   pin:"M19.5 10Q19.5 15 12 22 4.5 15 4.5 10a7.5 7.5 0 0 1 15 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
 };
 export function Icon({name, size=20, filled=false}:{name:keyof typeof paths; size?:number;filled?:boolean}) {

@@ -31,7 +31,7 @@ import { useTalk } from "./useTalk";
 import { TalkBoard } from "./Talk";
 import { boards, InvestorBoard, SupportSwitch, type Board } from "./InvestorBoard";
 import { SpaceBoard } from "./Spaces";
-import type { First } from "./First";
+import type { First } from "./first-lists";
 import type { Firm } from "../support/investors/finder";
 import { MySpace, isCorner } from "./My";
 import { ProgramBoard } from "./Programs";
@@ -361,7 +361,7 @@ export default function Plaza({data,samples=noTales,first,other}:{data:Data;
         {tab==="support"?<>
           {kept&&<div hidden={!listed}><GrantBoard conditions={conditions} change={changeGrants} items={lists.support} minute={minute} open={open} heart={heart}
             space={{find:listed?slot:null,catalog:stars,past,unread,chosen,go:openNotice,read:item=>reading(item,true)}}/></div>}
-          <InvestorBoard active={board==="investors"} find={slot} heart={heart} first={first?.investors?.list} go={openFirm}
+          <InvestorBoard active={board==="investors"} find={slot} heart={heart} first={first?.investors} go={openFirm}
             asked={{firm:firmId,kind:params.get("kind")??undefined,region:params.get("region")??undefined}}/>
           <SpaceBoard active={board==="spaces"} find={slot} region={params.get("region")??""} first={first?.spaces}/>
         </>:

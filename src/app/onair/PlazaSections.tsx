@@ -11,10 +11,11 @@ import Link from "next/link";
 import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
 import { HoloTitle } from "./HoloTitle";
 import { Icon } from "./Art";
-import { GrantRow } from "./GrantRow";
-import { useHeld } from "./Row";
-import { GrantBar, OriginTabs, Shield, Sources } from "./Origins";
-import type { Origin } from "./origin-list";
+import { Card, Opened, Shelf } from "./Shelf";
+import { useHeld } from "./useHeld";
+import { GrantBar, Sources } from "./Origins";
+import { originGroups, type Origin } from "./origin-list";
+import { usePins } from "./pins";
 import { BoardFilters } from "./BoardFilters";
 import { MapSearch } from "./MapSearch";
 import { OrgCard, OrgList, OrgsButton } from "./OrgCard";
@@ -117,6 +118,7 @@ export function GrantSummary({notice, fallback}: {notice: NonNullable<Item["noti
   </div>;
 }
 
+const kinds=originGroups.map(o=>o.id);
 export function GrantBoard({items, minute, open, heart, navigate, conditions:kept, change, space}: Cards & {
   minute:string; open:(item:Item)=>void;
   /** 광장 미리 보기일 때만: 제목 줄에서 전체 화면으로 간다 */
@@ -158,12 +160,20 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
     if(chosen) space?.go();
   }
   function type(text:string) { setMany(false); setOrg(undefined); search(text); setLimit(pageSize); if(chosen) space?.go(); }
-  const {filtered,benefitOptions,audienceOptions,regionOptions,rollingCount,active,originCounts}=useMemo(()=>filterGrants(rows,conditions,query,work),[rows,conditions,query,work]);
+  // 핀을 꽂은 기관이 있으면 고르기와 검색은 그 기관에서만 찾는다. 아무것도 고르지 않았을 때는 모두 보이고, 핀 꽂은 곳이 먼저 온다
+  const body=useRef<HTMLDivElement>(null), [kins,toggle]=usePins("support",kinds,body), pins=space&&!org&&conditions.origin==="all"&&kins.length?kins:undefined;
+  const asking={region:conditions.region!=="all",audience:conditions.audience!=="all",benefit:conditions.benefit!=="all",rest:conditions.rolling||past||!!query.trim()};
+  const within=pins&&Object.values(asking).some(Boolean)?pins:undefined;
+  const found=useMemo(()=>filterGrants(rows,conditions,query,work,pins),[rows,conditions,query,work,pins]), {rollingCount,active}=found;
+  const filtered=pins&&!within?rows:found.filtered;
+  /** "전체"는 눌렀을 때 보이는 수. 다른 조건이 없으면 핀과 상관없이 모두 보인다 */
+  const optionsOf=<T extends {id:string;count:number}>(list:T[],mine:keyof typeof asking)=>pins&&!Object.entries(asking).some(([k,on])=>on&&k!==mine)?list.map(o=>o.id==="all"?{...o,count:rows.length}:o):list;
+  const regionOptions=optionsOf(found.regionOptions,"region"), audienceOptions=optionsOf(found.audienceOptions,"audience"), benefitOptions=optionsOf(found.benefitOptions,"benefit");
   const region=conditions.region;
   const due=useMemo(()=>preview?undefined:regionFirst(past?pastOrder(filtered):grantOrder(filtered),region),[preview,past,filtered,region]);
   const asked=space?.chosen, chosen=asked?.id;
   // 주소나 투자사, MY에서 연 공고 가운데 지금 신청할 수 없는 것: 목록과 건수에 넣지 않고 맨 위에 따로 보인다
-  const apart=useMemo(()=>asked&&!rows.some(r=>r.item.id===asked.id)?grantRows([asked],minute)[0]:undefined,[asked,rows,minute]);
+  const apart=useMemo(()=>asked&&!(due??rows).some(r=>r.item.id===asked.id)?grantRows([asked],minute)[0]:undefined,[asked,due,rows,minute]);
   // 주소로 연 공고도 목록에 보이게 한다
   const ordered=space&&due;
   const shown=ordered?ordered.filter((r,i)=>i<limit||r.item.id===chosen):!active?grantPreview(filtered,limit):regionFirst(filtered,region).slice(0,limit);
@@ -175,7 +185,12 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
     rail.current?.scrollTo({left:0,behavior:"instant"});
     if(chosen) space?.go();
   }
-  const body=useRef<HTMLDivElement>(null), rail=useRef<HTMLDivElement>(null);
+  const rail=useRef<HTMLDivElement>(null);
+  function pin(id:Origin,button:HTMLElement) {
+    // 고르는 중에 꽂으면 다른 기관의 줄이 빠진다. 펼쳐 둔 공고도 접는다
+    if(chosen&&conditions.origin==="all"&&Object.values(asking).some(Boolean)) space?.go();
+    toggle(id,button);
+  }
   const hold=useHeld(body,chosen,!!space);
   // 차례가 바뀌면 목록을 처음부터 보인다
   function rise() { if(body.current&&body.current.getBoundingClientRect().top<0) body.current.scrollIntoView({behavior:"instant"}); }
@@ -197,18 +212,20 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
   const typeOf=(r:(typeof filtered)[number])=>conditions.benefit==="all"?r.type:conditions.benefit;
   const getOf=({item:{notice:p},detail,label}:(typeof filtered)[number])=>p!.official&&p!.highlights&&!p!.highlights.ai?gainLine(p!.highlights,label):p!.highlights?.terms[0]||p!.highlights?.items.join(" · ")||(detail===EMPTY&&targetLine(p!)||detail);
   const wait=past&&!closed&&(space.unread?"마감된 공고를 불러오지 못했습니다.":"마감된 공고를 불러옵니다.");
-  function toOrigin(origin:Origin|"all") { update({origin}); rise(); }
+  /** 한 기관의 공고를 모두 보거나, 보던 기관의 줄로 돌아간다 */
+  function toOrigin(origin:Origin|"all") {
+    const was=conditions.origin;
+    change({...kept,origin}); setLimit(pageSize);
+    if(chosen) space?.go();
+    requestAnimationFrame(()=>(origin==="all"&&body.current?.querySelector(`[data-origin="${was}"]`)||body.current)?.scrollIntoView({behavior:"instant"}));
+  }
   function clear() { search(""); change(defaultGrants); leave(); setLimit(pageSize); if(chosen) space?.go(); }
   const tools=space?<>
     {space.find && createPortal(<MapSearch value={query} onChange={type} toPlace={p=>{toPlace(p);rise();}} toOrg={o=>{toOrg(o,true);rise();}}/>,space.find)}
-    <GrantBar head={<>
-      <strong role="status" className={org?undefined:c.srOnly}>{past?"마감된 공고":"공고"} {filtered.length}건</strong>
-      {!org&&<Shield/>}
-      {!org&&<OriginTabs bare options={originCounts} value={conditions.origin} onChange={toOrigin}/>}
-    </>}>
+    <GrantBar lead head={<strong role="status">{within&&`핀 ${within.length}곳 · `}{past?"마감된 공고":"공고"} {filtered.length.toLocaleString()}건</strong>}>
       <BoardFilters art="brain" slim label="지역" unit="건" options={regionOptions} value={conditions.region} onChange={region=>update({region,district:""})}/>
-      <BoardFilters art="brain" slim label="지원혜택" short="혜택" unit="건" options={benefitOptions} value={conditions.benefit} onChange={benefit=>update({benefit})}/>
       <BoardFilters art="brain" slim label="지원대상" short="대상" unit="건" options={audienceOptions} value={conditions.audience} onChange={audience=>update({audience})}/>
+      <BoardFilters art="brain" slim label="지원혜택" short="혜택" unit="건" options={benefitOptions} value={conditions.benefit} onChange={benefit=>update({benefit})}/>
       {!past&&<button type="button" aria-pressed={conditions.rolling} aria-label={`상시·수시만 ${rollingCount}건`} onClick={()=>update({rolling:!conditions.rolling})}>상시·수시</button>}
       <button type="button" data-past aria-pressed={past} aria-label="마감된 공고 보기" onClick={()=>update({past:!past,rolling:false})}>마감</button>
       {(!!org||!!query||conditions.region!=="all"||conditions.benefit!=="all"||conditions.audience!=="all"||conditions.rolling)&&<button type="button" aria-label="초기화" title="초기화" onClick={clear}><Icon name="close" size={16}/></button>}
@@ -218,10 +235,10 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
       <div className={c.grantPickers}>
         <BoardFilters art="brain" paired label="지역" unit="건" options={regionOptions} value={conditions.region}
           onChange={region=>update({region,district:""})}/>
-        <BoardFilters art="brain" paired label="지원혜택" unit="건" options={benefitOptions} value={conditions.benefit}
-          onChange={benefit=>update({benefit})}/>
         <BoardFilters art="brain" paired label="지원대상" unit="건" options={audienceOptions} value={conditions.audience}
           onChange={audience=>update({audience})}/>
+        <BoardFilters art="brain" paired label="지원혜택" unit="건" options={benefitOptions} value={conditions.benefit}
+          onChange={benefit=>update({benefit})}/>
       </div>
     </div>
     <div className={c.grantStatus}>
@@ -233,18 +250,28 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
       <Sources value={conditions.origin}/>
     </div>
   </>;
-  const rowView=(row:(typeof shown)[number])=>{
-    const {item}=row, p=item.notice!, on=chosen===item.id;
-    return <GrantRow key={item.id} id={item.id} notice={p.id} title={item.title} mark={symbols[typeOf(row)]} get={getOf(row).replace(/^[①-⑳]\s*/,"")} left={leftOf(row)}
-      place={item.place||"지역 확인"} who={whoOf(p)} views={<Views item={item.id}/>}
-      on={on} press={el=>fold(item.id,el)} heart={heart(item)}>{on&&space?.read(item)}</GrantRow>;
+  const cardOf=(row:(typeof filtered)[number])=>{
+    const {item}=row, p=item.notice!;
+    const type=typeOf(row), left=leftOf(row);
+    return {id:item.id,card:<Card key={item.id} id={item.id} href={noticePath(p.id)} title={item.title} type={type} mark={symbols[type]} kind={type===row.type?row.label:benefits[type]} get={getOf(row).replace(/^[①-⑳]\s*/,"")} badge={left} tone={/^오늘|^D-[0-7]$/.test(left)?"soon":undefined}
+      place={item.place||"지역 확인"} who={whoOf(p)} views={<Views item={item.id}/>} on={chosen===item.id} press={el=>fold(item.id,el)} heart={heart(item)}/>};
   };
+  const close=()=>space?.go();
+  // 기관마다 한 줄. 줄에는 앞의 것만 놓고, 나머지는 "모두 보기"에서 본다
+  const one=conditions.origin!=="all", turn=JSON.stringify([conditions,query,org?.id]);
+  // 핀을 꽂은 곳은 맞는 공고가 없어도 제목을 남겨, 그 자리에서 핀을 뺄 수 있게 한다
+  const inOrder=pins?[...originGroups.filter(o=>pins.includes(o.id)),...within?[]:originGroups.filter(o=>!pins.includes(o.id))]:originGroups;
+  const shelves=ordered&&inOrder.filter(o=>one?o.id===conditions.origin:true).map(o=>({...o,rows:ordered.filter(r=>r.origin===o.id)})).filter(o=>one||within&&!wait||o.rows.length);
   const list=<>
     <div ref={rail} className={space?g.folds:preview?c.grids+" "+c.peek:c.grids} aria-live="polite" onPointerOver={flow}>
-      {ordered?(!!shown.length||!!apart)&&<section className={w.panel} aria-label="공고 목록">
-        <ul className={w.rows}>{apart&&rowView(apart)}{shown.map(rowView)}</ul>
-        {ordered.length>shown.length&&<button type="button" className={w.more} onClick={()=>setLimit(limit+pageSize)}>더 보기<small>{shown.length} / {ordered.length}</small></button>}
-      </section>:shown.map(row=>{
+      {shelves?<>
+        {apart&&<Opened id={apart.item.id} title={apart.item.title} note={[leftOf(apart),apart.item.place,whoOf(apart.item.notice!)].filter(Boolean).join(" · ")} close={close}>{space?.read(apart.item)}</Opened>}
+        {shelves.map(o=><Shelf key={o.id} id={o.id} name={o.name} by={o.by} count={o.rows.length} pinned={kins.includes(o.id)} pin={button=>pin(o.id,button)} moved={kins.join()} flat={one} turn={turn} chosen={chosen}
+          cards={o.rows.filter((r,i)=>i<(one?limit:12)||r.item.id===chosen).map(cardOf)}
+          opened={asked&&!apart&&<Opened title={asked.title} close={close}>{space?.read(asked)}</Opened>}
+          link={one?{text:"기관별로 보기",act:()=>toOrigin("all")}:o.rows.length>12?{text:"모두 보기",act:()=>toOrigin(o.id)}:undefined}/>)}
+        {one&&ordered!.length>limit&&<button type="button" className={w.more} onClick={()=>setLimit(limit+pageSize)}>더 보기<small>{limit} / {ordered!.length}</small></button>}
+      </>:shown.map(row=>{
         const {item,type:primary,label,detail,rolling}=row;
         const p=item.notice!;
         const type=typeOf(row);
@@ -266,7 +293,7 @@ export function GrantBoard({items, minute, open, heart, navigate, conditions:kep
       })}
     </div>
     {!shown.length && !apart && <div className={c.none}>
-      {wait||(org?past?"마감된 공고가 없습니다.":"접수 중인 공고가 없습니다.":"조건에 맞는 공고가 없습니다.")} {conditions.benefit==="investment" && <Link href="/?tab=support&group=investors">투자사 보기<Orb small /></Link>}
+      {wait||(org?past?"마감된 공고가 없습니다.":"접수 중인 공고가 없습니다.":within?"핀을 꽂은 기관에는 맞는 공고가 없습니다.":"조건에 맞는 공고가 없습니다.")} {conditions.benefit==="investment" && <Link href="/?tab=support&group=investors">투자사 보기<Orb small /></Link>}
     </div>}
     {!ordered && filtered.length>shown.length && (!preview || active) && <div className={s.load}>
       <button className={s.more} onClick={()=>setLimit(shown.length+12)}>공고 더 보기 <Icon name="down" size={16}/></button>

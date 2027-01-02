@@ -51,9 +51,6 @@
 .picks button:focus-visible { outline: 2px solid #225fca; outline-offset: 2px; }
 @media (hover: hover) { :is(.picks, .pick) > button:hover { background: #e6efff; color: #1d4fae; } }
 .pick > div:not([hidden]) { width: 400px; max-height: min(52dvh, 410px); overflow-y: auto; overscroll-behavior: contain; }
-.bar[data-violet] .tabs.tabs { --tint: #7040ab; --deep: #603395; }
-.bar[data-violet] .tabs.tabs button { flex: none; padding-inline: 20px; }
-.bar[data-violet] :is(.pick > button[data-on], .picks > button[aria-pressed=true]) { background: #f2edfc; color: #603395; }
 @media (max-width: 900px) {
   .bar { flex-direction: column; align-items: stretch; }
   .from { min-height: 46px; border-bottom: 1px solid #e8edf6; }
@@ -66,7 +63,6 @@
 }
 @media (max-width: 700px) {
   .bar { margin-bottom: 12px; }
-  .bar[data-violet] .tabs.tabs button { padding-inline: 12px; }
   .picks { gap: 5px; }
   .picks > button, .pick > button { gap: 2px; padding: 0 5px 0 10px; }
   .picks > button { padding-inline: 10px; }
@@ -86,4 +82,30 @@
   .bar[data-line] .tabs.tabs button { min-height: 48px; padding: 12px 4px 0; font-size: 14px; }
   .bar[data-line] .picks { gap: 2px; padding: 0 6px 0 2px; }
   .bar[data-line] .picks button { min-height: 36px; padding: 0 7px; font-size: 13px; }
+}
+/* 고르는 단추만 놓는 줄 (지원사업). 다섯 단추가 줄을 같은 폭으로 나눠 쓴다 */
+.bar[data-lead] .picks { flex: 1; min-width: 0; flex-wrap: nowrap; gap: 0; padding: 6px; }
+.bar[data-lead] .picks::before { display: none; }
+.bar[data-lead] .picks > * { flex: 1 1 16px; min-width: 0; }
+.bar[data-lead] .picks > * + :not([aria-label="초기화"]) { margin-left: 13px; }
+/* 칸 사이의 선. 고른 칸의 양옆에는 긋지 않는다 (위의 메뉴와 같다) */
+.bar[data-lead] .picks > * + button:not([aria-label="초기화"])::before, .bar[data-lead] .picks > * + div > button::before { content: ""; position: absolute; left: -7px; top: 50%; width: 1px; height: 18px; margin-top: -9px; background: #dfe7f3; }
+.bar[data-lead] .picks > :is([aria-pressed=true], :has(> [data-on]), [aria-pressed=true] + *, :has(> [data-on]) + *)::before, .bar[data-lead] .picks > :is(:has(> [data-on]), [aria-pressed=true] + *, :has(> [data-on]) + *) > button::before { display: none; }
+.bar[data-lead] :is(.picks, .pick) > button { position: relative; justify-content: center; min-height: 40px; padding-inline: 8px; border-radius: 12px; font-size: 15px; }
+.bar[data-lead] .pick > button { width: 100%; }
+.bar[data-lead] :is(.picks, .pick) > button:not([data-on], [aria-pressed=true], :hover) { background: none; }
+.bar[data-lead] .pick > button span { max-width: none; }
+.bar[data-lead] .picks svg { flex: none; }
+.bar[data-lead] .picks > button[aria-label="초기화"] { flex: none; width: 40px; margin-left: 6px; padding: 0; }
+@media (min-width: 901px) { .bar[data-lead] .pick > div:not([hidden]) { left: 0; right: auto; } }
+/* 좁으면 글자 길이에 남는 폭을 나눠 붙인다. 긴 이름을 골라도 잘리지 않게 */
+@media (max-width: 900px) { .bar[data-lead] { flex-direction: row; } .bar[data-lead] .picks > * { flex: 1 1 auto; } .bar[data-lead] .picks > :first-child { flex-shrink: 0; } }
+@media (max-width: 560px) {
+  .bar[data-lead] .picks { padding: 5px 4px; }
+  .bar[data-lead] .pick > button[data-on] svg { display: none; }
+  .bar[data-lead] .picks > * + :not([aria-label="초기화"]) { margin-left: 5px; }
+  .bar[data-lead] :is(.picks, .pick) > button::before { left: -3px !important; }
+  .bar[data-lead] :is(.picks, .pick) > button { padding-inline: 4px; }
+  .bar[data-lead] .picks:has([data-on]) button { font-size: 14px; }
+  .bar[data-lead] .picks > button[aria-label="초기화"] { width: 30px; margin-left: 0; }
 }

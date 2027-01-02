@@ -58,14 +58,14 @@ export function grantRows(items:Item[], minute:string) {
   });
 }
 
-export function filterGrants(rows:ReturnType<typeof grantRows>, selection:typeof defaultGrants, query="", /** 고른 기관의 공고만 */ only?:Set<string>) {
+export function filterGrants(rows:ReturnType<typeof grantRows>, selection:typeof defaultGrants, query="", /** 고른 기관의 공고만 */ only?:Set<string>, /** 핀을 꽂은 곳의 공고만. 한 기관만 볼 때는 쓰지 않는다 */ pins?:readonly Origin[]) {
   const term=normalize(query);
   const {benefit,audience,rolling,region,district,nation,origin}=selection;
   const byRegion=(r:typeof rows[number])=>region==="all"||(r.areas.includes(region)&&(!district||r.item.notice!.district===district))||(nation&&r.areas.includes("전국"));
   const byBenefit=(r:typeof rows[number])=>benefit==="all"||r.offers.has(benefit);
   const byAudience=(r:typeof rows[number])=>audience==="all"||r.groups.includes(audience);
   const matches=only ? rows.filter(r=>only.has(r.item.id)) : term ? rows.filter(r=>r.text.includes(term)) : rows;
-  const byOrigin=(r:typeof rows[number])=>origin==="all"||r.origin===origin;
+  const byOrigin=(r:typeof rows[number])=>origin==="all"?!pins?.length||pins.includes(r.origin):r.origin===origin;
   const kept=rolling ? matches.filter(r=>r.rolling) : matches;
   const base=kept.filter(byOrigin);
   /** 고를 수 있는 기관과 그 공고 수. 지금 조건에 없는 기관도 0으로 남긴다 */

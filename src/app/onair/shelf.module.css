@@ -1,0 +1,96 @@
+/* 지원사업, 투자사, 창업 공간: 갈래마다 제목 하나와 옆으로 이어지는 카드. 누른 카드는 그 줄 아래에 펼친다 */
+.shelf { --gap: 14px; container-type: inline-size; margin-top: 24px; scroll-margin-top: 84px; }
+.shelf:first-child { margin-top: 4px; }
+.head { display: flex; align-items: center; gap: 12px; min-height: 40px; margin-bottom: 10px; }
+/* 핀: 눕혀 두었다가 누르면 바로 서서 꽂힌다. 그림의 왼쪽 끝이 카드의 왼쪽 끝과 맞는다 */
+.pin { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 -16px 0 -11px; border-radius: 50%; color: #7b89a3; cursor: pointer; }
+.pin svg { rotate: 38deg; transition: rotate .22s cubic-bezier(.3, 1.5, .5, 1); }
+.pin[aria-pressed=true] { color: #225fca; }
+.pin[aria-pressed=true] svg { rotate: 0deg; }
+@media (hover: hover) { .pin:hover { color: #225fca; } }
+@media (prefers-reduced-motion: reduce) { .pin svg { transition: none; } }
+.head h3 { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; margin: 0 auto 0 0; color: var(--ink); font-size: 20px; font-weight: 700; line-height: 1.4; letter-spacing: -.035em; }
+.head h3 :is(small, b) { color: #5a6982; font-size: 14px; font-weight: 500; letter-spacing: -.02em; }
+.head h3 small { overflow: hidden; text-overflow: ellipsis; }
+.head h3 b { flex: none; color: #225fca; font-weight: 700; font-variant-numeric: tabular-nums; }
+.link { flex: none; min-height: 40px; padding: 0 6px; color: #2253a0; font-size: 14px; font-weight: 650; letter-spacing: -.02em; cursor: pointer; }
+.turn { flex: none; display: flex; gap: 6px; }
+.turn button { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #dbe4f3; border-radius: 50%; background: white; color: #2253a0; cursor: pointer; }
+.turn button:disabled { color: #b3bfd2; cursor: default; }
+@media (hover: hover) { .turn button:not(:disabled):hover { background: #e6efff; } .link:hover { text-decoration: underline; text-underline-offset: 4px; } }
+:is(.pin, .link, .turn button, .opened header button):focus-visible { outline: 2px solid #225fca; outline-offset: 2px; border-radius: 99px; }
+
+/* 카드의 머리, 받는 것, 꼬리가 한 줄 안에서 같은 높이에 놓인다 */
+.rail { --wide: 272px; display: grid; grid-auto-flow: column; grid-auto-columns: var(--wide); grid-template-rows: repeat(3, auto); justify-content: start; gap: 0 var(--gap); margin: 0 -4px; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 4px; scrollbar-width: none; overflow-anchor: none; }
+.rail::-webkit-scrollbar { display: none; }
+.rail > .card, .rail > .card > div { display: grid; grid-row: 1 / -1; grid-template: subgrid / minmax(0, 1fr); }
+.rail > .card { scroll-snap-align: start; }
+.rail > .card > div > footer { grid-row: 3; }
+.rail > .card h4 { min-height: 0; }
+.wall { display: grid; grid-auto-flow: dense; grid-template-columns: minmax(0, 1fr); gap: var(--gap); overflow-anchor: none; }
+.across { grid-column: 1 / -1; min-width: 0; }
+.across > .opened { margin: 0; }
+@container (min-width: 560px) { .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 800px) { .rail { --wide: calc((100cqw - 2 * var(--gap)) / 3); } .wall { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 960px) { .rail { --wide: calc((100cqw - 3 * var(--gap)) / 4); } .wall { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* 카드: 홈의 지원사업 카드를 네 장이 들어가는 크기로. 머리의 높이를 같게 두어 줄이 맞는다 */
+.card.card { min-width: 0; overflow: hidden; border-color: #dae4f2; border-radius: 18px; box-shadow: var(--lift); scroll-margin-top: 138px; }
+.card > div { padding: 14px 16px 12px; }
+.card > div > :first-child { margin: -14px -16px 12px; padding: 12px 16px 14px; border-radius: 0; }
+.card > div > :first-child > div { justify-content: flex-start; gap: 6px; padding-right: 0; min-height: 30px; }
+.card[data-heart] > div > :first-child > div { padding-right: 40px; }
+.card strong { gap: 5px; padding: 4px 9px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.card strong svg { width: 17px; height: 17px; }
+.card > div > :first-child > div > span { padding: 4px 8px; font-size: 13px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
+.card[data-short] :is(strong, strong + span) { padding-inline: 7px; }
+.card > div > :first-child > div > span[data-tone=soon] { background: #fff0e6; color: #b23c00; }
+.card > div > :first-child > div > span[data-tone=live] { background: #e2f8ef; color: #0b6a53; }
+.card h4 { display: -webkit-box; min-height: 4.35em; margin: 10px 0 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; color: white; font-size: 16px; font-weight: 700; line-height: 1.45; letter-spacing: -.03em; word-break: keep-all; overflow-wrap: anywhere; }
+.card[data-short] h4 { min-height: 2.9em; -webkit-line-clamp: 2; }
+.card h4 a { display: inline; }
+.card h4 a:focus-visible::after { outline-offset: -4px; border-radius: 18px; }
+.card .get { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin: 0 0 12px; word-break: keep-all; overflow-wrap: anywhere; color: #116653; font-size: 14px; font-weight: 560; line-height: 1.5; letter-spacing: -.02em; }
+.card footer { gap: 8px; padding-top: 10px; }
+.card footer > [data-who]:first-child { flex-shrink: 1; max-width: none; margin: 0; overflow: hidden; text-overflow: ellipsis; color: #5a6982; font-weight: 500; }
+.card footer > span:only-child { margin-left: 0; }
+.card footer i { flex: none; margin-left: auto; color: #225fca; font-style: normal; font-weight: 650; }
+.card.card > button:last-child { top: 7px; right: 8px; width: 40px; height: 40px; }
+.card[data-on] { border-color: #225fca; box-shadow: 0 0 0 1.5px #225fca; }
+@media (hover: hover) { .card:not([data-on]):hover { border-color: #9bbcf2; } }
+@media (prefers-reduced-motion: no-preference) {
+  .opened { animation: under .28s cubic-bezier(.2, .7, .3, 1); }
+  @keyframes under { from { opacity: 0; transform: translateY(-8px); } }
+}
+
+.opened { margin-top: 12px; padding: 18px 22px 22px; border: 1px solid #225fca; border-radius: 18px; background: white; box-shadow: var(--lift); font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; scroll-margin-top: 84px; }
+.opened > header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.opened > header > div { flex: 1; min-width: 0; }
+.opened h4 { margin: 0; padding-top: 5px; color: var(--ink); font-size: 19px; font-weight: 700; line-height: 1.45; letter-spacing: -.035em; word-break: keep-all; }
+.opened header p { margin: 4px 0 0; color: #5a6982; font-size: 14px; }
+.opened header button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-right: -8px; border-radius: 50%; color: #56647e; cursor: pointer; }
+.opened header button:hover { background: #f0f4fb; }
+.opened > div, .opened > div > div { margin: 0; padding: 0; background: none; }
+.opened > div > div > :first-child { margin-top: 0; }
+/* 지도가 없는 전국 공고는 넓은 화면에서 받는 것과 조건을 나란히 놓는다 */
+@container (min-width: 760px) {
+  .opened > div > div:has(> dl):not(:has(> [aria-label="위치"])) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; align-items: start; }
+  .opened > div > div:not(:has(> [aria-label="위치"])) > * { grid-column: 1; min-width: 0; }
+  .opened > div > div:not(:has(> [aria-label="위치"])) > dl { grid-column: 2; grid-row: 1 / span 24; margin: 0; }
+}
+
+/* 휴대폰: 카드가 화면 끝까지 이어지고 다음 카드가 조금 보인다 */
+@media (max-width: 700px) {
+  .shelf { --gap: 10px; margin-top: 20px; }
+  .shelf:first-child { margin-top: 2px; }
+  .card.card { scroll-margin-top: 76px; }
+  .head { min-height: 36px; margin-bottom: 6px; }
+  .turn { display: none; }
+  .rail { --side: 16px; margin-inline: calc(-1 * var(--side)); padding-inline: var(--side); scroll-padding-inline: var(--side); scroll-snap-type: x mandatory; }
+  .rail { --wide: min(276px, 100cqw - 60px); }
+  /* 모두 볼 때는 카드가 넓어 이름이 짧게 끝난다 */
+  .wall .card h4 { min-height: 0; }
+  .opened { padding: 14px 16px 20px; }
+  .opened h4 { font-size: 18px; }
+}
+@media (max-width: 370px) { .rail { --side: 12px; } }
