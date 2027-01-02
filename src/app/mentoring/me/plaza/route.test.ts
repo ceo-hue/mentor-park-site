@@ -130,7 +130,7 @@ describe("회원별 광장",()=>{
     const {owner}=await read();
     await write(owner,"investor:1");
     const details=async()=> (await (await GET(new Request(endpoint+"?details=1"))).json()).details;
-    expect((await details()).saved).toMatchObject([{kind:"투자사",href:"/support/investors?firm=1"}]);
+    expect((await details()).saved).toMatchObject([{kind:"투자사",href:"/?tab=support&group=investors&firm=1"}]);
     await write(owner,"investor:1",false);
     expect((await details()).saved).toEqual([]);
   });

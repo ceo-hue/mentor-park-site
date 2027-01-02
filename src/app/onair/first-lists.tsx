@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import extras from "../../../public/support/investor-extras.json";
 import institutions from "../../../public/support/institutions.json";
 import investors from "../../../public/support/investors.json";
@@ -6,31 +7,46 @@ import { spaceList } from "@/lib/support/spaces";
 import { supportCatalog } from "@/lib/support/catalog-server";
 import type { Institution } from "../support/institutions/institutions";
 import { agencyPrograms } from "../support/investors/agencyPrograms";
-import type { Extras, Firm } from "../support/investors/finder";
+import { kinds, type Extras, type Firm } from "../support/investors/finder";
 import { placeText, programOffers, serviceOffers, withIr, withSeats, type Offer } from "../support/investors/offers";
 import { seatsOf } from "../support/investors/seats";
 import { kindName, kindOf, sizeText, spaceName, wonText } from "../support/spaces/range";
-import { First, FirstList, FirstSplit, type FirstRow } from "./First";
-import { firmRows } from "./firm-rows";
-import { firmPath, noticePath } from "./names";
+import type { First } from "./First";
+import { FirstList, FirstSplit, type FirstRow } from "./First";
+import { FirmText } from "./FirmText";
+import { firmRows, focusOf, ownOf, type FirmRow } from "./firm-rows";
+import { firmPath } from "./names";
+import type { Query } from "./pages";
+import { koreaMinute } from "../support/catalog";
 
-/** 공고로 이어지는 것은 광장의 공고 주소로 */
-const open = (url: string) => { const id = url.match(/^\/support\?notice=(\d+)/)?.[1]; return id ? noticePath(id) : url; };
-const rowOf = (x: Offer): FirstRow => ({ id: x.id, href: open(x.url), title: x.title, get: x.text || undefined, place: placeText(x.firm), who: x.by, badge: x.badge || undefined });
+const rowOf = (x: Offer): FirstRow => ({ id: x.id, href: x.url, title: x.title, get: x.text || undefined, place: placeText(x.firm), who: x.by, badge: x.badge || undefined });
 
-async function investorList() {
-  const { programs } = await supportCatalog(), { koreaMinute } = await import("../support/catalog");
-  const more = extras as unknown as Extras;
+/** 투자사와 운영하는 것. 검색 정보와 첫 목록이 함께 쓴다 */
+const investorBoard = cache(async () => {
+  const { programs } = await supportCatalog().catch(() => ({ programs: [] })), more = extras as unknown as Extras;
   const firms = withSeats(withIr(investors.firms as Firm[], more), seatsOf(investors.firms, institutions.institutions as Institution[]));
-  const services = serviceOffers(more.tools, firms), rows = firmRows(firms, agencyPrograms(investors.firms, programs, koreaMinute()), services, investors.meta.built);
-  const offered = programOffers(rows), busy = new Set([...offered, ...services].map(x => x.firm?.id));
-  const groups = new Map<string, string[]>();
+  const services = serviceOffers(more.tools, firms);
+  return { firms, services, rows: firmRows(firms, agencyPrograms(investors.firms, programs, koreaMinute()), services, investors.meta.built) };
+});
+/** 주소에 적힌 투자사 한 곳 */
+export async function firmOf(query: Query): Promise<FirmRow | undefined> {
+  if (query.tab !== "support" || query.group !== "investors" || typeof query.firm !== "string") return;
+  return (await investorBoard()).rows.find(r => String(r.f.id) === query.firm);
+}
+const firmRow = (r: FirmRow): FirstRow => ({
+  id: "f:" + r.f.id, href: firmPath(r.f.id), title: r.f.name, get: ownOf(r) || focusOf(r), place: r.f.region || "지역 확인 전",
+  who: kinds.filter(k => r.f.kinds.includes(k.id)).map(k => k.label).join(" · "), badge: r.stage.source ? r.stage.label : undefined,
+});
+
+async function investorList(opened?: FirmRow) {
+  const { firms, services, rows } = await investorBoard(), offered = programOffers(rows);
+  const tabs: [string, string][] = [["프로그램", offered.length + "건"], ["서비스", services.length + "개"], ["투자사", firms.length + "곳"]];
+  if (opened) return <FirstSplit><FirstList violet label="투자사" tabs={tabs} at={2}
+    rows={[{ ...firmRow(opened), inside: <FirmText row={opened}/> }, ...rows.filter(r => r.f.id !== opened.f.id).slice(0, 4).map(firmRow)]}/></FirstSplit>;
+  const busy = new Set([...offered, ...services].map(x => x.firm?.id)), groups = new Map<string, string[]>();
   for (const { f } of rows) if (!busy.has(f.id)) { const at = f.region || "지역 확인 전"; groups.set(at, [...groups.get(at) ?? [], f.name]); }
-  const running = rows.filter(r => busy.has(r.f.id)).map(({ f, stage, sectors }): FirstRow => ({
-    id: "f:" + f.id, href: firmPath(f.id), title: f.name, get: [sectors.slice(0, 4).join(" · "), stage.source && stage.label].filter(Boolean).join(" · ") || undefined, place: placeText(f), who: "투자사",
-  }));
-  return <FirstSplit><FirstList violet label="투자사의 프로그램과 서비스" tabs={[["프로그램", offered.length + "건"], ["서비스", services.length + "개"], ["투자사", firms.length + "곳"]]}
-    rows={[...offered.map(rowOf), ...services.map(rowOf), ...running]}
+  return <FirstSplit><FirstList violet label="투자사의 프로그램과 서비스" tabs={tabs}
+    rows={[...offered.map(rowOf), ...services.map(rowOf), ...rows.filter(r => busy.has(r.f.id)).map(firmRow)]}
     rest={{ title: "지역별 투자사", groups: [...groups].sort((a, b) => b[1].length - a[1].length) }}/></FirstSplit>;
 }
 
@@ -48,10 +64,10 @@ async function spaceRows(region?: string): Promise<First["spaces"]> {
 }
 
 /** 주소로 바로 연 화면의 첫 목록. 만들지 못하면 비워 두고, 화면이 예전처럼 스스로 받는다 */
-export async function firstOf(query: Record<string, string | string[] | undefined>): Promise<First> {
+export async function firstOf(query: Query): Promise<First> {
   if (query.tab !== "support") return {};
   try {
-    if (query.group === "investors") return { investors: { list: await investorList() } };
+    if (query.group === "investors") return { investors: { list: await investorList(await firmOf(query)) } };
     if (query.group === "spaces") return { spaces: await spaceRows(typeof query.region === "string" ? query.region : undefined) };
   } catch { /* 첫 목록이 없어도 화면은 열려야 한다 */ }
   return {};

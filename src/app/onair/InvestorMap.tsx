@@ -4,7 +4,8 @@ import { isIn, pinsOf, placeText, type Offer } from "../support/investors/offers
 import { Icon } from "./Icon";
 import { ToolSearch } from "./BoardFilters";
 import { Chip, frontOf, MapStage, PlaceChip, toCard, type Stage } from "./MapStage";
-import { FirmMap, FirmTabs, firmId, focusOf, gist, offerViews as views, ownOf, type FirmRow, type FirmView, type OfferView } from "./Offers";
+import { firmId, focusOf, ownOf, type FirmRow } from "./firm-rows";
+import { FirmMap, FirmTabs, gist, offerViews as views, type FirmView, type OfferView } from "./Offers";
 import { PlacePicker } from "./PlacePicker";
 import { usePlace } from "./place";
 import m from "./map.module.css";
@@ -20,6 +21,8 @@ type Props = {
   query: string; search: (text: string) => void;
   heart: (item: { id: string; title: string }) => ReactNode;
   stage: Stage;
+  /** 주소로 연 투자사 */ start?: Firm; /** 펼친 투자사를 주소에 남긴다 */ tell: (firm?: Firm) => void;
+  /** 처음 보일 것 */ begin: { view: FirmView; region: string };
 };
 const page = 12;
 type View = FirmView;
@@ -29,14 +32,14 @@ type Step = (typeof steps)[number];
 const stepOf = (r: FirmRow): Step => /시드|초기/.test(r.stage.label) ? "창업 초기" : r.stage.label === "스케일업" ? "스케일업" : "단계 미확인";
 
 /** 휴대폰의 투자사: 지원사업과 같은 구도. 처음에는 프로그램과 그것을 운영하는 곳을 보인다 */
-export function InvestorMap({ rows, every, kind, select, offers, waiting, query, search, heart, stage }: Props) {
+export function InvestorMap({ rows, every, kind, select, offers, waiting, query, search, heart, stage, start, tell, begin }: Props) {
   const { sheet, setSheet } = stage;
   const place = usePlace();
-  const [want, setView] = useState<View>("program");
-  const [picked, pick] = useState(nowhere), [field, setField] = useState("all"), [step, setStep] = useState<Step | "all">("all");
-  const [asking, setAsking] = useState(false), [limit, setLimit] = useState(page), [front, setFront] = useState<string>(), [opened, open] = useState<string>();
+  const [want, setView] = useState<View>(begin.view);
+  const [picked, pick] = useState({ region: begin.region, district: "" }), [field, setField] = useState("all"), [step, setStep] = useState<Step | "all">("all");
+  const [asking, setAsking] = useState(false), [limit, setLimit] = useState(page), [front, setFront] = useState<string>(), [opened, open] = useState(start && firmId(start));
   // 프로그램에서 넘어온 투자사는 목록의 맨 앞에 둔다
-  const [lead, setLead] = useState<Firm>();
+  const [lead, setLead] = useState(start);
   const leading = (list: FirmRow[]) => lead ? [...every.filter(r => r.f.id === lead.id), ...list.filter(r => r.f.id !== lead.id)] : list;
   const list = useRef<HTMLDivElement>(null), tick = useRef(0);
 
@@ -77,6 +80,9 @@ export function InvestorMap({ rows, every, kind, select, offers, waiting, query,
   const setting = [sheet === "peek" && view, region, district, field, step, kind, query].join("|");
   useEffect(() => { list.current?.scrollTo({ left: 0, top: 0, behavior: "instant" }); }, [setting]);
   useEffect(() => { const id = opened ?? (front === firstId ? undefined : front); if (id) toCard(list.current, id, false); }, [sheet, opened]); // eslint-disable-line react-hooks/exhaustive-deps
+  const told = every.find(r => firmId(r.f) === opened)?.f;
+  useEffect(() => tell(told), [told]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (start) setSheet("open"); }, [start, setSheet]);
   function change(run: () => void) { setLimit(page); setFront(undefined); open(undefined); setLead(undefined); run(); }
   function slide(next: Stage["sheet"]) { if (next === "peek" && opened) { setFront(opened); open(undefined); } setSheet(next); }
   function follow() {

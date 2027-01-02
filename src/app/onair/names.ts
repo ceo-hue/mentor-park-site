@@ -13,5 +13,6 @@ export const titled = (name?: string) => name ? `${name} | ${brand.nameKo}` : `$
 /** 화면마다 하나씩 정해 둔 주소. 검색에는 이 주소로 실린다 */
 export const noticePath = (id: number | string) => "/?tab=support&notice=" + id;
 export const programPath = (e: { key: string; external: boolean; href: string }) => e.external ? "/?tab=event&program=" + encodeURIComponent(e.key) : e.href;
-export const firmPath = (id: number | string) => "/support/investors?firm=" + id;
+export const firmPath = (id: number | string) => "/?tab=support&group=investors&firm=" + id;
+export const firmTitle = (name: string) => name + " 투자 분야와 프로그램";
 export const postPath = (id: string) => "/?tab=talk&post=" + id;

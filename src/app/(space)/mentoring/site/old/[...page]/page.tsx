@@ -8,7 +8,9 @@ import { MyPosts } from "@/app/pmf/MyPosts";
 import { Shell } from "@/app/pmf/_ui/Shell";
 import { orderedNeurons } from "@/app/support/brain";
 import { indexCatalog } from "@/app/support/catalog";
+import Investors from "@/app/support/investors/Investors";
 import Universe from "@/app/support/Universe";
+import { ScrollUnlock } from "@/app/mentoring/ScrollUnlock";
 import World from "@/app/universe/World";
 import { siteAdminAccess } from "@/lib/mentoring/auth";
 import OrbitSite from "@/motion/orbit/OrbitSite";
@@ -38,6 +40,7 @@ export default async function OldPageView({ params, searchParams }: Props) {
     case "home": return <OrbitSite />;
     case "classic": return <Classic />;
     case "universe": return <Universe links={orderedNeurons(indexCatalog(programs)).map((node) => node.links)} />;
+    case "investors": return <><ScrollUnlock /><Investors /></>;
     case "idea": {
       if (post) return <Idea id={post} />;
       const { edit } = await searchParams;

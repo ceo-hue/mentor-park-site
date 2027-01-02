@@ -74,6 +74,8 @@ const nextConfig: NextConfig = {
       // 공개를 닫은 페이지. 화면은 사이트 관리의 '개발 페이지'에 남아 있다 (mentoring/site/old-pages.ts)
       ...["/about", "/classic", "/universe", "/universe/support", "/universe/pmf", "/guides/pmf", "/pmf/:path*", "/mentoring/pmf/:path*"]
         .map((source) => ({ source, destination: "/", permanent: false })),
+      // 투자자 찾기는 광장의 투자사로 옮겼다. 투자사 번호와 유형, 지역은 그대로 따라간다
+      { source: "/support/investors", destination: "/?tab=support&group=investors", permanent: true },
       { source: "/universe/mentor", destination: "/?tab=mentor", permanent: false },
       { source: "/universe/event", destination: "/?tab=event", permanent: false },
     ];

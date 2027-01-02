@@ -14,7 +14,7 @@ import { bySchedule, foldSeries, getStatus, indexCatalog, koreaMinute } from "@/
 import type { Plaza as Data } from "@/lib/site/onair";
 import { directory, matches, noticeCard, relatedMentors, tabs, type Item, type Tab } from "./directory";
 import { Here } from "./Here";
-import { menuName, noticePath, programPath, titled } from "./names";
+import { firmPath, firmTitle, menuName, noticePath, programPath, titled } from "./names";
 import { useAllNotices, useCollections } from "./collections";
 import Spotlight from "./Spotlight";
 import { HeaderTools } from "./HeaderTools";
@@ -31,6 +31,7 @@ import { TalkBoard } from "./Talk";
 import { boards, InvestorBoard, SupportSwitch, Switcher, type Board } from "./InvestorBoard";
 import { SpaceBoard } from "./Spaces";
 import type { First } from "./First";
+import type { Firm } from "../support/investors/finder";
 import { MySpace, isCorner } from "./My";
 import { ProgramBoard } from "./Programs";
 import { benefitOf } from "./benefits";
@@ -159,9 +160,15 @@ export default function Plaza({data,samples=noTales,first}:{data:Data;
   /** 프로그램도 저마다 주소가 있다. 닫으면 연 자리로 돌아간다 */
   const programKey=params.get("program"), program=tab==="event"&&programKey?[...lists.events,...lists.past].find(i=>i.event!.key===programKey):undefined;
   const programOpened=useRef(false);
+  /** 펼친 투자사도 주소에 남는다 */
+  const firmId=board==="investors"?params.get("firm")??undefined:undefined, [firmName,nameFirm]=useState<string>();
+  function openFirm(firm?:Firm){
+    nameFirm(firm?.name);
+    if(firmId!==(firm&&String(firm.id))) history.replaceState(null,"",firm?firmPath(firm.id):"/?tab=support&group=investors");
+  }
   // 메뉴를 옮기면 브라우저 탭의 이름도 바꾼다. 커뮤니티 글은 글을 여는 화면이 이름을 안다
-  const told=tab==="talk"&&post?tales.find(x=>x.id===post)?.title:(chosen??program)?.title;
-  useEffect(()=>{ if(tab!=="talk"||!post||told) document.title=titled(told??menuName(tab,board)??(home?undefined:tabs[tab])); },[tab,home,board,post,told]);
+  const told=tab==="talk"&&post?tales.find(x=>x.id===post)?.title:firmId?firmName&&firmTitle(firmName):(chosen??program)?.title;
+  useEffect(()=>{ if(told||!(tab==="talk"&&post)&&!firmId) document.title=titled(told??menuName(tab,board)??(home?undefined:tabs[tab])); },[tab,home,board,post,firmId,told]);
   function openProgram(key?:string){
     if(key){
       const url="/?tab=event&program="+encodeURIComponent(key);
@@ -353,7 +360,8 @@ export default function Plaza({data,samples=noTales,first}:{data:Data;
         {tab==="support"?<>
           {kept&&<div hidden={!listed}><GrantBoard conditions={conditions} change={changeGrants} items={lists.support} minute={minute} open={open} heart={heart}
             space={{find:listed?slot:null,catalog:stars,chosen,go:openNotice,read:item=>reading(item,true),stage}}/></div>}
-          <InvestorBoard active={board==="investors"} find={slot} heart={heart} stage={stage} first={first?.investors?.list}/>
+          <InvestorBoard active={board==="investors"} find={slot} heart={heart} stage={stage} first={first?.investors?.list} go={openFirm}
+            asked={{firm:firmId,kind:params.get("kind")??undefined,region:params.get("region")??undefined}}/>
           <SpaceBoard active={board==="spaces"} find={slot} region={params.get("region")??""} stage={stage} first={first?.spaces}/>
         </>:
           tab==="event"?<ProgramBoard items={program&&!items.includes(program)?[program,...items]:items} chosen={program} grid={grid} go={openProgram} heart={heart}

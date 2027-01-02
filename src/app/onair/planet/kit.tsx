@@ -8,7 +8,7 @@ import { Here as Anchor } from "../Here";
 import type { Item } from "../directory";
 import type { Tale } from "../talk-examples";
 import type { Talk } from "../useTalk";
-import type { FirmRow } from "../Offers";
+import type { FirmRow } from "../firm-rows";
 import type { Offer } from "../../support/investors/offers";
 import s from "./planet.module.css";
 

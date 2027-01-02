@@ -5,7 +5,7 @@ import { Ld } from "@/lib/site/ld";
 import { plaza } from "@/lib/site/onair";
 import { publicPostOf } from "@/lib/talk/listed";
 import Plaza from "./onair/Plaza";
-import { firstOf } from "./onair/first-lists";
+import { firmOf, firstOf } from "./onair/first-lists";
 import { plazaPage, type Query } from "./onair/pages";
 import { examples } from "./onair/talk-examples";
 import investors from "../../public/support/investors.json";
@@ -17,8 +17,8 @@ type Props = { searchParams: Promise<Query> };
 const load = cache(plaza), postOf = cache(publicPostOf);
 
 async function pageOf(query: Query) {
-  const [data, post] = await Promise.all([load(), query.tab === "talk" && typeof query.post === "string" ? postOf(query.post) : null]);
-  return plazaPage(query, { data, investorCount: investors.firms.length, post });
+  const [data, firm, post] = await Promise.all([load(), firmOf(query).catch(() => undefined), query.tab === "talk" && typeof query.post === "string" ? postOf(query.post) : null]);
+  return plazaPage(query, { data, investorCount: investors.firms.length, post, firm });
 }
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {

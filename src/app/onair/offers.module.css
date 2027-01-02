@@ -36,3 +36,5 @@ dl.facts dd small { display: block; margin: 2px 0 0; color: var(--sub); }
 .service p { margin-top: 7px; color: #41516b; font-size: 14px; line-height: 1.75; word-break: keep-all; overflow-wrap: anywhere; }
 .service a { display: inline-flex; align-items: center; min-height: 44px; color: #6230a0; font-size: 14px; font-weight: 620; }
 .service a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.kept { margin-top: 14px; color: #5a6982; font-size: 13px; line-height: 1.6; text-align: center; word-break: keep-all; }
+dl.facts dd small a { text-decoration: underline; text-underline-offset: 3px; }

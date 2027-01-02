@@ -40,7 +40,7 @@ describe("쓰지 않는 페이지", () => {
     const target = (from: string) => moved.find((r) => r.source === from || (r.source.endsWith("/:path*") && from.startsWith(r.source.slice(0, -6))))?.destination;
     const listed = (await sitemap()).map((p) => new URL(p.url).pathname);
     for (const { was } of Object.values(oldPages)) {
-      expect(target(was), was).toMatch(/^\/(\?tab=(mentor|event))?$/);
+      expect(target(was), was).toMatch(/^\/(\?tab=(mentor|event|support&group=investors))?$/);
       expect(listed).not.toContain(was);
     }
     expect(target("/universe/project")).toBeUndefined();

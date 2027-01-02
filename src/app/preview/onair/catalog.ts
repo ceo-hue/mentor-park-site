@@ -32,7 +32,7 @@ export const guides: Item[] = [
 export const destinations: Partial<Record<Section, [string, string][]>> = {
   "행사·교육": [["지난 행사 기록", "/onair#record-title"]],
   "멘토링": [["전체 멘토단", "/onair#crew"], ["내 멘토링", "/mentoring/company"]],
-  "지원사업": [["정부지원사업 검색", "/support"], ["투자자 찾기", "/support/investors"]],
+  "지원사업": [["정부지원사업 검색", "/support"], ["투자사", "/?tab=support&group=investors"]],
   "PMF 참여": [["자가 진단", "/universe/pmf"], ["인터뷰 네트워크", "/mentoring/pmf"], ["매거진", "/pmf/magazine"]],
 };
 export const features = [

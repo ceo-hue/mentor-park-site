@@ -6,7 +6,8 @@ import { fields, initial, kinds, money, order, searchText, sinceOf, type Data, t
 import { contactOf, isIn, offerWeight, pinsOf, placeText, programOffers, seatOf, serviceOffers, withIr, withSeats, type Offer } from "../../support/investors/offers";
 import { opportunities, sectorsOf, stageOf } from "../../support/investors/profile";
 import type { Seats } from "../../support/investors/seats";
-import { firmHref, firmId, focusOf, gist, ownOf, type FirmRow, type FirmView } from "../Offers";
+import { firmHref, firmId, focusOf, ownOf, type FirmRow } from "../firm-rows";
+import { gist, type FirmView } from "../Offers";
 import { usePlace } from "../place";
 import { Book, Choice, Empty, Hero, jump, Local, Open, Pages, Quick, Search, Seen, Segments, usePaged, useAt, useKit } from "./kit";
 import { PlaceMap } from "./PlaceMap";

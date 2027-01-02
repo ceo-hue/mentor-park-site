@@ -9,7 +9,7 @@ export const worlds = {
     description: "행사 · 교육 · 멘토링" },
   pmf: { name: "PMF 참여", label: "RESONANCE", tone: "#e1b4ff", href: "/mentoring/site/old/pmf", action: "3D 공명 진단 시작하기",
     description: "자가 진단 · 아이디어 쇼룸" },
-  investor: { name: "투자자 찾기", label: "INVESTOR DNA", tone: "#b8a8ff", href: "/support/investors", action: "투자자 DNA 들어가기",
+  investor: { name: "투자자 찾기", label: "INVESTOR DNA", tone: "#b8a8ff", href: "/?tab=support&group=investors", action: "투자사 보기",
     description: "액셀러레이터 · TIPS 운영사 · 벤처캐피탈" },
   project: { name: "사업개발 프로젝트", label: "CORE", tone: "#9abaff", href: "/mentoring/inquiry", action: "3D로 프로젝트 설계하기",
     description: "분야별 전문가 · 협업 방식" },

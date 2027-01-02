@@ -1,6 +1,7 @@
 import { ifMissing, type Store } from "@/lib/mentoring/stores/shared";
 import { STATUS } from "@/lib/pmf/showroom";
 import { benefitOf } from "@/app/onair/benefits";
+import { firmPath } from "@/app/onair/names";
 import type { Appointment, Choice } from "@/lib/mentoring/member-plaza";
 import { eventName, eventPath, todayKST } from "@/content/events";
 import { mentors } from "@/content/mentors";
@@ -78,7 +79,7 @@ export async function workspaceItems(lists: Record<Choice, string[]>, activity: 
     for (const firm of data.firms) {
       if (ids.has("investor:" + firm.id)) entries.set("investor:" + firm.id, {
         kind: "투자사", title: firm.name, info: firm.kinds.join(" · ").toUpperCase(),
-        href: "/support/investors?firm=" + firm.id,
+        href: firmPath(firm.id),
       });
     }
   }

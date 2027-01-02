@@ -6,6 +6,7 @@ export const oldPages = {
   mentor: { name: "3D 멘토 연결망", was: "/universe/mentor" },
   event: { name: "3D 프로그램 은하", was: "/universe/event" },
   pmf: { name: "PMF 자가 진단", was: "/universe/pmf" },
+  investors: { name: "투자자 찾기 (INVESTOR DNA)", was: "/support/investors" },
   idea: { name: "PMF 아이디어 올리기", was: "/pmf/new" },
 } as const;
 export type OldPage = keyof typeof oldPages;

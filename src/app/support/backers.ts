@@ -13,4 +13,4 @@ export function operatorsOf(program: string) {
   return /팁스\(TIPS\)|TIPS연계형/.test(program) ? tips : undefined;
 }
 export const backersHref = (b: Backers, region: string) =>
-  `/support/investors?${b.query}${b.regional && region ? `&region=${encodeURIComponent(region)}` : ""}`;
+  `/?tab=support&group=investors&${b.query}${b.regional && region ? `&region=${encodeURIComponent(region)}` : ""}`;

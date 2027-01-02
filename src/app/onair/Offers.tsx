@@ -1,15 +1,15 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Orb } from "@/components/ui/Orb";
 import { useViewed, Views } from "@/components/Views";
-import { kinds, money, type Firm, type Kind } from "../support/investors/finder";
-import { FirmPrograms } from "../support/investors/FirmPrograms";
-import { contactOf, isIn, pinsOf, placeText, seatOf, type Offer } from "../support/investors/offers";
-import type { Opportunity } from "../support/investors/profile";
+import { kinds, type Firm, type Kind } from "../support/investors/finder";
+import { isIn, pinsOf, placeText, seatOf, type Offer } from "../support/investors/offers";
 import type { Entry } from "../support/catalog";
 import type { Place } from "../support/near";
 import { benefitOf, symbols } from "./benefits";
+import { FirmText } from "./FirmText";
+import { firmHref, firmId, focusOf, ownOf, type FirmRow } from "./firm-rows";
 import { Icon } from "./Icon";
 import { PlacePicker } from "./PlacePicker";
 import { usePlace } from "./place";
@@ -55,14 +55,8 @@ export function FirmMap({ pins, unit, picked, choose, opened, lit, coarse, cover
   </NaverNation>;
 }
 
-export type FirmRow = { f: Firm; items: Opportunity[]; services: Offer[]; stage: { label: string; source: string }; sectors: string[] };
 export type FirmView = OfferView | "firms";
 const firmViews = ["program", "service", "firms"] as const satisfies readonly FirmView[];
-export const firmId = (f: Firm) => "investor:" + f.id;
-export const firmHref = (f: Firm) => "/support/investors?firm=" + f.id;
-/** 그 투자사가 지금 운영하는 것. 지난 공고는 뺀다 */
-export const ownOf = (r: FirmRow) => { const own = [...r.items.filter(i => i.status !== "마감").map(i => i.title), ...r.services.map(x => x.title)]; return own.length ? own[0] + (own.length > 1 ? ` 외 ${own.length - 1}` : "") : ""; };
-export const focusOf = (r: FirmRow) => r.sectors.slice(0, 3).join(" · ") || "분야 미확인";
 const kindMarks: Record<Kind, string> = { tips: symbols.biz, ac: "M12 21v-9M12 12q0-7-8-7q0 7 8 7M12 15q0-6 8-6q0 6-8 6M7 21h10", vc: symbols.investment };
 /** 공고문에서 온 긴 설명은 첫 토막만 줄에 둔다 */
 export const gist = (text: string) => text.replace(/^[\s\-·○❍□■▪•*]+/, "").split(/\s*[□■❍▪]\s*/)[0].replace(/[‧･ㆍ]/g, "·").replace(/\s+(?:\/\s*)?-\s+/g, " · ").replace(/(?:[\s,]*·\s+)+/g, " · ").trim();
@@ -112,19 +106,6 @@ export function FirmTabs({ offers, firms, whole = firms.length, view, setView, o
   </section>;
 }
 
-/** 펼친 투자사: 운영하는 것, 투자 분야와 단계 */
-function FirmText({ row: { f, items, services, stage, sectors } }: { row: FirmRow }) {
-  return <div className={m.inside}>
-    <dl className={o.facts}>
-      <div><dt>투자 분야</dt><dd>{sectors.join(" · ") || "분야 미확인"}</dd></div>
-      <div><dt>투자 단계</dt><dd>{stage.label}{stage.source && <small>{stage.source}</small>}</dd></div>
-      {!!f.vc?.live && <div><dt>운용 펀드</dt><dd>{f.vc.live}개 · {money(f.vc.liveSize)}</dd></div>}
-    </dl>
-    <FirmOffers firm={f} items={items} services={services}/>
-    <div className={o.act}><Link className={s.cta} href={firmHref(f)} prefetch={false}>투자사 상세 보기<Orb/></Link></div>
-  </div>;
-}
-
 type BoardProps = {
   /** 검색어까지 거른 것 */
   offers: Record<OfferView, Offer[]>; firms: FirmRow[]; every: FirmRow[];
@@ -133,13 +114,14 @@ type BoardProps = {
   picked: Place; choose: (place: Place) => void;
   kind: Kind | "all"; select: (kind: Kind | "all") => void;
   heart: TabsProps["heart"];
+  /** 주소로 연 투자사 */ start?: Firm; /** 펼친 투자사를 주소에 남긴다 */ tell: (firm?: Firm) => void;
 };
 
 /** PC 의 투자사: 왼쪽은 프로그램, 서비스, 투자사 탭, 오른쪽은 운영하는 곳의 지도 */
-export function OfferBoard({ offers, firms, every, wide, waiting, retry, view, setView, picked, choose, kind, select, heart }: BoardProps) {
-  const [opened, open] = useState<string>(), [pointed, point] = useState<string>(), [asking, setAsking] = useState(false);
+export function OfferBoard({ offers, firms, every, wide, waiting, retry, view, setView, picked, choose, kind, select, heart, start, tell }: BoardProps) {
+  const [opened, open] = useState(start && firmId(start)), [pointed, point] = useState<string>(), [asking, setAsking] = useState(false);
   // 프로그램에서 넘어온 투자사는 목록의 맨 앞에 둔다
-  const [lead, setLead] = useState<Firm>();
+  const [lead, setLead] = useState(start);
   const place = usePlace(), body = useRef<HTMLDivElement>(null);
   const hold = useHeld(body, opened);
   const size = { program: offers.program.length, service: offers.service.length, firms: firms.length };
@@ -154,6 +136,8 @@ export function OfferBoard({ offers, firms, every, wide, waiting, retry, view, s
   const key = whole.map(x => x.firm?.id ?? 0).join();
   const pins = useMemo(() => pinsOf(whole), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const firmOf = (id?: string) => id ? offers.program.find(x => x.id === id)?.firm ?? offers.service.find(x => x.id === id)?.firm ?? every.find(r => firmId(r.f) === id)?.f : undefined;
+  const told = every.find(r => firmId(r.f) === opened)?.f;
+  useEffect(() => tell(told), [told]); // eslint-disable-line react-hooks/exhaustive-deps
   function go(next: Place) { open(undefined); setLead(undefined); choose(next); if (body.current && body.current.getBoundingClientRect().top < 0) body.current.scrollIntoView({ behavior: "instant" }); }
   function show(firm: Firm) { setLead(firm); select("all"); turn("firms"); open(firmId(firm)); }
   /** 탭을 바꾸면 펼친 것은 접는다. 투자사는 시·도까지만 고른다 */
@@ -191,19 +175,5 @@ export function OfferText({ offer: x, show }: { offer: Offer; show: (firm: Firm)
         : <a className={s.cta} href={x.url} target="_blank" rel="noopener noreferrer">공식 사이트<Orb/></a>}
       {firm && <button type="button" onClick={() => show(firm)}>{firm.name} 보기</button>}
     </div>
-  </div>;
-}
-
-/** 한 투자사가 운영하는 것 모두 */
-export function FirmOffers({ firm, items, services }: { firm: Firm; items: Opportunity[]; services: Offer[] }) {
-  const contact = contactOf(firm);
-  return <div className={o.firm}>
-    {!!services.length && <section><h4>서비스</h4>{services.map(x => <div key={x.id} className={o.service}>
-      <strong>{x.title}</strong>{x.badge && <i>{x.badge}</i>}<p>{x.text}</p>
-      <a href={x.url} target="_blank" rel="noopener noreferrer">공식 사이트<Orb small/></a></div>)}</section>}
-    {!!items.length && <section><h4>프로그램</h4><FirmPrograms items={items}/></section>}
-    {contact && <section><h4>투자 문의</h4><div className={o.service}>
-      <p>{contact.summary}</p>
-      <a href={contact.url} target="_blank" rel="noopener noreferrer">문의 창구<Orb small/></a></div></section>}
   </div>;
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Plaza } from "@/lib/site/onair";
+import type { Firm } from "../support/investors/finder";
+import { firmRows } from "./firm-rows";
 import { noticeWords, plazaPage, type Query } from "./pages";
 
 const notice = { id: 17, name: "시제품 제작 지원", region: "대구", district: "북구", stage: "초기", form: "사업화", host: "중기부", agency: "-", contact: "053-000-0000", target: "예비창업자",
@@ -43,6 +45,16 @@ describe("광장의 검색 정보", () => {
       expect(ld).toContainEqual(expect.objectContaining({ "@type": "Organization", name: "온에어플래닛", slogan: "창업자의 아이디어가 ON AIR 할 때까지" }));
       expect(metadata.description).toContain("온에어플래닛");
     }
+  });
+  it("투자사 한 곳도 광장의 주소를 갖고, 운영하는 것과 정리한 곳을 함께 전한다", () => {
+    const f: Firm = { id: 7, name: "가나벤처스", kinds: ["ac"], region: "서울", home: "https://example.kr/", fields: ["바이오·헬스"] };
+    const [firm] = firmRows([f], { "가나벤처스": [{ title: "가나 배치", summary: "초기 팀을 돕습니다.", url: "/?tab=support&notice=17", status: "접수 중" }, { title: "지난 배치", summary: "", url: "https://example.kr/old", status: "마감" }] }, [], "2026-12-15");
+    const { metadata, ld } = plazaPage({ tab: "support", group: "investors", firm: "7" }, { data, investorCount: 1, firm });
+    expect(metadata.alternates?.canonical).toBe("/?tab=support&group=investors&firm=7");
+    expect(metadata.description).toBe("가나벤처스. 서울 액셀러레이터. 투자 분야: 바이오·헬스. 운영: 가나 배치. 온에어플래닛 정리");
+    const list = ld.find(x => (x as { "@type": string })["@type"] === "ItemList");
+    expect(JSON.stringify(list)).toContain("/?tab=support&notice=17");
+    expect(JSON.stringify(list)).not.toContain("지난 배치");
   });
   it("공고는 원문, 받아 온 곳과 날짜를 적고, 날짜가 자료에 없으면 적지 않는다", () => {
     const from = (source: string) => plazaPage({ tab: "support", notice: "17" }, { data: { ...data, programs: [{ ...data.programs[0], source }] }, investorCount: 1 });

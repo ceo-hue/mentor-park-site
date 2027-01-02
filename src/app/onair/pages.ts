@@ -6,7 +6,9 @@ import { siteUrl } from "@/lib/site-url";
 import type { PublicPost } from "@/lib/talk/talk";
 import { fieldsOf, withoutNotes } from "./benefits";
 import { directory, hostOf, noticeCard, relatedMentors, tabs, type Tab } from "./directory";
-import { menuName, noticePath, postPath, programPath, titled } from "./names";
+import type { FirmRow } from "./firm-rows";
+import { firmPath, firmTitle, menuName, noticePath, postPath, programPath, titled } from "./names";
+import { kindLabel } from "../support/investors/finder";
 import { originInfo, originOf } from "./origin-list";
 
 /**
@@ -16,7 +18,7 @@ import { originInfo, originOf } from "./origin-list";
 export type Query = Record<string, string | string[] | undefined>;
 export type PlazaPage = { metadata: Metadata; ld: object[] };
 type Notice = Plaza["programs"][number];
-type Sources = { data: Plaza; investorCount: number; post?: Pick<PublicPost, "id" | "title" | "body" | "by" | "at" | "same" | "count"> | null };
+type Sources = { data: Plaza; investorCount: number; post?: Pick<PublicPost, "id" | "title" | "body" | "by" | "at" | "same" | "count"> | null; /** 주소에 적힌 투자사 */ firm?: FirmRow };
 
 const full = (path: string) => new URL(path, siteUrl).href;
 const one = (v: Query[string]) => typeof v === "string" ? v : v?.[0];
@@ -82,7 +84,22 @@ function noticePage(p: Notice, data: Plaza) {
   });
 }
 
-export function plazaPage(query: Query, { data, investorCount, post }: Sources): PlazaPage {
+/** 투자사 한 곳: 공개 자료에서 확인한 것만 적는다 */
+function firmPage({ f, items, services, stage, sectors }: FirmRow) {
+  const path = firmPath(f.id), id = full(path) + "#firm", running = [...items.filter(i => i.status !== "마감"), ...services];
+  const about = [
+    [f.region, f.kinds.map(k => kindLabel[k]).join(", ")].filter(Boolean).join(" "), sectors.length && "투자 분야: " + brief(sectors.join(", "), 60),
+    stage.source && "투자 단계: " + stage.label, f.vc?.live && `운용 펀드 ${f.vc.live}개`,
+  ].filter(Boolean).join(". ");
+  const words = [about, running.length && "운영: " + running.slice(0, 2).map(x => brief(x.title, 40)).join(", ") + (running.length > 2 ? ` 외 ${running.length - 2}건` : "")].filter(Boolean).join(". ");
+  return page(firmTitle(f.name), `${f.name}. ${words}. ${brand.nameKo} 정리`, path, [
+    { "@type": "Organization", "@id": id, name: f.name, description: about, ...(f.home ? { url: f.home } : {}), ...(f.region ? { address: { "@type": "PostalAddress", addressRegion: f.region, addressCountry: "KR" } } : {}) },
+    trail(full("/"), [["투자사", full("/?tab=support&group=investors")], [f.name, full(path)]]),
+    ...(running.length ? [listOf(f.name + "의 프로그램과 서비스", running.map(x => ({ name: x.title, url: full(x.url), note: brief("summary" in x ? x.summary : x.text) || undefined })))] : []),
+  ], { about: { "@id": id } });
+}
+
+export function plazaPage(query: Query, { data, investorCount, post, firm }: Sources): PlazaPage {
   const asked = one(query.tab) ?? "home", tab: Tab = Object.hasOwn(tabs, asked) ? asked as Tab : "home";
   const lists = directory(data, data.minute);
   switch (tab) {
@@ -90,6 +107,7 @@ export function plazaPage(query: Query, { data, investorCount, post }: Sources):
       company, website,
     ]);
     case "support": {
+      if (one(query.group) === "investors" && firm) return firmPage(firm);
       if (one(query.group) === "investors") return page(menuName(tab, "investors"),
         `${brand.nameKo}이 정리한 TIPS 운영사, 액셀러레이터, 벤처캐피탈 ${investorCount}곳의 투자 분야와 단계, 운영하는 프로그램과 서비스를 지도와 목록으로 봅니다.`, "/?tab=support&group=investors");
       if (one(query.group) === "spaces") return page(menuName(tab, "spaces"),

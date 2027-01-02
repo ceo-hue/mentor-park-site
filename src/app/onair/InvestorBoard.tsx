@@ -1,7 +1,7 @@
 import { useLoginView } from "@/components/member/LoginLink";
 import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Data, Extras, Kind } from "../support/investors/finder";
+import { kindLabel, regions, type Data, type Extras, type Firm, type Kind } from "../support/investors/finder";
 import { useFirmPrograms } from "../support/investors/FirmPrograms";
 import { programOffers, serviceOffers, withIr, withSeats } from "../support/investors/offers";
 import { firmRows } from "./firm-rows";
@@ -65,16 +65,31 @@ type Props = {
   stage?: Stage;
   /** 자료를 받기 전에 놓는 목록 */
   first?: ReactNode;
+  /** 주소에 적힌 투자사, 유형과 지역 */
+  asked: { firm?: string; kind?: string; region?: string };
+  /** 펼친 투자사를 주소에 남긴다 */
+  go: (firm?: Firm) => void;
 };
 
-export function InvestorBoard({active, find, heart, stage, first}: Props) {
+export function InvestorBoard({active, find, heart, stage, first, asked, go}: Props) {
   const {index,failed:programError,retry}=useFirmPrograms(active);
   const [data,setData] = useState<Data & Pick<Extras,"tools">>();
   const [failed,setFailed] = useState(false);
-  const [kind,select] = useState<Kind|"all">("all");
+  const [kind,select] = useState<Kind|"all">(asked.kind&&Object.hasOwn(kindLabel,asked.kind)?asked.kind as Kind:"all");
   const [query,search] = useState("");
-  const [view,setView] = useState<FirmView>("program");
-  const [picked,pick] = useState({region:"",district:""});
+  const [view,setView] = useState<FirmView>(asked.firm||asked.kind?"firms":"program");
+  const [picked,pick] = useState({region:regions.find(r=>r===asked.region)??"",district:""});
+  // 주소가 밖에서 바뀌면 그 투자사를 펼쳐 새로 놓는다. 이 화면에서 펼쳐 바뀐 주소는 그대로 둔다
+  const [came,arrive]=useState({firm:asked.firm,turn:0}), [seen,see]=useState(asked.firm), [own,setOwn]=useState(asked.firm);
+  if(asked.firm!==seen) {
+    see(asked.firm);
+    if(asked.firm!==own) {
+      setOwn(asked.firm);
+      arrive({firm:asked.firm,turn:came.turn+1});
+      if(asked.firm) { setView("firms"); select("all"); search(""); pick({region:"",district:""}); }
+    }
+  }
+  function tell(firm?:Firm){ setOwn(firm&&String(firm.id)); go(firm); }
   useLoginView("plazaInvestors",{kind,query,view,picked}, saved=>{
     select(saved.kind);
     search(saved.query);
@@ -113,11 +128,12 @@ export function InvestorBoard({active, find, heart, stage, first}: Props) {
   const term=query.replace(/\s/g,"").toLowerCase();
   const matches=term?rows.filter(r=>r.text.includes(term)):rows;
   const offers={program:term?programs.filter(x=>x.words.includes(term)):programs,service:term?services.filter(x=>x.words.includes(term)):services};
-  if (stage) return <InvestorMap {...{kind,select,query,search,heart,stage,offers,waiting}} rows={matches} every={rows}/>;
+  const start=came.firm?data.firms.find(f=>String(f.id)===came.firm):undefined;
+  if (stage) return <InvestorMap key={came.turn} start={start} tell={tell} begin={{view,region:picked.region}} {...{kind,select,query,search,heart,stage,offers,waiting}} rows={matches} every={rows}/>;
   return <>
     {find&&createPortal(<ToolSearch label="투자사 검색" placeholder="투자사·분야·단계 검색" value={query}
       onChange={v=>{search(v);pick({region:"",district:""});}}/>,find)}
-    <OfferBoard offers={offers} firms={matches} every={rows} wide={!!term} waiting={waiting} retry={programError?retry:undefined}
+    <OfferBoard key={came.turn} start={start} tell={tell} offers={offers} firms={matches} every={rows} wide={!!term} waiting={waiting} retry={programError?retry:undefined}
       view={view} setView={setView} picked={picked} choose={pick} kind={kind} select={select} heart={heart}/>
   </>;
 }
