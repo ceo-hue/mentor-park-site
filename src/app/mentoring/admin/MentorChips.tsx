@@ -3,6 +3,7 @@
 import { useOptimistic, useState, useTransition } from "react";
 import { setMentorHidden } from "@/app/mentoring/site/actions";
 import { PhoneMenu } from "@/components/ui/PhoneMenu";
+import work from "../work.module.css";
 
 export type MentorChip = {
   slug: string;
@@ -48,7 +49,7 @@ export function MentorChips({ chips, current, tabQuery }: { chips: MentorChip[];
   }
 
   return (
-    <section className="mt-5" aria-label="관리할 멘토">
+    <section className={work.picker} aria-label="관리할 멘토">
       <PhoneMenu
         foldWide
         name="관리할 멘토"

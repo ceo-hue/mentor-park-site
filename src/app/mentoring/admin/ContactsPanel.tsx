@@ -326,7 +326,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
         {showBoard ? (
           <DealBoard mentor={mentor} deals={deals} contacts={contacts} offers={offers} projects={projects} today={today} editing={dealEdit} onEdit={setDealEdit} onOpenContact={(key) => setOpen(key)} />
         ) : (
-        <div className={`min-w-0 ${inPanel ? "grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] xl:items-start" : ""}`}>
+        <div className={`min-w-0 ${inPanel ? "grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] xl:items-start" : ""}`}>
           <div ref={listTop} className="@container min-w-0 scroll-mt-24">
             <div className="rounded-2xl border border-ink/10 bg-white">
               {/* 목록 머리: 모두 고르기 · 이 묶음 · 태그 · 정렬 · CSV */}
@@ -439,7 +439,7 @@ export function ContactsPanel({ mentor, contacts, mailReady, offers, documents, 
 
             {/* 고른 사람이 있으면 아래에 떠 있는 막대: 무엇을 할지 고른다 */}
             {picked.size > 0 && (
-              <div role="region" aria-label="고른 고객" className="sticky bottom-3 z-20 mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-planet-ink px-3 py-2 text-white shadow-[0_18px_40px_-18px_rgba(10,15,28,0.6)]">
+              <div role="region" aria-label="고른 고객" className="sticky bottom-[calc(var(--dock,0px)+12px)] z-20 mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-planet-ink px-3 py-2 text-white shadow-[0_18px_40px_-18px_rgba(10,15,28,0.6)]">
                 <button type="button" onClick={showPicked} className="rounded-lg px-1 text-sm font-black hover:underline" title="고른 고객만 보기">
                   <span className="tabular-nums">{picked.size}</span>명 고름
                 </button>

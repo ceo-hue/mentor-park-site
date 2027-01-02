@@ -17,6 +17,10 @@ function load() {
   return pending;
 }
 
+const CHANGED = "onair-member";
+/** 화면을 새로 열지 않고 로그인했을 때 머리줄과 메뉴에도 바로 알린다 */
+export const refreshMember = () => window.dispatchEvent(new Event(CHANGED));
+
 /** undefined = 아직 모름, null = 로그인 안 함 */
 export function useMember() {
   const [member, setMember] = useState<Member | null | undefined>(known);
@@ -28,11 +32,13 @@ export function useMember() {
     }
     refresh();
     window.addEventListener("focus", refresh);
+    window.addEventListener(CHANGED, refresh);
     window.addEventListener("pageshow", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       live = false;
       window.removeEventListener("focus", refresh);
+      window.removeEventListener(CHANGED, refresh);
       window.removeEventListener("pageshow", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
@@ -57,10 +63,13 @@ export function infoHref(member: Pick<Member, "role" | "home">) {
   return `${member.home}${member.home.includes("?") ? "&" : "?"}tab=profile`;
 }
 
+/** 참가자의 내 멘토링: 광장 MY에서 회차마다 일정과 멘토링 일지를 본다 */
+export const myMentoringHref = "/?tab=mentoring";
+
 /** 홈과 광장 MY, 3D 공간에서 같은 관리 메뉴와 멘토별 주소를 사용한다. */
 export function officesOf(member: Pick<Member, "role" | "home"> | null | undefined) {
   if (!member) return [];
-  if (member.role === "company") return [{ id: "company", label: "MENTORING", name: "내 멘토링", href: member.home }];
+  if (member.role === "company") return [{ id: "company", label: "MENTORING", name: "내 멘토링", href: myMentoringHref }];
   if (member.role === "org") return [{ id: "org", label: "AGENCY", name: "기관 관리", href: member.home }];
   const links = [{ id: "mentor", label: "MENTOR OFFICE", name: "멘토링 관리", href: member.home }];
   if (member.role === "admin") {

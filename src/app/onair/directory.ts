@@ -7,7 +7,7 @@ export const sections = {
 } as const;
 export type Section = keyof typeof sections;
 export const tabs = {...sections, 
-  calendar: "내 일정", saved: "관심", posts: "내 글", history: "내 활동", projects: "내 의뢰", info: "내 정보"};
+  mentoring: "내 멘토링", calendar: "내 일정", saved: "관심", posts: "내 글", history: "내 활동", projects: "내 의뢰", info: "내 정보"};
 export type Tab = keyof typeof tabs;
 type Program = Plaza["programs"][number];
 export type Item = {

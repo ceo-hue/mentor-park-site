@@ -56,7 +56,7 @@ export function MyCardButton({ path, name }: { path: string; name: string }) {
   return (
     <>
       <button type="button" onClick={open} className="holo inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-sm font-bold text-planet-ink hover:brightness-105">
-        <span aria-hidden="true">🪪</span> 내 명함 QR
+        <span aria-hidden="true" className="max-sm:hidden">🪪</span> <span className="max-sm:hidden">내</span> 명함 QR
       </button>
       <dialog ref={dialog} aria-label="내 디지털 명함" className="m-auto w-[min(26rem,calc(100%-1.5rem))] max-w-none rounded-3xl border border-ink/10 bg-white p-0 text-ink shadow-xl backdrop:bg-ink/55">
         <div className="p-5 text-center sm:p-6">

@@ -2,7 +2,7 @@
 
 import { Dawn, Sunrise } from "@/components/ui/toggles/Marks";
 import { useState, useTransition } from "react";
-import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
+import { Pill, T } from "@/app/mentoring/ui";
 import { approveOrgApplication, dismissApplication, setOrgAccount, type SiteActionResult } from "./actions";
 import { dotDate } from "./format";
 import type { ApplicationRow, OrgPersonRow, OrgsData } from "./types";
@@ -16,10 +16,8 @@ export function OrgsPanel({ data }: { data: OrgsData }) {
   const waiting = data.applications.filter((a) => !a.done);
   const done = data.applications.filter((a) => a.done);
   return (
-    <section aria-labelledby="site-orgs-heading">
-      <SectionLabel id="site-orgs-heading" en="AGENCIES" ko="기관" />
-
-      <h3 className={`mt-6 ${T.heading}`}>가입 신청 <span className="tabular-nums text-mute">{waiting.length}건</span></h3>
+    <section aria-label="기관">
+      <h3 className={`${T.heading}`}>가입 신청 <span className="tabular-nums text-mute">{waiting.length}건</span></h3>
       {waiting.length ? (
         <ul className="mt-3 grid gap-3">
           {waiting.map((a) => (

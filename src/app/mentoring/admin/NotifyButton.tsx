@@ -17,7 +17,7 @@ export function NotifyButton({ name, children }: { name: string; children?: Reac
         onClick={(e) => {
           if (!window.confirm(`${name} 대표님께 "멘토가 일정을 최종 확인했습니다" 안내 메일을 보낼까요?\n장소·접속 링크·메모가 메일에 포함됩니다.`)) e.preventDefault();
         }}
-        className="min-w-0 flex-1 whitespace-nowrap rounded-full bg-planet-ink px-3 py-2 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60"
+        className="min-w-fit grow basis-full whitespace-nowrap rounded-full bg-planet-ink @min-[23rem]:basis-0 px-3 py-2 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60"
       >
         {pending ? "보내는 중…" : "일정 확정 메일"}
       </button>
@@ -37,7 +37,7 @@ export function CancelButton({ name }: { name: string }) {
       onClick={(e) => {
         if (!window.confirm(`${name} 대표님의 예약을 취소할까요?\n멘티에게 "멘토링 일정이 취소되었습니다" 메일이 갑니다. 적어 둔 메모도 메일에 들어갑니다.`)) e.preventDefault();
       }}
-      className="order-2 shrink-0 whitespace-nowrap rounded-full border border-[#f1c4c4] bg-[#fdecec] px-3 py-2 text-sm font-bold text-[#b33d3d] hover:border-[#b33d3d] hover:bg-[#fbdcdc] sm:px-4"
+      className="order-2 grow whitespace-nowrap @min-[23rem]:grow-0 rounded-full border border-[#f1c4c4] bg-[#fdecec] px-3 py-2 text-sm font-bold text-[#b33d3d] hover:border-[#b33d3d] hover:bg-[#fbdcdc] sm:px-4"
     >
       예약 취소
     </button>

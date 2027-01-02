@@ -73,5 +73,5 @@ export async function requestMentorLoginLink(_previous: FormState & { message?: 
     console.error("[mentor login link]", error);
     return { error: "지금은 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요." };
   }
-  return { message: `${masked(email)} 주소로 로그인 링크를 보냈습니다. 메일함(스팸함 포함)에서 '관리페이지 열기'를 눌러 주세요.` };
+  return { message: `${masked(email)} 주소로 로그인 링크를 보냈습니다. 메일함(스팸함 포함)에서 '멘토링 관리 열기'를 눌러 주세요.` };
 }

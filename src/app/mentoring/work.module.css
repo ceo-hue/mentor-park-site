@@ -1,0 +1,26 @@
+/* 멘토링 관리와 사이트 관리: 광장 MY와 같은 틀 안에서 일한다. 아래에 붙는 저장 줄은 휴대폰 메뉴 위에 놓는다 */
+.plaza { --dock: 0px; }
+.plaza button:disabled { cursor: not-allowed; }
+/* 일하는 칸 안의 겹침 순서는 이 칸 안에서만 쓰고, 메뉴 위로 올라오지 않는다 */
+.work { isolation: isolate; letter-spacing: normal; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 46px; margin-bottom: 16px; }
+.head h1 { margin-right: auto; font-size: 22px; font-weight: 780; line-height: 1.35; letter-spacing: -.04em; }
+/* 멘토 고르기: 펼친 목록은 이름 줄 아래에 넓게 */
+.picker, .picker > div { display: contents; }
+.picker > div > :nth-child(2) { order: 1; flex-basis: 100%; }
+.picker > div > button { width: 270px; }
+.narrow { max-width: 28rem; margin: 32px auto 0; }
+/* 메뉴를 접는 좁은 화면: 이름은 접힌 줄에 이미 있으니 화면 읽기용으로만 둔다 */
+@media (max-width:999px) {
+  .head { gap: 8px; min-height: 0; margin-bottom: 14px; }
+  .head:not(:has(> :not(h1, .hide))) { margin: 0; }
+  .head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .hide { display: none; }
+  /* 멘토 고르기, 명함, 소개를 한 줄에 */
+  .picker > div > button { flex: 1; width: auto; min-width: 0; }
+}
+@media (max-width:700px) {
+  .plaza { --dock: calc(65px + env(safe-area-inset-bottom)); }
+  .picker > div > button > :nth-child(4):not(:last-child) { display: none; }
+  .narrow { margin-top: 20px; }
+}

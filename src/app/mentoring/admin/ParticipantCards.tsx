@@ -7,10 +7,11 @@ import { CenterDialog } from "./CenterDialog";
 import type { MentorDocument } from "@/lib/mentoring/documents";
 import { useEffect, useOptimistic, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { bookingTimeLabel, dateLabel, isGroupRound, MEETING_MODE_LABEL, MEETING_MODES, slotLabel, SLOT_HOURS, todayKST, type MeetingMode, type Project } from "@/lib/mentoring/config";
-import type { Participant, ParticipantMaterial } from "@/lib/mentoring/participants";
+import type { Participant, ParticipantMaterial, SessionLog } from "@/lib/mentoring/participants";
 import { addParticipants, bookForParticipant, removeParticipant, saveParticipant, setSessionState, type ParticipantInput, type SessionState } from "../project-actions";
 import { loadParticipantWorkspace, sendParticipantNotice, updateParticipantVisibility } from "./participant-actions";
 import { ParticipantPreparation } from "./ParticipantPreparation";
+import { SessionLogs } from "./SessionLogs";
 import { ScheduleFields, ScheduleToggle, sendButtonLabel } from "./SendTiming";
 import { PhoneLinks } from "./PhoneLinks";
 import { EnvelopeIcon, MailToggle } from "./MailToggle";
@@ -172,12 +173,13 @@ export function ParticipantCards({ project, participants, today, mailReady, show
 
 function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClose }: { project: CardProject; person: Participant; mailReady: boolean; showRounds: boolean; bulk?: BulkKit; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [view, setView] = useState<"info" | "prep" | "mail">("info");
+  const [view, setView] = useState<"info" | "log" | "prep" | "mail">("info");
   // 명단에 있는 사람: 카드에서 바로 고른 메일 종류
   const onRoster = Boolean(bulk?.files.people.some((p) => p.email.trim().toLowerCase() === person.email));
   const [workspace, setWorkspace] = useState<Awaited<ReturnType<typeof loadParticipantWorkspace>> | null>(null);
   const [loading, startLoading] = useTransition();
   const setFiles = (update: (files: ParticipantMaterial[]) => ParticipantMaterial[]) => setWorkspace((current) => current ? { ...current, materials: update(current.materials ?? []) } : current);
+  const setLogs = (update: (logs: SessionLog[]) => SessionLog[]) => setWorkspace((current) => current ? { ...current, logs: update(current.logs ?? []) } : current);
   const materials = workspace?.ok ? workspace.materials ?? [] : [];
   const sharedCount = materials.filter((file) => file.shared).length;
   // 메일 화면에도 메모·자료에 올린 자료를 보여 주고, 멘토만 보는 자료는 그 자리에서 공유할 수 있게 한다.
@@ -191,7 +193,7 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
 
   useEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
 
-  function openView(next: "info" | "prep" | "mail") {
+  function openView(next: "info" | "log" | "prep" | "mail") {
     setView(next);
     if (next === "info" || workspace?.ok || loading) return;
     startLoading(async () => {
@@ -216,7 +218,7 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
       </header>
       <div className="p-4 sm:p-6">
         {view !== "mail" && <nav aria-label="참가자 상세 메뉴" className="relative mb-4 flex flex-wrap gap-2 border-b border-ink/10 pb-2">
-          {([["info", "참가자 정보"], ["prep", "메모·자료"]] as const).map(([id, label]) => <button
+          {([["info", "참가자 정보"], ["log", "멘토링 일지"], ["prep", "멘토 메모·자료"]] as const).map(([id, label]) => <button
             onClick={() => openView(id)} aria-pressed={view === id} type="button" key={id}
             className={`min-h-10 rounded-xl px-3 text-sm font-bold ${view === id ? "holo text-planet-ink" : "text-mute hover:bg-sky-0"}`}>{label}</button>)}
         </nav>}
@@ -232,10 +234,13 @@ function ParticipantDialog({ project, person, mailReady, showRounds, bulk, onClo
           </ul>
           </section>}
         </>}
-        {view === "prep" && !workspace?.ok && <div className="flex flex-wrap items-center gap-2 text-sm text-mute">
-          <p role={workspace?.error ? "alert" : "status"}>{loading || !workspace ? "메모와 자료를 불러오는 중입니다." : workspace.error}</p>
-          {workspace?.error && <button type="button" className={outline} onClick={() => openView("prep")}>다시 시도</button>}
+        {(view === "prep" || view === "log") && !workspace?.ok && <div className="flex flex-wrap items-center gap-2 text-sm text-mute">
+          <p role={workspace?.error ? "alert" : "status"}>{loading || !workspace ? "불러오는 중입니다." : workspace.error}</p>
+          {workspace?.error && <button type="button" className={outline} onClick={() => openView(view)}>다시 시도</button>}
         </div>}
+        {workspace?.ok && <div hidden={view !== "log"}>{workspace.logs
+          ? <SessionLogs project={project} person={person} rounds={showRounds} logs={workspace.logs} setLogs={setLogs} />
+          : <p role="alert" className="text-sm text-mute">멘토링 일지를 불러오지 못했습니다.</p>}</div>}
         {workspace?.ok && <div hidden={view !== "prep"}><ParticipantPreparation project={project.id} email={person.email} note={workspace.note ?? ""} files={workspace.materials ?? []} sharePath={workspace.sharePath ?? ""} setFiles={setFiles} library={project.library ?? null} mentor={project.mentor ?? ""} /></div>}
         {/* 명단에 있는 사람은 멘토링 메일 보내기(이 사람만 체크)와 같은 화면, 명단 밖이면 개인 안내 메일 */}
         {view === "mail" && (bulk && onRoster

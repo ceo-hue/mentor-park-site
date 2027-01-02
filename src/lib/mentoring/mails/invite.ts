@@ -4,7 +4,7 @@ import type { Booking, Proposal } from "../config";
 import type { MailKind, MailTexts } from "../mailText";
 import { send } from "./send";
 import { roundNotice, type RoundText } from "../roundNotice";
-import { C, DSIZE, GRADIENT, SPACE, TYPE, button, card, chip, display, esc, hint, kicker, mentorOf, mono, noteBox, qrBlock, sectionLabel, site, smallButton, steps, wrap } from "./layout";
+import { C, DSIZE, GRADIENT, SPACE, TYPE, button, card, chip, display, esc, hint, kicker, mentorOf, mono, noteBox, statusButtons, qrBlock, sectionLabel, site, smallButton, steps, wrap } from "./layout";
 import { bookingCard, bookingVars, composed, lead } from "./compose";
 import { optionList, proposalVars } from "./booking";
 
@@ -237,6 +237,6 @@ export function previewMail(kind: MailKind, project: { mentor: string; name: str
   const c = composed(kind, proj, bookingVars(b, proj));
   const body = kind === "received"
     ? `${c.lead}${bookingCard(b)}${button("#", "신청 상태 확인하기")}`
-    : `${c.lead}${bookingCard(b)}${noteBox(b.mentor_note)}${button("#", kind === "declined" || kind === "cancelled" ? "다른 시간 고르기" : "신청 상태 확인하기")}`;
+    : `${c.lead}${bookingCard(b)}${noteBox(b.mentor_note)}${kind === "declined" || kind === "cancelled" ? button("#", "다른 시간 고르기") : statusButtons("#")}`;
   return { subject: c.subject, html: wrap(b, body, { title: c.title, sub: c.sub }) };
 }

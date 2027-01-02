@@ -5,7 +5,7 @@ import { Dawn } from "@/components/ui/toggles/Marks";
 import Link from "next/link";
 import { useId, useMemo, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { COMPANY_LIMITS } from "@/lib/mentoring/company";
-import { CardLabel, Num, Pill, SectionLabel, T } from "../ui";
+import { CardLabel, Num, Pill, T } from "../ui";
 import { useOnChange } from "../useOnChange";
 import { saveCompanyAdmin, type SiteActionResult } from "./actions";
 import { ago, kstDot, num } from "./format";
@@ -82,9 +82,7 @@ export function CompaniesPanel({ data, query }: { data: CompaniesData; query: st
   }
 
   return (
-    <section aria-labelledby="companies-heading" className="grid gap-5">
-      <SectionLabel id="companies-heading" en="COMPANIES" ko="멘토링에 참여한 기업" />
-
+    <section aria-label="멘토링에 참여한 기업" className="grid gap-5">
       {/* 요약 */}
       <ul className="grid grid-cols-3 gap-2 sm:gap-3">
         {([

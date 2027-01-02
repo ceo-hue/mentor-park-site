@@ -8,7 +8,7 @@ export function SettingsNav({ mentor, active, tabs }: { mentor: string; active: 
   const { going } = useAdminNav();
   const shown = going?.startsWith("settings:") ? going.slice("settings:".length) : active;
   return (
-    <PhoneMenu name="설정 메뉴" note="설정" label={tabs.find(([id]) => id === shown)?.[1] ?? "설정"} className="max-sm:-mt-3">
+    <PhoneMenu name="설정 메뉴" note="설정" label={tabs.find(([id]) => id === shown)?.[1] ?? "설정"}>
       <nav aria-label="설정 메뉴" className="relative grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
         {tabs.map(([id, label]) => (
           <AdminTabLink

@@ -1,7 +1,7 @@
 import { bookingTimeLabel, dateLabel, meetingModeLabel, slotLabel, type Booking, type Proposal } from "../config";
 import type { MailKind } from "../mailText";
 import { send } from "./send";
-import { brandSubject, button, chip, esc, hint, infoCard, link, listCards, mentorOf, noteBox, sectionLabel, wrap } from "./layout";
+import { brandSubject, button, chip, esc, hint, infoCard, link, listCards, mentorOf, noteBox, sectionLabel, statusButtons, wrap } from "./layout";
 import { type ProjectText, type Vars, bookingCard, bookingVars, composed, lead, paragraphs } from "./compose";
 import { affectsAttendance, changedObject, changedSubject, unionLabels, type GroupChange } from "../groupChange";
 
@@ -39,7 +39,7 @@ export function mailDecision(b: Booking, url: string, updated = false, project?:
   const kind: MailKind = b.status === "confirmed" ? (updated ? "updated" : "confirmed") : b.status === "cancelled" ? "cancelled" : "declined";
   const c = composed(kind, project, bookingVars(b, project));
   const again = kind === "declined" || kind === "cancelled";
-  const body = `${c.lead}${bookingCard(b)}${noteBox(b.mentor_note)}${button(url, again ? "다른 시간 고르기" : "신청 상태 확인하기")}`;
+  const body = `${c.lead}${bookingCard(b)}${noteBox(b.mentor_note)}${again ? button(url, "다른 시간 고르기") : statusButtons(url)}`;
   return send(b.email, c.subject, wrap(b, body, { title: c.title, sub: c.sub }), [], mentorOf(b).email).then(sentSubject(c.subject));
 }
 
@@ -47,7 +47,7 @@ export function mailDecision(b: Booking, url: string, updated = false, project?:
 export function mailExtra(b: Booking, rawSubject: string, message: string, url: string): Promise<string | false> {
   const m = mentorOf(b);
   const subject = brandSubject(rawSubject);
-  const body = `${paragraphs(message, true)}${bookingCard(b)}${button(url, "신청 상태 확인하기")}`;
+  const body = `${paragraphs(message, true)}${bookingCard(b)}${statusButtons(url)}`;
   return send(b.email, subject, wrap(b, body, { title: "멘토링 추가 안내", sub: `${m.name} 멘토 · ${dateLabel(b.date)}` }), [], m.email).then(sentSubject(subject));
 }
 
@@ -70,7 +70,7 @@ export function buildReminder(b: Booking, url: string, project?: ProjectText) {
   const day = dayWord(b.date);
   const subject = brandSubject(`${day} ${bookingTimeLabel(b)} ${project?.name || "멘토링"}${b.session_no ? ` ${b.session_no}회차` : ""} 안내`);
   const body = `${lead(`${b.name} 대표님, 안녕하세요.`, `${day} ${m.name} 멘토와의 멘토링이 있습니다. 아래 일정과 ${b.meeting_mode === "remote" ? "접속 링크" : "장소"}를 확인해 주세요.`)}
-    ${bookingCard(b)}${noteBox(b.mentor_note)}${button(url, "신청 상태 확인하기")}
+    ${bookingCard(b)}${noteBox(b.mentor_note)}${statusButtons(url)}
     ${hint("일정이 어려워졌다면 이 메일에 회신해 주세요.")}`;
   return { subject, html: wrap(b, body, { title: `${day} 멘토링이 있습니다`, sub: `${m.name} 멘토 · ${dateLabel(b.date)} ${bookingTimeLabel(b)}` }), replyTo: m.email };
 }

@@ -29,10 +29,7 @@ export function AssignmentBoard({requests,pool,noEmail,states,mailReady}:MailInf
     return (filter==="전체"||status(q)===filter)&&
       [q.name,q.organization,q.id,d?.mode,...(d?.topics??[]),...(d?.assignment?.members.map(name)??[])].join(" ").toLowerCase().includes(query.trim().toLowerCase());
   });
-  return <section className="mt-6 grid gap-4">
-    <div>
-      <h2 className="text-xl font-black">프로젝트 의뢰</h2>
-    </div>
+  return <section aria-label="프로젝트 의뢰" className="grid gap-4">
     {!mailReady&&<p role="alert" className="text-sm text-amber-900">메일 발송 꺼짐 · 설정 후 발송</p>}
     <div className="relative flex flex-wrap items-center gap-2">
       {labels.map(label=><button key={label} type="button" aria-pressed={filter===label} onClick={()=>setFilter(label)}

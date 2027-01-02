@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { brand } from "@/content/site";
-import { MentoringShell } from "./MentoringShell";
+import { MentoringFrame } from "./WorkShell";
 
 export const metadata: Metadata = {
   title: `멘토링 예약 | ${brand.nameKo}`,
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function MentoringLayout({ children }: { children: React.ReactNode }) {
-  return <MentoringShell>{children}</MentoringShell>;
+  return <MentoringFrame>{children}</MentoringFrame>;
 }

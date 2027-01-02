@@ -3,8 +3,8 @@ import { cookies } from "next/headers";
 import { findMentor, mentors } from "@/content/mentors";
 import { hasOneOnOne, oneOnOneRoundNos, teamKey, type Booking, type MeetingMode, type Project } from "./config";
 import { emptyCompany, type CompanyProfile } from "./company";
-import { listParticipantMaterials } from "./participant-storage";
-import type { ParticipantMaterial } from "./participants";
+import { listParticipantMaterials, listSessionLogs } from "./participant-storage";
+import type { ParticipantMaterial, SessionLog } from "./participants";
 import { getStore, ifMissing, missingTable } from "./store";
 
 /**
@@ -96,9 +96,9 @@ export type CompanyRound = {
   /** 회차 계획의 방식 (예약 전에도 보인다) */
   planMode: MeetingMode | null;
   period: string;
-  booking: { date: string; hour: number; status: Booking["status"]; mode: MeetingMode | null; place: string; link: string; token: string; done: boolean } | null;
+  booking: { date: string; hour: number; minute?: number | null; minutes?: number | null; status: Booking["status"]; mode: MeetingMode | null; place: string; link: string; token: string; done: boolean } | null;
 };
-export type CompanyGroup = { name: string; date: string; start: string; end: string; mode: MeetingMode | null; place: string; note: string };
+export type CompanyGroup = { /** 몇 회차의 그룹인지. 회차가 없으면 null */ round: number | null; /** 회차를 뺀 그룹 이름 */ title: string; name: string; date: string; start: string; end: string; mode: MeetingMode | null; place: string; note: string };
 export type CompanyProject = {
   id: string;
   name: string;
@@ -109,6 +109,10 @@ export type CompanyProject = {
   rounds: CompanyRound[];
   groups: CompanyGroup[];
   files: ParticipantMaterial[];
+  /** 멘토가 공유한 멘토링 일지 */
+  logs: SessionLog[];
+  /** 회차 번호 → 회차 제목 */
+  titles: Record<number, string>;
 };
 
 const shortDate = (d?: string) => (d ? `${Number(d.slice(5, 7))}. ${Number(d.slice(8, 10))}.` : "");
@@ -116,6 +120,8 @@ const period = (from?: string, until?: string) => (from || until ? `${shortDate(
 const roundOf = (b: Booking): CompanyRound["booking"] => ({
   date: b.date,
   hour: b.hour,
+  minute: b.minute,
+  minutes: b.minutes,
   status: b.status,
   mode: b.meeting_mode,
   place: b.meeting_place,
@@ -125,7 +131,7 @@ const roundOf = (b: Booking): CompanyRound["booking"] => ({
   done: b.session_done,
 });
 
-/** 기업 화면에 보일 내 멘토링: 참여한 멘토링마다 회차·그룹·공유 자료. 멘토 쪽 메모나 다른 참가자 정보는 넣지 않는다 */
+/** 기업 화면에 보일 내 멘토링: 참여한 멘토링마다 회차·그룹·공유 자료·멘토링 일지. 멘토만 보는 멘토 메모나 다른 참가자 정보는 넣지 않는다 */
 export async function companyOverview(store: Store, rawEmail: string): Promise<{ projects: CompanyProject[]; single: (CompanyRound & { mentor: { slug: string; name: string } })[] }> {
   const email = teamKey(rawEmail);
   const [projects, bookings] = await Promise.all([store.listProjects(), store.listBookings()]);
@@ -154,8 +160,11 @@ export async function companyOverview(store: Store, rawEmail: string): Promise<{
     const groups = pg
       .map((g) => (p.groups ?? []).find((x) => x.id === g.group_id))
       .filter((g): g is NonNullable<typeof g> => Boolean(g))
-      .map((g) => ({ name: g.round ? `${g.round}회차 · ${g.name}` : g.name, date: g.date ?? "", start: g.start ?? "", end: g.end ?? "", mode: g.mode ?? null, place: g.place ?? "", note: g.note ?? "" }));
-    const files = await listParticipantMaterials(p.id, email, true).catch(() => []);
+      .map((g) => ({ round: g.round ?? null, title: g.name, name: g.round ? `${g.round}회차 · ${g.name}` : g.name, date: g.date ?? "", start: g.start ?? "", end: g.end ?? "", mode: g.mode ?? null, place: g.place ?? "", note: g.note ?? "" }));
+    const [files, logs] = await Promise.all([
+      listParticipantMaterials(p.id, email, true).catch(() => []),
+      listSessionLogs(p.id, email).catch((error) => { console.error("[session logs]", error); return []; }),
+    ]);
     out.push({
       id: p.id,
       name: p.name,
@@ -165,6 +174,8 @@ export async function companyOverview(store: Store, rawEmail: string): Promise<{
       rounds,
       groups,
       files,
+      logs,
+      titles: Object.fromEntries(plan.map((x) => [x.no, x.title ?? ""])),
     });
   }
   // 진행 중인 멘토링을 먼저

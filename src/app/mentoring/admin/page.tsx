@@ -10,14 +10,17 @@ import { after } from "next/server";
 import { siteUrl } from "@/lib/mentoring/site";
 import { getStore, ifMissing } from "@/lib/mentoring/store";
 import { adminEnabled, managementAccess } from "@/lib/mentoring/auth";
+import { MEMBER_LABEL, memberSession } from "@/lib/mentoring/member";
 import { todayKST, type MeetingDefaults, hasGroups, meetingPlaces } from "@/lib/mentoring/config";
 import { LoginForm } from "./LoginForm";
 import { MeetingDefaultsForm } from "./MeetingDefaultsForm";
 import { MentorLoginForm } from "../MentorLoginForm";
 import { AvailabilityCalendar } from "./AvailabilityCalendar";
 import type { PersonalEvent } from "@/lib/mentoring/personal";
-import { ManagementNav, type ManagementView } from "./ManagementNav";
-import { AdminBody, AdminNavProvider } from "./AdminNavigation";
+import { WorkFrame } from "../WorkFrame";
+import { mentorMenus, type MentorMenu } from "@/app/onair/corners";
+import plaza from "@/app/onair/plaza.module.css";
+import work from "../work.module.css";
 import { SettingsNav } from "./SettingsNav";
 import { AppShell } from "./AppShell";
 import { AppSettings } from "./AppSettings";
@@ -70,7 +73,7 @@ export const metadata: Metadata = {
 };
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main data-quiet="" className={`${fx.quiet} calm-motion mx-auto max-w-7xl px-4 pt-6 sm:px-6 md:px-8`}>{children}</main>;
+  return <main data-quiet="" className={`${plaza.width} ${fx.quiet} calm-motion`}>{children}</main>;
 }
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ m?: string; mentor?: string; date?: string; proj?: string; tab?: string; booking?: string; proposal?: string; contact?: string; sub?: string; link?: string }> }) {
@@ -79,7 +82,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (!access) {
     return (
       <Shell>
-        <div className="motion-surface mx-auto max-w-md overflow-hidden">
+        <div className={`motion-surface ${work.narrow} overflow-hidden`}>
           <div className="night-head flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
             <span className="night-word font-display text-5xl leading-none">MENTOR</span>
           </div>
@@ -115,7 +118,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const mentor = access.role === "mentor" ? access.mentor : (findMentor(sp.mentor) ?? access.self ?? defaultMentor);
   // 예전 '신청 관리' 탭(tab=requests, 이미 보낸 메일 링크)은 일정 탭으로 연다
   // 프로필은 설정 탭 안의 '프로필 관리'로 옮겼다 (예전 tab=profile 링크도 그리로 연다)
-  const view: ManagementView = sp.tab === "inquiries" || sp.tab === "projects" || sp.tab === "contacts" || sp.tab === "settings" || sp.tab === "mail" ? sp.tab : sp.tab === "profile" ? "settings" : "schedule";
+  const view: MentorMenu = sp.tab === "profile" ? "settings" : mentorMenus.find((x) => x.id === sp.tab)?.id ?? "schedule";
   // 보낼 서류는 기본 진행 정보 안으로 옮겼다 (예전 sub=documents 링크도 그리로)
   const settingsTab: SettingsTab | null = view !== "settings" ? null : sp.tab === "profile" ? "profile" : isSettingsTab(sp.sub) ? sp.sub : "channel";
   // 화면에 필요한 것을 한 번에 불러온다 (하나씩 기다리면 그만큼 느려진다)
@@ -169,6 +172,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const contacts = view === "contacts" ? buildDirectory({ projects, bookings, inquiries: inquiries ?? [], stored, groupSignups, deals }) : [];
   const openProposals = proposals.filter((x) => x.status === "requested");
   const newInquiries = inquiries?.filter((inquiry) => inquiry.status === "requested").length ?? 0;
+  const session = await memberSession();
+  const me = { ...(session?.member ?? { role: access.role, name: mentor.name, home: "/mentoring/admin" }), label: MEMBER_LABEL[access.role], email: session?.email ?? undefined };
   const today = todayKST();
   const pending = bookings.filter((b) => b.status === "requested");
   const toNotify = bookings.filter((b) => b.status === "confirmed" && b.date >= today && !b.final_notified_at).length;
@@ -177,28 +182,26 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   return (
     <Shell>
-      <div className="flex flex-wrap items-center gap-x-2 sm:gap-x-4 gap-y-3">
-        <h1 className="motion-heading">
-          <span className="title-gradient">관리페이지</span>
-        </h1>
-        <MyCardButton path={cardPath(mentor.slug)} name={mentor.name} />
-        <Link href={"/mentoring/mentors/" + mentor.slug} prefetch={false} aria-label="멘토 소개" className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl border border-planet-ink/25 bg-white px-3 text-sm font-bold text-planet-ink hover:border-planet-ink sm:px-4"><span className="max-sm:hidden">멘토</span>소개<span className="contents max-sm:hidden"><Orb small /></span></Link>
-      </div>
-
-      {/* 멘토 선택: 멘토가 둘 이상일 때만 (한 명이면 제목에 이미 이름이 있다). 숨기기 · 현황은 MentorChips */}
-      {chips.length > 0 && <MentorChips chips={chips} current={mentor.slug} tabQuery={view === "schedule" ? "" : `&tab=${view}`} />}
-
-      <AdminNavProvider here={settingsTab ? `settings:${settingsTab}` : view}>
-      <ManagementNav
-        view={view}
+      <WorkFrame
+        here={{ group: "mentor", id: view }}
+        sub={settingsTab ?? undefined}
+        me={me}
         mentor={mentor.slug}
-        pending={pending.length + openProposals.length + toNotify + followUps.length}
-        inquiries={newInquiries}
-        scheduledMail={mailQueue?.filter((q) => q.status === "scheduled").length ?? 0}
-      />
+        counts={{
+          schedule: pending.length + openProposals.length + toNotify + followUps.length,
+          mail: mailQueue?.filter((q) => q.status === "scheduled").length ?? 0,
+          inquiries: newInquiries,
+        }}
+        todo={["schedule", "inquiries"]}
+        tools={<>
+          {/* 멘토 고르기: 관리자에게만. 숨기기 · 현황은 MentorChips */}
+          {chips.length > 0 && <MentorChips chips={chips} current={mentor.slug} tabQuery={view === "schedule" ? "" : `&tab=${view}`} />}
+          <MyCardButton path={cardPath(mentor.slug)} name={mentor.name} />
+          <Link href={"/mentoring/mentors/" + mentor.slug} prefetch={false} aria-label="멘토 소개" className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl border border-planet-ink/25 bg-white px-3 text-sm font-bold text-planet-ink hover:border-planet-ink sm:px-4"><span className="max-sm:hidden">멘토</span>소개<span className="contents max-sm:hidden"><Orb small /></span></Link>
+        </>}
+      >
       {/* 스마트폰: 알림 워커 등록, 홈 화면 아이콘 숫자, '홈 화면에 추가' 안내 */}
       <AppShell mentor={mentor.slug} badge={pending.length + openProposals.length + newInquiries} tip={settingsTab !== "app"} />
-      <AdminBody className="mt-5 sm:mt-6">
         <ProgramInvites key={`invites-${mentor.slug}`} mentor={mentor.slug} invites={await pendingInvites(mentor.slug)} />
         <AvailabilityCalendar
           key={`availability-${mentor.slug}`}
@@ -259,8 +262,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               />}
           </SettingsPanel>
         )}
-      </AdminBody>
-      </AdminNavProvider>
+      </WorkFrame>
     </Shell>
   );
 }

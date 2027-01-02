@@ -1,36 +1,26 @@
 import { Views } from "@/components/Views";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { AdminBody, AdminNavProvider } from "@/app/mentoring/admin/AdminNavigation";
 import { LoginLink } from "@/components/member/LoginLink";
-import { infoHref, officesOf, PLAZA_ROLE, useMember, type Member } from "@/components/member/useMember";
+import { infoHref, myMentoringHref, PLAZA_ROLE, useMember, type Member } from "@/components/member/useMember";
 import { Orb } from "@/components/ui/Orb";
 import { Dawn } from "@/components/ui/toggles/Marks";
 import type { WorkspaceItem } from "@/app/mentoring/me/plaza/workspace";
 import { MyProjects } from "@/app/universe/MyProjects";
 import { useWorkspaceLists } from "@/app/universe/useWorkspaceLists";
 import { badge, koreaToday } from "@/app/universe/workspaceView";
-import { HoloTitle } from "./HoloTitle";
-import { Icon } from "./Icon";
+import { corners, type Corner } from "./corners";
 import type { Item, Tab } from "./directory";
 import { Reading, talkInfo } from "./Talk";
 import { BOARD } from "@/lib/talk/talk";
+import { MyMentoring } from "./MyMentoring";
+import { MySide } from "./MySide";
 import { MINE, type Tale } from "./talk-examples";
 import type { Talk } from "./useTalk";
 import s from "./plaza.module.css";
 import g from "./grants.module.css";
 import m from "./my.module.css";
-
-/** MY의 코너. 왼쪽에서 고르면 오른쪽에서 바로 본다 */
-export const corners = [
-  { id: "calendar", label: "내 일정", icon: "calendar" },
-  { id: "saved", label: "관심", icon: "heart" },
-  { id: "posts", label: "내 글", icon: "mentor" },
-  { id: "history", label: "내 활동", icon: "check" },
-  { id: "projects", label: "내 의뢰", icon: "cube" },
-  { id: "info", label: "내 정보", icon: "user" },
-] as const;
-export type Corner = (typeof corners)[number]["id"];
-export const isCorner = (tab: Tab): tab is Corner => corners.some(c => c.id === tab);
 
 type Props = {
   corner: Corner;
@@ -61,12 +51,12 @@ export function MySpace(p: Props) {
     posts: written.length + answered.length,
   };
   const label = corners.find(c => c.id === corner)!.label;
-  const offices = officesOf(member);
 
   let body: ReactNode;
   if (corner === "posts") body = <MyTales {...p} written={written} answered={answered}/>;
   else if (member === null) body = <div className={m.none}><p>로그인이 필요합니다.</p><LoginLink className={s.cta}>로그인<Orb/></LoginLink></div>;
   else if (!member) body = <p role="status" className={m.none}>불러오는 중…</p>;
+  else if (corner === "mentoring") body = <MyMentoring/>;
   else if (corner === "projects") body = <MyProjects light/>;
   else if (corner === "info") body = <div className={m.sheet}>
     <dl className={g.hosts}>
@@ -83,32 +73,20 @@ export function MySpace(p: Props) {
     body = <>
       {corner !== "history" && p.carry}
       {rows.length ? groupsOf(corner, rows).map(([title, items]) => <Group key={title} title={title} count={items.length}>
-        {items.map((item, i) => <Row key={item.id ?? title + i} item={item} home={member.home} {...p}/>)}
+        {items.map((item, i) => <Row key={item.id ?? title + i} item={item} home={member.role === "company" ? myMentoringHref : member.home} {...p}/>)}
       </Group>) : <div className={m.none}><p>{empty[corner]}</p><button className={s.cta} onClick={() => navigate(to)}>{name} 보기<Orb/></button></div>}
     </>;
   }
 
-  return <>
-    <HoloTitle en="MY" ko="MY"/>
+  return <AdminNavProvider here={"my/" + corner}>
     <div className={m.split}>
-      <div className={m.side}>
-        <div className={"night-head " + m.who}>
-          {member ? <><strong>{member.name || "회원"}</strong><em>{PLAZA_ROLE[member.role]}</em>{account?.email && <span>{account.email}</span>}</>
-            : member === null ? <><strong>로그인 전</strong><LoginLink>로그인<Orb small/></LoginLink></> : <strong>MY</strong>}
-        </div>
-        <nav className={m.corners} aria-label="MY 코너">{corners.map(c => <a key={c.id} href={"/?tab=" + c.id} aria-current={corner === c.id ? "page" : undefined}
-          onClick={e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); navigate(c.id); }}>
-          <Icon name={c.icon} size={20}/><span>{c.label}</span>{!!counts[c.id] && <b>{counts[c.id]}</b>}
-        </a>)}</nav>
-        {!!offices.length && <div className={m.offices}>{offices.map(o => <Link key={o.id} href={o.href} prefetch={false}>
-          <Icon name={o.id === "mentor" || o.id === "company" ? "mentor" : "settings"} size={18}/>{o.name}<Orb small/></Link>)}</div>}
-      </div>
+      <MySide here={{ group: "my", id: corner }} member={member && { ...member, email: account?.email }} counts={counts} navigate={navigate}/>
       <section key={corner} className={m.main} aria-label={label} aria-live="polite">
         <h2>{label}</h2>
-        {body}
+        <AdminBody>{body}</AdminBody>
       </section>
     </div>
-  </>;
+  </AdminNavProvider>;
 }
 
 /** 일정은 다가오는 것과 지난 것, 관심은 종류, 활동은 한 묶음 */

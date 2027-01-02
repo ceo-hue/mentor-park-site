@@ -3,7 +3,7 @@ import { Here } from "./Here";
 import { noticePath } from "./names";
 import { Views } from "@/components/Views";
 import { Orb } from "@/components/ui/Orb";
-import { Horizon, Saturn, Sunrise } from "@/components/ui/toggles/Marks";
+import { Saturn, Sunrise } from "@/components/ui/toggles/Marks";
 import t from "@/components/ui/toggles/toggles.module.css";
 import { useLoginView } from "@/components/member/LoginLink";
 import { createPortal } from "react-dom";
@@ -63,32 +63,6 @@ export function TitleLink({tab, navigate, name, count}: {tab: Destination; navig
       <Saturn/>
     </Here>
   </div>;
-}
-
-/** 광장 메뉴: 메뉴 이름만 (건수 같은 아랫줄 설명 없이). 광장 첫 화면은 로고가, 전체 검색은 첫 화면이, MY는 머리줄의 설정이 맡는다. */
-export function PlazaIndex({tab, navigate}: { tab: Tab; navigate: (tab: Tab) => void }) {
-  return <div className={c.menuBar}>
-    <nav className={s.width + " " + c.index} aria-label="광장 메뉴">
-      {destinations.map(d => (
-        <Here key={d.tab} data-tab={d.tab} aria-current={tab===d.tab?"page":undefined} {...pageLink(d.tab,navigate)}>
-          <Icon name={d.icon} size={21}/>
-          <span>{d.title}</span>
-          <Horizon/>
-        </Here>
-      ))}
-    </nav>
-  </div>;
-}
-
-/** 휴대폰 아래 탭: 네 섹션 (광장 첫 화면은 로고, MY는 설정). */
-export function PlazaDock({tab, navigate, className}: {
-  tab: Tab; navigate: (tab: Tab) => void; className: string;
-}) {
-  return <nav className={className} aria-label="광장 섹션">
-    {destinations.map(d => <button key={d.tab} data-tab={d.tab} aria-pressed={tab===d.tab} onClick={()=>navigate(d.tab)}>
-      <Icon name={d.icon}/>{d.short}
-    </button>)}
-  </nav>;
 }
 
 export function GrantSummary({notice, fallback}: {notice: NonNullable<Item["notice"]>; fallback?: string}) {

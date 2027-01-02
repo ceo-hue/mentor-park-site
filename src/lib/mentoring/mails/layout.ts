@@ -224,6 +224,10 @@ export const buttonPair = (main: [href: string, text: string], sub: [href: strin
   `<div style="margin:${SPACE.xl}px 0 ${SPACE.xs}px;font-size:0;line-height:0">
     <a href="${esc(main[0])}" style="display:inline-block;margin:0 ${SPACE.s}px ${SPACE.s}px 0;padding:14px 28px;${GRADIENT};border-radius:${RADIUS}px;box-shadow:0 10px 22px -12px rgba(58,116,224,.9);${TYPE.strong};color:${C.white};text-decoration:none">${esc(main[1])} &rarr;</a><a href="${esc(sub[0])}" style="${GHOST};margin:0 0 ${SPACE.s}px">${esc(sub[1])} &rarr;</a>
   </div>`;
+/** 참가자가 로그인하면 MY의 내 멘토링(회차별 일정과 멘토링 일지)으로 간다. url은 같은 메일의 다른 단추 주소, 미리보기면 "#" */
+export const myMentoringUrl = (url: string) => URL.canParse(url) ? `${new URL(url).origin}/mentoring/login?next=${encodeURIComponent("/?tab=mentoring")}` : "#";
+/** 예약 메일의 단추: 신청 상태 + 내 멘토링 */
+export const statusButtons = (url: string) => buttonPair([url, "신청 상태 확인하기"], [myMentoringUrl(url), "내 멘토링 보기"]);
 /** 카드 안에 들어가는 작은 버튼 */
 export const smallButton = (href: string, text: string) =>
   `<a href="${esc(href)}" style="display:inline-block;${GRADIENT};color:${C.white};text-decoration:none;border-radius:${RADIUS}px;padding:8px 16px;${TYPE.strong}">${esc(text)} &rarr;</a>`;
@@ -254,14 +258,14 @@ export const sectionLabel = (s: string, en: string | undefined = SECTION_EN[s]) 
     }
   </td></tr></table>`;
 
-/** 메모 상자 (멘토 메모, 신청 내용 등 사람이 쓴 글) */
+/** 안내 상자 (멘토가 보내는 안내, 신청 내용 등 사람이 쓴 글). 멘토만 보는 멘토 메모는 메일에 싣지 않는다 */
 /** 꼬리표 영문: 메모·메시지 상자 */
 const NOTE_EN: Record<string, string> = {
-  "멘토 메모": "MEMO", "신청 내용": "MESSAGE", "제안 내용": "MESSAGE", "문의 내용": "MESSAGE", "요청 메시지": "MESSAGE",
+  "멘토 안내": "GUIDE", "신청 내용": "MESSAGE", "제안 내용": "MESSAGE", "문의 내용": "MESSAGE", "요청 메시지": "MESSAGE",
   "회신 요청": "REPLY", "남긴 말": "REPLY", "취소 사유": "REASON", "변경 사유": "REASON",
 };
-/** 멘토 메모·신청 내용 같은 사람이 쓴 글: NOTE 상자와 같은 모양, 글은 본문 크기 */
-export const noteBox = (s: string, label = "멘토 메모") =>
+/** 멘토 안내·신청 내용 같은 사람이 쓴 글: NOTE 상자와 같은 모양, 글은 본문 크기 */
+export const noteBox = (s: string, label = "멘토 안내") =>
   s
     ? labelBox(NOTE_EN[label] ?? "MEMO", `<span style="white-space:pre-wrap">${esc(s)}</span>`, {
         margin: SPACE.m, bg: C.tint, border: C.tintLine, text: `${TYPE.body};line-height:24px;color:${C.ink}`, lh: 24,

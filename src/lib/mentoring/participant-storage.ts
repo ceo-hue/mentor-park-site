@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import type { ParticipantMaterial } from "./participants";
+import type { ParticipantMaterial, SessionLog } from "./participants";
 import { writePrivateFile } from "./store";
 
 const root = path.join(process.cwd(), ".data", "mentoring-participants");
@@ -55,6 +55,38 @@ export async function writeParticipantNote(project: string, email: string, note:
     return;
   }
   await writePrivateFile(notePath(project, email), note);
+}
+
+// 멘토링 일지(참가자와 공유). 멘토 메모와 섞이지 않게 표와 파일을 따로 둔다
+const logPath = (project: string, email: string) => path.join(projectFolder(project), "logs", `${hash(email)}.json`);
+type LogRow = { session_no: number; covered: string; next_step: string; updated_at: string };
+
+async function localLogs(project: string, email: string): Promise<LogRow[]> {
+  const saved = await readLocal(logPath(project, email));
+  return saved ? JSON.parse(saved.toString("utf8")) : [];
+}
+
+export async function listSessionLogs(project: string, email: string): Promise<SessionLog[]> {
+  const req = supabase();
+  const rows: LogRow[] = req
+    ? await req(`mentor_session_logs?select=session_no,covered,next_step,updated_at&${participantFilter(project, email)}&order=session_no`)
+    : (await localLogs(project, email)).toSorted((a, b) => a.session_no - b.session_no);
+  return rows.map((r) => ({ no: r.session_no, covered: r.covered, next: r.next_step, updated: r.updated_at }));
+}
+
+/** 한 회차의 일지를 저장한다. 두 칸이 모두 비면 지운다 (참가자의 MY에서도 사라진다) */
+export async function writeSessionLog(project: string, email: string, log: Pick<SessionLog, "no" | "covered" | "next">): Promise<SessionLog | null> {
+  const req = supabase();
+  const row: LogRow = { session_no: log.no, covered: log.covered, next_step: log.next, updated_at: new Date().toISOString() };
+  const kept = Boolean(log.covered || log.next);
+  if (req) {
+    if (kept) await req("mentor_session_logs?on_conflict=project,participant_key,session_no", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ project, participant_key: hash(email), ...row }) });
+    else await req(`mentor_session_logs?${participantFilter(project, email)}&session_no=eq.${log.no}`, { method: "DELETE" });
+  } else {
+    const others = (await localLogs(project, email)).filter((r) => r.session_no !== log.no);
+    await writePrivateFile(logPath(project, email), JSON.stringify(kept ? [...others, row] : others));
+  }
+  return kept ? { ...log, updated: row.updated_at } : null;
 }
 
 async function localMaterial(folder: string, id: string): Promise<MaterialRecord | null> {

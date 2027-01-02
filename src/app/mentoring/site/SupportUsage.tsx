@@ -35,8 +35,7 @@ export function UsageView({feed,month,current,live=0}:{feed:SupportFeed|null;liv
     !process.env.CRON_SECRET && "예약 실행 인증값"].filter(Boolean);
   const sources = {bizinfo:{name:"기업마당"},kstartup:{name:"K-Startup"},...publicBoards};
   return <div className="space-y-5 text-slate-900">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="text-xl font-extrabold">지원사업 AI 사용량</h2>
+    <div>
       <nav className="relative flex flex-wrap gap-2" aria-label="조회 월">{months.map(m=>
         <Link key={m} aria-current={m===selected?"page":undefined} href={"/mentoring/site?tab=support-ai&month="+m}
           className={"rounded-full px-4 py-2 text-sm font-bold "+(m===selected?"bg-blue-700 text-white":"bg-white text-blue-800")}>{monthLabel(m)}</Link>)}</nav>

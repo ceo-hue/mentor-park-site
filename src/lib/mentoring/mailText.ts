@@ -12,12 +12,12 @@ export type MailTexts = Partial<Record<MailKind, Partial<MailText>>>;
 export const MAIL_KINDS: { kind: MailKind; label: string; when: string; fixed: string }[] = [
   { kind: "invite", label: "참가 안내", when: "멘토 관리에서 '참가자에게 안내 메일'을 보낼 때", fixed: "회차 카드 · 신청 버튼과 비밀번호 · QR · 신청 방법" },
   { kind: "received", label: "신청 접수", when: "멘토 확인이 필요한 신청이 들어왔을 때 (멘티에게)", fixed: "신청 일정 카드 · 신청 상태 버튼" },
-  { kind: "confirmed", label: "예약 확정", when: "멘토가 확정했거나 즉시 확정 신청을 했을 때", fixed: "일정 카드(일시·회차·방식·장소·접속 링크) · 멘토 메모 · 상태 버튼" },
-  { kind: "updated", label: "일정 최종 확인", when: "확정된 예약에서 멘토가 '일정 최종 확인 · 멘티에게 안내'를 눌렀을 때", fixed: "일정 카드(일시·회차·방식·장소·접속 링크) · 멘토 메모 · 상태 버튼" },
-  { kind: "declined", label: "일정 조정", when: "멘토가 신청을 거절했을 때", fixed: "신청했던 일정 · 멘토 메모 · 다른 시간 고르기 버튼" },
-  { kind: "cancelled", label: "일정 취소", when: "멘토가 확정된 예약을 '예약 취소'로 취소했을 때", fixed: "취소된 일정 · 멘토 메모 · 다른 시간 고르기 버튼" },
+  { kind: "confirmed", label: "예약 확정", when: "멘토가 확정했거나 즉시 확정 신청을 했을 때", fixed: "일정 카드(일시·회차·방식·장소·접속 링크) · 멘토 안내 · 상태 버튼 · 내 멘토링 버튼" },
+  { kind: "updated", label: "일정 최종 확인", when: "확정된 예약에서 멘토가 '일정 최종 확인 · 멘티에게 안내'를 눌렀을 때", fixed: "일정 카드(일시·회차·방식·장소·접속 링크) · 멘토 안내 · 상태 버튼 · 내 멘토링 버튼" },
+  { kind: "declined", label: "일정 조정", when: "멘토가 신청을 거절했을 때", fixed: "신청했던 일정 · 멘토 안내 · 다른 시간 고르기 버튼" },
+  { kind: "cancelled", label: "일정 취소", when: "멘토가 확정된 예약을 '예약 취소'로 취소했을 때", fixed: "취소된 일정 · 멘토 안내 · 다른 시간 고르기 버튼" },
   { kind: "proposal_received", label: "역제안 접수", when: "멘티가 다른 시간을 제안했을 때 (멘티에게)", fixed: "제안한 시간 목록 · 상태 버튼" },
-  { kind: "proposal_declined", label: "역제안 조정", when: "멘토가 역제안을 거절했을 때", fixed: "제안했던 시간 목록 · 멘토 메모 · 상태 버튼" },
+  { kind: "proposal_declined", label: "역제안 조정", when: "멘토가 역제안을 거절했을 때", fixed: "제안했던 시간 목록 · 멘토 안내 · 상태 버튼" },
 ];
 
 /** 자리표시: 보낼 때 실제 값으로 바뀐다 */

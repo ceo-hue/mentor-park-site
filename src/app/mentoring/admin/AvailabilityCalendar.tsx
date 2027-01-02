@@ -240,7 +240,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
       return;
     }
     const { top } = card.getBoundingClientRect();
-    const headerBottom = document.getElementById("mentoring-site-header")?.getBoundingClientRect().bottom ?? 0;
+    const headerBottom = Math.max(0, ...[...document.querySelectorAll("[data-top]")].map((e) => e.getBoundingClientRect().bottom));
     if (top < headerBottom || top > window.innerHeight - 220) card.scrollIntoView({ block: "start" });
   }, [selected, focusKey, tab]);
 
@@ -356,7 +356,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
     <section id="availability" aria-labelledby="availability-heading" className="scroll-mt-24">
       {/* 제목은 화면 읽기용으로만 둔다 (탭 이름 '일정'과 달력이 이미 알려 준다). 처리할 일은 아래 카드와 탭 숫자로 */}
       <h2 id="availability-heading" className="sr-only">{name} 멘토 일정 관리</h2>
-      <div className="grid items-start gap-4 min-[840px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid items-start gap-4 min-[840px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[1000px]:grid-cols-2 min-[1200px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid min-w-0 gap-3">
         <div className="min-w-0 rounded-3xl border border-ink/10 bg-white p-3.5 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 px-1 pb-4">
@@ -389,10 +389,10 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
               );
             })}
           </div>
-          <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-mute sm:gap-2.5">
+          <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-mute sm:gap-2.5 min-[62.5rem]:gap-1 min-[75rem]:gap-2.5">
             {WEEKDAYS.map((day, i) => <div key={day} className={i === 0 ? "text-[#a94949]" : i === 6 ? "text-planet-ink" : ""}>{day}</div>)}
           </div>
-          <div data-fx="moon" className="mt-2 grid grid-cols-7 gap-1.5 sm:gap-2.5" aria-label={`${monthLabel(month)} 달력`}>
+          <div data-fx="moon" className="mt-2 grid grid-cols-7 gap-1.5 sm:gap-2.5 min-[62.5rem]:gap-1 min-[75rem]:gap-2.5" aria-label={`${monthLabel(month)} 달력`}>
             {Array.from({ length: firstWeekday }, (_, i) => <div key={`empty-${i}`} aria-hidden="true" />)}
             {dates.map((date, i) => {
               const isPast = date < today;
@@ -415,7 +415,7 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                     onClick={() => pickPastDay(date)}
                     aria-pressed={on}
                     aria-label={`${dateLabel(date)} 지난 기록${held ? `, 진행 ${held}건` : ""}${dropped ? `, 취소·거절 ${dropped}건` : ""}`}
-                    className={`flex min-h-12 min-w-0 flex-col justify-between rounded-lg border p-1 text-left tabular-nums transition-colors sm:min-h-16 sm:rounded-xl sm:p-2 ${on ? "border-ink/40 bg-sky-1 text-ink" : "border-transparent bg-sky-0/55 text-mute hover:border-ink/20 hover:bg-sky-0"}`}
+                    className={`flex min-h-12 min-w-0 flex-col justify-between rounded-lg border p-1 text-left tabular-nums transition-colors sm:min-h-16 sm:rounded-xl sm:p-2 min-[62.5rem]:p-1 min-[75rem]:p-2 ${on ? "border-ink/40 bg-sky-1 text-ink" : "border-transparent bg-sky-0/55 text-mute hover:border-ink/20 hover:bg-sky-0"}`}
                   >
                     <span className="text-sm font-bold sm:text-lg">{i + 1}</span>
                     <span className="mt-1 flex flex-wrap gap-0.5">
@@ -452,17 +452,17 @@ export function AvailabilityCalendar({ projects, activeProject, mentor, name, to
                   aria-expanded={isSelected}
                   aria-controls="availability-times"
                   aria-label={`${dateLabel(date)}${isToday ? " 오늘" : ""}${inBand(date) ? ` ${band!.no}회차 기간` : ""} ${label}, ${edited ? `편성 ${count}개, 저장 전` : `예약 가능 ${count}개`}${booked ? `, 예약 ${booked}건` : ""}${mine.length ? `, 개인 일정 ${mine.length}개` : ""}`}
-                  className={`flex min-h-12 min-w-0 flex-col justify-between rounded-lg border p-1 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-planet-ink sm:min-h-16 sm:rounded-xl sm:p-2 ${appearance} ${isToday && isSelected ? "ring-2 ring-planet-ink ring-offset-2" : ""}`}
+                  className={`flex min-h-12 min-w-0 flex-col justify-between rounded-lg border p-1 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-planet-ink sm:min-h-16 sm:rounded-xl sm:p-2 min-[62.5rem]:p-1 min-[75rem]:p-2 ${appearance} ${isToday && isSelected ? "ring-2 ring-planet-ink ring-offset-2" : ""}`}
                 >
                   {isToday && <span aria-hidden="true" className="dots pointer-events-none absolute inset-0 -z-10 opacity-40" />}
                   <span className="flex flex-wrap items-baseline justify-between gap-x-1">
                     <span className="text-sm font-black tabular-nums sm:text-lg">{i + 1}</span>
-                    {isToday && <span className="rounded-full bg-white/65 px-0.5 text-[9px] font-bold leading-tight text-planet-ink sm:px-1.5 sm:py-0.5 sm:text-[11px]">오늘</span>}
+                    {isToday && <span className="rounded-full bg-white/65 px-0.5 text-[9px] font-bold leading-tight text-planet-ink sm:px-1.5 sm:py-0.5 sm:text-[11px] min-[62.5rem]:px-0.5 min-[62.5rem]:text-[9px] min-[75rem]:px-1.5 min-[75rem]:text-[11px]">오늘</span>}
                     {edited && <span aria-hidden="true" className="size-1.5 self-center rounded-full bg-[#a65917]" />}
                   </span>
                   <span className="mt-1 flex flex-wrap items-baseline justify-between gap-x-1 gap-y-0.5">
                     {!personalSheet && count > 0 && <span className="text-[10px] font-bold tabular-nums text-mute sm:text-xs">{count}개</span>}
-                    {!personalSheet && booked > 0 && <span className="rounded-full bg-[#edf8f1] px-1 text-[9px] font-bold tabular-nums text-[#1d6a45] sm:text-[11px]">예약 {booked}</span>}
+                    {!personalSheet && booked > 0 && <span className="rounded-full bg-[#edf8f1] whitespace-nowrap px-1 text-[9px] font-bold tabular-nums text-[#1d6a45] sm:text-[11px] min-[62.5rem]:px-0.5 min-[62.5rem]:text-[9px] min-[75rem]:px-1 min-[75rem]:text-[11px]">예약 {booked}</span>}
                     {mine.length > 0 && (
                       personalSheet
                         ? <span className="block w-full truncate rounded bg-[#283247] px-1 text-[9px] font-bold text-white sm:text-[11px]">{mine[0].title}{mine.length > 1 ? ` 외 ${mine.length - 1}` : ""}</span>

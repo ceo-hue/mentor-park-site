@@ -344,7 +344,7 @@ function Attention({ attention }: { attention: OverviewData["attention"] }) {
                   <Pill tone="ink">대기 {num(a.pending)}건</Pill>
                 </span>
                 <span className={`shrink-0 text-planet-ink ${T.small}`}>
-                  관리페이지<Orb small />
+                  멘토링 관리<Orb small />
                 </span>
               </Link>
             </li>

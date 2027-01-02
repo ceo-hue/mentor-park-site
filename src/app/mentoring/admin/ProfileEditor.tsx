@@ -200,7 +200,7 @@ export function ProfileEditor({
   ) : null;
 
   return (
-    <section aria-label="멘토 프로필 편집" className="space-y-4 pb-28">
+    <section aria-label="멘토 프로필 편집" className="space-y-4">
       {!tableReady && (
         <div className="motion-surface border-[#e8c97a] bg-[#fff8e6] p-4">
           <p className={T.strong}>아직 저장할 수 없습니다</p>
@@ -290,8 +290,8 @@ export function ProfileEditor({
       </Group>
 
       {/* 저장 줄: 화면 아래에 붙어 있다 */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 md:px-8">
+      <div className="sticky bottom-[calc(var(--dock,0px)+12px)] z-30 mt-5 rounded-2xl border border-ink/10 bg-white/95 shadow-[0_8px_24px_-8px_rgba(10,15,28,0.25)] backdrop-blur">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
           <div className="min-w-0">{message ?? <p className={`${T.small} text-mute`}>{dirty ? "저장하지 않은 변경이 있습니다." : "변경 없음"}</p>}</div>
           <div className="flex gap-2">
             {dirty && <button type="button" onClick={() => setD(saved)} disabled={pending} className={SMALL_BTN}>변경 취소</button>}

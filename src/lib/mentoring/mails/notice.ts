@@ -1,13 +1,14 @@
 import { send } from "./send";
-import { brandSubject, button, C, card, chip, esc, hint, mentorOf, sectionLabel, SPACE, stats, TYPE, wrap } from "./layout";
+import { brandSubject, button, C, card, chip, esc, ghostButton, hint, mentorOf, myMentoringUrl, sectionLabel, SPACE, stats, TYPE, wrap } from "./layout";
 import { lead, paragraphs } from "./compose";
 
 /** 참가자 안내 메일과 기관 담당자 진행 현황 보고 */
 
-export function mailParticipant(args: { mentor: string; to: string; subject: string; message: string; scheduleUrl?: string; materialsUrl?: string }) {
+export function mailParticipant(args: { mentor: string; to: string; subject: string; message: string; /** 사이트 주소. 있으면 MY의 내 멘토링 단추를 넣는다 */ site?: string; scheduleUrl?: string; materialsUrl?: string }) {
   const body = paragraphs(args.message, true)
     + (args.scheduleUrl ? button(args.scheduleUrl, "멘토링 일정 보기") : "")
-    + (args.materialsUrl ? button(args.materialsUrl, "나에게 공유된 자료 보기") : "");
+    + (args.materialsUrl ? button(args.materialsUrl, "나에게 공유된 자료 보기") : "")
+    + (args.site ? ghostButton(myMentoringUrl(args.site), "내 멘토링 보기") : "");
   return send(args.to, brandSubject(args.subject), wrap(args, body, { title: "멘토링 안내", preheader: args.message.split("\n").find((l) => l.trim())?.trim() }), [], mentorOf(args).email);
 }
 /** 기관 담당자에게 보내는 진행 현황 보고 (요약 수치 + 참가자별 회차 상태 + 보고서 링크) */

@@ -4,7 +4,7 @@ import { Orb } from "@/components/ui/Orb";
 import { Eclipse, Dawn } from "@/components/ui/toggles/Marks";
 import Link from "next/link";
 import { useId, useState, useTransition, type FormEvent, type KeyboardEvent } from "react";
-import { HOLO_BAND, Pill, SectionLabel, T, Tag } from "@/app/mentoring/ui";
+import { HOLO_BAND, Pill, T, Tag } from "@/app/mentoring/ui";
 import { setEventMentorPaused, setEventSettings, type SiteActionResult } from "./actions";
 import { DeleteEventButton, EventEditor } from "./EventEditor";
 import { EventRequests } from "./EventRequests";
@@ -34,21 +34,8 @@ export function EventsPanel({ data }: { data: EventsData }) {
   };
 
   return (
-    <section aria-labelledby="site-events-heading">
-      <SectionLabel
-        id="site-events-heading"
-        en="PROGRAMS"
-        ko="프로그램"
-        aside={
-          rows.length > 0 ? (
-            <p className={`${T.caption} text-mute`}>
-              전체 {num(rows.length)}개 · 진행 예정 {num(upcoming)}개{hidden > 0 ? ` · 숨김 ${num(hidden)}개` : ""}
-            </p>
-          ) : undefined
-        }
-      />
-
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+    <section aria-label="프로그램">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           disabled={!settingsReady}
@@ -59,6 +46,11 @@ export function EventsPanel({ data }: { data: EventsData }) {
           <span aria-hidden="true">＋</span> 새 행사 만들기
         </button>
         {notice && <p role={notice.error ? "alert" : "status"} className={`${T.small} font-semibold ${notice.error ? "text-[#9a3030]" : "text-[#1d6a45]"}`}>{notice.error ?? notice.message}</p>}
+        {rows.length > 0 && (
+          <p className={`ml-auto ${T.small} text-mute`}>
+            전체 {num(rows.length)}개 · 진행 예정 {num(upcoming)}개{hidden > 0 ? ` · 숨김 ${num(hidden)}개` : ""}
+          </p>
+        )}
       </div>
       {editing && <EventEditor initial={editing.draft} isNew={editing.isNew} poster={editing.poster} mentors={data.mentorOptions} requests={editing.requests} onClose={() => setEditing(null)} onSaved={done} />}
 
@@ -169,11 +161,11 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
         접기 <Dawn size={20} />
       </button>
       {/* 넓은 화면: 포스터 · 정보 · 숫자 칸 · 접기가 한 줄. 좁은 화면: 숫자 칸은 아래로 */}
-      <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:gap-6">
+      <div className="flex flex-col gap-4 p-4 sm:p-5 min-[1200px]:flex-row min-[1200px]:items-center min-[1200px]:gap-6">
       <div className="flex min-w-0 flex-1 gap-4 sm:gap-5">
         <PosterTile poster={row.poster} title={row.name} date={row.date} className="max-sm:h-24 max-sm:w-[4.2rem]" />
         <div className="min-w-0 flex-1">
-          <div className="flex items-start gap-2 pr-20 lg:pr-0">
+          <div className="flex items-start gap-2 pr-20 min-[1200px]:pr-0">
             <p className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
               <Pill tone={STATUS_TONE[row.status.kind]}>{row.status.label}</Pill>
               {row.hidden && <Pill tone="violet">{row.custom ? "준비 중 · 닫힘" : "숨김"}</Pill>}
@@ -216,7 +208,7 @@ function EventCard({ row, options, settingsReady, trafficReady, onEdit, onDelete
       </div>
 
       {/* 숫자 칸: 펼치자마자 이 프로그램 상황이 한눈에 */}
-      <dl className="grid shrink-0 grid-cols-3 gap-1.5 sm:gap-2 lg:mr-20 lg:w-[26rem]">
+      <dl className="grid shrink-0 grid-cols-3 gap-1.5 sm:gap-2 min-[1200px]:mr-20 min-[1200px]:w-[26rem]">
         {kpis.map(([label, value, warn]) => (
           <div key={label} className={`min-w-0 rounded-xl border px-2.5 py-2 sm:px-3 ${warn ? "border-[#f3b4bf] bg-[#fff1f3]" : "border-ink/10 bg-sky-0"}`}>
             <dt className="truncate text-xs font-semibold text-mute">{label}</dt>

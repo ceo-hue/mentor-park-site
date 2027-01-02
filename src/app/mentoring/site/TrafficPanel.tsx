@@ -3,7 +3,7 @@
 import { Orb } from "@/components/ui/Orb";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Num, SectionLabel, T, Tag } from "@/app/mentoring/ui";
+import { Num, T, Tag } from "@/app/mentoring/ui";
 import { Dawn } from "@/components/ui/toggles/Marks";
 import type { TrafficUser, UserKind } from "@/lib/site/traffic";
 import { ago, dotDate, KIND_LABEL, KIND_TONE, monthDay, num, pageLabel, shortTime, refName } from "./format";
@@ -135,11 +135,11 @@ export function TrafficPanel({ data }: { data: TrafficData }) {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <section aria-labelledby="traffic-heading" className="min-w-0">
-        <SectionLabel id="traffic-heading" en="TRAFFIC" ko="방문 기록" aside={<PeriodSwitch period={period} user={selectedKey} />} />
-        <p className={`${T.caption} mt-2 text-mute`}>
-          기간 {range}
-        </p>
+      <section aria-label="방문 기록" className="min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className={`${T.small} text-mute`}>{range}</p>
+          <PeriodSwitch period={period} user={selectedKey} />
+        </div>
 
         {(!trafficReady || capped) && (
           <div className="mt-4 grid gap-2">
@@ -625,7 +625,7 @@ function SelectedCard({ selected, period, stats, today }: { selected: NonNullabl
     return out;
   }, [visits, limit]);
 
-  const linkLabel = person.kind === "mentor" ? "관리페이지 열기" : person.kind === "company" ? "기업 정보 보기" : "열기";
+  const linkLabel = person.kind === "mentor" ? "멘토링 관리 열기" : person.kind === "company" ? "기업 정보 보기" : "열기";
 
   return (
     <section ref={ref} tabIndex={-1} aria-labelledby={headingId} className="motion-surface mt-4 min-w-0 scroll-mt-24 overflow-hidden outline-none ring-2 ring-planet-ink/25 [--surface-radius:1.25rem]">

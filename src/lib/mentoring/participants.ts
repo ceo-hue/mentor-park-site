@@ -24,6 +24,20 @@ export type ParticipantMaterial = {
   shared: boolean;
 };
 
+/**
+ * 멘토링 일지: 회차마다 다룬 내용과 다음 할 일. 저장하면 그 참가자의 MY에 쌓인다.
+ * 멘토만 보는 '멘토 메모'와는 이름도, 칸도, 저장하는 곳도 따로다.
+ */
+export type SessionLog = {
+  /** 회차 번호. 0은 회차 없이 진행한 그룹 멘토링 전체 */
+  no: number;
+  covered: string;
+  next: string;
+  updated: string;
+};
+export const SESSION_LOG_LIMIT = { covered: 3000, next: 1000 } as const;
+export const roundName = (no: number) => no ? `${no}회차` : "멘토링 전체";
+
 export const canPreviewMaterial = (mime: string) => ["application/pdf", "image/png", "image/jpeg"].includes(mime);
 
 export function projectParticipants(project: Project, bookings: Booking[], signups: GroupSignup[] = [], today = todayKST()): Participant[] {

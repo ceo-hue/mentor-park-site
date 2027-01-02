@@ -6,7 +6,6 @@ import { useLoginView } from "@/components/member/LoginLink";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { BrandLogo } from "@/components/ui/LogoMark";
 import { SiteFooter } from "@/components/footer/SiteFooter";
 import { CollectionLogin } from "@/components/member/MyMenu";
 import { defaultGrants, spotsOf } from "./grantFilters";
@@ -17,12 +16,12 @@ import { Here } from "./Here";
 import { firmPath, firmTitle, menuName, noticePath, programPath, titled } from "./names";
 import { useAllNotices, useCollections } from "./collections";
 import Spotlight from "./Spotlight";
-import { HeaderTools } from "./HeaderTools";
+import { Masthead, PlazaDock } from "./PlazaMenu";
 import People, { EventCrew, Profile } from "./People";
 import { Shape, Icon, PosterSkin } from "./Art";
 import s from "./plaza.module.css";
 
-import { All, GrantBoard, GrantSummary, PlazaDock, PlazaIndex } from "./PlazaSections";
+import { All, GrantBoard, GrantSummary } from "./PlazaSections";
 import { BoardFilters, ToolSearch } from "./BoardFilters";
 import { MenuHead, Switcher } from "./MenuHead";
 import type { Tale } from "./talk-examples";
@@ -33,7 +32,8 @@ import { boards, InvestorBoard, SupportSwitch, type Board } from "./InvestorBoar
 import { SpaceBoard } from "./Spaces";
 import type { First } from "./first-lists";
 import type { Firm } from "../support/investors/finder";
-import { MySpace, isCorner } from "./My";
+import { isCorner } from "./corners";
+import { MySpace } from "./My";
 import { ProgramBoard } from "./Programs";
 import { benefitOf } from "./benefits";
 import c from "./sections.module.css";
@@ -107,21 +107,6 @@ export default function Plaza({data,samples=noTales,first,other}:{data:Data;
     const listedIds=new Set(lists.support.map(i=>i.notice!.id));
     return [...lists.all,...extra.filter(p=>!listedIds.has(p.id)).map(p=>noticeCard(p,minute))];
   },[extra,lists,minute]);
-  // 휴대폰: 맨 위 머리줄(로고·문구)은 내려 읽을 때 숨고, 위로 올리면 다시 나온다.
-  const [headerHidden,setHeaderHidden]=useState(false);
-  useEffect(()=>{
-    const phone=window.matchMedia("(max-width:700px)");
-    let last=window.scrollY;
-    const onScroll=()=>{
-      const y=window.scrollY;
-      if(Math.abs(y-last)<8) return;
-      setHeaderHidden(phone.matches&&y>last&&y>90);
-      last=y;
-    };
-    window.addEventListener("scroll",onScroll,{passive:true});
-    return ()=>window.removeEventListener("scroll",onScroll);
-  },[]);
-
   useEffect(()=>{
     const tick=()=>setMinute(koreaMinute());
     const timer=setInterval(tick,30000);
@@ -316,21 +301,7 @@ export default function Plaza({data,samples=noTales,first,other}:{data:Data;
       {detail.notice?<Beside>{body}</Beside>:body}</>;
   }
   return <div className={s.plaza} ref={root} data-wait={!!program||undefined} data-known={phone!==undefined||undefined}>
-    <header className={s.header} data-hide={headerHidden||undefined}>
-      <div className={s.width}>
-        <div className={s.top}>
-          <Link href="/" aria-label="온에어플래닛 홈" onClick={e=>{
-            if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
-            e.preventDefault();
-            navigate("home");
-            window.scrollTo({top:0,behavior:"instant"});
-          }}><BrandLogo className={s.logo}/></Link>
-          <p className={s.creed}><span className={c.srOnly}>온에어플래닛</span><span>창업자의 아이디어가</span> <span><b>ON AIR</b> 할 때까지</span></p>
-          <HeaderTools member={member} mine={mine} go={()=>navigate("calendar")} hidden={headerHidden}/>
-        </div>
-      </div>
-    </header>
-    <PlazaIndex tab={tab} navigate={navigate}/>
+    <Masthead tab={tab} navigate={navigate} member={member} mine={mine}/>
     <main className={s.width}>
       {!home&&<h1 className={c.srOnly}>{(chosen??program)?.title??(tab==="support"?boards.find(b=>b[0]===board)![1]:tabs[tab])}</h1>}
       {error&&<button role="alert" className={s.request} onClick={refresh}>{error} 다시 시도</button>}
@@ -351,7 +322,7 @@ export default function Plaza({data,samples=noTales,first,other}:{data:Data;
       </div>:<>
       {/* 멘토 탭은 멘토 목록만: 멘토링을 받는 프로그램은 프로그램 탭에 있다. */}
       {tab==="talk"&&<section className={s.block} id="talk"><TalkBoard key={draft.turn} talk={talk} compose={compose} allowed={allowed} post={post} go={openPost}/></section>}
-      {mine&&<section className={s.block} id="my"><MySpace corner={tab} member={member} navigate={navigate} version={busy?"saving":[liked,schedule,recorded].join("|")}
+      {mine&&<section id="my"><MySpace corner={tab} member={member} navigate={navigate} version={busy?"saving":[liked,schedule,recorded].join("|")}
         find={id=>searchable.find(i=>i.id===id)} photo={slug=>data.mentors.find(m=>m.slug===slug)?.photo} read={item=>reading(item,true)}
         heart={heart} drop={id=>toggle(id,"schedule")} talk={talk} compose={compose} allowed={allowed}
         carry={member&&localCount>0&&<div className={s.links}><button disabled={busy} onClick={importLocal}>이 기기에 저장한 {localCount}개 가져오기</button></div>}/></section>}
@@ -377,7 +348,7 @@ export default function Plaza({data,samples=noTales,first,other}:{data:Data;
       </>}
     </main>
     {home&&<SiteFooter/>}
-    <PlazaDock className={s.dock} tab={tab} navigate={navigate}/>
+    <PlazaDock tab={tab} navigate={navigate}/>
     <EasterEgg root={root}/>
     <TalkWrite key={draft.tale?draft.tale.id:"new"+draft.turn} open={draft.open} board={draft.board} tale={draft.tale} talk={talk}
       close={()=>setDraft(d=>({...d,open:false}))} done={id=>{

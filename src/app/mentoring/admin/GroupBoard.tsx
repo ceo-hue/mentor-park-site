@@ -46,7 +46,7 @@ export function GroupBoard({
           그룹 {groups.length}개 · 신청 {taken}/{total}명
         </span>
       </div>
-      <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-2.5 md:grid-cols-2">
         {groups.map((g) => (
           <GroupCard key={g.id} projectId={projectId} group={g} others={groups.filter((o) => o.id !== g.id)} roster={roster} mailReady={mailReady} done={done} />
         ))}

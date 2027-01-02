@@ -3,7 +3,7 @@
 import { Orb } from "@/components/ui/Orb";
 import Link from "next/link";
 import { useId, useOptimistic, useState, useTransition, type ReactNode } from "react";
-import { Pill, SectionLabel, T } from "@/app/mentoring/ui";
+import { Pill, T } from "@/app/mentoring/ui";
 import { setMentorBlacklist, setMentorHidden } from "./actions";
 import { Eclipse, Dawn } from "@/components/ui/toggles/Marks";
 import { MentorPassword } from "./MentorPassword";
@@ -29,17 +29,10 @@ export function MentorsPanel({ data }: { data: MentorsData }) {
   const shownCount = rows.length - hiddenCount;
 
   return (
-    <section aria-labelledby="site-mentors-heading">
-      <SectionLabel
-        en="MENTORS"
-        ko="멘토 공개 설정과 활동"
-        id="site-mentors-heading"
-        aside={
-          <p className={`${T.small} text-mute`}>
-            멘토 {num(rows.length)}명 · 목록에 보임 {num(shownCount)} · 숨김 {num(hiddenCount)}
-          </p>
-        }
-      />
+    <section aria-label="멘토">
+      <p className={`${T.small} text-mute`}>
+        멘토 {num(rows.length)}명 · 목록에 보임 {num(shownCount)} · 숨김 {num(hiddenCount)}
+      </p>
 
       {(!settingsReady || !trafficReady) && (
         <div className="mt-4 grid gap-2">
@@ -61,7 +54,7 @@ export function MentorsPanel({ data }: { data: MentorsData }) {
           <p className={T.heading}>등록된 멘토가 없습니다</p>
         </div>
       ) : (
-        <ul className="mt-4 grid items-start gap-2.5 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
+        <ul className="mt-4 grid items-start gap-2.5 md:grid-cols-2 md:gap-4">
           {rows.map((row) => (
             <li key={row.slug} className="min-w-0">
               <MentorAdminCard row={row} hidden={hiddenNow[row.slug] ?? row.hidden} locked={!settingsReady} trafficReady={trafficReady} onChange={addChange} />
@@ -260,7 +253,7 @@ function MentorAdminCard({ row, hidden, locked, trafficReady, onChange }: { row:
       {/* 바로 가기 */}
       <div className="flex flex-wrap gap-2 pt-4">
         <Link href={`/mentoring/admin?mentor=${slug}`} className={`${link} bg-planet-ink text-white hover:brightness-110`}>
-          {who}관리페이지
+          {who}멘토링 관리
         </Link>
         <Link href={`/mentoring/mentors/${slug}`} target="_blank" rel="noopener" className={`${link} border border-planet-ink/25 bg-sky-1 text-planet-ink hover:border-planet-ink`}>
           {who}공개 페이지<Orb small />

@@ -64,7 +64,7 @@ export function BookingCard({ b, defaults, project, today }: { b: Booking; defau
             name="note"
             rows={2}
             defaultValue={b.mentor_note}
-            placeholder="멘티에게 보낼 메모 (준비물, 주차 안내 등 · 선택)"
+            placeholder="멘티에게 보낼 안내 (준비물, 주차 안내 등 · 선택)"
             className="w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink"
           />
           {actionable && (
@@ -78,8 +78,8 @@ export function BookingCard({ b, defaults, project, today }: { b: Booking; defau
             </div>
           )}
           {cancellable && (
-            // 세 버튼을 한 줄에: 일정 확정 메일(아래에 안내 상태) · 추가 안내 메일 · 예약 취소
-            <div className="flex flex-wrap items-start gap-1.5 sm:gap-2">
+            // 세 버튼을 한 줄에: 일정 확정 메일(아래에 안내 상태) · 추가 안내 메일 · 예약 취소. 칸이 좁으면 확정 메일만 윗줄에 둔다
+            <div className="@container"><div className="flex flex-wrap items-start gap-1.5 sm:gap-2">
               <NotifyButton name={b.name}>
                 <FinalNoticeStatus b={b} />
               </NotifyButton>
@@ -88,12 +88,12 @@ export function BookingCard({ b, defaults, project, today }: { b: Booking; defau
                 onClick={() => setExtraOpen((x) => !x)}
                 aria-expanded={extraOpen}
                 aria-controls={`extra-mail-${b.id}`}
-                className={`order-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-2 text-sm font-bold sm:px-4 ${extraOpen ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/15 bg-white text-mute hover:text-ink"}`}
+                className={`order-1 inline-flex grow items-center justify-center gap-1.5 @min-[23rem]:grow-0 whitespace-nowrap rounded-full border px-3 py-2 text-sm font-bold sm:px-4 ${extraOpen ? "border-planet-ink bg-sky-1 text-planet-ink" : "border-ink/15 bg-white text-mute hover:text-ink"}`}
               >
                 추가 안내 메일 <Dawn size={18} />
               </button>
               <CancelButton name={b.name} />
-            </div>
+            </div></div>
           )}
         </form>
       )}
@@ -273,7 +273,7 @@ export function ProposalCard({ x, busyTimes, today, project }: { x: Proposal; bu
               ))}
             </div>
           </fieldset>
-          <textarea name="note" rows={2} placeholder="멘티에게 보낼 메모 (선택)" className="w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink" />
+          <textarea name="note" rows={2} placeholder="멘티에게 보낼 안내 (선택)" className="w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-planet-ink" />
           <div className="flex gap-2">
             <button formAction={acceptProposal} disabled={!usable.some(Boolean)} className="flex-1 rounded-full bg-[#7454f0] py-2 text-sm font-bold text-white hover:bg-[#5b3fd0] disabled:opacity-50">
               고른 시간으로 확정

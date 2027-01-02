@@ -6,13 +6,16 @@ import { allEvents } from "@/lib/site/custom-events";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { managementAccess, adminEnabled } from "@/lib/mentoring/auth";
+import { MEMBER_LABEL, memberSession } from "@/lib/mentoring/member";
 import { getStore, ifMissing } from "@/lib/mentoring/store";
 import { mentorLoginOptions } from "@/content/mentors";
 import { MentorLoginForm } from "../MentorLoginForm";
 import { LoginForm } from "../admin/LoginForm";
 import { companiesData, eventsData, loadBase, mentorsData, orgsData, overviewData, trafficData } from "./data";
-import { isSiteTab, PERIODS, PLAZA_OF, SITE_TABS, type Period, type SiteTab } from "./types";
-import { SiteTabs } from "./SiteTabs";
+import { isSiteTab, PERIODS, PLAZA_OF, type Period, type SiteTab } from "./types";
+import { WorkFrame } from "../WorkFrame";
+import plaza from "@/app/onair/plaza.module.css";
+import work from "../work.module.css";
 import { SupportUsage } from "./SupportUsage";
 import { OverviewPanel } from "./OverviewPanel";
 import { TrafficPanel } from "./TrafficPanel";
@@ -37,7 +40,7 @@ export const maxDuration = 60;
 export const metadata: Metadata = { title: "사이트 관리 | 온에어플래닛", robots: { index: false, follow: false } };
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main data-quiet="" className={`${fx.quiet} calm-motion mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 md:px-8`}>{children}</main>;
+  return <main data-quiet="" className={`${plaza.width} ${fx.quiet} calm-motion`}>{children}</main>;
 }
 
 /** 주소에 같은 이름이 두 번 붙어 와도(?q=a&q=b) 첫 값 하나만 쓴다 */
@@ -51,7 +54,7 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
   if (!access) {
     return (
       <Shell>
-        <div className="motion-surface mx-auto max-w-md overflow-hidden">
+        <div className={`motion-surface ${work.narrow} overflow-hidden`}>
           <div className="night-head flex h-20 items-end overflow-hidden px-6 pb-2" aria-hidden="true">
             <span className="night-word font-display text-5xl leading-none">ADMIN</span>
           </div>
@@ -74,10 +77,10 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
   if (access.role !== "admin") {
     return (
       <Shell>
-        <div className="motion-surface mx-auto max-w-md p-8 text-center">
+        <div className={`motion-surface ${work.narrow} p-8 text-center`}>
           <p className="text-lg font-black">사이트 관리자만 볼 수 있습니다</p>
-          <p className="mt-2 text-sm text-mute">{access.mentor.name} 멘토는 멘토 관리페이지를 쓸 수 있습니다.</p>
-          <Link href="/mentoring/admin" className="mt-5 inline-flex rounded-full bg-planet-ink px-5 py-2.5 text-sm font-bold text-white hover:brightness-110">멘토 관리페이지로</Link>
+          <p className="mt-2 text-sm text-mute">{access.mentor.name} 멘토는 멘토링 관리를 쓸 수 있습니다.</p>
+          <Link href="/mentoring/admin" className="mt-5 inline-flex rounded-full bg-planet-ink px-5 py-2.5 text-sm font-bold text-white hover:brightness-110">멘토링 관리로</Link>
         </div>
       </Shell>
     );
@@ -96,22 +99,15 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
   }
 
   const tab: SiteTab = isSiteTab(sp.tab) ? sp.tab : "events";
-  const who = access.self ? `${access.self.name} 멘토 · 사이트 관리자` : "관리자";
+  const session = await memberSession();
+  const me = { ...(session?.member ?? { role: access.role, name: access.self?.name ?? "관리자", home: "/mentoring/admin" }), label: MEMBER_LABEL.admin, email: session?.email ?? undefined };
 
   return (
     <Shell>
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-        <h1 className="motion-heading">
-          <span className="title-gradient">사이트 관리</span>
-        </h1>
-        <p className="pb-1 text-sm font-bold text-mute">{who}</p>
-        {PLAZA_OF[tab] && <Link href={"/?tab=" + PLAZA_OF[tab]} prefetch={false} className="ml-auto inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-planet-ink/25 bg-white px-4 text-sm font-bold text-planet-ink hover:border-planet-ink">광장에서 보기<Orb small /></Link>}
-      </div>
-
-      <SiteTabs tabs={SITE_TABS} current={tab === "pmf" ? "old" : tab}>
+      <WorkFrame here={{ group: "admin", id: tab === "pmf" ? "old" : tab }} me={me} tools={PLAZA_OF[tab] && <Link href={"/?tab=" + PLAZA_OF[tab]} prefetch={false} className={`${work.hide} inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-planet-ink/25 bg-white px-4 text-sm font-bold text-planet-ink hover:border-planet-ink`}>광장에서 보기<Orb small /></Link>}>
         {tab === "projects" ? <ProjectRequests store={store} /> : tab === "talk" ? <TalkPanel /> : tab === "old" ? <OldPanel /> :
           <SiteContent store={store} tab={tab} sp={sp} month={one(raw.month)}/>}
-      </SiteTabs>
+      </WorkFrame>
     </Shell>
   );
 }
